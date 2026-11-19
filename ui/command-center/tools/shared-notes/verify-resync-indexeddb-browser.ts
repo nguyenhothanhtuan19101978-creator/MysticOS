@@ -1068,6 +1068,8 @@ async function main(): Promise<void> {
         const trustStateReinitializationRejected = await restartedTrustRepository.initializeFromReleaseAnchor(
           verifiedHubTrustAnchor
         ).then(() => false, () => true);
+        const validTrustStateBeforeRollback = await restartedTrustRepository.getState();
+        if (!validTrustStateBeforeRollback) throw new Error("Cannot snapshot valid trust state before rollback test.");
         const trustDb = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(stateDatabaseName);
           request.onsuccess = () => resolve(request.result);
@@ -1088,6 +1090,23 @@ async function main(): Promise<void> {
         trustDb.close();
         const trustRollbackCorruptionRejected = await restartedTrustRepository.getState()
           .then(() => false, () => true);
+        const restoreTrustDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(stateDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        await new Promise<void>((resolve, reject) => {
+          const transaction = restoreTrustDb.transaction("deviceKeys", "readwrite");
+          transaction.objectStore("deviceKeys").put(validTrustStateBeforeRollback);
+          transaction.oncomplete = () => resolve();
+          transaction.onabort = () => reject(transaction.error);
+          transaction.onerror = () => reject(transaction.error);
+        });
+        restoreTrustDb.close();
+        const restoredTrustState = await restartedTrustRepository.getState();
+        if (!restoredTrustState || restoredTrustState.stateVersion !== validTrustStateBeforeRollback.stateVersion) {
+          throw new Error("Valid Hub trust state was not restored after isolated rollback-corruption test.");
+        }
         const trustStateRestartAndActivationPassed = Boolean(
           initialTrustState.highestSequence === 1 &&
           stagedTrustState.highestSequence === 2 && stagedTrustState.active.manifest.keyId === verifiedHubTrustAnchor.keyId &&
