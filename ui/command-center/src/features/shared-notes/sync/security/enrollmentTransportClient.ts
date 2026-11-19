@@ -104,9 +104,10 @@ function validateVerifiedResponse(
   if (!value || value.schemaVersion !== 1 ||
       value.requestId !== context.requestId || value.requestHash !== context.requestHash ||
       value.status !== context.expectedStatus ||
+      (context.requestKind === "bootstrap" && (value.status !== "approved" || value.approvalReceipt === undefined)) ||
+      (context.requestKind === "pair" && (value.status !== "pending" || value.approvalReceipt !== undefined)) ||
       !uuid.test(value.deviceId) || !uuid.test(value.workspaceId) ||
-      value.signingKeyId !== context.signingKeyId || value.ecdhKeyId !== context.ecdhKeyId ||
-      (context.expectedStatus === "approved" && value.approvalReceipt === undefined)) {
+      value.signingKeyId !== context.signingKeyId || value.ecdhKeyId !== context.ecdhKeyId) {
     throw new EnrollmentTransportError("Verified Hub enrollment response does not match the exact local request.");
   }
 }
