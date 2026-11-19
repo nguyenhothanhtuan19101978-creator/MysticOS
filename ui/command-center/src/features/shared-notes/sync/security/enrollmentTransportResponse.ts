@@ -149,9 +149,9 @@ export async function verifyEnrollmentTransportReceipt(
     const receipt = value.approvalReceipt as unknown as EnrollmentReceiptV2;
     const { signature: receiptSignature, ...unsignedReceipt } = receipt;
     if (typeof receiptSignature !== "string") throw new Error("Bootstrap approval receipt signature is missing.");
-    approvalReceiptDigest = await sha256Hex(
-      [canonicalizeEnrollmentReceipt(unsignedReceipt), receiptSignature].join("\n")
-    );
+    // Bind the outer response to immutable approval claims, not the randomized
+    // ECDSA signature bytes. The inner signature is independently verified below.
+    approvalReceiptDigest = await sha256Hex(canonicalizeEnrollmentReceipt(unsignedReceipt));
     const verifiedReceipt = await verifyEnrollmentReceipt(
       receipt,
       anchor,
