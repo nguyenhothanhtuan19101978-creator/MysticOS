@@ -13,12 +13,18 @@ export interface StoredSigningKey {
   readonly schemaVersion: 1;
 }
 
+export type LocalEnrollmentState = "unpaired" | "pending" | "approved" | "revoked";
+
 export interface LocalDeviceIdentity {
   readonly localDeviceId: string;
   readonly signingKeyId: string;
-  readonly enrollmentState: "unpaired";
+  readonly ecdhKeyId: string;
+  readonly enrollmentState: LocalEnrollmentState;
+  readonly hubDeviceId: string | null;
+  readonly workspaceId: string | null;
   readonly createdAt: string;
-  readonly schemaVersion: 1;
+  readonly updatedAt: string;
+  readonly schemaVersion: 2;
 }
 
 export interface StoredEcdhKey {
@@ -292,42 +298,147 @@ export class SharedNotesDeviceKeyRepository {
     const transaction = database.transaction(DEVICE_KEYS_STORE, "readonly");
     const done = transactionDone(transaction);
     const value = await requestResult(
-      transaction.objectStore(DEVICE_KEYS_STORE).get("local-device-identity") as IDBRequest<LocalDeviceIdentity | undefined>
+      transaction.objectStore(DEVICE_KEYS_STORE).get("local-device-identity") as IDBRequest<unknown>
     );
     await done;
-    return value ? this.validateLocalIdentity(value) : null;
+    if (!value) return null;
+
+    const record = value as { schemaVersion?: number };
+    if (record.schemaVersion === 1) return this.migrateLegacyIdentity(value);
+    return this.validateLocalIdentity(value);
   }
 
   async getOrCreateLocalIdentity(): Promise<LocalDeviceIdentity> {
-    const signingKey = await this.getOrCreateSigningKey();
+    // Both independent key pairs must exist before the identity can be committed.
+    const [signingKey, ecdhKey] = await Promise.all([
+      this.getOrCreateSigningKey(),
+      this.getOrCreateEcdhKey()
+    ]);
     const database = await this.open();
     const transaction = database.transaction(DEVICE_KEYS_STORE, "readwrite");
     const done = transactionDone(transaction);
     const store = transaction.objectStore(DEVICE_KEYS_STORE);
     const existing = await requestResult(
-      store.get("local-device-identity") as IDBRequest<LocalDeviceIdentity | undefined>
+      store.get("local-device-identity") as IDBRequest<unknown>
     );
     if (existing) {
-      const identity = this.validateLocalIdentity(existing);
-      if (identity.signingKeyId !== signingKey.keyId) {
-        transaction.abort();
-        await done.catch(() => undefined);
-        throw new DeviceKeyRepositoryError("Local device identity is bound to a different signing key; re-enrollment review is required.");
+      const record = existing as { schemaVersion?: number };
+      let identity: LocalDeviceIdentity;
+      if (record.schemaVersion === 1) {
+        // Upgrade the existing record in this transaction to preserve its ID.
+        const legacy = this.validateLegacyLocalIdentity(existing);
+        if (legacy.signingKeyId !== signingKey.keyId) {
+          transaction.abort();
+          await done.catch(() => undefined);
+          throw new DeviceKeyRepositoryError("Legacy local identity is bound to a different signing key; migration stopped.");
+        }
+        identity = this.createVersion2Identity(
+          legacy.localDeviceId, signingKey.keyId, ecdhKey.keyId, legacy.createdAt
+        );
+        store.put({ ...identity, id: "local-device-identity", recordKind: "local-device-identity" });
+      } else {
+        identity = this.validateLocalIdentity(existing);
+        if (identity.signingKeyId !== signingKey.keyId || identity.ecdhKeyId !== ecdhKey.keyId) {
+          transaction.abort();
+          await done.catch(() => undefined);
+          throw new DeviceKeyRepositoryError("Local device identity is bound to different device keys; re-enrollment review is required.");
+        }
       }
       await done;
       return identity;
     }
 
-    const identity: LocalDeviceIdentity = {
-      localDeviceId: globalThis.crypto.randomUUID(),
-      signingKeyId: signingKey.keyId,
-      enrollmentState: "unpaired",
-      createdAt: new Date().toISOString(),
-      schemaVersion: 1
-    };
+    const identity = this.createVersion2Identity(
+      globalThis.crypto.randomUUID(), signingKey.keyId, ecdhKey.keyId, new Date().toISOString()
+    );
     store.add({ ...identity, id: "local-device-identity", recordKind: "local-device-identity" });
     await done;
     return identity;
+  }
+
+  private createVersion2Identity(
+    localDeviceId: string,
+    signingKeyId: string,
+    ecdhKeyId: string,
+    createdAt: string,
+    enrollmentState: LocalEnrollmentState = "unpaired",
+    hubDeviceId: string | null = null,
+    workspaceId: string | null = null
+  ): LocalDeviceIdentity {
+    const now = new Date().toISOString();
+    return {
+      localDeviceId,
+      signingKeyId,
+      ecdhKeyId,
+      enrollmentState,
+      hubDeviceId,
+      workspaceId,
+      createdAt,
+      updatedAt: now,
+      schemaVersion: 2
+    };
+  }
+
+  private validateLegacyLocalIdentity(value: unknown): {
+    localDeviceId: string;
+    signingKeyId: string;
+    createdAt: string;
+  } {
+    if (!value || typeof value !== "object") {
+      throw new DeviceKeyRepositoryError("Legacy local device identity record is malformed.");
+    }
+    const record = value as { localDeviceId?: unknown; signingKeyId?: unknown; enrollmentState?: unknown; createdAt?: unknown; schemaVersion?: unknown };
+    if (typeof record.localDeviceId !== "string" || !UUID_V4_PATTERN.test(record.localDeviceId) ||
+        typeof record.signingKeyId !== "string" || !UUID_V4_PATTERN.test(record.signingKeyId) ||
+        record.enrollmentState !== "unpaired" ||
+        typeof record.createdAt !== "string" || Number.isNaN(Date.parse(record.createdAt)) ||
+        record.schemaVersion !== 1) {
+      throw new DeviceKeyRepositoryError("Legacy local device identity record failed validation.");
+    }
+    return {
+      localDeviceId: record.localDeviceId,
+      signingKeyId: record.signingKeyId,
+      createdAt: record.createdAt
+    };
+  }
+
+  private async migrateLegacyIdentity(value: unknown): Promise<LocalDeviceIdentity> {
+    const legacy = this.validateLegacyLocalIdentity(value);
+    const [signingKey, ecdhKey] = await Promise.all([
+      this.getSigningKey(),
+      this.getOrCreateEcdhKey()
+    ]);
+    if (!signingKey || signingKey.keyId !== legacy.signingKeyId) {
+      throw new DeviceKeyRepositoryError("Legacy identity signing key is missing or mismatched; migration stopped.");
+    }
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readwrite");
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(DEVICE_KEYS_STORE);
+    const current = await requestResult(
+      store.get("local-device-identity") as IDBRequest<unknown>
+    );
+    const currentRecord = current as { schemaVersion?: number } | undefined;
+    if (!current || currentRecord?.schemaVersion !== 1) {
+      transaction.abort();
+      await done.catch(() => undefined);
+      if (current) return this.validateLocalIdentity(current);
+      throw new DeviceKeyRepositoryError("Legacy identity changed during migration.");
+    }
+    const latestLegacy = this.validateLegacyLocalIdentity(current);
+    if (latestLegacy.localDeviceId !== legacy.localDeviceId ||
+        latestLegacy.signingKeyId !== signingKey.keyId ||
+        latestLegacy.createdAt !== legacy.createdAt) {
+      transaction.abort();
+      await done.catch(() => undefined);
+      throw new DeviceKeyRepositoryError("Legacy identity changed during migration.");
+    }
+    const migrated = this.createVersion2Identity(
+      legacy.localDeviceId, signingKey.keyId, ecdhKey.keyId, legacy.createdAt
+    );
+    store.put({ ...migrated, id: "local-device-identity", recordKind: "local-device-identity" });
+    await done;
+    return migrated;
   }
 
   private validateLocalIdentity(value: unknown): LocalDeviceIdentity {
@@ -335,14 +446,108 @@ export class SharedNotesDeviceKeyRepository {
       throw new DeviceKeyRepositoryError("Local device identity record is malformed.");
     }
     const record = value as Partial<LocalDeviceIdentity>;
+    const validState = record.enrollmentState === "unpaired" ||
+      record.enrollmentState === "pending" ||
+      record.enrollmentState === "approved" ||
+      record.enrollmentState === "revoked";
+    const idsRequired = record.enrollmentState !== "unpaired";
     if (typeof record.localDeviceId !== "string" || !UUID_V4_PATTERN.test(record.localDeviceId) ||
         typeof record.signingKeyId !== "string" || !UUID_V4_PATTERN.test(record.signingKeyId) ||
-        record.enrollmentState !== "unpaired" ||
+        typeof record.ecdhKeyId !== "string" || !UUID_V4_PATTERN.test(record.ecdhKeyId) ||
+        !validState ||
+        (idsRequired && (typeof record.hubDeviceId !== "string" || !UUID_V4_PATTERN.test(record.hubDeviceId) ||
+          typeof record.workspaceId !== "string" || !UUID_V4_PATTERN.test(record.workspaceId))) ||
+        (!idsRequired && (record.hubDeviceId !== null || record.workspaceId !== null)) ||
         typeof record.createdAt !== "string" || Number.isNaN(Date.parse(record.createdAt)) ||
-        record.schemaVersion !== 1) {
+        typeof record.updatedAt !== "string" || Number.isNaN(Date.parse(record.updatedAt)) ||
+        record.schemaVersion !== 2) {
       throw new DeviceKeyRepositoryError("Local device identity record failed validation.");
     }
     return record as LocalDeviceIdentity;
+  }
+
+  /**
+   * Persists a Hub-issued pending identity receipt. This is local metadata only;
+   * it does not authenticate a device or grant server-side permissions.
+   */
+  async markEnrollmentPending(hubDeviceId: string, workspaceId: string): Promise<LocalDeviceIdentity> {
+    return this.transitionEnrollment("pending", hubDeviceId, workspaceId);
+  }
+
+  /**
+   * Records an approval receipt already verified by a future enrollment client.
+   * This method itself does not verify a Hub signature and is not an auth boundary.
+   */
+  async markEnrollmentApproved(hubDeviceId: string, workspaceId: string): Promise<LocalDeviceIdentity> {
+    return this.transitionEnrollment("approved", hubDeviceId, workspaceId);
+  }
+
+  async markEnrollmentRevoked(): Promise<LocalDeviceIdentity> {
+    const identity = await this.getLocalIdentity();
+    if (!identity || identity.enrollmentState !== "approved" ||
+        !identity.hubDeviceId || !identity.workspaceId) {
+      throw new DeviceKeyRepositoryError("Only an approved local identity can be marked revoked.");
+    }
+    return this.transitionEnrollment("revoked", identity.hubDeviceId, identity.workspaceId);
+  }
+
+  async cancelPendingEnrollment(): Promise<LocalDeviceIdentity> {
+    const identity = await this.getLocalIdentity();
+    if (!identity || identity.enrollmentState !== "pending") {
+      throw new DeviceKeyRepositoryError("Only a pending local enrollment can be cancelled.");
+    }
+    return this.transitionEnrollment("unpaired", null, null);
+  }
+
+  private async transitionEnrollment(
+    nextState: LocalEnrollmentState,
+    hubDeviceId: string | null,
+    workspaceId: string | null
+  ): Promise<LocalDeviceIdentity> {
+    if (nextState !== "unpaired" &&
+        (typeof hubDeviceId !== "string" || !UUID_V4_PATTERN.test(hubDeviceId) ||
+         typeof workspaceId !== "string" || !UUID_V4_PATTERN.test(workspaceId))) {
+      throw new DeviceKeyRepositoryError("Hub device/workspace identity is invalid.");
+    }
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readwrite");
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(DEVICE_KEYS_STORE);
+    const value = await requestResult(
+      store.get("local-device-identity") as IDBRequest<unknown>
+    );
+    const current = value ? this.validateLocalIdentity(value) : null;
+    if (!current) {
+      transaction.abort();
+      await done.catch(() => undefined);
+      throw new DeviceKeyRepositoryError("Local device identity does not exist.");
+    }
+
+    const allowed =
+      (current.enrollmentState === "unpaired" && nextState === "pending") ||
+      (current.enrollmentState === "pending" &&
+        ((nextState === "approved" && current.hubDeviceId === hubDeviceId && current.workspaceId === workspaceId) ||
+         (nextState === "unpaired" && hubDeviceId === null && workspaceId === null))) ||
+      (current.enrollmentState === "approved" && nextState === "revoked" &&
+        current.hubDeviceId === hubDeviceId && current.workspaceId === workspaceId) ||
+      (current.enrollmentState === nextState &&
+        current.hubDeviceId === hubDeviceId && current.workspaceId === workspaceId);
+    if (!allowed) {
+      transaction.abort();
+      await done.catch(() => undefined);
+      throw new DeviceKeyRepositoryError("Local enrollment state transition is not allowed.");
+    }
+
+    const updated: LocalDeviceIdentity = {
+      ...current,
+      enrollmentState: nextState,
+      hubDeviceId,
+      workspaceId,
+      updatedAt: new Date().toISOString()
+    };
+    store.put({ ...updated, id: "local-device-identity", recordKind: "local-device-identity" });
+    await done;
+    return updated;
   }
 
   async sign(canonicalRequest: string): Promise<Uint8Array> {
