@@ -1610,3 +1610,19 @@ npm run test:shared-notes-resync:browser
 ```
 
 If the browser harness passes, retain the already-observed 42/42 focused Vitest and successful build evidence. If it fails at a later assertion, diagnose that separately; do not mark ECDH persistence verified until all ECDH flags are true.
+
+#### 40.6.4 Machine 2 verification passed
+
+Machine 2 pulled commit `1dad0768a` and reran `npm run test:shared-notes-resync:browser`. User-provided output: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`.
+
+All six ECDH-specific assertions passed:
+- `ecdhPrivateKeyNonExtractable`
+- `ecdhKeyAgreementWithPeerSucceeds`
+- `ecdhKeyPersistsAcrossRepositoryRestart`
+- `ecdhRejectsMalformedPublicKey`
+- `ecdhRejectsUnknownJwkMembers`
+- `ecdhKeySeparateFromSigningKey`
+
+The same run also passed the existing IndexedDB v2→v9 migration, signing-key, local identity, Outbox/ACK, conflict, association, Inbox and resync regression assertions. Earlier in this verification cycle, Machine 2 reported 42/42 focused Vitest tests passing and a successful TypeScript/Vite build. The initial browser failure was isolated to the Playwright callback's missing esbuild `__name` helper; after the harness-only fix, the full browser harness passed.
+
+Status: separate local ECDH key persistence and peer ECDH/HKDF interoperability are verified on Machine 2. This does not establish an audited key-wrapping protocol, create or store a workspace DEK, encrypt notes, implement key envelopes or device pairing, enable any Hub endpoint, deploy infrastructure, or authorize real-data synchronization. The local identity remains `unpaired`.
