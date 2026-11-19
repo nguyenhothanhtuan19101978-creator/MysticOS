@@ -1252,7 +1252,7 @@ No source code, endpoint flag, Hub deployment or real-data path was changed in t
 
 Implemented on `main`:
 
-- Added `local/sharedNotesInboxRepository.ts`. It validates Pull page schema, workspace binding, change IDs/cursors, note IDs, server versions, operation/tombstone consistency and the final change cursor.
+- Added `local/sharedNotesInboxRepository.ts`. It validates Pull page schema, workspace binding, change IDs/cursors, note IDs, server versions and operation/tombstone consistency. It treats the per-change cursor and page-level next cursor as distinct opaque values, matching the Hub implementation.
 - `applyPullPage()` writes only to remote projection overrides, Inbox page receipts and active snapshot cursor metadata. It does not open or write the editable `notes` store.
 - Remote overrides are scoped to the active snapshot generation. Effective remote reads prefer the override and otherwise read the immutable staged snapshot item. Tombstones remain remote records.
 - Each Pull page's remote overrides, idempotency receipt and next cursor commit in one IndexedDB transaction. Identical replay is a no-op; changed replay, out-of-position cursor, version regression and equal-version/different-content fail closed.
