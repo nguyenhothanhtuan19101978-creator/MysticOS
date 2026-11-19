@@ -2239,7 +2239,7 @@ Commits on `main`:
 
 **Machine 2 verification — PASS (2026-11-20).** Owner-supplied results: Client proof suite 1 file / 11 tests passed; Worker proof suite 1 file / 14 tests passed; full Worker regression 10 files / 81 tests passed. All three commands completed successfully. No production build, endpoint, D1 migration/transaction, replay-protection or live Hub test was run. These tests do not prove endpoint parsing, server-side idempotency, replay protection, D1 transactions or live Hub behavior.
 
-## 40.17.5 Client-side P-256 public-key point validation — implemented; Machine 2 verification pending
+## 40.17.5 Client-side P-256 public-key point validation — PASS — verified on Machine 2
 
 Added defense-in-depth curve-point validation to the Client enrollment proof builder. After strict JWK member, coordinate length and canonical base64url checks, the Client now imports the public key through Web Crypto using the intended P-256 algorithm and usages: ECDSA/verify for the signing key and ECDH/empty usages for the key-agreement key. Import failures are converted to a stable validation error, so syntactically valid but off-curve coordinates fail closed before proof construction or fingerprint calculation.
 
@@ -2256,4 +2256,13 @@ Commits on `main`:
 - `823a44df1095d30c96a680c5c23270327486e38a` — valid point fixtures and off-curve negative test
 - `09644cfb641b7694a7d586956b57440b312feb43` — await curve validation in Pair proof path
 
-**Verification status: pending Machine 2.** Run the Client enrollment proof suite and full Worker regression suite after fast-forwarding. Do not mark 40.17.5 PASS until actual output is reviewed. This is defense in depth; Worker-side curve validation remains mandatory. No endpoint, migration, secret binding, feature flag or deployment was added.
+### Machine 2 verification — PASS (2026-11-20)
+
+Owner-supplied Machine 2 results after fast-forwarding through `446a821c0`:
+- Client enrollment proof suite: **1 file / 12 tests passed**.
+- Full Worker regression suite: **10 files / 81 tests passed**.
+- Combined: **93 tests passed, 0 failed**.
+
+The first Client run exposed an invalid ECDH public-point fixture and failed 8/12 tests at the new curve-point import check. The fixture was corrected without weakening production validation; the rerun above passed. The Worker suite passed both before and after the fixture correction. PowerShell's `NativeCommandError` text in the initial output accompanied the Vitest failure and is not evidence of a separate Worker failure.
+
+This verifies Client-side P-256 point-import validation and the existing Worker regression suite on Machine 2. It does not verify a production build, endpoint handler, D1 enrollment idempotency/transactions, replay protection, browser harness or live Hub behavior. This is defense in depth; Worker-side curve validation remains mandatory. No endpoint, migration, secret binding, feature flag or deployment was added.
