@@ -1842,3 +1842,37 @@ Machine 2 confirmed the focused Trust Anchor and Enrollment Receipt tests pass (
 ### 40.10.3 Machine 2 verification — PASS
 
 Machine 2 verified 40.10 after the harness fixture correction. Focused Vitest: `hubTrustAnchor.test.ts` 5/5 and `enrollmentReceipt.test.ts` 6/6 (11/11 total). Chromium IndexedDB harness returned `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all reported flags were true, including independently pinned Trust Anchor before receipt verification, modified-manifest rejection, and runtime-copy rejection. The preceding Machine 2 run also completed `npm run build` successfully (Vite emitted only the existing large-chunk advisory). The initial harness failure was solely the stale fixture argument; the production verifier's requirement for a branded `VerifiedHubTrustAnchor` was retained. 40.10 is verified at the client/test level. It does not provision a real release trust pin: `BUNDLED_HUB_TRUST_ANCHOR` remains null, so live enrollment remains fail-closed. No Hub production key, Cloudflare resource, endpoint activation, deployment, or real-data sync was introduced.
+
+## 40.11 Hub Trust Anchor Rotation and Key Lifecycle — verifier implemented; Machine 2 verification pending
+
+### Implemented on `main`
+
+- Added `sync/security/hubTrustAnchorRotation.ts` with a pure verifier for a successor transition signed by the exact currently trusted, module-branded Hub anchor.
+- The v1 transition binds the previous key ID and SHA-256 fingerprint, requires exactly the next monotonic sequence, carries the complete successor manifest and digest, and signs all transition fields using canonical LF-delimited bytes.
+- The verifier independently validates the successor manifest digest and P-256 public JWK, rejects unknown fields and malformed/noncanonical timestamps, and enforces:
+  - current anchor valid at verification time;
+  - issuance no more than five minutes in the future and within the current anchor validity;
+  - activation from now through 30 days;
+  - positive overlap no longer than seven days;
+  - old anchor validity through retirement;
+  - successor validity at activation and beyond retirement.
+- Returns a frozen module-branded staged rotation. It cannot be activated before `activateAt`; copied/fabricated rotation objects are not accepted by the activation predicate.
+- Added `hubTrustAnchorRotation.test.ts` for valid old-key-signed transition, staged/active timing, sequence rollback/skip, wrong predecessor, invalid signature, modified successor manifest, overlap/expiry/lead-time violations, and copied current-anchor rejection.
+- Added protocol §13 covering canonical transition, durable monotonic state requirements, historical receipt verification, and emergency compromise.
+
+### Explicit boundaries
+
+This slice is a pure verification primitive, not a complete durable key lifecycle. It does not persist the highest sequence, atomically activate keys, retain historical anchors, revoke compromised keys, or change the currently bundled trust pin. Those are required before live rotation and must be implemented in a later repository/coordinator slice. `BUNDLED_HUB_TRUST_ANCHOR` remains null; no production key, endpoint, deployment, or real-data sync is enabled.
+
+### Machine 2 verification pending
+
+Run:
+
+```powershell
+git pull --ff-only origin main
+npx vitest run src/features/shared-notes/sync/security/hubTrustAnchorRotation.test.ts src/features/shared-notes/sync/security/hubTrustAnchor.test.ts src/features/shared-notes/sync/security/enrollmentReceipt.test.ts
+npm run test:shared-notes-resync:browser
+npm run build
+```
+
+Expected focused unit tests: 5 rotation + 5 anchor + 6 receipt = 16/16. The Chromium harness should continue to pass unchanged. Build must complete; the existing >500 kB chunk advisory may remain. Do not mark 40.11 verified until Machine 2 supplies these results.
