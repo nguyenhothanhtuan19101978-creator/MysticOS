@@ -685,3 +685,22 @@ For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 c
 ### 17.4 Explicit non-scope
 
 The client is not wired to the UI or invoked automatically. There is no production Hub origin, no bundled trust pin, no bootstrap capability, no pairing code, no endpoint activation, no D1 enrollment handler/migration, no edge/IP abuse control, no deployment and no real-data enrollment. The Hub-side implementation must match the canonical proof digest and signed response contract before any live request is attempted.
+
+## 18. Deterministic P-256/P1363 interoperability vector (40.17.4)
+
+The enrollment signature encoding and Worker verifier are tested against the published RFC 6979 Appendix A.2.5 P-256/SHA-256 known-answer vector. This is a public test key only; it MUST NOT be used for enrollment, device identity, or any production signing.
+
+- Message UTF-8: `sample`
+- Hash: SHA-256
+- Public JWK:
+  - `kty`: `EC`
+  - `crv`: `P-256`
+  - `x`: `YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y`
+  - `y`: `eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk`
+  - `key_ops`: `["verify"]`
+- Raw IEEE-P1363 signature: 32-byte big-endian `r` followed by 32-byte big-endian `s`
+- Canonical unpadded base64url signature: `79SLKqy2qP0RQN2c1F6B1p0sh3tWqvmRw00OqE6vNxb3yxyULWV8QdQ2x6G24p9l8-kA27mv9AZNxKsvhDrNqA`
+
+The Worker test MUST accept the signature for exactly `sample` and reject a changed message. The Client builder test MUST encode the same 64 bytes to the exact base64url string above. A separate cross-runtime test builds an actual bootstrap request through the Client builder using Web Crypto, then verifies the emitted body signature and canonical request hash with the Worker implementation. This separates deterministic encoding/known-answer coverage from randomized Web Crypto signing.
+
+These tests establish P-256/SHA-256 P1363 interoperability at the primitive/request-builder boundary only. They do not establish endpoint parsing, server-side request handling, idempotency persistence, replay prevention, or live Hub behavior.
