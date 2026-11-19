@@ -2020,5 +2020,6 @@ Commits:
 - `3ea9cb1` — add browser assertions for unknown-outcome expiry and corrupt-record fail-closed behavior
 - `4bafef7` — preserve exact prepare replay after pending transition and allow terminal reconciliation after unknown outcomes
 - `53056c3` — align browser harness dynamic import bindings
+- `9ee9a85` — revalidate both persisted device-key IDs in the pending-response transaction
 
 Machine 2 verification is pending. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization.
