@@ -31,14 +31,15 @@ async function main(): Promise<void> {
     await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, enrollmentReceipt] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, enrollmentReceipt, hubTrustAnchor] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesDeviceKeyRepository.ts"),
-        import("/src/features/shared-notes/sync/security/enrollmentReceipt.ts")
+        import("/src/features/shared-notes/sync/security/enrollmentReceipt.ts"),
+        import("/src/features/shared-notes/sync/security/hubTrustAnchor.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -970,6 +971,30 @@ async function main(): Promise<void> {
         );
         const hubJwk = await crypto.subtle.exportKey("jwk", hubPair.publicKey);
         const receiptNow = new Date();
+        const trustManifest = {
+          schemaVersion: 1,
+          keyId: crypto.randomUUID(),
+          algorithm: "ECDSA-P256-SHA256",
+          publicJwk: hubJwk,
+          notBefore: new Date(receiptNow.getTime() - 60 * 60_000).toISOString(),
+          notAfter: new Date(receiptNow.getTime() + 24 * 60 * 60_000).toISOString()
+        };
+        const trustDigest = await crypto.subtle.digest(
+          "SHA-256",
+          new TextEncoder().encode(hubTrustAnchor.canonicalizeHubTrustAnchor(trustManifest))
+        );
+        const trustPin = Array.from(new Uint8Array(trustDigest), byte => byte.toString(16).padStart(2, "0")).join("");
+        const verifiedHubTrustAnchor = await hubTrustAnchor.verifyBundledHubTrustAnchor(
+          trustManifest, trustPin, receiptNow
+        );
+        const modifiedTrustAnchorRejected = await hubTrustAnchor.verifyBundledHubTrustAnchor(
+          { ...trustManifest, publicJwk: { ...hubJwk, x: "A".repeat(43) } }, trustPin, receiptNow
+        ).then(() => false, () => true);
+        const copiedTrustAnchorRejected = !hubTrustAnchor.isVerifiedHubTrustAnchor({ ...verifiedHubTrustAnchor });
+        if (!hubTrustAnchor.isVerifiedHubTrustAnchor(verifiedHubTrustAnchor) ||
+            !modifiedTrustAnchorRejected || !copiedTrustAnchorRejected) {
+          throw new Error("Hub trust anchor pinning accepted a modified or copied anchor.");
+        }
         const unsignedReceipt = {
           schemaVersion: 1,
           receiptId: crypto.randomUUID(),
@@ -992,7 +1017,7 @@ async function main(): Promise<void> {
         const receiptSignature = btoa(signatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
         const rawReceipt = { ...unsignedReceipt, signature: receiptSignature };
         const verifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt(
-          rawReceipt, hubJwk, pendingBinding, receiptNow
+          rawReceipt, verifiedHubTrustAnchor, pendingBinding, receiptNow
         );
         const collisionDb = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(stateDatabaseName);
@@ -1050,7 +1075,7 @@ async function main(): Promise<void> {
         const changedSignedVerifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt({
           ...changedSignedReceipt,
           signature: btoa(changedSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
-        }, hubJwk, pendingBinding, receiptNow);
+        }, verifiedHubTrustAnchor, pendingBinding, receiptNow);
         const changedReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
           changedSignedVerifiedReceipt
         ).then(() => false, () => true);
@@ -1213,6 +1238,9 @@ async function main(): Promise<void> {
           receiptAcceptanceRollbackAtomic: true,
           enrollmentReceiptLedgerPersistsAcrossRestart: true,
           deviceFingerprintBoundToPersistedPublicKeys: true,
+          hubTrustAnchorPinnedBeforeReceiptVerification: true,
+          hubTrustAnchorRejectsModifiedManifest: true,
+          hubTrustAnchorCopyRejected: true,
           revokedIdentityCannotBeReactivated: true,
           enrollmentStatePersistsAcrossRepositoryRestart: true,
           mismatchedIdentityKeyBindingRejected: true,
