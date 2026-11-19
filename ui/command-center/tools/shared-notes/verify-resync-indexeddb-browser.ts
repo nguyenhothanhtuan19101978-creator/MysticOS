@@ -70,12 +70,12 @@ async function main(): Promise<void> {
       try {
         const upgradedNotes = await localRepository.list();
         if (upgradedNotes.length !== 1 || upgradedNotes[0].id !== localNoteId) {
-          throw new Error("The v2 local note was not preserved after upgrading to v3.");
+          throw new Error("The v2 local note was not preserved after upgrading to v4.");
         }
         if (upgradedNotes[0].images.length !== 1 ||
             !(upgradedNotes[0].images[0].blob instanceof Blob) ||
             upgradedNotes[0].images[0].blob.size !== imageBlob.size) {
-          throw new Error("The v2 local image Blob was not preserved after upgrading to v3.");
+          throw new Error("The v2 local image Blob was not preserved after upgrading to v4.");
         }
 
         const requestId = "323e4567-e89b-42d3-a456-426614174030";
@@ -173,6 +173,10 @@ async function main(): Promise<void> {
 
         const inboxRepository = new SharedNotesInboxRepository({ databaseName, indexedDBFactory: indexedDB });
         try {
+          const preservedRemoteTombstone = await inboxRepository.getRemoteNote(start.snapshotId, secondNote.id);
+          if (!preservedRemoteTombstone || preservedRemoteTombstone.deletedAt === null) {
+            throw new Error("The remote snapshot tombstone was not retained in the remote projection.");
+          }
           const pullRequestCursor = "pull-cursor-42";
           const pullNextCursor = "pull-cursor-000000000043";
           const updatedRemoteNote = {
