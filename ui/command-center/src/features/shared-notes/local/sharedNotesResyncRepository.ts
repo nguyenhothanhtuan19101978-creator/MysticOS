@@ -1,5 +1,5 @@
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 8;
+const DATABASE_VERSION = 9;
 const NOTES_STORE = "notes";
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_SESSIONS_STORE = "resyncSessions";
@@ -406,6 +406,9 @@ export class SharedNotesResyncRepository {
         }
         if (!request.result.objectStoreNames.contains("syncPushReceipts")) {
           request.result.createObjectStore("syncPushReceipts", { keyPath: "operationId" });
+        }
+        if (!request.result.objectStoreNames.contains("deviceKeys")) {
+          request.result.createObjectStore("deviceKeys", { keyPath: "id" });
         }
       };
       request.onsuccess = () => {
