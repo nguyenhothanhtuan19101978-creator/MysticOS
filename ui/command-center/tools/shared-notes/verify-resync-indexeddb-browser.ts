@@ -1092,7 +1092,7 @@ async function main(): Promise<void> {
         const reusedRequestVerifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt({
           ...reusedRequestUnsigned,
           signature: btoa(reusedRequestSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
-        }, hubJwk, pendingBinding, receiptNow);
+        }, verifiedHubTrustAnchor, pendingBinding, receiptNow);
         const requestIdReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
           reusedRequestVerifiedReceipt
         ).then(() => false, () => true);
