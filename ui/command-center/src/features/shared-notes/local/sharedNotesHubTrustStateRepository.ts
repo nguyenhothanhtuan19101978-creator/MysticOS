@@ -170,9 +170,12 @@ function validateStateShape(value: unknown): HubTrustStateV1 {
     throw new HubTrustStateRepositoryError("Hub trust sequence is inconsistent; rollback protection engaged.");
   }
   const ids = [active.manifest.keyId, ...history.map(item => item.manifest.keyId)];
+  const orderedHistory = [...history].sort((left, right) => left.sequence - right.sequence);
   if (new Set(ids).size !== ids.length ||
-      new Set([active.sequence, ...history.map(item => item.sequence)]).size !== history.length + 1 ||
-      history.some(item => item.retiredAt === null || item.sequence >= active.sequence)) {
+      history.length !== active.sequence - 1 ||
+      orderedHistory.some((item, index) =>
+        item.retiredAt === null || item.sequence !== index + 1
+      )) {
     throw new HubTrustStateRepositoryError("Hub trust history contains duplicate or non-retired keys.");
   }
   return {
