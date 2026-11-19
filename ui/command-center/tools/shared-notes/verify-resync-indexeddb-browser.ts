@@ -979,7 +979,7 @@ async function main(): Promise<void> {
           signingKeyId: pendingIdentity.signingKeyId,
           ecdhKeyId: pendingIdentity.ecdhKeyId,
           fingerprintSha256: pendingBinding.expectedFingerprintSha256,
-          status: "approved",
+          status: "approved" as const,
           issuedAt: new Date(receiptNow.getTime() - 60_000).toISOString(),
           expiresAt: new Date(receiptNow.getTime() + 10 * 60_000).toISOString()
         };
