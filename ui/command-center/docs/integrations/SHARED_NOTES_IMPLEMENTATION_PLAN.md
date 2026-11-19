@@ -1741,7 +1741,7 @@ Status: 40.8 signed Hub enrollment receipt verification is verified on Machine 2
 This does not authorize live enrollment. The independently trusted Hub signing-key pin/provisioning process, durable replay ledger, enrollment coordinator, and atomic verified-receipt plus local-approved transition remain outstanding. No enrollment endpoint, pairing transport, endpoint activation, deployment, E2EE, workspace DEK or real-data synchronization is enabled.
 
 
-## 40.9 Durable enrollment receipt replay protection — implementation pending Machine 2 verification
+## 40.9 Durable enrollment receipt replay protection — VERIFIED on Machine 2
 
 Implemented on `main` using the existing IndexedDB v9 `deviceKeys` store; no database-version bump or new store is required.
 
@@ -1773,16 +1773,10 @@ Implemented on `main` using the existing IndexedDB v9 `deviceKeys` store; no dat
 - The runtime proof prevents ordinary callers from fabricating a TypeScript-shaped receipt object inside the same running JS realm; it is not a defense against malicious same-origin script execution or a compromised browser profile.
 - The local receipt ledger is not a substitute for Hub-side state. Worker authorization remains authoritative on every protected request.
 - No Hub signing key was provisioned, no enrollment HTTP endpoint or pairing transport was added, and no endpoint activation, deployment, E2EE, workspace DEK, Sync Agent or real-data sync was enabled.
-- Machine 2 verification is pending. Run:
-
-```powershell
-git pull --ff-only origin main
-npm run test:shared-notes-resync:browser
-npx vitest run src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/canonicalRequest.test.ts src/features/shared-notes/sync/security/signedRequestBuilder.test.ts src/features/shared-notes/local/sharedNotesReconciliationPlanner.test.ts src/features/shared-notes/local/sharedNotesInboxRepository.test.ts src/features/shared-notes/local/sharedNotesResyncRepository.test.ts
-npm run build
-```
-
-Expected: browser harness PASS with all new receipt flags true; all focused tests pass; TypeScript and Vite build complete. Vite's existing large-chunk advisory may remain.
+- Machine 2 verification completed successfully after the harness-only syntax repair.
+- User-confirmed Chromium output: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all reported flags were `true`, including receipt acceptance, identical replay idempotency, changed receipt rejection, request ID reuse rejection, forged object rejection, atomic rollback on receipt-ledger collision, durable ledger after restart, and fingerprint binding to persisted public keys.
+- User-confirmed focused Vitest suite: 6 files, 48/48 tests passed (from the run immediately before the harness-only syntax repair; no production source or test logic changed by the final repair).
+- User-confirmed TypeScript + Vite production build completed successfully in that same run. The existing advisory about chunks larger than 500 kB remains; it is not a build failure.
 
 
 ### 40.9.1 Browser harness syntax correction
@@ -1793,3 +1787,8 @@ Machine 2 verification found two TypeScript/esbuild parse errors in the newly ex
 ### 40.9.2 Exact newline repair
 
 A second Machine 2 run showed the result-object separator was still stored as the two literal characters backslash+n. The previous patch had not matched the exact source representation. Replaced that exact sequence with a real source newline and verified the fetched file now has separate property lines. This is a test-harness-only syntax correction; the browser harness still requires a successful rerun.
+
+
+### 40.9.3 Machine 2 verification evidence
+
+The user reran `npm run test:shared-notes-resync:browser` after pulling the exact-newline correction. Chromium reported `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; every result flag was true, including all new enrollment receipt checks. The previously run focused Vitest suite passed 48/48 across six files, and `npm run build` completed successfully with only the existing large-chunk advisory. The final syntax-only correction touched only the browser harness result object; no runtime implementation or unit-test logic changed. Status: 40.9 verified.
