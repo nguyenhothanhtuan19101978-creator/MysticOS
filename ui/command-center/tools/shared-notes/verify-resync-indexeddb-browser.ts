@@ -751,6 +751,25 @@ async function main(): Promise<void> {
         }
         reopenedKeyRepository.close();
 
+        const identityRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
+        const localIdentity = await identityRepository.getOrCreateLocalIdentity();
+        const repeatedIdentity = await identityRepository.getOrCreateLocalIdentity();
+        if (localIdentity.localDeviceId !== repeatedIdentity.localDeviceId ||
+            localIdentity.signingKeyId !== signingKey.keyId ||
+            localIdentity.enrollmentState !== "unpaired" ||
+            localIdentity.schemaVersion !== 1) {
+          throw new Error("Local device identity was not stable, key-bound, or correctly left unpaired.");
+        }
+        identityRepository.close();
+        const reopenedIdentityRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
+        const persistedIdentity = await reopenedIdentityRepository.getLocalIdentity();
+        if (!persistedIdentity || persistedIdentity.localDeviceId !== localIdentity.localDeviceId ||
+            persistedIdentity.signingKeyId !== localIdentity.signingKeyId ||
+            persistedIdentity.enrollmentState !== "unpaired") {
+          throw new Error("Local device identity did not persist across repository restart.");
+        }
+        reopenedIdentityRepository.close();
+
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
           request.onsuccess = () => resolve(request.result);
@@ -774,6 +793,10 @@ async function main(): Promise<void> {
           signingKeySignsAndVerifies: true,
           signingKeyRejectsTamperedRequest: true,
           signingKeyPersistsAcrossRepositoryRestart: true,
+          stableLocalDeviceIdentityCreated: true,
+          localIdentityBoundToSigningKey: true,
+          localIdentityRemainsUnpaired: true,
+          localIdentityPersistsAcrossRepositoryRestart: true,
           acceptedPushAckIsAtomic: true,
           duplicatePushAckAdvancesBaseline: true,
           deleteRestorePushAcksTrackTombstones: true,
