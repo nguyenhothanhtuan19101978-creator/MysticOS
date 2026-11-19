@@ -499,8 +499,8 @@ async function main(): Promise<void> {
         });
         try {
           const stores = Array.from(database.objectStoreNames);
-          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox"].every(name => stores.includes(name))) {
-            throw new Error("The v5 database is missing one or more required stores.");
+          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox", "syncConflicts"].every(name => stores.includes(name))) {
+            throw new Error("The v6 database is missing one or more required stores.");
           }
           if (!database.transaction("syncOutbox", "readonly").objectStore("syncOutbox").indexNames.contains("byNoteSequence")) {
             throw new Error("The Outbox per-note sequence uniqueness index is missing.");
@@ -510,7 +510,7 @@ async function main(): Promise<void> {
         }
 
         return {
-          migrationV2ToV5: true,
+          migrationV2ToV6: true,
           legacyNoteRemainsLocalOnly: true,
           explicitAssociationCreatesTextOnlyOutbox: true,
           duplicateAssociationRejected: true,
