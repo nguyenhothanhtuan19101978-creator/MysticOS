@@ -3,6 +3,7 @@ import {
   EnrollmentTransportError,
   SharedNotesEnrollmentTransportClient,
   type EnrollmentResponseVerificationContext,
+  type EnrollmentTransportOptions,
   type VerifiedHubEnrollmentResponse
 } from "./enrollmentTransportClient";
 
@@ -20,7 +21,7 @@ const ecdhJwk: JsonWebKey = {
   ext: true, key_ops: []
 };
 
-function setup(overrides: Record<string, unknown> = {}) {
+function setup(overrides: Partial<EnrollmentTransportOptions> = {}) {
   const calls: Array<{ url: URL; init: RequestInit }> = [];
   const record = {
     id: `enrollment-request:${requestId}`, requestId, requestHash: "", kind: "pair",
@@ -66,7 +67,7 @@ function setup(overrides: Record<string, unknown> = {}) {
     deviceKeys: deviceKeys as never,
     requests: requests as never,
     verifyResponse,
-    coordinator,
+    coordinator: coordinator as never,
     fetcher: fetcher as typeof fetch,
     timeoutMs: 1_000,
     ...overrides
