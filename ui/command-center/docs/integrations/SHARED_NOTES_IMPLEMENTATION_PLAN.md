@@ -2031,3 +2031,28 @@ User-provided evidence after fast-forward to `885e75bf5`:
 - `npm run build`: TypeScript project build and Vite production build completed successfully. Vite emitted the existing advisory that some chunks exceed 500 kB; no build failure was reported.
 
 40.14 is verified for the local IndexedDB repository and browser-tested state transitions only. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization. Hub status authenticity must be supplied by a future authenticated adapter before terminal reconciliation is called.
+
+
+## 40.15 Enrollment HTTPS Transport Client — implemented; Machine 2 verification pending
+
+Implemented directly on `main`:
+
+- `enrollmentProof.ts`: strict bootstrap/pair proof canonicalization, P-256 public JWK validation, safe NFC device labels, capability hashing, and ECDSA proof construction.
+- Stable request idempotency digest is SHA-256 of the canonical proof string, excluding randomized ECDSA signature and containing only the capability hash. This corrects the 40.14 exact-serialized-body assumption: Web Crypto ECDSA can produce a different signature on a retry after restart, while the same canonical request remains identical. Hub idempotency must use this canonical digest.
+- `enrollmentTransportResponse.ts`: strict signed Hub response envelope verification against the durable active trust anchor, exact request ID/hash, expected status, local key IDs/fingerprint, ±5-minute timestamp, and embedded Enrollment Receipt v2 for bootstrap.
+- `enrollmentTransportClient.ts`: explicit HTTPS-only fetch adapter for bootstrap and pair; redirect/credentials/cache/referrer disabled; 15-second default bounded timeout; 16 KiB response cap; request metadata persisted before fetch; response verifier is mandatory; pair pending response is recorded atomically; bootstrap is first recorded pending then promoted only through the existing signed-receipt coordinator.
+- Network/timeout/5xx/malformed or unverifiable responses preserve local authorization and mark an eligible request outcome-unknown. Unsigned 4xx never cause a local terminal transition. Previously pending state is not downgraded.
+- No raw capability, pairing code, request body, signature or private key is persisted by the transport. The caller supplies capability again for an exact retry; canonical digest ensures re-signing does not change idempotency.
+- Added unit tests for canonical proof builders, signature-independent retry digest, signed pending/approved response verification, fingerprint/request binding, HTTPS restrictions, safe HTTP options, unknown outcomes, and bootstrap receipt coordination.
+
+Files:
+- `sync/security/enrollmentProof.ts`
+- `sync/security/enrollmentProof.test.ts`
+- `sync/security/enrollmentTransportResponse.ts`
+- `sync/security/enrollmentTransportResponse.test.ts`
+- `sync/security/enrollmentTransportClient.ts`
+- `sync/security/enrollmentTransportClient.test.ts`
+
+Machine 2 verification pending. Expected focused tests: enrollment proof 6/6, transport response 5/5, transport client 7/7 (18/18 total), plus browser IndexedDB harness and production build.
+
+**Important deployment gate:** This is a client adapter only. It is not wired to the UI and does not make requests unless explicitly invoked by a caller. No production Hub origin or trust pin exists; `BUNDLED_HUB_TRUST_ANCHOR` remains null. No Worker enrollment route, D1 migration/handler, bootstrap secret, pairing code, edge/IP abuse control, deployment, E2EE/DEK, Sync Agent or real-data sync is enabled. The Hub must implement and pass interoperability tests for the canonical proof digest and signed response envelope before any live request is attempted.
