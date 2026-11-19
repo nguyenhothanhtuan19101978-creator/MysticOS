@@ -493,7 +493,7 @@ Canonical bytes are LF-delimited, with no trailing newline, and begin with `MYST
 
 - The current anchor must be the exact verifier-produced `VerifiedHubTrustAnchor`, currently within its validity window.
 - The transition must extend the current key ID and fingerprint and advance the sequence by exactly one. Skips, duplicates, rollback and alternate predecessors fail closed.
-- The current key signs the transition. The successor manifest is separately checked against its transition-carried digest, with strict P-256 public-JWK and canonical validity validation.
+- The current key signs the transition. The successor manifest is separately checked against its transition-carried digest, with strict P-256 public-JWK and canonical validity validation. The successor must contain different P-256 public key material; changing only the key ID or validity window is not a cryptographic key rotation.
 - `activateAt` cannot be in the past or more than 30 days ahead. The old key must remain valid through `retirePreviousAt`. The overlap must be positive and no longer than seven days. The successor must be valid by activation and remain valid beyond retirement.
 - Verification produces a branded staged rotation. It does not activate the successor early. Activation is permitted only at or after `activateAt`, and the old key must not be used after `retirePreviousAt`.
 
