@@ -33,7 +33,6 @@ export interface PendingEnrollmentBinding {
 
 export interface VerifiedEnrollmentReceipt {
   readonly schemaVersion: 2;
-  readonly schemaVersion: 2;
   readonly receiptDigest: string;
   readonly receiptId: string;
   readonly requestId: string;
