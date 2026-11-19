@@ -180,6 +180,38 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     expect(h.requests.markOutcomeUnknown).not.toHaveBeenCalled();
   });
 
+  it("replays a bootstrap receipt after a crash without downgrading an already-approved identity", async () => {
+    const h = setup({
+      verifyResponse: vi.fn(async (_raw: unknown, context: EnrollmentResponseVerificationContext) => ({
+        schemaVersion: 1 as const, requestId, requestHash: context.requestHash,
+        status: "approved" as const, deviceId, workspaceId, signingKeyId, ecdhKeyId,
+        approvalReceipt: { signed: true }
+      }))
+    });
+    h.deviceKeys.getOrCreateLocalIdentity.mockResolvedValue({
+      localDeviceId: "66666666-6666-4666-8666-666666666666",
+      signingKeyId, ecdhKeyId, enrollmentState: "approved",
+      hubDeviceId: deviceId, workspaceId
+    } as never);
+    const expected = await buildBootstrapEnrollmentRequest({
+      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1",
+      signingKeyId, signingPublicJwk: publicJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
+      sign: async () => new Uint8Array(64).fill(7)
+    });
+    h.requests.get.mockResolvedValue({
+      id: `enrollment-request:${requestId}`, requestId, requestHash: expected.requestHash,
+      kind: "bootstrap", state: "pending",
+      localDeviceId: "66666666-6666-4666-8666-666666666666",
+      signingKeyId, ecdhKeyId, hubDeviceId: deviceId, workspaceId
+    } as never);
+    const result = await h.client.submitBootstrap({
+      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1"
+    });
+    expect(result.status).toBe("approved");
+    expect(h.requests.recordPending).not.toHaveBeenCalled();
+    expect(h.coordinator.acceptApprovalReceipt).toHaveBeenCalledOnce();
+  });
+
   it("does not downgrade a previously pending request when a retry loses its response", async () => {
     const h = setup();
     const expected = await buildPairEnrollmentRequest({
