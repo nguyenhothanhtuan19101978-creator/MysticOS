@@ -213,7 +213,7 @@ export class SharedNotesEnrollmentTransportClient {
       ecdhPublicJwk: ecdh.publicJwk,
       sign: canonical => this.deviceKeys.sign(canonical)
     });
-    return this.send(built, "bootstrap", signing.keyId, ecdh.keyId, "approved", alreadyApproved);
+    return this.send(built, "bootstrap", signing.keyId, ecdh.keyId, identity.localDeviceId, "approved", alreadyApproved);
   }
 
   async submitPair(input: PairEnrollmentInput): Promise<EnrollmentTransportResult> {
@@ -237,7 +237,7 @@ export class SharedNotesEnrollmentTransportClient {
       ecdhPublicJwk: ecdh.publicJwk,
       sign: canonical => this.deviceKeys.sign(canonical)
     });
-    return this.send(built, "pair", signing.keyId, ecdh.keyId, "pending");
+    return this.send(built, "pair", signing.keyId, ecdh.keyId, identity.localDeviceId, "pending");
   }
 
   private async send(
@@ -245,11 +245,16 @@ export class SharedNotesEnrollmentTransportClient {
     kind: "bootstrap" | "pair",
     signingKeyId: string,
     ecdhKeyId: string,
+    localDeviceId: string,
     expectedStatus: "pending" | "approved",
     alreadyApproved = false
   ): Promise<EnrollmentTransportResult> {
     const existing = await this.requests.get(built.requestId);
     if (existing) {
+      if (existing.kind !== kind || existing.localDeviceId !== localDeviceId ||
+          existing.signingKeyId !== signingKeyId || existing.ecdhKeyId !== ecdhKeyId) {
+        throw new EnrollmentTransportError("Request ID is already bound to another enrollment kind or local device key set.");
+      }
       await this.requests.assertExactRetry(built.requestId, built.requestHash);
     } else {
       await this.requests.prepare({
