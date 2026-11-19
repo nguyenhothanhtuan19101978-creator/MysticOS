@@ -1561,3 +1561,15 @@ Design review findings and implementation gates:
 - Edge/IP rate limiting, body limits, reviewed CORS/origin policy, D1 concurrency proofs, fingerprint UI and security review are required before any endpoint can be enabled.
 
 No source code, database migration, secret, Cloudflare resource, deployment, network request, Sync Agent, E2EE implementation or real-data path was added in this design slice. Next implementation slice should be the isolated ECDH key repository and cross-browser persistence tests, not the enrollment HTTP handlers.
+
+### 40.6.1 Separate ECDH key repository — implementation pending Machine 2 verification
+
+Implemented locally on `main`:
+- Extended the existing IndexedDB `deviceKeys` store without a database-version bump.
+- Added a separate ECDH P-256 key pair with a non-extractable private `CryptoKey`; its public JWK and key ID are stored separately from the ECDSA signing key.
+- Key creation occurs outside the IndexedDB transaction, then a serialized readwrite transaction selects the first persisted candidate so competing tabs do not replace the key.
+- Added strict ECDH public-JWK validation, rejecting private/unknown members and malformed P-256 coordinates.
+- Added `deriveWrappingKey()`: ECDH shared bits are imported as HKDF-SHA-256 material, a non-extractable AES-256-GCM key is derived with caller-supplied 32-byte salt and versioned context, and the temporary shared-byte buffer is cleared. No raw shared secret or DEK is returned or persisted.
+- Extended the native Chromium IndexedDB harness to verify non-extractability, separation from the signing key, peer ECDH/HKDF interoperability using a synthetic test payload, rejection of malformed/unknown JWK fields, and persistence across repository restart.
+
+Machine 2 verification is pending. This is cryptographic storage/derivation groundwork only. It does not create a workspace DEK, encrypt notes, create key envelopes, enroll a device, call the network, or enable any Hub endpoint. Local identity remains explicitly `unpaired`; binding both key IDs into an enrollment identity requires a later validated local-identity schema migration.
