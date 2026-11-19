@@ -1,5 +1,5 @@
 import type { SharedNote } from "../domain/note";
-import type { LocalNoteSyncMetadata } from "./sharedNotesRepository";
+import type { LocalNoteSyncMetadata, LocalOutboxRecord } from "./sharedNotesRepository";
 import type { RemoteNoteSnapshot } from "./sharedNotesResyncRepository";
 
 const DATABASE_NAME = "mysticos-shared-notes";
@@ -38,6 +38,13 @@ export interface NoteConflictRecord {
   };
   readonly remoteCandidate: RemoteNoteSnapshot;
   readonly fingerprint: string;
+  readonly resolution?: {
+    readonly choice: "KEEP_LOCAL" | "ACCEPT_REMOTE" | "MANUAL_MERGE";
+    readonly resolvedAt: string;
+    readonly selectedCandidate: { readonly title: string; readonly content: string; readonly deletedAt: string | null };
+    readonly generatedOperationIds: readonly string[];
+    readonly supersededOperationIds: readonly string[];
+  };
 }
 
 export class ConflictStateError extends Error {
@@ -45,6 +52,20 @@ export class ConflictStateError extends Error {
     super(message);
     this.name = "ConflictStateError";
   }
+}
+
+export type NoteConflictResolutionChoice = "KEEP_LOCAL" | "ACCEPT_REMOTE" | "MANUAL_MERGE";
+export interface ResolveNoteConflictInput {
+  readonly conflictId: string;
+  readonly choice: NoteConflictResolutionChoice;
+  readonly manualCandidate?: { readonly title: string; readonly content: string };
+}
+interface OutboxSupersessionRecord {
+  readonly operationId: string;
+  readonly workspaceId: string;
+  readonly noteId: string;
+  readonly conflictId: string;
+  readonly resolvedAt: string;
 }
 
 export interface CreateNoteConflictInput {
@@ -184,6 +205,158 @@ export class SharedNotesConflictRepository {
       metadataStore.put({ ...metadata, unresolvedConflictId: conflict.conflictId });
       await done;
       return { conflict, replayed: false };
+    } catch (cause) {
+      try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+      await done.catch(() => undefined);
+      throw cause;
+    }
+  }
+
+
+  /**
+   * Resolves a conflict locally in one IndexedDB transaction. Existing Outbox
+   * drafts remain immutable and auditable; a separate supersession ledger
+   * prevents a future sender from transmitting drafts replaced by this choice.
+   */
+  async resolveConflict(input: ResolveNoteConflictInput): Promise<{
+    conflict: NoteConflictRecord;
+    note: SharedNote;
+    generatedOperations: readonly LocalOutboxRecord[];
+  }> {
+    if (!UUID_V4_PATTERN.test(input.conflictId)) throw new ConflictStateError("Conflict ID không hợp lệ.");
+    if (!["KEEP_LOCAL", "ACCEPT_REMOTE", "MANUAL_MERGE"].includes(input.choice)) {
+      throw new ConflictStateError("Lựa chọn giải quyết conflict không được hỗ trợ.");
+    }
+    if (input.choice === "MANUAL_MERGE" && !input.manualCandidate) {
+      throw new ConflictStateError("Thiếu nội dung cho bản hợp nhất thủ công.");
+    }
+    const database = await this.open();
+    const transaction = database.transaction(
+      ["notes", CONFLICTS_STORE, NOTE_SYNC_METADATA_STORE, "syncOutbox", "syncOutboxSupersessions"],
+      "readwrite",
+    );
+    const done = transactionDone(transaction);
+    try {
+      const conflicts = transaction.objectStore(CONFLICTS_STORE);
+      const conflict = await requestResult(conflicts.get(input.conflictId) as IDBRequest<NoteConflictRecord | undefined>);
+      if (!conflict || conflict.state !== "unresolved") throw new ConflictStateError("Conflict không tồn tại hoặc đã được giải quyết.");
+      const notes = transaction.objectStore("notes");
+      const noteValue = await requestResult(notes.get(conflict.noteId) as IDBRequest<Record<string, unknown> | undefined>);
+      if (!noteValue || typeof noteValue.title !== "string" || typeof noteValue.content !== "string" ||
+          !(noteValue.deletedAt === null || typeof noteValue.deletedAt === "string") ||
+          !Array.isArray(noteValue.images) || typeof noteValue.createdAt !== "string" || typeof noteValue.updatedAt !== "string") {
+        throw new ConflictStateError("Ghi chú local không còn hợp lệ; không thể giải quyết an toàn.");
+      }
+      const metadataStore = transaction.objectStore(NOTE_SYNC_METADATA_STORE);
+      const metadata = await requestResult(metadataStore.get(conflict.noteId) as IDBRequest<LocalNoteSyncMetadata | undefined>);
+      if (!metadata || metadata.workspaceId !== conflict.workspaceId || metadata.remoteNoteId !== conflict.noteId ||
+          metadata.unresolvedConflictId !== conflict.conflictId) {
+        throw new ConflictStateError("Association hoặc conflict marker không khớp; không thay đổi dữ liệu.");
+      }
+      const localMatches = noteValue.title === conflict.localCandidate.title &&
+        noteValue.content === conflict.localCandidate.content && noteValue.deletedAt === conflict.localCandidate.deletedAt &&
+        metadata.nextLocalSequence - 1 === conflict.localSequence;
+      if (!localMatches) throw new ConflictStateError("Ghi chú local đã thay đổi sau khi tạo conflict; cần kiểm tra lại hai candidate.");
+      const outboxStore = transaction.objectStore("syncOutbox");
+      const allOutbox = await requestResult(outboxStore.getAll() as IDBRequest<LocalOutboxRecord[]>);
+      const supersessionStore = transaction.objectStore("syncOutboxSupersessions");
+      const allSupersessions = await requestResult(supersessionStore.getAll() as IDBRequest<OutboxSupersessionRecord[]>);
+      const alreadySuperseded = new Set(allSupersessions.map(item => item.operationId));
+      const activeForNote = allOutbox.filter(item => item.entityId === conflict.noteId &&
+        item.workspaceId === conflict.workspaceId && !alreadySuperseded.has(item.operationId));
+      const activeIds = activeForNote.map(item => item.operationId).sort();
+      const expectedIds = [...conflict.blockingOperationIds].sort();
+      if (JSON.stringify(activeIds) !== JSON.stringify(expectedIds)) {
+        throw new ConflictStateError("Danh sách Outbox đang chặn đã thay đổi; không tự ý bỏ qua operation.");
+      }
+      const remote = validateRemote(conflict.remoteCandidate, conflict.workspaceId, conflict.noteId);
+      const selected = input.choice === "ACCEPT_REMOTE"
+        ? { title: remote.title, content: remote.content, deletedAt: remote.deletedAt }
+        : input.choice === "KEEP_LOCAL"
+          ? { ...conflict.localCandidate }
+          : {
+              title: input.manualCandidate!.title,
+              content: input.manualCandidate!.content,
+              deletedAt: conflict.localCandidate.deletedAt,
+            };
+      if (Array.from(selected.title).length > 200 || new TextEncoder().encode(selected.content).length > MAX_TEXT_BYTES ||
+          new TextEncoder().encode(selected.title).length > MAX_TEXT_BYTES ||
+          !(selected.deletedAt === null || (typeof selected.deletedAt === "string" && !Number.isNaN(Date.parse(selected.deletedAt))))) {
+        throw new ConflictStateError("Bản được chọn vượt giới hạn hoặc có trạng thái xóa không hợp lệ.");
+      }
+
+      const resolvedAt = new Date().toISOString();
+      const generated: LocalOutboxRecord[] = [];
+      let baseVersion = remote.version;
+      let localSequence = metadata.nextLocalSequence;
+      const append = (operation: LocalOutboxRecord["operation"], payload: LocalOutboxRecord["payload"]) => {
+        generated.push({
+          operationId: globalThis.crypto.randomUUID(), schemaVersion: 1, workspaceId: conflict.workspaceId,
+          entityType: "note", entityId: conflict.noteId, operation, baseVersion,
+          createdAt: resolvedAt, localSequence, payload, state: "pending",
+        });
+        baseVersion += 1;
+        localSequence += 1;
+      };
+      const textDiffers = selected.title !== remote.title || selected.content !== remote.content;
+      let remoteDeleted = remote.deletedAt !== null;
+      if (remoteDeleted && selected.deletedAt === null) {
+        append("RESTORE", { kind: "RESTORE" });
+        remoteDeleted = false;
+      }
+      if (remoteDeleted && selected.deletedAt !== null && textDiffers) {
+        append("RESTORE", { kind: "RESTORE" });
+        remoteDeleted = false;
+      }
+      if (textDiffers) {
+        append("UPDATE", { kind: "UPDATE", changes: {
+          ...(selected.title !== remote.title ? { title: selected.title } : {}),
+          ...(selected.content !== remote.content ? { content: selected.content } : {}),
+        } });
+      }
+      if (!remoteDeleted && selected.deletedAt !== null) {
+        append("DELETE", { kind: "DELETE", deletedAt: selected.deletedAt });
+      }
+
+      for (const operation of generated) outboxStore.add(operation);
+      for (const operationId of conflict.blockingOperationIds) {
+        supersessionStore.add({
+          operationId, workspaceId: conflict.workspaceId, noteId: conflict.noteId,
+          conflictId: conflict.conflictId, resolvedAt,
+        } satisfies OutboxSupersessionRecord);
+      }
+      const updatedNote: SharedNote = {
+        id: conflict.noteId,
+        title: selected.title,
+        content: selected.content,
+        images: noteValue.images as SharedNote["images"],
+        createdAt: noteValue.createdAt,
+        updatedAt: resolvedAt,
+        deletedAt: selected.deletedAt,
+      };
+      notes.put(updatedNote);
+      metadataStore.put({
+        ...metadata,
+        serverVersion: remote.version,
+        acknowledgedBaseline: { title: remote.title, content: remote.content, deletedAt: remote.deletedAt },
+        unresolvedConflictId: null,
+        nextBaseVersion: remote.version + generated.length,
+        nextLocalSequence: metadata.nextLocalSequence + generated.length,
+      } satisfies LocalNoteSyncMetadata);
+      const resolvedConflict: NoteConflictRecord = {
+        ...conflict,
+        state: "resolved",
+        resolution: {
+          choice: input.choice,
+          resolvedAt,
+          selectedCandidate: selected,
+          generatedOperationIds: generated.map(item => item.operationId),
+          supersededOperationIds: [...conflict.blockingOperationIds],
+        },
+      };
+      conflicts.put(resolvedConflict);
+      await done;
+      return { conflict: resolvedConflict, note: updatedNote, generatedOperations: generated };
     } catch (cause) {
       try { transaction.abort(); } catch { /* transaction may already be inactive */ }
       await done.catch(() => undefined);
