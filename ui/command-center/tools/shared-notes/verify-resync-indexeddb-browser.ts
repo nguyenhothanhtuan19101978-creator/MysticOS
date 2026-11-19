@@ -764,6 +764,11 @@ async function main(): Promise<void> {
         ) as CryptoKeyPair;
         const peerPublicJwk = await crypto.subtle.exportKey("jwk", peerPair.publicKey);
         const hkdfSalt = crypto.getRandomValues(new Uint8Array(32));
+        const asOwnedArrayBuffer = (bytes: Uint8Array): ArrayBuffer => {
+          const copy = new Uint8Array(bytes.byteLength);
+          copy.set(bytes);
+          return copy.buffer;
+        };
         const hkdfInfo = "MYSTICOS-SHARED-NOTES-DEK-WRAP-V1|synthetic-workspace|device-a|device-b|1";
         const localWrappingKey = await ecdhRepository.deriveWrappingKey(peerPublicJwk, hkdfSalt, hkdfInfo);
         const localEcdhPublic = await crypto.subtle.importKey(
@@ -790,8 +795,8 @@ async function main(): Promise<void> {
           {
             name: "HKDF",
             hash: "SHA-256",
-            salt: hkdfSalt,
-            info: new TextEncoder().encode(hkdfInfo)
+            salt: asOwnedArrayBuffer(hkdfSalt),
+            info: asOwnedArrayBuffer(new TextEncoder().encode(hkdfInfo))
           },
           peerHkdfMaterial,
           { name: "AES-GCM", length: 256 },
@@ -801,12 +806,12 @@ async function main(): Promise<void> {
         const envelopePlaintext = new TextEncoder().encode("synthetic DEK envelope interoperability check");
         const envelopeNonce = crypto.getRandomValues(new Uint8Array(12));
         const envelopeCiphertext = await crypto.subtle.encrypt(
-          { name: "AES-GCM", iv: envelopeNonce },
+          { name: "AES-GCM", iv: asOwnedArrayBuffer(envelopeNonce) },
           localWrappingKey,
-          envelopePlaintext
+          asOwnedArrayBuffer(envelopePlaintext)
         );
         const peerDecrypted = await crypto.subtle.decrypt(
-          { name: "AES-GCM", iv: envelopeNonce },
+          { name: "AES-GCM", iv: asOwnedArrayBuffer(envelopeNonce) },
           peerWrappingKey,
           envelopeCiphertext
         );
@@ -817,6 +822,11 @@ async function main(): Promise<void> {
           hkdfSalt,
           hkdfInfo
         ).then(() => false, () => true);
+        const unknownEcdhJwkMemberRejected = await ecdhRepository.deriveWrappingKey(
+          { ...peerPublicJwk, unexpected: "not-allowed" },
+          hkdfSalt,
+          hkdfInfo
+        ).then(() => false, () => true);
         if (ecdhKey.privateKey.extractable !== false || ecdhKey.privateKey.type !== "private" ||
             ecdhKey.privateKey.algorithm.name !== "ECDH" ||
             (ecdhKey.privateKey.algorithm as EcKeyAlgorithm).namedCurve !== "P-256" ||
@@ -824,7 +834,7 @@ async function main(): Promise<void> {
             !ecdhKey.publicJwk.x || !ecdhKey.publicJwk.y ||
             ecdhKey.keyId !== repeatedEcdhKey.keyId || ecdhKey.keyId === signingKey.keyId ||
             localWrappingKey.extractable !== false || !ecdhInteropVerified ||
-            !malformedEcdhPublicKeyRejected) {
+            !malformedEcdhPublicKeyRejected || !unknownEcdhJwkMemberRejected) {
           throw new Error("ECDH key persistence, key separation, HKDF derivation or peer interoperability failed.");
         }
         ecdhRepository.close();
@@ -832,12 +842,12 @@ async function main(): Promise<void> {
         const reopenedEcdhKey = await reopenedEcdhRepository.getEcdhKey();
         const reopenedWrappingKey = await reopenedEcdhRepository.deriveWrappingKey(peerPublicJwk, hkdfSalt, hkdfInfo);
         const reopenedCiphertext = await crypto.subtle.encrypt(
-          { name: "AES-GCM", iv: envelopeNonce },
+          { name: "AES-GCM", iv: asOwnedArrayBuffer(envelopeNonce) },
           reopenedWrappingKey,
-          envelopePlaintext
+          asOwnedArrayBuffer(envelopePlaintext)
         );
         const reopenedPeerDecrypted = await crypto.subtle.decrypt(
-          { name: "AES-GCM", iv: envelopeNonce },
+          { name: "AES-GCM", iv: asOwnedArrayBuffer(envelopeNonce) },
           peerWrappingKey,
           reopenedCiphertext
         );
@@ -894,6 +904,7 @@ async function main(): Promise<void> {
           ecdhKeyAgreementWithPeerSucceeds: true,
           ecdhKeyPersistsAcrossRepositoryRestart: true,
           ecdhRejectsMalformedPublicKey: true,
+          ecdhRejectsUnknownJwkMembers: true,
           ecdhKeySeparateFromSigningKey: true,
           stableLocalDeviceIdentityCreated: true,
           localIdentityBoundToSigningKey: true,
