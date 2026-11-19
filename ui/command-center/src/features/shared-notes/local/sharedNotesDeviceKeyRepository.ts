@@ -21,6 +21,16 @@ export interface LocalDeviceIdentity {
   readonly schemaVersion: 1;
 }
 
+export interface StoredEcdhKey {
+  readonly keyId: string;
+  readonly purpose: "device-key-agreement";
+  readonly algorithm: "ECDH-P256-HKDF-SHA256";
+  readonly publicJwk: JsonWebKey;
+  readonly privateKey: CryptoKey;
+  readonly createdAt: string;
+  readonly schemaVersion: 1;
+}
+
 export class DeviceKeyRepositoryError extends Error {
   constructor(message: string) {
     super(message);
@@ -128,6 +138,148 @@ export class SharedNotesDeviceKeyRepository {
     if (!existingInTransaction) store.add({ ...candidate, id: "device-request-signing" });
     await done;
     return selected;
+  }
+
+  async getEcdhKey(): Promise<StoredEcdhKey | null> {
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const value = await requestResult(
+      transaction.objectStore(DEVICE_KEYS_STORE).get("device-key-agreement") as IDBRequest<StoredEcdhKey | undefined>
+    );
+    await done;
+    return value ? this.validateEcdhKey(value) : null;
+  }
+
+  async getOrCreateEcdhKey(): Promise<StoredEcdhKey> {
+    const existing = await this.getEcdhKey();
+    if (existing) return existing;
+    if (!globalThis.crypto?.subtle) throw new DeviceKeyRepositoryError("Web Crypto không khả dụng.");
+
+    const pair = await globalThis.crypto.subtle.generateKey(
+      { name: "ECDH", namedCurve: "P-256" },
+      false,
+      ["deriveBits"]
+    ) as CryptoKeyPair;
+    const publicJwk = await globalThis.crypto.subtle.exportKey("jwk", pair.publicKey);
+    const candidate: StoredEcdhKey = {
+      keyId: globalThis.crypto.randomUUID(),
+      purpose: "device-key-agreement",
+      algorithm: "ECDH-P256-HKDF-SHA256",
+      publicJwk,
+      privateKey: pair.privateKey,
+      createdAt: new Date().toISOString(),
+      schemaVersion: 1
+    };
+    this.validateEcdhKey(candidate);
+
+    // As with the signing key, generation happens outside IndexedDB. The
+    // readwrite transaction serializes competing tabs and keeps the first key.
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readwrite");
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(DEVICE_KEYS_STORE);
+    const existingInTransaction = await requestResult(
+      store.get("device-key-agreement") as IDBRequest<StoredEcdhKey | undefined>
+    );
+    const selected = existingInTransaction ? this.validateEcdhKey(existingInTransaction) : candidate;
+    if (!existingInTransaction) store.add({ ...candidate, id: "device-key-agreement", recordKind: "device-key-agreement" });
+    await done;
+    return selected;
+  }
+
+  /**
+   * Derives a non-extractable AES-256-GCM wrapping key from this device's
+   * ECDH private key and a peer public JWK. Raw ECDH bits are cleared after
+   * importing them as HKDF key material; no raw secret is returned.
+   */
+  async deriveWrappingKey(
+    peerPublicJwk: JsonWebKey,
+    salt: Uint8Array,
+    info: string
+  ): Promise<CryptoKey> {
+    const key = await this.getEcdhKey();
+    if (!key) throw new DeviceKeyRepositoryError("Thiết bị chưa có ECDH key agreement key.");
+    this.validatePublicEcdhJwk(peerPublicJwk);
+    if (Object.prototype.toString.call(salt) !== "[object Uint8Array]" || salt.byteLength !== 32) {
+      throw new DeviceKeyRepositoryError("HKDF salt must be exactly 32 random bytes.");
+    }
+    if (typeof info !== "string" || info.length === 0 || info.length > 512 || /[\\r\\n]/.test(info)) {
+      throw new DeviceKeyRepositoryError("HKDF context info is invalid.");
+    }
+
+    const peerKey = await globalThis.crypto.subtle.importKey(
+      "jwk",
+      {
+        kty: "EC",
+        crv: "P-256",
+        x: peerPublicJwk.x,
+        y: peerPublicJwk.y,
+        ext: true,
+        key_ops: []
+      },
+      { name: "ECDH", namedCurve: "P-256" },
+      false,
+      []
+    );
+    const sharedBits = await globalThis.crypto.subtle.deriveBits(
+      { name: "ECDH", public: peerKey },
+      key.privateKey,
+      256
+    );
+    const sharedBytes = new Uint8Array(sharedBits);
+    try {
+      const hkdfMaterial = await globalThis.crypto.subtle.importKey(
+        "raw",
+        ownedBufferSource(sharedBytes),
+        "HKDF",
+        false,
+        ["deriveKey"]
+      );
+      return await globalThis.crypto.subtle.deriveKey(
+        {
+          name: "HKDF",
+          hash: "SHA-256",
+          salt: ownedBufferSource(salt),
+          info: ownedBufferSource(new TextEncoder().encode(info))
+        },
+        hkdfMaterial,
+        { name: "AES-GCM", length: 256 },
+        false,
+        ["encrypt", "decrypt"]
+      );
+    } finally {
+      sharedBytes.fill(0);
+    }
+  }
+
+  private validatePublicEcdhJwk(value: JsonWebKey): void {
+    if (!value || value.kty !== "EC" || value.crv !== "P-256" ||
+        typeof value.x !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value.x) ||
+        typeof value.y !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value.y) ||
+        typeof value.d === "string") {
+      throw new DeviceKeyRepositoryError("Peer ECDH public JWK is invalid or contains private key material.");
+    }
+  }
+
+  private validateEcdhKey(value: unknown): StoredEcdhKey {
+    if (!value || typeof value !== "object") throw new DeviceKeyRepositoryError("ECDH key record is malformed.");
+    const record = value as Partial<StoredEcdhKey>;
+    if (record.purpose !== "device-key-agreement" ||
+        record.algorithm !== "ECDH-P256-HKDF-SHA256" ||
+        record.schemaVersion !== 1 ||
+        typeof record.keyId !== "string" || !UUID_V4_PATTERN.test(record.keyId) ||
+        typeof record.createdAt !== "string" || Number.isNaN(Date.parse(record.createdAt)) ||
+        !record.privateKey || record.privateKey.type !== "private" ||
+        record.privateKey.extractable !== false ||
+        record.privateKey.algorithm.name !== "ECDH" ||
+        (record.privateKey.algorithm as EcKeyAlgorithm).namedCurve !== "P-256" ||
+        !record.privateKey.usages.includes("deriveBits") ||
+        !record.publicJwk) {
+      throw new DeviceKeyRepositoryError("ECDH key record failed validation.");
+    }
+    this.validatePublicEcdhJwk(record.publicJwk);
+    return record as StoredEcdhKey;
   }
 
   async getLocalIdentity(): Promise<LocalDeviceIdentity | null> {
