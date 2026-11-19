@@ -1227,7 +1227,7 @@ async function main(): Promise<void> {
           crypto.randomUUID(), pendingWorkspaceId
         ).then(() => false, () => true);
         if (!directApprovalRejected || !directApprovalWhilePendingRejected ||
-            !atomicRollbackOnReceiptLedgerCollision || !identityAfterRollback ||
+            !staleTrustGuardRejected || !atomicRollbackOnReceiptLedgerCollision || !identityAfterRollback ||
             identityAfterRollback.enrollmentState !== "pending" ||
             !plainReceiptRejected || !changedReplayRejected || !requestIdReplayRejected ||
             stateIdentity.enrollmentState !== "unpaired" ||
