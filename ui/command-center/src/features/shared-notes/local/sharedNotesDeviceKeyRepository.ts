@@ -13,6 +13,14 @@ export interface StoredSigningKey {
   readonly schemaVersion: 1;
 }
 
+export interface LocalDeviceIdentity {
+  readonly localDeviceId: string;
+  readonly signingKeyId: string;
+  readonly enrollmentState: "unpaired";
+  readonly createdAt: string;
+  readonly schemaVersion: 1;
+}
+
 export class DeviceKeyRepositoryError extends Error {
   constructor(message: string) {
     super(message);
@@ -120,6 +128,64 @@ export class SharedNotesDeviceKeyRepository {
     if (!existingInTransaction) store.add({ ...candidate, id: "device-request-signing" });
     await done;
     return selected;
+  }
+
+  async getLocalIdentity(): Promise<LocalDeviceIdentity | null> {
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const value = await requestResult(
+      transaction.objectStore(DEVICE_KEYS_STORE).get("local-device-identity") as IDBRequest<LocalDeviceIdentity | undefined>
+    );
+    await done;
+    return value ? this.validateLocalIdentity(value) : null;
+  }
+
+  async getOrCreateLocalIdentity(): Promise<LocalDeviceIdentity> {
+    const signingKey = await this.getOrCreateSigningKey();
+    const database = await this.open();
+    const transaction = database.transaction(DEVICE_KEYS_STORE, "readwrite");
+    const done = transactionDone(transaction);
+    const store = transaction.objectStore(DEVICE_KEYS_STORE);
+    const existing = await requestResult(
+      store.get("local-device-identity") as IDBRequest<LocalDeviceIdentity | undefined>
+    );
+    if (existing) {
+      const identity = this.validateLocalIdentity(existing);
+      if (identity.signingKeyId !== signingKey.keyId) {
+        transaction.abort();
+        await done.catch(() => undefined);
+        throw new DeviceKeyRepositoryError("Local device identity is bound to a different signing key; re-enrollment review is required.");
+      }
+      await done;
+      return identity;
+    }
+
+    const identity: LocalDeviceIdentity = {
+      localDeviceId: globalThis.crypto.randomUUID(),
+      signingKeyId: signingKey.keyId,
+      enrollmentState: "unpaired",
+      createdAt: new Date().toISOString(),
+      schemaVersion: 1
+    };
+    store.add({ ...identity, id: "local-device-identity", recordKind: "local-device-identity" });
+    await done;
+    return identity;
+  }
+
+  private validateLocalIdentity(value: unknown): LocalDeviceIdentity {
+    if (!value || typeof value !== "object") {
+      throw new DeviceKeyRepositoryError("Local device identity record is malformed.");
+    }
+    const record = value as Partial<LocalDeviceIdentity>;
+    if (typeof record.localDeviceId !== "string" || !UUID_V4_PATTERN.test(record.localDeviceId) ||
+        typeof record.signingKeyId !== "string" || !UUID_V4_PATTERN.test(record.signingKeyId) ||
+        record.enrollmentState !== "unpaired" ||
+        typeof record.createdAt !== "string" || Number.isNaN(Date.parse(record.createdAt)) ||
+        record.schemaVersion !== 1) {
+      throw new DeviceKeyRepositoryError("Local device identity record failed validation.");
+    }
+    return record as LocalDeviceIdentity;
   }
 
   async sign(canonicalRequest: string): Promise<Uint8Array> {
