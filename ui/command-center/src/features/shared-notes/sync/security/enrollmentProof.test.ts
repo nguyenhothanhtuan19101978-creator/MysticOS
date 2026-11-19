@@ -12,10 +12,10 @@ const signingKeyId = "33333333-3333-4333-8333-333333333333";
 const ecdhKeyId = "44444444-4444-4444-8444-444444444444";
 const x = "A".repeat(43);
 const y = "B".repeat(43);
-const code = "C".repeat(43);
-const nonce = "D".repeat(43);
-const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x, y, ext: true, key_ops: ["verify"] };
-const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "E".repeat(43), y: "F".repeat(43), ext: true, key_ops: [] };
+const code = "U".repeat(43);
+const nonce = "Q".repeat(43);
+const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x, y: "Q".repeat(43), ext: true, key_ops: ["verify"] };
+const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "U".repeat(43), y: "Y".repeat(43), ext: true, key_ops: [] };
 const keys = { signingKeyId, signingPublicJwk, ecdhKeyId, ecdhPublicJwk };
 
 function signer(byte: number) {
