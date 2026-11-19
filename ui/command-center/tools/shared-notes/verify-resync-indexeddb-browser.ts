@@ -221,7 +221,7 @@ async function main(): Promise<void> {
           const changedRetryRejected = await inboxRepository.applyPullPage(
             workspaceId,
             pullRequestCursor,
-            { ...pullPage, changes: [{ ...pullPage.changes[0], snapshot: { ...updatedRemoteNote, content: "tampered retry" } }] }
+            { ...pullPage, changes: [{ ...pullPage.changes[0]!, snapshot: { ...updatedRemoteNote, content: "tampered retry" } }] }
           ).then(() => false, () => true);
           if (!changedRetryRejected) throw new Error("A changed Pull page retry was not rejected.");
 
@@ -232,7 +232,7 @@ async function main(): Promise<void> {
               ...pullPage,
               nextCursor: "pull-cursor-000000000044",
               changes: [{
-                ...pullPage.changes[0],
+                ...pullPage.changes[0]!,
                 cursor: "pull-change-cursor-000000000044",
                 changeId: "change-browser-44",
                 operationId: "operation-browser-44",
@@ -242,6 +242,18 @@ async function main(): Promise<void> {
             }
           ).then(() => false, () => true);
           if (!stalePageRejected) throw new Error("A stale remote version was accepted.");
+          const emptyPageCursorAdvanceRejected = await inboxRepository.applyPullPage(
+            workspaceId,
+            pullNextCursor,
+            {
+              schemaVersion: 1,
+              changes: [],
+              nextCursor: "pull-cursor-empty-page-000000000045",
+              hasMore: false,
+              limit: 100
+            }
+          ).then(() => false, () => true);
+          if (!emptyPageCursorAdvanceRejected) throw new Error("An empty Pull page advanced the cursor.");
           const activeAfterPull = await resyncRepository.getActiveSnapshot();
           if (!activeAfterPull || activeAfterPull.pullCursor !== pullNextCursor) {
             throw new Error("The Pull cursor advanced despite a rejected stale page.");
@@ -390,6 +402,7 @@ async function main(): Promise<void> {
           identicalPullPageRetryIdempotent: true,
           changedPullRetryRejected: true,
           staleRemoteVersionRejected: true,
+          emptyPageCannotAdvanceCursor: true,
           localNoteAndImageUntouchedByInbox: true
         };
       } finally {
