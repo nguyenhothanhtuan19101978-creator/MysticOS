@@ -35,6 +35,12 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
   });
 }
 
+function ownedBufferSource(value: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(value.byteLength);
+  copy.set(value);
+  return copy.buffer;
+}
+
 function validateStoredKey(value: unknown): StoredSigningKey {
   if (!value || typeof value !== "object") throw new DeviceKeyRepositoryError("Bản ghi khóa thiết bị không hợp lệ.");
   const record = value as Partial<StoredSigningKey>;
@@ -125,7 +131,7 @@ export class SharedNotesDeviceKeyRepository {
     const signature = await globalThis.crypto.subtle.sign(
       { name: "ECDSA", hash: "SHA-256" },
       key.privateKey,
-      new TextEncoder().encode(canonicalRequest)
+      ownedBufferSource(new TextEncoder().encode(canonicalRequest))
     );
     return new Uint8Array(signature);
   }
@@ -139,8 +145,8 @@ export class SharedNotesDeviceKeyRepository {
     return globalThis.crypto.subtle.verify(
       { name: "ECDSA", hash: "SHA-256" },
       publicKey,
-      signature,
-      new TextEncoder().encode(canonicalRequest)
+      ownedBufferSource(signature),
+      ownedBufferSource(new TextEncoder().encode(canonicalRequest))
     );
   }
 
