@@ -55,7 +55,7 @@ function normalizeDeviceLabel(value: string): string {
   return label;
 }
 
-function validatePublicJwk(value: JsonWebKey, expectedKeyOps: string[]): void {
+async function validatePublicJwk(value: JsonWebKey, expectedKeyOps: string[]): Promise<void> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Enrollment public JWK is malformed.");
   const allowed = new Set(["kty", "crv", "x", "y", "ext", "key_ops"]);
   if (Object.keys(value).some(key => !allowed.has(key)) ||
@@ -70,13 +70,26 @@ function validatePublicJwk(value: JsonWebKey, expectedKeyOps: string[]): void {
   }
   decodeBase64Url(value.x);
   decodeBase64Url(value.y);
+  try {
+    await globalThis.crypto.subtle.importKey(
+      "jwk",
+      value,
+      { name: expectedKeyOps.length ? "ECDSA" : "ECDH", namedCurve: "P-256" },
+      false,
+      expectedKeyOps,
+    );
+  } catch {
+    throw new Error("Enrollment public JWK is not a valid P-256 curve point.");
+  }
 }
 
-function validateKeys(keys: EnrollmentPublicKeys): void {
+async function validateKeys(keys: EnrollmentPublicKeys): Promise<void> {
   if (!UUID_V4.test(keys.signingKeyId) || !UUID_V4.test(keys.ecdhKeyId) ||
       keys.signingKeyId === keys.ecdhKeyId) throw new Error("Enrollment key IDs are invalid or reused.");
-  validatePublicJwk(keys.signingPublicJwk, ["verify"]);
-  validatePublicJwk(keys.ecdhPublicJwk, []);
+  await Promise.all([
+    validatePublicJwk(keys.signingPublicJwk, ["verify"]),
+    validatePublicJwk(keys.ecdhPublicJwk, []),
+  ]);
   if (keys.signingPublicJwk.x === keys.ecdhPublicJwk.x &&
       keys.signingPublicJwk.y === keys.ecdhPublicJwk.y) {
     throw new Error("Signing and ECDH public keys must be independent.");
@@ -87,8 +100,10 @@ export async function deviceFingerprintSha256(
   signingPublicJwk: JsonWebKey,
   ecdhPublicJwk: JsonWebKey
 ): Promise<string> {
-  validatePublicJwk(signingPublicJwk, ["verify"]);
-  validatePublicJwk(ecdhPublicJwk, []);
+  await Promise.all([
+    validatePublicJwk(signingPublicJwk, ["verify"]),
+    validatePublicJwk(ecdhPublicJwk, []),
+  ]);
   const canonical = [
     "MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1",
     JSON.stringify({ kty: "EC", crv: "P-256", x: signingPublicJwk.x, y: signingPublicJwk.y }),
@@ -113,7 +128,7 @@ async function signProof(sign: (canonical: string) => Promise<Uint8Array>, canon
 
 export async function canonicalizeBootstrapProof(input: Omit<BootstrapProofInput, "sign">): Promise<string> {
   if (!UUID_V4.test(input.requestId)) throw new Error("Bootstrap request ID must be UUIDv4.");
-  validateKeys(input);
+  await validateKeys(input);
   const label = normalizeDeviceLabel(input.deviceLabel);
   const capabilityHash = await sha256Hex(decodeBase64Url(input.bootstrapCode));
   return [
