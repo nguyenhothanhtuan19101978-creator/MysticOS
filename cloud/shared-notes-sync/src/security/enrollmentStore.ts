@@ -21,6 +21,7 @@ export interface EnrollmentDeviceInput {
 export interface BootstrapEnrollmentCommitInput {
   readonly requestId: string;
   readonly requestHash: string;
+  /** SHA-256 of the decoded 32-byte bootstrap capability; use enrollmentCapabilitySha256. */
   readonly tokenHash: string;
   readonly workspaceId: string;
   readonly device: EnrollmentDeviceInput;
@@ -32,6 +33,7 @@ export interface PairEnrollmentCommitInput {
   readonly requestId: string;
   readonly requestHash: string;
   readonly pairingSessionId: string;
+  /** SHA-256 of decoded 32-byte pairing code and nonce; use enrollmentCapabilitySha256 for both. */
   readonly pairingCodeHash: string;
   readonly pairingNonceHash: string;
   readonly workspaceId: string;
