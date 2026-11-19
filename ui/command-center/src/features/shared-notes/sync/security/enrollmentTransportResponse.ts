@@ -65,7 +65,7 @@ export function canonicalizeEnrollmentTransportReceipt(
     receipt.fingerprintSha256,
     receipt.issuedAt,
     receipt.approvalReceiptDigest ?? "-"
-  ].join("\\n");
+  ].join("\n");
 }
 
 function decodeBase64Url(value: string): Uint8Array {
@@ -137,7 +137,7 @@ export async function verifyEnrollmentTransportReceipt(
     const { signature: receiptSignature, ...unsignedReceipt } = receipt;
     if (typeof receiptSignature !== "string") throw new Error("Bootstrap approval receipt signature is missing.");
     approvalReceiptDigest = await sha256Hex(
-      [canonicalizeEnrollmentReceipt(unsignedReceipt), receiptSignature].join("\\n")
+      [canonicalizeEnrollmentReceipt(unsignedReceipt), receiptSignature].join("\n")
     );
     const verifiedReceipt = await verifyEnrollmentReceipt(
       receipt,
