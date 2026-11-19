@@ -9,6 +9,7 @@ export default defineConfig({
   plugins: [
     cloudflareTest(async () => {
       const migrations = await readD1Migrations(migrationsPath);
+
       return {
         wrangler: { configPath: wranglerConfigPath },
         miniflare: {
@@ -21,8 +22,7 @@ export default defineConfig({
     deps: {
       optimizer: {
         ssr: {
-          enabled: true,
-          include: ["expect-type"],
+          enabled: false,
         },
       },
     },
