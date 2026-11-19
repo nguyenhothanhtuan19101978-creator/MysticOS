@@ -376,6 +376,16 @@ export class SharedNotesConflictRepository {
     return records.find(item => item.state === "unresolved") ?? null;
   }
 
+  async listAllUnresolved(): Promise<NoteConflictRecord[]> {
+    const database = await this.open();
+    const transaction = database.transaction(CONFLICTS_STORE, "readonly");
+    const done = transactionDone(transaction);
+    const records = await requestResult(transaction.objectStore(CONFLICTS_STORE).getAll() as IDBRequest<NoteConflictRecord[]>);
+    await done;
+    return records.filter(item => item.state === "unresolved")
+      .sort((a, b) => a.detectedAt.localeCompare(b.detectedAt));
+  }
+
   async listUnresolved(workspaceId: string): Promise<NoteConflictRecord[]> {
     const database = await this.open();
     const transaction = database.transaction(CONFLICTS_STORE, "readonly");
