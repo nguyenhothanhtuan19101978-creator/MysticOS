@@ -13,6 +13,7 @@ const baseline: AcknowledgedNoteBaseline = {
 const association: LocalNoteSyncMetadata = {
   noteId, workspaceId, remoteNoteId: noteId, serverVersion: 2,
   acknowledgedBaseline: { title: local.title, content: local.content, deletedAt: null },
+  unresolvedConflictId: null,
   nextBaseVersion: 3, nextLocalSequence: 4,
 };
 const remote: RemoteNoteSnapshot = {
