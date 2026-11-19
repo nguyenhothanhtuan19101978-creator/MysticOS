@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation, { SharedNotesEnrollmentCoordinator }, { SharedNotesEnrollmentRequestRepository }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, { SharedNotesEnrollmentRequestRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation, { SharedNotesEnrollmentCoordinator }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
