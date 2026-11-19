@@ -1830,3 +1830,7 @@ npm run build
 ```
 
 Expected: both focused test files pass; browser harness reports PASS with `hubTrustAnchorPinnedBeforeReceiptVerification`, `hubTrustAnchorRejectsModifiedManifest`, and `hubTrustAnchorCopyRejected` true; TypeScript/Vite build completes. The existing >500 kB chunk advisory may remain.
+
+### 40.10.1 Machine 2 failure analysis and correction
+
+The first Machine 2 run exposed a source-level timestamp-regex defect in `hubTrustAnchor.ts`: the UTC millisecond timestamp regular expression was double-escaped, so valid timestamps were rejected before fingerprint comparison. This caused the trust-anchor fixture to fail at its initial manifest validation, cascading into the enrollment-receipt tests and Chromium harness. Corrected the expression to use the intended regular-expression digit and decimal escapes. Also removed an unused `base64Url` helper from `hubTrustAnchor.test.ts` that caused TypeScript TS6133 during build. No trust policy was weakened: malformed input still fails closed, independently supplied pin matching remains mandatory, and `BUNDLED_HUB_TRUST_ANCHOR` remains null. Machine 2 must rerun the focused tests, Chromium harness, and build after pulling these corrections; 40.10 remains unverified until those results pass.
