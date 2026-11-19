@@ -153,6 +153,27 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     expect(() => setup({ hubOrigin: "http://sync.example.invalid" })).toThrow(EnrollmentTransportError);
   });
 
+  it("allows bootstrap recovery only for the exact matching pending request", async () => {
+    const h = setup();
+    h.deviceKeys.getOrCreateLocalIdentity.mockResolvedValue({
+      localDeviceId: "66666666-6666-4666-8666-666666666666",
+      signingKeyId, ecdhKeyId, enrollmentState: "pending",
+      hubDeviceId: deviceId, workspaceId
+    } as never);
+    h.requests.get.mockResolvedValue({
+      id: `enrollment-request:${requestId}`, requestId, requestHash: "a".repeat(64),
+      kind: "bootstrap", state: "pending",
+      localDeviceId: "66666666-6666-4666-8666-666666666666",
+      signingKeyId, ecdhKeyId, hubDeviceId: deviceId, workspaceId
+    } as never);
+    h.fetcher.mockRejectedValue(new TypeError("network down"));
+    await expect(h.client.submitBootstrap({
+      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1"
+    })).rejects.toThrow("outcome is unknown");
+    expect(h.requests.prepare).not.toHaveBeenCalled();
+    expect(h.requests.markOutcomeUnknown).not.toHaveBeenCalled();
+  });
+
   it("does not downgrade a previously pending request when a retry loses its response", async () => {
     const h = setup();
     h.requests.get.mockResolvedValue({
