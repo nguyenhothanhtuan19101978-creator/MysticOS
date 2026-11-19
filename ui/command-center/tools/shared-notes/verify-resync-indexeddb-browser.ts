@@ -1188,6 +1188,9 @@ async function main(): Promise<void> {
         const approvedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt, receiptTrustGuard);
         const enrollmentCoordinator = new SharedNotesEnrollmentCoordinator(stateRepository, trustStateRepository);
         const replayedIdentity = await enrollmentCoordinator.acceptApprovalReceipt(rawReceipt, receiptNow);
+        const expiredReplayIdentity = await enrollmentCoordinator.acceptApprovalReceipt(
+          rawReceipt, new Date(receiptNow.getTime() + 20 * 60_000)
+        );
         const changedSignedReceipt = {
           ...unsignedReceipt,
           issuedAt: new Date(receiptNow.getTime() - 30_000).toISOString()
@@ -1238,6 +1241,7 @@ async function main(): Promise<void> {
             retriedPendingIdentity.enrollmentState !== "pending" ||
             approvedIdentity.enrollmentState !== "approved" ||
             replayedIdentity.enrollmentState !== "approved" ||
+            expiredReplayIdentity.enrollmentState !== "approved" ||
             revokedIdentity.enrollmentState !== "revoked" ||
             !reactivationRejected ||
             revokedIdentity.localDeviceId !== stateIdentity.localDeviceId ||
@@ -1359,6 +1363,7 @@ async function main(): Promise<void> {
           receiptAcceptanceRejectsStaleTrustState: staleTrustGuardRejected,
           verifiedReceiptAcceptedAtomically: true,
           identicalEnrollmentReceiptReplayIdempotent: true,
+          expiredEnrollmentReceiptReplayIdempotent: true,
           changedEnrollmentReceiptReplayRejected: true,
           reusedEnrollmentRequestIdRejected: true,
           unverifiedReceiptObjectRejected: true,
