@@ -2196,7 +2196,7 @@ The uppercase-UUID tests now use alphabetic hexadecimal UUID segments, so upperc
 
 This verifies the proof hardening and digest-binding test suites on Machine 2. It does not verify a live Hub handler, D1 enrollment idempotency, D1 suite, browser harness or production build for this slice. Do not infer endpoint replay protection from proof-construction tests.
 
-Remaining items: run and record Machine 2 verification for the 40.17.4 deterministic P1363/cross-runtime tests; strict endpoint JSON/body parsing and server-side recomputation of request hashes; client-side Web Crypto curve validation as defense in depth. Changed capability, nonce/session, key-ID, public-key and label digest mutations under the same logical request flow are now covered by 40.17.3. No enrollment endpoint, migration, secret binding or deployment was added.
+Remaining items: strict endpoint JSON/body parsing and server-side recomputation of request hashes; review and complete independent security, UI, key-lifecycle and operator trust-provisioning gates before any enrollment handler implementation. Changed capability, nonce/session, key-ID, public-key and label digest mutations under the same logical request flow are now covered by 40.17.3. No enrollment endpoint, migration, secret binding or deployment was added.
 
 ## 40.17.3 Enrollment proof request-ID field-binding regression tests — verified on Machine 2 (2026-11-20)
 
@@ -2237,4 +2237,21 @@ Commits on `main`:
 - `cf3222c3066e5c5eca9c296e3aa15da61c637748` — corrected RFC vector public-key base64url fixture
 - `a62620f759b0be4a6a1e3017a7e9dec2bd8ae60f` — protocol vector documentation
 
-**Verification status: pending Machine 2.** Do not mark this slice PASS until the Client proof suite, Worker proof suite and full Worker regression suite are run on Machine 2 and the actual output is reviewed. These tests do not prove endpoint parsing, server-side idempotency, replay protection, D1 transactions or live Hub behavior.
+**Machine 2 verification — PASS (2026-11-20).** Owner-supplied results: Client proof suite 1 file / 11 tests passed; Worker proof suite 1 file / 14 tests passed; full Worker regression 10 files / 81 tests passed. All three commands completed successfully. No production build, endpoint, D1 migration/transaction, replay-protection or live Hub test was run. These tests do not prove endpoint parsing, server-side idempotency, replay protection, D1 transactions or live Hub behavior.
+
+## 40.17.5 Client-side P-256 public-key point validation — implemented; Machine 2 verification pending
+
+Added defense-in-depth curve-point validation to the Client enrollment proof builder. After strict JWK member, coordinate length and canonical base64url checks, the Client now imports the public key through Web Crypto using the intended P-256 algorithm and usages: ECDSA/verify for the signing key and ECDH/empty usages for the key-agreement key. Import failures are converted to a stable validation error, so syntactically valid but off-curve coordinates fail closed before proof construction or fingerprint calculation.
+
+Updated Client proof fixtures to use valid, independent P-256 points rather than arbitrary 32-byte coordinate strings. Mutation tests now change coordinates to a second valid point, preserving the intent of digest-binding assertions. Added a negative test proving that syntactically valid coordinate bytes that are not a P-256 point are rejected.
+
+Files changed:
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.ts`
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.test.ts`
+
+Commits on `main`:
+- `9b5129b978e3c571f8cccd1e607e132b09b2c0c0` — Client P-256 curve-point validation
+- `823a44df1095d30c96a680c5c23270327486e38a` — valid point fixtures and off-curve negative test
+- `09644cfb641b7694a7d586956b57440b312feb43` — await curve validation in Pair proof path
+
+**Verification status: pending Machine 2.** Run the Client enrollment proof suite and full Worker regression suite after fast-forwarding. Do not mark 40.17.5 PASS until actual output is reviewed. This is defense in depth; Worker-side curve validation remains mandatory. No endpoint, migration, secret binding, feature flag or deployment was added.
