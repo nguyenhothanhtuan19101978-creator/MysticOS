@@ -1,3 +1,4 @@
+import { isVerifiedHubTrustAnchor, type VerifiedHubTrustAnchor } from "./hubTrustAnchor";
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const BASE64URL_64_BYTE_SIGNATURE = /^[A-Za-z0-9_-]{86}$/;
@@ -104,7 +105,7 @@ export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV1,
  */
 export async function verifyEnrollmentReceipt(
   value: unknown,
-  trustedHubSigningJwk: JsonWebKey,
+  trustedHubAnchor: VerifiedHubTrustAnchor,
   pending: PendingEnrollmentBinding,
   now: Date = new Date()
 ): Promise<VerifiedEnrollmentReceipt> {
@@ -155,11 +156,13 @@ export async function verifyEnrollmentReceipt(
     throw new Error("Enrollment receipt is expired or outside its permitted validity window.");
   }
 
-  validateHubSigningJwk(trustedHubSigningJwk);
+  if (!isVerifiedHubTrustAnchor(trustedHubAnchor)) {
+    throw new Error("Enrollment requires an independently pinned Hub trust anchor.");
+  }
   const { signature, ...unsignedReceipt } = value as unknown as EnrollmentReceiptV1;
   const publicKey = await globalThis.crypto.subtle.importKey(
     "jwk",
-    trustedHubSigningJwk,
+    trustedHubAnchor.publicJwk,
     { name: "ECDSA", namedCurve: "P-256" },
     false,
     ["verify"]
