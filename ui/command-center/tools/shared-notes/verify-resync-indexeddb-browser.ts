@@ -31,13 +31,14 @@ async function main(): Promise<void> {
     await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, enrollmentReceipt] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts"),
-        import("/src/features/shared-notes/local/sharedNotesDeviceKeyRepository.ts")
+        import("/src/features/shared-notes/local/sharedNotesDeviceKeyRepository.ts"),
+        import("/src/features/shared-notes/sync/security/enrollmentReceipt.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -958,15 +959,69 @@ async function main(): Promise<void> {
         const pendingDeviceId = crypto.randomUUID();
         const pendingWorkspaceId = crypto.randomUUID();
         const pendingIdentity = await stateRepository.markEnrollmentPending(pendingDeviceId, pendingWorkspaceId);
+        const directApprovalWhilePendingRejected = await stateRepository.markEnrollmentApproved(
+          pendingDeviceId, pendingWorkspaceId
+        ).then(() => false, () => true);
         const cancelledIdentity = await stateRepository.cancelPendingEnrollment();
         const retriedPendingIdentity = await stateRepository.markEnrollmentPending(pendingDeviceId, pendingWorkspaceId);
-        const approvedIdentity = await stateRepository.markEnrollmentApproved(pendingDeviceId, pendingWorkspaceId);
+        const pendingBinding = await stateRepository.getPendingEnrollmentBinding();
+        const hubPair = await crypto.subtle.generateKey(
+          { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+        );
+        const hubJwk = await crypto.subtle.exportKey("jwk", hubPair.publicKey);
+        const receiptNow = new Date();
+        const unsignedReceipt = {
+          schemaVersion: 1,
+          receiptId: crypto.randomUUID(),
+          requestId: crypto.randomUUID(),
+          deviceId: pendingDeviceId,
+          workspaceId: pendingWorkspaceId,
+          signingKeyId: pendingIdentity.signingKeyId,
+          ecdhKeyId: pendingIdentity.ecdhKeyId,
+          fingerprintSha256: pendingBinding.expectedFingerprintSha256,
+          status: "approved",
+          issuedAt: new Date(receiptNow.getTime() - 60_000).toISOString(),
+          expiresAt: new Date(receiptNow.getTime() + 10 * 60_000).toISOString()
+        };
+        const signatureBytes = await crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" },
+          hubPair.privateKey,
+          new TextEncoder().encode(enrollmentReceipt.canonicalizeEnrollmentReceipt(unsignedReceipt))
+        );
+        const signatureBinary = Array.from(new Uint8Array(signatureBytes), byte => String.fromCharCode(byte)).join("");
+        const signature = btoa(signatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+        const rawReceipt = { ...unsignedReceipt, signature };
+        const verifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt(
+          rawReceipt, hubJwk, pendingBinding, receiptNow
+        );
+        const plainReceiptRejected = await stateRepository.acceptVerifiedEnrollmentReceipt({
+          ...verifiedReceipt
+        }).then(() => false, () => true);
+        const approvedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt);
+        const replayedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt);
+        const changedSignedReceipt = {
+          ...unsignedReceipt,
+          issuedAt: new Date(receiptNow.getTime() - 30_000).toISOString()
+        };
+        const changedSignatureBytes = await crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" },
+          hubPair.privateKey,
+          new TextEncoder().encode(enrollmentReceipt.canonicalizeEnrollmentReceipt(changedSignedReceipt))
+        );
+        const changedSignatureBinary = Array.from(new Uint8Array(changedSignatureBytes), byte => String.fromCharCode(byte)).join("");
+        const changedSignedVerifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt({
+          ...changedSignedReceipt,
+          signature: btoa(changedSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
+        }, hubJwk, pendingBinding, receiptNow);
+        const changedReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
+          changedSignedVerifiedReceipt
+        ).then(() => false, () => true);
         const revokedIdentity = await stateRepository.markEnrollmentRevoked();
         const reactivationRejected = await stateRepository.markEnrollmentPending(
-          crypto.randomUUID(),
-          pendingWorkspaceId
+          crypto.randomUUID(), pendingWorkspaceId
         ).then(() => false, () => true);
-        if (!directApprovalRejected ||
+        if (!directApprovalRejected || !directApprovalWhilePendingRejected ||
+            !plainReceiptRejected || !changedReplayRejected ||
             stateIdentity.enrollmentState !== "unpaired" ||
             pendingIdentity.enrollmentState !== "pending" ||
             cancelledIdentity.enrollmentState !== "unpaired" ||
@@ -974,12 +1029,13 @@ async function main(): Promise<void> {
             cancelledIdentity.workspaceId !== null ||
             retriedPendingIdentity.enrollmentState !== "pending" ||
             approvedIdentity.enrollmentState !== "approved" ||
+            replayedIdentity.enrollmentState !== "approved" ||
             revokedIdentity.enrollmentState !== "revoked" ||
             !reactivationRejected ||
             revokedIdentity.localDeviceId !== stateIdentity.localDeviceId ||
             revokedIdentity.signingKeyId !== stateIdentity.signingKeyId ||
             revokedIdentity.ecdhKeyId !== stateIdentity.ecdhKeyId) {
-          throw new Error("Local enrollment state machine allowed an invalid transition or changed device identity.");
+          throw new Error("Verified receipt acceptance, replay protection or local enrollment state transition failed.");
         }
         stateRepository.close();
         const reopenedStateRepository = new SharedNotesDeviceKeyRepository({
