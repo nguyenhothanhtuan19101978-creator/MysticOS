@@ -19,6 +19,7 @@ const OUTBOX_STORE = "syncOutbox";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGES_PER_NOTE = 8;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+const UUID_V4_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -40,9 +41,11 @@ function createId(): string {
   if (!globalThis.crypto?.getRandomValues) {
     throw new Error("Trình duyệt không hỗ trợ tạo mã ghi chú an toàn.");
   }
-  return Array.from(globalThis.crypto.getRandomValues(new Uint8Array(16)), byte =>
-    byte.toString(16).padStart(2, "0"),
-  ).join("");
+  const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
 export type LocalOutboxOperation = "CREATE" | "UPDATE" | "DELETE" | "RESTORE";
@@ -139,7 +142,7 @@ export class SharedNotesRepository {
 
   /** Explicitly links a local note to a workspace and queues its first CREATE atomically. */
   async associateWithWorkspace(noteId: SharedNoteId, workspaceId: string): Promise<LocalNoteSyncMetadata> {
-    if (!workspaceId) throw new Error("Thiếu workspace cần liên kết.");
+    if (!UUID_V4_PATTERN.test(workspaceId)) throw new Error("Workspace ID phải là UUIDv4 hợp lệ.");
     const database = await this.open();
     const transaction = database.transaction([NOTES_STORE, NOTE_SYNC_METADATA_STORE, OUTBOX_STORE], "readwrite");
     const done = transactionDone(transaction);
@@ -148,6 +151,7 @@ export class SharedNotesRepository {
       const noteValue = await requestResult(notes.get(noteId));
       if (noteValue === undefined) throw new Error("Không tìm thấy ghi chú cần liên kết.");
       const note = normalizeNote(noteValue);
+      if (!UUID_V4_PATTERN.test(note.id)) throw new Error("Ghi chú cần có ID UUIDv4 hợp lệ trước khi liên kết.");
       const metadataStore = transaction.objectStore(NOTE_SYNC_METADATA_STORE);
       const existing = await requestResult(metadataStore.get(noteId) as IDBRequest<LocalNoteSyncMetadata | undefined>);
       if (existing) throw new Error("Ghi chú này đã được liên kết với một workspace.");
