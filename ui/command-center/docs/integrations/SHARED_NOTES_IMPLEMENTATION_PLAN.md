@@ -1996,3 +1996,25 @@ npm run build
 ```
 
 Expected focused unit count: 5 coordinator + 7 receipt + 5 rotation + 5 trust-anchor = **22/22**. The browser harness must report `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`, including `receiptAcceptanceRejectsStaleTrustState: true`, `enrollmentCoordinatorReplaysDurableReceipt: true`, and `expiredEnrollmentReceiptReplayIdempotent: true`. Build must complete; the known large-chunk advisory may remain. Do not mark 40.13 verified until Machine 2 supplies all three results.
+
+
+## 40.14 Durable Local Enrollment Request Repository and Pending Workflow
+
+Implemented directly on `main`:
+
+- Added `sharedNotesEnrollmentRequestRepository.ts` in the existing `deviceKeys` IndexedDB store; database schema remains v9.
+- Persists immutable request ID, SHA-256 of exact request-body bytes, kind, local identity/key bindings, lifecycle state and timestamps. The exact body and all bearer secrets (bootstrap capability/pairing code), private keys and signatures are intentionally not stored.
+- `prepare` is idempotent for the same request ID/kind/hash, rejects changed content and prevents multiple unresolved requests for one local installation.
+- Exact retry requires the caller to reconstruct the original body and present the matching SHA-256 hash. Unknown outcomes retain the same request ID/hash.
+- Confirmed pending response updates request metadata and local identity to pending with Hub device/workspace IDs in one IndexedDB transaction.
+- Cancellation remains an intent until a confirmed Hub terminal status; late pending responses preserve cancellation intent. Confirmed cancelled/rejected/expired status atomically resets pending identity to unpaired while retaining local installation and key IDs.
+- Approval is not exposed by this repository and remains exclusively controlled by the 40.13 signed-receipt coordinator. No network transport or Hub status trust is implemented here.
+- Extended Chromium IndexedDB harness with checks for durable prepare, identical replay, changed request-ID reuse rejection, exact retry after unknown outcome, atomic pending identity association, cancellation intent, terminal cancellation reset and terminal retry rejection.
+
+Commits:
+- `436d9de` — request repository
+- `7da8cf5` — lifecycle/terminal-state hardening
+- `2fdc6f0` — Chromium workflow assertions
+- `9d8ebeb` — preserve cancellation intent after a late pending response
+
+Machine 2 verification is pending. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization.
