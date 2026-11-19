@@ -2196,7 +2196,7 @@ The uppercase-UUID tests now use alphabetic hexadecimal UUID segments, so upperc
 
 This verifies the proof hardening and digest-binding test suites on Machine 2. It does not verify a live Hub handler, D1 enrollment idempotency, D1 suite, browser harness or production build for this slice. Do not infer endpoint replay protection from proof-construction tests.
 
-Remaining items: a deterministic published P1363 fixture/cross-runtime vector; strict endpoint JSON/body parsing and server-side recomputation of request hashes; client-side Web Crypto curve validation as defense in depth. Changed capability, nonce/session, key-ID, public-key and label digest mutations under the same logical request flow are now covered by 40.17.3. No enrollment endpoint, migration, secret binding or deployment was added.
+Remaining items: run and record Machine 2 verification for the 40.17.4 deterministic P1363/cross-runtime tests; strict endpoint JSON/body parsing and server-side recomputation of request hashes; client-side Web Crypto curve validation as defense in depth. Changed capability, nonce/session, key-ID, public-key and label digest mutations under the same logical request flow are now covered by 40.17.3. No enrollment endpoint, migration, secret binding or deployment was added.
 
 ## 40.17.3 Enrollment proof request-ID field-binding regression tests — verified on Machine 2 (2026-11-20)
 
@@ -2218,3 +2218,23 @@ Commands executed on Machine 2:
 
 Do not interpret these tests as proof of server-side request-ID replay protection. The future Hub repository/handler must independently reconstruct the canonical proof, compute its digest, and atomically enforce same-ID/same-digest idempotency while rejecting same-ID/changed-digest requests.
 
+## 40.17.4 Deterministic P-256/P1363 interoperability vector — implemented, Machine 2 verification pending
+
+Added a published RFC 6979 Appendix A.2.5 P-256/SHA-256 known-answer vector to the Worker verifier tests. The Worker must verify the exact `sample` message and reject a changed message. The Client builder test checks that the same 64-byte raw P1363 value is encoded as the exact canonical unpadded base64url string.
+
+Added a direct Client-builder-to-Worker-verifier test: the Client request builder signs its canonical bootstrap proof with Web Crypto, serializes the proof signature into its request body, and the Worker reconstructs the canonical proof, checks the request hash, and verifies that exact emitted signature. The tests intentionally do not compare signatures produced by separate ECDSA signing operations byte-for-byte because Web Crypto ECDSA signing is randomized.
+
+Updated the normative enrollment protocol with the RFC vector, its public test-only JWK, exact signature encoding and explicit scope limitations.
+
+Files changed:
+- `cloud/shared-notes-sync/src/security/enrollmentProof.test.ts`
+- `ui/command-center/src/features/shared-notes/sync/security/enrollmentProof.test.ts`
+- `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`
+
+Commits on `main`:
+- `b297eb5b1794ae982c4aa46c53dca74a4af544fb` — Worker known-answer and Client-to-Worker verification tests
+- `1bb4aff94c0a9e86a7774a930363efd6e0f8c427` — Client canonical P1363 encoding test
+- `cf3222c3066e5c5eca9c296e3aa15da61c637748` — corrected RFC vector public-key base64url fixture
+- `a62620f759b0be4a6a1e3017a7e9dec2bd8ae60f` — protocol vector documentation
+
+**Verification status: pending Machine 2.** Do not mark this slice PASS until the Client proof suite, Worker proof suite and full Worker regression suite are run on Machine 2 and the actual output is reviewed. These tests do not prove endpoint parsing, server-side idempotency, replay protection, D1 transactions or live Hub behavior.
