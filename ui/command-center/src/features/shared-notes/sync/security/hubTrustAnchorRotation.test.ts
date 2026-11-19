@@ -115,11 +115,16 @@ describe("Hub trust-anchor rotation", () => {
       publicJwk: current.publicJwk as JsonWebKey
     };
     const sameKeyFingerprint = await fingerprint(sameKeyManifest);
-    const { signature: _signature, ...rotationWithoutSignature } = rotation;
     const sameKeyUnsigned = {
-      ...rotationWithoutSignature,
+      schemaVersion: rotation.schemaVersion,
+      sequence: rotation.sequence,
+      previousKeyId: rotation.previousKeyId,
+      previousFingerprintSha256: rotation.previousFingerprintSha256,
       nextManifest: sameKeyManifest,
-      nextFingerprintSha256: sameKeyFingerprint
+      nextFingerprintSha256: sameKeyFingerprint,
+      issuedAt: rotation.issuedAt,
+      activateAt: rotation.activateAt,
+      retirePreviousAt: rotation.retirePreviousAt
     };
     const sameKeySignature = new Uint8Array(await crypto.subtle.sign(
       { name: "ECDSA", hash: "SHA-256" },
