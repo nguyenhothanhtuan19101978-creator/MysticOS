@@ -2337,7 +2337,7 @@ Added `cloud/shared-notes-sync/src/security/enrollmentStore.ts`:
 
 ### Stable signed-receipt replay
 
-ECDSA signatures are randomized. The client now computes the durable enrollment receipt digest from canonical unsigned receipt claims, excluding signature bytes; the signature is still verified on every response. The outer transport receipt binds this stable claims digest. This allows the Hub to re-sign an identical result on retry without persisting signature material or making the local receipt ledger treat a valid retry as a different approval.
+ECDSA signatures and response validity windows are per-response values. The client now computes the durable enrollment receipt digest from canonical identity claims, excluding signature bytes and per-response `issuedAt`/`expiresAt`; the full time-bound signature is still verified on every response. The outer transport receipt binds this stable claims digest. The D1 store preserves the stable bootstrap approval receipt ID and immutable identity/result claims, while a future response handler must issue fresh timestamps and signatures on retry. This avoids persisting signature material and keeps the local receipt ledger idempotent across retries after the original response window expires.
 
 Files changed:
 - `cloud/shared-notes-sync/migrations/0002_enrollment_idempotency.sql`
@@ -2377,3 +2377,11 @@ npm run test:d1
 The new D1 suite covers same-ID/same-hash replay, changed-hash rejection, one-time bootstrap consumption, pair-session single claim, rollback on failed device insertion, expired-session rejection, raw-secret/signature exclusion, public-key reuse rejection and concurrent enforcement of the two-approved-device ceiling. Do not mark this slice PASS until the Client receipt suites, full Worker unit regression and full D1 runtime suite pass on Machine 2.
 
 No endpoint/route, D1 production database, secret binding, feature flag, edge/IP control, CORS policy or deployment was added. The new migration is repository source only and has not been applied to a real Cloudflare D1 database. The D1 repository is not yet called by an HTTP handler. Audit-event persistence and endpoint/operator review remain future gates.
+
+
+40.17.7 hardening follow-up commits:
+- `e06e69d56b57f01c80d6b1a08ebccd606d4ba54b` and `cd753cc106fb83680a24f52240ea2ad156280aeb` — stable receipt identity digest excluding signature and response timestamps
+- `464853fa65fe6465831327eb92c39817b5f249cb` and `d5516309e6802cf9e22a78e78817e08001141e01` — tests for refreshed receipt validity windows and stable outer approval digest
+- `5965740a669e97c7e4a29c9300f2c9bc63bdcfbf` and `654f3f18b98516e95b744089665861539f65f7c8` — persist stable `committedAt`/approval receipt ID claims instead of freezing response issuance time
+- `f7f94013ed3b09e77f5953881568c5352f084ce8` — protocol clarification for semantic replay across fresh validity windows
+- `df9fbc161d3026bfc9d6d846734409b2a5d7a7b9` — test fixture cleanup
