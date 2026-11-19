@@ -96,7 +96,8 @@ export async function verifyEnrollmentReceipt(
   value: unknown,
   trustedHubAnchor: VerifiedHubTrustAnchor,
   pending: PendingEnrollmentBinding,
-  now: Date = new Date()
+  now: Date = new Date(),
+  allowExpiredReplay = false
 ): Promise<VerifiedEnrollmentReceipt> {
   if (!isRecord(value)) throw new Error("Enrollment receipt must be an object.");
   const allowed = new Set([
@@ -139,8 +140,9 @@ export async function verifyEnrollmentReceipt(
   const expiresAtCanonical = UTC_MILLISECOND_TIMESTAMP.test(value.expiresAt) &&
     Number.isFinite(expiresAt) && new Date(expiresAt).toISOString() === value.expiresAt;
   const nowMs = now.getTime();
+  const expiredReplayAllowed = allowExpiredReplay && pending.enrollmentState === "approved";
   if (!issuedAtCanonical || !expiresAtCanonical ||
-      !Number.isFinite(nowMs) || expiresAt <= nowMs ||
+      !Number.isFinite(nowMs) || (expiresAt <= nowMs && !expiredReplayAllowed) ||
       issuedAt > nowMs + MAX_FUTURE_ISSUANCE_SKEW_MS ||
       expiresAt <= issuedAt || expiresAt - issuedAt > MAX_RECEIPT_LIFETIME_MS) {
     throw new Error("Enrollment receipt is expired or outside its permitted validity window.");
