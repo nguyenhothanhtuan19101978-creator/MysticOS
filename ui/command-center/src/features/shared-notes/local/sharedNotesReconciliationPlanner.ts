@@ -49,7 +49,7 @@ export function planNoteReconciliation(input: ReconciliationInput): Reconciliati
     (remoteNote !== null && remoteNote.id !== association.remoteNoteId)
   ) return { kind: "CONFLICT_REQUIRED", reason: "ASSOCIATION_MISMATCH" };
 
-  if (input.unresolvedConflict) {
+  if (input.unresolvedConflict || association.unresolvedConflictId) {
     return { kind: "CONFLICT_REQUIRED", reason: "UNRESOLVED_CONFLICT" };
   }
 
