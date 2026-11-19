@@ -152,4 +152,23 @@ describe("enrollment proof builders", () => {
       expect(changed.requestHash).not.toBe(base.requestHash);
     }
   });
+  it("encodes a fixed 64-byte P1363 signature as canonical unpadded base64url", async () => {
+    const signatureHex = "EFD48B2AACB6A8FD1140DD9CD45E81D69D2C877B56AAF991C34D0EA84EAF3716F7CB1C942D657C41D436C7A1B6E29F65F3E900DBB9AFF4064DC4AB2F843ACDA8";
+    const signatureBytes = Uint8Array.from(
+      signatureHex.match(/.{2}/g) ?? [],
+      byte => Number.parseInt(byte, 16)
+    );
+    const request = await buildBootstrapEnrollmentRequest({
+      ...keys,
+      requestId,
+      deviceLabel: "Machine 1",
+      bootstrapCode: code,
+      sign: async () => signatureBytes
+    });
+    const body = JSON.parse(new TextDecoder().decode(request.body)) as { proofSignature: string };
+    expect(body.proofSignature).toBe(
+      "79SLKqy2qP0RQN2c1F6B1p0sh3tWqvmRw00OqE6vNxb3yxyULWV8QdQ2x6G24p9l8-kA27mv9AZNxKsvhDrNqA"
+    );
+  });
+
 });
