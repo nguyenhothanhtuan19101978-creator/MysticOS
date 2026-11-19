@@ -1481,3 +1481,12 @@ Implemented directly on main:
 - Browser harness covers v2→v9 migration, non-extractability, 64-byte P1363 signature, valid/tampered verification, and signing again after repository close/reopen.
 
 This is only local signing-key persistence. It does not implement ECDH keys, DEK/E2EE, device enrollment/pairing, device ID assignment, key recovery, HTTP challenge exchange, network transmission or a Sync Agent. Machine 2 verification is pending.
+
+### 40.2 Machine 2 verification evidence
+
+User supplied Machine 2 verification on 2026-11-19:
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all 50 result flags true, including v2→v9 migration, private-key non-extractability, ECDSA sign/verify, tampered-request rejection and key persistence across repository restart, plus the existing Push ACK, conflict, Outbox, Inbox, resync and image-preservation checks.
+- Production build: TypeScript project build and Vite production build completed successfully after the Web Crypto `BufferSource` ownership fix. Only the existing >500 kB chunk-size advisory remains.
+- The preceding focused unit run was 34/34 across four files and remained green.
+
+The local device signing-key repository is verified on Machine 2. No device enrollment/pairing, challenge exchange, HTTP transport, Sync Agent, ECDH/DEK, E2EE, endpoint activation, deployment or real-data synchronization is enabled.
