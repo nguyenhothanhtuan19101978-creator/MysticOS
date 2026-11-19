@@ -136,6 +136,10 @@ export async function verifyEnrollmentReceipt(
 
   const issuedAt = Date.parse(value.issuedAt);
   const expiresAt = Date.parse(value.expiresAt);
+  const issuedAtCanonical = UTC_MILLISECOND_TIMESTAMP.test(value.issuedAt) &&
+    Number.isFinite(issuedAt) && new Date(issuedAt).toISOString() === value.issuedAt;
+  const expiresAtCanonical = UTC_MILLISECOND_TIMESTAMP.test(value.expiresAt) &&
+    Number.isFinite(expiresAt) && new Date(expiresAt).toISOString() === value.expiresAt;
   const nowMs = now.getTime();
   if (!issuedAtCanonical || !expiresAtCanonical ||
       !Number.isFinite(nowMs) || expiresAt <= nowMs ||
