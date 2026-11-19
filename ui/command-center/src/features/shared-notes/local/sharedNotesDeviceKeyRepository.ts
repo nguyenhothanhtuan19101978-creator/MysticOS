@@ -656,8 +656,8 @@ export class SharedNotesDeviceKeyRepository {
       const activatedAt = Date.parse(activatedAtText);
       const notBefore = Date.parse(notBeforeText);
       const notAfter = Date.parse(notAfterText);
-      const retiredAt = retiredAtText === null ? Number.POSITIVE_INFINITY : Date.parse(retiredAtText);
-      const stagedCutoff = stagedRetirement === null ? Number.POSITIVE_INFINITY : Date.parse(stagedRetirement);
+      const retiredAt = retiredAtText === null ? Number.POSITIVE_INFINITY : Date.parse(retiredAtText as string);
+      const stagedCutoff = stagedRetirement === null ? Number.POSITIVE_INFINITY : Date.parse(stagedRetirement as string);
       if (!Number.isFinite(receiptIssuedAt) || notAfter <= notBefore ||
           activatedAt < notBefore || activatedAt >= notAfter ||
           receiptIssuedAt < activatedAt || receiptIssuedAt < notBefore ||
