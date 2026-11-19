@@ -220,6 +220,8 @@ EC-P256-ECDH
 
 The proof is ECDSA P-256/SHA-256 with 64-byte IEEE P1363 `r || s`, base64url without padding. The Hub verifies the signature against the submitted signing public key before consuming the one-time capability. Cross-runtime canonicalization test vectors are required before any endpoint implementation.
 
+The durable idempotency `requestHash` is SHA-256 of the exact canonical proof string above, not the serialized JSON body. It includes the SHA-256 digest of the one-time capability but never the raw capability, and excludes `proofSignature`. Web Crypto ECDSA signatures may differ when the same canonical proof is signed again; excluding that randomized signature is required for safe semantic retry after restart. The Hub must recompute the canonical proof, verify the signature, and use this canonical digest for request-ID idempotency. It must reject a reused request ID if any canonical field or capability hash changes. The HTTP body is reconstructed with the same capability and fields; its signature may be freshly generated over the identical canonical proof.
+
 ## 6. State machines
 
 ### 6.1 Local installation state
@@ -588,13 +590,13 @@ The client persists retry and pending-state metadata before any future enrollmen
 
 Each request record binds:
 - UUIDv4 `requestId`;
-- SHA-256 `requestHash` of the exact canonical HTTP body bytes;
+- SHA-256 `requestHash` of the canonical proof string (signature excluded; capability represented only by its SHA-256 digest);
 - request kind (`bootstrap` or `pair`);
 - stable local device ID and the signing/ECDH key IDs;
 - local lifecycle state and, after a confirmed pending response, Hub device/workspace IDs;
 - creation and update timestamps.
 
-The exact body, bootstrap capability, pairing code, private keys, signatures and other bearer secrets are never persisted by this repository. A retry caller must reconstruct the body and prove its hash equals the immutable stored `requestHash`; changed content under the same request ID is rejected. The capability itself must be supplied again from the separately controlled ephemeral UI/operator flow if the process was restarted.
+The exact body, bootstrap capability, pairing code, private keys, signatures and other bearer secrets are never persisted by this repository. A retry caller must reconstruct the same canonical proof and prove its digest equals the immutable stored `requestHash`. The ECDSA signature is randomized and may differ on retry; the Hub must use the canonical proof digest—not raw serialized-body bytes—for enrollment idempotency. Changed canonical content or capability under the same request ID is rejected. The capability itself must be supplied again from the separately controlled ephemeral UI/operator flow if the process was restarted.
 
 Only one nonterminal enrollment request may exist per local installation. Repeating `prepare` with the same request ID, kind and hash is idempotent. A changed hash/kind, mismatched local identity, or concurrent second active request is rejected.
 
@@ -614,4 +616,4 @@ The repository is metadata-only. It does not decide whether a Hub status respons
 
 ### 16.3 Explicit non-scope
 
-No bootstrap/pairing code is generated or stored here. No request body containing a secret is persisted, no HTTP client is present, no endpoint is activated, and no Hub state is inferred from a timeout. The production trust root remains unprovisioned; no deployment or real-data enrollment is enabled.
+No bootstrap/pairing code is persisted here. No request body containing a secret is persisted, no endpoint is activated, and no Hub state is inferred from a timeout. The production trust root remains unprovisioned; no deployment or real-data enrollment is enabled.
