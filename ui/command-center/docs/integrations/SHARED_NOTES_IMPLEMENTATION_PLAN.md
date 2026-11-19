@@ -1443,7 +1443,7 @@ Section 38d.1 is verified on Machine 2. This does not enable network synchroniza
 
 ## 39. Durable client Push acknowledgement repository
 
-### 39.1 Local acknowledgement boundary — implementation pending Machine 2 verification
+### 39.1 Local acknowledgement boundary — verified on Machine 2
 
 Implemented directly on main:
 
@@ -1455,3 +1455,14 @@ Implemented directly on main:
 - Native Chromium harness covers v2→v8 migration, accepted CREATE, duplicate UPDATE, DELETE/RESTORE tombstone progression, baseline progression, receipt replay after repository close/reopen, accepted↔duplicate replay equivalence, changed replay rejection, out-of-order rejection, superseded-operation rejection and Outbox draining in version order.
 
 Machine 2 verification is pending. This is not a sender or Sync Agent: no HTTP, request signing, retries, Hub endpoint activation, deployment, E2EE or real data are enabled.
+
+
+### 39.2 Machine 2 verification evidence
+
+User supplied Machine 2 verification on 2026-11-19:
+
+- Focused Vitest run: 4 files passed, 34/34 tests passed.
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all 48 result flags true. This includes v2→v8 migration; accepted CREATE and duplicate UPDATE; DELETE/RESTORE tombstone baseline progression; acknowledgement receipt persistence across repository close/reopen; accepted↔duplicate replay equivalence; changed replay, out-of-order and superseded-operation rejection; and all previously verified conflict, Outbox, Inbox, resync, image-preservation and restart-resume invariants.
+- Production build: TypeScript project build and Vite production build completed successfully. Only the Vite >500 kB chunk-size advisory remains.
+
+The client acknowledgement persistence boundary is verified. No HTTP sender, Sync Agent, network synchronization, endpoint activation, deployment or real-data Pilot is enabled by this verification.
