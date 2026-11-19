@@ -55,7 +55,7 @@ function normalizeDeviceLabel(value: string): string {
   return label;
 }
 
-async function validatePublicJwk(value: JsonWebKey, expectedKeyOps: string[]): Promise<void> {
+async function validatePublicJwk(value: JsonWebKey, expectedKeyOps: KeyUsage[]): Promise<void> {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Enrollment public JWK is malformed.");
   const allowed = new Set(["kty", "crv", "x", "y", "ext", "key_ops"]);
   if (Object.keys(value).some(key => !allowed.has(key)) ||
