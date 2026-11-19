@@ -1132,6 +1132,17 @@ async function main(): Promise<void> {
         const verifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt(
           rawReceipt, verifiedHubTrustAnchor, pendingBinding, receiptNow
         );
+        const trustStateForReceipt = await trustStateRepository.getState();
+        if (!trustStateForReceipt) throw new Error("Hub trust state disappeared before receipt acceptance.");
+        const receiptTrustGuard = {
+          expectedStateVersion: trustStateForReceipt.stateVersion,
+          hubKeyId: verifiedHubTrustAnchor.keyId
+        };
+        const staleTrustGuardRejected = await stateRepository
+          .acceptVerifiedEnrollmentReceipt(verifiedReceipt, {
+            ...receiptTrustGuard,
+            expectedStateVersion: receiptTrustGuard.expectedStateVersion - 1
+          }).then(() => false, () => true);
         const collisionDb = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(stateDatabaseName);
           request.onsuccess = () => resolve(request.result);
@@ -1152,7 +1163,7 @@ async function main(): Promise<void> {
           collisionDb.close();
         }
         const atomicRollbackOnReceiptLedgerCollision = await stateRepository
-          .acceptVerifiedEnrollmentReceipt(verifiedReceipt).then(() => false, () => true);
+          .acceptVerifiedEnrollmentReceipt(verifiedReceipt, receiptTrustGuard).then(() => false, () => true);
         const identityAfterRollback = await stateRepository.getLocalIdentity();
         const cleanupCollisionDb = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(stateDatabaseName);
@@ -1172,9 +1183,9 @@ async function main(): Promise<void> {
         }
         const plainReceiptRejected = await stateRepository.acceptVerifiedEnrollmentReceipt({
           ...verifiedReceipt
-        }).then(() => false, () => true);
-        const approvedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt);
-        const replayedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt);
+        }, receiptTrustGuard).then(() => false, () => true);
+        const approvedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt, receiptTrustGuard);
+        const replayedIdentity = await stateRepository.acceptVerifiedEnrollmentReceipt(verifiedReceipt, receiptTrustGuard);
         const changedSignedReceipt = {
           ...unsignedReceipt,
           issuedAt: new Date(receiptNow.getTime() - 30_000).toISOString()
@@ -1190,7 +1201,7 @@ async function main(): Promise<void> {
           signature: btoa(changedSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
         }, verifiedHubTrustAnchor, pendingBinding, receiptNow);
         const changedReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
-          changedSignedVerifiedReceipt
+          changedSignedVerifiedReceipt, receiptTrustGuard
         ).then(() => false, () => true);
         const reusedRequestUnsigned = {
           ...unsignedReceipt,
@@ -1343,6 +1354,7 @@ async function main(): Promise<void> {
           pendingEnrollmentCancellationResetsToUnpaired: true,
           enrollmentPendingToApprovedToRevoked: true,
           directApprovalWhilePendingRejected: true,
+          receiptAcceptanceRejectsStaleTrustState: staleTrustGuardRejected,
           verifiedReceiptAcceptedAtomically: true,
           identicalEnrollmentReceiptReplayIdempotent: true,
           changedEnrollmentReceiptReplayRejected: true,
