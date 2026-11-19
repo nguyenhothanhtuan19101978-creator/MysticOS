@@ -23,7 +23,7 @@ export interface EnrollmentReceiptV2 {
 }
 
 export interface PendingEnrollmentBinding {
-  readonly enrollmentState: "pending";
+  readonly enrollmentState: "pending" | "approved";
   readonly hubDeviceId: string;
   readonly workspaceId: string;
   readonly signingKeyId: string;
@@ -118,11 +118,11 @@ export async function verifyEnrollmentReceipt(
       typeof value.signature !== "string" || !BASE64URL_64_BYTE_SIGNATURE.test(value.signature)) {
     throw new Error("Enrollment receipt fields are malformed or contain unsupported members.");
   }
-  if (pending.enrollmentState !== "pending" ||
+  if ((pending.enrollmentState !== "pending" && pending.enrollmentState !== "approved") ||
       !UUID_V4.test(pending.hubDeviceId) || !UUID_V4.test(pending.workspaceId) ||
       !UUID_V4.test(pending.signingKeyId) || !UUID_V4.test(pending.ecdhKeyId) ||
       !SHA256_HEX.test(pending.expectedFingerprintSha256)) {
-    throw new Error("A valid pending local enrollment binding is required.");
+    throw new Error("A valid pending or approved local enrollment binding is required.");
   }
   if (value.deviceId !== pending.hubDeviceId ||
       value.workspaceId !== pending.workspaceId ||
