@@ -85,7 +85,7 @@ function parsePublicJwk(value: unknown, expectedKeyOps: readonly string[], field
       (value.ext !== undefined && value.ext !== true) ||
       (keyOps !== undefined &&
         (!Array.isArray(keyOps) || keyOps.length !== expectedKeyOps.length ||
-          expectedKeyOps.some((operation, index) => keyOps[index] !== operation))) {
+          expectedKeyOps.some((operation, index) => keyOps[index] !== operation)))) {
     invalid(`${field} must be a strict public P-256 JWK.`);
   }
   // Rebuild the object so no unrecognized or transport-only members can flow downstream.
