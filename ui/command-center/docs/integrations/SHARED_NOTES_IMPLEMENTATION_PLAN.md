@@ -1347,3 +1347,15 @@ Implementation sequence after design review:
 - 38c.3 add explicit fast-forward application transaction, only after planner/conflict tests pass.
 - 38d later: durable per-operation Push acknowledgement and Outbox retirement semantics.
 No Sync Agent, HTTP sender, endpoint activation, deployment, real data or Hub credentials are authorized by this plan.
+
+
+### 38c.1. Pure reconciliation planner — implementation pending Machine 2 verification
+
+Implemented on main:
+- Added pure `planNoteReconciliation()` and typed decisions for LOCAL_ONLY, REMOTE_UNBOUND, NO_CHANGE, FAST_FORWARD, LOCAL_PENDING, CONFLICT_REQUIRED, REMOTE_TOMBSTONE and REMOTE_MISSING.
+- The planner checks explicit note/workspace association, ordered pending Outbox operations, acknowledged server version and text baseline, remote snapshot version/content/tombstone and unresolved conflict state.
+- Added `acknowledgedBaseline` to local note sync metadata; new associations initialize it to null. It must be populated only by a future durable accepted/duplicate Push acknowledgement, never inferred from current local text.
+- Added 15 table-style unit tests for safe fast-forward, local-only isolation, pending operations, divergent local edits, missing baseline, unresolved conflict, version regression/equality mismatch, tombstone and completed/incomplete snapshot absence.
+- The planner is decision-only: no IndexedDB writer, note mutation, Outbox mutation, HTTP sender or conflict auto-resolution is included.
+
+Machine 2 verification is pending. Run the planner test, the existing Inbox/Resync tests, browser harness and build. Do not activate sync or use real data.
