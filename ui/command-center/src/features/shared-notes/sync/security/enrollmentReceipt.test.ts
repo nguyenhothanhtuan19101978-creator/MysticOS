@@ -110,7 +110,7 @@ describe("Hub enrollment receipt verification", () => {
   it("rejects unknown fields, malformed JWKs and non-pending identities", async () => {
     const { jwk, receipt } = await fixture();
     await expect(verifyEnrollmentReceipt({ ...receipt, extra: true }, trustAnchor, pending, now)).rejects.toThrow("malformed");
-    await expect(verifyEnrollmentReceipt(receipt, { ...trustAnchor, publicJwk: { ...trustAnchor.publicJwk, d: "private" } } as never, pending, now)).rejects.toThrow("Trusted Hub");
+    await expect(verifyEnrollmentReceipt(receipt, { ...trustAnchor, publicJwk: { ...trustAnchor.publicJwk, d: "private" } } as never, pending, now)).rejects.toThrow("independently pinned");
     await expect(verifyEnrollmentReceipt(receipt, trustAnchor, { ...pending, enrollmentState: "unpaired" } as unknown as PendingEnrollmentBinding, now)).rejects.toThrow("pending");
   });
 });
