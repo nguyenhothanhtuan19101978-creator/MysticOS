@@ -1217,3 +1217,32 @@ Owner supplied Machine 2 output for the updated `npm run test:shared-notes-resyn
 This verifies the tested interruption/restart and abandonment behavior in native Chromium IndexedDB using the harness's uniquely named synthetic database. The build output is owner-supplied evidence. It does not establish Sync Agent integration, Inbox application atomicity, Hub HTTP resync route behavior, deployed/production behavior, cross-machine sync, E2EE, or real-data readiness. No Hub request, endpoint activation, deployment, or default user database access occurred.
 
 37d's tested repository recovery/abandonment scope is verified. The next work must first review and specify how the active remote snapshot is applied through Inbox without overwriting local-only notes, image Blobs, pending Outbox operations, or conflicts; do not enable sync or deploy the Hub as part of that work.
+
+
+## 38. Inbox and local-note reconciliation boundary — design recorded
+
+Read-only review of the current client source established the following facts:
+
+- `domain/note.ts` defines `SharedNote` with title, content, local image Blobs and timestamps only. It has no workspace ID, local revision, server version or sync association.
+- `local/sharedNotesRepository.ts` opens IndexedDB v3. The existing editable `notes` store is preserved by the resync migration; the other stores currently cover sync metadata, resync sessions, staged snapshot rows and resync page receipts.
+- No Outbox, Inbox, conflict repository or Sync Agent is implemented in the current client feature.
+- `SharedNotesResyncRepository.activateSnapshot()` changes the active remote snapshot pointer and Pull watermark; it does not populate or mutate editable local notes.
+
+Decision recorded in the API contract §5.3:
+
+1. Keep the active immutable snapshot as the remote baseline. Store subsequent Pull changes as per-note overrides scoped to that snapshot generation; do not mix overrides from an older generation after a new resync activation.
+2. Apply each Pull page's validated remote overrides, replay receipt and next cursor in one IndexedDB transaction. Identical replay is a no-op; changed replay or a cursor that is not the currently committed position fails closed. Remote versions may never regress.
+3. Inbox writes only to remote projection state. It never writes/clears/deletes the editable `notes` store.
+4. Existing v3 notes have no durable workspace/server association and are treated as local-only. Do not infer association by matching IDs. Do not silently upload, overwrite or delete them.
+5. Images remain local-only. A later explicit reconciliation of remote text/deletion state must preserve the local image Blob array.
+6. A remote-bound note may be reconciled only when no Outbox operation or unresolved conflict exists. Otherwise preserve local candidate and remote snapshot separately and require explicit conflict resolution. No Last Write Wins.
+7. Absence from a full snapshot is not permission to delete local data; preserve the note and surface an integrity/reconciliation issue if a prior remote association exists.
+
+Implementation sequence before any Sync Agent activation:
+- Add a versioned IndexedDB migration for remote projection overrides and Inbox page receipts.
+- Implement and test a remote-only Inbox repository with atomic page + cursor commit, replay protection, workspace/version validation and tombstone handling.
+- Implement durable note-to-workspace/server association and Outbox atomicity separately.
+- Add a pure reconciliation planner and tests for local-only, clean remote-bound, pending-Outbox, unresolved-conflict, remote tombstone, remote-only and missing-from-snapshot cases.
+- Only after those foundations are proven should the client merge eligible remote state into editable notes while preserving images.
+
+No source code, endpoint flag, Hub deployment or real-data path was changed in this design step. The next coding slice is the isolated remote-projection/Inbox repository and its IndexedDB/browser tests; it must not modify the current `notes` records.
