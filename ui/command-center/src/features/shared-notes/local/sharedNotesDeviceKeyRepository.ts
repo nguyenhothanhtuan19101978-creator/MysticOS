@@ -547,17 +547,21 @@ export class SharedNotesDeviceKeyRepository {
         !UUID_V4_PATTERN.test(receipt.receiptId) || !UUID_V4_PATTERN.test(receipt.requestId)) {
       throw new DeviceKeyRepositoryError("Enrollment receipt has no in-memory cryptographic verification proof.");
     }
-    const binding = await this.getPendingEnrollmentBinding();
-    if (receipt.deviceId !== binding.hubDeviceId ||
-        receipt.workspaceId !== binding.workspaceId ||
-        receipt.signingKeyId !== binding.signingKeyId ||
-        receipt.ecdhKeyId !== binding.ecdhKeyId ||
-        receipt.fingerprintSha256 !== binding.expectedFingerprintSha256) {
-      throw new DeviceKeyRepositoryError("Verified receipt no longer matches the pending local identity and keys.");
+    const initialIdentity = await this.getLocalIdentity();
+    if (!initialIdentity || (initialIdentity.enrollmentState !== "pending" && initialIdentity.enrollmentState !== "approved")) {
+      throw new DeviceKeyRepositoryError("Only a pending identity or an already accepted receipt can be processed.");
     }
-
     const [initialSigning, initialEcdh] = await Promise.all([this.getSigningKey(), this.getEcdhKey()]);
-    if (!initialSigning || !initialEcdh) throw new DeviceKeyRepositoryError("Device keys are unavailable.");
+    if (!initialSigning || !initialEcdh ||
+        initialIdentity.signingKeyId !== initialSigning.keyId || initialIdentity.ecdhKeyId !== initialEcdh.keyId ||
+        initialIdentity.hubDeviceId !== receipt.deviceId || initialIdentity.workspaceId !== receipt.workspaceId ||
+        initialIdentity.signingKeyId !== receipt.signingKeyId || initialIdentity.ecdhKeyId !== receipt.ecdhKeyId) {
+      throw new DeviceKeyRepositoryError("Verified receipt no longer matches the local identity and keys.");
+    }
+    const initialFingerprint = await fingerprintFromPublicKeys(initialSigning.publicJwk, initialEcdh.publicJwk);
+    if (initialFingerprint !== receipt.fingerprintSha256) {
+      throw new DeviceKeyRepositoryError("Current device key fingerprint does not match the signed receipt.");
+    }
     const initialSigningJwk = canonicalPublicKeyJwk(initialSigning.publicJwk);
     const initialEcdhJwk = canonicalPublicKeyJwk(initialEcdh.publicJwk);
 
@@ -603,11 +607,6 @@ export class SharedNotesDeviceKeyRepository {
           current.signingKeyId !== receipt.signingKeyId || current.ecdhKeyId !== receipt.ecdhKeyId) {
         throw new DeviceKeyRepositoryError("Local enrollment is no longer pending for this receipt.");
       }
-      const currentFingerprint = await fingerprintFromPublicKeys(signingKey.publicJwk, ecdhKey.publicJwk);
-      if (currentFingerprint !== receipt.fingerprintSha256) {
-        throw new DeviceKeyRepositoryError("Current device key fingerprint does not match the signed receipt.");
-      }
-
       const updated: LocalDeviceIdentity = {
         ...current,
         enrollmentState: "approved",
