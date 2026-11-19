@@ -14,11 +14,11 @@ const workspaceId = "33333333-3333-4333-8333-333333333333";
 const signingKeyId = "44444444-4444-4444-8444-444444444444";
 const ecdhKeyId = "55555555-5555-4555-8555-555555555555";
 const publicJwk: JsonWebKey = {
-  kty: "EC", crv: "P-256", x: "A".repeat(43), y: "B".repeat(43),
+  kty: "EC", crv: "P-256", x: "A".repeat(43), y: "Q".repeat(43),
   ext: true, key_ops: ["verify"]
 };
 const ecdhJwk: JsonWebKey = {
-  kty: "EC", crv: "P-256", x: "C".repeat(43), y: "D".repeat(43),
+  kty: "EC", crv: "P-256", x: "U".repeat(43), y: "Y".repeat(43),
   ext: true, key_ops: []
 };
 
@@ -84,8 +84,8 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     const result = await h.client.submitPair({
       pairingRequestId: requestId,
       pairingSessionId: "77777777-7777-4777-8777-777777777777",
-      pairingNonce: "N".repeat(43),
-      pairingCode: "P".repeat(43),
+      pairingNonce: "Q".repeat(43),
+      pairingCode: "Y".repeat(43),
       deviceLabel: "Machine 2"
     });
     expect(h.requests.prepare).toHaveBeenCalledOnce();
@@ -98,14 +98,14 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     expect(h.requests.recordPending).toHaveBeenCalledWith(requestId, expect.any(String), deviceId, workspaceId);
     expect(result.status).toBe("pending");
     const body = new TextDecoder().decode(h.calls[0].init.body as Uint8Array);
-    expect(body).toContain("P".repeat(43));
+    expect(body).toContain("Y".repeat(43));
   });
 
   it("does not mutate local identity when Hub response verification fails", async () => {
     const h = setup({ verifyResponse: vi.fn(async () => { throw new Error("bad signature"); }) });
     await expect(h.client.submitPair({
       pairingRequestId: requestId, pairingSessionId: "77777777-7777-4777-8777-777777777777",
-      pairingNonce: "N".repeat(43), pairingCode: "P".repeat(43), deviceLabel: "Machine 2"
+      pairingNonce: "Q".repeat(43), pairingCode: "Y".repeat(43), deviceLabel: "Machine 2"
     })).rejects.toThrow("could not be authenticated");
     expect(h.requests.recordPending).not.toHaveBeenCalled();
     expect(h.requests.markOutcomeUnknown).toHaveBeenCalledOnce();
@@ -115,7 +115,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     const h = setup({ fetcher: vi.fn(async () => { throw new TypeError("network down"); }) });
     await expect(h.client.submitPair({
       pairingRequestId: requestId, pairingSessionId: "77777777-7777-4777-8777-777777777777",
-      pairingNonce: "N".repeat(43), pairingCode: "P".repeat(43), deviceLabel: "Machine 2"
+      pairingNonce: "Q".repeat(43), pairingCode: "Y".repeat(43), deviceLabel: "Machine 2"
     })).rejects.toThrow("outcome is unknown");
     expect(h.requests.markOutcomeUnknown).toHaveBeenCalledWith(requestId, expect.any(String));
     expect(h.requests.recordPending).not.toHaveBeenCalled();
@@ -127,7 +127,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     });
     await expect(h.client.submitPair({
       pairingRequestId: requestId, pairingSessionId: "77777777-7777-4777-8777-777777777777",
-      pairingNonce: "N".repeat(43), pairingCode: "P".repeat(43), deviceLabel: "Machine 2"
+      pairingNonce: "Q".repeat(43), pairingCode: "Y".repeat(43), deviceLabel: "Machine 2"
     })).rejects.toMatchObject({ status: 403 });
     expect(h.requests.markOutcomeUnknown).not.toHaveBeenCalled();
     expect(h.requests.recordPending).not.toHaveBeenCalled();
@@ -142,7 +142,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
       }))
     });
     const result = await h.client.submitBootstrap({
-      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1"
+      requestId, bootstrapCode: "U".repeat(43), deviceLabel: "Machine 1"
     });
     expect(h.calls[0].url.pathname).toBe("/v1/workspaces/bootstrap");
     expect(h.requests.recordPending).toHaveBeenCalledOnce();
@@ -162,7 +162,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
       hubDeviceId: deviceId, workspaceId
     } as never);
     const expected = await buildBootstrapEnrollmentRequest({
-      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1",
+      requestId, bootstrapCode: "U".repeat(43), deviceLabel: "Machine 1",
       signingKeyId, signingPublicJwk: publicJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
       sign: async () => new Uint8Array(64).fill(7)
     });
@@ -174,7 +174,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     } as never);
     h.fetcher.mockRejectedValue(new TypeError("network down"));
     await expect(h.client.submitBootstrap({
-      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1"
+      requestId, bootstrapCode: "U".repeat(43), deviceLabel: "Machine 1"
     })).rejects.toThrow("outcome is unknown");
     expect(h.requests.prepare).not.toHaveBeenCalled();
     expect(h.requests.markOutcomeUnknown).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
       hubDeviceId: deviceId, workspaceId
     } as never);
     const expected = await buildBootstrapEnrollmentRequest({
-      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1",
+      requestId, bootstrapCode: "U".repeat(43), deviceLabel: "Machine 1",
       signingKeyId, signingPublicJwk: publicJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
       sign: async () => new Uint8Array(64).fill(7)
     });
@@ -205,7 +205,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
       signingKeyId, ecdhKeyId, hubDeviceId: deviceId, workspaceId
     } as never);
     const result = await h.client.submitBootstrap({
-      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1"
+      requestId, bootstrapCode: "U".repeat(43), deviceLabel: "Machine 1"
     });
     expect(result.status).toBe("approved");
     expect(h.requests.recordPending).not.toHaveBeenCalled();
@@ -217,7 +217,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     const expected = await buildPairEnrollmentRequest({
       pairingRequestId: requestId,
       pairingSessionId: "77777777-7777-4777-8777-777777777777",
-      pairingNonce: "N".repeat(43), pairingCode: "P".repeat(43), deviceLabel: "Machine 2",
+      pairingNonce: "Q".repeat(43), pairingCode: "Y".repeat(43), deviceLabel: "Machine 2",
       signingKeyId, signingPublicJwk: publicJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
       sign: async () => new Uint8Array(64).fill(7)
     });
@@ -229,7 +229,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     h.fetcher.mockRejectedValue(new TypeError("network down"));
     await expect(h.client.submitPair({
       pairingRequestId: requestId, pairingSessionId: "77777777-7777-4777-8777-777777777777",
-      pairingNonce: "N".repeat(43), pairingCode: "P".repeat(43), deviceLabel: "Machine 2"
+      pairingNonce: "Q".repeat(43), pairingCode: "Y".repeat(43), deviceLabel: "Machine 2"
     })).rejects.toThrow();
     expect(h.requests.markOutcomeUnknown).not.toHaveBeenCalled();
   });
