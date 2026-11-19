@@ -46,18 +46,18 @@ describe("remote Inbox Pull boundary validation", () => {
   it("rejects a change from another workspace", () => {
     expect(() => validateRemotePullPage({
       ...page,
-      changes: [{ ...page.changes[0], workspaceId: "another-workspace" }],
+      changes: [{ ...change, workspaceId: "another-workspace" }],
     }, workspaceId)).toThrow(/workspace/i);
   });
 
   it("rejects mismatched entity IDs and server versions", () => {
     expect(() => validateRemotePullPage({
       ...page,
-      changes: [{ ...page.changes[0], entityId: "another-note" }],
+      changes: [{ ...change, entityId: "another-note" }],
     }, workspaceId)).toThrow(/consistent|không nhất quán/i);
     expect(() => validateRemotePullPage({
       ...page,
-      changes: [{ ...page.changes[0], serverVersion: 3 }],
+      changes: [{ ...change, serverVersion: 3 }],
     }, workspaceId)).toThrow(/consistent|không nhất quán/i);
   });
 
@@ -71,14 +71,14 @@ describe("remote Inbox Pull boundary validation", () => {
   it("rejects duplicate change IDs and cursors", () => {
     expect(() => validateRemotePullPage({
       ...page,
-      changes: [page.changes[0], page.changes[0]],
+      changes: [change, change],
     }, workspaceId)).toThrow(/trùng lặp/i);
   });
 
   it("rejects a DELETE whose snapshot is not a tombstone", () => {
     expect(() => validateRemotePullPage({
       ...page,
-      changes: [{ ...page.changes[0], operation: "DELETE" }],
+      changes: [{ ...change, operation: "DELETE" }],
     }, workspaceId)).toThrow(/tombstone/i);
   });
 });
