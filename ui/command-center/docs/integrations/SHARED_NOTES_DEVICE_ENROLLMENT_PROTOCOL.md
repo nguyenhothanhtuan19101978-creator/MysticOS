@@ -238,7 +238,9 @@ revoked
   └─ fresh keys + new enrollment approved by surviving admin → approved under a new Hub device ID
 ```
 
-The current client `LocalDeviceIdentity` schema only represents `unpaired`. Implementing these states requires a versioned, validated local identity migration; do not widen the current type with unchecked string values.
+The client persists a versioned `LocalDeviceIdentity` record in IndexedDB. Schema v2 binds the stable `localDeviceId` to both `signingKeyId` and `ecdhKeyId`, and stores a validated local enrollment cache: `unpaired`, `pending`, `approved`, or `revoked`. The existing v1 record is migrated in place without changing `localDeviceId`, signing key or creation timestamp; the ECDH key must already exist or be safely created before the v2 record is committed. Unknown/malformed states, missing keys and key-ID mismatches fail closed.
+
+Allowed local cache transitions are `unpaired → pending → approved → revoked`, with `pending → unpaired` for cancellation/rejection/expiry. A revoked identity is terminal. This local record is a cache, not an authorization credential: the client must never enable protected sync based only on `enrollmentState`; the Hub independently authenticates and authorizes every protected request. The local state update methods do not themselves verify a Hub receipt and must only be called by a future enrollment coordinator after validating the corresponding response.
 
 ### 6.2 Hub device state
 
