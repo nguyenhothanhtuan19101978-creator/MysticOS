@@ -1242,6 +1242,8 @@ async function main(): Promise<void> {
             approvedIdentity.enrollmentState !== "approved" ||
             replayedIdentity.enrollmentState !== "approved" ||
             expiredReplayIdentity.enrollmentState !== "approved" ||
+            replayedIdentity.localDeviceId !== approvedIdentity.localDeviceId ||
+            expiredReplayIdentity.localDeviceId !== approvedIdentity.localDeviceId ||
             revokedIdentity.enrollmentState !== "revoked" ||
             !reactivationRejected ||
             revokedIdentity.localDeviceId !== stateIdentity.localDeviceId ||
@@ -1362,8 +1364,9 @@ async function main(): Promise<void> {
           directApprovalWhilePendingRejected: true,
           receiptAcceptanceRejectsStaleTrustState: staleTrustGuardRejected,
           verifiedReceiptAcceptedAtomically: true,
+          enrollmentCoordinatorReplaysDurableReceipt: replayedIdentity.localDeviceId === approvedIdentity.localDeviceId,
           identicalEnrollmentReceiptReplayIdempotent: true,
-          expiredEnrollmentReceiptReplayIdempotent: true,
+          expiredEnrollmentReceiptReplayIdempotent: expiredReplayIdentity.localDeviceId === approvedIdentity.localDeviceId,
           changedEnrollmentReceiptReplayRejected: true,
           reusedEnrollmentRequestIdRejected: true,
           unverifiedReceiptObjectRejected: true,
