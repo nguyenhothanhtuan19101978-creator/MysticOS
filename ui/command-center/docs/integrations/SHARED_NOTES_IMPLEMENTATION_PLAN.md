@@ -1200,3 +1200,20 @@ Extended the native Chromium IndexedDB harness to simulate:
 - abandoning a separate incomplete session and verifying that both later page staging and activation are rejected.
 
 Machine 2 execution is pending. Do not mark 37d verified until the browser harness and build pass. No Hub requests, Sync Agent, default user database, or real note data are involved.
+
+
+### 37d.1. Machine 2 native IndexedDB recovery verification — passed
+
+Owner supplied Machine 2 output for the updated `npm run test:shared-notes-resync:browser` harness:
+
+- `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`.
+- All 14 reported assertions were `true`, including the ten 37c migration/staging/activation checks and four recovery checks:
+  - `restartResumeFromDurableCursor`: a fresh repository instance recovered the durable next-page cursor and counts after the prior instance closed.
+  - `committedPageRetryAfterRestartIdempotent`: replaying the committed page after restart did not duplicate staging.
+  - `resumedSnapshotActivated`: the remaining page completed the snapshot and activation succeeded.
+  - `abandonedSessionRejectsPagesAndActivation`: an abandoned session rejected subsequent page staging and activation.
+- `npm run build`: TypeScript and Vite production build completed successfully; 1,191 modules transformed. Vite emitted a large-chunk advisory (>500 kB), not a build failure.
+
+This verifies the tested interruption/restart and abandonment behavior in native Chromium IndexedDB using the harness's uniquely named synthetic database. The build output is owner-supplied evidence. It does not establish Sync Agent integration, Inbox application atomicity, Hub HTTP resync route behavior, deployed/production behavior, cross-machine sync, E2EE, or real-data readiness. No Hub request, endpoint activation, deployment, or default user database access occurred.
+
+37d's tested repository recovery/abandonment scope is verified. The next work must first review and specify how the active remote snapshot is applied through Inbox without overwriting local-only notes, image Blobs, pending Outbox operations, or conflicts; do not enable sync or deploy the Hub as part of that work.
