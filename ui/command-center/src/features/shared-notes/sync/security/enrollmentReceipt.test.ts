@@ -84,6 +84,7 @@ describe("Hub enrollment receipt verification", () => {
     await expect(verifyEnrollmentReceipt({ ...receipt, expiresAt: "2026-11-19T03:59:59.000Z" }, jwk, pending, now)).rejects.toThrow("validity window");
     await expect(verifyEnrollmentReceipt({ ...receipt, issuedAt: "2026-11-19T05:00:00.000Z" }, jwk, pending, now)).rejects.toThrow("validity window");
     await expect(verifyEnrollmentReceipt({ ...receipt, expiresAt: "2026-11-19T04:30:00.000Z" }, jwk, pending, now)).rejects.toThrow("validity window");
+    await expect(verifyEnrollmentReceipt({ ...receipt, issuedAt: "2026-11-19T03:59:00Z" }, jwk, pending, now)).rejects.toThrow("validity window");
   });
 
   it("rejects unknown fields, malformed JWKs and non-pending identities", async () => {
