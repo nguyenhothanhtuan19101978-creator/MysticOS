@@ -81,7 +81,7 @@ function validatePublicJwk(value: JsonWebKey, expectedKeyOps: string[]): void {
   decodeBase64Url(value.y, 32, "P-256 y coordinate");
 }
 
-export function validateEnrollmentPublicKeys(keys: EnrollmentPublicKeys): void {
+export async function validateEnrollmentPublicKeys(keys: EnrollmentPublicKeys): Promise<void> {
   if (!UUID_V4.test(keys.signingKeyId) || !UUID_V4.test(keys.ecdhKeyId) ||
       keys.signingKeyId === keys.ecdhKeyId) {
     throw new Error("Enrollment key IDs are invalid or reused.");
@@ -92,6 +92,16 @@ export function validateEnrollmentPublicKeys(keys: EnrollmentPublicKeys): void {
       keys.signingPublicJwk.y === keys.ecdhPublicJwk.y) {
     throw new Error("Signing and ECDH public keys must be independent.");
   }
+  await Promise.all([
+    globalThis.crypto.subtle.importKey(
+      "jwk", keys.signingPublicJwk,
+      { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
+    ),
+    globalThis.crypto.subtle.importKey(
+      "jwk", keys.ecdhPublicJwk,
+      { name: "ECDH", namedCurve: "P-256" }, false, [],
+    ),
+  ]);
 }
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
@@ -103,7 +113,7 @@ export async function canonicalizeBootstrapEnrollmentProof(
   input: BootstrapEnrollmentProofInput,
 ): Promise<string> {
   if (!UUID_V4.test(input.requestId)) throw new Error("Bootstrap request ID must be UUIDv4.");
-  validateEnrollmentPublicKeys(input);
+  await validateEnrollmentPublicKeys(input);
   const label = normalizeDeviceLabel(input.deviceLabel);
   const capabilityHash = await sha256Hex(decodeBase64Url(input.bootstrapCode, 32, "Bootstrap capability"));
   return [
@@ -165,6 +175,14 @@ export async function enrollmentDeviceFingerprintSha256(
 ): Promise<string> {
   validatePublicJwk(signingPublicJwk, ["verify"]);
   validatePublicJwk(ecdhPublicJwk, []);
+  await Promise.all([
+    globalThis.crypto.subtle.importKey(
+      "jwk", signingPublicJwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["verify"],
+    ),
+    globalThis.crypto.subtle.importKey(
+      "jwk", ecdhPublicJwk, { name: "ECDH", namedCurve: "P-256" }, false, [],
+    ),
+  ]);
   const canonical = [
     "MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1",
     JSON.stringify({ kty: "EC", crv: "P-256", x: signingPublicJwk.x, y: signingPublicJwk.y }),
