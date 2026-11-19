@@ -58,7 +58,18 @@ class StrictJsonParser {
       if (code === 0x22) {
         this.offset += 1;
         try {
-          return JSON.parse(this.source.slice(start, this.offset)) as string;
+          const value = JSON.parse(this.source.slice(start, this.offset)) as string;
+          for (let index = 0; index < value.length; index += 1) {
+            const unit = value.charCodeAt(index);
+            if (unit >= 0xd800 && unit <= 0xdbff) {
+              const next = value.charCodeAt(index + 1);
+              if (!(next >= 0xdc00 && next <= 0xdfff)) this.fail("Unpaired high surrogate");
+              index += 1;
+            } else if (unit >= 0xdc00 && unit <= 0xdfff) {
+              this.fail("Unpaired low surrogate");
+            }
+          }
+          return value;
         } catch {
           this.fail("Malformed string");
         }
