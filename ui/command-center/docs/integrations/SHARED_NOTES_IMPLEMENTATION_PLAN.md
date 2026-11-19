@@ -1490,3 +1490,14 @@ User supplied Machine 2 verification on 2026-11-19:
 - The preceding focused unit run was 34/34 across four files and remained green.
 
 The local device signing-key repository is verified on Machine 2. No device enrollment/pairing, challenge exchange, HTTP transport, Sync Agent, ECDH/DEK, E2EE, endpoint activation, deployment or real-data synchronization is enabled.
+
+### 40.3 Stable local Device Identity — implementation pending Machine 2 verification
+
+Implemented on main:
+- Extended the existing `deviceKeys` store without a database-version bump; no new store or migration is required.
+- `getOrCreateLocalIdentity()` creates one cryptographically random local installation UUID and binds it to the persisted signing-key ID in a serialized IndexedDB readwrite transaction.
+- The record is explicitly marked `enrollmentState: "unpaired"`. It is a local installation identifier, not a Hub-issued `deviceId`, and cannot be used to request a challenge or authorize a sync request.
+- Repeated calls return the same identity. If the stored identity references a different signing key, the repository fails closed instead of silently rebinding it.
+- `getLocalIdentity()` validates and reads the persisted identity. Browser harness covers stable repeat calls, key binding, unpaired state and persistence across repository restart.
+
+Machine 2 verification is pending. This slice deliberately does not create or assign a Hub device ID, register a public key, pair devices, request challenges, perform HTTP, or start a Sync Agent. Challenge requests require a separately approved Hub device identity; the current Worker challenge endpoint remains disabled by default.
