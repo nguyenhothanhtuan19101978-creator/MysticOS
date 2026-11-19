@@ -5,6 +5,44 @@
 Resume work after moving to another machine without repeating completed work,
 losing local changes, or weakening approved architecture and evidence requirements.
 
+## Current continuity checkpoint — 2026-11-20
+
+### GitHub main and Machine 2 are at different commits
+
+- GitHub `main` was checked immediately before this documentation update at `89f093eb1e76dd0a849d795b2e58188296842356`. The documentation updates in this checkpoint are committed directly to `main`; see the resulting commit recorded after this section is refreshed.
+- Last owner-confirmed local Machine 2 state: branch `main`, HEAD `885e75bf5101c99c27789ea3f6ff6fc8acc85167` (`885e75bf5`). This is not the current GitHub `main` HEAD.
+- Do not assume Machine 2 contains the later GitHub commits. Before synchronizing, inspect the current local branch, HEAD, remote tracking state and complete working tree. Reconcile the divergence deliberately; do not reset, clean, stash, overwrite or discard local work.
+
+### Machine 2 working tree — preserve
+
+Last owner-reported status:
+
+```text
+ M scripts/continuity-bootstrap.ps1
+?? ../../cloud/shared-notes-sync/node_modules/
+?? ../../cloud/shared-notes-sync/package-lock.json
+?? scripts/continuity-bootstrap.ps1.backup-20261120-045437
+?? tools/excel-encryption-server/package-lock.json
+```
+
+- Preserve the modified bootstrap script, the timestamped backup, both untracked package-lock files and the entire untracked `node_modules/` directory.
+- The bootstrap script contains a Windows PowerShell UTF-8 native-Git-output decoding fix using `[Console]::OutputEncoding` and `$OutputEncoding`; the owner confirmed `npm run continuity:bootstrap` then succeeded.
+- Never use `git add -A`, `git clean` or a force reset. Stage only explicitly authorized paths after reviewing their diffs.
+
+### Shared Notes verification checkpoint
+
+- Workstream: local device enrollment and durable pending-request workflow.
+- Machine 2 local `main` at `885e75bf5101c99c27789ea3f6ff6fc8acc85167`: 40.13 coordinator and 40.14 durable request repository are verified with 22/22 focused tests, native Chromium IndexedDB harness PASS, and production build exit code 0.
+- 40.14 browser evidence covers durable/idempotent prepare, exact retry after unknown outcome, atomic pending identity association, cancellation/terminal reconciliation and corrupt-record fail-closed behavior.
+- 40.15 HTTPS transport client is separately verified on Machine 1; it is not wired to UI and does not make live requests unless invoked.
+- 40.16 Hub proof verification foundation is implemented, but Machine 1 verification remains pending. Do not infer it is verified from Machine 2 results.
+
+### Immediate next actions
+
+1. Re-check GitHub `main` and the Machine 2 working tree before any synchronization. GitHub main was ahead of Machine 2 at the last check; preserve every local modification and untracked artifact while reconciling.
+2. Continue 40.16 verification on Machine 1 using the unit, D1 and production-build commands already recorded in the Shared Notes implementation plan. Record actual outputs; do not mark PASS prematurely.
+3. Keep the deployment boundary unchanged: no production trust anchor, live Hub enrollment route, endpoint activation, deployment, E2EE/DEK, Sync Agent or real-data synchronization.
+
 ## Last confirmed Git checkpoint
 
 - Branch: `docs/council-field-manual`
