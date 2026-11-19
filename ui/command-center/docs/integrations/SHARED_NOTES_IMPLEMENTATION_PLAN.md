@@ -1932,3 +1932,14 @@ The rotation verifier also rejects a successor that reuses the predecessor's act
 - The focused unit suite exposed a test-only variable mismatch in the same-key rotation negative case: the fixture destructured `nextPair` but the test correctly needs the predecessor signing key `oldPair`. Corrected the destructuring; production rotation verification was not weakened.
 - TypeScript build exposed unknown-property narrowing on persisted manifest timestamps. Added explicit post-validation string locals before `Date.parse`; persisted data still must pass the strict canonical timestamp validator first.
 - Re-run focused tests and build on Machine 2 before marking 40.12 verified. Browser harness already passed before these type/test-only corrections; rerun it with the focused checks for final evidence.
+
+### 40.12.3 Machine 2 verification — PASS
+
+Machine 2 pulled commit `84b107fd9` and supplied the following verification evidence:
+
+- Focused trust/enrollment unit tests: **17/17 passed**, 3 test files passed.
+- Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; trust-state initialization/monotonicity, idempotent staging, restart persistence, atomic activation, historical receipt key retention, retirement rejection, root replacement rejection, and sequence rollback detection all reported true.
+- `npm run build`: TypeScript project build and Vite production build completed successfully.
+- Remaining build output is the existing advisory for chunks larger than 500 kB; it did not fail the build.
+
+40.12 is verified on Machine 2. This is local trust-state persistence and synthetic cryptographic verification only. No production Hub trust root is provisioned, no enrollment transport or sync endpoint is enabled, and no deployment or real-data synchronization has occurred.
