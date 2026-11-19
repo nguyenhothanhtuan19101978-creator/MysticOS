@@ -61,11 +61,15 @@ describe("remote Inbox Pull boundary validation", () => {
     }, workspaceId)).toThrow(/consistent|không nhất quán/i);
   });
 
-  it("rejects a next cursor that does not match the final change", () => {
+  it("treats the page cursor as a separate opaque token and rejects malformed values", () => {
+    expect(validateRemotePullPage({
+      ...page,
+      nextCursor: "independent-page-cursor-000000000043",
+    }, workspaceId).nextCursor).toBe("independent-page-cursor-000000000043");
     expect(() => validateRemotePullPage({
       ...page,
-      nextCursor: "pull-cursor-not-the-final-change-000",
-    }, workspaceId)).toThrow(/nextCursor/i);
+      nextCursor: "short",
+    }, workspaceId)).toThrow(/metadata/i);
   });
 
   it("rejects duplicate change IDs and cursors", () => {
