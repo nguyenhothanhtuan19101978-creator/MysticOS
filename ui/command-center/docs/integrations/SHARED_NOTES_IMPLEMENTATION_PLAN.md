@@ -2074,7 +2074,7 @@ The owner supplied Machine 1 results from `D:\\MysticOs-Máy 1\\ui\\command-cent
 
 Implemented directly on `main` as a pure Worker security layer:
 
-- Added `cloud/shared-notes-sync/src/security/enrollmentProof.ts` with strict UUIDv4, 32-byte canonical base64url capability/nonce, NFC device-label and public P-256 JWK validation.
+- Added `cloud/shared-notes-sync/src/security/enrollmentProof.ts` with strict UUIDv4, 32-byte canonical base64url capability/nonce, NFC device-label and public P-256 JWK validation, including Web Crypto import checks that reject off-curve public points.
 - Added bootstrap and pair canonical proof builders matching the client field order, capability SHA-256 digest and LF/no-trailing-newline rules.
 - Added signature-independent canonical request hashing and ECDSA P-256/SHA-256 verification for 64-byte IEEE P1363 signatures.
 - Added Hub-side device fingerprint v1 computation using the canonical public-JWK JSON lines defined in protocol §11.4.
