@@ -120,6 +120,9 @@ export function validateRemotePullPage(value: unknown, workspaceId: string): Rem
       snapshot,
     });
   }
+  if (changes.length > 0 && changes[changes.length - 1]!.cursor !== page.nextCursor) {
+    throw new Error("Pull nextCursor không khớp change cuối cùng trong trang.");
+  }
 
   return {
     schemaVersion: 1,
