@@ -646,10 +646,13 @@ async function main(): Promise<void> {
           throw new Error("CREATE acknowledgement did not atomically advance baseline and retire only its Outbox record.");
         }
         const ackCreateReplay = await pushAckRepository.applyAcknowledgements([ackCreateResult]);
+        const ackCreateDuplicateReplay = await pushAckRepository.applyAcknowledgements([{
+          ...ackCreateResult, status: "duplicate" as const
+        }]);
         const changedAckReplayRejected = await pushAckRepository.applyAcknowledgements([{
           ...ackCreateResult, changeCursor: "different-cursor"
         }]).then(() => false, () => true);
-        if (!ackCreateReplay[0]?.replayed || !changedAckReplayRejected ||
+        if (!ackCreateReplay[0]?.replayed || !ackCreateDuplicateReplay[0]?.replayed || !changedAckReplayRejected ||
             (await pushAckRepository.getReceipt(ackCreateOperation.operationId))?.serverVersion !== 1) {
           throw new Error("Push acknowledgement replay receipt was not durable or accepted a changed replay.");
         }
@@ -722,6 +725,7 @@ async function main(): Promise<void> {
           acceptedPushAckIsAtomic: true,
           duplicatePushAckAdvancesBaseline: true,
           identicalPushAckReplayIsIdempotent: true,
+          acceptedDuplicateReplayEquivalent: true,
           changedPushAckReplayRejected: true,
           outOfOrderPushAckRejected: true,
           supersededPushAckRejected: true,
