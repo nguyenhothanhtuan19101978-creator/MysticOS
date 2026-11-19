@@ -2385,3 +2385,21 @@ No endpoint/route, D1 production database, secret binding, feature flag, edge/IP
 - `5965740a669e97c7e4a29c9300f2c9bc63bdcfbf` and `654f3f18b98516e95b744089665861539f65f7c8` — persist stable `committedAt`/approval receipt ID claims instead of freezing response issuance time
 - `f7f94013ed3b09e77f5953881568c5352f084ce8` — protocol clarification for semantic replay across fresh validity windows
 - `df9fbc161d3026bfc9d6d846734409b2a5d7a7b9` — test fixture cleanup
+
+
+40.17.7 final source hardening before Machine 2 verification:
+- Bootstrap request claim now also requires that no workspace already exists; a fresh token cannot create a second Pilot workspace.
+- Pair request claim and pending-device insertion both require fewer than two currently approved devices.
+- Added DB triggers preventing a consumed bootstrap token from being reset, a claimed/terminal pairing session from being reopened, and a completed enrollment result from being rewritten.
+- D1 tests now use an empty database state for bootstrap (the one-workspace invariant correctly rejects bootstrap if a workspace already exists), inject a device-insert failure to verify full-batch rollback, and separately exercise pairing against an existing workspace.
+- Added D1 cases for expired bootstrap token, second-workspace rejection, one-open-session uniqueness with distinct code/nonce hashes, immutable consumed/claimed/completed state, pair rejection at the two-approved-device cap, cross-role public-key reuse, concurrent bootstrap and concurrent approval.
+
+Additional commits:
+- `ca3ca6235165d5d4843b074d62a0460e0fe16788` — immutable consumed token, claimed session and completed result guards
+- `ab2b724b2f947ec2cc79c294a41213da29b82cdd` — empty bootstrap fixture and injected rollback test
+- `4bd717e692b7f88353fc9b57ba80c216c341c86b` — enforce approved-device capacity during pair commit
+- `4e293c2ddda7dac1773c26da16da702d025b0a4f` — test third-device pairing rejection
+- `733d80f2c021b4848c58b88265f847d6a83c64c7` — distinguish open-session uniqueness from unique capability hashes
+- `16dbef2f2724a537dc4044d9f57b188fe30a4e6a` — protocol update for immutable state guards
+
+The local D1 suite now contains 18 focused enrollment persistence tests. Verification is still pending; no test result is inferred from source inspection.
