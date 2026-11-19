@@ -264,44 +264,47 @@ export class SharedNotesEnrollmentTransportClient {
         signal: controller.signal
       });
     } catch {
+      clearTimeout(timeout);
       await this.markUnknownIfRetryable(built.requestId, built.requestHash);
       throw new EnrollmentTransportError("Enrollment request outcome is unknown; retry with the same request ID, capability and canonical fields.");
-    } finally {
-      clearTimeout(timeout);
-    }
-
-    if (response.status >= 500) {
-      await this.markUnknownIfRetryable(built.requestId, built.requestHash);
-      throw new EnrollmentTransportError("Hub returned a server error; enrollment outcome is unknown and must be retried exactly.", response.status);
-    }
-    if (![200, 201, 202].includes(response.status)) {
-      throw new EnrollmentTransportError("Hub rejected the enrollment request; no local terminal state was inferred.", response.status);
     }
 
     try {
-      const raw = await readBoundedJson(response);
-      const verified = await this.verifyResponse(raw, context);
-      validateVerifiedResponse(verified, context);
-      await this.requests.recordPending(
-        built.requestId, built.requestHash, verified.deviceId, verified.workspaceId
-      );
-      if (expectedStatus === "approved") {
-        if (!this.coordinator || !verified.approvalReceipt) {
-          throw new EnrollmentTransportError("Bootstrap approval requires the signed enrollment receipt coordinator.");
-        }
-        await this.coordinator.acceptApprovalReceipt(verified.approvalReceipt);
+      if (response.status >= 500) {
+        await this.markUnknownIfRetryable(built.requestId, built.requestHash);
+        throw new EnrollmentTransportError("Hub returned a server error; enrollment outcome is unknown and must be retried exactly.", response.status);
       }
-      return {
-        requestId: built.requestId,
-        requestHash: built.requestHash,
-        status: verified.status,
-        deviceId: verified.deviceId,
-        workspaceId: verified.workspaceId
-      };
-    } catch (error) {
-      await this.markUnknownIfRetryable(built.requestId, built.requestHash);
-      if (error instanceof EnrollmentTransportError) throw error;
-      throw new EnrollmentTransportError("Hub response could not be authenticated or reconciled; local authorization was not granted.");
+      if (![200, 201, 202].includes(response.status)) {
+        throw new EnrollmentTransportError("Hub rejected the enrollment request; no local terminal state was inferred.", response.status);
+      }
+
+      try {
+        const raw = await readBoundedJson(response);
+        const verified = await this.verifyResponse(raw, context);
+        validateVerifiedResponse(verified, context);
+        await this.requests.recordPending(
+          built.requestId, built.requestHash, verified.deviceId, verified.workspaceId
+        );
+        if (expectedStatus === "approved") {
+          if (!this.coordinator || !verified.approvalReceipt) {
+            throw new EnrollmentTransportError("Bootstrap approval requires the signed enrollment receipt coordinator.");
+          }
+          await this.coordinator.acceptApprovalReceipt(verified.approvalReceipt);
+        }
+        return {
+          requestId: built.requestId,
+          requestHash: built.requestHash,
+          status: verified.status,
+          deviceId: verified.deviceId,
+          workspaceId: verified.workspaceId
+        };
+      } catch (error) {
+        await this.markUnknownIfRetryable(built.requestId, built.requestHash);
+        if (error instanceof EnrollmentTransportError) throw error;
+        throw new EnrollmentTransportError("Hub response could not be authenticated or reconciled; local authorization was not granted.");
+      }
+    } finally {
+      clearTimeout(timeout);
     }
   }
 
