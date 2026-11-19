@@ -55,6 +55,11 @@ export interface LocalNoteSyncMetadata {
   readonly workspaceId: string;
   readonly remoteNoteId: string;
   readonly serverVersion: number | null;
+  readonly acknowledgedBaseline: {
+    readonly title: string;
+    readonly content: string;
+    readonly deletedAt: string | null;
+  } | null;
   readonly nextBaseVersion: number;
   readonly nextLocalSequence: number;
 }
@@ -162,6 +167,7 @@ export class SharedNotesRepository {
         workspaceId,
         remoteNoteId: note.id,
         serverVersion: null,
+        acknowledgedBaseline: null,
         nextBaseVersion: 1,
         nextLocalSequence: 2,
       };
