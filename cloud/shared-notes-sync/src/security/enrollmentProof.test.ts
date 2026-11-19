@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildBootstrapEnrollmentRequest as buildClientBootstrapEnrollmentRequest,
   canonicalizeBootstrapProof as clientBootstrap,
   canonicalizePairProof as clientPair,
   deviceFingerprintSha256 as clientFingerprint,
@@ -130,6 +131,49 @@ describe("Worker enrollment proof primitives", () => {
     const fingerprint = await enrollmentDeviceFingerprintSha256(signingPublicJwk, ecdhPublicJwk);
     expect(fingerprint).toBe("09eec687b1afb9b25a32ac11f8f55fbc3b24608662b1c36d9b098356249461e1");
     await expect(clientFingerprint(signingPublicJwk, ecdhPublicJwk)).resolves.toBe(fingerprint);
+  });
+
+  it("verifies the published RFC 6979 P-256/SHA-256 P1363 known-answer vector", async () => {
+    const publicJwk: JsonWebKey = {
+      kty: "EC",
+      crv: "P-256",
+      x: "YP7UuiVanTHJYct0xjVtaMBJuJLjtB-mzmliLmDyl_Y",
+      y: "eQP-EAi4vJmkGu6VYovGTy8bsswtfp9Rd6PClNRGIpk",
+      ext: true,
+      key_ops: ["verify"],
+    };
+    const signature = "79SLKqy2qP0RQN2c1F6B1p0sh3tWqvmRw00OqE6vNxb3yxyULWV8QdQ2x6G24p9l8-kA27mv9AZNxKsvhDrNqA";
+    await expect(verifyEnrollmentProofSignature("sample", publicJwk, signature)).resolves.toBe(true);
+    await expect(verifyEnrollmentProofSignature("sample!", publicJwk, signature)).resolves.toBe(false);
+  });
+
+  it("verifies a signature emitted by the browser-client request builder", async () => {
+    const signingPair = await makeSigningKeys();
+    const ecdhPair = await makeEcdhKeys();
+    const signingJwk = await crypto.subtle.exportKey("jwk", signingPair.publicKey);
+    const ecdhJwk = await crypto.subtle.exportKey("jwk", ecdhPair.publicKey);
+    const request = await buildClientBootstrapEnrollmentRequest({
+      signingKeyId,
+      signingPublicJwk: signingJwk,
+      ecdhKeyId,
+      ecdhPublicJwk: ecdhJwk,
+      requestId,
+      deviceLabel: "Machine 1",
+      bootstrapCode: code,
+      sign: async canonical => new Uint8Array(await crypto.subtle.sign(
+        { name: "ECDSA", hash: "SHA-256" },
+        signingPair.privateKey,
+        new TextEncoder().encode(canonical),
+      )),
+    });
+    const body = JSON.parse(new TextDecoder().decode(request.body)) as { proofSignature: string };
+    const canonical = await canonicalizeBootstrapEnrollmentProof({
+      signingKeyId, signingPublicJwk: signingJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
+      requestId, deviceLabel: "Machine 1", bootstrapCode: code,
+    });
+    expect(request.requestHash).toBe(await enrollmentRequestHash(canonical));
+    expect(body.proofSignature).toMatch(/^[A-Za-z0-9_-]{86}$/);
+    await expect(verifyEnrollmentProofSignature(canonical, signingJwk, body.proofSignature)).resolves.toBe(true);
   });
 
   it("verifies a valid browser Web Crypto ECDSA P-256 P1363 proof", async () => {
