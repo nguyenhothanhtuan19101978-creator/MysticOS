@@ -311,6 +311,7 @@ export async function commitBootstrapEnrollment(
          SELECT 1 FROM workspace_bootstrap_tokens
          WHERE token_hash = ? AND consumed_at IS NULL AND expires_at > ?
        )
+       AND NOT EXISTS (SELECT 1 FROM workspaces)
        ON CONFLICT(request_id) DO NOTHING`,
     ).bind(input.requestId, input.requestHash, claimId, input.now, input.tokenHash, input.now),
     db.prepare(
