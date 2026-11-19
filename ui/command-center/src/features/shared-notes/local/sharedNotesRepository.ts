@@ -8,7 +8,7 @@ import {
 } from "../domain/note";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const NOTES_STORE = "notes";
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_SESSIONS_STORE = "resyncSessions";
@@ -213,6 +213,12 @@ export class SharedNotesRepository {
         }
         if (!request.result.objectStoreNames.contains(RESYNC_RECEIPTS_STORE)) {
           request.result.createObjectStore(RESYNC_RECEIPTS_STORE, { keyPath: ["snapshotId", "requestCursor"] });
+        }
+        if (!request.result.objectStoreNames.contains("remoteProjectionOverrides")) {
+          request.result.createObjectStore("remoteProjectionOverrides", { keyPath: ["snapshotId", "noteId"] });
+        }
+        if (!request.result.objectStoreNames.contains("inboxPageReceipts")) {
+          request.result.createObjectStore("inboxPageReceipts", { keyPath: ["snapshotId", "requestCursor"] });
         }
       };
       request.onsuccess = () => {
