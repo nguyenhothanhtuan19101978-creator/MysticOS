@@ -72,7 +72,9 @@ describe("Hub enrollment receipt verification", () => {
     expect(verified.deviceId).toBe(pending.hubDeviceId);
     expect(verified.signingKeyId).toBe(pending.signingKeyId);
     expect(verified.ecdhKeyId).toBe(pending.ecdhKeyId);
-    const { signature: _signature, ...unsignedReceipt } = receipt;
+    const unsignedReceipt = Object.fromEntries(
+      Object.entries(receipt).filter(([key]) => key !== "signature")
+    ) as Omit<EnrollmentReceiptV2, "signature">;
     const expectedDigest = await crypto.subtle.digest(
       "SHA-256",
       new TextEncoder().encode(canonicalizeEnrollmentReceipt(unsignedReceipt))
