@@ -173,7 +173,7 @@ export async function verifyEnrollmentReceipt(
   if (!valid) throw new Error("Enrollment receipt signature is invalid.");
 
   const digestInput = new TextEncoder().encode(
-    `${canonicalizeEnrollmentReceipt(unsignedReceipt)}\\n${signature}`
+    [canonicalizeEnrollmentReceipt(unsignedReceipt), signature].join("\n")
   );
   const digestBytes = await globalThis.crypto.subtle.digest("SHA-256", ownedBuffer(digestInput));
   const receiptDigest = Array.from(new Uint8Array(digestBytes), byte => byte.toString(16).padStart(2, "0")).join("");
