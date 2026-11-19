@@ -1925,3 +1925,10 @@ Expected focused unit tests: 17/17 (receipt v2: 7, rotation: 5, trust anchor: 5)
 - No caller-controlled key revocation method was added. `revokedAt` remains a fail-closed state field; emergency revocation still requires a separately authenticated application-release authorization flow.
 
 The rotation verifier also rejects a successor that reuses the predecessor's actual P-256 public coordinates under a new key ID or validity window. The focused rotation suite now includes a correctly signed same-key/new-ID negative case; this is required to ensure a key-ID change cannot masquerade as cryptographic key rotation.
+
+### 40.12.2 Machine 2 verification fixes
+
+- Machine 2 confirmed the Chromium IndexedDB harness passed, including trust-state rotation, restart recovery, historical receipt key retention, retirement rejection, root replacement rejection, and rollback detection.
+- The focused unit suite exposed a test-only variable mismatch in the same-key rotation negative case: the fixture destructured `nextPair` but the test correctly needs the predecessor signing key `oldPair`. Corrected the destructuring; production rotation verification was not weakened.
+- TypeScript build exposed unknown-property narrowing on persisted manifest timestamps. Added explicit post-validation string locals before `Date.parse`; persisted data still must pass the strict canonical timestamp validator first.
+- Re-run focused tests and build on Machine 2 before marking 40.12 verified. Browser harness already passed before these type/test-only corrections; rerun it with the focused checks for final evidence.
