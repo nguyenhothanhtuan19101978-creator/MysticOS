@@ -25,6 +25,7 @@ export interface PendingEnrollmentBinding {
   readonly workspaceId: string;
   readonly signingKeyId: string;
   readonly ecdhKeyId: string;
+  readonly expectedFingerprintSha256: string;
 }
 
 export interface VerifiedEnrollmentReceipt {
@@ -120,13 +121,15 @@ export async function verifyEnrollmentReceipt(
   }
   if (pending.enrollmentState !== "pending" ||
       !UUID_V4.test(pending.hubDeviceId) || !UUID_V4.test(pending.workspaceId) ||
-      !UUID_V4.test(pending.signingKeyId) || !UUID_V4.test(pending.ecdhKeyId)) {
+      !UUID_V4.test(pending.signingKeyId) || !UUID_V4.test(pending.ecdhKeyId) ||
+      !SHA256_HEX.test(pending.expectedFingerprintSha256)) {
     throw new Error("A valid pending local enrollment binding is required.");
   }
   if (value.deviceId !== pending.hubDeviceId ||
       value.workspaceId !== pending.workspaceId ||
       value.signingKeyId !== pending.signingKeyId ||
-      value.ecdhKeyId !== pending.ecdhKeyId) {
+      value.ecdhKeyId !== pending.ecdhKeyId ||
+      value.fingerprintSha256 !== pending.expectedFingerprintSha256) {
     throw new Error("Enrollment receipt does not match the pending device and key binding.");
   }
 
