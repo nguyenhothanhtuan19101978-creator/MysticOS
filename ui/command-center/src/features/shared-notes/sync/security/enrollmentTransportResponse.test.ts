@@ -128,7 +128,7 @@ describe("signed enrollment transport response", () => {
     };
     const approvalDigest = await (async () => {
       const canonical = canonicalizeEnrollmentReceipt(approval);
-      const bytes = new TextEncoder().encode([canonical, approvalReceipt.signature].join("\n"));
+      const bytes = new TextEncoder().encode(canonical);
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
     })();
