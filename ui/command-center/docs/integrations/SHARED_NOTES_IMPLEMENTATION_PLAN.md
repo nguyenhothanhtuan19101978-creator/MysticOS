@@ -2021,5 +2021,6 @@ Commits:
 - `4bafef7` — preserve exact prepare replay after pending transition and allow terminal reconciliation after unknown outcomes
 - `53056c3` — align browser harness dynamic import bindings
 - `9ee9a85` — revalidate both persisted device-key IDs in the pending-response transaction
+- `f69b2f3` — bind idempotent prepare replay to the original signing/ECDH key IDs
 
 Machine 2 verification is pending. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization.
