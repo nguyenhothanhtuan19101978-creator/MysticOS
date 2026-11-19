@@ -40,10 +40,13 @@ function receiptTrustSelector(value: unknown): { hubKeyId: string; issuedAt: str
  * transaction.
  */
 export class SharedNotesEnrollmentCoordinator {
-  constructor(
-    private readonly identityStore: EnrollmentIdentityStore,
-    private readonly trustStore: EnrollmentTrustStore
-  ) {}
+  private readonly identityStore: EnrollmentIdentityStore;
+  private readonly trustStore: EnrollmentTrustStore;
+
+  constructor(identityStore: EnrollmentIdentityStore, trustStore: EnrollmentTrustStore) {
+    this.identityStore = identityStore;
+    this.trustStore = trustStore;
+  }
 
   async acceptApprovalReceipt(value: unknown, now: Date = new Date()): Promise<LocalDeviceIdentity> {
     if (!Number.isFinite(now.getTime())) throw new Error("Enrollment verification time is invalid.");
