@@ -77,14 +77,15 @@ function requireString(value: unknown, field: string): string {
 }
 
 function parsePublicJwk(value: unknown, expectedKeyOps: readonly string[], field: string): JsonWebKey {
-  if (!isRecord(value) ||
-      !hasExactKeys(value, ["kty", "crv", "x", "y"], ["ext", "key_ops"]) ||
+  if (!isRecord(value)) invalid(`${field} must be a strict public P-256 JWK.`);
+  const keyOps = value.key_ops;
+  if (!hasExactKeys(value, ["kty", "crv", "x", "y"], ["ext", "key_ops"]) ||
       value.kty !== "EC" || value.crv !== "P-256" ||
       typeof value.x !== "string" || typeof value.y !== "string" ||
       (value.ext !== undefined && value.ext !== true) ||
-      (value.key_ops !== undefined &&
-        (!Array.isArray(value.key_ops) || value.key_ops.length !== expectedKeyOps.length ||
-          expectedKeyOps.some((operation, index) => value.key_ops?.[index] !== operation)))) {
+      (keyOps !== undefined &&
+        (!Array.isArray(keyOps) || keyOps.length !== expectedKeyOps.length ||
+          expectedKeyOps.some((operation, index) => keyOps[index] !== operation))) {
     invalid(`${field} must be a strict public P-256 JWK.`);
   }
   // Rebuild the object so no unrecognized or transport-only members can flow downstream.
