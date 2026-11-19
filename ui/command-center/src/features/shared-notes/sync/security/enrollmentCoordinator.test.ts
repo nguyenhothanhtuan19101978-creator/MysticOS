@@ -119,6 +119,21 @@ describe("SharedNotesEnrollmentCoordinator", () => {
     expect(f.identityStore.acceptVerifiedEnrollmentReceipt).not.toHaveBeenCalled();
   });
 
+  it("allows an expired receipt only for an already-approved durable replay", async () => {
+    const f = await fixture();
+    vi.mocked(f.identityStore.getEnrollmentReceiptBinding).mockResolvedValue({
+      ...f.binding,
+      enrollmentState: "approved"
+    });
+    const coordinator = new SharedNotesEnrollmentCoordinator(f.identityStore, f.trustStore);
+    const result = await coordinator.acceptApprovalReceipt(
+      f.receipt,
+      new Date("2026-11-19T05:00:00.000Z")
+    );
+    expect(result.enrollmentState).toBe("approved");
+    expect(f.identityStore.acceptVerifiedEnrollmentReceipt).toHaveBeenCalledOnce();
+  });
+
   it("fails closed when durable trust state is absent", async () => {
     const f = await fixture();
     vi.mocked(f.trustStore.getState).mockResolvedValue(null);
