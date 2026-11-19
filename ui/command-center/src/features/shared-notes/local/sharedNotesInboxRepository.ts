@@ -1,7 +1,7 @@
 import type { RemoteNoteSnapshot } from "./sharedNotesResyncRepository";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 6;
+const DATABASE_VERSION = 7;
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_STAGING_STORE = "resyncStaging";
 const REMOTE_OVERRIDES_STORE = "remoteProjectionOverrides";
@@ -344,6 +344,7 @@ export class SharedNotesInboxRepository {
         if (!database.objectStoreNames.contains("syncOutbox")) database.createObjectStore("syncOutbox", { keyPath: "operationId" });
         const outboxStore = request.transaction!.objectStore("syncOutbox");
         if (!outboxStore.indexNames.contains("byNoteSequence")) outboxStore.createIndex("byNoteSequence", ["entityId", "localSequence"], { unique: true });
+        if (!database.objectStoreNames.contains("syncOutboxSupersessions")) database.createObjectStore("syncOutboxSupersessions", { keyPath: "operationId" });
         if (!database.objectStoreNames.contains("syncConflicts")) {
           const conflicts = database.createObjectStore("syncConflicts", { keyPath: "conflictId" });
           conflicts.createIndex("byWorkspaceNote", ["workspaceId", "noteId"], { unique: false });
