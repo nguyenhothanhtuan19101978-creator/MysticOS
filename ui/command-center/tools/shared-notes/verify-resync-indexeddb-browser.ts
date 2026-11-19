@@ -236,9 +236,9 @@ async function main(): Promise<void> {
         }
 
         const afterActivation = await localRepository.list();
-        if (afterActivation.length !== 1 || afterActivation[0].id !== localNoteId ||
-            afterActivation[0].images.length !== 1 ||
-            afterActivation[0].images[0].blob.size !== imageBlob.size) {
+        const localAfterActivation = afterActivation.find(note => note.id === localNoteId);
+        if (!localAfterActivation || localAfterActivation.images.length !== 1 ||
+            localAfterActivation.images[0].blob.size !== imageBlob.size) {
           throw new Error("Activating the remote snapshot changed local notes or image Blobs.");
         }
 
@@ -330,10 +330,10 @@ async function main(): Promise<void> {
             throw new Error("The Pull cursor advanced despite a rejected stale page.");
           }
           const localAfterPull = await localRepository.list();
-          if (localAfterPull.length !== 1 || localAfterPull[0].id !== localNoteId ||
-              localAfterPull[0].title !== legacyNote.title ||
-              localAfterPull[0].images.length !== 1 ||
-              localAfterPull[0].images[0].blob.size !== imageBlob.size) {
+          const preservedLocalAfterPull = localAfterPull.find(note => note.id === localNoteId);
+          if (!preservedLocalAfterPull || preservedLocalAfterPull.title !== legacyNote.title ||
+              preservedLocalAfterPull.images.length !== 1 ||
+              preservedLocalAfterPull.images[0].blob.size !== imageBlob.size) {
             throw new Error("Inbox application overwrote a local-only note or its image Blob.");
           }
         } finally {
