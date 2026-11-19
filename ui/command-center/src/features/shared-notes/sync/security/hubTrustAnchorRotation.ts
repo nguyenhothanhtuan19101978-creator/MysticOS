@@ -163,6 +163,10 @@ export async function verifyHubTrustAnchorRotation(
     rotation.nextFingerprintSha256,
     new Date(Date.parse(rotation.nextManifest.notBefore))
   );
+  if (nextAnchor.publicJwk.x === currentAnchor.publicJwk.x &&
+      nextAnchor.publicJwk.y === currentAnchor.publicJwk.y) {
+    throw new Error("Successor Hub anchor must use new public key material.");
+  }
   const verified = Object.freeze({
     sequence: rotation.sequence,
     previousKeyId: rotation.previousKeyId,
