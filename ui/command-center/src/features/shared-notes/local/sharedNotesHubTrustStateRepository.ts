@@ -146,13 +146,24 @@ function validateStateShape(value: unknown): HubTrustStateV1 {
   const active = validateKeyRecord(value.active);
   const history = value.history.map(validateKeyRecord);
   const staged = value.staged === null ? null : value.staged as unknown as StagedHubTrustRotationRecord;
-  if (staged && (!Number.isSafeInteger(staged.sequence) || staged.sequence !== value.highestSequence ||
-      staged.sequence !== active.sequence + 1 ||
-      staged.previousKeyId !== active.manifest.keyId ||
-      staged.previousFingerprintSha256 !== active.fingerprintSha256 ||
-      !canonicalTimestamp(staged.activateAt) || !canonicalTimestamp(staged.retirePreviousAt) ||
-      !canonicalTimestamp(staged.issuedAt))) {
-    throw new HubTrustStateRepositoryError("Persisted staged Hub rotation does not extend the active trust state.");
+  if (staged) {
+    const next = validateKeyRecord(staged.next);
+    if (!Number.isSafeInteger(staged.sequence) || staged.sequence !== value.highestSequence ||
+        staged.sequence !== active.sequence + 1 ||
+        staged.previousKeyId !== active.manifest.keyId ||
+        staged.previousFingerprintSha256 !== active.fingerprintSha256 ||
+        next.sequence !== staged.sequence ||
+        !UUID_V4.test(staged.previousKeyId) || !SHA256_HEX.test(staged.previousFingerprintSha256) ||
+        !canonicalTimestamp(staged.activateAt) || !canonicalTimestamp(staged.retirePreviousAt) ||
+        !canonicalTimestamp(staged.issuedAt) ||
+        next.activatedAt !== staged.activateAt ||
+        Date.parse(staged.retirePreviousAt) <= Date.parse(staged.activateAt) ||
+        Date.parse(staged.retirePreviousAt) - Date.parse(staged.activateAt) > 7 * 24 * 60 * 60 * 1000 ||
+        Date.parse(active.manifest.notAfter) < Date.parse(staged.retirePreviousAt) ||
+        Date.parse(next.manifest.notBefore) > Date.parse(staged.activateAt) ||
+        Date.parse(next.manifest.notAfter) <= Date.parse(staged.retirePreviousAt)) {
+      throw new HubTrustStateRepositoryError("Persisted staged Hub rotation does not extend the active trust state.");
+    }
   }
   if ((!staged && active.sequence !== value.highestSequence) ||
       (staged && active.sequence + 1 !== value.highestSequence)) {
@@ -160,6 +171,7 @@ function validateStateShape(value: unknown): HubTrustStateV1 {
   }
   const ids = [active.manifest.keyId, ...history.map(item => item.manifest.keyId)];
   if (new Set(ids).size !== ids.length ||
+      new Set([active.sequence, ...history.map(item => item.sequence)]).size !== history.length + 1 ||
       history.some(item => item.retiredAt === null || item.sequence >= active.sequence)) {
     throw new HubTrustStateRepositoryError("Hub trust history contains duplicate or non-retired keys.");
   }
