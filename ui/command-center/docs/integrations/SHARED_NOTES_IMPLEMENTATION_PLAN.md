@@ -2218,7 +2218,7 @@ Commands executed on Machine 2:
 
 Do not interpret these tests as proof of server-side request-ID replay protection. The future Hub repository/handler must independently reconstruct the canonical proof, compute its digest, and atomically enforce same-ID/same-digest idempotency while rejecting same-ID/changed-digest requests.
 
-## 40.17.4 Deterministic P-256/P1363 interoperability vector — implemented, Machine 2 verification pending
+## 40.17.4 Deterministic P-256/P1363 interoperability vector — PASS — verified on Machine 2
 
 Added a published RFC 6979 Appendix A.2.5 P-256/SHA-256 known-answer vector to the Worker verifier tests. The Worker must verify the exact `sample` message and reject a changed message. The Client builder test checks that the same 64-byte raw P1363 value is encoded as the exact canonical unpadded base64url string.
 
