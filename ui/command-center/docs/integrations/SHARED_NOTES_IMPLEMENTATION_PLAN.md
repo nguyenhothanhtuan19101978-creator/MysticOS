@@ -1373,3 +1373,17 @@ Design boundary:
 - The repository must validate UUIDs, workspace/note binding, server version, reason enum, payload bounds and exact schema. No generic object spreading of untrusted data into stored records.
 
 Implementation and tests must cover v5→v6 migration without touching notes/Blobs/Inbox/Outbox, uniqueness of unresolved conflict, idempotent duplicate create, changed candidate rejection, transaction rollback, and query/list of unresolved records. No Sync Agent, sender, endpoint activation, deployment or real-data support.
+
+
+### 38c.2. Durable local conflict repository — implementation pending Machine 2 verification
+
+Implemented on `main`:
+- IndexedDB schema v6 adds `syncConflicts`; all repositories that open the shared database (notes, Inbox, Resync, Conflict) use the same version and create the same conflict store/indexes.
+- `noteSyncMetadata` now carries `unresolvedConflictId`; new explicit associations initialize it to null. The pure planner blocks when either its explicit conflict input or this durable marker indicates an unresolved conflict.
+- `SharedNotesConflictRepository.createConflict()` validates workspace/note association, UUIDs, remote snapshot binding/version, reason code, text bounds and blocking operation IDs.
+- A conflict record preserves local text/deleted-state candidate and full remote snapshot separately, plus reason, versions, local sequence, blocking operation IDs, timestamp and deterministic fingerprint. Local image Blobs are deliberately excluded.
+- Conflict record insertion and `unresolvedConflictId` update occur in one IndexedDB readwrite transaction. Identical retry is idempotent; a different candidate cannot overwrite an unresolved conflict. Read APIs expose one unresolved conflict or the unresolved workspace list.
+- No resolution API, editable-note writer, Outbox retirement, Push sender or automatic merge is included.
+- Added repository tests for candidate preservation, idempotent replay, changed-candidate rejection and input validation. Browser harness now asserts v2→v6 migration and presence of the conflict store.
+
+Machine 2 verification is pending. Run conflict repository tests, planner/Inbox/Resync tests, browser harness and build. No Sync Agent, network sender, endpoint activation, deployment or real-data path.
