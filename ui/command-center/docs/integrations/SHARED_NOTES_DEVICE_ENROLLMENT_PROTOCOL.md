@@ -683,7 +683,7 @@ For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 c
 - A 4xx response does not directly create a local terminal state. Only a separately authenticated Hub terminal status may do that.
 - A verified pair response atomically records the pending request and local Hub device/workspace IDs; it does not approve the device.
 - A verified bootstrap response first records the Hub identity as pending, then passes the embedded signed approval receipt through the 40.13 coordinator. Only that coordinator can commit `approved`.
-- If receipt acceptance fails after a verified bootstrap response, the local identity remains pending; retrying the same canonical request can retrieve the idempotent Hub result and retry receipt acceptance.
+- If receipt acceptance fails after a verified bootstrap response, the local identity remains pending; retrying the same canonical request can retrieve the idempotent Hub result and retry receipt acceptance. If the process crashes after the receipt transaction commits but before the caller receives success, an already-approved identity may retry only that same bootstrap request; the coordinator recognizes the durable receipt replay without downgrading identity.
 - The transport accepts an injected response verifier; the production composition must use `createEnrollmentTransportResponseVerifier` backed by the durable pinned Hub trust repository and local public keys. A raw JSON response is never trusted.
 
 ### 17.4 Explicit non-scope
