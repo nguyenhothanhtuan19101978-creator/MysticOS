@@ -1349,7 +1349,7 @@ Implementation sequence after design review:
 No Sync Agent, HTTP sender, endpoint activation, deployment, real data or Hub credentials are authorized by this plan.
 
 
-### 38c.1. Pure reconciliation planner — implementation pending Machine 2 verification
+### 38c.1. Pure reconciliation planner — Machine 2 verification passed
 
 Implemented on main:
 - Added pure `planNoteReconciliation()` and typed decisions for LOCAL_ONLY, REMOTE_UNBOUND, NO_CHANGE, FAST_FORWARD, LOCAL_PENDING, CONFLICT_REQUIRED, REMOTE_TOMBSTONE and REMOTE_MISSING.
@@ -1358,4 +1358,18 @@ Implemented on main:
 - Added 15 table-style unit tests for safe fast-forward, local-only isolation, pending operations, divergent local edits, missing baseline, unresolved conflict, version regression/equality mismatch, tombstone and completed/incomplete snapshot absence.
 - The planner is decision-only: no IndexedDB writer, note mutation, Outbox mutation, HTTP sender or conflict auto-resolution is included.
 
-Machine 2 verification is pending. Run the planner test, the existing Inbox/Resync tests, browser harness and build. Do not activate sync or use real data.
+Machine 2 verification supplied by the user: planner 15/15, Inbox 6/6, Resync 6/6 (27/27 focused tests total); native Chromium IndexedDB harness PASS with all 28 result flags true; TypeScript and Vite production build succeeded. Vite emitted only the existing large-chunk warning (>500 KB). No network sync or real-data path was enabled.
+
+
+### 38c.2. Durable conflict repository — implementation pending review
+
+Design boundary:
+- A conflict is a durable record keyed by a new conflict UUID and uniquely associated with workspace + remote note ID + unresolved state. Multiple historical resolved conflicts may be retained; at most one unresolved conflict per note/workspace.
+- Preserve both candidates independently: local candidate (title/content/deletedAt/local note ID/local sequence) and remote candidate (full validated remote note snapshot/server version). Keep local images only in the editable local note; never copy image Blobs into the conflict record or Hub payload.
+- Store a reason code, detected time, remote version, acknowledged baseline version, and references to blocking Outbox operation IDs. Conflict records are local-only IndexedDB data.
+- Creating a conflict must be idempotent for the same workspace/note/reason/remote version/local sequence fingerprint. A changed candidate must not silently overwrite an existing unresolved conflict; return a conflict-state error and preserve the previous record until explicit review.
+- Conflict creation and the local sync metadata conflict marker must be committed in one IndexedDB readwrite transaction. A failed write leaves neither half committed. The planner must see unresolved conflict state and block fast-forward / later Push.
+- Resolution is not implemented in this slice. No “keep local”, “accept remote”, manual merge, rebase, Outbox retirement or editable-note mutation API is exposed yet.
+- The repository must validate UUIDs, workspace/note binding, server version, reason enum, payload bounds and exact schema. No generic object spreading of untrusted data into stored records.
+
+Implementation and tests must cover v5→v6 migration without touching notes/Blobs/Inbox/Outbox, uniqueness of unresolved conflict, idempotent duplicate create, changed candidate rejection, transaction rollback, and query/list of unresolved records. No Sync Agent, sender, endpoint activation, deployment or real-data support.
