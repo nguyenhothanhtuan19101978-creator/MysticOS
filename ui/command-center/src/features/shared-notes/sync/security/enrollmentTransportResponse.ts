@@ -1,5 +1,4 @@
 import {
-  canonicalizeEnrollmentReceipt,
   canonicalizeEnrollmentReceiptDigest,
   verifyEnrollmentReceipt,
   type EnrollmentReceiptV2
