@@ -89,8 +89,8 @@ export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV2,
 
 /**
  * Verifies a Hub-signed approval receipt against an independently trusted Hub
- * public key and the exact pending local identity/key binding. This function
- * does not persist state or discover/download its own trust anchor.
+ * public key and the exact pending/approved local identity key binding. This
+ * function does not persist state or discover/download its own trust anchor.
  */
 export async function verifyEnrollmentReceipt(
   value: unknown,
