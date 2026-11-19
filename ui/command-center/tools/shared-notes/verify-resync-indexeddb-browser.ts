@@ -1108,7 +1108,7 @@ async function main(): Promise<void> {
         restartedTrustRepository.close();
 
         const unsignedReceipt = {
-          schemaVersion: 1,
+          schemaVersion: 2,
           receiptId: crypto.randomUUID(),
           requestId: crypto.randomUUID(),
           hubKeyId: verifiedHubTrustAnchor.keyId,
