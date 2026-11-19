@@ -130,9 +130,12 @@ export class SharedNotesEnrollmentRequestRepository {
         await done;
         return record;
       }
-      const active = allValues.map(value => {
-        try { return validateRecord(value); } catch { return null; }
-      }).find(record => record?.localDeviceId === identity.localDeviceId && ACTIVE.has(record.state));
+      const requestRecords = allValues
+        .filter(value => Boolean(value && typeof value === "object" &&
+          (value as { recordKind?: unknown }).recordKind === "enrollment-request"))
+        .map(value => validateRecord(value));
+      const active = requestRecords.find(record =>
+        record.localDeviceId === identity.localDeviceId && ACTIVE.has(record.state));
       if (active) throw new EnrollmentRequestRepositoryError("This local device already has an unresolved enrollment request.");
       const now = new Date().toISOString();
       const record: EnrollmentRequestRecord = {
@@ -254,20 +257,32 @@ export class SharedNotesEnrollmentRequestRepository {
       }
       if (!identityValue || typeof identityValue !== "object") throw new EnrollmentRequestRepositoryError("Local identity is missing.");
       const identity = identityValue as Record<string, unknown>;
-      if (identity.localDeviceId !== record.localDeviceId || identity.enrollmentState !== "pending" ||
-          identity.hubDeviceId !== record.hubDeviceId || identity.workspaceId !== record.workspaceId) {
-        throw new EnrollmentRequestRepositoryError("Local pending identity does not match the Hub terminal status.");
+      const unknownOutcomeWithoutHubIdentity =
+        (record.state === "outcome-unknown" || record.state === "cancel-requested") &&
+        record.hubDeviceId === null && record.workspaceId === null &&
+        identity.enrollmentState === "unpaired" &&
+        identity.localDeviceId === record.localDeviceId;
+      const confirmedPendingIdentity =
+        (record.state === "pending" || record.state === "cancel-requested") &&
+        identity.enrollmentState === "pending" &&
+        identity.localDeviceId === record.localDeviceId &&
+        identity.hubDeviceId === record.hubDeviceId &&
+        identity.workspaceId === record.workspaceId;
+      if (!unknownOutcomeWithoutHubIdentity && !confirmedPendingIdentity) {
+        throw new EnrollmentRequestRepositoryError("Local identity does not match the authenticated Hub terminal status.");
       }
       const now = new Date().toISOString();
       const updated: EnrollmentRequestRecord = { ...record, state: status, updatedAt: now };
       store.put(updated);
-      store.put({
-        ...identity,
-        enrollmentState: "unpaired",
-        hubDeviceId: null,
-        workspaceId: null,
-        updatedAt: now
-      });
+      if (confirmedPendingIdentity) {
+        store.put({
+          ...identity,
+          enrollmentState: "unpaired",
+          hubDeviceId: null,
+          workspaceId: null,
+          updatedAt: now
+        });
+      }
       await done;
       return updated;
     } catch (error) {
