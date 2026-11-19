@@ -659,3 +659,12 @@ For each note, only its earliest non-superseded Outbox operation may be acknowle
 In one IndexedDB readwrite transaction, the client applies the acknowledged operation to the acknowledged text/deleted-state baseline, advances serverVersion, deletes only that exact Outbox operation, and inserts a durable receipt keyed by operationId. The editable local note and image Blobs are not overwritten. An identical response replay is a no-op; a changed response for the same operationId is rejected. Acknowledgement receipts are retained without automatic expiry for the Pilot. If the transaction fails, the Outbox operation remains pending and the same operationId is retried.
 
 This repository is a local persistence boundary only. It does not perform HTTP, signing, retry scheduling, or start a Sync Agent.
+
+
+### 7.5 Local device signing-key persistence boundary
+
+The browser client stores its ECDSA P-256 request-signing private `CryptoKey` in the shared MysticOS IndexedDB database using structured clone. The private key MUST be generated non-extractable and MUST never be exported or serialized into JSON, logs, application storage, or Hub requests. The public JWK is exportable and is the only key representation intended for device registration. Signing uses Web Crypto directly from the stored private `CryptoKey` and emits the 64-byte IEEE P1363 signature required by §7.3.
+
+The local repository is not device enrollment, key recovery, pairing, revocation, or E2EE. It stores one local signing key only; it does not generate or store the separate ECDH key or workspace DEK. Browser structured-clone persistence has to pass on each supported target browser. A lost browser profile/key store cannot reconstruct this private key; device re-enrollment is a separate authenticated workflow. Non-extractability prevents key export through Web Crypto but does not protect against a compromised/unlocked browser process that can invoke the key.
+
+No key is sent anywhere by this repository, and no network request or Sync Agent is started.
