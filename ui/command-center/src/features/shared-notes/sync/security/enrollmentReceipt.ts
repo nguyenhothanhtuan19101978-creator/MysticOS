@@ -6,8 +6,8 @@ const MAX_RECEIPT_LIFETIME_MS = 15 * 60 * 1000;
 const MAX_FUTURE_ISSUANCE_SKEW_MS = 5 * 60 * 1000;
 const UTC_MILLISECOND_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 
-export interface EnrollmentReceiptV1 {
-  readonly schemaVersion: 1;
+export interface EnrollmentReceiptV2 {
+  readonly schemaVersion: 2;
   readonly receiptId: string;
   readonly requestId: string;
   readonly hubKeyId: string;
@@ -32,6 +32,7 @@ export interface PendingEnrollmentBinding {
 }
 
 export interface VerifiedEnrollmentReceipt {
+  readonly schemaVersion: 2;
   readonly schemaVersion: 2;
   readonly receiptDigest: string;
   readonly receiptId: string;
@@ -69,9 +70,9 @@ function ownedBuffer(value: Uint8Array): ArrayBuffer {
 }
 
 
-export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV1, "signature">): string {
+export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV2, "signature">): string {
   return [
-    "MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V1",
+    "MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V2",
     String(receipt.schemaVersion),
     receipt.receiptId,
     receipt.requestId,
@@ -105,7 +106,7 @@ export async function verifyEnrollmentReceipt(
     "issuedAt", "expiresAt", "signature"
   ]);
   if (Object.keys(value).some(key => !allowed.has(key)) ||
-      value.schemaVersion !== 1 || value.status !== "approved" ||
+      value.schemaVersion !== 2 || value.status !== "approved" ||
       typeof value.receiptId !== "string" || !UUID_V4.test(value.receiptId) ||
       typeof value.requestId !== "string" || !UUID_V4.test(value.requestId) ||
       typeof value.hubKeyId !== "string" || !UUID_V4.test(value.hubKeyId) ||
@@ -152,7 +153,7 @@ export async function verifyEnrollmentReceipt(
   if (value.hubKeyId !== trustedHubAnchor.keyId) {
     throw new Error("Enrollment receipt Hub key ID does not match the selected trusted anchor.");
   }
-  const { signature, ...unsignedReceipt } = value as unknown as EnrollmentReceiptV1;
+  const { signature, ...unsignedReceipt } = value as unknown as EnrollmentReceiptV2;
   const publicKey = await globalThis.crypto.subtle.importKey(
     "jwk",
     trustedHubAnchor.publicJwk,
