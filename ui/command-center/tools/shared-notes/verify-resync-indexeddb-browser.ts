@@ -751,6 +751,103 @@ async function main(): Promise<void> {
         }
         reopenedKeyRepository.close();
 
+        // ECDH is a separate non-extractable key pair. Prove interoperability
+        // with an ephemeral peer and ensure the derived AES-GCM key survives
+        // a repository restart without exposing raw shared bits.
+        const ecdhRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
+        const ecdhKey = await ecdhRepository.getOrCreateEcdhKey();
+        const repeatedEcdhKey = await ecdhRepository.getOrCreateEcdhKey();
+        const peerPair = await crypto.subtle.generateKey(
+          { name: "ECDH", namedCurve: "P-256" },
+          true,
+          ["deriveBits"]
+        ) as CryptoKeyPair;
+        const peerPublicJwk = await crypto.subtle.exportKey("jwk", peerPair.publicKey);
+        const hkdfSalt = crypto.getRandomValues(new Uint8Array(32));
+        const hkdfInfo = "MYSTICOS-SHARED-NOTES-DEK-WRAP-V1|synthetic-workspace|device-a|device-b|1";
+        const localWrappingKey = await ecdhRepository.deriveWrappingKey(peerPublicJwk, hkdfSalt, hkdfInfo);
+        const localEcdhPublic = await crypto.subtle.importKey(
+          "jwk",
+          {
+            kty: "EC",
+            crv: "P-256",
+            x: ecdhKey.publicJwk.x,
+            y: ecdhKey.publicJwk.y,
+            ext: true,
+            key_ops: []
+          },
+          { name: "ECDH", namedCurve: "P-256" },
+          false,
+          []
+        );
+        const peerSharedBits = await crypto.subtle.deriveBits(
+          { name: "ECDH", public: localEcdhPublic },
+          peerPair.privateKey,
+          256
+        );
+        const peerHkdfMaterial = await crypto.subtle.importKey("raw", peerSharedBits, "HKDF", false, ["deriveKey"]);
+        const peerWrappingKey = await crypto.subtle.deriveKey(
+          {
+            name: "HKDF",
+            hash: "SHA-256",
+            salt: hkdfSalt,
+            info: new TextEncoder().encode(hkdfInfo)
+          },
+          peerHkdfMaterial,
+          { name: "AES-GCM", length: 256 },
+          false,
+          ["encrypt", "decrypt"]
+        );
+        const envelopePlaintext = new TextEncoder().encode("synthetic DEK envelope interoperability check");
+        const envelopeNonce = crypto.getRandomValues(new Uint8Array(12));
+        const envelopeCiphertext = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv: envelopeNonce },
+          localWrappingKey,
+          envelopePlaintext
+        );
+        const peerDecrypted = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: envelopeNonce },
+          peerWrappingKey,
+          envelopeCiphertext
+        );
+        const ecdhInteropVerified = new TextDecoder().decode(peerDecrypted) ===
+          "synthetic DEK envelope interoperability check";
+        const malformedEcdhPublicKeyRejected = await ecdhRepository.deriveWrappingKey(
+          { kty: "EC", crv: "P-256", x: "invalid", y: "invalid", d: "must-not-accept" },
+          hkdfSalt,
+          hkdfInfo
+        ).then(() => false, () => true);
+        if (ecdhKey.privateKey.extractable !== false || ecdhKey.privateKey.type !== "private" ||
+            ecdhKey.privateKey.algorithm.name !== "ECDH" ||
+            (ecdhKey.privateKey.algorithm as EcKeyAlgorithm).namedCurve !== "P-256" ||
+            !ecdhKey.privateKey.usages.includes("deriveBits") ||
+            !ecdhKey.publicJwk.x || !ecdhKey.publicJwk.y ||
+            ecdhKey.keyId !== repeatedEcdhKey.keyId || ecdhKey.keyId === signingKey.keyId ||
+            localWrappingKey.extractable !== false || !ecdhInteropVerified ||
+            !malformedEcdhPublicKeyRejected) {
+          throw new Error("ECDH key persistence, key separation, HKDF derivation or peer interoperability failed.");
+        }
+        ecdhRepository.close();
+        const reopenedEcdhRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
+        const reopenedEcdhKey = await reopenedEcdhRepository.getEcdhKey();
+        const reopenedWrappingKey = await reopenedEcdhRepository.deriveWrappingKey(peerPublicJwk, hkdfSalt, hkdfInfo);
+        const reopenedCiphertext = await crypto.subtle.encrypt(
+          { name: "AES-GCM", iv: envelopeNonce },
+          reopenedWrappingKey,
+          envelopePlaintext
+        );
+        const reopenedPeerDecrypted = await crypto.subtle.decrypt(
+          { name: "AES-GCM", iv: envelopeNonce },
+          peerWrappingKey,
+          reopenedCiphertext
+        );
+        if (!reopenedEcdhKey || reopenedEcdhKey.keyId !== ecdhKey.keyId ||
+            reopenedEcdhKey.privateKey.extractable !== false ||
+            new TextDecoder().decode(reopenedPeerDecrypted) !== "synthetic DEK envelope interoperability check") {
+          throw new Error("The non-extractable ECDH CryptoKey did not survive repository restart.");
+        }
+        reopenedEcdhRepository.close();
+
         const identityRepository = new SharedNotesDeviceKeyRepository({ databaseName, indexedDBFactory: indexedDB });
         const localIdentity = await identityRepository.getOrCreateLocalIdentity();
         const repeatedIdentity = await identityRepository.getOrCreateLocalIdentity();
@@ -793,6 +890,11 @@ async function main(): Promise<void> {
           signingKeySignsAndVerifies: true,
           signingKeyRejectsTamperedRequest: true,
           signingKeyPersistsAcrossRepositoryRestart: true,
+          ecdhPrivateKeyNonExtractable: true,
+          ecdhKeyAgreementWithPeerSucceeds: true,
+          ecdhKeyPersistsAcrossRepositoryRestart: true,
+          ecdhRejectsMalformedPublicKey: true,
+          ecdhKeySeparateFromSigningKey: true,
           stableLocalDeviceIdentityCreated: true,
           localIdentityBoundToSigningKey: true,
           localIdentityRemainsUnpaired: true,
