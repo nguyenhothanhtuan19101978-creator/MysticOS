@@ -118,7 +118,7 @@ async function readBoundedJson(response: Response): Promise<unknown> {
     throw new EnrollmentTransportError("Hub enrollment response is not JSON.", response.status);
   }
   const length = response.headers.get("content-length");
-  if (length && (!/^\\d+$/.test(length) || Number(length) > MAX_RESPONSE_BYTES)) {
+  if (length && (!/^\d+$/.test(length) || Number(length) > MAX_RESPONSE_BYTES)) {
     throw new EnrollmentTransportError("Hub enrollment response exceeds the 16 KiB limit.", response.status);
   }
   if (!response.body) throw new EnrollmentTransportError("Hub enrollment response body is empty.", response.status);
