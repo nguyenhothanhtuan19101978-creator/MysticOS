@@ -47,7 +47,7 @@ describe("signed request builder", () => {
   });
 
   it("signs the canonical request and emits the documented headers", async () => {
-    const sign = vi.fn(async () => new Uint8Array(64).fill(0xab));
+    const sign = vi.fn(async (_canonical: string) => new Uint8Array(64).fill(0xab));
     const headers = await buildProtectedRequestHeaders({
       deviceId,
       method: "POST",
