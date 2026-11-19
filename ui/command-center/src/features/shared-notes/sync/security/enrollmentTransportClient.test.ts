@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { buildBootstrapEnrollmentRequest, buildPairEnrollmentRequest } from "./enrollmentProof";
 import {
   EnrollmentTransportError,
   SharedNotesEnrollmentTransportClient,
@@ -160,8 +161,13 @@ describe("SharedNotesEnrollmentTransportClient", () => {
       signingKeyId, ecdhKeyId, enrollmentState: "pending",
       hubDeviceId: deviceId, workspaceId
     } as never);
+    const expected = await buildBootstrapEnrollmentRequest({
+      requestId, bootstrapCode: "B".repeat(43), deviceLabel: "Machine 1",
+      signingKeyId, signingPublicJwk: publicJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
+      sign: async () => new Uint8Array(64).fill(7)
+    });
     h.requests.get.mockResolvedValue({
-      id: `enrollment-request:${requestId}`, requestId, requestHash: "a".repeat(64),
+      id: `enrollment-request:${requestId}`, requestId, requestHash: expected.requestHash,
       kind: "bootstrap", state: "pending",
       localDeviceId: "66666666-6666-4666-8666-666666666666",
       signingKeyId, ecdhKeyId, hubDeviceId: deviceId, workspaceId
@@ -176,8 +182,15 @@ describe("SharedNotesEnrollmentTransportClient", () => {
 
   it("does not downgrade a previously pending request when a retry loses its response", async () => {
     const h = setup();
+    const expected = await buildPairEnrollmentRequest({
+      pairingRequestId: requestId,
+      pairingSessionId: "77777777-7777-4777-8777-777777777777",
+      pairingNonce: "N".repeat(43), pairingCode: "P".repeat(43), deviceLabel: "Machine 2",
+      signingKeyId, signingPublicJwk: publicJwk, ecdhKeyId, ecdhPublicJwk: ecdhJwk,
+      sign: async () => new Uint8Array(64).fill(7)
+    });
     h.requests.get.mockResolvedValue({
-      id: `enrollment-request:${requestId}`, requestId, requestHash: "a".repeat(64),
+      id: `enrollment-request:${requestId}`, requestId, requestHash: expected.requestHash,
       kind: "pair", state: "pending", localDeviceId: "66666666-6666-4666-8666-666666666666",
       signingKeyId, ecdhKeyId, hubDeviceId: deviceId, workspaceId
     } as never);
