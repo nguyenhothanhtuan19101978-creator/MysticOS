@@ -18,6 +18,9 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_signing_public_jwk_unique
 CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_ecdh_public_jwk_unique
   ON devices(ecdh_public_jwk);
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_devices_one_pending_per_workspace
+  ON devices(workspace_id) WHERE status = 'pending';
+
 CREATE TABLE IF NOT EXISTS device_enrollment_requests (
   request_id TEXT PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('bootstrap', 'pair')),
