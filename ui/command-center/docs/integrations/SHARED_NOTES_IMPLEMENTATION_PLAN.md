@@ -1686,3 +1686,33 @@ Machine 2 pulled the 40.7 implementation and supplied successful verification on
 - TypeScript project build and Vite production build completed successfully. Vite emitted the existing advisory for chunks larger than 500 kB; no build failure was reported.
 
 Status: 40.7 versioned Local Device Identity and local enrollment-state persistence are verified on Machine 2. This is client-side persisted metadata, not proof of Hub enrollment or authorization. No bootstrap, pairing HTTP, Hub-issued identity, fingerprint UI, signed enrollment receipt, key envelope, workspace DEK, note encryption, Sync Agent, endpoint activation, deployment or real-data synchronization is enabled. The identity remains unpaired unless a future verified enrollment coordinator records a Hub-validated state.
+
+
+## 40.8 Signed Hub enrollment receipt verification — implementation pending Machine 2 verification
+
+Implemented on `main` as an isolated client-side verification primitive:
+
+- Added `sync/security/enrollmentReceipt.ts` with strict v1 receipt schema validation and exact unknown-field rejection.
+- Canonical receipt signing input is versioned and LF-delimited with no trailing newline. Verification uses ECDSA P-256/SHA-256 and requires a 64-byte P1363 signature encoded as 86-character unpadded base64url.
+- Requires an independently trusted Hub public signing JWK. The verifier rejects private/unknown JWK members and does not fetch, discover or bootstrap its own trust anchor.
+- Binds receipt device ID, workspace ID, signing key ID, ECDH key ID and expected fingerprint to the caller's already-persisted `pending` enrollment attempt. The expected fingerprint must have been independently computed from the local public keys; the receipt cannot supply its own comparison baseline.
+- Enforces expiry, issue-time future skew (maximum five minutes), positive validity interval and maximum 15-minute receipt lifetime.
+- Returns a typed verified receipt only after signature and binding checks. It performs no network request, IndexedDB write, state transition or authorization decision.
+- Added unit tests for valid signature, changed fields, untrusted signer, device/key/fingerprint mismatch, expiry/future/overlong windows, unknown fields and malformed JWKs.
+- Updated the normative enrollment protocol with the exact receipt fields, canonical signing string, pinned-key trust requirement, client acceptance checks and durable replay-ledger requirements.
+
+Security boundary and remaining work:
+- The Hub signing public key must be pinned/provisioned through a separately reviewed trust-anchor process; no key or secret was provisioned in this slice.
+- Durable receipt replay ledger, enrollment coordinator and atomic verified-receipt + local-approved transition remain future work. Do not call `markEnrollmentApproved` from unverified response data.
+- This verifier does not establish Hub-side approval policy correctness or current authorization; the Worker remains authoritative on every protected request.
+- No enrollment endpoint, bootstrap, pairing transport, Hub signing-key provisioning, Sync Agent, endpoint activation, deployment, E2EE, workspace DEK or real-data synchronization was enabled.
+
+Machine 2 verification is pending. Run:
+
+```powershell
+git pull --ff-only origin main
+npx vitest run src/features/shared-notes/sync/security/enrollmentReceipt.test.ts
+npm run build
+```
+
+Expected: all enrollment receipt unit tests pass and TypeScript/Vite build completes. Do not proceed to the durable coordinator or live enrollment endpoints until this slice is verified and the Hub trust-anchor lifecycle has been reviewed.
