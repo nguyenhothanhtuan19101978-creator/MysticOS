@@ -101,9 +101,12 @@ describe("Hub trust-anchor rotation", () => {
     await expect(verifyHubTrustAnchorRotation({
       ...rotation, signature: base64Url(new Uint8Array(64))
     }, current, 1, now)).rejects.toThrow(/signature/);
-    const otherJwk = await crypto.subtle.exportKey("jwk", nextPair.publicKey);
+    const unrelatedPair = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]
+    ) as CryptoKeyPair;
+    const unrelatedJwk = await crypto.subtle.exportKey("jwk", unrelatedPair.publicKey);
     await expect(verifyHubTrustAnchorRotation({
-      ...rotation, nextManifest: { ...rotation.nextManifest, publicJwk: otherJwk }
+      ...rotation, nextManifest: { ...rotation.nextManifest, publicJwk: unrelatedJwk }
     }, current, 1, now)).rejects.toThrow();
   });
 
