@@ -554,6 +554,13 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
       "SELECT COUNT(*) AS count FROM devices WHERE workspace_id = ? AND status = 'approved'",
     ).bind(workspaceId).first<{ count: number }>();
     expect(Number(count?.count)).toBe(2);
+    const secondApproved = await db.prepare(
+      "SELECT id FROM devices WHERE id <> ? AND status = 'approved' LIMIT 1",
+    ).bind(adminDeviceId).first<{ id: string }>();
+    expect(secondApproved?.id).toBeTruthy();
+    await expect(db.prepare(
+      "UPDATE devices SET status = 'pending' WHERE id = ?",
+    ).bind(secondApproved!.id).run()).rejects.toBeDefined();
   });
 
   it("rejects reuse of one public key across signing and ECDH identities", async () => {
