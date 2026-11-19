@@ -239,6 +239,9 @@ export class SharedNotesInboxRepository {
       if (page.changes.length === 0 && (page.hasMore || page.nextCursor !== requestCursor)) {
         throw new Error("Trang Pull rỗng không được tự ý tiến cursor.");
       }
+      if (page.changes.length > 0 && page.nextCursor === requestCursor) {
+        throw new Error("Trang Pull có change nhưng không tiến page cursor.");
+      }
 
       const staging = transaction.objectStore(RESYNC_STAGING_STORE);
       const overrides = transaction.objectStore(REMOTE_OVERRIDES_STORE);
