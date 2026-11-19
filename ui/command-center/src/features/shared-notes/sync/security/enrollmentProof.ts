@@ -67,6 +67,8 @@ function validatePublicJwk(value: JsonWebKey, expectedKeyOps: string[]): void {
           expectedKeyOps.some((item, index) => value.key_ops?.[index] !== item)))) {
     throw new Error("Enrollment public JWK failed strict P-256 validation.");
   }
+  decodeBase64Url(value.x);
+  decodeBase64Url(value.y);
 }
 
 function validateKeys(keys: EnrollmentPublicKeys): void {
