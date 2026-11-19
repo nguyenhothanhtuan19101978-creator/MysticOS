@@ -2457,3 +2457,11 @@ Final test-fixture and secret-field review:
 - Commits: `5e3c1c9c63ac0e416b0704d897eca5c1a0981649`, `d35342b75bbbb75ae081343676bdaf515ba941ac`, `7949320439e0a4f43f7acc023c452e5143df5781`.
 
 The D1 enrollment test file remains 19 cases. All 40.17.7 verification gates are still pending.
+
+
+Device lifecycle state hardening:
+- Added a database trigger that prevents an approved device from being downgraded to pending; revoked remains terminal.
+- The concurrent approved-device ceiling test now also proves an approved identity cannot be returned to pending.
+- Commits: `0cfc1fe0a8b297ed06be257e3652c1095feb557b`, `4dd475fe92e19fa8ae72ddd4978556cba8d999e0`, `67f669c0df604b914c11db744ac913b57a0141f4`.
+
+D1 enrollment persistence coverage remains 19 tests. No Machine 2 test output has yet been supplied.
