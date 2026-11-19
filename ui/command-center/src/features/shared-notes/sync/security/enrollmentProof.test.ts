@@ -10,11 +10,14 @@ const requestId = "11111111-1111-4111-8111-111111111111";
 const sessionId = "22222222-2222-4222-8222-222222222222";
 const signingKeyId = "33333333-3333-4333-8333-333333333333";
 const ecdhKeyId = "44444444-4444-4444-8444-444444444444";
-const x = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const signingX = "YP7UuiVanTHJYet0xjVtaMBJuJI7Yfps5mliLmDyn7Y";
+const signingY = "eQP-EAi4vJmkGunpVii8ZPLxsgwtfp9Rd6PClNRGIpk";
+const point2X = "fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg";
+const point2Y = "B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E";
 const code = "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE";
 const nonce = "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI";
-const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x, y: "AwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwM", ext: true, key_ops: ["verify"] };
-const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "BAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ", y: "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU", ext: true, key_ops: [] };
+const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: signingX, y: signingY, ext: true, key_ops: ["verify"] };
+const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY", y: "T-NC4v4af5uO5-tKfA-eFivOM1drMV4M6Nek9OjmwPk", ext: true, key_ops: [] };
 const keys = { signingKeyId, signingPublicJwk, ecdhKeyId, ecdhPublicJwk };
 
 function signer(byte: number) {
@@ -81,6 +84,17 @@ describe("enrollment proof builders", () => {
     })).rejects.toThrow();
   });
 
+
+  it("rejects syntactically valid coordinates that are not P-256 curve points", async () => {
+    await expect(canonicalizeBootstrapProof({
+      ...keys,
+      signingPublicJwk: { ...signingPublicJwk, x: code, y: nonce },
+      requestId,
+      deviceLabel: "Machine 1",
+      bootstrapCode: code
+    })).rejects.toThrow(/valid P-256 curve point/);
+  });
+
   it("rejects uppercase UUID aliases before canonical proof construction", async () => {
     const alphaRequestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
     const alphaSessionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -119,9 +133,9 @@ describe("enrollment proof builders", () => {
       { ...input, deviceLabel: "Machine 2" },
       { ...input, bootstrapCode: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI" },
       { ...input, signingKeyId: "55555555-5555-4555-8555-555555555555" },
-      { ...input, signingPublicJwk: { ...signingPublicJwk, x: code } },
+      { ...input, signingPublicJwk: { ...signingPublicJwk, x: point2X, y: point2Y } },
       { ...input, ecdhKeyId: "66666666-6666-4666-8666-666666666666" },
-      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: nonce } }
+      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: point2X, y: point2Y } }
     ];
     for (const variant of variants) {
       const changed = await buildBootstrapEnrollmentRequest({ ...variant, sign: signer(1) });
@@ -143,9 +157,9 @@ describe("enrollment proof builders", () => {
       { ...input, deviceLabel: "Machine 3" },
       { ...input, pairingCode: "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI" },
       { ...input, signingKeyId: "55555555-5555-4555-8555-555555555555" },
-      { ...input, signingPublicJwk: { ...signingPublicJwk, x: code } },
+      { ...input, signingPublicJwk: { ...signingPublicJwk, x: point2X, y: point2Y } },
       { ...input, ecdhKeyId: "66666666-6666-4666-8666-666666666666" },
-      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: nonce } }
+      { ...input, ecdhPublicJwk: { ...ecdhPublicJwk, x: point2X, y: point2Y } }
     ];
     for (const variant of variants) {
       const changed = await buildPairEnrollmentRequest({ ...variant, sign: signer(1) });
