@@ -78,6 +78,20 @@ function validateKeys(keys: EnrollmentPublicKeys): void {
   }
 }
 
+export async function deviceFingerprintSha256(
+  signingPublicJwk: JsonWebKey,
+  ecdhPublicJwk: JsonWebKey
+): Promise<string> {
+  validatePublicJwk(signingPublicJwk, ["verify"]);
+  validatePublicJwk(ecdhPublicJwk, []);
+  const canonical = [
+    "MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1",
+    JSON.stringify({ kty: "EC", crv: "P-256", x: signingPublicJwk.x, y: signingPublicJwk.y }),
+    JSON.stringify({ kty: "EC", crv: "P-256", x: ecdhPublicJwk.x, y: ecdhPublicJwk.y })
+  ].join("\\n");
+  return sha256Hex(canonical);
+}
+
 function base64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
