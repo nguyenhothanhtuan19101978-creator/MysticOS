@@ -65,7 +65,7 @@ async function fixture() {
   };
   return { pair, anchor, fingerprintSha256, context };
 }
-async function buildPending(f: Awaited<ReturnType<typeof fixture>>, changes: Record<string, unknown> = {}) {
+async function buildPending(f: Awaited<ReturnType<typeof fixture>>, changes: Partial<Pick<EnrollmentTransportReceiptV1, "fingerprintSha256" | "issuedAt">> = {}) {
   const unsigned: Omit<EnrollmentTransportReceiptV1, "signature"> = {
     schemaVersion: 1, requestId, requestHash, hubKeyId: f.anchor.keyId, status: "pending",
     deviceId, workspaceId, signingKeyId, ecdhKeyId,
