@@ -707,7 +707,7 @@ For pairing the digest field is a single hyphen. The Hub signs the outer canonic
 
 ### 17.4 Explicit non-scope
 
-The client is not wired to the UI or invoked automatically. There is no production Hub origin, no bundled trust pin, no bootstrap capability, no pairing code, no endpoint activation, no D1 enrollment handler/migration, no edge/IP abuse control, no deployment and no real-data enrollment. The Hub-side implementation must match the canonical proof digest and signed response contract before any live request is attempted.
+The client is not wired to the UI or invoked automatically. There is no production Hub origin, no bundled trust pin, no bootstrap capability, no pairing code, no endpoint activation and no D1 enrollment HTTP handler. Migration `0002_enrollment_idempotency.sql` and its D1 repository are source-only; the migration has not been applied to a real Cloudflare D1 database. Edge/IP abuse controls, reviewed CORS/origin policy, operator trust provisioning, endpoint review, deployment and real-data enrollment remain prohibited until separately approved. The Hub-side handler must match the canonical proof digest and signed response contract before any live request is attempted.
 
 ## 18. Deterministic P-256/P1363 interoperability vector (40.17.4)
 
