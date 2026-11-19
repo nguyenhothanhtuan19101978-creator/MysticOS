@@ -250,6 +250,9 @@ export class SharedNotesEnrollmentTransportClient {
     expectedStatus: "pending" | "approved",
     alreadyApproved = false
   ): Promise<EnrollmentTransportResult> {
+    if (!ALLOWED_PATHS.has(built.path)) {
+      throw new EnrollmentTransportError("Enrollment request path is not allowlisted.");
+    }
     const existing = await this.requests.get(built.requestId);
     if (existing) {
       if (existing.kind !== kind || existing.localDeviceId !== localDeviceId ||
