@@ -88,7 +88,7 @@ export async function deviceFingerprintSha256(
     "MYSTICOS-SHARED-NOTES-DEVICE-FINGERPRINT-V1",
     JSON.stringify({ kty: "EC", crv: "P-256", x: signingPublicJwk.x, y: signingPublicJwk.y }),
     JSON.stringify({ kty: "EC", crv: "P-256", x: ecdhPublicJwk.x, y: ecdhPublicJwk.y })
-  ].join("\\n");
+  ].join("\n");
   return sha256Hex(canonical);
 }
 
