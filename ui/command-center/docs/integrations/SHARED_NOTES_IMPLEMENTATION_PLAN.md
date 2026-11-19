@@ -1452,6 +1452,6 @@ Implemented directly on main:
 - Only the earliest non-superseded Outbox operation for each note can be acknowledged. It verifies workspace/note association, no unresolved conflict, current baseVersion and exact next serverVersion.
 - In one IndexedDB transaction, it updates the acknowledged baseline and serverVersion, deletes only the exact acknowledged Outbox operation, and writes an immutable replay receipt. The editable note and image Blobs are not touched.
 - Identical acknowledgement replay is a no-op. A changed replay, late acknowledgement for a superseded operation, missing Outbox operation, or out-of-order acknowledgement fails closed.
-- Native Chromium harness covers v2→v8 migration, accepted CREATE, duplicate UPDATE, baseline progression, replay idempotency, changed replay rejection, out-of-order rejection, superseded-operation rejection and Outbox draining in version order.
+- Native Chromium harness covers v2→v8 migration, accepted CREATE, duplicate UPDATE, DELETE/RESTORE tombstone progression, baseline progression, receipt replay after repository close/reopen, accepted↔duplicate replay equivalence, changed replay rejection, out-of-order rejection, superseded-operation rejection and Outbox draining in version order.
 
 Machine 2 verification is pending. This is not a sender or Sync Agent: no HTTP, request signing, retries, Hub endpoint activation, deployment, E2EE or real data are enabled.
