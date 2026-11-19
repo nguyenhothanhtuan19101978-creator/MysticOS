@@ -31,7 +31,7 @@ async function fixture() {
   ) as CryptoKeyPair;
   const jwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
   const manifest: HubTrustAnchorV1 = {
-    schemaVersion: 2,
+    schemaVersion: 1,
     keyId: uuid(7),
     algorithm: "ECDSA-P256-SHA256",
     publicJwk: jwk,
@@ -42,7 +42,7 @@ async function fixture() {
   const anchorPin = Array.from(new Uint8Array(anchorDigest), byte => byte.toString(16).padStart(2, "0")).join("");
   const trustAnchor = await verifyBundledHubTrustAnchor(manifest, anchorPin, now);
   const unsigned: Omit<EnrollmentReceiptV2,"signature"> = {
-    schemaVersion: 1,
+    schemaVersion: 2,
     receiptId: uuid(5),
     requestId: uuid(6),
     hubKeyId: trustAnchor.keyId,
