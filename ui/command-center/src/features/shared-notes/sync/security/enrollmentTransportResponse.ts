@@ -4,7 +4,8 @@ import {
   type EnrollmentReceiptV2
 } from "./enrollmentReceipt";
 import { isVerifiedHubTrustAnchor, type VerifiedHubTrustAnchor } from "./hubTrustAnchor";
-import { sha256Hex, deviceFingerprintSha256 } from "./enrollmentProof";
+import { deviceFingerprintSha256 } from "./enrollmentProof";
+import { sha256Hex } from "./canonicalRequest";
 import type {
   EnrollmentResponseVerificationContext,
   VerifiedHubEnrollmentResponse
