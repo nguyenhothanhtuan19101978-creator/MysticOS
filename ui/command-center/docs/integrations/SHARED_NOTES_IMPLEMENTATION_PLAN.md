@@ -1882,3 +1882,35 @@ Expected focused unit tests: 5 rotation + 5 anchor + 6 receipt = 16/16. The Chro
 Machine 2 pulled the test-fixture correction `cba661c` and reran the focused suites. Results: 3 test files passed, 16/16 tests passed (`hubTrustAnchorRotation.test.ts` 5/5, `hubTrustAnchor.test.ts` 5/5, `enrollmentReceipt.test.ts` 6/6). The earlier Chromium IndexedDB harness and TypeScript/Vite build had also passed on Machine 2 before this test-only fixture correction; the correction changes no production source. The original failing tamper test had accidentally substituted the same successor public key, so the signed manifest was unchanged. It now substitutes a genuinely unrelated generated public key while retaining the original signature. No production verifier acceptance rule was weakened.
 
 Status: 40.11 pure rotation-verifier slice is verified on Machine 2. Durable monotonic trust-state persistence, atomic activation, historical key retention and compromise revocation remain unimplemented and are mandatory before live rotation. `BUNDLED_HUB_TRUST_ANCHOR` remains null; no production key, endpoint activation, deployment or real-data sync is enabled.
+
+## 40.12 Durable Hub Trust State Repository — implemented; Machine 2 verification pending
+
+### Implementation on `main`
+
+- Added `local/sharedNotesHubTrustStateRepository.ts`, using the existing IndexedDB v9 `deviceKeys` object store; no database-version bump or new object store is required.
+- Stores one public-only `hub-trust-state` record with schema version, compare-and-swap `stateVersion`, monotonic `highestSequence`, active anchor, one staged successor, and retired-key history. No private keys or secrets are stored.
+- Initial trust root can only be initialized from the exact module-branded `VerifiedHubTrustAnchor`; reinitializing with a different root is rejected.
+- Rotation staging requires the exact branded `VerifiedHubTrustAnchorRotation`, predecessor ID/fingerprint match, next sequence, and non-revoked active key. Identical staging is idempotent; a different staged transition is rejected.
+- Staging advances the durable highest sequence before activation, preventing restart-time rollback or alternate sequence acceptance.
+- Activation verifies the persisted successor manifest again and atomically promotes it, moves the old active key into history with its retirement cutoff, and clears the staged slot. A not-yet-due rotation leaves the current anchor active.
+- Historical anchor lookup uses key ID and signed issuance time; retired keys are eligible only for receipts issued before retirement, and revoked records fail closed.
+- Every read validates the state shape, sequence relationships, unique key IDs/sequences, timestamps and SHA-256 manifest fingerprints. Compare-and-swap writes reject stale concurrent state.
+- Enrollment Receipt was advanced to schema v2 with signed `hubKeyId`; canonical prefix is `MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V2`. The verifier rejects a receipt if its signed key ID does not match the selected trusted anchor. Receipt v1 is not accepted by the v2 verifier; no live v1 receipts exist for this unactivated Pilot.
+- Extended the Chromium IndexedDB harness to exercise initialization, staging/idempotent replay, pre-activation behavior, restart recovery, atomic activation, historical receipt key lookup, retired-key rejection, root replacement rejection and sequence rollback/corruption fail-closed behavior.
+
+### Security boundary
+
+The repository reserves a `revokedAt` marker but deliberately exposes no caller-controlled revocation method. Emergency compromise revocation must be authorized by an independently authenticated application release, never by the key being revoked; that release-authorization verifier/coordinator remains outstanding. No production Hub key or release pin has been provisioned, `BUNDLED_HUB_TRUST_ANCHOR` remains null, and no endpoint activation, deployment or real-data synchronization is enabled.
+
+### Machine 2 verification pending
+
+Run:
+
+```powershell
+git pull --ff-only origin main
+npx vitest run src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/hubTrustAnchorRotation.test.ts src/features/shared-notes/sync/security/hubTrustAnchor.test.ts
+npm run test:shared-notes-resync:browser
+npm run build
+```
+
+Expected focused unit tests: 17/17 (receipt v2: 7, rotation: 5, trust anchor: 5). Chromium harness must report PASS with all new `hubTrustState*` and historical-key flags true. Build must complete; existing large-chunk advisories may remain. Do not mark 40.12 verified until Machine 2 supplies the results.
