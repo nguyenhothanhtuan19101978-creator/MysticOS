@@ -588,3 +588,22 @@ The active remote snapshot and incremental Pull stream are a **remote baseline**
 The current v3 local database has only the editable `notes` store and resync staging/metadata stores; the current `SharedNote` model has no workspace binding, local revision, server version or sync status, and no Outbox/Inbox/conflict repositories are implemented. Therefore the current resync implementation is limited to staging and activating a remote baseline. Do not implement automatic local-note merge until durable note association, atomic local mutation + Outbox, per-operation Push acknowledgement, conflict persistence and the remote Inbox transaction have been implemented and tested.
 
 The proposed remote projection override and Inbox receipt stores require a versioned IndexedDB migration. They are client-side synthetic Pilot data only; this contract does not enable a Hub route, deployment, E2EE or real-data synchronization.
+
+
+### 5.4 Explicit local association and durable Outbox boundary
+
+The client MUST keep pre-existing notes local-only unless the user explicitly links a note to a workspace. Matching a local note ID to a remote note ID is never sufficient evidence of association. Existing notes discovered during migration receive no workspace association and no Outbox records.
+
+Client IndexedDB adds two stores in a versioned migration:
+- `noteSyncMetadata`, keyed by `noteId`, containing explicit `workspaceId`, `remoteNoteId` (equal to the local UUID for an explicitly created remote note), `serverVersion` (null until CREATE is accepted), and the next local mutation sequence.
+- `syncOutbox`, keyed by `operationId`, containing the immutable operation draft, note/workspace identity, local sequence, base version, payload, creation time and local delivery state. The local draft omits `deviceId`; the authenticated device ID is bound only when a future Push adapter constructs the wire operation.
+
+Explicit association is a user action. In one readwrite transaction spanning `notes`, `noteSyncMetadata` and `syncOutbox`, the client verifies the note is currently unassociated, records the workspace association and appends one CREATE draft whose entity/note ID is the existing local note UUID. The CREATE payload contains only title and text content; local image Blobs never enter the Outbox.
+
+For an associated note, each logical title/content/create/delete/restore mutation writes the updated note and its Outbox draft in the same IndexedDB transaction. Image-only changes remain local-only and do not enqueue a remote operation. If the transaction aborts, neither the note mutation nor its Outbox draft may survive.
+
+Pending operations are ordered per note by a monotonically increasing local sequence. The first operation uses the known server version (or null for CREATE); each subsequent operation's base version is the preceding expected server version. A future Push worker MUST send operations for a note in sequence order and MUST NOT send a later operation while an earlier operation has no durable terminal Hub outcome. A conflict/rejection blocks later operations for that note until explicit resolution. Operation IDs and payloads are immutable once created; retries reuse the exact operation ID and payload.
+
+The Outbox is not deleted when a request is sent or times out. A future result handler must atomically persist the durable per-operation Hub outcome and update the note's server version/association before removing or terminally marking the corresponding Outbox item. Accepted and duplicate results advance the server version; conflict and rejected results remain preserved for user resolution and block later operations.
+
+No Outbox item is sent by this change. No device ID, key, challenge, network adapter, Sync Agent, endpoint activation, Hub deployment or real-data path is added by this contract section.
