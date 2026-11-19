@@ -19,10 +19,11 @@ export interface PairEnrollmentProofInput extends EnrollmentPublicKeys {
   pairingCode: string;
 }
 
-const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const BASE64URL_32_BYTES = /^[A-Za-z0-9_-]{43}$/;
 const BASE64URL_P1363 = /^[A-Za-z0-9_-]{86}$/;
 const CONTROL = /[\u0000-\u001f\u007f-\u009f]/u;
+const BIDI_FORMAT = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 
 function decodeBase64Url(value: string, expectedBytes: number, description: string): Uint8Array {
   if (!BASE64URL_32_BYTES.test(value) || expectedBytes !== 32) {
@@ -57,7 +58,7 @@ function encodeBase64Url(bytes: Uint8Array): string {
 function normalizeDeviceLabel(value: string): string {
   if (typeof value !== "string") throw new Error("Device label is required.");
   const label = value.normalize("NFC").trim();
-  if (!label || Array.from(label).length > 64 || CONTROL.test(label)) {
+  if (!label || Array.from(label).length > 64 || CONTROL.test(label) || BIDI_FORMAT.test(label)) {
     throw new Error("Device label must contain 1–64 safe Unicode code points.");
   }
   return label;
