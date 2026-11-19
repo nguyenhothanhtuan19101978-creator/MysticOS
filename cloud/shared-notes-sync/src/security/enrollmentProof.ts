@@ -139,7 +139,7 @@ export async function canonicalizePairEnrollmentProof(
     throw new Error("Pairing session and request IDs must be UUIDv4.");
   }
   decodeBase64Url(input.pairingNonce, 32, "Pairing nonce");
-  validateEnrollmentPublicKeys(input);
+  await validateEnrollmentPublicKeys(input);
   const label = normalizeDeviceLabel(input.deviceLabel);
   const capabilityHash = await sha256Hex(decodeBase64Url(input.pairingCode, 32, "Pairing capability"));
   return [
