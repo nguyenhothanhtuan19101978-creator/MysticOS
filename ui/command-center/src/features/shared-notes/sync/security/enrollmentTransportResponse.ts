@@ -132,6 +132,8 @@ export async function verifyEnrollmentTransportReceipt(
   }
   if (value.requestId !== context.requestId || value.requestHash !== context.requestHash ||
       value.hubKeyId !== anchor.keyId || value.status !== context.expectedStatus ||
+      (context.requestKind === "bootstrap" && value.status !== "approved") ||
+      (context.requestKind === "pair" && value.status !== "pending") ||
       value.signingKeyId !== context.signingKeyId || value.ecdhKeyId !== context.ecdhKeyId) {
     throw new Error("Enrollment transport receipt does not bind to the exact request or trusted Hub key.");
   }
