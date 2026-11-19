@@ -178,23 +178,25 @@ export class SharedNotesEnrollmentTransportClient {
     identity: Awaited<ReturnType<EnrollmentTransportOptions["deviceKeys"]["getOrCreateLocalIdentity"]>>,
     requestId: string,
     kind: "bootstrap" | "pair"
-  ): Promise<void> {
-    if (identity.enrollmentState === "unpaired") return;
-    if (identity.enrollmentState !== "pending") {
-      throw new EnrollmentTransportError("Enrollment requires an unpaired identity or the exact pending request being retried.");
+  ): Promise<boolean> {
+    if (identity.enrollmentState === "unpaired") return false;
+    const approvedBootstrapReplay = identity.enrollmentState === "approved" && kind === "bootstrap";
+    if (identity.enrollmentState !== "pending" && !approvedBootstrapReplay) {
+      throw new EnrollmentTransportError("Enrollment requires an unpaired identity or its exact pending/approved bootstrap request.");
     }
     const existing = await this.requests.get(requestId);
     if (!existing || existing.kind !== kind || existing.localDeviceId !== identity.localDeviceId ||
         existing.signingKeyId !== identity.signingKeyId || existing.ecdhKeyId !== identity.ecdhKeyId ||
         existing.hubDeviceId !== identity.hubDeviceId || existing.workspaceId !== identity.workspaceId ||
         !["pending", "cancel-requested"].includes(existing.state)) {
-      throw new EnrollmentTransportError("A pending identity may retry only its exact matching enrollment request.");
+      throw new EnrollmentTransportError("An enrolled identity may retry only its exact matching request.");
     }
+    return approvedBootstrapReplay;
   }
 
   async submitBootstrap(input: BootstrapEnrollmentInput): Promise<EnrollmentTransportResult> {
     const identity = await this.deviceKeys.getOrCreateLocalIdentity();
-    await this.assertIdentityCanRetry(identity, input.requestId, "bootstrap");
+    const alreadyApproved = await this.assertIdentityCanRetry(identity, input.requestId, "bootstrap");
     const [signing, ecdh] = await Promise.all([
       this.deviceKeys.getSigningKey(), this.deviceKeys.getEcdhKey()
     ]);
@@ -211,7 +213,7 @@ export class SharedNotesEnrollmentTransportClient {
       ecdhPublicJwk: ecdh.publicJwk,
       sign: canonical => this.deviceKeys.sign(canonical)
     });
-    return this.send(built, "bootstrap", signing.keyId, ecdh.keyId, "approved");
+    return this.send(built, "bootstrap", signing.keyId, ecdh.keyId, "approved", alreadyApproved);
   }
 
   async submitPair(input: PairEnrollmentInput): Promise<EnrollmentTransportResult> {
@@ -243,7 +245,8 @@ export class SharedNotesEnrollmentTransportClient {
     kind: "bootstrap" | "pair",
     signingKeyId: string,
     ecdhKeyId: string,
-    expectedStatus: "pending" | "approved"
+    expectedStatus: "pending" | "approved",
+    alreadyApproved = false
   ): Promise<EnrollmentTransportResult> {
     const existing = await this.requests.get(built.requestId);
     if (existing) {
@@ -296,9 +299,11 @@ export class SharedNotesEnrollmentTransportClient {
         const raw = await readBoundedJson(response);
         const verified = await this.verifyResponse(raw, context);
         validateVerifiedResponse(verified, context);
-        await this.requests.recordPending(
-          built.requestId, built.requestHash, verified.deviceId, verified.workspaceId
-        );
+        if (!alreadyApproved) {
+          await this.requests.recordPending(
+            built.requestId, built.requestHash, verified.deviceId, verified.workspaceId
+          );
+        }
         if (expectedStatus === "approved") {
           if (!this.coordinator || !verified.approvalReceipt) {
             throw new EnrollmentTransportError("Bootstrap approval requires the signed enrollment receipt coordinator.");
