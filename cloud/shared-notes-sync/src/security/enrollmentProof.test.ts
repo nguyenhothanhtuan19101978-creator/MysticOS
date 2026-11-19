@@ -9,6 +9,7 @@ import {
   canonicalizeBootstrapEnrollmentProof,
   canonicalizePairEnrollmentProof,
   enrollmentDeviceFingerprintSha256,
+  enrollmentCapabilitySha256,
   enrollmentRequestHash,
   verifyEnrollmentProofSignature,
   type EnrollmentPublicKeys,
@@ -87,6 +88,15 @@ describe("Worker enrollment proof primitives", () => {
     await expect(enrollmentRequestHash(canonical)).resolves.toBe(
       "d8482a891fe365e5b28be7494788f7451c6fd949954f61c34f800c958deb2020",
     );
+  });
+
+  it("hashes capability and pairing nonce bytes for D1 storage, not their base64url text", async () => {
+    await expect(enrollmentCapabilitySha256(code, "Bootstrap capability"))
+      .resolves.toBe("72cd6e8422c407fb6d098690f1130b7ded7ec2f7f5e1d30bd9d521f015363793");
+    await expect(enrollmentCapabilitySha256(nonce, "Pairing nonce"))
+      .resolves.toBe("75877bb41d393b5fb8455ce60ecd8dda001d06316496b14dfa7f895656eeca4a");
+    await expect(enrollmentCapabilitySha256("not-a-capability"))
+      .rejects.toThrow(/canonical 32-byte base64url/);
   });
 
   it("matches the fixed pair canonicalization and SHA-256 test vector", async () => {
