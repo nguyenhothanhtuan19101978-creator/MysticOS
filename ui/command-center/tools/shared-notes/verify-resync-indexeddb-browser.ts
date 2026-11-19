@@ -868,8 +868,11 @@ async function main(): Promise<void> {
         const repeatedIdentity = await identityRepository.getOrCreateLocalIdentity();
         if (localIdentity.localDeviceId !== repeatedIdentity.localDeviceId ||
             localIdentity.signingKeyId !== signingKey.keyId ||
+            localIdentity.ecdhKeyId !== ecdhKey.keyId ||
             localIdentity.enrollmentState !== "unpaired" ||
-            localIdentity.schemaVersion !== 1) {
+            localIdentity.hubDeviceId !== null ||
+            localIdentity.workspaceId !== null ||
+            localIdentity.schemaVersion !== 2) {
           throw new Error("Local device identity was not stable, key-bound, or correctly left unpaired.");
         }
         identityRepository.close();
@@ -877,10 +880,119 @@ async function main(): Promise<void> {
         const persistedIdentity = await reopenedIdentityRepository.getLocalIdentity();
         if (!persistedIdentity || persistedIdentity.localDeviceId !== localIdentity.localDeviceId ||
             persistedIdentity.signingKeyId !== localIdentity.signingKeyId ||
-            persistedIdentity.enrollmentState !== "unpaired") {
+            persistedIdentity.ecdhKeyId !== localIdentity.ecdhKeyId ||
+            persistedIdentity.enrollmentState !== "unpaired" ||
+            persistedIdentity.hubDeviceId !== null ||
+            persistedIdentity.workspaceId !== null ||
+            persistedIdentity.schemaVersion !== 2) {
           throw new Error("Local device identity did not persist across repository restart.");
         }
         reopenedIdentityRepository.close();
+
+        // Validate in-place migration of the previously persisted v1 identity.
+        const legacyIdentityDatabaseName = `${databaseName}-legacy-identity`;
+        const legacyIdentityRepository = new SharedNotesDeviceKeyRepository({
+          databaseName: legacyIdentityDatabaseName,
+          indexedDBFactory: indexedDB
+        });
+        const legacySigningKey = await legacyIdentityRepository.getOrCreateSigningKey();
+        const legacyLocalDeviceId = crypto.randomUUID();
+        const legacyCreatedAt = "2026-01-02T03:04:05.000Z";
+        const legacyDb = await new Promise<IDBDatabase>((resolve, reject) => {
+          const request = indexedDB.open(legacyIdentityDatabaseName);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const transaction = legacyDb.transaction("deviceKeys", "readwrite");
+          transaction.objectStore("deviceKeys").put({
+            id: "local-device-identity",
+            recordKind: "local-device-identity",
+            localDeviceId: legacyLocalDeviceId,
+            signingKeyId: legacySigningKey.keyId,
+            enrollmentState: "unpaired",
+            createdAt: legacyCreatedAt,
+            schemaVersion: 1
+          });
+          await new Promise<void>((resolve, reject) => {
+            transaction.oncomplete = () => resolve();
+            transaction.onabort = () => reject(transaction.error);
+            transaction.onerror = () => reject(transaction.error);
+          });
+        } finally {
+          legacyDb.close();
+        }
+        const migratedLegacyIdentity = await legacyIdentityRepository.getLocalIdentity();
+        const migratedEcdhKey = await legacyIdentityRepository.getEcdhKey();
+        if (!migratedLegacyIdentity ||
+            migratedLegacyIdentity.localDeviceId !== legacyLocalDeviceId ||
+            migratedLegacyIdentity.signingKeyId !== legacySigningKey.keyId ||
+            !migratedEcdhKey ||
+            migratedLegacyIdentity.ecdhKeyId !== migratedEcdhKey.keyId ||
+            migratedLegacyIdentity.enrollmentState !== "unpaired" ||
+            migratedLegacyIdentity.hubDeviceId !== null ||
+            migratedLegacyIdentity.workspaceId !== null ||
+            migratedLegacyIdentity.createdAt !== legacyCreatedAt ||
+            migratedLegacyIdentity.schemaVersion !== 2) {
+          throw new Error("Legacy v1 identity did not migrate in place while preserving its identity and signing key.");
+        }
+        legacyIdentityRepository.close();
+        await new Promise<void>((resolve, reject) => {
+          const request = indexedDB.deleteDatabase(legacyIdentityDatabaseName);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+          request.onblocked = () => reject(new Error("Legacy identity test database deletion was blocked."));
+        });
+
+        // Exercise the local enrollment state machine in an isolated test DB.
+        const stateDatabaseName = `${databaseName}-identity-state`;
+        const stateRepository = new SharedNotesDeviceKeyRepository({
+          databaseName: stateDatabaseName,
+          indexedDBFactory: indexedDB
+        });
+        const stateIdentity = await stateRepository.getOrCreateLocalIdentity();
+        const directApprovalRejected = await stateRepository.markEnrollmentApproved(
+          crypto.randomUUID(),
+          crypto.randomUUID()
+        ).then(() => false, () => true);
+        const pendingDeviceId = crypto.randomUUID();
+        const pendingWorkspaceId = crypto.randomUUID();
+        const pendingIdentity = await stateRepository.markEnrollmentPending(pendingDeviceId, pendingWorkspaceId);
+        const approvedIdentity = await stateRepository.markEnrollmentApproved(pendingDeviceId, pendingWorkspaceId);
+        const revokedIdentity = await stateRepository.markEnrollmentRevoked();
+        const reactivationRejected = await stateRepository.markEnrollmentPending(
+          crypto.randomUUID(),
+          pendingWorkspaceId
+        ).then(() => false, () => true);
+        if (!directApprovalRejected ||
+            stateIdentity.enrollmentState !== "unpaired" ||
+            pendingIdentity.enrollmentState !== "pending" ||
+            approvedIdentity.enrollmentState !== "approved" ||
+            revokedIdentity.enrollmentState !== "revoked" ||
+            !reactivationRejected ||
+            revokedIdentity.localDeviceId !== stateIdentity.localDeviceId ||
+            revokedIdentity.signingKeyId !== stateIdentity.signingKeyId ||
+            revokedIdentity.ecdhKeyId !== stateIdentity.ecdhKeyId) {
+          throw new Error("Local enrollment state machine allowed an invalid transition or changed device identity.");
+        }
+        stateRepository.close();
+        const reopenedStateRepository = new SharedNotesDeviceKeyRepository({
+          databaseName: stateDatabaseName,
+          indexedDBFactory: indexedDB
+        });
+        const persistedRevokedIdentity = await reopenedStateRepository.getLocalIdentity();
+        if (!persistedRevokedIdentity ||
+            persistedRevokedIdentity.enrollmentState !== "revoked" ||
+            persistedRevokedIdentity.localDeviceId !== stateIdentity.localDeviceId) {
+          throw new Error("Local enrollment state did not persist across repository restart.");
+        }
+        reopenedStateRepository.close();
+        await new Promise<void>((resolve, reject) => {
+          const request = indexedDB.deleteDatabase(stateDatabaseName);
+          request.onsuccess = () => resolve();
+          request.onerror = () => reject(request.error);
+          request.onblocked = () => reject(new Error("Identity state test database deletion was blocked."));
+        });
 
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
@@ -912,9 +1024,14 @@ async function main(): Promise<void> {
           ecdhRejectsUnknownJwkMembers: true,
           ecdhKeySeparateFromSigningKey: true,
           stableLocalDeviceIdentityCreated: true,
-          localIdentityBoundToSigningKey: true,
+          localIdentityBoundToSigningAndEcdhKeys: true,
+          legacyIdentityV1MigratesWithoutChangingLocalId: true,
           localIdentityRemainsUnpaired: true,
           localIdentityPersistsAcrossRepositoryRestart: true,
+          directApprovalFromUnpairedRejected: true,
+          enrollmentPendingToApprovedToRevoked: true,
+          revokedIdentityCannotBeReactivated: true,
+          enrollmentStatePersistsAcrossRepositoryRestart: true,
           acceptedPushAckIsAtomic: true,
           duplicatePushAckAdvancesBaseline: true,
           deleteRestorePushAcksTrackTombstones: true,
