@@ -1876,3 +1876,9 @@ npm run build
 ```
 
 Expected focused unit tests: 5 rotation + 5 anchor + 6 receipt = 16/16. The Chromium harness should continue to pass unchanged. Build must complete; the existing >500 kB chunk advisory may remain. Do not mark 40.11 verified until Machine 2 supplies these results.
+
+### 40.11.1 Machine 2 focused verification — PASS
+
+Machine 2 pulled the test-fixture correction `cba661c` and reran the focused suites. Results: 3 test files passed, 16/16 tests passed (`hubTrustAnchorRotation.test.ts` 5/5, `hubTrustAnchor.test.ts` 5/5, `enrollmentReceipt.test.ts` 6/6). The earlier Chromium IndexedDB harness and TypeScript/Vite build had also passed on Machine 2 before this test-only fixture correction; the correction changes no production source. The original failing tamper test had accidentally substituted the same successor public key, so the signed manifest was unchanged. It now substitutes a genuinely unrelated generated public key while retaining the original signature. No production verifier acceptance rule was weakened.
+
+Status: 40.11 pure rotation-verifier slice is verified on Machine 2. Durable monotonic trust-state persistence, atomic activation, historical key retention and compromise revocation remain unimplemented and are mandatory before live rotation. `BUNDLED_HUB_TRUST_ANCHOR` remains null; no production key, endpoint activation, deployment or real-data sync is enabled.
