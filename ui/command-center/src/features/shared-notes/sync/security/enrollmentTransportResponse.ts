@@ -68,10 +68,20 @@ export function canonicalizeEnrollmentTransportReceipt(
   ].join("\n");
 }
 
+function encodeBase64Url(bytes: Uint8Array): string {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+}
+
 function decodeBase64Url(value: string): Uint8Array {
   const normalized = value.replaceAll("-", "+").replaceAll("_", "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
-  return Uint8Array.from(binary, character => character.charCodeAt(0));
+  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+  if (bytes.byteLength !== 64 || encodeBase64Url(bytes) !== value) {
+    throw new Error("Hub response signature is not canonical 64-byte base64url.");
+  }
+  return bytes;
 }
 
 function ownedBuffer(value: Uint8Array): ArrayBuffer {
