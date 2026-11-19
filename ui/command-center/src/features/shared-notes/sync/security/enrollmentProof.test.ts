@@ -14,7 +14,7 @@ const x = "A".repeat(43);
 const code = "U".repeat(43);
 const nonce = "Q".repeat(43);
 const signingPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x, y: "Q".repeat(43), ext: true, key_ops: ["verify"] };
-const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "U".repeat(43), y: "Y".repeat(43), ext: true, key_ops: [] };
+const ecdhPublicJwk: JsonWebKey = { kty: "EC", crv: "P-256", x: "V".repeat(43), y: "Y".repeat(43), ext: true, key_ops: [] };
 const keys = { signingKeyId, signingPublicJwk, ecdhKeyId, ecdhPublicJwk };
 
 function signer(byte: number) {
