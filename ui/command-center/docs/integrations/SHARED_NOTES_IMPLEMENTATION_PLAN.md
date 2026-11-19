@@ -1818,6 +1818,16 @@ The user reran `npm run test:shared-notes-resync:browser` after pulling the exac
 - Synthetic test keys exist only inside tests/browser harness and are not production trust material.
 - This protects against a malicious or misconfigured Hub response only while the application release/build pipeline and same-origin code remain trustworthy.
 
+### Machine 2 verification attempt 1 — fixes applied, verification pending
+
+Machine 2 reported the focused security tests passing **22/22**, but two independent verification issues remained:
+
+- The browser harness intentionally corrupted the trust-state sequence to test rollback detection, then continued into coordinator replay without restoring the valid synthetic trust record. The fail-closed repository correctly rejected the corrupted state. The harness now snapshots the valid record, asserts corruption rejection, restores the exact record, and verifies it can be read before continuing. This keeps the rollback test isolated.
+- TypeScript did not narrow IndexedDB values typed as `unknown` through the custom timestamp predicate; explicit string casts are now applied only after the predicate validates canonical timestamps.
+- The coordinator constructor used TypeScript parameter properties, which are disallowed by this project's `erasableSyntaxOnly` setting. It now declares fields and assigns them in the constructor body.
+
+These are harness/type-compatibility corrections; no trust validation has been weakened. Re-run all 3 verification commands below before marking 40.13 verified.
+
 ### Machine 2 verification pending
 
 Run:
