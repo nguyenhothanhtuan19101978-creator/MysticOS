@@ -486,6 +486,34 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     ).run()).rejects.toBeDefined();
   });
 
+  it("blocks pair enrollment when the workspace already has two approved devices", async () => {
+    const secondApproved = await makeDevice();
+    await db.prepare(
+      `INSERT INTO devices (
+        id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+        signing_key_id, ecdh_key_id, created_at, approved_at
+      ) VALUES (?, ?, 'approved', 'admin', ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      secondApproved.deviceId,
+      workspaceId,
+      JSON.stringify(secondApproved.signingPublicJwk),
+      JSON.stringify(secondApproved.ecdhPublicJwk),
+      secondApproved.signingKeyId,
+      secondApproved.ecdhKeyId,
+      fixedNow,
+      fixedNow,
+    ).run();
+
+    const sessionId = await seedPairingSession();
+    const input = await pairInput(sessionId);
+    await expect(commitPairEnrollment(db, input))
+      .rejects.toBeInstanceOf(EnrollmentCapabilityRejectedError);
+    const count = await db.prepare(
+      "SELECT COUNT(*) AS count FROM devices WHERE workspace_id = ? AND status = 'pending'",
+    ).bind(workspaceId).first<{ count: number }>();
+    expect(Number(count?.count)).toBe(0);
+  });
+
   it("rejects an expired pairing session without inserting a request or device", async () => {
     const sessionId = await seedPairingSession(
       crypto.randomUUID(),
