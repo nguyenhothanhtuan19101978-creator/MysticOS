@@ -1792,3 +1792,41 @@ A second Machine 2 run showed the result-object separator was still stored as th
 ### 40.9.3 Machine 2 verification evidence
 
 The user reran `npm run test:shared-notes-resync:browser` after pulling the exact-newline correction. Chromium reported `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; every result flag was true, including all new enrollment receipt checks. The previously run focused Vitest suite passed 48/48 across six files, and `npm run build` completed successfully with only the existing large-chunk advisory. The final syntax-only correction touched only the browser harness result object; no runtime implementation or unit-test logic changed. Status: 40.9 verified.
+
+
+## 40.10 Hub Trust Anchor and Trust Pinning — implementation pending Machine 2 verification
+
+### Implemented on `main`
+
+- Added `sync/security/hubTrustAnchor.ts`:
+  - strict schema-v1 manifest validation for a P-256 ECDSA verification key;
+  - rejects private JWK material, unknown members, unsupported algorithms/curves, malformed coordinates and noncanonical validity timestamps;
+  - canonical LF-delimited manifest and SHA-256 fingerprint;
+  - verifies the manifest against an independently supplied expected SHA-256 release pin;
+  - enforces `notBefore` / `notAfter`;
+  - returns a frozen module-branded `VerifiedHubTrustAnchor`; copied or fabricated objects are rejected.
+- `enrollmentReceipt.ts` now requires a branded verified trust anchor rather than accepting an arbitrary raw JWK. This removes the raw-key trust path.
+- Added unit tests for valid release pin, changed key/manifest, private or unknown JWK members, wrong curve, validity window, branded-object copy rejection, and the no-pin fail-closed state.
+- Extended the real Chromium IndexedDB harness to verify a synthetic trust anchor before it verifies the synthetic enrollment receipt; it also checks modified-manifest and copied-anchor rejection.
+- Documented release distribution, canonicalization, runtime acceptance, key rotation and compromise boundaries in the device enrollment protocol.
+
+### Explicit no-key boundary
+
+- `BUNDLED_HUB_TRUST_ANCHOR` is intentionally `null`. No actual Hub public key or independently authenticated release fingerprint has been supplied or approved.
+- The verifier accepts a candidate only when its complete canonical manifest matches a separately supplied pin. The production caller must bind both values to reviewed application release configuration; neither may be populated from Hub HTTP responses.
+- There is no Trust On First Use, server key discovery, silent key replacement, runtime rotation, endpoint activation, deployment or real-data enrollment.
+- Synthetic test keys exist only inside tests/browser harness and are not production trust material.
+- This protects against a malicious or misconfigured Hub response only while the application release/build pipeline and same-origin code remain trustworthy.
+
+### Machine 2 verification pending
+
+Run:
+
+```powershell
+git pull --ff-only origin main
+npx vitest run src/features/shared-notes/sync/security/hubTrustAnchor.test.ts src/features/shared-notes/sync/security/enrollmentReceipt.test.ts
+npm run test:shared-notes-resync:browser
+npm run build
+```
+
+Expected: both focused test files pass; browser harness reports PASS with `hubTrustAnchorPinnedBeforeReceiptVerification`, `hubTrustAnchorRejectsModifiedManifest`, and `hubTrustAnchorCopyRejected` true; TypeScript/Vite build completes. The existing >500 kB chunk advisory may remain.
