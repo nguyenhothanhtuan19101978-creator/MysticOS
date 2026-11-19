@@ -108,6 +108,28 @@ describe("Hub trust-anchor rotation", () => {
     await expect(verifyHubTrustAnchorRotation({
       ...rotation, nextManifest: { ...rotation.nextManifest, publicJwk: unrelatedJwk }
     }, current, 1, now)).rejects.toThrow();
+
+    const sameKeyManifest: HubTrustAnchorV1 = {
+      ...rotation.nextManifest,
+      keyId: "323e4567-e89b-4d3a-a456-426614174000",
+      publicJwk: current.publicJwk as JsonWebKey
+    };
+    const sameKeyFingerprint = await fingerprint(sameKeyManifest);
+    const { signature: _signature, ...rotationWithoutSignature } = rotation;
+    const sameKeyUnsigned = {
+      ...rotationWithoutSignature,
+      nextManifest: sameKeyManifest,
+      nextFingerprintSha256: sameKeyFingerprint
+    };
+    const sameKeySignature = new Uint8Array(await crypto.subtle.sign(
+      { name: "ECDSA", hash: "SHA-256" },
+      oldPair.privateKey,
+      new TextEncoder().encode(canonicalizeHubTrustAnchorRotation(sameKeyUnsigned))
+    ));
+    await expect(verifyHubTrustAnchorRotation({
+      ...sameKeyUnsigned,
+      signature: base64Url(sameKeySignature)
+    }, current, 1, now)).rejects.toThrow(/new public key material/);
   });
 
   it("rejects invalid overlap, expired predecessor and excessive lead time", async () => {
