@@ -1,5 +1,5 @@
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const NOTES_STORE = "notes";
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_SESSIONS_STORE = "resyncSessions";
@@ -392,6 +392,8 @@ export class SharedNotesResyncRepository {
         if (!database.objectStoreNames.contains(RESYNC_SESSIONS_STORE)) database.createObjectStore(RESYNC_SESSIONS_STORE, { keyPath: "snapshotId" });
         if (!database.objectStoreNames.contains(RESYNC_STAGING_STORE)) database.createObjectStore(RESYNC_STAGING_STORE, { keyPath: ["snapshotId", "noteId"] });
         if (!database.objectStoreNames.contains(RESYNC_RECEIPTS_STORE)) database.createObjectStore(RESYNC_RECEIPTS_STORE, { keyPath: ["snapshotId", "requestCursor"] });
+        if (!database.objectStoreNames.contains("remoteProjectionOverrides")) database.createObjectStore("remoteProjectionOverrides", { keyPath: ["snapshotId", "noteId"] });
+        if (!database.objectStoreNames.contains("inboxPageReceipts")) database.createObjectStore("inboxPageReceipts", { keyPath: ["snapshotId", "requestCursor"] });
       };
       request.onsuccess = () => {
         const database = request.result;
