@@ -226,3 +226,10 @@ BEFORE UPDATE OF request_id, kind, request_hash, claim_id, created_at ON device_
 BEGIN
   SELECT RAISE(ABORT, 'enrollment request binding is immutable');
 END;
+
+CREATE TRIGGER IF NOT EXISTS trg_devices_no_approved_downgrade
+BEFORE UPDATE OF status ON devices
+WHEN OLD.status = 'approved' AND NEW.status = 'pending'
+BEGIN
+  SELECT RAISE(ABORT, 'approved device cannot return to pending');
+END;
