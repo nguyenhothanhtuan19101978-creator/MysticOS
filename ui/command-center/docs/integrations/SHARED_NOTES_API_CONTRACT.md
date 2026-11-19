@@ -318,6 +318,8 @@ Proposed endpoints:
 
 Pairing code alone does not authorize a device. Pending device status cannot Push/Pull until approval by an already approved workspace administrator is committed. The first device bootstraps as the initial administrator; it approves the second Pilot machine, after which both approved Pilot machines have equal administrator rights. Either administrator may approve/revoke devices and initiate key rotation. The two-device Pilot has no two-person approval quorum; compromise of either administrator can alter workspace membership. Do not automatically grant administrator rights to future devices. Pairing codes and bootstrap codes are never written to logs.
 
+Enrollment proof canonicalization and idempotency are defined by the Device Enrollment Protocol §5 and §17. The request idempotency hash is SHA-256 of the canonical proof string (capability represented by its digest; ECDSA signature excluded), not the serialized HTTP body, because ECDSA signatures are randomized. A successful Hub response must use the signed transport-receipt envelope in protocol §17.2. Bootstrap additionally carries a signed Enrollment Receipt v2; pair returns a signed pending response. A client must not mutate local enrollment state from unsigned response fields.
+
 ### 7.3 Challenge-bound request signature
 
 Challenge endpoint: `POST /v1/devices/challenge`.
