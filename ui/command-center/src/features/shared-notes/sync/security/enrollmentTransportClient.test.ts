@@ -29,14 +29,26 @@ function setup(overrides: Partial<EnrollmentTransportOptions> = {}) {
     state: "prepared", localDeviceId: "66666666-6666-4666-8666-666666666666",
     signingKeyId, ecdhKeyId, hubDeviceId: null, workspaceId: null
   };
+  let persistedRecord: typeof record | null = null;
   const requests = {
-    get: vi.fn(async () => null),
-    prepare: vi.fn(async (input: { requestHash: string }) => ({ ...record, requestHash: input.requestHash })),
-    assertExactRetry: vi.fn(async (_id: string, hash: string) => ({ ...record, requestHash: hash })),
-    markOutcomeUnknown: vi.fn(async () => ({ ...record, state: "outcome-unknown" })),
-    recordPending: vi.fn(async (_id: string, _hash: string, hubDeviceId: string, workspaceId: string) => ({
-      ...record, state: "pending", hubDeviceId, workspaceId
-    }))
+    get: vi.fn(async () => persistedRecord ? { ...persistedRecord } : null),
+    prepare: vi.fn(async (input: { requestHash: string }) => {
+      persistedRecord = { ...record, requestHash: input.requestHash };
+      return { ...persistedRecord };
+    }),
+    assertExactRetry: vi.fn(async (_id: string, hash: string) => ({
+      ...(persistedRecord ?? record), requestHash: hash
+    })),
+    markOutcomeUnknown: vi.fn(async () => {
+      if (persistedRecord) persistedRecord = { ...persistedRecord, state: "outcome-unknown" };
+      return { ...(persistedRecord ?? record), state: "outcome-unknown" };
+    }),
+    recordPending: vi.fn(async (_id: string, _hash: string, hubDeviceId: string, workspaceId: string) => {
+      if (persistedRecord) {
+        persistedRecord = { ...persistedRecord, state: "pending", hubDeviceId, workspaceId };
+      }
+      return { ...(persistedRecord ?? record), state: "pending", hubDeviceId, workspaceId };
+    })
   };
   const identity = {
     localDeviceId: "66666666-6666-4666-8666-666666666666",
