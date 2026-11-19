@@ -265,14 +265,21 @@ Only two devices may be approved simultaneously in the Pilot. A third device mus
 
 ## 7. Proposed D1 persistence additions
 
-Do not alter the existing initial migration in place. A future numbered migration should add:
+Do not alter the existing initial migration in place. The additive migration `0002_enrollment_idempotency.sql` now introduces the first three persistence structures:
 
-- `workspace_bootstrap_tokens`: token hash, expiry, consumed timestamp, request ID/hash and creation timestamp; unique token hash and one-time consumption constraints.
-- `device_pairing_sessions`: session ID, workspace, creator device, pairing-code hash, nonce hash, status, expiry, claimed device, request ID/hash, fingerprint and audit timestamps.
-- `device_enrollment_requests`: idempotency request ID/hash and durable result for retry-safe bootstrap/pairing.
-- Audit events for approve/reject/cancel/revoke, containing actor and target device IDs, event type and timestamp only. Never store raw codes, signatures, private keys or note content.
+- `workspace_bootstrap_tokens`: SHA-256 token hash, expiry, consumed timestamp, request ID/hash and creation timestamp. The raw bootstrap code is never stored.
+- `device_pairing_sessions`: session/workspace/creator IDs, SHA-256 pairing-code and nonce hashes, status, expiry, claimed device, request ID/hash, fingerprint and timestamps. A partial unique index permits only one `open` session per workspace.
+- `device_enrollment_requests`: globally unique request ID, enrollment kind, canonical request hash, transaction claim marker, immutable unsigned response claims, workspace/device IDs and timestamps. A request ID is bound permanently to its first kind and canonical request hash.
+- The migration adds device label/fingerprint columns, globally unique key-ID and same-role public-key indexes, cross-role public-key reuse triggers, a single-workspace constraint, a two-approved-device trigger and terminal-revocation protection.
+- Audit events for approve/reject/cancel/revoke remain a later migration item; they must contain actor and target device IDs, event type and timestamp only.
 
-All state transitions must be transactional and conditional on the expected prior state. D1 concurrency tests must prove one-time code consumption and that two simultaneous approvals cannot exceed the two-approved-device cap. Edge-level/IP rate limiting and request-size limits are prerequisites, not optional follow-up work.
+Bootstrap and pair commits use one D1 `batch()` transaction. A transient `processing` row, capability consumption/session claim, workspace/device writes and completed immutable result must commit together or roll back together. The `processing` state must never be committed by itself. Same request ID + same kind + same canonical hash returns the stored claims; reuse with a different kind/hash is rejected. A consumed token or claimed/expired pairing session cannot authorize a different request ID. A pairing retry of the exact request returns the original device/workspace/result claims without consuming the session again.
+
+The stored response payload contains unsigned claims only. Device proof signatures, raw capabilities, private keys and note content are not persisted. Hub-signed receipt signatures are verified on every response and may be freshly generated for a retry; therefore the durable receipt digest is SHA-256 of the canonical unsigned receipt claims, excluding randomized ECDSA signature bytes. The outer transport signature binds that stable claims digest. This preserves replay identity without storing signature material.
+
+Database triggers enforce one workspace, no reuse of a public key across signing/ECDH roles, no more than two approved devices per workspace under concurrent approval updates, and no transition out of revoked status. Expired open pairing sessions must be transitioned to `expired` before a new session is created. All state transitions remain conditional on the expected prior state.
+
+This migration and repository are not an endpoint implementation. Edge-level/IP rate limiting, reviewed CORS/origin policy and request-size limits remain prerequisites before any enrollment route can be enabled.
 
 ## 8. Endpoint contract summary
 
@@ -627,7 +634,7 @@ The adapter requires an explicit HTTPS origin, disables redirects, credentials, 
 
 The client constructs the exact canonical proof strings in §5 and signs with the persisted non-extractable ECDSA P-256 key. The JSON body is UTF-8 and uses the v1 field order shown in §3.2 and §4.2.
 
-Because Web Crypto ECDSA signatures are randomized, the signature may differ when the same request is reconstructed after restart. Therefore the durable `requestHash` is SHA-256 of the canonical proof string, excluding `proofSignature`; the one-time capability appears only as its SHA-256 digest in that canonical string. The Hub must independently reconstruct the canonical proof, verify the signature, and use this stable digest for request-ID idempotency. It must not hash the raw serialized JSON body for this endpoint's idempotency key. Same request ID plus same canonical digest returns the original result; any changed canonical field or capability hash is rejected.
+Because Web Crypto ECDSA signatures are randomized, the signature may differ when the same request is reconstructed after restart. Therefore the durable `requestHash` is SHA-256 of the canonical proof string, excluding `proofSignature`; the one-time capability appears only as its SHA-256 digest in that canonical string. The Hub must independently reconstruct the canonical proof, verify the signature, and use this stable digest for request-ID idempotency. It must not hash the raw serialized JSON body for this endpoint's idempotency key. Same request ID + same kind + same canonical digest returns the same immutable response claims; the Hub may freshly sign those claims for each response. Any changed canonical field, capability hash or request kind is rejected.
 
 ### 17.2 Signed transport response
 
@@ -670,7 +677,7 @@ MYSTICOS-SHARED-NOTES-ENROLLMENT-TRANSPORT-RECEIPT-V1
 <approvalReceiptDigest-or-hyphen>
 ```
 
-For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 canonical string, LF, and its exact signature string. For pairing it is a single hyphen. The Hub signs the outer canonical string with the currently active pinned ECDSA P-256 key. The client verifies the active anchor, exact request ID/hash, expected status, key IDs, local public-key fingerprint, timestamp (±5 minutes), outer signature and—on bootstrap—the embedded approval receipt before accepting the response.
+For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 canonical unsigned claims string; the signature bytes are excluded because ECDSA signing is randomized. The inner approval-receipt signature is independently verified. For pairing the digest field is a single hyphen. The Hub signs the outer canonical string with the currently active pinned ECDSA P-256 key. The client verifies the active anchor, exact request ID/hash, expected status, key IDs, local public-key fingerprint, timestamp (±5 minutes), outer signature and—on bootstrap—the embedded approval receipt before accepting the response. On retry, the signed receipt may have a different valid signature but identical canonical claims and claims digest; this is an exact semantic replay.
 
 ### 17.3 Local transition and uncertain outcomes
 
