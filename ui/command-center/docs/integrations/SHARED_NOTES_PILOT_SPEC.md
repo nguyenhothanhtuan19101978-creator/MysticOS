@@ -347,3 +347,9 @@ See [E2EE Key Lifecycle and Threat Model](./SHARED_NOTES_E2EE_KEY_LIFECYCLE.md) 
 ## 17. Vietnamese UX/UI specification
 
 The user-facing product name is **Ghi Chú Chung**. The detailed desktop-first overlay, Vietnamese labels, note-list/editor/sync layout, device administration, no-recovery disclosure, pairing fingerprint, mandatory full-re-encryption flow, conflict/deletion/restore states, accessibility and reduced-motion requirements are defined in [SHARED_NOTES_UI_UX_SPEC.md](./SHARED_NOTES_UI_UX_SPEC.md). This is a design proposal only; it does not authorize source changes or real-data use.
+
+## 18. Device enrollment and pairing protocol
+
+The normative two-device bootstrap, pairing-code, proof-of-possession, fingerprint comparison, administrator approval, state-machine, retry and revocation details are defined in [SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md](./SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md), which supplements the API contract. The first device bootstraps as the initial administrator; it explicitly approves the second device; both then have equal admin rights. The Pilot is limited to two simultaneously approved devices. Pairing-code possession never grants approval.
+
+This protocol is design-only. It does not authorize enrollment endpoint implementation or activation, bootstrap secret provisioning, Cloudflare deployment, E2EE use or real-data synchronization. Synthetic-only restrictions and all previously approved no-recovery, two-admin and mandatory lost-device rotation decisions remain unchanged.
