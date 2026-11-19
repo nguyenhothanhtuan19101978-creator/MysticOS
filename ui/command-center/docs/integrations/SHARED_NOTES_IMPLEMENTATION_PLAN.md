@@ -1721,3 +1721,8 @@ Expected: all enrollment receipt unit tests pass and TypeScript/Vite build compl
 #### 40.8.1 Receipt validation hardening
 
 Before Machine 2 verification, tightened the verifier to require canonical UTC RFC 3339 timestamps with exactly millisecond precision and a trailing `Z`, in addition to the expiry/skew/lifetime checks. The pending binding now includes the independently computed expected fingerprint, and the verifier rejects any Hub receipt whose fingerprint differs. Added a focused malformed-timestamp test. This remains a pure verifier; no state transition or replay ledger was added.
+
+
+#### 40.8.2 Machine 2 first verification failure and correction
+
+Machine 2 reported 4/6 receipt tests failing because the canonical timestamp booleans were referenced before being declared; the TypeScript build also identified the same missing declarations. One negative-state test fixture additionally conflicted with the intentionally narrow `PendingEnrollmentBinding` type at compile time. Fixed on `main` by defining both canonical timestamp checks before use and explicitly casting the deliberately invalid runtime fixture through `unknown` for the rejection test. No verifier acceptance rule was weakened. Awaiting Machine 2 rerun; 40.8 remains unverified.
