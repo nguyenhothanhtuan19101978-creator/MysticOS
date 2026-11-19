@@ -508,7 +508,7 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
         signing_key_id, ecdh_key_id, created_at
       ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?)`,
     ).bind(
-      second.deviceId, workspaceId, JSON.stringify(first.signingPublicJwk),
+      second.deviceId, workspaceId, JSON.stringify(first.ecdhPublicJwk),
       JSON.stringify(second.ecdhPublicJwk), second.signingKeyId, second.ecdhKeyId, fixedNow,
     ).run()).rejects.toBeDefined();
   });
