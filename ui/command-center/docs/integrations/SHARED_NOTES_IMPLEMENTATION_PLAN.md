@@ -2169,7 +2169,7 @@ Reviewed current main at the Client and Worker enrollment proof modules, their t
 Canonical proof, request hash, fingerprint and signature algorithm definitions are aligned across the inspected Client and Worker source. No canonicalization mismatch was found. The above hardening items are implementation gates for a future Hub handler and its tests; they are not evidence of a currently exploitable live endpoint because enrollment routes remain absent. Phase 1 remains open. Do not implement or enable enrollment HTTP routes until the independent security review and the remaining Phase 1 exit criteria are explicitly closed.
 
 
-## 40.17.2 Enrollment proof hardening — source changes committed; local verification pending
+## 40.17.2 Enrollment proof hardening — verified on Machine 2 (2026-11-20)
 
 Implemented on main after the 40.17.1 review:
 
@@ -2185,20 +2185,36 @@ Files changed:
 - cloud/shared-notes-sync/src/security/enrollmentProof.ts
 - cloud/shared-notes-sync/src/security/enrollmentProof.test.ts
 
-Verification status: GitHub source was re-fetched after the edits and the expected validators and tests were confirmed present on main. No local Vitest, D1, browser harness or production build was run as part of this GitHub-only change. Machine 2 must run the focused Client and Worker tests plus the full Worker regression suite and production build before this slice can be marked PASS. Do not treat commit success as test success.
+### Machine 2 verification — PASS (2026-11-20)
+
+Owner-supplied results after fast-forwarding the updated main source:
+- Client enrollment proof suite: **10/10 tests passed**.
+- Worker enrollment proof suite: **12/12 tests passed**.
+- Full Worker regression suite: **10 files / 79 tests passed**.
+
+The uppercase-UUID tests now use alphabetic hexadecimal UUID segments, so uppercasing changes the actual input and exercises the lowercase-only validator. Client digest-mutation fixtures use canonical 32-byte base64url values for the changed public-key coordinates; the previous repeated-character fixtures were malformed and failed validation before the digest-binding assertion. No production validation was weakened.
+
+This verifies the proof hardening and digest-binding test suites on Machine 2. It does not verify a live Hub handler, D1 enrollment idempotency, D1 suite, browser harness or production build for this slice. Do not infer endpoint replay protection from proof-construction tests.
 
 Remaining items: a deterministic published P1363 fixture/cross-runtime vector; strict endpoint JSON/body parsing and server-side recomputation of request hashes; negative tests for changed capability/nonce/session/key/label under a reused request ID; client-side Web Crypto curve validation as defense in depth. No enrollment endpoint, migration, secret binding or deployment was added.
 
-## 40.17.3 Enrollment proof request-ID field-binding regression tests
+## 40.17.3 Enrollment proof request-ID field-binding regression tests — verified on Machine 2 (2026-11-20)
 
 The Client and Worker proof suites now include mutation matrices that hold the logical request flow constant while changing one signed field at a time. The tests assert that the canonical request digest changes for each mutation.
 
 Bootstrap coverage includes request ID, device label, bootstrap capability, signing key ID and public key, plus ECDH key ID and public key. Pair coverage includes pairing session ID, nonce, pairing request ID, device label, pairing capability, signing key ID and public key, plus ECDH key ID and public key. Worker cases use separately generated valid P-256 key pairs when changing public-key material, so rejection cannot be explained merely by malformed curve points.
 
-These are proof-construction and digest-binding tests only. They do not exercise a Hub idempotency database, concurrent requests, capability consumption, or endpoint handlers because those server-side enrollment components do not yet exist. Machine 2 verification is pending. Required checks:
-- Client: `npx vitest run src/features/shared-notes/sync/security/enrollmentProof.test.ts`
-- Worker proof: `npm run test:shared-notes-hub -- src/security/enrollmentProof.test.ts`
-- Worker regression: `npm run test:shared-notes-hub`
+These are proof-construction and digest-binding tests only. They do not exercise a Hub idempotency database, concurrent requests, capability consumption, or endpoint handlers because those server-side enrollment components do not yet exist.
+
+Machine 2 verification — **PASS** (2026-11-20):
+- Client proof suite: **10/10 passed**.
+- Worker proof suite: **12/12 passed**.
+- Full Worker regression: **10 files / 79 tests passed**.
+
+Commands executed on Machine 2:
+- `npx vitest run src/features/shared-notes/sync/security/enrollmentProof.test.ts`
+- `npm run test:shared-notes-hub -- src/security/enrollmentProof.test.ts`
+- `npm run test:shared-notes-hub`
 
 Do not interpret these tests as proof of server-side request-ID replay protection. The future Hub repository/handler must independently reconstruct the canonical proof, compute its digest, and atomically enforce same-ID/same-digest idempotency while rejecting same-ID/changed-digest requests.
 
