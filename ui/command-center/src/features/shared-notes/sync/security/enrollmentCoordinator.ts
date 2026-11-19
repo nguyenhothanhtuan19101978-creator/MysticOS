@@ -63,7 +63,9 @@ export class SharedNotesEnrollmentCoordinator {
     const trustState = await this.trustStore.getState();
     if (!trustState) throw new Error("Hub trust state is not initialized; enrollment is blocked.");
 
-    const verified = await verifyEnrollmentReceipt(value, anchor, binding, now);
+    const verified = await verifyEnrollmentReceipt(
+      value, anchor, binding, now, binding.enrollmentState === "approved"
+    );
     return this.identityStore.acceptVerifiedEnrollmentReceipt(verified, {
       expectedStateVersion: trustState.stateVersion,
       hubKeyId: anchor.keyId
