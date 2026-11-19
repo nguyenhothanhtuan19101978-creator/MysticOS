@@ -3,6 +3,7 @@ const SHA256_HEX = /^[0-9a-f]{64}$/;
 const BASE64URL_64_BYTE_SIGNATURE = /^[A-Za-z0-9_-]{86}$/;
 const MAX_RECEIPT_LIFETIME_MS = 15 * 60 * 1000;
 const MAX_FUTURE_ISSUANCE_SKEW_MS = 5 * 60 * 1000;
+const UTC_MILLISECOND_TIMESTAMP = /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/;
 
 export interface EnrollmentReceiptV1 {
   readonly schemaVersion: 1;
@@ -136,7 +137,7 @@ export async function verifyEnrollmentReceipt(
   const issuedAt = Date.parse(value.issuedAt);
   const expiresAt = Date.parse(value.expiresAt);
   const nowMs = now.getTime();
-  if (!Number.isFinite(issuedAt) || !Number.isFinite(expiresAt) ||
+  if (!issuedAtCanonical || !expiresAtCanonical ||
       !Number.isFinite(nowMs) || expiresAt <= nowMs ||
       issuedAt > nowMs + MAX_FUTURE_ISSUANCE_SKEW_MS ||
       expiresAt <= issuedAt || expiresAt - issuedAt > MAX_RECEIPT_LIFETIME_MS) {
