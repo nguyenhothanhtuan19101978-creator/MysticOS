@@ -1,7 +1,7 @@
 import type { RemoteNoteSnapshot } from "./sharedNotesResyncRepository";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 4;
+const DATABASE_VERSION = 5;
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_STAGING_STORE = "resyncStaging";
 const REMOTE_OVERRIDES_STORE = "remoteProjectionOverrides";
@@ -340,6 +340,8 @@ export class SharedNotesInboxRepository {
         if (!database.objectStoreNames.contains("resyncPageReceipts")) database.createObjectStore("resyncPageReceipts", { keyPath: ["snapshotId", "requestCursor"] });
         if (!database.objectStoreNames.contains(REMOTE_OVERRIDES_STORE)) database.createObjectStore(REMOTE_OVERRIDES_STORE, { keyPath: ["snapshotId", "noteId"] });
         if (!database.objectStoreNames.contains(INBOX_RECEIPTS_STORE)) database.createObjectStore(INBOX_RECEIPTS_STORE, { keyPath: ["snapshotId", "requestCursor"] });
+        if (!database.objectStoreNames.contains("noteSyncMetadata")) database.createObjectStore("noteSyncMetadata", { keyPath: "noteId" });
+        if (!database.objectStoreNames.contains("syncOutbox")) database.createObjectStore("syncOutbox", { keyPath: "operationId" });
       };
       request.onsuccess = () => {
         const database = request.result;
