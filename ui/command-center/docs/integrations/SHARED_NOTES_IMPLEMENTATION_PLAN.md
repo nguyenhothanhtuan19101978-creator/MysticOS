@@ -1828,18 +1828,28 @@ Machine 2 reported the focused security tests passing **22/22**, but two indepen
 
 These are harness/type-compatibility corrections; no trust validation has been weakened. Re-run all 3 verification commands below before marking 40.13 verified.
 
-### Machine 2 verification pending
+### Machine 2 verification — PASS (40.13 VERIFIED)
 
-Run:
+Machine 2 pulled commit `7bb82caa0` and confirmed:
 
-```powershell
-git pull --ff-only origin main
-npx vitest run src/features/shared-notes/sync/security/hubTrustAnchor.test.ts src/features/shared-notes/sync/security/enrollmentReceipt.test.ts
-npm run test:shared-notes-resync:browser
-npm run build
-```
+- Focused security unit tests: **22/22 passed across 4 files** (`enrollmentCoordinator` 5, `enrollmentReceipt` 7, `hubTrustAnchorRotation` 5, `hubTrustAnchor` 5).
+- Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`.
+- Coordinator/trust-specific assertions all true:
+  - `receiptAcceptanceRejectsStaleTrustState`
+  - `verifiedReceiptAcceptedAtomically`
+  - `enrollmentCoordinatorReplaysDurableReceipt`
+  - `identicalEnrollmentReceiptReplayIdempotent`
+  - `expiredEnrollmentReceiptReplayIdempotent`
+  - `changedEnrollmentReceiptReplayRejected`
+  - `reusedEnrollmentRequestIdRejected`
+  - `unverifiedReceiptObjectRejected`
+  - `receiptAcceptanceRollbackAtomic`
+  - `trustSequenceRollbackFailsClosed`
+- TypeScript project build and Vite production build completed successfully. Vite emitted the existing advisory for chunks larger than 500 kB; it did not fail the build.
 
-Expected: both focused test files pass; browser harness reports PASS with `hubTrustAnchorPinnedBeforeReceiptVerification`, `hubTrustAnchorRejectsModifiedManifest`, and `hubTrustAnchorCopyRejected` true; TypeScript/Vite build completes. The existing >500 kB chunk advisory may remain.
+The coordinator now verifies receipts against the active durable trust state and supplies the captured trust `stateVersion` and Hub key ID to the atomic receipt-acceptance transaction. A stale trust state is rejected; durable receipt replay remains idempotent, including replay after receipt expiry only for an already-approved identity. No network transport or endpoint activation was introduced.
+
+**Scope boundary remains:** no production trust root/release pin is provisioned; no live Hub enrollment, pairing transport, E2EE/DEK, Sync Agent, endpoint activation, deployment, or real-data sync is enabled.
 
 ### 40.10.1 Machine 2 failure analysis and correction
 
