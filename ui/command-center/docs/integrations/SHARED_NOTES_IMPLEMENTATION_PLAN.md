@@ -1408,3 +1408,23 @@ Machine 2 pulled the corrected browser-based verification commit and reported:
 - `npm run build`: TypeScript and Vite build completed successfully. Vite emitted only the existing large-chunk warning (>500 kB); no build error was reported.
 
 38c.2 is verified for local persistence and browser behavior on Machine 2. This does not implement conflict resolution, automatic merge, Push sender/acknowledgment, Sync Agent, network synchronization, production deployment or real-data operation.
+
+
+## 38d. Explicit conflict resolution workflow
+
+### 38d.1 Local resolution transaction and review UI — implementation pending Machine 2 verification
+
+Implemented directly on main:
+
+- IndexedDB schema v7 adds syncOutboxSupersessions; all repositories that open the shared database use the same v7 schema and create this store during migration. Existing notes, images, Inbox, Resync, conflicts and Outbox records are retained.
+- SharedNotesRepository.listSendableOutbox() returns only operations not superseded by a resolution and excludes notes with an unresolved conflict marker. The existing listOutbox() remains an audit view of immutable records.
+- Local text/delete/restore mutation is rejected while a note has an unresolved conflict. Image-only local changes remain permitted and do not enqueue remote operations.
+- SharedNotesConflictRepository.resolveConflict() implements KEEP_LOCAL, ACCEPT_REMOTE and MANUAL_MERGE in one IndexedDB transaction across notes, conflict records, sync metadata, Outbox and supersession ledger.
+- The transaction validates that the current local candidate/sequence, association marker and exact active blocking Outbox IDs still match the conflict evidence. It refuses stale or replayed resolutions.
+- Existing Outbox drafts are never modified or deleted. The supersession ledger marks only the exact blocking operation IDs. New operations use fresh UUIDs, ordered local sequences and base versions starting from the remote server version.
+- Tombstone-aware operation chains are generated: RESTORE before editing a remote tombstone; RESTORE→UPDATE→DELETE when retaining a deleted result whose text differs from a remote tombstone; UPDATE before DELETE when deleting an active remote note.
+- ACCEPT_REMOTE updates only local title/content/deleted state and the acknowledged remote baseline/version, preserving the local images array. KEEP_LOCAL and MANUAL_MERGE preserve the selected local text and enqueue the necessary fresh operation sequence.
+- Added SharedNotesConflictReview UI to compare local and Hub candidates and explicitly choose local, remote or manually merged title/content. The manual merge keeps the local candidate's active/deleted state. The unresolved list is visible in Ghi Chú Chung.
+- Added a UI interaction test and extended the native Chromium IndexedDB harness for v2→v7 migration, unresolved mutation/send blocking, KEEP_LOCAL rebase, ACCEPT_REMOTE with image preservation, MANUAL_MERGE against a remote tombstone, and rejection of duplicate resolution.
+
+Machine 2 verification is pending. Run the focused Shared Notes tests, native Chromium harness and production build. No sender, Sync Agent, Hub request, endpoint activation, deployment, E2EE or real-data path is included.
