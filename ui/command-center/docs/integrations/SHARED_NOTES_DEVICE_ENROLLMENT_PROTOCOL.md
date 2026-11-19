@@ -366,7 +366,7 @@ The signed `hubKeyId` binds the receipt to the exact signing key selected from t
 ### 11.2 Client acceptance checks
 
 Before a receipt can authorize a local transition, the client must:
-1. Validate exact schema and field formats; reject unknown fields, non-v1 schema, malformed UUIDs, non-lowercase SHA-256, and signatures not encoded as exactly 64-byte P1363 base64url.
+1. Validate exact schema and field formats; reject unknown fields, non-v2 schema, malformed UUIDs, non-lowercase SHA-256, and signatures not encoded as exactly 64-byte P1363 base64url.
 2. Require the local identity to be `pending`; compare Hub device ID, workspace ID, signing key ID and ECDH key ID to the persisted pending enrollment attempt.
 3. Compare the receipt fingerprint to the fingerprint independently computed from the local signing and ECDH public keys and retained as the expected pending fingerprint. A Hub-returned fingerprint is not trusted as its own comparison value.
 4. Validate UTC issue/expiry timestamps: expiry must be in the future, issue time may be at most five minutes ahead of the verifier clock, expiry must follow issue time, and receipt lifetime may not exceed 15 minutes.
