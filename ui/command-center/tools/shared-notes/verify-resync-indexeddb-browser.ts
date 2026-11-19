@@ -139,13 +139,14 @@ async function main(): Promise<void> {
       const resyncRepository = new SharedNotesResyncRepository({ databaseName, indexedDBFactory: indexedDB });
       try {
         const upgradedNotes = await localRepository.list();
-        if (upgradedNotes.length !== 1 || upgradedNotes[0].id !== localNoteId) {
-          throw new Error("The v2 local note was not preserved after upgrading to v4.");
+        const upgradedLegacyNote = upgradedNotes.find(note => note.id === localNoteId);
+        if (!upgradedLegacyNote || upgradedNotes.length !== 3) {
+          throw new Error("The v2 local note or newly created local notes were not preserved after upgrading to v5.");
         }
-        if (upgradedNotes[0].images.length !== 1 ||
-            !(upgradedNotes[0].images[0].blob instanceof Blob) ||
-            upgradedNotes[0].images[0].blob.size !== imageBlob.size) {
-          throw new Error("The v2 local image Blob was not preserved after upgrading to v4.");
+        if (upgradedLegacyNote.images.length !== 1 ||
+            !(upgradedLegacyNote.images[0].blob instanceof Blob) ||
+            upgradedLegacyNote.images[0].blob.size !== imageBlob.size) {
+          throw new Error("The v2 local image Blob was not preserved after upgrading to v5.");
         }
 
         const requestId = "323e4567-e89b-42d3-a456-426614174030";
