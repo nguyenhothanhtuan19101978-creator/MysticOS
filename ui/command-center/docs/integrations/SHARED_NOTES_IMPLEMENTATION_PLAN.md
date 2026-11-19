@@ -2403,3 +2403,20 @@ Additional commits:
 - `16dbef2f2724a537dc4044d9f57b188fe30a4e6a` — protocol update for immutable state guards
 
 The local D1 suite now contains 18 focused enrollment persistence tests. Verification is still pending; no test result is inferred from source inspection.
+
+
+Additional 40.17.7 review corrections:
+- Bootstrap now fails closed before creating a transient request row if any Pilot workspace already exists; a second fresh capability cannot attempt a second workspace.
+- Pair commit independently checks the approved-device count (< 2), not merely the later approval trigger.
+- Bootstrap D1 tests start from an empty database state. The rollback case injects a test-only device-insert trigger failure and asserts the D1 batch rolls back the token consumption, request row and workspace together.
+- Receipt replay digest canonicalization is now explicit and versioned as `MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-DIGEST-V1`; it binds receipt/request/Hub/device/workspace/key/fingerprint/status identity fields and excludes randomized signature bytes plus per-response issuance/expiry timestamps. Full time-bound receipt signatures are still verified independently. This allows a retry after the original five-minute transport window to receive fresh signed timestamps while preserving the same approval identity.
+- Protocol docs now state that migration `0002` is source-only and not applied to a real Cloudflare D1 database; no HTTP enrollment handler exists.
+
+Latest commits:
+- `a6cd12aba14d580b523445a35f324b418f9daa2d` — prevent bootstrap after a workspace already exists
+- `733d80f2c021b4848c58b88265f847d6a83c64c7` — isolate open pairing-session uniqueness from code/nonce uniqueness
+- `4e293c2ddda7dac1773c26da16da702d025b0a4f` — reject pair attempts at the two-approved-device ceiling
+- `065c3517f7fc0db63d37a8049f4a5c10c0d60033` — publish the exact canonical stable receipt-digest input
+- `886da3d4a7078eed235fefd5331a97dd1cb7d65b` — clarify source-only migration and disabled endpoint boundary
+
+Verification remains pending on Machine 2. The D1 suite has 18 cases; no local or remote test run is claimed.
