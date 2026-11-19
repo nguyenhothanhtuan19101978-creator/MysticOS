@@ -35,7 +35,7 @@ export interface ProtectedRequestHeaderInput extends ChallengeRequestInput {
 }
 
 function validateTarget(method: string, pathAndQuery: string): void {
-  if (pathAndQuery.length > 2048 || /[\\r\\n#]/.test(pathAndQuery)) {
+  if (pathAndQuery.length > 2048 || pathAndQuery.includes("\r") || pathAndQuery.includes("\n") || pathAndQuery.includes("#")) {
     throw new Error("Invalid protected request target.");
   }
   let target: URL;
@@ -83,7 +83,7 @@ export async function createChallengeRequestPayload(
 function base64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 /**
