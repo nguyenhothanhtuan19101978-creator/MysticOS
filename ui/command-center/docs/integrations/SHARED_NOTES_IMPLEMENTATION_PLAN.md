@@ -1428,3 +1428,14 @@ Implemented directly on main:
 - Added a UI interaction test and extended the native Chromium IndexedDB harness for v2→v7 migration, unresolved mutation/send blocking, KEEP_LOCAL rebase, ACCEPT_REMOTE with image preservation, MANUAL_MERGE against a remote tombstone, and rejection of duplicate resolution.
 
 Machine 2 verification is pending. Run the focused Shared Notes tests, native Chromium harness and production build. No sender, Sync Agent, Hub request, endpoint activation, deployment, E2EE or real-data path is included.
+
+
+### 38d.2 Machine 2 verification evidence
+
+User supplied Machine 2 verification on 2026-11-19:
+
+- Focused Vitest run: 4 files passed, 34/34 tests passed (SharedNotesFeature, reconciliation planner, Inbox repository and Resync repository).
+- Native Chromium IndexedDB harness: `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`; all 38 result flags true, including v2→v7 migration, unresolved conflict mutation/send blocking, KEEP_LOCAL rebase, ACCEPT_REMOTE image preservation, MANUAL_MERGE RESTORE→UPDATE against a remote tombstone, and duplicate-resolution rejection.
+- Production build: TypeScript project build and Vite production build completed successfully. Vite emitted only the existing >500 kB chunk-size advisory; no compilation/build failure.
+
+Section 38d.1 is verified on Machine 2. This does not enable network synchronization or change the synthetic-only/endpoint-disabled deployment boundary.
