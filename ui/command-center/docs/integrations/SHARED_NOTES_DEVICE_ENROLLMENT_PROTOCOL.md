@@ -378,7 +378,7 @@ The pure verifier returns a verified receipt value; it does not write IndexedDB,
 
 ### 11.3 Replay and persistence requirements
 
-The enrollment coordinator must persist a verified `receiptId`/ `requestId` acceptance record atomically with the approved identity transition before treating enrollment as complete. An identical replay may be recognized as an idempotent already-accepted receipt; a changed receipt under the same ID must fail. This durable receipt ledger and coordinator are not included in 40.8 and must be implemented before live enrollment transport.
+The enrollment coordinator must persist a verified `receiptId`/ `requestId` acceptance record atomically with the approved identity transition before treating enrollment as complete. An identical replay may be recognized as an idempotent already-accepted receipt; a changed receipt under the same ID must fail. The local durable receipt ledger is implemented in 40.9. The live enrollment coordinator remains outstanding: it must select the anchor through the durable trust repository (40.12), verify the receipt, and accept it without a stale trust-state race before any enrollment transport is enabled.
 
 A valid signature proves that the holder of the pinned Hub signing key signed the canonical receipt. It does not prove that the Hub's approval policy was correctly enforced, that the device remains approved now, or that the device can still use protected endpoints. The Hub remains authoritative and must check current device/workspace state on every protected request.
 
