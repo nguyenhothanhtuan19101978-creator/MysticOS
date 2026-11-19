@@ -65,21 +65,6 @@ function ownedBuffer(value: Uint8Array): ArrayBuffer {
   return copy.buffer;
 }
 
-function validateHubSigningJwk(value: JsonWebKey): void {
-  if (!isRecord(value)) throw new Error("Trusted Hub signing JWK is malformed.");
-  const allowed = new Set(["kty", "crv", "x", "y", "ext", "key_ops", "alg", "use"]);
-  if (Object.keys(value).some(key => !allowed.has(key)) ||
-      value.kty !== "EC" || value.crv !== "P-256" ||
-      typeof value.x !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value.x) ||
-      typeof value.y !== "string" || !/^[A-Za-z0-9_-]{43}$/.test(value.y) ||
-      "d" in value || (value.ext !== undefined && value.ext !== true) ||
-      (value.key_ops !== undefined &&
-        (!Array.isArray(value.key_ops) || value.key_ops.length !== 1 || value.key_ops[0] !== "verify")) ||
-      (value.alg !== undefined && value.alg !== "ES256") ||
-      (value.use !== undefined && value.use !== "sig")) {
-    throw new Error("Trusted Hub signing JWK is not a permitted public P-256 verification key.");
-  }
-}
 
 export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV1, "signature">): string {
   return [
