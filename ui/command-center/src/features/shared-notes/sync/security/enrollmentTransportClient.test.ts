@@ -153,9 +153,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
   });
 
   it("does not downgrade a previously pending request when a retry loses its response", async () => {
-    const h = setup({
-      requests: undefined
-    });
+    const h = setup();
     h.requests.get.mockResolvedValue({
       id: `enrollment-request:${requestId}`, requestId, requestHash: "a".repeat(64),
       kind: "pair", state: "pending", localDeviceId: "66666666-6666-4666-8666-666666666666",
