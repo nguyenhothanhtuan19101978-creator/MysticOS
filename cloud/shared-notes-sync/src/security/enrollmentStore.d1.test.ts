@@ -508,33 +508,44 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     expect(Number(counts?.requests)).toBe(1);
   });
 
-  it("enforces the two-approved-device ceiling under concurrent approval updates", async () => {
-    const first = await makeDevice();
-    const second = await makeDevice();
-    for (const device of [first, second]) {
-      await db.prepare(
-        `INSERT INTO devices (
-          id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
-          signing_key_id, ecdh_key_id, created_at, device_label, fingerprint_sha256
-        ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        device.deviceId,
-        workspaceId,
-        JSON.stringify(device.signingPublicJwk),
-        JSON.stringify(device.ecdhPublicJwk),
-        device.signingKeyId,
-        device.ecdhKeyId,
-        fixedNow,
-        device.deviceLabel.trim(),
-        device.fingerprintSha256,
-      ).run();
-    }
+  it("enforces the two-approved-device ceiling under concurrent approval writes", async () => {
+    const pending = await makeDevice();
+    const competingApproval = await makeDevice();
+    await db.prepare(
+      `INSERT INTO devices (
+        id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+        signing_key_id, ecdh_key_id, created_at, device_label, fingerprint_sha256
+      ) VALUES (?, ?, 'pending', 'admin', ?, ?, ?, ?, ?, ?, ?)`,
+    ).bind(
+      pending.deviceId,
+      workspaceId,
+      JSON.stringify(pending.signingPublicJwk),
+      JSON.stringify(pending.ecdhPublicJwk),
+      pending.signingKeyId,
+      pending.ecdhKeyId,
+      fixedNow,
+      pending.deviceLabel.trim(),
+      pending.fingerprintSha256,
+    ).run();
 
     const results = await Promise.allSettled([
       db.prepare("UPDATE devices SET status = 'approved', approved_at = ? WHERE id = ? AND status = 'pending'")
-        .bind(fixedNow, first.deviceId).run(),
-      db.prepare("UPDATE devices SET status = 'approved', approved_at = ? WHERE id = ? AND status = 'pending'")
-        .bind(fixedNow, second.deviceId).run(),
+        .bind(fixedNow, pending.deviceId).run(),
+      db.prepare(
+        `INSERT INTO devices (
+          id, workspace_id, status, role, signing_public_jwk, ecdh_public_jwk,
+          signing_key_id, ecdh_key_id, created_at, approved_at
+        ) VALUES (?, ?, 'approved', 'admin', ?, ?, ?, ?, ?, ?)`,
+      ).bind(
+        competingApproval.deviceId,
+        workspaceId,
+        JSON.stringify(competingApproval.signingPublicJwk),
+        JSON.stringify(competingApproval.ecdhPublicJwk),
+        competingApproval.signingKeyId,
+        competingApproval.ecdhKeyId,
+        fixedNow,
+        fixedNow,
+      ).run(),
     ]);
     expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
     expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
