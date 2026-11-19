@@ -396,6 +396,8 @@ export class SharedNotesResyncRepository {
         if (!database.objectStoreNames.contains("inboxPageReceipts")) database.createObjectStore("inboxPageReceipts", { keyPath: ["snapshotId", "requestCursor"] });
         if (!database.objectStoreNames.contains("noteSyncMetadata")) database.createObjectStore("noteSyncMetadata", { keyPath: "noteId" });
         if (!database.objectStoreNames.contains("syncOutbox")) database.createObjectStore("syncOutbox", { keyPath: "operationId" });
+        const outboxStore = request.transaction!.objectStore("syncOutbox");
+        if (!outboxStore.indexNames.contains("byNoteSequence")) outboxStore.createIndex("byNoteSequence", ["entityId", "localSequence"], { unique: true });
       };
       request.onsuccess = () => {
         const database = request.result;
