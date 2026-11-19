@@ -153,7 +153,7 @@ export async function canonicalizePairProof(input: Omit<PairProofInput, "sign">)
     throw new Error("Pairing session, nonce or request ID is malformed.");
   }
   decodeBase64Url(input.pairingNonce);
-  validateKeys(input);
+  await validateKeys(input);
   const label = normalizeDeviceLabel(input.deviceLabel);
   const capabilityHash = await sha256Hex(decodeBase64Url(input.pairingCode));
   return [
