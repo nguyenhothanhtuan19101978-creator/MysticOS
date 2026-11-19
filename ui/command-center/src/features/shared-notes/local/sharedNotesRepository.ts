@@ -74,43 +74,6 @@ export interface LocalOutboxRecord {
   readonly state: "pending";
 }
 
-function makeOutboxRecord(
-  note: SharedNote,
-  metadata: LocalNoteSyncMetadata,
-  operation: LocalOutboxOperation,
-  now: string,
-): LocalOutboxRecord {
-  let payload: LocalOutboxRecord["payload"];
-  if (operation === "CREATE") {
-    payload = { kind: "CREATE", note: { id: note.id, title: note.title, content: note.content } };
-  } else if (operation === "DELETE") {
-    payload = { kind: "DELETE", deletedAt: note.deletedAt ?? now };
-  } else if (operation === "RESTORE") {
-    payload = { kind: "RESTORE" };
-  } else {
-    const previousTitle = (note as SharedNote & { __previousTitle?: string }).__previousTitle;
-    const previousContent = (note as SharedNote & { __previousContent?: string }).__previousContent;
-    const changes: { title?: string; content?: string } = {};
-    if (previousTitle !== undefined && previousTitle !== note.title) changes.title = note.title;
-    if (previousContent !== undefined && previousContent !== note.content) changes.content = note.content;
-    if (Object.keys(changes).length === 0) throw new Error("Không có thay đổi văn bản để đưa vào Outbox.");
-    payload = { kind: "UPDATE", changes };
-  }
-  return {
-    operationId: createId(),
-    schemaVersion: 1,
-    workspaceId: metadata.workspaceId,
-    entityType: "note",
-    entityId: metadata.remoteNoteId,
-    operation,
-    baseVersion: operation === "CREATE" ? null : metadata.nextBaseVersion,
-    createdAt: now,
-    localSequence: metadata.nextLocalSequence,
-    payload,
-    state: "pending",
-  };
-}
-
 function normalizeNote(value: unknown): SharedNote {
   if (!value || typeof value !== "object") throw new Error("Dữ liệu ghi chú không hợp lệ.");
   const note = value as Record<string, unknown>;
