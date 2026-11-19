@@ -683,3 +683,31 @@ Key contract points:
 - Bootstrap/pairing codes, signatures, private keys and plaintext note content must never enter logs.
 
 The protocol remains design-only until the ECDH key repository, canonical proof test vectors, local identity state migration, numbered D1 migration, D1 concurrency tests, edge/IP abuse controls, fingerprint UI and focused security review are complete. No enrollment endpoint is enabled by this contract. The existing Worker challenge and Push/Pull flags remain disabled; synthetic-only restrictions remain in force.
+
+## 13. Local Device Identity schema v2
+
+The client-side IndexedDB `deviceKeys/local-device-identity` record uses schema version 2:
+
+```ts
+interface LocalDeviceIdentityV2 {
+  localDeviceId: string;       // stable local installation UUID; never a Hub device ID
+  signingKeyId: string;        // ECDSA P-256 request-signing key
+  ecdhKeyId: string;           // independent ECDH P-256 key-agreement key
+  enrollmentState: "unpaired" | "pending" | "approved" | "revoked";
+  hubDeviceId: string | null;  // null only while unpaired
+  workspaceId: string | null; // null only while unpaired
+  createdAt: string;
+  updatedAt: string;
+  schemaVersion: 2;
+}
+```
+
+The v1-to-v2 record migration preserves `localDeviceId`, `signingKeyId` and `createdAt`; it binds the already-persisted ECDH key ID and initializes `enrollmentState="unpaired"`, `hubDeviceId=null` and `workspaceId=null`. It fails closed if the signing key is missing/mismatched, the legacy record is malformed, or ECDH key creation/persistence fails. The IndexedDB database version and object-store layout do not change.
+
+Allowed local metadata transitions:
+- `unpaired → pending`: a future enrollment coordinator records a Hub-issued pending device/workspace mapping.
+- `pending → approved`: only after a future coordinator verifies the Hub approval response.
+- `pending → unpaired`: cancellation, rejection or expiry; local keys and local installation ID are retained.
+- `approved → revoked`: after a verified Hub revocation response; revoked is terminal for this identity.
+
+This record is a local UI/cache state, not proof of authorization. A client must not enable protected sync solely because the cached state says `approved`; the Worker independently verifies device signatures, active device state and workspace authorization on every request. The current repository transition methods do not verify Hub signatures themselves and are not an authentication boundary. No enrollment HTTP endpoint is enabled by this schema.
