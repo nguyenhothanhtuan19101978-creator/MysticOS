@@ -8,7 +8,7 @@ import {
 } from "../domain/note";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 6;
+const DATABASE_VERSION = 7;
 const NOTES_STORE = "notes";
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_SESSIONS_STORE = "resyncSessions";
@@ -16,6 +16,7 @@ const RESYNC_STAGING_STORE = "resyncStaging";
 const RESYNC_RECEIPTS_STORE = "resyncPageReceipts";
 const NOTE_SYNC_METADATA_STORE = "noteSyncMetadata";
 const OUTBOX_STORE = "syncOutbox";
+const OUTBOX_SUPERSESSIONS_STORE = "syncOutboxSupersessions";
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 const MAX_IMAGES_PER_NOTE = 8;
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
@@ -216,6 +217,30 @@ export class SharedNotesRepository {
       .sort((a, b) => a.entityId.localeCompare(b.entityId) || a.localSequence - b.localSequence);
   }
 
+
+  /** Returns only operations eligible for a future sender; immutable superseded drafts remain auditable. */
+  async listSendableOutbox(noteId?: SharedNoteId): Promise<LocalOutboxRecord[]> {
+    const database = await this.open();
+    const transaction = database.transaction(
+      [OUTBOX_STORE, OUTBOX_SUPERSESSIONS_STORE, NOTE_SYNC_METADATA_STORE],
+      "readonly",
+    );
+    const done = transactionDone(transaction);
+    const [operations, supersessions, metadata] = await Promise.all([
+      requestResult(transaction.objectStore(OUTBOX_STORE).getAll() as IDBRequest<LocalOutboxRecord[]>),
+      requestResult(transaction.objectStore(OUTBOX_SUPERSESSIONS_STORE).getAll() as IDBRequest<Array<{ operationId: string }>>),
+      requestResult(transaction.objectStore(NOTE_SYNC_METADATA_STORE).getAll() as IDBRequest<LocalNoteSyncMetadata[]>),
+    ]);
+    await done;
+    const supersededIds = new Set(supersessions.map(item => item.operationId));
+    const blockedNotes = new Set(metadata.filter(item => item.unresolvedConflictId).map(item => item.remoteNoteId));
+    return operations.filter(item =>
+      (!noteId || item.entityId === noteId) &&
+      !supersededIds.has(item.operationId) &&
+      !blockedNotes.has(item.entityId),
+    ).sort((a, b) => a.entityId.localeCompare(b.entityId) || a.localSequence - b.localSequence);
+  }
+
   async addImages(id: SharedNoteId, files: File[]): Promise<SharedNote> {
     const added: SharedNoteImage[] = files.map(file => {
       if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
@@ -280,14 +305,18 @@ export class SharedNotesRepository {
 
       const current = normalizeNote(value);
       const updated = change(current);
-      store.put(updated);
       const metadataStore = transaction.objectStore(NOTE_SYNC_METADATA_STORE);
       const metadata = await requestResult(metadataStore.get(id) as IDBRequest<LocalNoteSyncMetadata | undefined>);
+      let operation: LocalOutboxOperation | null = null;
+      if (current.deletedAt === null && updated.deletedAt !== null) operation = "DELETE";
+      else if (current.deletedAt !== null && updated.deletedAt === null) operation = "RESTORE";
+      else if (current.title !== updated.title || current.content !== updated.content) operation = "UPDATE";
+      if (metadata?.unresolvedConflictId && operation) {
+        throw new Error("Ghi chú đang có xung đột chưa giải quyết. Hãy xử lý xung đột trước khi sửa nội dung hoặc trạng thái xóa.");
+      }
+      store.put(updated);
       if (metadata) {
-        let operation: LocalOutboxOperation | null = null;
-        if (current.deletedAt === null && updated.deletedAt !== null) operation = "DELETE";
-        else if (current.deletedAt !== null && updated.deletedAt === null) operation = "RESTORE";
-        else if (current.title !== updated.title || current.content !== updated.content) operation = "UPDATE";
+
         if (operation) {
           const now = updated.updatedAt;
           const operationRecord: LocalOutboxRecord = operation === "UPDATE"
@@ -317,7 +346,6 @@ export class SharedNotesRepository {
             nextBaseVersion: metadata.nextBaseVersion + 1,
             nextLocalSequence: metadata.nextLocalSequence + 1,
           } satisfies LocalNoteSyncMetadata);
-        }
       }
       await done;
       return updated;
@@ -383,6 +411,9 @@ export class SharedNotesRepository {
           const conflicts = request.result.createObjectStore("syncConflicts", { keyPath: "conflictId" });
           conflicts.createIndex("byWorkspaceNote", ["workspaceId", "noteId"], { unique: false });
           conflicts.createIndex("byWorkspace", "workspaceId", { unique: false });
+        }
+        if (!request.result.objectStoreNames.contains(OUTBOX_SUPERSESSIONS_STORE)) {
+          request.result.createObjectStore(OUTBOX_SUPERSESSIONS_STORE, { keyPath: "operationId" });
         }
       };
       request.onsuccess = () => {
