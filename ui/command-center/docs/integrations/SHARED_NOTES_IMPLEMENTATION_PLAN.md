@@ -2448,3 +2448,12 @@ Immutable identity binding follow-up:
 - Commits: `939dc2b04d7d8be1c60b2d8a84ac5c678e4c2089`, `15df96335a2157c85fbf2d814b4a21ad35da2198`, `8bd033379c60ec12dfe6b1501717394fbe6e7ee1`.
 
 The 40.17.7 D1 test count remains 19; verification is still pending on Machine 2.
+
+
+Final test-fixture and secret-field review:
+- The approved-device concurrency test now races one pending-device approval against a competing approved-device insert, respecting the one-pending-device invariant while proving the database cap remains atomic.
+- The cross-role key-reuse test now deliberately reuses an existing ECDH key as a second device's signing key, so it exercises the cross-role trigger rather than only the same-role unique index.
+- Stored response-claim secret filtering normalizes underscore/hyphen variants and rejects raw capability/token/code/nonce fields as well as signatures/private-key material.
+- Commits: `5e3c1c9c63ac0e416b0704d897eca5c1a0981649`, `d35342b75bbbb75ae081343676bdaf515ba941ac`, `7949320439e0a4f43f7acc023c452e5143df5781`.
+
+The D1 enrollment test file remains 19 cases. All 40.17.7 verification gates are still pending.
