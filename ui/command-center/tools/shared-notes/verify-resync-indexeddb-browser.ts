@@ -447,7 +447,10 @@ async function main(): Promise<void> {
         try {
           const stores = Array.from(database.objectStoreNames);
           if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox"].every(name => stores.includes(name))) {
-            throw new Error("The v4 database is missing one or more required stores.");
+            throw new Error("The v5 database is missing one or more required stores.");
+          }
+          if (!database.transaction("syncOutbox", "readonly").objectStore("syncOutbox").indexNames.contains("byNoteSequence")) {
+            throw new Error("The Outbox per-note sequence uniqueness index is missing.");
           }
         } finally {
           database.close();
@@ -461,6 +464,7 @@ async function main(): Promise<void> {
           associatedMutationsOrderedWithBaseVersions: true,
           localImageMutationsExcludedFromOutbox: true,
           associationAndOutboxRollbackAtomic: true,
+          outboxSequenceUniquenessIndexPresent: true,
           localNotePreserved: true,
           imageBlobPreserved: true,
           requestIdDurable: true,
