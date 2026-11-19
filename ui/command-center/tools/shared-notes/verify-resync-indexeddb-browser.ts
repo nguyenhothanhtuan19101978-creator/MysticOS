@@ -1054,6 +1054,23 @@ async function main(): Promise<void> {
         const changedReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
           changedSignedVerifiedReceipt
         ).then(() => false, () => true);
+        const reusedRequestUnsigned = {
+          ...unsignedReceipt,
+          receiptId: crypto.randomUUID()
+        };
+        const reusedRequestSignatureBytes = await crypto.subtle.sign(
+          { name: "ECDSA", hash: "SHA-256" },
+          hubPair.privateKey,
+          new TextEncoder().encode(enrollmentReceipt.canonicalizeEnrollmentReceipt(reusedRequestUnsigned))
+        );
+        const reusedRequestSignatureBinary = Array.from(new Uint8Array(reusedRequestSignatureBytes), byte => String.fromCharCode(byte)).join("");
+        const reusedRequestVerifiedReceipt = await enrollmentReceipt.verifyEnrollmentReceipt({
+          ...reusedRequestUnsigned,
+          signature: btoa(reusedRequestSignatureBinary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "")
+        }, hubJwk, pendingBinding, receiptNow);
+        const requestIdReplayRejected = await stateRepository.acceptVerifiedEnrollmentReceipt(
+          reusedRequestVerifiedReceipt
+        ).then(() => false, () => true);
         const revokedIdentity = await stateRepository.markEnrollmentRevoked();
         const reactivationRejected = await stateRepository.markEnrollmentPending(
           crypto.randomUUID(), pendingWorkspaceId
@@ -1061,7 +1078,7 @@ async function main(): Promise<void> {
         if (!directApprovalRejected || !directApprovalWhilePendingRejected ||
             !atomicRollbackOnReceiptLedgerCollision || !identityAfterRollback ||
             identityAfterRollback.enrollmentState !== "pending" ||
-            !plainReceiptRejected || !changedReplayRejected ||
+            !plainReceiptRejected || !changedReplayRejected || !requestIdReplayRejected ||
             stateIdentity.enrollmentState !== "unpaired" ||
             pendingIdentity.enrollmentState !== "pending" ||
             cancelledIdentity.enrollmentState !== "unpaired" ||
@@ -1190,7 +1207,7 @@ async function main(): Promise<void> {
           directApprovalWhilePendingRejected: true,
           verifiedReceiptAcceptedAtomically: true,
           identicalEnrollmentReceiptReplayIdempotent: true,
-          changedEnrollmentReceiptReplayRejected: true,
+          changedEnrollmentReceiptReplayRejected: true,\n          reusedEnrollmentRequestIdRejected: true,
           unverifiedReceiptObjectRejected: true,
           receiptAcceptanceRollbackAtomic: true,
           enrollmentReceiptLedgerPersistsAcrossRestart: true,
