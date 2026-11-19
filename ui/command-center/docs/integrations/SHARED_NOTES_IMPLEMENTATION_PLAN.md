@@ -2016,5 +2016,7 @@ Commits:
 - `7da8cf5` — lifecycle/terminal-state hardening
 - `2fdc6f0` — Chromium workflow assertions
 - `9d8ebeb` — preserve cancellation intent after a late pending response
+- `06c4cd5` — reject corrupt stored request records and reconcile terminal status after an unknown outcome
+- `3ea9cb1` — add browser assertions for unknown-outcome expiry and corrupt-record fail-closed behavior
 
 Machine 2 verification is pending. This slice does not activate enrollment endpoints, create bootstrap/pairing secrets, add network calls, provision production trust, deploy, or enable real-data synchronization.
