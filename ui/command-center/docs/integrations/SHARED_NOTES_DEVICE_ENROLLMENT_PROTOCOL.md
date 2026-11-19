@@ -296,7 +296,7 @@ These are proposed contracts only. None of these enrollment routes is implemente
 
 ## 9. Failure and recovery behavior
 
-- Network timeout after a state-changing request: retry the exact request ID and exact body; never generate a new ID for the same logical request.
+- Network timeout after bootstrap/pair proof: retry the same request ID, capability and canonical proof fields; a fresh ECDSA signature may differ, but the canonical proof digest must remain identical. For other state-changing requests, follow that endpoint's explicit idempotency contract; never generate a new ID for the same logical request.
 - Unknown outcome: query the enrollment/pairing session status using an authenticated or capability-bound status endpoint; do not guess whether the device was enrolled.
 - Pairing code leaked: creator cancels the session immediately; because approval is mandatory, code leakage alone must not create an approved device.
 - Fingerprint mismatch: stop; do not approve; cancel session and investigate. Never ask the user to ignore a mismatch.
