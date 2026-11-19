@@ -2420,3 +2420,12 @@ Latest commits:
 - `886da3d4a7078eed235fefd5331a97dd1cb7d65b` — clarify source-only migration and disabled endpoint boundary
 
 Verification remains pending on Machine 2. The D1 suite has 18 cases; no local or remote test run is claimed.
+
+
+Capability-hash interoperability hardening:
+- Exported Worker `enrollmentCapabilitySha256`, which validates canonical unpadded 32-byte base64url and hashes the decoded 32 bytes. It is the required helper for deriving bootstrap-token, pairing-code and pairing-nonce hashes passed to the D1 store; hashing the base64url text would be incorrect.
+- Reused the helper inside bootstrap/pair canonical proof construction and added a known-answer test for both code and nonce bytes, plus malformed input rejection.
+- Normative protocol now explicitly states decoded-byte hashing.
+- Commits: `627643e31ed3b6fb3f27f6ba7a20baf5a6b9af15`, `25509c21abe6e902720b6c2c67f09e7c4291ba835`, `85764ff0433f97c0715cf5aa939ad9bb8a1d8694`, `8535424e4f84ff61125250cbf36469bfc60cb14b`.
+
+The 40.17.7 D1 suite remains 18 cases; Worker proof unit coverage gains one additional capability-hash test. All Machine 2 verification gates remain pending.
