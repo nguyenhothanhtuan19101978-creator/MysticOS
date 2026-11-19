@@ -26,10 +26,11 @@ async function main(): Promise<void> {
     testPage = page;
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
-        import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts")
+        import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
+        import("/src/features/shared-notes/local/sharedNotesConflictRepository.ts")
       ]);
       const localNoteId = "223e4567-e89b-42d3-a456-426614174020";
       const imageBlob = new Blob(["synthetic-image-bytes"], { type: "image/png" });
@@ -492,6 +493,53 @@ async function main(): Promise<void> {
           restartedRepository.close();
         }
 
+        // Conflict persistence: candidates are kept separately; local image Blobs remain on the note.
+        const conflictRepository = new SharedNotesConflictRepository({ databaseName, indexedDBFactory: indexedDB });
+        const conflictNote = (await localRepository.list()).find(note => note.id === linkedNote.id);
+        const conflictAssociation = await localRepository.getNoteSyncMetadata(linkedNote.id);
+        if (!conflictNote || !conflictAssociation) throw new Error("Conflict test note association is missing.");
+        const conflictRemote = {
+          id: linkedNote.id,
+          workspaceId: conflictAssociation.workspaceId,
+          title: "Remote conflict candidate",
+          content: "Remote candidate body",
+          version: 3,
+          createdAt: linkedNote.createdAt,
+          updatedAt: "2026-11-19T06:00:00.000Z",
+          deletedAt: null,
+          lastModifiedByDeviceId: "synthetic-device"
+        };
+        const conflictInput = {
+          workspaceId: conflictAssociation.workspaceId,
+          localNote: conflictNote,
+          association: conflictAssociation,
+          remoteCandidate: conflictRemote,
+          reason: "LOCAL_DIVERGED" as const,
+          blockingOperationIds: []
+        };
+        const firstConflict = await conflictRepository.createConflict(conflictInput);
+        const replayedConflict = await conflictRepository.createConflict(conflictInput);
+        if (firstConflict.replayed || !replayedConflict.replayed ||
+            replayedConflict.conflict.conflictId !== firstConflict.conflict.conflictId ||
+            firstConflict.conflict.localCandidate.title !== conflictNote.title ||
+            firstConflict.conflict.remoteCandidate.title !== conflictRemote.title ||
+            "images" in firstConflict.conflict.localCandidate) {
+          throw new Error("Conflict candidates were not persisted separately or identical retry was not idempotent.");
+        }
+        const changedConflictRejected = await conflictRepository.createConflict({
+          ...conflictInput,
+          remoteCandidate: { ...conflictRemote, title: "Changed candidate must not overwrite" }
+        }).then(() => false, () => true);
+        const markedMetadata = await localRepository.getNoteSyncMetadata(linkedNote.id);
+        const listedConflicts = await conflictRepository.listUnresolved(conflictAssociation.workspaceId);
+        if (!changedConflictRejected ||
+            markedMetadata?.unresolvedConflictId !== firstConflict.conflict.conflictId ||
+            await conflictRepository.getUnresolved(conflictAssociation.workspaceId, linkedNote.id) === null ||
+            !listedConflicts.some(item => item.conflictId === firstConflict.conflict.conflictId)) {
+          throw new Error("Unresolved conflict marker, immutable evidence or workspace listing is inconsistent.");
+        }
+        conflictRepository.close();
+
         const database = await new Promise<IDBDatabase>((resolve, reject) => {
           const request = indexedDB.open(databaseName);
           request.onsuccess = () => resolve(request.result);
@@ -511,6 +559,12 @@ async function main(): Promise<void> {
 
         return {
           migrationV2ToV6: true,
+          conflictCandidatesStoredSeparately: true,
+          conflictImagesExcluded: true,
+          identicalConflictRetryIdempotent: true,
+          changedConflictCandidateRejected: true,
+          unresolvedConflictMarkerDurable: true,
+          unresolvedConflictQueryable: true,
           legacyNoteRemainsLocalOnly: true,
           explicitAssociationCreatesTextOnlyOutbox: true,
           duplicateAssociationRejected: true,
@@ -545,7 +599,7 @@ async function main(): Promise<void> {
       }
     }, { databaseName });
 
-    assert.equal(result.migrationV2ToV5, true);
+    assert.equal(result.migrationV2ToV6, true);
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
