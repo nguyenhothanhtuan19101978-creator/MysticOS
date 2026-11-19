@@ -677,7 +677,23 @@ MYSTICOS-SHARED-NOTES-ENROLLMENT-TRANSPORT-RECEIPT-V1
 <approvalReceiptDigest-or-hyphen>
 ```
 
-For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 canonical identity-claims digest string; signature bytes and per-response `issuedAt`/`expiresAt` are excluded. The inner approval-receipt signature is still independently verified over the full time-bound receipt canonical string. For pairing the digest field is a single hyphen. The Hub signs the outer canonical string with the currently active pinned ECDSA P-256 key. The client verifies the active anchor, exact request ID/hash, expected status, key IDs, local public-key fingerprint, timestamp (±5 minutes), outer signature and—on bootstrap—the embedded approval receipt before accepting the response. On retry, the signed receipt may have a different valid signature but identical canonical claims and claims digest; this is an exact semantic replay.
+For bootstrap, `approvalReceiptDigest` is SHA-256 of the Enrollment Receipt v2 canonical identity-claims digest string; signature bytes and per-response `issuedAt`/`expiresAt` are excluded. The inner approval-receipt signature is still independently verified over the full time-bound receipt canonical string. The digest input is UTF-8, LF-separated, with no trailing LF, in this exact order:
+
+```text
+MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-DIGEST-V1
+2
+<receiptId>
+<requestId>
+<hubKeyId>
+<deviceId>
+<workspaceId>
+<signingKeyId>
+<ecdhKeyId>
+<fingerprintSha256>
+approved
+```
+
+For pairing the digest field is a single hyphen. The Hub signs the outer canonical string with the currently active pinned ECDSA P-256 key. The client verifies the active anchor, exact request ID/hash, expected status, key IDs, local public-key fingerprint, timestamp (±5 minutes), outer signature and—on bootstrap—the embedded approval receipt before accepting the response. On retry, the signed receipt may have a different valid signature but identical canonical claims and claims digest; this is an exact semantic replay.
 
 ### 17.3 Local transition and uncertain outcomes
 
