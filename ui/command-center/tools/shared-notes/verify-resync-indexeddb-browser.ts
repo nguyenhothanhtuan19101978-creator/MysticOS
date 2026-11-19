@@ -118,8 +118,15 @@ async function main(): Promise<void> {
       if (!mutationRollbackVerified || !afterFailedMutation ||
           afterFailedMutation.title !== linkedNote.title || afterFailedMutation.content !== linkedNote.content ||
           metadataAfterFailedMutation?.nextLocalSequence !== 2 ||
-          (await localRepository.listOutbox(linkedNote.id)).length !== 1) {
-        throw new Error("A failed Outbox append did not roll back the local note mutation and sequence metadata.");
+          (await localRepository.listOutbox(linkedNote.id)).length !== 2) {
+        throw new Error("A failed Outbox append did not roll back the local note mutation and sequence metadata. " +
+          JSON.stringify({
+            mutationRejected: mutationRollbackVerified,
+            titleRestored: afterFailedMutation?.title === linkedNote.title,
+            contentRestored: afterFailedMutation?.content === linkedNote.content,
+            nextLocalSequence: metadataAfterFailedMutation?.nextLocalSequence,
+            outboxCountIncludingSeededCollision: (await localRepository.listOutbox(linkedNote.id)).length,
+          }));
       }
       const dbForCollisionCleanup = await new Promise<IDBDatabase>((resolve, reject) => {
         const request = indexedDB.open(databaseName);
