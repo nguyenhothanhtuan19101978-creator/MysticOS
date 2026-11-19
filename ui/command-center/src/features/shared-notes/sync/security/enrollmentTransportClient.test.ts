@@ -97,7 +97,7 @@ describe("SharedNotesEnrollmentTransportClient", () => {
     expect(h.calls[0].init.cache).toBe("no-store");
     expect(h.requests.recordPending).toHaveBeenCalledWith(requestId, expect.any(String), deviceId, workspaceId);
     expect(result.status).toBe("pending");
-    const body = new TextDecoder().decode(h.calls[0].init.body as Uint8Array);
+    const body = new TextDecoder().decode(h.calls[0].init.body as ArrayBuffer);
     expect(body).toContain("Y".repeat(43));
   });
 
