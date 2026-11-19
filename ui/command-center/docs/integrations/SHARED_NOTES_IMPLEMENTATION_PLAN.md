@@ -2296,7 +2296,16 @@ Commits on `main`:
 - `60fbb2f7eaba1dabf03b64f9e5eff172c229c3e4` — enrollment request parser tests
 - `80162363cf8e0db2534c1e5dc3b7dfc9d13f1361` — TypeScript-safe optional JWK key_ops narrowing
 
-**Verification status: pending Machine 2.** Run the new strict JSON and enrollment request tests together with the full Worker regression suite. Do not mark this slice PASS until the actual output is reviewed. No enrollment endpoint, route, D1 migration, idempotency transaction, secret binding, feature flag or deployment was added. The returned request hash is a validated in-memory value only; durable same-ID/same-hash idempotency and race/replay enforcement remain future repository/transaction work.
+**Machine 2 verification — PASS (2026-11-20).** Owner-supplied results after the syntax-only correction:
+- Targeted strict JSON + enrollment request suites: **2 files / 23 tests passed** (strict JSON 14/14; enrollment request 9/9).
+- Full Worker regression: **12 files / 104 tests passed**.
+- Combined distinct test count: **104 passed, 0 failed** (the 23 targeted tests are included in the full regression count).
+- The initial run failed to load `enrollmentRequest.test.ts` because of one missing closing parenthesis in the `key_ops` validation predicate. Commit `975cdfb48f8678ecb5799579b5373a5224e26d28` corrected only that syntax; no validation rule or test expectation was relaxed.
+
+This verifies strict JSON parsing, the enrollment request validation/recomputation module, and the full Worker unit regression on Machine 2. It does not verify a production build, HTTP enrollment endpoint/route, D1 enrollment idempotency/transactions, replay/race protection, browser harness or live Hub behavior. No enrollment endpoint, route, D1 migration, idempotency transaction, secret binding, feature flag or deployment was added. The returned request hash is a validated in-memory value only; durable same-ID/same-hash idempotency and race/replay enforcement remain future repository/transaction work.
 
 
 Machine 2 first verification attempt (2026-11-20) found a TypeScript parse error in `enrollmentRequest.ts` at the JWK `key_ops` predicate: one closing parenthesis was missing. The strict JSON suite passed 14/14; the enrollment suite could not load, and the full Worker run had 95 passing tests but failed to load that suite. Corrected only the unmatched parenthesis in commit `975cdfb48f8678ecb5799579b5373a5224e26d28`; no validation rule or test expectation was relaxed. **Machine 2 verification remains pending** until both targeted enrollment tests and the full Worker regression are rerun after this syntax-only fix.
+
+
+Machine 2 rerun after syntax correction (2026-11-20): targeted `strictJson.test.ts` + `enrollmentRequest.test.ts` passed 2 files / 23 tests; full Worker regression passed 12 files / 104 tests. The parser suite and request validator now both load and execute. This closes 40.17.6's test gate only; endpoint, persistence, idempotency and live-service gates remain open.
