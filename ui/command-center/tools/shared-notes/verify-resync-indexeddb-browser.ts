@@ -545,7 +545,7 @@ async function main(): Promise<void> {
       }
     }, { databaseName });
 
-    assert.equal(result.migrationV2ToV4, true);
+    assert.equal(result.migrationV2ToV5, true);
     console.log("SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS");
     console.log(JSON.stringify(result, null, 2));
   } finally {
