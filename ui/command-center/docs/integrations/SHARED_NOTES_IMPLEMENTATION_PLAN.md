@@ -2091,3 +2091,51 @@ npm run build
 Do not mark 40.16 verified until the Worker unit tests, existing Worker regression tests, D1 suite and production build pass on Machine 1.
 
 Security boundary: this slice adds no HTTP route, D1 migration or write, bootstrap/pairing secret, endpoint flag, network request, deployment, E2EE/DEK, Sync Agent or real-data path. Enrollment remains unreachable from the Worker and all current endpoint gates remain unchanged.
+
+
+### 40.15.1 Machine 2 verification — PASS (2026-11-20)
+
+Owner-supplied results from Machine 2 at local main HEAD 74d916d00348b5f9ae941028f4838aa3cd373558:
+
+- enrollmentProof.test.ts, enrollmentTransportResponse.test.ts, enrollmentTransportClient.test.ts: **3 files / 20 tests passed**.
+- Chromium IndexedDB resync/enrollment harness: SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS; all emitted assertions were true, including durable request lifecycle, exact retry, pending/approved/revoked transitions, receipt replay, trust pinning/rotation, historical-key handling, rollback rejection and preservation of local notes/images.
+- Production npm run build: TypeScript and Vite build completed successfully. Vite emitted the existing advisory for chunks larger than 500 kB; no build failure was shown. A separate process exit code was not captured in the supplied output.
+
+40.15 is now verified on both Machine 1 and Machine 2 for the client proof/response/HTTPS transport modules and local browser persistence. It still does not establish Hub interoperability or production readiness.
+
+### 40.16.1 Machine 2 verification — PASS (2026-11-20)
+
+Owner-supplied results from Machine 2 at local main HEAD 74d916d00348b5f9ae941028f4838aa3cd373558:
+
+- Worker unit suite: **10 files / 75 tests passed**, including the 8 enrollment-proof tests and existing security/sync regressions.
+- Worker D1 suite: **7 files / 46 tests passed**.
+- The production build completed successfully as recorded in 40.15.1.
+
+40.16 is verified on Machine 2 for the pure Worker proof-verification foundation and existing Worker unit/D1 regression suites. Machine 1 verification remains pending. These tests do not cover live enrollment HTTP handlers, because those handlers do not yet exist.
+
+## 40.17 Enrollment security preflight — in progress; documentation/source audit only
+
+### Current main audit at 74d916d00348b5f9ae941028f4838aa3cd373558
+
+Read-only inspection of cloud/shared-notes-sync/src/index.ts, wrangler.toml, the enrollment protocol, API contract and current implementation plan found:
+
+- Worker routing currently exposes health, challenge, Push and Pull only. Other /v1/* paths return 503 HUB_ENDPOINT_NOT_ENABLED; no bootstrap, pairing, enrollment-status, approval, rejection, cancellation or revocation handler is present.
+- Env has no enrollment-specific feature flags or Hub receipt-signing key binding. wrangler.toml contains only the synthetic pilot mode and D1 binding; its database ID remains the all-zero placeholder. No secret or resource was provisioned.
+- The current OPTIONS branch returns an unconditional 204 without an explicit reviewed origin allowlist/preflight policy. Edge/IP abuse controls are not represented in this Worker entry point. These are blockers, not permission to add permissive CORS or application-only rate limiting as substitutes.
+- The existing initial D1 schema must remain immutable. Protocol §7 requires a new numbered migration for hashed bootstrap capabilities, pairing sessions, durable enrollment request idempotency and audit events.
+- The client requires a separately release-pinned Hub signing trust anchor. BUNDLED_HUB_TRUST_ANCHOR remains null; no key may be learned from the enrollment response or ordinary TLS connection.
+- The API contract still limits stored note payloads to synthetic-plaintext-v1. No real notes, production deployment, E2EE claim or live sync may be enabled by enrollment work.
+
+### Pre-implementation checklist
+
+1. Complete the independent cryptographic/interoperability review of the client and Worker canonical proof vectors, signature format, capability hashing and request-hash idempotency.
+2. Review and approve the two-admin threat model, two-device concurrency limit, pending-device fingerprint comparison and terminal revocation behavior.
+3. Review no-recovery disclosure, encrypted backup behavior, mandatory full DEK rotation/re-encryption, resumability, integrity checks and old-key retirement before any E2EE implementation.
+4. Finish UI placement/responsive review on both target machines, including explicit fingerprint confirmation and irreversible-loss/admin-compromise disclosures.
+5. Obtain a reviewed edge abuse-control design: origin/CORS allowlist, explicit preflight behavior, IP and capability/actor rate limits, request-size/time limits, and safe logging/redaction.
+6. Approve operator-controlled bootstrap provisioning and independent Hub signing-key pin/release process. Do not create or store a real bootstrap capability or signing secret in source, repository history or browser assets.
+7. Produce a final file-level change map and D1 transaction/concurrency test plan. New schema changes must use a numbered migration; never rewrite the initial migration.
+
+### 40.17 exit rule
+
+This audit does not close Phase 1. Until every Phase 1 exit criterion and the protocol's enrollment implementation gates are reviewed and approved, do not add enrollment HTTP handlers, D1 migrations, secret bindings, endpoint enablement or deployment changes. The next implementation slice may begin only after the security review, UI review, key lifecycle/rotation review and operator trust-provisioning plan are complete. Existing local tests passing is not a substitute for these gates.
