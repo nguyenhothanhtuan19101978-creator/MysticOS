@@ -163,11 +163,13 @@ describe("Worker enrollment proof primitives", () => {
   });
 
   it("rejects uppercase UUID aliases before canonical proof construction", async () => {
+    const alphaRequestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const alphaSessionId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
     await expect(canonicalizeBootstrapEnrollmentProof({
-      ...keys, requestId: requestId.toUpperCase(), deviceLabel: "Machine 1", bootstrapCode: code,
+      ...keys, requestId: alphaRequestId.toUpperCase(), deviceLabel: "Machine 1", bootstrapCode: code,
     })).rejects.toThrow(/UUIDv4/);
     await expect(canonicalizePairEnrollmentProof({
-      ...keys, pairingSessionId: sessionId.toUpperCase(), pairingNonce: nonce,
+      ...keys, pairingSessionId: alphaSessionId.toUpperCase(), pairingNonce: nonce,
       pairingRequestId: requestId, deviceLabel: "Machine 2", pairingCode: code,
     })).rejects.toThrow(/UUIDv4/);
   });
