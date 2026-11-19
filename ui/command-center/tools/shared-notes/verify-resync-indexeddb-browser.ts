@@ -36,7 +36,7 @@ async function main(): Promise<void> {
       const legacyNote = {
         id: localNoteId,
         title: "Legacy local note",
-        content: "Must survive the v2 to v3 upgrade.",
+        content: "Must survive the v2 to v5 upgrade.",
         images: [{
           id: "image-legacy-1",
           name: "local.png",
@@ -66,6 +66,76 @@ async function main(): Promise<void> {
       legacyDb.close();
 
       const localRepository = new SharedNotesRepository({ databaseName, indexedDBFactory: indexedDB });
+      const legacyAssociationBefore = await localRepository.getNoteSyncMetadata(localNoteId);
+      const legacyOutboxBefore = await localRepository.listOutbox(localNoteId);
+      if (legacyAssociationBefore !== null || legacyOutboxBefore.length !== 0) {
+        throw new Error("A migrated legacy note was implicitly associated or queued.");
+      }
+
+      const linkedNote = await localRepository.create();
+      await localRepository.associateWithWorkspace(linkedNote.id, "123e4567-e89b-42d3-a456-426614174010");
+      const linkedMetadata = await localRepository.getNoteSyncMetadata(linkedNote.id);
+      const createOutbox = await localRepository.listOutbox(linkedNote.id);
+      if (!linkedMetadata || linkedMetadata.serverVersion !== null ||
+          linkedMetadata.workspaceId !== "123e4567-e89b-42d3-a456-426614174010" ||
+          createOutbox.length !== 1 || createOutbox[0].operation !== "CREATE" ||
+          createOutbox[0].baseVersion !== null || createOutbox[0].localSequence !== 1 ||
+          createOutbox[0].payload.kind !== "CREATE" ||
+          Object.keys(createOutbox[0].payload.note).some(key => key === "images")) {
+        throw new Error("Explicit association did not atomically create a text-only CREATE draft.");
+      }
+      const duplicateAssociationRejected = await localRepository.associateWithWorkspace(
+        linkedNote.id,
+        "123e4567-e89b-42d3-a456-426614174010"
+      ).then(() => false, () => true);
+      if (!duplicateAssociationRejected) throw new Error("A note was associated more than once.");
+
+      await localRepository.update(linkedNote.id, { title: "Linked title", content: "Linked content" });
+      await localRepository.setDeleted(linkedNote.id, true);
+      await localRepository.setDeleted(linkedNote.id, false);
+      const queuedMutations = await localRepository.listOutbox(linkedNote.id);
+      if (queuedMutations.length !== 4 ||
+          queuedMutations.map(item => item.operation).join(",") !== "CREATE,UPDATE,DELETE,RESTORE" ||
+          queuedMutations.map(item => item.localSequence).join(",") !== "1,2,3,4" ||
+          queuedMutations.map(item => item.baseVersion).join(",") !== ",1,2,3" ||
+          new Set(queuedMutations.map(item => item.operationId)).size !== 4) {
+        throw new Error("Associated note mutations were not queued in sequence with expected base versions.");
+      }
+      const imageFile = new File(["local-image"], "local.png", { type: "image/png" });
+      await localRepository.addImages(linkedNote.id, [imageFile]);
+      await localRepository.removeImage(linkedNote.id, (await localRepository.list()).find(note => note.id === linkedNote.id)!.images[0].id);
+      if ((await localRepository.listOutbox(linkedNote.id)).length !== 4) {
+        throw new Error("Local-only image changes unexpectedly created Outbox operations.");
+      }
+
+      const rollbackNote = await localRepository.create();
+      const dbForRollback = await new Promise<IDBDatabase>((resolve, reject) => {
+        const request = indexedDB.open(databaseName);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      await new Promise<void>((resolve, reject) => {
+        const transaction = dbForRollback.transaction("syncOutbox", "readwrite");
+        transaction.objectStore("syncOutbox").put({
+          operationId: "seeded-outbox-collision",
+          entityId: rollbackNote.id,
+          localSequence: 1,
+          workspaceId: "123e4567-e89b-42d3-a456-426614174010",
+          state: "pending"
+        });
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error);
+        transaction.onerror = () => reject(transaction.error);
+      });
+      dbForRollback.close();
+      const associationRollbackVerified = await localRepository.associateWithWorkspace(
+        rollbackNote.id,
+        "123e4567-e89b-42d3-a456-426614174010"
+      ).then(() => false, () => true);
+      if (!associationRollbackVerified || await localRepository.getNoteSyncMetadata(rollbackNote.id) !== null) {
+        throw new Error("A failed Outbox insert did not roll back the note association metadata.");
+      }
+
       const resyncRepository = new SharedNotesResyncRepository({ databaseName, indexedDBFactory: indexedDB });
       try {
         const upgradedNotes = await localRepository.list();
@@ -376,7 +446,7 @@ async function main(): Promise<void> {
         });
         try {
           const stores = Array.from(database.objectStoreNames);
-          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts"].every(name => stores.includes(name))) {
+          if (!["notes", "syncMetadata", "resyncSessions", "resyncStaging", "resyncPageReceipts", "remoteProjectionOverrides", "inboxPageReceipts", "noteSyncMetadata", "syncOutbox"].every(name => stores.includes(name))) {
             throw new Error("The v4 database is missing one or more required stores.");
           }
         } finally {
@@ -384,7 +454,13 @@ async function main(): Promise<void> {
         }
 
         return {
-          migrationV2ToV4: true,
+          migrationV2ToV5: true,
+          legacyNoteRemainsLocalOnly: true,
+          explicitAssociationCreatesTextOnlyOutbox: true,
+          duplicateAssociationRejected: true,
+          associatedMutationsOrderedWithBaseVersions: true,
+          localImageMutationsExcludedFromOutbox: true,
+          associationAndOutboxRollbackAtomic: true,
           localNotePreserved: true,
           imageBlobPreserved: true,
           requestIdDurable: true,
