@@ -2003,9 +2003,9 @@ Expected focused unit count: 5 coordinator + 7 receipt + 5 rotation + 5 trust-an
 Implemented directly on `main`:
 
 - Added `sharedNotesEnrollmentRequestRepository.ts` in the existing `deviceKeys` IndexedDB store; database schema remains v9.
-- Persists immutable request ID, SHA-256 of exact request-body bytes, kind, local identity/key bindings, lifecycle state and timestamps. The exact body and all bearer secrets (bootstrap capability/pairing code), private keys and signatures are intentionally not stored.
+- Persists immutable request ID, SHA-256 of the canonical proof string (excluding randomized ECDSA signature and containing only the capability digest), kind, local identity/key bindings, lifecycle state and timestamps. The exact body and all bearer secrets (bootstrap capability/pairing code), private keys and signatures are intentionally not stored.
 - `prepare` is idempotent for the same request ID/kind/hash, rejects changed content and prevents multiple unresolved requests for one local installation.
-- Exact retry requires the caller to reconstruct the original body and present the matching SHA-256 hash. Unknown outcomes retain the same request ID/hash.
+- Exact semantic retry requires the caller to reconstruct the same canonical proof and present the matching SHA-256 hash. Web Crypto ECDSA may generate a different signature for the same proof; the Hub must key enrollment idempotency by canonical proof digest, not raw JSON body bytes. Unknown outcomes retain the same request ID/hash.
 - Confirmed pending response updates request metadata and local identity to pending with Hub device/workspace IDs in one IndexedDB transaction.
 - Cancellation remains an intent until a confirmed Hub terminal status; late pending responses preserve cancellation intent. Confirmed cancelled/rejected/expired status atomically resets pending identity to unpaired while retaining local installation and key IDs.
 - Approval is not exposed by this repository and remains exclusively controlled by the 40.13 signed-receipt coordinator. No network transport or Hub status trust is implemented here.
