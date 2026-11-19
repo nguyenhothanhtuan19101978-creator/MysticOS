@@ -169,7 +169,7 @@ describe("Worker enrollment proof primitives", () => {
       ...keys,
       ecdhPublicJwk: {
         kty: "EC", crv: "P-256",
-        x: "A".repeat(43), y: "B".repeat(43), key_ops: [],
+        x: "A".repeat(43), y: "A".repeat(43), key_ops: [],
       },
       requestId, deviceLabel: "Machine 1", bootstrapCode: code,
     })).rejects.toThrow();
