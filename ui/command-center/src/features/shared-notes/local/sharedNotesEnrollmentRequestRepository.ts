@@ -123,7 +123,8 @@ export class SharedNotesEnrollmentRequestRepository {
       if (existing) {
         const record = validateRecord(existing);
         if (record.requestHash !== input.requestHash || record.kind !== input.kind ||
-            record.localDeviceId !== identity.localDeviceId) {
+            record.localDeviceId !== identity.localDeviceId ||
+            record.signingKeyId !== identity.signingKeyId || record.ecdhKeyId !== identity.ecdhKeyId) {
           throw new EnrollmentRequestRepositoryError("Request ID was reused with different request content.");
         }
         await done;
