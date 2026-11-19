@@ -1412,7 +1412,7 @@ Machine 2 pulled the corrected browser-based verification commit and reported:
 
 ## 38d. Explicit conflict resolution workflow
 
-### 38d.1 Local resolution transaction and review UI — implementation pending Machine 2 verification
+### 38d.1 Local resolution transaction and review UI — verified on Machine 2
 
 Implemented directly on main:
 
@@ -1439,3 +1439,19 @@ User supplied Machine 2 verification on 2026-11-19:
 - Production build: TypeScript project build and Vite production build completed successfully. Vite emitted only the existing >500 kB chunk-size advisory; no compilation/build failure.
 
 Section 38d.1 is verified on Machine 2. This does not enable network synchronization or change the synthetic-only/endpoint-disabled deployment boundary.
+
+
+## 39. Durable client Push acknowledgement repository
+
+### 39.1 Local acknowledgement boundary — implementation pending Machine 2 verification
+
+Implemented directly on main:
+
+- IndexedDB schema v8 adds `syncPushReceipts`; all repositories opening the shared database use the same v8 schema and create the receipt store during migration.
+- New `SharedNotesPushAckRepository` accepts only strict `accepted` or `duplicate` outcomes. It rejects unknown fields, malformed IDs, invalid versions/cursors, duplicate operation IDs, and more than one new acknowledgement for the same note in a batch.
+- Only the earliest non-superseded Outbox operation for each note can be acknowledged. It verifies workspace/note association, no unresolved conflict, current baseVersion and exact next serverVersion.
+- In one IndexedDB transaction, it updates the acknowledged baseline and serverVersion, deletes only the exact acknowledged Outbox operation, and writes an immutable replay receipt. The editable note and image Blobs are not touched.
+- Identical acknowledgement replay is a no-op. A changed replay, late acknowledgement for a superseded operation, missing Outbox operation, or out-of-order acknowledgement fails closed.
+- Native Chromium harness covers v2→v8 migration, accepted CREATE, duplicate UPDATE, baseline progression, replay idempotency, changed replay rejection, out-of-order rejection, superseded-operation rejection and Outbox draining in version order.
+
+Machine 2 verification is pending. This is not a sender or Sync Agent: no HTTP, request signing, retries, Hub endpoint activation, deployment, E2EE or real data are enabled.
