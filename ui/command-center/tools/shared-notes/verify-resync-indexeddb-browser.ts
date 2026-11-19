@@ -31,7 +31,7 @@ async function main(): Promise<void> {
     await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
-      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation, { SharedNotesEnrollmentCoordinator }] = await Promise.all([
+      const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }, { SharedNotesHubTrustStateRepository }, enrollmentReceipt, hubTrustAnchor, hubTrustAnchorRotation, { SharedNotesEnrollmentCoordinator }, { SharedNotesEnrollmentRequestRepository }] = await Promise.all([
         import("/src/features/shared-notes/local/sharedNotesRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesResyncRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesInboxRepository.ts"),
@@ -39,6 +39,7 @@ async function main(): Promise<void> {
         import("/src/features/shared-notes/local/sharedNotesPushAckRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesDeviceKeyRepository.ts"),
         import("/src/features/shared-notes/local/sharedNotesHubTrustStateRepository.ts"),
+        import("/src/features/shared-notes/local/sharedNotesEnrollmentRequestRepository.ts"),
         import("/src/features/shared-notes/sync/security/enrollmentReceipt.ts"),
         import("/src/features/shared-notes/sync/security/hubTrustAnchor.ts"),
         import("/src/features/shared-notes/sync/security/hubTrustAnchorRotation.ts"),
@@ -956,6 +957,36 @@ async function main(): Promise<void> {
           indexedDBFactory: indexedDB
         });
         const stateIdentity = await stateRepository.getOrCreateLocalIdentity();
+        const enrollmentRequestRepository = new SharedNotesEnrollmentRequestRepository({
+          databaseName: stateDatabaseName, indexedDBFactory: indexedDB
+        });
+        const localRequestId = crypto.randomUUID();
+        const localRequestHash = "a".repeat(64);
+        const preparedEnrollmentRequest = await enrollmentRequestRepository.prepare({
+          requestId: localRequestId, requestHash: localRequestHash, kind: "pair"
+        });
+        const identicalPrepareReplay = await enrollmentRequestRepository.prepare({
+          requestId: localRequestId, requestHash: localRequestHash, kind: "pair"
+        });
+        const changedRequestIdReuseRejected = await enrollmentRequestRepository.prepare({
+          requestId: localRequestId, requestHash: "b".repeat(64), kind: "pair"
+        }).then(() => false, () => true);
+        const unknownEnrollmentRequest = await enrollmentRequestRepository.markOutcomeUnknown(localRequestId, localRequestHash);
+        const exactRetryAfterUnknown = await enrollmentRequestRepository.assertExactRetry(localRequestId, localRequestHash);
+        const requestPendingDeviceId = crypto.randomUUID();
+        const requestPendingWorkspaceId = crypto.randomUUID();
+        const persistedPendingRequest = await enrollmentRequestRepository.recordPending(
+          localRequestId, localRequestHash, requestPendingDeviceId, requestPendingWorkspaceId
+        );
+        const identityAfterPendingRequest = await stateRepository.getLocalIdentity();
+        const cancellationRequested = await enrollmentRequestRepository.requestCancellation(localRequestId, localRequestHash);
+        const cancelledEnrollmentRequest = await enrollmentRequestRepository.recordTerminalStatus(
+          localRequestId, localRequestHash, "cancelled"
+        );
+        const identityAfterRequestCancellation = await stateRepository.getLocalIdentity();
+        const terminalRequestRetryRejected = await enrollmentRequestRepository.assertExactRetry(
+          localRequestId, localRequestHash
+        ).then(() => false, () => true);
         const directApprovalRejected = await stateRepository.markEnrollmentApproved(
           crypto.randomUUID(),
           crypto.randomUUID()
@@ -1270,6 +1301,7 @@ async function main(): Promise<void> {
             revokedIdentity.ecdhKeyId !== stateIdentity.ecdhKeyId) {
           throw new Error("Verified receipt acceptance, replay protection or local enrollment state transition failed.");
         }
+        enrollmentRequestRepository.close();
         stateRepository.close();
         const reopenedStateRepository = new SharedNotesDeviceKeyRepository({
           databaseName: stateDatabaseName,
@@ -1378,6 +1410,14 @@ async function main(): Promise<void> {
           localIdentityRemainsUnpaired: true,
           localIdentityPersistsAcrossRepositoryRestart: true,
           directApprovalFromUnpairedRejected: true,
+          enrollmentRequestPreparedDurably: preparedEnrollmentRequest.state === "prepared",
+          identicalEnrollmentRequestPrepareIdempotent: identicalPrepareReplay.requestHash === preparedEnrollmentRequest.requestHash,
+          changedEnrollmentRequestIdReuseRejected: changedRequestIdReuseRejected,
+          outcomeUnknownRequestRetainsExactRetry: unknownEnrollmentRequest.state === "outcome-unknown" && exactRetryAfterUnknown.requestHash === localRequestHash,
+          pendingResponseAndLocalIdentityCommitted: persistedPendingRequest.state === "pending" && identityAfterPendingRequest?.enrollmentState === "pending" && identityAfterPendingRequest.hubDeviceId === requestPendingDeviceId,
+          cancellationRequiresHubTerminalStatus: cancellationRequested.state === "cancel-requested",
+          terminalCancellationResetsIdentityAtomically: cancelledEnrollmentRequest.state === "cancelled" && identityAfterRequestCancellation?.enrollmentState === "unpaired",
+          terminalEnrollmentRequestCannotBeRetried: terminalRequestRetryRejected,
           pendingEnrollmentCancellationResetsToUnpaired: true,
           enrollmentPendingToApprovedToRevoked: true,
           directApprovalWhilePendingRejected: true,
