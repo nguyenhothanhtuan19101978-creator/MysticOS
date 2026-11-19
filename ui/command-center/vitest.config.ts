@@ -1,4 +1,4 @@
-﻿import { defineConfig } from "vitest/config";
+import { defineConfig } from "vitest/config";
 import viteConfig from "./vite.config";
 
 export default defineConfig({
@@ -18,6 +18,7 @@ export default defineConfig({
     fileParallelism: false,
 
     exclude: [
+      "**/node_modules/**",
       "node_modules/**",
       "dist/**",
       "family-a-screen-backup/**",
