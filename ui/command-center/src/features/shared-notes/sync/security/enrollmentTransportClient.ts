@@ -174,11 +174,27 @@ export class SharedNotesEnrollmentTransportClient {
     }
   }
 
+  private async assertIdentityCanRetry(
+    identity: Awaited<ReturnType<EnrollmentTransportOptions["deviceKeys"]["getOrCreateLocalIdentity"]>>,
+    requestId: string,
+    kind: "bootstrap" | "pair"
+  ): Promise<void> {
+    if (identity.enrollmentState === "unpaired") return;
+    if (identity.enrollmentState !== "pending") {
+      throw new EnrollmentTransportError("Enrollment requires an unpaired identity or the exact pending request being retried.");
+    }
+    const existing = await this.requests.get(requestId);
+    if (!existing || existing.kind !== kind || existing.localDeviceId !== identity.localDeviceId ||
+        existing.signingKeyId !== identity.signingKeyId || existing.ecdhKeyId !== identity.ecdhKeyId ||
+        existing.hubDeviceId !== identity.hubDeviceId || existing.workspaceId !== identity.workspaceId ||
+        !["pending", "cancel-requested"].includes(existing.state)) {
+      throw new EnrollmentTransportError("A pending identity may retry only its exact matching enrollment request.");
+    }
+  }
+
   async submitBootstrap(input: BootstrapEnrollmentInput): Promise<EnrollmentTransportResult> {
     const identity = await this.deviceKeys.getOrCreateLocalIdentity();
-    if (identity.enrollmentState !== "unpaired") {
-      throw new EnrollmentTransportError("Bootstrap requires an unpaired local installation.");
-    }
+    await this.assertIdentityCanRetry(identity, input.requestId, "bootstrap");
     const [signing, ecdh] = await Promise.all([
       this.deviceKeys.getSigningKey(), this.deviceKeys.getEcdhKey()
     ]);
@@ -200,9 +216,7 @@ export class SharedNotesEnrollmentTransportClient {
 
   async submitPair(input: PairEnrollmentInput): Promise<EnrollmentTransportResult> {
     const identity = await this.deviceKeys.getOrCreateLocalIdentity();
-    if (identity.enrollmentState !== "unpaired") {
-      throw new EnrollmentTransportError("Pairing requires an unpaired local installation.");
-    }
+    await this.assertIdentityCanRetry(identity, input.pairingRequestId, "pair");
     const [signing, ecdh] = await Promise.all([
       this.deviceKeys.getSigningKey(), this.deviceKeys.getEcdhKey()
     ]);
