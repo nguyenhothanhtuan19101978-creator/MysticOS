@@ -74,6 +74,11 @@ const FORBIDDEN_RESULT_KEYS = new Set([
   "pairingcode",
   "pairingnonce",
   "privatekey",
+  "capability",
+  "capabilityvalue",
+  "token",
+  "code",
+  "nonce",
   "d",
 ]);
 
@@ -187,7 +192,8 @@ function serializeResponsePayload(
     }
     if (value && typeof value === "object") {
       for (const [key, child] of Object.entries(value)) {
-        if (FORBIDDEN_RESULT_KEYS.has(key.toLowerCase())) {
+        const normalizedKey = key.replace(/[-_]/g, "").toLowerCase();
+        if (FORBIDDEN_RESULT_KEYS.has(normalizedKey)) {
           throw new Error("Enrollment response payload must not persist capabilities, signatures, or private-key material.");
         }
         inspect(child);
