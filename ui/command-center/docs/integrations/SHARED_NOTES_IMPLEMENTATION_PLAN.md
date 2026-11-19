@@ -1387,3 +1387,14 @@ Implemented on `main`:
 - Added repository tests for candidate preservation, idempotent replay, changed-candidate rejection and input validation. Browser harness now asserts v2→v6 migration and presence of the conflict store.
 
 Machine 2 verification is pending. Run conflict repository tests, planner/Inbox/Resync tests, browser harness and build. No Sync Agent, network sender, endpoint activation, deployment or real-data path.
+
+
+### 38c.2 verification adjustment — conflict persistence moved to real-browser IndexedDB harness
+
+Machine 2 initially reported two verification setup defects:
+- The new Vitest file imported `fake-indexeddb`, which is not a project dependency. Rather than adding a new test-only package and lockfile churn, that test file was removed; actual IndexedDB persistence behavior is now exercised in the existing Playwright Chromium harness using the browser's native IndexedDB implementation.
+- The harness assertion still referenced `migrationV2ToV5` although its result key had advanced to `migrationV2ToV6`; corrected.
+
+The browser harness now additionally verifies separate local/remote candidates, image exclusion, identical retry idempotency, changed-candidate rejection, durable unresolved marker and unresolved workspace query. This is the intended verification path; there is no `sharedNotesConflictRepository.test.ts` Vitest file in this slice.
+
+Machine 2 must pull the latest main and rerun the three remaining focused unit suites (planner, Inbox, Resync), browser harness and build before 38c.2 can be marked verified. No dependency was added.
