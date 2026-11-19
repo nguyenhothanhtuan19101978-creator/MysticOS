@@ -1466,3 +1466,18 @@ User supplied Machine 2 verification on 2026-11-19:
 - Production build: TypeScript project build and Vite production build completed successfully. Only the Vite >500 kB chunk-size advisory remains.
 
 The client acknowledgement persistence boundary is verified. No HTTP sender, Sync Agent, network synchronization, endpoint activation, deployment or real-data Pilot is enabled by this verification.
+
+
+## 40. Local device signing-key persistence
+
+### 40.1 ECDSA signing-key repository — implementation pending Machine 2 verification
+
+Implemented directly on main:
+
+- Added `SharedNotesDeviceKeyRepository` and IndexedDB schema v9 store `deviceKeys`; all existing shared-note repositories that open the common database use schema v9 and create this store during upgrade.
+- Generates an ECDSA P-256/SHA-256 signing key pair using Web Crypto with a non-extractable private `CryptoKey`. Only the public JWK is exported; private key bytes are never exported.
+- Stores the private CryptoKey via IndexedDB structured clone. The repository signs canonical request strings and can verify signatures against the stored public JWK; tampered input must fail verification.
+- Key creation is outside the IndexedDB transaction, then a serialized readwrite transaction selects the first persisted candidate so competing tabs do not overwrite an existing device signing key.
+- Browser harness covers v2→v9 migration, non-extractability, 64-byte P1363 signature, valid/tampered verification, and signing again after repository close/reopen.
+
+This is only local signing-key persistence. It does not implement ECDH keys, DEK/E2EE, device enrollment/pairing, device ID assignment, key recovery, HTTP challenge exchange, network transmission or a Sync Agent. Machine 2 verification is pending.
