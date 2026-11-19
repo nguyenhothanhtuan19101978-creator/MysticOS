@@ -1716,3 +1716,8 @@ npm run build
 ```
 
 Expected: all enrollment receipt unit tests pass and TypeScript/Vite build completes. Do not proceed to the durable coordinator or live enrollment endpoints until this slice is verified and the Hub trust-anchor lifecycle has been reviewed.
+
+
+#### 40.8.1 Receipt validation hardening
+
+Before Machine 2 verification, tightened the verifier to require canonical UTC RFC 3339 timestamps with exactly millisecond precision and a trailing `Z`, in addition to the expiry/skew/lifetime checks. The pending binding now includes the independently computed expected fingerprint, and the verifier rejects any Hub receipt whose fingerprint differs. Added a focused malformed-timestamp test. This remains a pure verifier; no state transition or replay ledger was added.
