@@ -8,7 +8,7 @@ import {
 } from "../domain/note";
 
 const DATABASE_NAME = "mysticos-shared-notes";
-const DATABASE_VERSION = 5;
+const DATABASE_VERSION = 6;
 const NOTES_STORE = "notes";
 const SYNC_METADATA_STORE = "syncMetadata";
 const RESYNC_SESSIONS_STORE = "resyncSessions";
@@ -60,6 +60,7 @@ export interface LocalNoteSyncMetadata {
     readonly content: string;
     readonly deletedAt: string | null;
   } | null;
+  readonly unresolvedConflictId: string | null;
   readonly nextBaseVersion: number;
   readonly nextLocalSequence: number;
 }
@@ -168,6 +169,7 @@ export class SharedNotesRepository {
         remoteNoteId: note.id,
         serverVersion: null,
         acknowledgedBaseline: null,
+        unresolvedConflictId: null,
         nextBaseVersion: 1,
         nextLocalSequence: 2,
       };
@@ -376,6 +378,11 @@ export class SharedNotesRepository {
         const outboxStore = request.transaction!.objectStore(OUTBOX_STORE);
         if (!outboxStore.indexNames.contains("byNoteSequence")) {
           outboxStore.createIndex("byNoteSequence", ["entityId", "localSequence"], { unique: true });
+        }
+        if (!request.result.objectStoreNames.contains("syncConflicts")) {
+          const conflicts = request.result.createObjectStore("syncConflicts", { keyPath: "conflictId" });
+          conflicts.createIndex("byWorkspaceNote", ["workspaceId", "noteId"], { unique: false });
+          conflicts.createIndex("byWorkspace", "workspaceId", { unique: false });
         }
       };
       request.onsuccess = () => {
