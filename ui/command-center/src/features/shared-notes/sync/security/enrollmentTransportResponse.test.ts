@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canonicalizeEnrollmentReceipt,
+  canonicalizeEnrollmentReceiptDigest,
   type EnrollmentReceiptV2
 } from "./enrollmentReceipt";
 import {
@@ -128,7 +129,7 @@ describe("signed enrollment transport response", () => {
     };
     const approvalDigest = await (async () => {
       const canonical = canonicalizeEnrollmentReceipt(approval);
-      const bytes = new TextEncoder().encode(canonical);
+      const bytes = new TextEncoder().encode(canonicalizeEnrollmentReceiptDigest(approval));
       const digest = await crypto.subtle.digest("SHA-256", bytes);
       return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, "0")).join("");
     })();
