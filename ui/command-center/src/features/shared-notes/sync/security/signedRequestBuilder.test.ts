@@ -29,7 +29,7 @@ describe("signed request builder", () => {
       deviceId,
       method: "POST",
       pathAndQuery: "/v1/sync/push",
-      bodySha256: "a1e4b7c2f0a1d5e8",
+      bodySha256: await sha256Hex(pushBody),
     });
     expect(payload.bodySha256).toMatch(/^[0-9a-f]{64}$/);
   });
