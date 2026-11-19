@@ -102,7 +102,7 @@ export async function verifyHubTrustAnchorRotation(
     "retirePreviousAt", "signature"
   ].includes(key)) ||
       value.schemaVersion !== 1 ||
-      !Number.isSafeInteger(value.sequence) || value.sequence !== currentSequence + 1 ||
+      typeof value.sequence !== "number" || !Number.isSafeInteger(value.sequence) || value.sequence !== currentSequence + 1 ||
       typeof value.previousKeyId !== "string" || !UUID_V4.test(value.previousKeyId) ||
       typeof value.previousFingerprintSha256 !== "string" || !SHA256_HEX.test(value.previousFingerprintSha256) ||
       typeof value.nextFingerprintSha256 !== "string" || !SHA256_HEX.test(value.nextFingerprintSha256) ||
