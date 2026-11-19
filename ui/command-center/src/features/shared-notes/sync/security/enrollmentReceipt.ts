@@ -30,6 +30,7 @@ export interface PendingEnrollmentBinding {
 }
 
 export interface VerifiedEnrollmentReceipt {
+  readonly receiptDigest: string;
   readonly receiptId: string;
   readonly requestId: string;
   readonly deviceId: string;
@@ -39,6 +40,12 @@ export interface VerifiedEnrollmentReceipt {
   readonly fingerprintSha256: string;
   readonly issuedAt: string;
   readonly expiresAt: string;
+}
+
+const verifiedReceiptObjects = new WeakSet<object>();
+
+export function isVerifiedEnrollmentReceipt(value: unknown): value is VerifiedEnrollmentReceipt {
+  return Boolean(value && typeof value === "object" && verifiedReceiptObjects.has(value));
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -165,7 +172,13 @@ export async function verifyEnrollmentReceipt(
   );
   if (!valid) throw new Error("Enrollment receipt signature is invalid.");
 
-  return {
+  const digestInput = new TextEncoder().encode(
+    `${canonicalizeEnrollmentReceipt(unsignedReceipt)}\\n${signature}`
+  );
+  const digestBytes = await globalThis.crypto.subtle.digest("SHA-256", ownedBuffer(digestInput));
+  const receiptDigest = Array.from(new Uint8Array(digestBytes), byte => byte.toString(16).padStart(2, "0")).join("");
+  const verified = Object.freeze({
+    receiptDigest,
     receiptId: unsignedReceipt.receiptId,
     requestId: unsignedReceipt.requestId,
     deviceId: unsignedReceipt.deviceId,
@@ -175,5 +188,7 @@ export async function verifyEnrollmentReceipt(
     fingerprintSha256: unsignedReceipt.fingerprintSha256,
     issuedAt: unsignedReceipt.issuedAt,
     expiresAt: unsignedReceipt.expiresAt
-  };
+  });
+  verifiedReceiptObjects.add(verified);
+  return verified;
 }
