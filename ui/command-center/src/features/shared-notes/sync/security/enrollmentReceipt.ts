@@ -10,6 +10,7 @@ export interface EnrollmentReceiptV1 {
   readonly schemaVersion: 1;
   readonly receiptId: string;
   readonly requestId: string;
+  readonly hubKeyId: string;
   readonly deviceId: string;
   readonly workspaceId: string;
   readonly signingKeyId: string;
@@ -34,6 +35,7 @@ export interface VerifiedEnrollmentReceipt {
   readonly receiptDigest: string;
   readonly receiptId: string;
   readonly requestId: string;
+  readonly hubKeyId: string;
   readonly deviceId: string;
   readonly workspaceId: string;
   readonly signingKeyId: string;
@@ -72,6 +74,7 @@ export function canonicalizeEnrollmentReceipt(receipt: Omit<EnrollmentReceiptV1,
     String(receipt.schemaVersion),
     receipt.receiptId,
     receipt.requestId,
+    receipt.hubKeyId,
     receipt.deviceId,
     receipt.workspaceId,
     receipt.signingKeyId,
@@ -96,7 +99,7 @@ export async function verifyEnrollmentReceipt(
 ): Promise<VerifiedEnrollmentReceipt> {
   if (!isRecord(value)) throw new Error("Enrollment receipt must be an object.");
   const allowed = new Set([
-    "schemaVersion", "receiptId", "requestId", "deviceId", "workspaceId",
+    "schemaVersion", "receiptId", "requestId", "hubKeyId", "deviceId", "workspaceId",
     "signingKeyId", "ecdhKeyId", "fingerprintSha256", "status",
     "issuedAt", "expiresAt", "signature"
   ]);
@@ -104,6 +107,7 @@ export async function verifyEnrollmentReceipt(
       value.schemaVersion !== 1 || value.status !== "approved" ||
       typeof value.receiptId !== "string" || !UUID_V4.test(value.receiptId) ||
       typeof value.requestId !== "string" || !UUID_V4.test(value.requestId) ||
+      typeof value.hubKeyId !== "string" || !UUID_V4.test(value.hubKeyId) ||
       typeof value.deviceId !== "string" || !UUID_V4.test(value.deviceId) ||
       typeof value.workspaceId !== "string" || !UUID_V4.test(value.workspaceId) ||
       typeof value.signingKeyId !== "string" || !UUID_V4.test(value.signingKeyId) ||
@@ -144,6 +148,9 @@ export async function verifyEnrollmentReceipt(
   if (!isVerifiedHubTrustAnchor(trustedHubAnchor)) {
     throw new Error("Enrollment requires an independently pinned Hub trust anchor.");
   }
+  if (value.hubKeyId !== trustedHubAnchor.keyId) {
+    throw new Error("Enrollment receipt Hub key ID does not match the selected trusted anchor.");
+  }
   const { signature, ...unsignedReceipt } = value as unknown as EnrollmentReceiptV1;
   const publicKey = await globalThis.crypto.subtle.importKey(
     "jwk",
@@ -169,6 +176,7 @@ export async function verifyEnrollmentReceipt(
     receiptDigest,
     receiptId: unsignedReceipt.receiptId,
     requestId: unsignedReceipt.requestId,
+    hubKeyId: unsignedReceipt.hubKeyId,
     deviceId: unsignedReceipt.deviceId,
     workspaceId: unsignedReceipt.workspaceId,
     signingKeyId: unsignedReceipt.signingKeyId,
