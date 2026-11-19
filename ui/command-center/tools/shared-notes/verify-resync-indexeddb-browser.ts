@@ -24,6 +24,11 @@ async function main(): Promise<void> {
     browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     testPage = page;
+    // tsx/esbuild may preserve inferred function names in the serialized
+    // page.evaluate callback by emitting a __name(...) wrapper. Playwright
+    // evaluates that callback in the page realm, so provide the identity
+    // helper expected by that transformed source.
+    await page.addInitScript("globalThis.__name = (fn) => fn;");
     await page.goto(`http://${host}:${address.port}/`, { waitUntil: "domcontentloaded" });
     const result = await page.evaluate(async ({ databaseName }) => {
       const [{ SharedNotesRepository }, { SharedNotesResyncRepository }, { SharedNotesInboxRepository }, { SharedNotesConflictRepository }, { SharedNotesPushAckRepository }, { SharedNotesDeviceKeyRepository }] = await Promise.all([
