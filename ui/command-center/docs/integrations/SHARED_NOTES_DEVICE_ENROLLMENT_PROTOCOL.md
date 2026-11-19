@@ -315,3 +315,66 @@ Before implementing any enrollment endpoint:
 7. Complete a focused security review of the enrollment protocol.
 
 Until those gates pass, all enrollment routes remain absent/disabled, challenge and Push/Pull endpoint flags remain disabled, and no deployment or real-data synchronization is allowed. The existing local signing key, local unpaired identity and pure signed-request builder remain local-only.
+
+
+## 11. Signed enrollment approval receipt — client verification contract (40.8)
+
+The Hub approval response is a signed receipt, not an unsigned status field. The client must not persist `approved` merely because an HTTP response says so.
+
+### 11.1 Receipt v1
+
+The response contains exactly these fields; unknown fields and unsupported versions are rejected:
+
+```json
+{
+  "schemaVersion": 1,
+  "receiptId": "<uuid-v4>",
+  "requestId": "<uuid-v4>",
+  "deviceId": "<hub-device-uuid-v4>",
+  "workspaceId": "<workspace-uuid-v4>",
+  "signingKeyId": "<local-signing-key-uuid-v4>",
+  "ecdhKeyId": "<local-ecdh-key-uuid-v4>",
+  "fingerprintSha256": "<64 lowercase hex>",
+  "status": "approved",
+  "issuedAt": "<UTC RFC3339 timestamp>",
+  "expiresAt": "<UTC RFC3339 timestamp>",
+  "signature": "<64-byte P1363 ECDSA signature, base64url without padding>"
+}
+```
+
+The signature covers the UTF-8 canonical string below, with LF separators and no trailing newline:
+
+```text
+MYSTICOS-SHARED-NOTES-ENROLLMENT-RECEIPT-V1
+1
+<receiptId>
+<requestId>
+<deviceId>
+<workspaceId>
+<signingKeyId>
+<ecdhKeyId>
+<fingerprintSha256>
+approved
+<issuedAt>
+<expiresAt>
+```
+
+The Hub signs with its dedicated ECDSA P-256/SHA-256 enrollment-receipt key. The client verifies with a separately provisioned, pinned Hub public JWK. The trust anchor must not be downloaded from the same response, supplied by the pending device, or inferred from an ordinary TLS response. The key pin/provisioning and rotation policy is a separate operator/security gate; no Hub signing key is provisioned by this implementation slice.
+
+### 11.2 Client acceptance checks
+
+Before a receipt can authorize a local transition, the client must:
+1. Validate exact schema and field formats; reject unknown fields, non-v1 schema, malformed UUIDs, non-lowercase SHA-256, and signatures not encoded as exactly 64-byte P1363 base64url.
+2. Require the local identity to be `pending`; compare Hub device ID, workspace ID, signing key ID and ECDH key ID to the persisted pending enrollment attempt.
+3. Compare the receipt fingerprint to the fingerprint independently computed from the local signing and ECDH public keys and retained as the expected pending fingerprint. A Hub-returned fingerprint is not trusted as its own comparison value.
+4. Validate UTC issue/expiry timestamps: expiry must be in the future, issue time may be at most five minutes ahead of the verifier clock, expiry must follow issue time, and receipt lifetime may not exceed 15 minutes.
+5. Verify ECDSA P-256/SHA-256 using the pinned Hub public key. Reject on any failure.
+6. Only after successful verification may an enrollment coordinator request the local repository transition to `approved`.
+
+The pure verifier returns a verified receipt value; it does not write IndexedDB, make HTTP requests, establish the trust anchor, or change enrollment state. It is not a substitute for Worker-side authorization.
+
+### 11.3 Replay and persistence requirements
+
+The enrollment coordinator must persist a verified `receiptId`/ `requestId` acceptance record atomically with the approved identity transition before treating enrollment as complete. An identical replay may be recognized as an idempotent already-accepted receipt; a changed receipt under the same ID must fail. This durable receipt ledger and coordinator are not included in 40.8 and must be implemented before live enrollment transport.
+
+A valid signature proves that the holder of the pinned Hub signing key signed the canonical receipt. It does not prove that the Hub's approval policy was correctly enforced, that the device remains approved now, or that the device can still use protected endpoints. The Hub remains authoritative and must check current device/workspace state on every protected request.
