@@ -83,6 +83,7 @@ export function validateRemotePullPage(value: unknown, workspaceId: string): Rem
 
   const changes: RemotePullChange[] = [];
   const seenChanges = new Set<string>();
+  const seenCursors = new Set<string>();
   for (const raw of page.changes) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       throw new Error("Pull chứa change không hợp lệ.");
@@ -103,10 +104,15 @@ export function validateRemotePullPage(value: unknown, workspaceId: string): Rem
     if (snapshot.id !== change.entityId || snapshot.version !== change.serverVersion) {
       throw new Error("Pull change và snapshot không nhất quán.");
     }
-    if (seenChanges.has(String(change.changeId))) {
-      throw new Error("Trang Pull chứa change ID trùng lặp.");
+    if (seenChanges.has(String(change.changeId)) || seenCursors.has(String(change.cursor))) {
+      throw new Error("Trang Pull chứa change ID hoặc cursor trùng lặp.");
     }
+    if (
+      (change.operation === "CREATE" || change.operation === "RESTORE") && snapshot.deletedAt !== null
+      || change.operation === "DELETE" && snapshot.deletedAt === null
+    ) throw new Error("Operation và trạng thái tombstone trong Pull không nhất quán.");
     seenChanges.add(String(change.changeId));
+    seenCursors.add(String(change.cursor));
     changes.push({
       cursor: change.cursor,
       changeId: change.changeId,
@@ -233,6 +239,9 @@ export class SharedNotesInboxRepository {
       }
       if (active.pullCursor !== requestCursor) {
         throw new Error("Pull cursor không khớp vị trí Inbox đã commit.");
+      }
+      if (page.changes.length === 0 && (page.hasMore || page.nextCursor !== requestCursor)) {
+        throw new Error("Trang Pull rỗng không được tự ý tiến cursor.");
       }
 
       const staging = transaction.objectStore(RESYNC_STAGING_STORE);
