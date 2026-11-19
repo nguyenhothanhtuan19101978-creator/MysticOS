@@ -1573,3 +1573,23 @@ Implemented locally on `main`:
 - Extended the native Chromium IndexedDB harness to verify non-extractability, separation from the signing key, peer ECDH/HKDF interoperability using a synthetic test payload, rejection of malformed/unknown JWK fields, and persistence across repository restart.
 
 Machine 2 verification is pending. This is cryptographic storage/derivation groundwork only. It does not create a workspace DEK, encrypt notes, create key envelopes, enroll a device, call the network, or enable any Hub endpoint. Local identity remains explicitly `unpaired`; binding both key IDs into an enrollment identity requires a later validated local-identity schema migration.
+
+#### 40.6.2 Machine 2 verification pending
+
+The ECDH key repository and Chromium harness are committed on `main`, including strict public-JWK member validation and the HKDF context newline-validation correction. No local test runner was available in this GitHub-only implementation session, so the code is not marked verified.
+
+Machine 2 verification commands:
+
+```powershell
+git pull --ff-only origin main
+
+npm run test:shared-notes-resync:browser
+
+npx vitest run src/features/shared-notes/sync/security/canonicalRequest.test.ts src/features/shared-notes/sync/security/signedRequestBuilder.test.ts src/features/shared-notes/local/sharedNotesReconciliationPlanner.test.ts src/features/shared-notes/local/sharedNotesInboxRepository.test.ts src/features/shared-notes/local/sharedNotesResyncRepository.test.ts
+
+npm run build
+```
+
+Expected browser harness additions: `ecdhPrivateKeyNonExtractable`, `ecdhKeyAgreementWithPeerSucceeds`, `ecdhKeyPersistsAcrossRepositoryRestart`, `ecdhRejectsMalformedPublicKey`, `ecdhRejectsUnknownJwkMembers`, and `ecdhKeySeparateFromSigningKey`, all true. The harness also retains all previously verified IndexedDB, conflict, Outbox, Inbox, resync, signing-key and local identity checks.
+
+Do not proceed to enrollment HTTP handlers until Machine 2 verification passes. Even after this slice passes, there is still no workspace DEK, note encryption, key envelope, device pairing, Sync Agent, endpoint activation, deployment or real-data sync.
