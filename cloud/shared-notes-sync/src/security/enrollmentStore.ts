@@ -171,7 +171,7 @@ function serializeResponsePayload(
     signingKeyId: string;
     ecdhKeyId: string;
     fingerprintSha256: string;
-    issuedAt: string;
+    committedAt: string;
     status: "approved" | "pending";
   },
 ): string {
@@ -202,12 +202,20 @@ function serializeResponsePayload(
     payload.signingKeyId !== expected.signingKeyId ||
     payload.ecdhKeyId !== expected.ecdhKeyId ||
     payload.fingerprintSha256 !== expected.fingerprintSha256 ||
-    payload.issuedAt !== expected.issuedAt ||
+    payload.committedAt !== expected.committedAt ||
     typeof payload.hubKeyId !== "string" ||
     !UUID_V4.test(payload.hubKeyId) ||
     payload.status !== expected.status
   ) {
     throw new Error("Enrollment response payload does not match the committed request and identity.");
+  }
+  if (expected.status === "approved") {
+    if (typeof payload.approvalReceiptId !== "string") {
+      throw new Error("Bootstrap response claims must include a stable approval receipt ID.");
+    }
+    requireUuid(payload.approvalReceiptId, "approval receipt ID");
+  } else if (payload.approvalReceiptId !== undefined) {
+    throw new Error("Pair response claims must not include a bootstrap approval receipt.");
   }
   const json = JSON.stringify(payload);
   if (new TextEncoder().encode(json).byteLength > MAX_RESPONSE_PAYLOAD_BYTES) {
@@ -287,7 +295,7 @@ export async function commitBootstrapEnrollment(
     signingKeyId: input.device.signingKeyId,
     ecdhKeyId: input.device.ecdhKeyId,
     fingerprintSha256: input.device.fingerprintSha256,
-    issuedAt: input.now,
+    committedAt: input.now,
     status: "approved",
   });
   const claimId = globalThis.crypto.randomUUID();
@@ -394,7 +402,7 @@ export async function commitPairEnrollment(
     signingKeyId: input.device.signingKeyId,
     ecdhKeyId: input.device.ecdhKeyId,
     fingerprintSha256: input.device.fingerprintSha256,
-    issuedAt: input.now,
+    committedAt: input.now,
     status: "pending",
   });
   const claimId = globalThis.crypto.randomUUID();
