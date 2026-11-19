@@ -1923,3 +1923,5 @@ Expected focused unit tests: 17/17 (receipt v2: 7, rotation: 5, trust anchor: 5)
 - Historical lookup applies a staged retirement cutoff even before activation has been committed, so the predecessor cannot verify a receipt issued at or after its retirement time.
 - Chromium harness now drives activation through `getActiveAnchor`, simulates repository restart, checks pre-activation behavior, validates historical predecessor selection, rejects post-retirement use, rejects root replacement, and corrupts the persisted sequence to prove fail-closed rollback detection.
 - No caller-controlled key revocation method was added. `revokedAt` remains a fail-closed state field; emergency revocation still requires a separately authenticated application-release authorization flow.
+
+The rotation verifier also rejects a successor that reuses the predecessor's actual P-256 public coordinates under a new key ID or validity window. The focused rotation suite now includes a correctly signed same-key/new-ID negative case; this is required to ensure a key-ID change cannot masquerade as cryptographic key rotation.
