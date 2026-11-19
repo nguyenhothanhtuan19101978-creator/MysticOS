@@ -163,7 +163,17 @@ function validateDevice(device: EnrollmentDeviceInput): {
 
 function serializeResponsePayload(
   payload: Readonly<Record<string, unknown>>,
-  expected: { requestId: string; requestHash: string; workspaceId: string; deviceId: string; status: "approved" | "pending" },
+  expected: {
+    requestId: string;
+    requestHash: string;
+    workspaceId: string;
+    deviceId: string;
+    signingKeyId: string;
+    ecdhKeyId: string;
+    fingerprintSha256: string;
+    issuedAt: string;
+    status: "approved" | "pending";
+  },
 ): string {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
     throw new Error("Enrollment response payload must be an object.");
@@ -189,6 +199,12 @@ function serializeResponsePayload(
     payload.requestHash !== expected.requestHash ||
     payload.workspaceId !== expected.workspaceId ||
     payload.deviceId !== expected.deviceId ||
+    payload.signingKeyId !== expected.signingKeyId ||
+    payload.ecdhKeyId !== expected.ecdhKeyId ||
+    payload.fingerprintSha256 !== expected.fingerprintSha256 ||
+    payload.issuedAt !== expected.issuedAt ||
+    typeof payload.hubKeyId !== "string" ||
+    !UUID_V4.test(payload.hubKeyId) ||
     payload.status !== expected.status
   ) {
     throw new Error("Enrollment response payload does not match the committed request and identity.");
@@ -268,6 +284,10 @@ export async function commitBootstrapEnrollment(
     requestHash: input.requestHash,
     workspaceId: input.workspaceId,
     deviceId: input.device.deviceId,
+    signingKeyId: input.device.signingKeyId,
+    ecdhKeyId: input.device.ecdhKeyId,
+    fingerprintSha256: input.device.fingerprintSha256,
+    issuedAt: input.now,
     status: "approved",
   });
   const claimId = globalThis.crypto.randomUUID();
@@ -371,6 +391,10 @@ export async function commitPairEnrollment(
     requestHash: input.requestHash,
     workspaceId: input.workspaceId,
     deviceId: input.device.deviceId,
+    signingKeyId: input.device.signingKeyId,
+    ecdhKeyId: input.device.ecdhKeyId,
+    fingerprintSha256: input.device.fingerprintSha256,
+    issuedAt: input.now,
     status: "pending",
   });
   const claimId = globalThis.crypto.randomUUID();
