@@ -471,3 +471,46 @@ The SHA-256 digest is lowercase hexadecimal. Public JWK members are reconstructe
 The first implementation does not perform runtime key rotation. A replacement key requires a separately reviewed release that authenticates the new pin and defines overlap/retirement windows. Silent DB edits, server-provided replacement keys, and automatic fallback to an unrecognized key are prohibited. Emergency compromise response must ship a trusted release update; already-issued receipts do not make a compromised key safe.
 
 This mechanism protects against untrusted Hub responses and accidental key substitution; it does not protect a client whose application release, build pipeline, or same-origin JavaScript execution has been compromised.
+
+## 13. Hub trust-anchor rotation protocol (40.11)
+
+### 13.1 Rotation statement
+
+A successor trust anchor is introduced only by a transition statement signed by the currently trusted Hub key. The signed v1 statement contains exactly:
+- `schemaVersion`, fixed at 1;
+- `sequence`, exactly the previously accepted sequence plus one;
+- `previousKeyId` and `previousFingerprintSha256`, binding the transition to the current anchor;
+- the complete successor `nextManifest` and its independently recomputed `nextFingerprintSha256`;
+- canonical UTC millisecond timestamps `issuedAt`, `activateAt`, and `retirePreviousAt`;
+- a 64-byte P-256 ECDSA/SHA-256 signature encoded as unpadded base64url.
+
+Canonical bytes are LF-delimited, with no trailing newline, and begin with `MYSTICOS-SHARED-NOTES-HUB-TRUST-ANCHOR-ROTATION-V1`. The signature covers every transition field and the canonical successor manifest. The successor fingerprint is recomputed from that manifest; it is never trusted as an assertion by itself.
+
+### 13.2 Acceptance and timing
+
+- The current anchor must be the exact verifier-produced `VerifiedHubTrustAnchor`, currently within its validity window.
+- The transition must extend the current key ID and fingerprint and advance the sequence by exactly one. Skips, duplicates, rollback and alternate predecessors fail closed.
+- The current key signs the transition. The successor manifest is separately checked against its transition-carried digest, with strict P-256 public-JWK and canonical validity validation.
+- `activateAt` cannot be in the past or more than 30 days ahead. The old key must remain valid through `retirePreviousAt`. The overlap must be positive and no longer than seven days. The successor must be valid by activation and remain valid beyond retirement.
+- Verification produces a branded staged rotation. It does not activate the successor early. Activation is permitted only at or after `activateAt`, and the old key must not be used after `retirePreviousAt`.
+
+### 13.3 Required durable client state before live use
+
+The current implementation slice is a pure verifier and test fixture only. Before live rotation, a later persistence/coordinator slice MUST atomically store:
+- highest accepted rotation sequence;
+- current active anchor and its fingerprint;
+- staged successor and activation/retirement times;
+- historical anchors needed to verify receipts issued during their validity periods;
+- revocation/compromise status and a monotonic state version.
+
+The stored sequence must never decrease. A candidate at the same sequence with different content, a lower sequence, an unknown predecessor, or a transition whose predecessor is marked compromised/revoked must be rejected. Activation must be one atomic state transition. A restart must recover the same active/staged state. If durable trust state is missing, corrupt, or inconsistent, the client fails closed and requires a separately authenticated application release to re-establish trust.
+
+Historical receipt verification must select the historical anchor by the receipt's signed key ID and enforce that the receipt issuance time fell within that key's accepted validity/revocation policy. A retired key may remain usable for historical verification only; it must not authenticate new receipts after retirement. Compromise revocation overrides ordinary overlap and requires a separately authenticated release update.
+
+### 13.4 Recovery and emergency compromise
+
+- Normal rotation is a one-step chain: current key signs its successor. Multi-hop updates must be processed and durably committed in order; clients do not jump directly to an unknown later key.
+- Emergency compromise cannot rely on a statement signed only by the compromised key. It requires an independently authenticated MysticOS release pin/update that removes or marks the compromised key revoked and establishes the replacement trust state.
+- No Trust On First Use, server-supplied pin, silent replacement, automatic rollback or fallback to an unrecognized key is allowed.
+
+This protocol does not provision a production Hub key. `BUNDLED_HUB_TRUST_ANCHOR` remains null until a key and release pin are independently approved.
