@@ -90,7 +90,7 @@ describe("Hub enrollment receipt verification", () => {
     const otherDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonicalizeHubTrustAnchor(otherManifest)));
     const otherPin = Array.from(new Uint8Array(otherDigest), byte => byte.toString(16).padStart(2, "0")).join("");
     const otherAnchor = await verifyBundledHubTrustAnchor(otherManifest, otherPin, now);
-    await expect(verifyEnrollmentReceipt(receipt, otherAnchor, pending, now)).rejects.toThrow("signature is invalid");
+    await expect(verifyEnrollmentReceipt(receipt, otherAnchor, pending, now)).rejects.toThrow("Hub key ID");
   });
 
   it("rejects a receipt for another device or changed key binding", async () => {
