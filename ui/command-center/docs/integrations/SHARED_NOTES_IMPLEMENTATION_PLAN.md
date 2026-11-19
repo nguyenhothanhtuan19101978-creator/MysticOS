@@ -1943,3 +1943,36 @@ Machine 2 pulled commit `84b107fd9` and supplied the following verification evid
 - Remaining build output is the existing advisory for chunks larger than 500 kB; it did not fail the build.
 
 40.12 is verified on Machine 2. This is local trust-state persistence and synthetic cryptographic verification only. No production Hub trust root is provisioned, no enrollment transport or sync endpoint is enabled, and no deployment or real-data synchronization has occurred.
+
+## 40.13 Local Enrollment Coordinator — implemented; Machine 2 verification pending
+
+### Implementation on `main`
+
+- Added `sync/security/enrollmentCoordinator.ts` as the orchestration boundary for local approval-receipt acceptance. It has no fetch/network dependency and cannot bootstrap, pair, approve on the Hub, or enable endpoints.
+- Coordinator reads the receipt's signed `hubKeyId` and `issuedAt` only as selectors, obtains the eligible branded anchor from durable trust history, reads the trust-state revision, verifies the receipt against the selected anchor and independently recomputed local device fingerprint, then delegates atomic acceptance.
+- Device-key repository now exposes a receipt binding for pending and already-approved identities. Unpaired and revoked identities remain ineligible. The pending-only accessor remains available for enrollment initiation.
+- `acceptVerifiedEnrollmentReceipt` now requires an `EnrollmentTrustGuard`. In the same IndexedDB readwrite transaction that writes the immutable receipt ledger and promotes pending→approved, it checks the expected Hub trust `stateVersion`, exact signed Hub key ID, non-revocation, activation/manifest validity, and staged/retired cutoffs. A concurrent rotation or trust-state change causes rejection with no identity/ledger mutation.
+- Receipt verification permits an expired receipt only when the binding is already approved and the coordinator is attempting an exact ledger replay. The repository still requires identical receipt ID, request ID and digest; an expired new receipt cannot approve an identity.
+- Added coordinator unit tests for valid flow, invalid signature, missing trust state, malformed key selector, and expired exact-replay path.
+- Extended the Chromium IndexedDB harness to exercise the coordinator against real IndexedDB repositories, assert an obsolete trust-state version is rejected, and ensure the approval receipt is replayed through the coordinator after the first durable acceptance.
+- Updated the enrollment protocol with the orchestration sequence, same-transaction trust-version race protection and explicit non-scope.
+
+### Security boundaries retained
+
+- The coordinator trusts only the local durable release-pinned trust repository. It never trusts a key supplied by the receipt or Hub response.
+- Trust selection and receipt persistence are tied by a compare-and-swap trust revision and a second key-eligibility check inside the identity/receipt transaction.
+- This is still client-side orchestration. The Hub remains authoritative for current device/workspace authorization on every future protected request.
+- `BUNDLED_HUB_TRUST_ANCHOR` remains null. No production trust root, enrollment HTTP route, pairing/bootstrap endpoint, transport, endpoint activation, deployment, E2EE/DEK or real-data sync is enabled.
+
+### Machine 2 verification pending
+
+Run:
+
+```powershell
+git pull --ff-only origin main
+npx vitest run src/features/shared-notes/sync/security/enrollmentCoordinator.test.ts src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/hubTrustAnchorRotation.test.ts src/features/shared-notes/sync/security/hubTrustAnchor.test.ts
+npm run test:shared-notes-resync:browser
+npm run build
+```
+
+Expected focused unit count: 4 coordinator + 7 receipt + 5 rotation + 5 trust-anchor = **21/21**. The browser harness must report `SHARED_NOTES_RESYNC_INDEXEDDB_BROWSER=PASS`, including `receiptAcceptanceRejectsStaleTrustState: true` and the coordinator replay checks. Build must complete; the known large-chunk advisory may remain. Do not mark 40.13 verified until Machine 2 supplies all three results.
