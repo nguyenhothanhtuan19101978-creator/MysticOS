@@ -2853,4 +2853,16 @@ Report the exact terminal output. Do not mark 40.17.18 PASS until all requested 
 - Migration 0003 is source-only and has not been applied to remote/production D1. The D1 migration is applied only by the local D1 Vitest harness during the requested test run.
 - No provider adapter, signer worker/processor, scheduler, provider retry orchestration, receipt retrieval route or signed admin-approval receipt flow is connected yet. The D1 completion function is a persistence boundary for a signature already verified by the trusted signer module; it does not itself call or cryptographically verify a provider.
 - No AWS/Google KMS account, credential, key, Hub trust anchor, Worker binding, endpoint, feature flag, remote migration or deployment was created or changed.
-- No Machine 2 tests have been run by the assistant. Status remains **verification pending**.
+### Machine 2 verification — PASS (2026-11-20)
+
+Machine 2 supplied the exact terminal output:
+- Focused `enrollmentStore.d1.test.ts`: **28/28 passed** (1 test file).
+- Full D1 suite: **75/75 passed** (8 test files).
+- Full unit suite: **126/126 passed** (16 test files).
+- Combined regression total: **201/201 passed** across the D1 and unit suites. The focused 28-test run is a subset of the D1 suite and is not added again to this total.
+
+The focused run completed at 09:39:52; the full D1 run at 09:39:57; the unit run at 09:40:05. This verifies the local D1 persistence implementation and the current Worker unit/D1 regression suites on Machine 2. It does not verify a remote Cloudflare D1 deployment or any signer/provider integration.
+
+### Verification boundary and next implementation gate
+
+40.17.18 is **verified on Machine 2**. The next slice is to implement the trusted signer processor around this durable outbox: claim a job, obtain a signature from an explicitly configured trusted signer, independently verify the returned P-256 signature against the frozen payload and trusted Hub key, then complete the job only under the current lease. Provider timeout/crash/retry behavior and receipt retrieval/approval orchestration must remain separate gates. Do not add a live provider credential, remote D1 migration, HTTP route or deployment as part of that slice without a separately approved plan.
