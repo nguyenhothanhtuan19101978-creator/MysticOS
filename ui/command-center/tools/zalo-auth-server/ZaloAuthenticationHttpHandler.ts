@@ -433,7 +433,8 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 403, { error: "Same-origin request required" });
         return;
       }
-      if (req.headers["content-length"] !== undefined && Number(req.headers["content-length"]) !== 0) {
+      if (req.headers["transfer-encoding"] !== undefined ||
+          (req.headers["content-length"] !== undefined && Number(req.headers["content-length"]) !== 0)) {
         req.resume();
         sendJson(res, 400, { error: "Request body is not allowed" });
         return;
