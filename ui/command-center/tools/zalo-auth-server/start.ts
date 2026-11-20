@@ -53,6 +53,8 @@ let identities: SqliteFounderIdentityRegistry | undefined;
 let stepUp: {
   adapter: FounderStepUpProofAdapter;
   requestProof: (secret: string, zaloSessionDigest: string) => Promise<string | null>;
+  requestFounderSession: (zaloUserId: string, founderIdentityId: string) => Promise<string | null>;
+  revokeFounderSession: (sessionToken: string) => Promise<void>;
 } | undefined;
 
 const hasStepUpConfig = Boolean(
