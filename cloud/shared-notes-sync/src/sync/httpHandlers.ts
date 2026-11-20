@@ -139,7 +139,7 @@ function parsePullQuery(url: URL):
   const cursor = cursorValues.length === 0 ? undefined : cursorValues[0];
   const limitText = limitValues[0];
 
-  if (cursor !== undefined && (cursor.length < 20 || cursor.length > 128)) return { ok: false };
+  // Cursor shape and scope are classified by Pull persistence as CURSOR_INVALID.
   if (limitText !== undefined && (!/^\d+$/.test(limitText) || !Number.isSafeInteger(Number(limitText)) || Number(limitText) < 1)) {
     return { ok: false };
   }
@@ -184,7 +184,9 @@ async function handlePull(
     return json(page);
   } catch (error) {
     if (error instanceof PullCursorInvalidError) {
-      return errorResponse("CURSOR_EXPIRED", "Pull cursor is invalid or unavailable; perform a staged full resync.", 410);
+      // Pilot cursors do not expire. Invalid, unknown and wrong-scope cursors
+      // must not instruct clients to discard local state or start a resync.
+      return errorResponse("CURSOR_INVALID", "Pull cursor is invalid or unavailable.", 400);
     }
     if (error instanceof PullWorkspaceUnavailableError) {
       return errorResponse("DEVICE_NOT_APPROVED", "Device or workspace is no longer active.", 403);
