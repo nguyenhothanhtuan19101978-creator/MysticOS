@@ -63,18 +63,18 @@ export class IdempotencyKeyReuseError extends Error {
   }
 }
 
-const PUSH_OPERATION_CANONICAL_PREFIX = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\\n";
+const PUSH_OPERATION_CANONICAL_PREFIX = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\n";
 
 /**
  * RFC 8785 JSON Canonicalization Scheme for JSON values accepted by Push.
- * JavaScript's JSON.stringify supplies the ECMAScript number/string primitive
+ * JavaScript's JSON.stringify supplies ECMAScript number/string primitive
  * serialization; object properties are ordered by UTF-16 code units as JCS
  * requires. Lone surrogates and non-JSON values are rejected.
  */
 function canonicalizeJcs(value: unknown): string {
   if (value === null) return "null";
   if (typeof value === "string") {
-    if (/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/u.test(value)) {
+    if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value)) {
       throw new TypeError("JCS strings must contain valid Unicode scalar values.");
     }
     return JSON.stringify(value);
@@ -85,15 +85,15 @@ function canonicalizeJcs(value: unknown): string {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
-    return `[${value.map(item => canonicalizeJcs(item)).join(",")}]`;
+    return \`[\${value.map(item => canonicalizeJcs(item)).join(",")}]\`;
   }
   if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record).sort();
-    return `{${keys.map(key => {
+    return \`{\${keys.map(key => {
       const canonicalKey = canonicalizeJcs(key);
-      return `${canonicalKey}:${canonicalizeJcs(record[key])}`;
-    }).join(",")}}`;
+      return \`\${canonicalKey}:\${canonicalizeJcs(record[key])}\`;
+    }).join(",")}}\`;
   }
   throw new TypeError("Value is not representable in the Push JCS profile.");
 }
