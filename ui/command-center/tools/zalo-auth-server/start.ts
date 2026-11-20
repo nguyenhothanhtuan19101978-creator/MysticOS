@@ -1,5 +1,5 @@
 import { hkdfSync, randomBytes } from "node:crypto";
-import { chmodSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
 import { SqliteZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
@@ -216,6 +216,10 @@ if (hasStepUpConfig) {
 }
 chmodSync(databasePath, 0o600);
 restrictWindowsSqliteAcl(databasePath, "file");
+for (const suffix of ["-wal", "-shm"]) {
+  const sidecarPath = databasePath + suffix;
+  if (existsSync(sidecarPath)) restrictWindowsSqliteAcl(sidecarPath, "file");
+}
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
 const server = createZaloAuthenticationHttpHandler({
   oauth,
