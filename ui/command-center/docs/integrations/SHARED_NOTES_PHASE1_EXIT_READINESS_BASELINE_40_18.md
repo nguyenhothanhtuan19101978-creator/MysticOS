@@ -246,3 +246,14 @@ Public platform documentation reviewed 2026-11-20:
 - 40.18.1-R remains non-normative until attributable independent security review and coordinated amendments to both governing contracts. No implementation or endpoint activation is authorized by this plan.
 - No source, test, normative contract, schema, migration, route, flag, key, secret, infrastructure or deployment changed. Unit/D1/cross-runtime/browser tests were not run.
 - Phase 1 remains **BLOCKED**. Next gate: independent review of the exact contract/vector proposal, followed by a separate exact source/test change request for Founder approval.
+
+
+## Follow-up — 40.18.10 independent contract review and remediation authorization gate
+
+- [SHARED_NOTES_INDEPENDENT_CONTRACT_REVIEW_AUTHORIZATION_GATE_40_18_10.md](./SHARED_NOTES_INDEPENDENT_CONTRACT_REVIEW_AUTHORIZATION_GATE_40_18_10.md)
+- Status: **REVIEW PACKAGE PREPARED — INDEPENDENT REVIEW NOT PERFORMED — CONTRACT AMENDMENT NOT AUTHORIZED — SOURCE REMEDIATION NOT AUTHORIZED — PHASE 1 BLOCKED**.
+- Establishes reviewer eligibility/independence disclosures, exact SHA inspection requirements, per-item decisions for C-01..C-07 and POL-01..POL-05, a 40.18.1-V vector-specification review, residual-risk review, and blank reviewer decision register.
+- Defines coordinated amendment gate for both normative contracts and separate exact-file Founder authorization gates for R-01..R-05.
+- The Founder’s earlier acceptance remains an owner/product decision; it is not independent security approval. No reviewer identity or decision is fabricated.
+- No source, test, normative contract, schema, migration, route, flag, key, secret, infrastructure or deployment changed. No endpoint activation, E2EE activation or real-data sync is authorized.
+- Phase 1 remains **BLOCKED** pending an attributable independent review and subsequent evidence gates.
