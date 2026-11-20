@@ -727,3 +727,90 @@ The enrollment signature encoding and Worker verifier are tested against the pub
 The Worker test MUST accept the signature for exactly `sample` and reject a changed message. The Client builder test MUST encode the same 64 bytes to the exact base64url string above. A separate cross-runtime test builds an actual bootstrap request through the Client builder using Web Crypto, then verifies the emitted body signature and canonical request hash with the Worker implementation. This separates deterministic encoding/known-answer coverage from randomized Web Crypto signing.
 
 These tests establish P-256/SHA-256 P1363 interoperability at the primitive/request-builder boundary only. They do not establish endpoint parsing, server-side request handling, idempotency persistence, replay prevention, or live Hub behavior.
+
+
+## 19. Administrator authority and Hub signing-key operations (40.17.12 design)
+
+This section makes the already accepted Pilot administration policy operationally explicit. It does not create an authorization endpoint, provision identities or keys, or authorize deployment.
+
+### 19.1 Workspace administrator model
+
+The Pilot has at most two approved devices. The first bootstrapped device is the initial workspace administrator. The first administrator explicitly approves the second device after independently checking the exact ECDH public-key fingerprint. Once approved, both devices have equal administrator authority.
+
+- Either approved administrator may approve or revoke an eligible device and initiate workspace key rotation, subject to the two-approved-device Pilot cap and terminal revocation.
+- This is a **two-admin membership model**, not a two-person approval quorum: one currently approved administrator can perform an administrative action without a second administrator co-signature.
+- The UI must identify which administrator/device initiated each action and show the target device ID, signing-key ID, ECDH-key ID, displayed fingerprint, action, server timestamp and outcome.
+- A pairing code is a capability for the specific short-lived pairing session; it is not administrator identity, approval, or proof that the displayed device fingerprint was checked.
+- A newly paired device remains pending. It receives no administrative or sync authority until an existing administrator approves the exact pending identity and fingerprint.
+- The two-device limit remains enforced atomically by the Hub. A third device is rejected pending a separately approved policy change; no automatic administrator inheritance.
+- Revocation is terminal for that device ID. Re-enrollment creates fresh device and key identities; it never reactivates the revoked identity.
+- The Hub is authoritative for membership and authorization. Client UI state and local audit records cannot grant server access.
+
+**Accepted residual risk:** compromise of either administrator device can allow an attacker to approve an attacker-controlled device or revoke the other device. This is an explicit consequence of the previously accepted equal-admin policy, not a two-person security guarantee. Before real-data use, both administrators must understand and accept this risk. If the owner later requires protection against one compromised administrator, that is a policy change to a quorum/independent-approval model and requires a separate protocol and recovery design.
+
+### 19.2 Administrative action protocol requirements
+
+Any future approve/revoke operation MUST:
+
+1. Authenticate the initiating device using the existing challenge-bound device proof; never accept an administrator role or actor ID from request JSON as authority.
+2. Resolve the actor's current approved membership and role from authoritative Hub state inside the same transaction that applies the action.
+3. Bind approval to the exact pending device ID, workspace ID, signing-key ID, ECDH-key ID and fingerprint displayed for confirmation. Any mismatch aborts.
+4. Enforce the two-approved-device limit, pairing-session expiry/single-use, request ID/hash idempotency and terminal revocation atomically.
+5. Record an append-only audit event with actor device, target device, action, request ID, key IDs, fingerprint, server timestamp, result and reason code. Never record pairing/bootstrap capabilities, private keys, signatures or note plaintext.
+6. Fail closed if the membership check, audit write or state transition fails. Do not report success on a partial commit.
+7. Require fresh user confirmation for high-impact approval/revocation and clearly warn that the other equal administrator can perform the same actions.
+
+Audit events are operational evidence, not authorization tokens. The Hub must not accept a client-supplied audit record as proof that approval occurred.
+
+### 19.3 Hub signing-key custody and roles
+
+The Hub receipt-signing key is distinct from device signing keys, ECDH keys, bootstrap/pairing capabilities, and any application-release signing key.
+
+- Use a dedicated P-256 ECDSA signing key for the Hub receipt protocol (ECDSA-P256-SHA256, ES256/P1363 encoding as specified by the protocol).
+- Generate and retain the private key in a managed HSM/KMS or equivalent isolated signing boundary where export is disabled. The Worker should receive only narrowly scoped signing capability, not raw private-key material. If the selected platform cannot provide the required custody and access controls, do not enable signed enrollment.
+- Restrict signing permission to the enrollment/receipt service identity. Separate key administration from ordinary Worker deployment and database administration where the platform permits.
+- Require authenticated, audited key-management actions; use two-person operational approval for key creation, activation, rotation and emergency revocation as an infrastructure safeguard. This operational control does not change the equal-admin workspace policy.
+- Never put private key bytes in Git, Worker variables, D1, browser storage, logs, crash reports, build artifacts or test fixtures. Never reuse public RFC test-vector keys.
+- The signer must sign only server-constructed, schema-validated canonical claims after the enrollment transaction has reached its defined commit point. It must not sign arbitrary client-supplied payloads.
+- Logs may contain key ID, operation ID, timestamp, outcome and non-secret audit metadata, but not private material, capabilities, raw proof signatures or plaintext.
+
+### 19.4 Trust-anchor release and verification
+
+The current trust mechanism remains the release-pinned manifest in §12:
+
+- The initial Hub public key and SHA-256 digest of its complete canonical manifest must enter through an independently authenticated, reviewed MysticOS application release.
+- The expected digest and candidate manifest must not be sourced from the same Hub response, D1 row, pairing QR/code or receipt.
+- The release review must verify key ownership/custody, key ID, P-256 point validity, algorithm, not-before/not-after window, canonical fingerprint, release provenance and rollback plan.
+- The client verifies the exact key ID and signature algorithm, manifest fingerprint and validity window before accepting any Hub receipt. Unknown, expired, not-yet-valid, revoked or mismatched keys fail closed.
+- A valid TLS connection is transport protection, not a substitute for the pinned Hub signing identity.
+- The current implementation intentionally has BUNDLED_HUB_TRUST_ANCHOR = null; this remains null until the actual public key and independent release fingerprint have been supplied, reviewed and approved. No placeholder or test key may be substituted.
+
+### 19.5 Planned key lifecycle and rotation
+
+Operational key states are: **generated → staged → active → retiring → retired**, with an emergency **revoked** state reachable from any non-retired state.
+
+1. **Generate:** create a new dedicated key in the approved HSM/KMS boundary; record key ID, algorithm, custody owner, creation event and public JWK. Do not export the private key.
+2. **Stage:** validate the public key and canonical manifest, compute its SHA-256 fingerprint independently, and prepare the application release change. Staged keys cannot sign production receipts.
+3. **Activate:** after independent review and authenticated application release distribution, activate the signer and the matching client pin according to a coordinated cutover plan. Do not activate a key that clients cannot yet authenticate.
+4. **Overlap:** a future protocol/release must explicitly support a bounded set of current and retiring verified anchors, with per-key validity and retirement deadlines. The present BUNDLED_HUB_TRUST_ANCHOR v1 singleton does not implement multi-key overlap; do not simulate overlap by silently accepting an unrecognized key.
+5. **Retire:** stop new signatures with the old key, retain its public verification record for the documented historical-receipt validation period, then disable signing and mark it retired. Define the historical receipt policy before activation; never silently reinterpret old receipts under a new key.
+6. **Compromise:** immediately stop signing with the compromised key, mark its key ID revoked in authoritative operational records, block receipts signed by it under the emergency policy, preserve incident evidence, and ship an independently authenticated client release with the replacement pin/revocation policy. Assume receipts signed during the compromise window may be forged. Do not rely on a Hub HTTP key update or database edit to restore trust.
+7. **Recovery:** if the signing boundary or release channel is compromised, keep enrollment and protected sync closed until the signing environment, release provenance, client pins and audit evidence are independently re-established.
+
+Rotation timing, overlap duration, historical verification retention and emergency response contacts are deployment-specific values. They must be explicitly approved and documented before the first real key is provisioned; this design intentionally does not invent numeric values.
+
+### 19.6 Release-blocking checklist
+
+No real enrollment or real-data sync until all are evidenced:
+
+- [ ] The owner reconfirms the equal-admin residual risk, or separately approves a quorum-policy redesign.
+- [ ] The two Pilot device identities and fingerprint-confirmation UX are independently verified.
+- [ ] Hub signer custody, access policy, audit trail, backup/recovery and incident owner are approved.
+- [ ] A real Hub public key and independently computed manifest fingerprint are reviewed through the authenticated release process.
+- [ ] Client pinning supports the approved activation and emergency-revocation plan; multi-key overlap is implemented before it is required.
+- [ ] Server-side signing is bound to committed, schema-validated enrollment claims.
+- [ ] Administrative actions are authenticated, transactional, idempotent and append-only audited.
+- [ ] Cloudflare edge controls, origin policy and resource limits from 40.17.11 are independently evidenced.
+- [ ] Independent security review and separate owner authorization for endpoint/real-data enablement are complete.
+
+Until every applicable gate is satisfied, keep BUNDLED_HUB_TRUST_ANCHOR null, keep enrollment and sync routes disabled, and use synthetic fixtures only.
