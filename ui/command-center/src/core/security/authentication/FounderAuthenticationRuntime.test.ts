@@ -59,6 +59,59 @@ describe(
 
 
         it(
+            "revokes local Founder access when the server session can no longer be resolved",
+            async () => {
+                let calls = 0;
+                const authenticatedAt = Date.now();
+                const source: FounderAuthenticationSource = {
+                    async authenticate(): Promise<FounderAuthenticationAssertion | null> {
+                        calls += 1;
+                        if (calls > 1) return null;
+                        return {
+                            authenticated: true,
+                            provider: "ZALO",
+                            identityId: founderId,
+                            reason: "Server-validated linked Zalo Founder session",
+                            authenticatedAt,
+                        };
+                    },
+                };
+                const runtime = new FounderAuthenticationRuntime(source);
+                expect((await runtime.activate()).success).toBe(true);
+                const sessionId = securityContextManager.getContext()?.session.sessionId;
+                expect(sessionId).toBeTruthy();
+
+                await expect(runtime.revalidate()).resolves.toBe(false);
+                expect(securityContextManager.getContext()).toBeNull();
+                expect(sessionManager.getSession(sessionId!)?.status).toBe("revoked");
+            },
+        );
+
+        it(
+            "keeps the active context only when the same server session is revalidated",
+            async () => {
+                const authenticatedAt = Date.now();
+                const source: FounderAuthenticationSource = {
+                    async authenticate(): Promise<FounderAuthenticationAssertion> {
+                        return {
+                            authenticated: true,
+                            provider: "ZALO",
+                            identityId: founderId,
+                            reason: "Server-validated linked Zalo Founder session",
+                            authenticatedAt,
+                        };
+                    },
+                };
+                const runtime = new FounderAuthenticationRuntime(source);
+                expect((await runtime.activate()).success).toBe(true);
+
+                await expect(runtime.revalidate()).resolves.toBe(true);
+                expect(securityContextManager.getContext()?.status).toBe("VALID");
+                runtime.deactivate();
+            },
+        );
+
+        it(
             "revokes the local session and clears SecurityContext on deactivation",
             async () => {
                 const source: FounderAuthenticationSource = {
