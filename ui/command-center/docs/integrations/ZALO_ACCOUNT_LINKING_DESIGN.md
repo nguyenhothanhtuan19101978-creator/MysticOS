@@ -245,9 +245,9 @@ Do not use this example to provision an identity until the Founder credential ID
 
 The registry deliberately does not wrap frontend `IdentityService` or `FounderIdentityBootstrap`. It also does not auto-create `FOUNDER-001`, infer identity from the credential file, expose a remote provisioning endpoint, or grant capabilities.
 
-### Current integration status
+### Integration status at this historical commit
 
-The registry class now structurally implements the resolver required by `FounderStepUpProofIssuer`, but neither Founder Auth nor Zalo Auth constructs or wires it at startup. The issuer has no HTTP route, the Zalo server still has no authenticated server-to-server exchange, and the signing key is not provisioned. Keep account linking disabled until operator provisioning policy, credential-to-registry alignment, backup/recovery, external audit retention, key management, and end-to-end transport are separately reviewed.
+At the 2026-11-18 registry-foundation stage, the registry class structurally implemented the resolver contract but neither Founder Auth nor Zalo Auth constructed or wired it at startup. The later 2026-11-20 and 2026-11-21 sections below document the subsequent service, link, handoff, and runtime integrations. Production provisioning, key management, external audit retention, and deployment remain separate gates.
 
 The registry tests cover create-only provisioning, exact confirmation, duplicate IDs, permanent revocation, resolver behavior, restart persistence, schema-version refusal, private-directory enforcement, database-level one-way/append-only triggers, audit-chain tampering, and an integration path proving that the step-up issuer stops issuing after the registry revokes the Founder identity. On Machine 2 run:
 
