@@ -156,7 +156,8 @@ describe("verified enrollment service boundary", () => {
     expect(fake.bound.flat()).toContain(
       await enrollmentCapabilitySha256(nonce, "Pairing nonce"),
     );
-    expect(fake.bound.flat()).toContain(hubKeyId);
+    const storedPayload = fake.bound.flat().find(value => typeof value === "string" && value.includes('"hubKeyId"')) as string;
+    expect(storedPayload).toContain(hubKeyId);
   });
 
   it("never reaches D1 when a signed field is modified after proof creation", async () => {
