@@ -2758,7 +2758,7 @@ Machine 2 first run reported:
 - Machine 2 rerun is required. Status remains verification pending until exact rerun output is supplied.
 
 
-## 40.17.16 provider-neutral Hub receipt signer contract — implementation added; Machine 2 verification pending
+## 40.17.16 provider-neutral Hub receipt signer contract — Machine 2 unit verification PASS
 
 ### Scope added on `main`
 
@@ -2780,13 +2780,9 @@ Created `cloud/shared-notes-sync/src/security/hubReceiptSigner.test.ts` with six
 - The caller must supply a payload already canonically serialized and frozen by the trusted signing-job workflow; this module bounds and signs the exact supplied bytes but does not define the receipt claim schema or independently canonicalize JSON.
 - No key material was generated. `BUNDLED_HUB_TRUST_ANCHOR` remains null; enrollment/sync endpoints remain disabled; migration 0002 remains unapplied to remote D1; no Worker configuration or deployment changed.
 
-### Machine 2 verification
+### Machine 2 verification — PASS
 
-Pending. From `cloud/shared-notes-sync` on Machine 2, after safe fast-forward sync, run:
-
-```powershell
-npx vitest run --config ./vitest.config.ts src/security/hubReceiptSigner.test.ts
-npm run test:unit
-```
-
-Do not mark 40.17.16 PASS until the exact Machine 2 output is reviewed. This is contract/mock coverage only, not provider compatibility or production authorization.
+- Focused `npx vitest run --config ./vitest.config.ts src/security/hubReceiptSigner.test.ts`: 1 file / 6 tests PASS.
+- Full `npm run test:unit`: 15 files / 122 tests PASS.
+- The focused six tests are included in the full 122-test unit suite and are not counted twice.
+- 40.17.16 provider-neutral signer contract unit verification is **PASS on Machine 2**. This is contract/mock coverage only, not provider compatibility or production authorization.
