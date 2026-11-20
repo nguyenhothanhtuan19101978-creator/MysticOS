@@ -31,7 +31,8 @@ export interface HubReceiptProviderSignResult {
 }
 
 export interface HubReceiptSigningProvider {
-  sign(request: HubReceiptProviderSignRequest): Promise<HubReceiptProviderSignResult>;
+  /** Providers should abort in-flight work when this signal fires, when supported by their SDK. */
+  sign(request: HubReceiptProviderSignRequest, signal?: AbortSignal): Promise<HubReceiptProviderSignResult>;
 }
 
 export interface HubReceiptTrustedKey {
