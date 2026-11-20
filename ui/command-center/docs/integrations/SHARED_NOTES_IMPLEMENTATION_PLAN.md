@@ -2710,3 +2710,35 @@ Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEV
 - Obtain independent security review and explicit owner approval before any production provisioning.
 
 No Machine 2 tests were run because this step changed documentation only. No compatibility claim is made. `BUNDLED_HUB_TRUST_ANCHOR` remains null, no signer is connected, migration 0002 remains unapplied to remote D1, and all enrollment/sync endpoints remain disabled.
+
+
+## 40.17.15 non-production signer compatibility spike — DER/P1363 primitive added; Machine 2 verification pending
+
+### Scope implemented on source branch main
+
+- Added `cloud/shared-notes-sync/src/security/ecdsaDer.ts` with a strict ASN.1 DER ECDSA P-256 to 64-byte IEEE-P1363 converter.
+- Parser enforces sequence and INTEGER tags, exact sequence/input length, minimal DER length encoding, positive scalar encoding, no redundant sign padding, scalar width <= 32 bytes, and P-256 scalar range (1 le r,s < n). Trailing bytes and malformed lengths are rejected.
+- Added `cloud/shared-notes-sync/src/security/ecdsaDer.test.ts` using a fixed public RFC 6979 P-256/SHA-256 known-answer signature. The test converts its DER representation, checks exact 64-byte P1363 output and verifies the result with WebCrypto against the published public JWK/message vector.
+- Negative tests cover truncated/oversized/trailing data, wrong tags/sequence lengths, negative/zero/non-minimal scalars and scalar equal to the P-256 group order.
+- This is a pure conversion/verification proof. It does not call AWS KMS or Google Cloud KMS and does not add a production signer adapter or endpoint.
+
+### Machine 2 verification instructions
+
+From the Worker directory on Machine 2, after the normal safe fast-forward sync, run:
+
+```powershell
+npx vitest run --config ./vitest.config.ts src/security/ecdsaDer.test.ts
+npm run test:unit
+```
+
+Report the exact terminal output. Do not claim PASS until these commands complete on Machine 2.
+
+### Provider identity and real KMS gates remain unverified
+
+- No AWS or Google account, project, role, workload identity, service account, token, secret, key or signer endpoint was created or configured.
+- Cloudflare Workers documentation describes using Wrangler secrets for external-service credentials; this alone is static credential delivery, not proof of short-lived workload identity. Google Workload Identity Federation documentation lists supported external identity sources and requires a valid external identity provider; Cloudflare Workers is not established as a supported source by this spike.
+- AWS KMS `Sign` supports `ECDSA_SHA_256` and requires `kms:Sign`; AWS documents P-256 key spec and that private key material does not leave KMS unencrypted. Google Cloud KMS supports `EC_SIGN_P256_SHA256` and requires `cloudkms.cryptoKeyVersions.useToSign`. Provider-specific DER behavior still needs an end-to-end call in a disposable non-production account.
+- References: AWS Sign API https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html ; AWS key specs https://docs.aws.amazon.com/kms/latest/developerguide/symm-asymm-choose-key-spec.html ; Google signatures https://docs.cloud.google.com/kms/docs/create-validate-signatures ; Google algorithms https://docs.cloud.google.com/kms/docs/algorithms ; Cloudflare external services https://developers.cloudflare.com/workers/configuration/integrations/external-services/ ; Google WIF https://docs.cloud.google.com/iam/docs/workload-identity-federation.
+- Therefore provider authentication, wrong-caller denial, provider IAM least privilege, audit principal, key disable/revoke, latency, quotas, pricing and retry-after-timeout remain NOT TESTED.
+- No real KMS signing key, trust anchor or credential was generated. `BUNDLED_HUB_TRUST_ANCHOR` remains null. No Worker config, D1 migration, endpoint, edge policy or deployment was changed.
+- No Machine 2 test output has yet been supplied; this step is **verification pending**, not PASS. The two new source files are test support only and do not enable enrollment/sync.
