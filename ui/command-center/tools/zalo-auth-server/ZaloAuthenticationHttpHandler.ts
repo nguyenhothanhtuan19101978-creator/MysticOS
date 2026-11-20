@@ -66,6 +66,7 @@ export interface ZaloAuthenticationHttpHandlerOptions {
     readonly adapter: Pick<FounderStepUpProofAdapter, "verify">;
     readonly requestProof: (secret: string, zaloSessionDigest: string) => Promise<string | null>;
     readonly requestFounderSession?: (zaloUserId: string, founderIdentityId: string) => Promise<string | null>;
+    readonly revokeFounderSession?: (sessionToken: string) => Promise<void>;
   };
   readonly now?: () => number;
 }
@@ -456,6 +457,11 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const timestamp = now();
+      for (const [key, value] of stepUpRate) {
+        if (timestamp < value.windowStartedAt || timestamp - value.windowStartedAt >= 15 * 60 * 1000) {
+          stepUpRate.delete(key);
+        }
+      }
       let loginBucket = stepUpRate.get(sessionDigest);
       if (!loginBucket || timestamp < loginBucket.windowStartedAt ||
           timestamp - loginBucket.windowStartedAt >= 15 * 60 * 1000) {
@@ -476,9 +482,17 @@ export function createZaloAuthenticationHttpHandler(
       loginBucket.count += 1;
       const founderSessionToken = await options.stepUp.requestFounderSession(profile.id, founderIdentityId);
       // The Zalo session and durable mapping must still exist after the server exchange.
-      if (!founderSessionToken || !/^[a-f0-9]{64}$/.test(founderSessionToken) ||
-          !options.store.getSession(sessionDigest, now()) ||
+      if (!founderSessionToken || !/^[a-f0-9]{64}$/.test(founderSessionToken)) {
+        sendJson(res, 401, { error: "Founder linked login could not be completed" });
+        return;
+      }
+      if (!options.store.getSession(sessionDigest, now()) ||
           options.store.getLinkedFounderIdentity(profile.id) !== founderIdentityId) {
+        try {
+          await options.stepUp.revokeFounderSession?.(founderSessionToken);
+        } catch {
+          // The session is never exposed to the browser after a Zalo-session race.
+        }
         sendJson(res, 401, { error: "Founder linked login could not be completed" });
         return;
       }
