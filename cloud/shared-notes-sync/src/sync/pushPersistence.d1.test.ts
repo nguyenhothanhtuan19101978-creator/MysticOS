@@ -149,6 +149,40 @@ describe("synthetic Push persistence against local D1 runtime", () => {
     expect(Number(count?.count)).toBe(1);
   });
 
+  it("treats property-order-only changes as the same JCS idempotent operation", async () => {
+    const op = operation("CREATE");
+    const first = await push(op);
+    const reordered: PushOperation = {
+      payload: {
+        note: {
+          content: (op.payload.note as { content: string }).content,
+          title: (op.payload.note as { title: string }).title,
+          id: (op.payload.note as { id: string }).id,
+        },
+        kind: "CREATE",
+      },
+      createdAt: op.createdAt,
+      baseVersion: op.baseVersion,
+      operation: op.operation,
+      entityId: op.entityId,
+      entityType: op.entityType,
+      deviceId: op.deviceId,
+      workspaceId: op.workspaceId,
+      schemaVersion: op.schemaVersion,
+      operationId: op.operationId,
+    };
+    const replay = await push(reordered);
+
+    expect(first[0]?.status).toBe("accepted");
+    expect(replay[0]?.status).toBe("duplicate");
+    const counts = await db.prepare(
+      "SELECT (SELECT COUNT(*) FROM notes) AS notes, (SELECT COUNT(*) FROM operations) AS operations, (SELECT COUNT(*) FROM changes) AS changes",
+    ).first<{ notes: number; operations: number; changes: number }>();
+    expect(Number(counts?.notes)).toBe(1);
+    expect(Number(counts?.operations)).toBe(1);
+    expect(Number(counts?.changes)).toBe(1);
+  });
+
   it("rejects reuse of an operation ID with a different canonical payload", async () => {
     const op = operation("CREATE");
     await push(op);
