@@ -2788,7 +2788,7 @@ Created `cloud/shared-notes-sync/src/security/hubReceiptSigner.test.ts` with six
 - 40.17.16 provider-neutral signer contract unit verification is **PASS on Machine 2**. This is contract/mock coverage only, not provider compatibility or production authorization.
 
 
-## 40.17.17 Durable Signing Job & Outbox State Machine — design frozen; implementation pending
+## 40.17.17 Durable Signing Job & Outbox State Machine — design frozen
 
 Updated `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`, §22.
 
@@ -2810,3 +2810,42 @@ Updated `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROT
 - Migration 0002 remains source-only and unapplied to remote D1. No provider, credential, key, trust anchor, Worker binding, feature flag, endpoint or deployment was changed.
 - No Machine 2 tests were run because this step changed documentation only. No implementation or production-readiness claim is made.
 - Next implementation gate: add an additive D1 migration and D1-backed enqueue/claim/lease/complete/requeue operations, integrate job creation atomically into both enrollment commit paths, and test crash/retry/race/immutability on Machine 2's local D1 runtime.
+
+
+## 40.17.18 D1 Durable Signing Job & Outbox implementation — Machine 2 verification pending
+
+### Source delivered on GitHub `main`
+
+1. `cloud/shared-notes-sync/migrations/0003_enrollment_signing_jobs.sql`
+   - Adds `enrollment_signing_jobs`, unique per enrollment request and linked by foreign key.
+   - Constrains the receipt purpose and algorithm, payload size/JSON shape, SHA-256 digest format, lease/signature state invariants and P1363 hex encoding.
+   - Enforces immutable job identity/key/purpose/algorithm/payload/digest, legal state transitions, terminal signed/quarantined states and append-only rows.
+
+2. `cloud/shared-notes-sync/src/security/enrollmentStore.ts`
+   - Bootstrap and Pair now create a signing job in the same D1 batch as the enrollment commit.
+   - Public receipt claims are serialized in fixed property order. The exact stored UTF-8 JSON is SHA-256 hashed and frozen into the job.
+   - `StoredEnrollmentResult` exposes the stable `signingJobId`; same-request retries return the existing job ID and cannot enqueue another logical job.
+   - Adds job lookup, conditional claim with random lease token and bounded expiry, payload digest/canonical JSON/key binding verification before use, P-256 P1363 scalar/length checks, conditional completion under the current unexpired lease, transient requeue and integrity quarantine.
+   - Lease takeover increments attempts while retaining the same immutable job ID, key ID, purpose, algorithm, payload bytes and digest. Expired/stale leases cannot complete or requeue.
+
+3. `cloud/shared-notes-sync/src/security/enrollmentStore.d1.test.ts`
+   - Adds D1 coverage for atomic Bootstrap/Pair outbox creation, payload digest, one-job replay behavior, single lease ownership, expiry takeover, stale completion denial, signed terminal immutability, requeue under current lease and malformed signature rejection.
+
+### Machine 2 commands — run after normal safe fast-forward sync
+
+From `T:\MysticOs Máy 2\cloud\shared-notes-sync`:
+
+```powershell
+npx vitest run --config ./vitest.d1.config.ts src/security/enrollmentStore.d1.test.ts
+npm run test:d1
+npm run test:unit
+```
+
+Report the exact terminal output. Do not mark 40.17.18 PASS until all requested Machine 2 results are reviewed.
+
+### Explicit boundary
+
+- Migration 0003 is source-only and has not been applied to remote/production D1. The D1 migration is applied only by the local D1 Vitest harness during the requested test run.
+- No provider adapter, signer worker/processor, scheduler, provider retry orchestration, receipt retrieval route or signed admin-approval receipt flow is connected yet. The D1 completion function is a persistence boundary for a signature already verified by the trusted signer module; it does not itself call or cryptographically verify a provider.
+- No AWS/Google KMS account, credential, key, Hub trust anchor, Worker binding, endpoint, feature flag, remote migration or deployment was created or changed.
+- No Machine 2 tests have been run by the assistant. Status remains **verification pending**.
