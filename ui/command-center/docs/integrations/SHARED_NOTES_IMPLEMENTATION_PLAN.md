@@ -2622,3 +2622,33 @@ Updated `cloud/shared-notes-sync/src/index.test.ts`:
 - No production build was run as part of this verification.
 - No production origin was guessed or allowlisted; no Cloudflare WAF/rate-limit rule was created or enabled; no trust anchor or admin identity was provisioned.
 - No enrollment route, secret, feature flag, D1 migration or deployment was enabled. Migration 0002 remains source-only and has not been applied to remote D1.
+
+
+## 40.17.12 administrator authority and Hub signing-key operations — design documented; implementation/provisioning not started
+
+Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`, §19.
+
+### Decisions preserved and clarified
+
+- Preserves the previously accepted Pilot policy: first device is initial administrator; it explicitly approves the second device after checking the exact ECDH fingerprint; both approved devices then have equal administrator rights.
+- Clarifies this is a two-admin membership model, **not** a two-person approval quorum. Either administrator can approve/revoke within the two-device limit. The residual risk of one compromised administrator adding an attacker device or revoking the other is explicit.
+- A pending device has no admin/sync authority. Revocation is terminal; re-enrollment uses fresh identities. The Hub remains authoritative.
+- If the owner later wants one-admin-compromise resistance, that is a policy change requiring a separate quorum and recovery design, not an implicit implementation detail.
+
+### Hub signing-key lifecycle design
+
+- Separates the Hub receipt-signing key from device keys, capability secrets and application-release signing identity.
+- Requires dedicated P-256 ECDSA signing, non-exportable HSM/KMS custody (or equivalent isolated signer), least-privilege service access, audited key administration and no private key in Git, Worker variables, D1, browser storage or logs.
+- Requires signatures over server-constructed canonical claims only after the enrollment transaction reaches its defined commit point.
+- Preserves independent application-release pinning of the complete canonical manifest. The client must fail closed for unknown, expired, revoked or mismatched keys.
+- Defines generated, staged, active, retiring and retired states plus emergency revocation and recovery.
+- Explicitly notes the current trust-anchor implementation is a singleton and does not implement multi-key overlap. A reviewed client protocol/release change is required before rotation overlap; no silent fallback or Hub-delivered pin update.
+- Leaves overlap duration, historical receipt retention and incident contacts as explicit deployment decisions rather than inventing values.
+
+### Verification and safety boundary
+
+- This is a documentation/design change only; no source code, Worker configuration, key material, administrator identity, D1 schema or deployment was changed.
+- No real key or fingerprint was supplied or provisioned. `BUNDLED_HUB_TRUST_ANCHOR` remains null.
+- No endpoint was enabled; migration 0002 remains unapplied to remote D1; no Cloudflare edge policy or secrets were changed.
+- No Machine 2 test was required or run because no executable source changed. This is not a security audit or production authorization.
+- Before implementation, owner must reconfirm acceptance of the equal-admin residual risk and operators must approve signer custody, rotation windows, historical receipt policy and incident ownership.
