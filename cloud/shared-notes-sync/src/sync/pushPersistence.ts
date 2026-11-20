@@ -210,7 +210,14 @@ async function processOne(
   operation: PushOperation,
   context: PushPersistenceContext,
 ): Promise<PushOperationOutcome> {
-  const requestHash = await sha256Hex(canonicalizePushOperationForIdempotency(operation));
+  let canonicalRequest: string;
+  try {
+    canonicalRequest = canonicalizePushOperationForIdempotency(operation);
+  } catch {
+    // Reject non-I-JSON/JCS values before reserving an idempotency key.
+    throw new InvalidPushBatchError();
+  }
+  const requestHash = await sha256Hex(canonicalRequest);
   const reservation = db.prepare(
     `INSERT OR IGNORE INTO operations (
       operation_id, workspace_id, device_id, entity_id, request_sha256_hex,
