@@ -1,6 +1,6 @@
 # Zalo Account Linking — Security Design
 
-**Status: LOCAL LINKING IMPLEMENTED — PRODUCTION AUTHENTICATION NOT ENABLED.** A signed-in Zalo account can be linked to an existing verified Founder identity after fresh Founder-secret verification. The durable one-to-one mapping is stored server-side. This link does not by itself activate a Founder session or grant capabilities.
+**Status: LOCAL LINKING AND LINKED-SESSION HANDOFF IMPLEMENTED — PRODUCTION AUTHENTICATION NOT ENABLED.** A signed-in Zalo account can be linked to an existing active, verified Founder identity after fresh Founder-secret verification. The durable one-to-one mapping is stored server-side. A separate explicit action can use that mapping to obtain a Founder session through an authenticated, replay-protected server-to-server exchange. The session does not activate capabilities or recovery authority.
 
 ## 1. Security objective
 
@@ -8,9 +8,9 @@ Bind one verified Zalo Social API user ID to one already-existing MysticOS ident
 
 The link is an identity-association record, not a new identity and not an authorization grant.
 
-## 2. Preconditions (blocking)
+## 2. Production enablement preconditions (blocking)
 
-Implementation MUST remain disabled until all of these are available:
+Production enablement MUST remain disabled until all of these are available and verified in staging:
 
 1. A production `FounderAuthenticationAuthority` is configured on the server and can issue a fresh, independently verified assertion for an existing MysticOS identity. The current `ProductionFounderAuthenticationSource` accepts an authority dependency, but repository search found no production gateway/authority wiring.
 2. The authority can require fresh proof (including the currently supported Founder secret/device proof or a separately reviewed MFA mechanism), enforce rate limits, and return an identity ID that is resolved server-side.
@@ -49,7 +49,7 @@ The resulting trusted authentication assertion must be created server-side and p
 
 Linking itself MUST NOT grant capabilities. Capability assignment remains governed by the existing MysticOS authorization policy and least privilege. Do not infer role, trust level, governance authority, or capabilities from Zalo profile fields, display name, avatar, or Zalo user ID.
 
-The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-by-default, while Zalo session validation and link lookup are server-side operations. Do not pass a raw browser cookie or profile ID into that provider and do not change it to return a fabricated success. Introduce a separately reviewed server-side authentication adapter/interface before connecting this flow to `AuthenticationService`.
+The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-by-default, while Zalo session validation and link lookup are server-side operations. The local linked-login exchange creates a Founder HTTP session but does not wire the browser runtime to this provider or `AuthenticationService`. Do not pass a raw browser cookie or profile ID into that provider and do not change it to return a fabricated success. A separately reviewed server-side authentication adapter/interface is still required before connecting this flow to `AuthenticationService`.
 
 ## 6. Persistence and operational requirements
 
@@ -77,7 +77,7 @@ The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-
 
 ## 8. Current repository decision
 
-The repository provides server-side Zalo profile sessions, a Founder step-up proof issuer/verifier, and an authoritative local Founder identity registry. The current linking endpoint now requires both a live Zalo session and fresh Founder-secret verification; it derives the Zalo user ID from the server session and the Founder identity ID from the signed, registry-validated proof. It persists a unique one-to-one mapping transactionally and rejects reassignment. The mapping is not yet consumed by the normal MysticOS authentication/authorization pipeline, so Zalo sign-in remains profile sign-in and does not activate Founder capabilities.
+The repository provides server-side Zalo profile sessions, a Founder step-up proof issuer/verifier, an authoritative local Founder identity registry, and a durable one-to-one mapping. The linking endpoint requires a live Zalo session and fresh Founder-secret verification; it derives the Zalo user ID from the server session and Founder identity ID from the signed, registry-validated proof. The mapping is transactional and rejects reassignment. A separate linked-login endpoint lets the Zalo server request a Founder session using a signed, one-time service request. Founder Auth independently rechecks the current provisioned credential and active verified identity before issuing the session. Ordinary Zalo login remains profile-only, and the handoff does not activate MysticOS capabilities.
 
 ## 9. Repository implementation audit (2026-11-18)
 
@@ -134,7 +134,7 @@ The nonce is consumed before identity resolution. This intentionally prevents re
 
 ### Explicit non-goals / remaining blockers
 
-This commit adds only the Zalo-side verification boundary. It does NOT add a proof issuer, persistent nonce-store implementation, server-to-server transport/authentication, production signing-key provisioning/rotation, authoritative identity-registry adapter, audit persistence, link intents, mappings, HTTP endpoints, or Founder capability activation.
+This historical section describes the verifier-only stage before the later 2026-11-20 implementation commits. The subsequent sections document the issuer, durable nonce store, authenticated server-to-server transport, mapping, and linked-session handoff. Production key provisioning/rotation, external audit retention, and Founder capability activation remain outside that local implementation.
 
 The HMAC key must be a dedicated high-entropy secret shared only by the two trusted server processes and provisioned out-of-band. It must not reuse the Zalo App Secret, Founder login secret, browser configuration, or any client-visible value. Until the issuer, durable atomic nonce store, authenticated transport, and authoritative identity resolver are implemented and reviewed, this verifier is not wired into either running service and Zalo remains profile-only.
 
@@ -396,14 +396,14 @@ Implemented directly on `main`:
 - The Zalo login control provides a Founder-secret confirmation field and reports whether the link succeeded.
 - Tests cover durable mapping, one-to-one conflicts, restart persistence, migration version, and the HTTP link response.
 
-Boundary: this implements account linking, not Zalo-based Founder login. Normal authentication still does not consume the mapping, and no Founder session or capabilities are granted by Zalo login. Runtime tests and local deployment configuration have not yet been executed/verified. Configure the existing Founder and Zalo service environment with the required persistent registry paths and distinct step-up signing/service keys before exercising the flow. Never paste credentials or keys into chat or commit them.
+Boundary at this historical commit: account linking only. The subsequent 2026-11-20 session-handoff section extends this with an explicit linked Founder login. Runtime tests and local deployment configuration have not yet been executed/verified. Configure the existing Founder and Zalo service environment with the required persistent registry paths and distinct step-up signing/service keys before exercising the flow. Never paste credentials or keys into chat or commit them.
 
 
 ## 15. Persistent link status in Zalo session (2026-11-20)
 
 The authenticated Zalo session response now includes a server-derived `founderLinked` boolean. It is computed from the durable one-to-one mapping, never from browser-supplied identity data. The login control displays “Founder đã xác thực” when the mapping exists and hides the Founder-secret form; after a successful first link it updates the visible state immediately. Handler tests assert both the unlinked and linked session states.
 
-This is still an identity-link indicator only. It does not mint a Founder authentication session or grant application capabilities.
+This is an identity-link indicator only. The separate explicit `/__mysticos/zalo/founder-login` action now requests a Founder session through the authenticated internal exchange; the indicator itself does not mint a session or grant application capabilities.
 
 ## Zalo-linked Founder session handoff (2026-11-20)
 
