@@ -4,12 +4,12 @@ import { ZaloOAuthService } from "./ZaloOAuthService.js";
 describe("ZaloOAuthService", () => {
   it("exchanges the code server-side and returns only the public profile", async () => {
     const fetchImpl = vi.fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "server-only-access-token" }), { status: 200 }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "server-only-access-token" }), { status: 200, headers: { "Content-Type": "application/json" } }))
       .mockResolvedValueOnce(new Response(JSON.stringify({
         id: "zalo-user-1",
         name: "Mystic User",
         picture: { data: { url: "https://example.com/avatar.png" } },
-      }), { status: 200 }));
+      }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const service = new ZaloOAuthService({
       appId: "123456",
       appSecretKey: "0123456789abcdef",
@@ -34,8 +34,57 @@ describe("ZaloOAuthService", () => {
     expect(JSON.stringify(profile)).not.toContain("server-only-access-token");
   });
 
+  it("rejects oversized and non-JSON provider responses before parsing them", async () => {
+    const oversized = vi.fn().mockResolvedValueOnce(new Response(
+      "x".repeat(17 * 1024),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    ));
+    const oversizedService = new ZaloOAuthService({
+      appId: "123456",
+      appSecretKey: "0123456789abcdef",
+      redirectUri: "https://mysticos.example.com/__mysticos/zalo/callback",
+      fetchImpl: oversized,
+    });
+    await expect(oversizedService.exchangeAuthorizationCode("auth-code", "A".repeat(43)))
+      .rejects.toThrow(/size/);
+    expect(oversized).toHaveBeenCalledTimes(1);
+
+    const wrongContentType = vi.fn().mockResolvedValueOnce(new Response(
+      JSON.stringify({ access_token: "server-only-access-token" }),
+      { status: 200, headers: { "Content-Type": "text/html" } },
+    ));
+    const wrongContentTypeService = new ZaloOAuthService({
+      appId: "123456",
+      appSecretKey: "0123456789abcdef",
+      redirectUri: "https://mysticos.example.com/__mysticos/zalo/callback",
+      fetchImpl: wrongContentType,
+    });
+    await expect(wrongContentTypeService.exchangeAuthorizationCode("auth-code", "A".repeat(43)))
+      .rejects.toThrow(/content type/);
+    expect(wrongContentType).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects oversized Zalo identifiers in profile responses", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ access_token: "server-only-access-token" }), {
+        status: 200, headers: { "Content-Type": "application/json" },
+      }))
+      .mockResolvedValueOnce(new Response(JSON.stringify({
+        id: "z".repeat(129),
+        name: "Mystic User",
+      }), { status: 200, headers: { "Content-Type": "application/json" } }));
+    const service = new ZaloOAuthService({
+      appId: "123456",
+      appSecretKey: "0123456789abcdef",
+      redirectUri: "https://mysticos.example.com/__mysticos/zalo/callback",
+      fetchImpl,
+    });
+    await expect(service.exchangeAuthorizationCode("auth-code", "A".repeat(43)))
+      .rejects.toThrow(/identifier/);
+  });
+
   it("rejects malformed token responses without calling the profile API", async () => {
-    const fetchImpl = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ error: 2 }), { status: 200 }));
+    const fetchImpl = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ error: 2 }), { status: 200, headers: { "Content-Type": "application/json" } }));
     const service = new ZaloOAuthService({
       appId: "123456",
       appSecretKey: "0123456789abcdef",
