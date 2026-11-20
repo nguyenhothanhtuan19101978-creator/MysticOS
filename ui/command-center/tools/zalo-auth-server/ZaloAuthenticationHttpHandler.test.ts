@@ -30,7 +30,7 @@ describe("Zalo authentication HTTP handler", () => {
   async function start(
     oauthOverrides: Partial<ZaloOAuthService> = {},
     now: () => number = Date.now,
-    stepUp?: { adapter: { verify: (proof: string, digest: string) => Promise<string | null> }; requestProof: (secret: string, digest: string) => Promise<string | null> },
+    stepUp?: { adapter: { verify: (proof: string, digest: string) => Promise<string | null> }; requestProof: (secret: string, digest: string) => Promise<string | null>; requestFounderSession?: (zaloUserId: string, founderIdentityId: string) => Promise<string | null>; revokeFounderSession?: (sessionToken: string) => Promise<void> },
   ) {
     const oauth = {
       buildAuthorizationUrl: (state: string, challenge: string) => {
@@ -242,6 +242,39 @@ describe("Zalo authentication HTTP handler", () => {
     });
     expect(response.status).toBe(401);
     expect(verify).toHaveBeenCalledTimes(1);
+  });
+
+  it("revokes a newly minted Founder session if the Zalo session expires during handoff", async () => {
+    let store: SqliteZaloAuthenticationStore | undefined;
+    const revokeFounderSession = vi.fn(async () => {});
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      requestFounderSession: async () => {
+        store!.deleteSession(createHash("sha256").update(sessionToken).digest("hex"));
+        return "f".repeat(64);
+      },
+      revokeFounderSession,
+    });
+    store = stores[stores.length - 1];
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
+    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+    store.linkFounderIdentity(profile.id, "FOUNDER-001", Date.now());
+
+    const response = await fetch(base + "/__mysticos/zalo/founder-login", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+    });
+    expect(response.status).toBe(401);
+    expect(revokeFounderSession).toHaveBeenCalledWith("f".repeat(64));
+    expect(response.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-mysticos_founder_session="),
+    )).toBe(false);
   });
 
   it("rejects callback state mismatch and consumes a valid state only once", async () => {
