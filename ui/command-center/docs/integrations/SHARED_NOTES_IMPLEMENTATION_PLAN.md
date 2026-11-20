@@ -2742,3 +2742,15 @@ Report the exact terminal output. Do not claim PASS until these commands complet
 - Therefore provider authentication, wrong-caller denial, provider IAM least privilege, audit principal, key disable/revoke, latency, quotas, pricing and retry-after-timeout remain NOT TESTED.
 - No real KMS signing key, trust anchor or credential was generated. `BUNDLED_HUB_TRUST_ANCHOR` remains null. No Worker config, D1 migration, endpoint, edge policy or deployment was changed.
 - No Machine 2 test output has yet been supplied; this step is **verification pending**, not PASS. The two new source files are test support only and do not enable enrollment/sync.
+
+
+### 40.17.15 Machine 2 first-run finding and fixture correction
+
+Machine 2 first run reported:
+- Focused DER suite: 4/5 passed, 1 failed.
+- Full Worker unit suite: 13/14 files passed; 115/116 tests passed, 1 failed.
+- The fixed RFC 6979 conversion + WebCrypto verification test passed.
+- Failure was the supposed truncated fixture `3006020101020101`: it is actually a valid DER SEQUENCE containing INTEGER 1 and INTEGER 1, so the converter correctly accepted it. This was a test-fixture defect, not a production parser defect.
+- Corrected only the fixture to `30060201010201`, whose declared sequence body is truncated. Production converter was not weakened or changed.
+- Correction commit: `d491e19944e04dee8abf5dc3123240d8c677434b`.
+- Machine 2 rerun is required. Status remains verification pending until exact rerun output is supplied.
