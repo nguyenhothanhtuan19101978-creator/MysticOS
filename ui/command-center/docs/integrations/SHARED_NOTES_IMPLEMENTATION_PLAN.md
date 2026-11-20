@@ -2786,3 +2786,27 @@ Created `cloud/shared-notes-sync/src/security/hubReceiptSigner.test.ts` with six
 - Full `npm run test:unit`: 15 files / 122 tests PASS.
 - The focused six tests are included in the full 122-test unit suite and are not counted twice.
 - 40.17.16 provider-neutral signer contract unit verification is **PASS on Machine 2**. This is contract/mock coverage only, not provider compatibility or production authorization.
+
+
+## 40.17.17 Durable Signing Job & Outbox State Machine — design frozen; implementation pending
+
+Updated `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`, §22.
+
+### State-machine contract recorded
+
+- One immutable UUIDv4 signing job per enrollment request, bound to trusted Hub key ID, fixed receipt purpose/algorithm, canonical UTF-8 claims and SHA-256 payload digest.
+- Atomic enqueue requirement: enrollment identity, immutable claims and outbox job must commit in the same D1 batch. Duplicate request replay returns the same job; changed request hash/kind conflicts.
+- States: `pending → signing → signed`; expired lease permits a new `signing` lease for the same immutable job; transient provider failure may requeue to `pending`; `signed` is terminal.
+- Conditional lease claim installs a fresh lease token/expiry and increments attempts. Signer invocation is forbidden unless the worker reads back and proves current lease ownership.
+- Completion is conditional on job ID, lease token, state, digest, trusted key, purpose and algorithm. Only a locally verified 64-byte P1363 signature may be persisted.
+- Stale lease holders cannot complete or overwrite. Provider timeout/crash recovery retries the exact same job ID and exact payload/digest; ECDSA byte-for-byte determinism is not assumed.
+- Receipt retrieval returns a signed envelope only from durable `signed` state. Pending/signing is explicitly non-authorizing; pending pair devices remain pending.
+- Failure matrix covers crash at enqueue/claim/provider/commit/HTTP-response boundaries, concurrent claims, lease takeover, payload/key/purpose/algorithm tampering, malformed/invalid signatures, duplicate enqueue and signed-row immutability.
+
+### Scope and safety boundary
+
+- This is a protocol/design freeze only. No migration 0003, D1 repository implementation, Worker orchestration, signer integration or HTTP route was added in 40.17.17.
+- Existing 40.17.16 signer remains a tested provider-neutral primitive only; it is not connected to enrollment or D1.
+- Migration 0002 remains source-only and unapplied to remote D1. No provider, credential, key, trust anchor, Worker binding, feature flag, endpoint or deployment was changed.
+- No Machine 2 tests were run because this step changed documentation only. No implementation or production-readiness claim is made.
+- Next implementation gate: add an additive D1 migration and D1-backed enqueue/claim/lease/complete/requeue operations, integrate job creation atomically into both enrollment commit paths, and test crash/retry/race/immutability on Machine 2's local D1 runtime.
