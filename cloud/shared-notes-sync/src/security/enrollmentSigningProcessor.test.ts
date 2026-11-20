@@ -132,6 +132,21 @@ describe("durable enrollment signing processor", () => {
     expect(called).toBe(false);
   });
 
+  it("does not call the provider when the claimed lease has already expired", async () => {
+    const repository = makeRepository({
+      claimed: { ...signingJob, leaseExpiresAt: "2026-11-20T06:00:00.500Z" },
+    });
+    let called = false;
+    const provider = providerReturning(DER_SIGNATURE, () => { called = true; });
+    const result = await processEnrollmentSigningJob(
+      repository, JOB_ID, provider, trustedKey, { now: clock() },
+    );
+    expect(result).toEqual({ status: "lease_lost" });
+    expect(called).toBe(false);
+    expect(repository.calls.complete).toHaveLength(0);
+    expect(repository.calls.requeue).toHaveLength(0);
+  });
+
   it("requeues transient provider failures under the current lease", async () => {
     const repository = makeRepository();
     const provider: HubReceiptSigningProvider = {
