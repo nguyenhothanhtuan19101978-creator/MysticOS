@@ -37,7 +37,7 @@ export function restrictWindowsSqliteAcl(
   const identityOutput = run(join(systemRoot, "System32", "whoami.exe"), [
     "/user", "/fo", "csv", "/nh",
   ]);
-  const identityMatch = identityOutput.match(/"[^"\\r\\n]+","(S-\\d+(?:-\\d+)+)"/);
+  const identityMatch = identityOutput.match(/"(S-\d+(?:-\d+)+)"/);
   if (!identityMatch) {
     throw new Error("Unable to determine the Windows service identity SID");
   }
