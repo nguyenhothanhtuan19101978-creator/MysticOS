@@ -476,6 +476,8 @@ export async function commitPairEnrollment(
     status: "pending",
   });
   const claimId = globalThis.crypto.randomUUID();
+  const signingJobId = globalThis.crypto.randomUUID();
+  const payloadSha256 = await sha256Hex(responseJson);
 
   await db.batch([
     db.prepare(
