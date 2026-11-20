@@ -246,19 +246,19 @@ describe("Zalo authentication HTTP handler", () => {
 
   it("revokes a newly minted Founder session if the Zalo session expires during handoff", async () => {
     let store: SqliteZaloAuthenticationStore | undefined;
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
     const revokeFounderSession = vi.fn(async () => {});
     const base = await start({}, Date.now, {
       adapter: { verify: async () => null },
       requestProof: async () => null,
       requestFounderSession: async () => {
-        store!.deleteSession(createHash("sha256").update(sessionToken).digest("hex"));
+        store!.deleteSession(sessionDigest);
         return "f".repeat(64);
       },
       revokeFounderSession,
     });
     store = stores[stores.length - 1];
-    const sessionToken = randomBytes(32).toString("base64url");
-    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
     store.createSession(sessionDigest, profile, Date.now() + 60_000);
     store.linkFounderIdentity(profile.id, "FOUNDER-001", Date.now());
 
