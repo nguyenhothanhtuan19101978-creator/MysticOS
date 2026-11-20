@@ -22,6 +22,7 @@ import { sessionManager } from "../SessionManager";
 
 export class FounderAuthenticationRuntime {
     private readonly source: FounderAuthenticationSource;
+    private activationGeneration = 0;
 
     constructor(
         source: FounderAuthenticationSource =
@@ -31,6 +32,8 @@ export class FounderAuthenticationRuntime {
     }
 
     deactivate(): void {
+        // Invalidate every authentication attempt that is still awaiting I/O.
+        this.activationGeneration += 1;
         const context = securityContextManager.getContext();
         const sessionId = context?.session.sessionId;
         if (sessionId) {
@@ -110,40 +113,44 @@ export class FounderAuthenticationRuntime {
     }
 
     async activate(
-    secret?: string,
-    deviceFingerprint?: string,
-): Promise<{ success: boolean; reason: string }> {
-    this.deactivate();
-    const context = bootstrapFounderSecurityContext().context;
-    const gateway = new FounderAuthenticationGateway(this.source);
-    const result = await gateway.authenticate(
-        context,
-        secret,
-        deviceFingerprint,
-    );
-        securityContextManager.setContext(result.context);
+        secret?: string,
+        deviceFingerprint?: string,
+    ): Promise<{ success: boolean; reason: string }> {
+        this.deactivate();
+        const generation = this.activationGeneration;
+        const context = bootstrapFounderSecurityContext().context;
+        const gateway = new FounderAuthenticationGateway(this.source);
 
-console.log(
-  "[SECCTX-AUTH-ACTIVATED]",
-  JSON.stringify({
-    success: result.success,
-    reason: result.reason,
-    contextId: result.context.contextId,
-    status: result.context.status,
-    identityId: result.context.identity?.id ?? null,
-    authentication: {
-      status: result.context.authentication.status,
-      provider: result.context.authentication.provider,
-      authenticatedAt:
-        result.context.authentication.authenticatedAt,
-    },
-    session: {
-      sessionId: result.context.session.sessionId,
-      status: result.context.session.status,
-    },
-    capabilities: result.context.authorization.capabilities,
-  }),
-);
+        let result: Awaited<ReturnType<FounderAuthenticationGateway["authenticate"]>>;
+        try {
+            result = await gateway.authenticate(
+                context,
+                secret,
+                deviceFingerprint,
+            );
+        } catch {
+            if (generation !== this.activationGeneration) {
+                return {
+                    success: false,
+                    reason: "Founder authentication attempt superseded",
+                };
+            }
+            securityContextManager.setContext(context);
+            return {
+                success: false,
+                reason: "Founder authentication could not be completed",
+            };
+        }
+
+        // A later login or logout always wins over this in-flight attempt.
+        if (generation !== this.activationGeneration) {
+            return {
+                success: false,
+                reason: "Founder authentication attempt superseded",
+            };
+        }
+
+        securityContextManager.setContext(result.context);
         return {
             success: result.success,
             reason: result.reason,
