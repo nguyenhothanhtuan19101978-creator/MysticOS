@@ -2539,3 +2539,19 @@ Added service tests for bootstrap and pair orchestration, server-derived request
 - Source files were created and fetched back from main. Machine 2 has not yet run the new service test file or the Worker unit/D1 suites; no PASS is claimed for 40.17.9.
 - No enrollment route calls this service yet. The future route must choose the exact enrollment kind from the matched route and supply hubKeyId only from trusted Worker configuration.
 - No migration was applied, no endpoint/feature flag/secret/CORS policy/trust anchor was enabled, and no deployment or live Hub operation occurred.
+
+
+## 40.17.9 verified enrollment service boundary — Machine 2 verification PASS (2026-11-20)
+
+Machine 2 synchronized origin/main by fast-forward to commit 22743cc92 and ran:
+
+- `npm run test:unit -- src/security/enrollmentService.test.ts`: 1 file / 4 tests PASS.
+- `npm run test:unit`: 13 files / 109 tests PASS.
+- `npm run test:d1`: 8 files / 65 tests PASS.
+
+The focused service tests and full Worker unit suite both passed. The D1 suite passed, including the 19 enrollment-store D1 tests. The focused 4-test run is a subset of the 109-test unit suite and is not added again to the aggregate count. Across the two full-suite commands, 174 test executions passed (109 unit + 65 D1).
+
+Verification boundary:
+- No production build was run for this 40.17.9 verification.
+- These are local test-suite results from Machine 2, not a live Cloudflare D1 or deployed endpoint test.
+- No enrollment HTTP route was added or enabled; no migration was applied to remote D1; no secret, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
