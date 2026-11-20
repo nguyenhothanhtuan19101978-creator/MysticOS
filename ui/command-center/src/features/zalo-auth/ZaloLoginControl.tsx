@@ -81,12 +81,16 @@ export function ZaloLoginControl() {
   const signOut = async () => {
     setBusy(true);
     try {
-      const response = await fetch("/__mysticos/zalo/logout", {
+      const founderLogout = await fetch("/__mysticos/founder-auth/logout", {
+        method: "POST",
+        credentials: "same-origin",
+      });
+      const zaloLogout = await fetch("/__mysticos/zalo/logout", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
       });
-      if (!response.ok) throw new Error("Logout failed");
+      if (!founderLogout.ok || !zaloLogout.ok) throw new Error("Logout failed");
       setSession({ authenticated: false, user: null });
     } catch {
       // Keep the current UI state; the server remains authoritative for the session.
