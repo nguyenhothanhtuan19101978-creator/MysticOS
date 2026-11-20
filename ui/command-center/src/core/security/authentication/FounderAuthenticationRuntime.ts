@@ -20,9 +20,12 @@ import {
 
 import { sessionManager } from "../SessionManager";
 
+// Shared across runtime instances so logout from a separate UI action can
+// invalidate an authentication request started by an older instance.
+let founderActivationGeneration = 0;
+
 export class FounderAuthenticationRuntime {
     private readonly source: FounderAuthenticationSource;
-    private activationGeneration = 0;
 
     constructor(
         source: FounderAuthenticationSource =
@@ -33,7 +36,7 @@ export class FounderAuthenticationRuntime {
 
     deactivate(): void {
         // Invalidate every authentication attempt that is still awaiting I/O.
-        this.activationGeneration += 1;
+        founderActivationGeneration += 1;
         const context = securityContextManager.getContext();
         const sessionId = context?.session.sessionId;
         if (sessionId) {
@@ -117,7 +120,7 @@ export class FounderAuthenticationRuntime {
         deviceFingerprint?: string,
     ): Promise<{ success: boolean; reason: string }> {
         this.deactivate();
-        const generation = this.activationGeneration;
+        const generation = founderActivationGeneration;
         const context = bootstrapFounderSecurityContext().context;
         const gateway = new FounderAuthenticationGateway(this.source);
 
@@ -129,7 +132,7 @@ export class FounderAuthenticationRuntime {
                 deviceFingerprint,
             );
         } catch {
-            if (generation !== this.activationGeneration) {
+            if (generation !== founderActivationGeneration) {
                 return {
                     success: false,
                     reason: "Founder authentication attempt superseded",
@@ -143,7 +146,7 @@ export class FounderAuthenticationRuntime {
         }
 
         // A later login or logout always wins over this in-flight attempt.
-        if (generation !== this.activationGeneration) {
+        if (generation !== founderActivationGeneration) {
             return {
                 success: false,
                 reason: "Founder authentication attempt superseded",
