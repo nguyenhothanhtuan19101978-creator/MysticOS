@@ -2473,3 +2473,13 @@ D1 enrollment persistence coverage remains 19 tests. No Machine 2 test output ha
 - Client production build initially failed on `expectedKeyOps: string[]` not matching WebCrypto `KeyUsage[]`, plus an unused `canonicalizeEnrollmentReceipt` import. Corrected the parameter type and removed the unused import.
 - Full D1 suite initially had 18 failures limited to Pull and Resync setup: both fixtures inserted the same placeholder `'{}'` signing/ECDH JWK values for two distinct devices. New public-key uniqueness triggers correctly rejected the duplicate fixture material. Updated both fixtures to use distinct per-device/per-role fixture strings and key IDs; production uniqueness triggers remain unchanged.
 - Corrective commits: Client WebCrypto type, unused import, Pull fixture and Resync fixture are on `main`; rerun all checks on Machine 2 before marking PASS.
+
+40.17.7 Machine 2 verification — PASS (2026-11-20):
+- Production build: `npm run build` completed successfully on Machine 2. Vite emitted the existing advisory that some minified chunks exceed 500 kB; this is a size warning, not a build failure.
+- Worker unit regression: `npm run test:shared-notes-hub` — 12 files / 105 tests passed.
+- Full Worker D1 runtime suite: `npm run test:d1` — 8 files / 65 tests passed, including 19 enrollment persistence tests and the Pull/Resync persistence regressions.
+- Client enrollment verification: `npx vitest run src/features/shared-notes/sync/security/enrollmentReceipt.test.ts src/features/shared-notes/sync/security/enrollmentTransportResponse.test.ts` — 2 files / 12 tests passed after replacing invalid placeholder JWK coordinates in the transport-response test fixture with valid P-256 points. Production curve-point validation was not weakened.
+- Total verified tests across the three test commands: 182 passed (105 Worker unit + 65 Worker D1 + 12 Client enrollment).
+- Machine 2 fast-forwarded `origin/main` to the fixture correction commit `d549f1a21710a63087b2b731530246d2e0bb025f` before the final Client test run.
+
+Scope boundary remains unchanged: migration `0002` is source-only and has not been applied to a real Cloudflare D1 database. No enrollment HTTP route, endpoint enablement, secret binding, live Hub, trust-anchor deployment or production deployment was performed. These test results do not establish live enrollment or production synchronization.
