@@ -455,6 +455,25 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 409, { error: "Zalo account is not linked to Founder" });
         return;
       }
+      const timestamp = now();
+      let loginBucket = stepUpRate.get(sessionDigest);
+      if (!loginBucket || timestamp < loginBucket.windowStartedAt ||
+          timestamp - loginBucket.windowStartedAt >= 15 * 60 * 1000) {
+        if (!loginBucket && stepUpRate.size >= 2048) {
+          sendJson(res, 429, { error: "Founder login temporarily rate limited" });
+          return;
+        }
+        loginBucket = { windowStartedAt: timestamp, count: 0 };
+        stepUpRate.set(sessionDigest, loginBucket);
+      }
+      if (loginBucket.count >= 5) {
+        res.setHeader("Retry-After", String(Math.max(1, Math.ceil(
+          (loginBucket.windowStartedAt + 15 * 60 * 1000 - timestamp) / 1000,
+        ))));
+        sendJson(res, 429, { error: "Too many Founder linked-login attempts" });
+        return;
+      }
+      loginBucket.count += 1;
       const founderSessionToken = await options.stepUp.requestFounderSession(profile.id, founderIdentityId);
       // The Zalo session and durable mapping must still exist after the server exchange.
       if (!founderSessionToken || !/^[a-f0-9]{64}$/.test(founderSessionToken) ||
