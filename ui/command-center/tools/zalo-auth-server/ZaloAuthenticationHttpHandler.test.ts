@@ -152,7 +152,8 @@ describe("Zalo authentication HTTP handler", () => {
     });
     expect(response.status).toBe(200);
     const responseBody = await response.json();
-    expect(responseBody).toEqual({ stepUpVerified: true });
+    expect(responseBody).toEqual({ linked: true, alreadyLinked: false });
+    expect(store.getLinkedFounderIdentity(profile.id)).toBe("FOUNDER-001");
     expect(requestProof).toHaveBeenCalledWith("correct horse battery staple", sessionDigest);
     expect(verify).toHaveBeenCalledWith("server-signed-proof", sessionDigest);
     expect(JSON.stringify(responseBody)).not.toContain("FOUNDER-001");
