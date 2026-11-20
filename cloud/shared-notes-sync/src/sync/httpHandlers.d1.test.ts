@@ -59,10 +59,14 @@ async function seed(publicJwk: JsonWebKey): Promise<void> {
 async function signedRequest(
   method: "POST" | "GET",
   pathAndQuery: string,
-  bodyText: string,
+  bodyText: string | Uint8Array,
   privateKey: CryptoKey,
 ): Promise<Request> {
-  const bodyBytes = new TextEncoder().encode(bodyText);
+  const bodyBytes = typeof bodyText === "string" ? new TextEncoder().encode(bodyText) : bodyText;
+  const bodyBuffer = bodyBytes.buffer.slice(
+    bodyBytes.byteOffset,
+    bodyBytes.byteOffset + bodyBytes.byteLength,
+  ) as ArrayBuffer;
   const bodySha256Hex = hex(await crypto.subtle.digest("SHA-256", bodyBytes));
   const timestampUnixSeconds = Math.floor(Date.now() / 1000);
   const challenge = await issueDeviceChallenge(challengeDb, {
@@ -95,7 +99,7 @@ async function signedRequest(
   return new Request(`https://hub.test${pathAndQuery}`, {
     method,
     headers,
-    ...(method === "POST" ? { body: bodyText } : {}),
+    ...(method === "POST" ? { body: bodyBuffer } : {}),
   });
 }
 
@@ -364,12 +368,16 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
       `"workspaceId":"${workspaceId}","\\u0077orkspaceId":"${workspaceId}",`,
     );
 
-    for (const body of [
+    const malformedUtf8 = new Uint8Array([0x7b, 0x22, 0x61, 0x22, 0x3a, 0xff, 0x7d]);
+    const invalidBodies: Array<string | Uint8Array> = [
       duplicateTopLevelKey,
       duplicateNestedKey,
       escapedEquivalentKey,
       validBody + " trailing",
-    ]) {
+      malformedUtf8,
+    ];
+
+    for (const body of invalidBodies) {
       const request = await signedRequest("POST", "/v1/sync/push", body, privateKey);
       const response = await handleProtectedSyncRequest(request, {
         DB: rawDb as unknown as SyncHttpDatabase,
