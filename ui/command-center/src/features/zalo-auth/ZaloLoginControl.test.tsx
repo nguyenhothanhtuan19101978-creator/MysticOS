@@ -125,6 +125,7 @@ describe("ZaloLoginControl logout", () => {
 describe("ZaloLoginControl Founder session restoration", () => {
   beforeEach(() => {
     runtimeMock.activate.mockReset();
+    runtimeMock.activate.mockResolvedValue({ success: true, reason: "" });
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
