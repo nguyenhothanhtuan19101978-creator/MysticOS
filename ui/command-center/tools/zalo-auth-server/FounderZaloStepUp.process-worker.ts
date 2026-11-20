@@ -70,6 +70,7 @@ async function startFounder(): Promise<void> {
   server = createFounderAuthenticationHttpServer({
     sessions: {
       login: async () => null,
+      loginWithLinkedIdentity: async () => null,
       resolve: async () => null,
       revoke: () => false,
     },
