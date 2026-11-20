@@ -13,6 +13,8 @@ export function ZaloLoginControl() {
   const [session, setSession] = useState<ZaloSession | null>(null);
   const [available, setAvailable] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [founderSecret, setFounderSecret] = useState("");
+  const [linkStatus, setLinkStatus] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -34,6 +36,26 @@ export function ZaloLoginControl() {
 
   const signIn = () => {
     window.location.assign("/__mysticos/zalo/login");
+  };
+
+  const linkFounder = async () => {
+    setBusy(true);
+    setLinkStatus("");
+    try {
+      const response = await fetch("/__mysticos/zalo/founder-step-up", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ secret: founderSecret }),
+      });
+      if (!response.ok) throw new Error("Không thể xác thực Founder hoặc tài khoản đã liên kết khác.");
+      setFounderSecret("");
+      setLinkStatus("Đã xác thực và liên kết Zalo với Founder.");
+    } catch (error) {
+      setLinkStatus(error instanceof Error ? error.message : "Liên kết thất bại.");
+    } finally {
+      setBusy(false);
+    }
   };
 
   const signOut = async () => {
@@ -83,6 +105,30 @@ export function ZaloLoginControl() {
             />
           ) : null}
           <span>{session.user.name}</span>
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void linkFounder();
+            }}
+            style={{ display: "flex", alignItems: "center", gap: 6 }}
+          >
+            <input
+              type="password"
+              autoComplete="current-password"
+              aria-label="Mật khẩu Founder"
+              placeholder="Mật khẩu Founder"
+              value={founderSecret}
+              onChange={(event) => setFounderSecret(event.target.value)}
+              minLength={12}
+              maxLength={1024}
+              required
+              style={{ width: 150 }}
+            />
+            <button type="submit" disabled={busy || founderSecret.length < 12}>
+              Xác thực Founder
+            </button>
+          </form>
+          {linkStatus ? <span role="status">{linkStatus}</span> : null}
           <button type="button" disabled={busy} onClick={() => void signOut()}>
             Đăng xuất
           </button>
