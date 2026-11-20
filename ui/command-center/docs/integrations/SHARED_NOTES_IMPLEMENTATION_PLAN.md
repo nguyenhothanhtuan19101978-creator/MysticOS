@@ -995,10 +995,15 @@ Confirmed from code:
 - Pull continuation cursors are opaque and bound to workspace + device. The selected page advances only through the last returned sequence; the extra look-ahead row is not skipped.
 - Worker routes require synthetic mode plus challenge and endpoint-specific gates; these gates are not configured in `wrangler.toml`.
 
-Open issue to resolve before Client Sync Agent integration:
-- Cursor retention/expiry and cleanup are not implemented. Repeated Pull requests from the same cursor can create additional continuation cursor rows, and the schema currently has no expiry/last-used field or cleanup policy. The HTTP layer maps an unknown cursor to `CURSOR_EXPIRED`/410 even though the current implementation does not itself expire cursors. Define bounded retention, safe expiry behavior and the client's full-resync recovery protocol before enabling long-running sync.
-- The API/client contract must explicitly treat Push as per-operation partial success; the client must acknowledge/remove only operations with durable accepted/duplicate outcomes and retain/reconcile conflict/rejected outcomes.
-- Client Inbox application and cursor advancement must be one IndexedDB transaction. This remains a client-side Phase 4 requirement and is not proven by the Hub tests.
+Status update — 2026-11-20 (retention and recovery review):
+- **Pull cursor retention is an explicit Pilot decision, not an unresolved implementation defect.** Pull cursors are stable and unique for `(workspace_id, device_id, sequence)`; repeated reads of the same position reuse the same cursor. Pull cursor rows and Change Log history do not expire or get pruned automatically in the synthetic Pilot. Storage grows with distinct consumed positions per device; do not add TTL deletion or Change Log pruning without a separately reviewed compaction/recovery protocol.
+- Unknown, malformed and cross-device Pull cursors fail closed. The existing `410 CURSOR_EXPIRED` response means that a supplied cursor is unusable; it does not mean the Hub currently applies time-based expiry.
+- **Snapshot retention is also indefinite in the synthetic Pilot.** Snapshot sessions, immutable items and page cursors are not automatically expired or deleted. Abandoned staging cleanup is not implemented; when added, it must be bounded and restricted to staging namespaces proven inactive, never the active snapshot or Pull/Change Log history.
+- The staged resync persistence layer and client IndexedDB staging/activation core have been implemented and verified (see 37a and 37c). The protected Hub HTTP resync route and Sync Agent integration remain disabled/not implemented; do not infer that the end-to-end recovery path is active.
+
+Open issues before Client Sync Agent integration:
+- The client must treat Push as per-operation partial success; acknowledge/remove only operations with durable accepted/duplicate outcomes and retain/reconcile conflict/rejected outcomes.
+- Client Inbox application and Pull cursor advancement must be one IndexedDB transaction. This remains a client-side integration requirement and is not proven by the Hub tests.
 
 No code activation, deployment, credentials, CORS policy, edge/IP abuse control, device pairing or real-data use was performed in this review. Keep all endpoints disabled while these open gates are addressed.
 
