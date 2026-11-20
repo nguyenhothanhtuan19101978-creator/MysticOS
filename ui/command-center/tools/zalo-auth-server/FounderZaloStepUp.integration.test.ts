@@ -244,6 +244,19 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
 
   it("completes the real signed service exchange, consumes proof nonce once, rejects service replay, and fails after Founder revocation", async () => {
     const pair = await createPair();
+    const unlinkedLogin = await fetch(pair.zaloBase + "/__mysticos/zalo/founder-login", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + pair.sessionToken,
+      },
+    });
+    expect(unlinkedLogin.status).toBe(409);
+    expect(unlinkedLogin.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-mysticos_founder_session="),
+    )).toBe(false);
+
     const response = await fetch(pair.zaloBase + ZALO_AUTH_FOUNDER_STEP_UP_PATH, {
       method: "POST",
       headers: {
