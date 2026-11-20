@@ -234,3 +234,12 @@ This proposal does not authorize:
 **40.18.1-R: PROPOSAL COMPLETE — OWNER / SECURITY APPROVAL PENDING — IMPLEMENTATION BLOCKED.**
 
 Once the owner accepts or revises these decisions, the next safe step is to amend the two normative contract documents in one coordinated documentation change and publish the independent vector specification. Until then, the 40.18 Phase 1 exit gate remains unmet.
+
+
+## 13. Follow-up vector specification — 40.18.1-V
+
+The required cross-runtime fixture inventory and verification protocol are now specified in [SHARED_NOTES_API_CRYPTO_VECTOR_SPECIFICATION_40_18_1_V.md](./SHARED_NOTES_API_CRYPTO_VECTOR_SPECIFICATION_40_18_1_V.md).
+
+The vector specification defines V-01 through V-08, deterministic synthetic identifiers, raw-byte and semantic-hash separation, signature fixture requirements, two-runtime independence, zero-mutation assertions and completion gates. It intentionally does not claim executable fixture bytes, expected digests, signatures or runtime test results have been generated.
+
+Owner/security approval of this proposal remains pending. No normative contract was changed and no implementation, route, migration, key, secret or deployment was authorized.
