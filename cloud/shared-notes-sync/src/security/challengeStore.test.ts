@@ -3,6 +3,7 @@ import {
   consumeDeviceChallenge,
   DeviceNotApprovedError,
   issueDeviceChallenge,
+  pruneExpiredDeviceChallenges,
   type ChallengeD1Database,
 } from "./challengeStore";
 
@@ -20,6 +21,12 @@ function makeDb(options: { approved?: boolean } = {}) {
         bind(...values: unknown[]) {
           statements.push({ sql, values });
           return {
+            async run() {
+              if (sql.includes("DELETE FROM challenges")) {
+                return { meta: { changes: 2 } };
+              }
+              throw new Error("Unexpected run() in challenge test.");
+            },
             async first<T>() {
               if (sql.includes("INSERT INTO challenges")) {
                 if (options.approved === false) return null;
@@ -81,6 +88,24 @@ describe("device challenge store", () => {
     expect(statements[0].sql).toContain(") < 20");
     expect(statements[0].values).toHaveLength(11);
     expect(statements[0].values).not.toContain(challenge.nonceBase64Url);
+  });
+
+  it("prunes only through a bounded expiry query", async () => {
+    const { db, statements } = makeDb();
+    await expect(pruneExpiredDeviceChallenges(db, { now: fixedNow, limit: 25 })).resolves.toBe(2);
+    expect(statements).toHaveLength(1);
+    expect(statements[0].sql).toContain("DELETE FROM challenges");
+    expect(statements[0].sql).toContain("expires_at <= ?");
+    expect(statements[0].sql).toContain("ORDER BY expires_at ASC");
+    expect(statements[0].sql).toContain("LIMIT ?");
+    expect(statements[0].values).toEqual([fixedNow.toISOString(), 25]);
+  });
+
+  it("rejects a prune batch larger than the hard maximum", async () => {
+    const { db, statements } = makeDb();
+    await expect(pruneExpiredDeviceChallenges(db, { now: fixedNow, limit: 501 }))
+      .rejects.toThrow("Challenge prune limit");
+    expect(statements).toHaveLength(0);
   });
 
   it("does not issue a challenge to a pending or revoked device", async () => {
