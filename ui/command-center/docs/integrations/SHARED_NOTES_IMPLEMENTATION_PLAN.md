@@ -2591,3 +2591,30 @@ Changes on `main`:
 Verification is pending Machine 2. No test result or PASS is claimed for 40.17.10 yet. The tests exercise the repository's local D1 test runtime, not a deployed Cloudflare D1 database.
 
 Boundary unchanged: no enrollment HTTP route was added or enabled; migration 0002 was not applied to remote D1; no secrets, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
+
+
+## 40.17.11 endpoint security preflight — Worker fail-closed tests added; Machine 2 verification pending
+
+### Worker-side regression coverage
+
+Updated `cloud/shared-notes-sync/src/index.test.ts`:
+
+- Verifies disabled challenge, pair, Push and Pull routes all return the stable 503 `HUB_ENDPOINT_NOT_ENABLED` response and do not call D1.
+- Verifies an untrusted-origin OPTIONS preflight receives no `Access-Control-Allow-Origin`, credentials, methods or headers, and does not touch D1.
+- These tests document the current deny-by-default behavior. They do not configure CORS or prove Cloudflare edge enforcement.
+
+### Required infrastructure/operator decisions before any endpoint opt-in
+
+1. **Origin policy:** identify exact production client origins, environment separation and ownership. No wildcard origin, reflected arbitrary Origin, or credentialed CORS. Permit only required methods and headers after the client contract is frozen. Non-browser/service clients must use authenticated request proofs; CORS is not authentication or CSRF protection.
+2. **Edge abuse controls:** configure Cloudflare WAF/custom rules and edge rate limiting before Worker execution. Define limits for enrollment attempts, challenge issuance, and sync traffic; include burst/window, action, exceptions and alerting. Do not substitute an in-Worker counter or an environment boolean for edge enforcement. Treat `CF-Connecting-IP` as trustworthy only at the Cloudflare edge and never accept a client-supplied forwarding header as identity.
+3. **Request resource limits:** retain bounded body parsing; set platform request/body/time limits and explicit concurrency/CPU budgets. Add per-capability and per-device controls at the edge where possible, with D1 atomic quotas as a separate state-integrity layer.
+4. **Two-admin trust model:** specify distinct administrator identities, independent approval, recovery/revocation, audit trail and separation of duties. No single-admin bypass or client-selected authority claims.
+5. **Hub signing-key pinning:** define out-of-band trust-anchor provisioning, key ID/algorithm/curve constraints, rotation overlap, revocation and recovery. No request-provided key may establish its own trust anchor.
+6. **Operational proof:** capture reviewed ruleset IDs/configuration, origin inventory, rate-limit thresholds, alert routing, and rollback/incident procedure before any endpoint flags are considered.
+
+### Explicit status and boundary
+
+- This is a security preflight and fail-closed regression step, not endpoint activation.
+- Machine 2 verification is pending; no PASS is claimed for the new tests yet.
+- No production origin was guessed or allowlisted; no Cloudflare WAF/rate-limit rule was created or enabled; no trust anchor or admin identity was provisioned.
+- No enrollment route, secret, feature flag, D1 migration or deployment was enabled. Migration 0002 remains source-only and has not been applied to remote D1.
