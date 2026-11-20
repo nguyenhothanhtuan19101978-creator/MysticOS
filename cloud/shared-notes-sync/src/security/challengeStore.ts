@@ -103,9 +103,10 @@ export async function pruneExpiredDeviceChallenges(
       LIMIT ?
     )`,
   );
-  if (!statement.run) throw new Error("D1 run() is required for challenge pruning.");
+  const boundStatement = statement.bind(now.toISOString(), limit);
+  if (!boundStatement.run) throw new Error("D1 run() is required for challenge pruning.");
 
-  const result = await statement.bind(now.toISOString(), limit).run();
+  const result = await boundStatement.run();
   return result.meta?.changes ?? 0;
 }
 
