@@ -98,13 +98,13 @@ export function ZaloLoginControl() {
 
   const signOut = async () => {
     setBusy(true);
+    new FounderAuthenticationRuntime().deactivate();
     try {
       const founderLogout = await fetch("/__mysticos/founder-auth/logout", {
         method: "POST",
         credentials: "same-origin",
       });
       if (!founderLogout.ok) throw new Error("Founder logout failed");
-      new FounderAuthenticationRuntime().deactivate();
 
       const zaloLogout = await fetch("/__mysticos/zalo/logout", {
         method: "POST",
