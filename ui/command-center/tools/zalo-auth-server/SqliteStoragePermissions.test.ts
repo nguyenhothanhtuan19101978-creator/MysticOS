@@ -62,7 +62,7 @@ describe("restrictWindowsSqliteAcl", () => {
   });
 
   it("does not propagate database-file grants to child objects", () => {
-    const run = vi.fn((executable: string) =>
+    const run = vi.fn((executable: string, _args: string[]) =>
       executable.endsWith("whoami.exe")
         ? '"MYSTICOS\\service","S-1-5-21-111-222-333-1001"'
         : "",
