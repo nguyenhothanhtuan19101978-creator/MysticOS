@@ -2903,3 +2903,8 @@ Report exact terminal output. Do not mark 40.17.19 PASS until focused tests and 
 - No trusted Hub public-key configuration was provisioned; callers must provide the independently trusted key. A missing/mismatched key must not be sourced from an enrollment request.
 - No scheduler, batch poller, HTTP endpoint, receipt retrieval route, approval flow, remote D1 migration, Worker binding, feature flag or deployment was added.
 - A production caller must enforce a bounded provider timeout shorter than the configured lease, and must not run this processor until the provider and trusted key configuration have passed a separate review.
+
+
+### 40.17.19a Machine 2 first-run finding and test-fixture correction
+
+Machine 2 focused run found 10/11 passing; all 75/75 D1 tests passed. The one unit failure was isolated to the new test fixture: its option was declared as `claimed` but the mock repository read `claim`, so the intended `null` busy result was ignored and the default signed job was returned. Corrected the fixture to read `overrides.claimed` in commit `51b3ece32d8ebb00775fa5d8317bfc4b11c08078`. This is a test-only correction; processor production code was not changed. Rerun the focused signer/processor tests and both full suites before marking this slice verified.
