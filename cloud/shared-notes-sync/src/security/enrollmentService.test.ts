@@ -98,6 +98,7 @@ function makeDatabase(expected: {
             response_payload_json: JSON.stringify({ stored: true }),
             workspace_id: workspaceId,
             device_id: "88888888-8888-4888-8888-888888888888",
+            signing_job_id: "99999999-9999-4999-8999-999999999999",
           } as T;
         },
       };
