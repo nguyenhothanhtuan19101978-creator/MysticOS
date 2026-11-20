@@ -108,6 +108,7 @@ export class ZaloOAuthService {
         body,
         signal: AbortSignal.timeout(10_000),
         cache: "no-store",
+        redirect: "error",
       },
     );
 
@@ -130,6 +131,7 @@ export class ZaloOAuthService {
       headers: { access_token: tokenPayload.access_token },
       signal: AbortSignal.timeout(10_000),
       cache: "no-store",
+      redirect: "error",
     });
 
     if (!profileResponse.ok) {
