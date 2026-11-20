@@ -60,7 +60,7 @@ function makeRepository(overrides: Partial<{
   const calls = { complete: [] as unknown[], requeue: [] as unknown[], quarantine: [] as unknown[] };
   return {
     calls,
-    async claim() { return overrides.claim === undefined ? signingJob : overrides.claim; },
+    async claim() { return overrides.claimed === undefined ? signingJob : overrides.claimed; },
     async complete(input) {
       calls.complete.push(input);
       return overrides.completed ?? true;
