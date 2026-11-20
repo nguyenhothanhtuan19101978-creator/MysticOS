@@ -18,6 +18,8 @@ import {
     securityContextManager,
 } from "../context/SecurityContextManager";
 
+import { sessionManager } from "../SessionManager";
+
 export class FounderAuthenticationRuntime {
     private readonly source: FounderAuthenticationSource;
 
@@ -26,6 +28,15 @@ export class FounderAuthenticationRuntime {
             defaultDenyFounderAuthenticationSource,
     ) {
         this.source = source;
+    }
+
+    deactivate(): void {
+        const context = securityContextManager.getContext();
+        const sessionId = context?.session.sessionId;
+        if (sessionId) {
+            sessionManager.revokeSession(sessionId);
+        }
+        securityContextManager.clearContext();
     }
 
     async activate(
