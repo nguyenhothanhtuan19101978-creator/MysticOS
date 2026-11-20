@@ -60,6 +60,24 @@ export function ZaloLoginControl() {
     }
   };
 
+  const loginFounder = async () => {
+    setBusy(true);
+    setLinkStatus("");
+    try {
+      const response = await fetch("/__mysticos/zalo/founder-login", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+      });
+      if (!response.ok) throw new Error("Không thể cấp phiên đăng nhập Founder từ liên kết Zalo.");
+      setLinkStatus("Đã cấp phiên đăng nhập Founder.");
+    } catch (error) {
+      setLinkStatus(error instanceof Error ? error.message : "Đăng nhập Founder thất bại.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const signOut = async () => {
     setBusy(true);
     try {
@@ -108,7 +126,7 @@ export function ZaloLoginControl() {
           ) : null}
           <span>{session.user.name}</span>
           {session.founderLinked ? (
-            <span role="status">Founder đã xác thực</span>
+            <><span role="status">Founder đã xác thực</span><button type="button" disabled={busy} onClick={() => void loginFounder()}>Đăng nhập Founder</button></>
           ) : (
             <form
               onSubmit={(event) => {
