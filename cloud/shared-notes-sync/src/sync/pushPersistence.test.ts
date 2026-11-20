@@ -38,6 +38,25 @@ describe("Push JCS semantic idempotency canonicalization", () => {
     );
   });
 
+  it("uses UTF-16 ordering rather than Unicode code-point ordering for astral keys", () => {
+    const payload = Object.fromEntries([
+      ["\uE000", "bmp-private-use"],
+      ["\u{10000}", "astral"],
+    ]);
+
+    expect(canonicalJson(payload)).toBe(
+      '{"𐀀":"astral","":"bmp-private-use"}',
+    );
+  });
+
+  it("uses JCS string escaping without escaping solidus or non-ASCII text", () => {
+    expect(canonicalJson({
+      text: 'quote: " slash: / backslash: \\ tab:\t newline:\n',
+    })).toBe(
+      '{"text":"quote: \\" slash: / backslash: \\\\ tab:\\t newline:\\n"}',
+    );
+  });
+
   it("uses ECMAScript-compatible JCS number serialization and normalizes negative zero", () => {
     expect(canonicalJson({
       numbers: [333333333.33333329, 1e30, 4.50, 2e-3, 1e-27, -0],
