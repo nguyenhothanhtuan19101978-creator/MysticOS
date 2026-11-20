@@ -221,7 +221,7 @@ proxy_cache off;
 
 Important deployment notes:
 
-- Do not use a broad `location ^~ /__mysticos/founder-auth/` proxy rule. Only the three exact browser-facing routes above should be public; the internal `zalo-step-up` route must remain inaccessible from the public proxy.
+- Do not use a broad `location ^~ /__mysticos/founder-auth/` proxy rule. Only the three exact browser-facing routes above should be public; both internal `zalo-step-up` and `zalo-login` routes must remain inaccessible from the public proxy.
 - The Zalo service-to-service issuer URL remains `http://127.0.0.1:5176/__mysticos/founder-auth/zalo-step-up` on this same-host topology. The linked-login request uses the same loopback origin at `/__mysticos/founder-auth/zalo-login`. Neither endpoint must use the public domain.
 - With Nginx on the same host, configure both Node trusted-proxy lists with the actual socket peer `127.0.0.1`. Founder Auth also needs `127.0.0.1` for the local Zalo process when step-up is enabled. Do not add arbitrary Internet/client IP ranges.
 - Do not assume forwarded headers establish trust. The Node handlers authorize the TCP peer address and ignore forwarded headers as authentication evidence. The example overwrites forwarded-address headers rather than appending untrusted client-supplied values.
@@ -269,9 +269,9 @@ Replace `auth.example.com` with the exact production hostname. The three Founder
                   redirectType="Permanent" />
         </rule>
 
-        <!-- Never publish the internal server-to-server Founder endpoint. -->
-        <rule name="Deny internal Founder step-up endpoint" stopProcessing="true">
-          <match url="^__mysticos/founder-auth/zalo-step-up/?$"
+        <!-- Never publish the internal server-to-server Founder endpoints. -->
+        <rule name="Deny internal Founder Zalo service endpoints" stopProcessing="true">
+          <match url="^__mysticos/founder-auth/(zalo-step-up|zalo-login)/?$"
                  ignoreCase="false" />
           <action type="CustomResponse"
                   statusCode="404"
