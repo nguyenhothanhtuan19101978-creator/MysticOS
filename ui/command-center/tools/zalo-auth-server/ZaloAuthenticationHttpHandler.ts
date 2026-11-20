@@ -424,6 +424,7 @@ export function createZaloAuthenticationHttpHandler(
       }
       sendJson(res, 200, {
         authenticated: true,
+        founderLinked: options.store.getLinkedFounderIdentity(record.id) !== null,
         user: {
           id: record.id,
           name: record.name,
