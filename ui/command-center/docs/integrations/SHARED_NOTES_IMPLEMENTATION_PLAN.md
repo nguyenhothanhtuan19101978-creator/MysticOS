@@ -2866,3 +2866,40 @@ The focused run completed at 09:39:52; the full D1 run at 09:39:57; the unit run
 ### Verification boundary and next implementation gate
 
 40.17.18 is **verified on Machine 2**. The next slice is to implement the trusted signer processor around this durable outbox: claim a job, obtain a signature from an explicitly configured trusted signer, independently verify the returned P-256 signature against the frozen payload and trusted Hub key, then complete the job only under the current lease. Provider timeout/crash/retry behavior and receipt retrieval/approval orchestration must remain separate gates. Do not add a live provider credential, remote D1 migration, HTTP route or deployment as part of that slice without a separately approved plan.
+
+
+## 40.17.19 Isolated durable enrollment signing processor — implementation added; Machine 2 verification pending
+
+### Source delivered on GitHub `main`
+
+1. `cloud/shared-notes-sync/src/security/enrollmentSigningProcessor.ts`
+   - Adds a one-job processor over the durable repository boundary. It claims a lease, passes the exact frozen payload to the fixed-purpose provider-neutral signer, and completes only with the same job ID, lease token, payload digest and key ID.
+   - Adds a D1 repository adapter over the existing claim/complete/requeue/quarantine functions.
+   - Returns explicit outcomes for signed, busy, retry queued, quarantined and lease lost.
+   - Transient provider/configuration failures requeue only under the current lease. A cryptographically malformed, substituted or invalid provider signature is classified as provider-output integrity failure and quarantined only under the current lease.
+   - The processor is not mounted to Worker fetch, HTTP routes, cron or scheduled events. Provider and trusted public key are explicit dependencies; no request-controlled key selection exists.
+
+2. `cloud/shared-notes-sync/src/security/hubReceiptSigner.ts`
+   - Adds `HubReceiptProviderOutputError` to distinguish untrusted provider signature output from provider transport/timeout errors. Provider-call failures still propagate as transient errors; malformed DER, provider key/algorithm substitution and cryptographically invalid signatures are integrity failures.
+
+3. `cloud/shared-notes-sync/src/security/enrollmentSigningProcessor.test.ts`
+   - Adds tests for verified successful completion, busy lease without provider invocation, transient timeout requeue, malformed provider output quarantine and stale-lease completion rejection.
+
+### Machine 2 verification
+
+Run from `T:\MysticOs Máy 2\cloud\shared-notes-sync`:
+
+```powershell
+npx vitest run --config ./vitest.config.ts src/security/hubReceiptSigner.test.ts src/security/enrollmentSigningProcessor.test.ts
+npm run test:unit
+npm run test:d1
+```
+
+Report exact terminal output. Do not mark 40.17.19 PASS until focused tests and both full regression suites are reviewed.
+
+### Explicit boundary
+
+- No concrete AWS/GCP KMS adapter, provider timeout enforcement, IAM/workload identity, secret, key material or remote provider resource was added.
+- No trusted Hub public-key configuration was provisioned; callers must provide the independently trusted key. A missing/mismatched key must not be sourced from an enrollment request.
+- No scheduler, batch poller, HTTP endpoint, receipt retrieval route, approval flow, remote D1 migration, Worker binding, feature flag or deployment was added.
+- A production caller must enforce a bounded provider timeout shorter than the configured lease, and must not run this processor until the provider and trusted key configuration have passed a separate review.
