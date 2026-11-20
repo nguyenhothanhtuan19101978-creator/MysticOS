@@ -3,6 +3,10 @@ import { beforeEach, describe, expect, it } from "vitest";
 import {
   commitBootstrapEnrollment,
   commitPairEnrollment,
+  claimEnrollmentSigningJob,
+  completeEnrollmentSigningJob,
+  getEnrollmentSigningJob,
+  requeueEnrollmentSigningJob,
   EnrollmentCapabilityRejectedError,
   EnrollmentIdempotencyConflictError,
   type BootstrapEnrollmentCommitInput,
@@ -695,4 +699,144 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     ).bind(workspaceId).first<{ count: number }>();
     expect(Number(count?.count)).toBe(0);
   });
+}
+
+  it("atomically enqueues exactly one immutable signing job with bootstrap enrollment", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const input = await bootstrapInput();
+    const result = await commitBootstrapEnrollment(db, input);
+    const job = await getEnrollmentSigningJob(db, result.signingJobId);
+    expect(job).toMatchObject({
+      jobId: result.signingJobId,
+      requestId: input.requestId,
+      keyId: "55555555-5555-4555-8555-555555555555",
+      purpose: "mysticos.shared-notes.enrollment-receipt.v1",
+      algorithm: "ECDSA_SHA_256",
+      status: "pending",
+      attemptCount: 0,
+      leaseToken: null,
+      signatureP1363Hex: null,
+    });
+    expect(JSON.parse(job!.payloadJson)).toEqual(result.responsePayload);
+    const digest = hex(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(job!.payloadJson)));
+    expect(job!.payloadSha256).toBe(digest);
+    const count = await db.prepare(
+      "SELECT COUNT(*) AS count FROM enrollment_signing_jobs WHERE request_id = ?",
+    ).bind(input.requestId).first<{ count: number }>();
+    expect(Number(count?.count)).toBe(1);
+  });
+
+  it("atomically enqueues one signing job for Pair while keeping the new device pending", async () => {
+    const sessionId = await seedPairingSession();
+    const input = await pairInput(sessionId);
+    const result = await commitPairEnrollment(db, input);
+    const job = await getEnrollmentSigningJob(db, result.signingJobId);
+    expect(job).toMatchObject({
+      requestId: input.requestId,
+      status: "pending",
+      keyId: "55555555-5555-4555-8555-555555555555",
+    });
+    const device = await db.prepare("SELECT status FROM devices WHERE id = ?")
+      .bind(input.device.deviceId).first<{ status: string }>();
+    expect(device?.status).toBe("pending");
+  });
+
+  it("allows one lease holder, permits expiry takeover, and rejects stale completion", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const input = await bootstrapInput();
+    const result = await commitBootstrapEnrollment(db, input);
+    const first = await claimEnrollmentSigningJob(db, result.signingJobId, fixedNow, 5_000);
+    expect(first).toMatchObject({ status: "signing", attemptCount: 1 });
+    const competing = await claimEnrollmentSigningJob(db, result.signingJobId, fixedNow, 5_000);
+    expect(competing).toBeNull();
+
+    const takeoverAt = "2026-11-20T06:00:05.000Z";
+    const second = await claimEnrollmentSigningJob(db, result.signingJobId, takeoverAt, 5_000);
+    expect(second).toMatchObject({ status: "signing", attemptCount: 2 });
+    expect(second?.leaseToken).not.toBe(first?.leaseToken);
+
+    const signature = new Uint8Array(64);
+    signature[31] = 1;
+    signature[63] = 1;
+    const signedAt = "2026-11-20T06:00:06.000Z";
+    const stale = await completeEnrollmentSigningJob(db, {
+      jobId: result.signingJobId,
+      leaseToken: first!.leaseToken!,
+      payloadSha256: first!.payloadSha256,
+      keyId: first!.keyId,
+      signatureP1363: signature,
+      signedAt,
+    });
+    expect(stale).toBe(false);
+
+    const completed = await completeEnrollmentSigningJob(db, {
+      jobId: result.signingJobId,
+      leaseToken: second!.leaseToken!,
+      payloadSha256: second!.payloadSha256,
+      keyId: second!.keyId,
+      signatureP1363: signature,
+      signedAt,
+    });
+    expect(completed).toBe(true);
+    const stored = await getEnrollmentSigningJob(db, result.signingJobId);
+    expect(stored).toMatchObject({
+      status: "signed",
+      attemptCount: 2,
+      leaseToken: null,
+      leaseExpiresAt: null,
+      signatureP1363Hex: "0".repeat(62) + "01" + "0".repeat(62) + "01",
+      signedAt,
+    });
+    expect(await claimEnrollmentSigningJob(db, result.signingJobId, "2026-11-20T06:01:00.000Z"))
+      .toBeNull();
+    expect(await requeueEnrollmentSigningJob(db, result.signingJobId, second!.leaseToken!, signedAt))
+      .toBe(false);
+    await expect(db.prepare(
+      "UPDATE enrollment_signing_jobs SET signature_p1363_hex = ? WHERE job_id = ?",
+    ).bind("0".repeat(128), result.signingJobId).run()).rejects.toBeDefined();
+  });
+
+  it("requeues only the current lease and allows the same immutable job to be reclaimed", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const result = await commitBootstrapEnrollment(db, await bootstrapInput());
+    const lease = await claimEnrollmentSigningJob(db, result.signingJobId, fixedNow);
+    expect(lease?.status).toBe("signing");
+    expect(await requeueEnrollmentSigningJob(
+      db, result.signingJobId, crypto.randomUUID(), fixedNow,
+    )).toBe(false);
+    expect(await requeueEnrollmentSigningJob(
+      db, result.signingJobId, lease!.leaseToken!, fixedNow,
+    )).toBe(true);
+    const reclaimed = await claimEnrollmentSigningJob(
+      db, result.signingJobId, "2026-11-20T06:00:01.000Z",
+    );
+    expect(reclaimed).toMatchObject({
+      jobId: result.signingJobId,
+      payloadSha256: lease!.payloadSha256,
+      payloadJson: lease!.payloadJson,
+      status: "signing",
+      attemptCount: 2,
+    });
+  });
+
+  it("rejects malformed P1363 signatures before changing a signing job", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const result = await commitBootstrapEnrollment(db, await bootstrapInput());
+    const lease = await claimEnrollmentSigningJob(db, result.signingJobId, fixedNow);
+    await expect(completeEnrollmentSigningJob(db, {
+      jobId: result.signingJobId,
+      leaseToken: lease!.leaseToken!,
+      payloadSha256: lease!.payloadSha256,
+      keyId: lease!.keyId,
+      signatureP1363: new Uint8Array(63),
+      signedAt: fixedNow,
+    })).rejects.toThrow(/exactly 64-byte/);
+    const stored = await getEnrollmentSigningJob(db, result.signingJobId);
+    expect(stored?.status).toBe("signing");
+  });
+
 });
