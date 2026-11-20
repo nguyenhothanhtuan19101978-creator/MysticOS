@@ -49,7 +49,7 @@ The resulting trusted authentication assertion must be created server-side and p
 
 Linking itself MUST NOT grant capabilities. Capability assignment remains governed by the existing MysticOS authorization policy and least privilege. Do not infer role, trust level, governance authority, or capabilities from Zalo profile fields, display name, avatar, or Zalo user ID.
 
-The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-by-default, while Zalo session validation and link lookup are server-side operations. The local linked-login exchange creates a Founder HTTP session but does not wire the browser runtime to this provider or `AuthenticationService`. Do not pass a raw browser cookie or profile ID into that provider and do not change it to return a fabricated success. A separately reviewed server-side authentication adapter/interface is still required before connecting this flow to `AuthenticationService`.
+The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-by-default, while Zalo session validation and link lookup are server-side operations. The browser runtime now uses a separate asynchronous `ZaloLinkedFounderSessionSource` implementing `FounderAuthenticationSource`; it performs a same-origin POST to the Founder session endpoint and never reads or submits the HttpOnly cookie or an identity ID. The existing `FounderAuthenticationRuntime` routes the server-validated assertion through `FounderAuthenticationGateway` and `FounderAuthenticationActivation`. The synchronous `ZaloAuthenticationProvider` and `AuthenticationService` remain unchanged and fail closed for arbitrary Zalo credentials.
 
 ## 6. Persistence and operational requirements
 
@@ -77,7 +77,7 @@ The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-
 
 ## 8. Current repository decision
 
-The repository provides server-side Zalo profile sessions, a Founder step-up proof issuer/verifier, an authoritative local Founder identity registry, and a durable one-to-one mapping. The linking endpoint requires a live Zalo session and fresh Founder-secret verification; it derives the Zalo user ID from the server session and Founder identity ID from the signed, registry-validated proof. The mapping is transactional and rejects reassignment. A separate linked-login endpoint lets the Zalo server request a Founder session using a signed, one-time service request. Founder Auth independently rechecks the current provisioned credential and active verified identity before issuing the session. Ordinary Zalo login remains profile-only, and the handoff does not activate MysticOS capabilities.
+The repository provides server-side Zalo profile sessions, a Founder step-up proof issuer/verifier, an authoritative local Founder identity registry, and a durable one-to-one mapping. The linking endpoint requires a live Zalo session and fresh Founder-secret verification; it derives the Zalo user ID from the server session and Founder identity ID from the signed, registry-validated proof. The mapping is transactional and rejects reassignment. A separate linked-login endpoint lets the Zalo server request a Founder session using a signed, one-time service request. Founder Auth independently rechecks the current provisioned credential and active verified identity before issuing the session. The UI now adapts the HttpOnly Founder session into the existing Founder runtime, which requires an exact current-context identity match and activates only `EVIDENCE_READ`. Ordinary Zalo login remains profile-only; no Zalo profile field grants capabilities.
 
 ## 9. Repository implementation audit (2026-11-18)
 
@@ -413,3 +413,20 @@ The Founder session service independently checks that the provisioned Founder cr
 
 This creates a login session only; it does not grant SecurityCapability, recovery authority, or production access. Founder sessions remain process-local and are subject to the existing idle and absolute lifetime limits. Runtime tests and deployment configuration still need verification before enabling the flow in a production environment.
 
+
+
+## 16. MysticOS runtime activation from the linked Founder session (2026-11-21)
+
+The Zalo login control now completes the final local browser-to-runtime bridge:
+
+- After the user explicitly selects **Đăng nhập Founder**, the browser calls the Zalo linked-login endpoint. The Zalo server validates its live session and durable mapping, then obtains the Founder session through the authenticated one-time internal exchange.
+- The Founder session token remains in a Secure, HttpOnly, host-only cookie. Browser code never reads the bearer token and does not submit a Founder ID.
+- `ZaloLinkedFounderSessionSource` sends a same-origin, no-store POST to `/__mysticos/founder-auth/session`. Founder Auth resolves the cookie and revalidates the credential binding and active, verified Founder registry record on every request.
+- The source converts only a valid server response into a `provider: "ZALO"` Founder assertion. Missing sessions, malformed IDs/timestamps, network errors, and non-success responses fail closed.
+- `FounderAuthenticationRuntime` sends the assertion through the existing `FounderAuthenticationGateway` and `FounderAuthenticationActivation`. Activation requires the local security identity to be a verified `FOUNDER` and its immutable ID to exactly match the server-validated Founder ID. A mismatch does not create an active session.
+- Successful activation publishes the in-memory `SecurityContext` and grants only the existing `EVIDENCE_READ` capability. It does not grant recovery, administration, governance, or broader Founder capabilities.
+- If runtime activation fails after the server issued a Founder cookie, the UI attempts to revoke that Founder session rather than leave an unusable session behind.
+
+The synchronous `AuthenticationService` / `ZaloAuthenticationProvider` path remains deny-by-default and unchanged. This implementation uses the repository's asynchronous Founder authentication runtime because the server session check is asynchronous; it does not treat a browser Zalo profile as an authentication assertion.
+
+Focused tests were added for the session source, malformed/unauthenticated server responses, verified-Founder activation, and mismatched Zalo Founder identity. They have not yet been executed in this environment. This is local source implementation only: no service was started, no production secrets were configured, and no production deployment was enabled.
