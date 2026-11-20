@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PushOperation } from "./operationContract";
 import { canonicalizePushOperationForIdempotency } from "./pushPersistence";
 
-const prefix = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\\n";
+const prefix = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\n";
 
 function operation(payload: Record<string, unknown>): PushOperation {
   return {
@@ -29,8 +29,8 @@ describe("Push JCS semantic idempotency canonicalization", () => {
       ["😀", "emoji"],
       ["€", "euro"],
       ["1", "one"],
-      ["\\u000f", "control"],
-      ["\\r", "carriage"],
+      ["\u000f", "control"],
+      ["\r", "carriage"],
     ]);
 
     expect(canonicalJson(payload)).toBe(
@@ -48,17 +48,17 @@ describe("Push JCS semantic idempotency canonicalization", () => {
 
   it("preserves array order and emits JSON literals without whitespace", () => {
     expect(canonicalJson({
-      values: [true, null, "line\\nbreak", { z: 1, a: 2 }],
+      values: [true, null, "line\nbreak", { z: 1, a: 2 }],
     })).toBe(
       '{"values":[true,null,"line\\nbreak",{"a":2,"z":1}]}',
     );
   });
 
   it("rejects lone surrogate code units instead of hashing escaped invalid Unicode", () => {
-    expect(() => canonicalJson({ title: "bad \\uD800 value" })).toThrow(
+    expect(() => canonicalJson({ title: "bad \uD800 value" })).toThrow(
       /valid Unicode scalar values/,
     );
-    expect(() => canonicalJson({ title: "bad \\uDC00 value" })).toThrow(
+    expect(() => canonicalJson({ title: "bad \uDC00 value" })).toThrow(
       /valid Unicode scalar values/,
     );
   });
