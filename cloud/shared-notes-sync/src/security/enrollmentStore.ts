@@ -244,7 +244,23 @@ function serializeResponsePayload(
   } else if (payload.approvalReceiptId !== undefined) {
     throw new Error("Pair response claims must not include a bootstrap approval receipt.");
   }
-  const json = JSON.stringify(payload);
+  // Serialize the exact public receipt schema in one fixed property order.
+  // This is the immutable byte sequence later hashed and supplied to the signer.
+  const canonicalPayload = {
+    schemaVersion: payload.schemaVersion,
+    requestId: payload.requestId,
+    requestHash: payload.requestHash,
+    hubKeyId: payload.hubKeyId,
+    status: payload.status,
+    deviceId: payload.deviceId,
+    workspaceId: payload.workspaceId,
+    signingKeyId: payload.signingKeyId,
+    ecdhKeyId: payload.ecdhKeyId,
+    fingerprintSha256: payload.fingerprintSha256,
+    committedAt: payload.committedAt,
+    ...(expected.status === "approved" ? { approvalReceiptId: payload.approvalReceiptId } : {}),
+  };
+  const json = JSON.stringify(canonicalPayload);
   if (new TextEncoder().encode(json).byteLength > MAX_RESPONSE_PAYLOAD_BYTES) {
     throw new Error("Enrollment response payload exceeds the 16 KiB persistence limit.");
   }
