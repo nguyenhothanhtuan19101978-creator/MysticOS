@@ -223,6 +223,23 @@ export class FounderAuthenticationSessionService {
     return this.sessions.size;
   }
 
+  private createSession(founderId: string, credential: NonNullable<Awaited<ReturnType<FileFounderCredentialStore["load"]>>>): string | null {
+    const now = this.readClock();
+    if (now === null) return null;
+    this.pruneExpired(now);
+    if (this.sessions.size >= this.maximumSessions) return null;
+    const token = randomBytes(32).toString("hex");
+    const session: StoredSession = {
+      founderId,
+      sessionId: randomBytes(16).toString("hex"),
+      credentialBinding: this.credentialBinding(credential),
+      authenticatedAt: now,
+      lastActiveAt: now,
+    };
+    this.sessions.set(this.digest(token), session);
+    return token;
+  }
+
   private async hasActiveFounderIdentity(identityId: string): Promise<boolean> {
     try {
       const identity = await this.identities.resolve(identityId);
