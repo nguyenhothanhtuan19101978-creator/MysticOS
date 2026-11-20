@@ -291,6 +291,63 @@ describe("Zalo authentication HTTP handler", () => {
     )).toBe(false);
   });
 
+  it("rejects duplicate OAuth cookies and callback parameters without consuming state, and rejects duplicate session cookies", async () => {
+    const base = await start();
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const authorization = new URL(login.headers.get("location")!);
+    const state = authorization.searchParams.get("state")!;
+    const challenge = authorization.searchParams.get("code_challenge")!;
+    const callbackUrl = base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
+      encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge);
+
+    const duplicateCookie = await fetch(callbackUrl, {
+      redirect: "manual",
+      headers: { Cookie: oauthCookie + "; " + oauthCookie },
+    });
+    expect(duplicateCookie.status).toBe(400);
+
+    const duplicateState = await fetch(
+      base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
+        encodeURIComponent(state) + "&state=" + encodeURIComponent(state) +
+        "&code_challenge=" + encodeURIComponent(challenge),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(duplicateState.status).toBe(400);
+
+    const accepted = await fetch(callbackUrl, {
+      redirect: "manual",
+      headers: { Cookie: oauthCookie },
+    });
+    expect(accepted.status).toBe(302);
+    const sessionCookie = accepted.headers.getSetCookie()
+      .find(value => value.startsWith("__Host-MysticOS-Zalo-Session="))!
+      .split(";")[0];
+
+    const duplicateSession = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: sessionCookie + "; " + sessionCookie },
+    });
+    expect(await duplicateSession.json()).toEqual({ authenticated: false, user: null });
+
+    const validSession = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: sessionCookie },
+    });
+    expect(await validSession.json()).toMatchObject({ authenticated: true, user: { id: profile.id } });
+
+    const duplicateLogout = await fetch(base + "/__mysticos/zalo/logout", {
+      method: "POST",
+      headers: { Origin: origin, Cookie: sessionCookie + "; " + sessionCookie },
+    });
+    expect(duplicateLogout.status).toBe(200);
+    const stillValid = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: sessionCookie },
+    });
+    expect(await stillValid.json()).toMatchObject({ authenticated: true, user: { id: profile.id } });
+  });
+
   it("rejects callback state mismatch and consumes a valid state only once", async () => {
     const base = await start();
     const login = await fetch(base + "/__mysticos/zalo/login", {
