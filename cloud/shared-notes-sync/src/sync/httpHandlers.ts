@@ -18,6 +18,7 @@ import {
   type PullD1Database,
 } from "./pullPersistence";
 import { validatePushBatch } from "./operationContract";
+import { parseStrictJson } from "../security/strictJson";
 
 export interface SyncHttpDatabase extends ChallengeD1Database {
   prepare(query: string): ReturnType<ChallengeD1Database["prepare"]>;
@@ -77,7 +78,7 @@ async function handlePush(
 
   let body: unknown;
   try {
-    body = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(auth.request.rawBody));
+    body = parseStrictJson(new TextDecoder("utf-8", { fatal: true }).decode(auth.request.rawBody));
   } catch {
     return errorResponse("VALIDATION_FAILED", "Push body must be valid UTF-8 JSON.", 400);
   }
