@@ -2712,7 +2712,7 @@ Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEV
 No Machine 2 tests were run because this step changed documentation only. No compatibility claim is made. `BUNDLED_HUB_TRUST_ANCHOR` remains null, no signer is connected, migration 0002 remains unapplied to remote D1, and all enrollment/sync endpoints remain disabled.
 
 
-## 40.17.15 non-production signer compatibility spike — DER/P1363 primitive added; Machine 2 verification pending
+## 40.17.15 non-production signer compatibility spike — DER/P1363 primitive; Machine 2 unit verification PASS
 
 ### Scope implemented on source branch main
 
@@ -2741,7 +2741,9 @@ Report the exact terminal output. Do not claim PASS until these commands complet
 - References: AWS Sign API https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html ; AWS key specs https://docs.aws.amazon.com/kms/latest/developerguide/symm-asymm-choose-key-spec.html ; Google signatures https://docs.cloud.google.com/kms/docs/create-validate-signatures ; Google algorithms https://docs.cloud.google.com/kms/docs/algorithms ; Cloudflare external services https://developers.cloudflare.com/workers/configuration/integrations/external-services/ ; Google WIF https://docs.cloud.google.com/iam/docs/workload-identity-federation.
 - Therefore provider authentication, wrong-caller denial, provider IAM least privilege, audit principal, key disable/revoke, latency, quotas, pricing and retry-after-timeout remain NOT TESTED.
 - No real KMS signing key, trust anchor or credential was generated. `BUNDLED_HUB_TRUST_ANCHOR` remains null. No Worker config, D1 migration, endpoint, edge policy or deployment was changed.
-- No Machine 2 test output has yet been supplied; this step is **verification pending**, not PASS. The two new source files are test support only and do not enable enrollment/sync.
+- Machine 2 final rerun: `npx vitest run --config ./vitest.config.ts src/security/ecdsaDer.test.ts` — 1 file / 5 tests PASS; `npm run test:unit` — 14 files / 116 tests PASS.
+- The focused 5-test run is included in the full 116-test unit suite and is not counted twice. The first run's one failure was traced to a malformed test fixture that was actually valid DER; the fixture was corrected to a genuinely truncated sequence. The production converter was not weakened or changed.
+- 40.17.15 unit verification is **PASS on Machine 2**. This does not verify a live AWS/Google KMS call, provider identity/IAM, audit, revocation, timeout, production signer adapter or deployed Hub. The two source files remain test support only and do not enable enrollment/sync.
 
 
 ### 40.17.15 Machine 2 first-run finding and fixture correction
