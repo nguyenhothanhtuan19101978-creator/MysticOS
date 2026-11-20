@@ -2483,3 +2483,40 @@ D1 enrollment persistence coverage remains 19 tests. No Machine 2 test output ha
 - Machine 2 fast-forwarded `origin/main` to the fixture correction commit `d549f1a21710a63087b2b731530246d2e0bb025f` before the final Client test run.
 
 Scope boundary remains unchanged: migration `0002` is source-only and has not been applied to a real Cloudflare D1 database. No enrollment HTTP route, endpoint enablement, secret binding, live Hub, trust-anchor deployment or production deployment was performed. These test results do not establish live enrollment or production synchronization.
+## 40.17.8 pre-handler security review — request parsing and trust boundary (read-only)
+
+Reviewed current main source:
+- cloud/shared-notes-sync/src/security/strictJson.ts
+- cloud/shared-notes-sync/src/security/strictJson.test.ts
+- cloud/shared-notes-sync/src/security/enrollmentRequest.ts
+- cloud/shared-notes-sync/src/security/enrollmentRequest.test.ts
+- cloud/shared-notes-sync/src/security/enrollmentProof.ts
+- cloud/shared-notes-sync/src/security/enrollmentStore.ts
+- cloud/shared-notes-sync/migrations/0002_enrollment_idempotency.sql
+- cloud/shared-notes-sync/src/index.ts
+
+### Confirmed positive controls
+
+1. The enrollment parser requires POST and application/json, rejects malformed/oversized Content-Length, and independently counts streamed bytes against the 4 KiB limit.
+2. UTF-8 decoding uses fatal: true; malformed byte sequences are rejected.
+3. The strict JSON parser rejects duplicate keys recursively, malformed/trailing JSON, unpaired UTF-16 surrogates, non-finite numbers, nesting beyond 16 levels and structures beyond 512 nodes. Parsed objects use a null prototype, preventing prototype-like keys from mutating object prototypes.
+4. Enrollment schemas use exact required/allowed field sets and reject unknown top-level fields. Public JWKs are allowlisted; private d and other unknown members are not forwarded. JWK coordinates are canonical 32-byte base64url and WebCrypto import verifies actual P-256 points.
+5. The Worker reconstructs bootstrap/pair canonical proof from parsed fields, validates UUIDs/device label/capabilities/keys, verifies the ECDSA proof signature and computes the canonical SHA-256 request hash itself. The client-supplied body has no accepted requestHash field. The proof hash excludes randomized signature bytes; bootstrap/pair capability digests are computed from decoded 32-byte values.
+6. Pair canonical proof binds pairing session ID, nonce, request ID, device label, key IDs, public keys and pairing capability digest. Bootstrap proof similarly binds request ID, device label, key IDs, public keys and bootstrap capability digest.
+7. No enrollment HTTP handler or route currently invokes this parser or the D1 enrollment repository. Enrollment routes remain disabled/not implemented.
+
+### Integration risks that must be closed before an enrollment handler is added
+
+1. commitBootstrapEnrollment and commitPairEnrollment accept structurally ordinary input objects containing requestHash, device fingerprint and public JWKs. The repository validates formats and payload consistency but does not independently prove that these values came from parseAndVerifyEnrollmentRequest. The store also does not recompute the device fingerprint or independently import/check P-256 points. This is not currently a reachable HTTP bypass because no enrollment handler exists, but a future handler MUST construct all repository inputs exclusively from the parser's verified result and trusted server-side state. Prefer an opaque/module-branded verified request or a narrow service API that accepts the verified parser result rather than raw caller-built input.
+2. The future handler must derive token/code/nonce hashes using enrollmentCapabilitySha256 from the verified request's raw capability fields; it must never accept caller-supplied hashes or request hashes from JSON.
+3. The future handler must map malformed proof, WebCrypto/import errors and body-stream failures to stable bounded client errors. Do not expose stack traces, cryptographic internals, raw capabilities, signatures or database details. The parser currently normalizes schema/body errors, but canonicalization/WebCrypto failures can surface as ordinary errors and need a deliberate handler boundary.
+4. The future handler must select the request kind from the exact route, not from an untrusted body field, and must not call the D1 repository until proof signature, canonical hash, key point validity and capability format have all passed.
+5. The D1 store's fingerprintSha256 should be derived from the same verified key pair and compared at the service boundary before persistence. The response claims must be assembled from committed database values, then signed only with a separately provisioned, pinned Hub signing key; no signing key or trust anchor is currently provisioned.
+6. Before route work, add service-level tests proving that a raw/fabricated repository input cannot bypass proof verification, that the exact Worker-computed hash matches the Client canonical hash for both bootstrap and pair, and that same request ID with changed canonical content/capability is rejected without consuming a second capability.
+
+### Assessment and boundary
+
+- Strict JSON/body parsing and server-side canonical request-hash recomputation: source review positive; existing parser tests cover the current behavior.
+- Parser-to-D1 trust binding: integration gate still open; no handler currently connects the two layers.
+- No source code was changed as part of this read-only review. No test run is claimed for this review.
+- No enrollment route, D1 migration application, secret binding, CORS/edge policy, trust-anchor provisioning, deployment or live Hub operation was added or enabled.
