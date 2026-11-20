@@ -90,6 +90,15 @@ function responsePayload(
 }
 
 async function clearState(): Promise<void> {
+  // The production table is append-only. The isolated D1 test harness resets
+  // fixtures by temporarily removing only the no-delete guard.
+  await db.prepare("DROP TRIGGER IF EXISTS trg_enrollment_signing_job_no_delete").run();
+  await db.prepare("DELETE FROM enrollment_signing_jobs").run();
+  await db.prepare(
+    `CREATE TRIGGER trg_enrollment_signing_job_no_delete
+     BEFORE DELETE ON enrollment_signing_jobs
+     BEGIN SELECT RAISE(ABORT, 'enrollment signing jobs are append-only'); END`,
+  ).run();
   await db.prepare("DELETE FROM device_pairing_sessions").run();
   await db.prepare("DELETE FROM workspace_bootstrap_tokens").run();
   await db.prepare("DELETE FROM device_enrollment_requests").run();
