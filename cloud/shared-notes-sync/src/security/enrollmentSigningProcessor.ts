@@ -50,8 +50,32 @@ export type EnrollmentSigningProcessResult =
 
 export interface EnrollmentSigningProcessorOptions {
   readonly leaseMilliseconds?: number;
+  /** Hard upper bound for the provider call; must leave a 5-second lease safety margin. */
+  readonly providerTimeoutMilliseconds?: number;
   /** Injectable canonical UTC clock for deterministic tests. */
   readonly now?: () => string;
+}
+
+const DEFAULT_LEASE_MILLISECONDS = 60_000;
+const DEFAULT_PROVIDER_TIMEOUT_MILLISECONDS = 30_000;
+const PROVIDER_TIMEOUT_LEASE_MARGIN_MILLISECONDS = 5_000;
+
+function createTimedProvider(provider: HubReceiptSigningProvider, timeoutMilliseconds: number): HubReceiptSigningProvider {
+  return {
+    sign(request) {
+      const controller = new AbortController();
+      return new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => {
+          controller.abort();
+          reject(new Error("Hub receipt signing provider timed out."));
+        }, timeoutMilliseconds);
+        Promise.resolve()
+          .then(() => provider.sign(request, controller.signal))
+          .then(resolve, reject)
+          .finally(() => clearTimeout(timeout));
+      });
+    },
+  };
 }
 
 /**
@@ -67,7 +91,19 @@ export async function processEnrollmentSigningJob(
   options: EnrollmentSigningProcessorOptions = {},
 ): Promise<EnrollmentSigningProcessResult> {
   const now = options.now ?? (() => new Date().toISOString());
-  const leaseMilliseconds = options.leaseMilliseconds ?? 60_000;
+  const leaseMilliseconds = options.leaseMilliseconds ?? DEFAULT_LEASE_MILLISECONDS;
+  const providerTimeoutMilliseconds = options.providerTimeoutMilliseconds ??
+    Math.min(DEFAULT_PROVIDER_TIMEOUT_MILLISECONDS,
+      leaseMilliseconds - PROVIDER_TIMEOUT_LEASE_MARGIN_MILLISECONDS);
+  if (
+    !Number.isSafeInteger(leaseMilliseconds) ||
+    leaseMilliseconds <= PROVIDER_TIMEOUT_LEASE_MARGIN_MILLISECONDS ||
+    !Number.isSafeInteger(providerTimeoutMilliseconds) ||
+    providerTimeoutMilliseconds <= 0 ||
+    providerTimeoutMilliseconds + PROVIDER_TIMEOUT_LEASE_MARGIN_MILLISECONDS >= leaseMilliseconds
+  ) {
+    throw new Error("Provider timeout must be positive and leave at least 5 seconds before lease expiry.");
+  }
   const claimedAt = now();
   const job = await repository.claim(jobId, claimedAt, leaseMilliseconds);
   if (!job) return { status: "busy" };
@@ -99,7 +135,7 @@ export async function processEnrollmentSigningJob(
       keyId: job.keyId,
       purpose: job.purpose,
       canonicalPayload: job.payloadJson,
-    }, provider, trustedKey);
+    }, createTimedProvider(provider, providerTimeoutMilliseconds), trustedKey);
   } catch (error) {
     const failedAt = now();
     if (error instanceof HubReceiptProviderOutputError) {
