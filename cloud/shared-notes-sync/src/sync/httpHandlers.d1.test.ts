@@ -327,4 +327,71 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
       error: { code: "IDEMPOTENCY_KEY_REUSE", retryable: false },
     });
   });
+
+  it("rejects duplicate JSON keys before any Push application data is mutated", async () => {
+    const createdAt = new Date().toISOString();
+    const operationId = crypto.randomUUID();
+    const validBody = JSON.stringify({
+      schemaVersion: 1,
+      workspaceId,
+      operations: [{
+        operationId,
+        schemaVersion: 1,
+        workspaceId,
+        deviceId,
+        entityType: "note",
+        entityId: noteId,
+        operation: "CREATE",
+        baseVersion: null,
+        createdAt,
+        payload: {
+          kind: "CREATE",
+          note: { id: noteId, title: "Must not persist", content: "Duplicate-key fixture" },
+        },
+      }],
+    });
+
+    const duplicateTopLevelKey = validBody.replace(
+      `"workspaceId":"${workspaceId}",`,
+      `"workspaceId":"${workspaceId}","workspaceId":"${workspaceId}",`,
+    );
+    const duplicateNestedKey = validBody.replace(
+      `"deviceId":"${deviceId}",`,
+      `"deviceId":"${deviceId}","deviceId":"${deviceId}",`,
+    );
+
+    for (const body of [duplicateTopLevelKey, duplicateNestedKey, validBody + " trailing"]) {
+      const request = await signedRequest("POST", "/v1/sync/push", body, privateKey);
+      const response = await handleProtectedSyncRequest(request, {
+        DB: rawDb as unknown as SyncHttpDatabase,
+        PILOT_MODE: "synthetic",
+      });
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "VALIDATION_FAILED", retryable: false },
+      });
+    }
+
+    const applicationRows = await rawDb.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM notes) AS notes_count,
+        (SELECT COUNT(*) FROM operations) AS operations_count,
+        (SELECT COUNT(*) FROM changes) AS changes_count,
+        (SELECT COUNT(*) FROM conflicts) AS conflicts_count`,
+    ).first<{
+      notes_count: number;
+      operations_count: number;
+      changes_count: number;
+      conflicts_count: number;
+    }>();
+
+    expect(applicationRows).toMatchObject({
+      notes_count: 0,
+      operations_count: 0,
+      changes_count: 0,
+      conflicts_count: 0,
+    });
+  });
+
 });
