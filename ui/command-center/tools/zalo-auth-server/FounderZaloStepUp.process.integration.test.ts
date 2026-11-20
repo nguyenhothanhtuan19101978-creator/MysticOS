@@ -184,7 +184,7 @@ describe("Founder ↔ Zalo step-up across separate Node.js processes", () => {
       signal: AbortSignal.timeout(10_000),
     });
     expect(stepUp.status).toBe(200);
-    expect(await stepUp.json()).toEqual({ stepUpVerified: true });
+    expect(await stepUp.json()).toEqual({ linked: true, alreadyLinked: false });
 
     const requestBody = JSON.stringify({
       secret: SECRET,
