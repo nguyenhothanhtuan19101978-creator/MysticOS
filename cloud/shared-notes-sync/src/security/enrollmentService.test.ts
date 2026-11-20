@@ -130,7 +130,7 @@ describe("verified enrollment service boundary", () => {
     expect(fake.bound.flat()).toContain(
       await enrollmentCapabilitySha256(code, "Bootstrap capability"),
     );
-    const storedPayload = fake.bound.flat().find(value => typeof value === "string" && value.includes("\\"hubKeyId\\"")) as string;
+    const storedPayload = fake.bound.flat().find(value => typeof value === "string" && value.includes(String.fromCharCode(34) + "hubKeyId" + String.fromCharCode(34))) as string;
     expect(storedPayload).toContain(hubKeyId);
   });
 
@@ -156,7 +156,7 @@ describe("verified enrollment service boundary", () => {
     expect(fake.bound.flat()).toContain(
       await enrollmentCapabilitySha256(nonce, "Pairing nonce"),
     );
-    const storedPayload = fake.bound.flat().find(value => typeof value === "string" && value.includes('"hubKeyId"')) as string;
+    const storedPayload = fake.bound.flat().find(value => typeof value === "string" && value.includes(String.fromCharCode(34) + "hubKeyId" + String.fromCharCode(34))) as string;
     expect(storedPayload).toContain(hubKeyId);
   });
 
