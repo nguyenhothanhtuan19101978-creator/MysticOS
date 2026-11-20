@@ -274,7 +274,7 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ stepUpVerified: true });
+    expect(await response.json()).toEqual({ linked: true, alreadyLinked: false });
     expect(pair.getIssuanceCount()).toBe(1);
 
     const founderLogin = await fetch(pair.zaloBase + "/__mysticos/zalo/founder-login", {
