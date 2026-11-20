@@ -155,7 +155,11 @@ The public reverse proxy must forward these routes without stripping the prefix:
 - `GET /__mysticos/zalo/login`
 - `GET /__mysticos/zalo/callback`
 - `GET /__mysticos/zalo/session`
+- `POST /__mysticos/zalo/founder-step-up` (same-origin Founder-secret confirmation and link)
+- `POST /__mysticos/zalo/founder-login` (same-origin linked Founder session request)
 - `POST /__mysticos/zalo/logout`
+
+The Zalo service-to-Founder service calls use the internal Founder `/zalo-step-up` and `/zalo-login` routes. Those routes must remain blocked from public reverse-proxy ingress; only the browser-facing Zalo routes above and the explicitly configured Founder browser login/session/logout routes are public.
 
 ## Security and deployment limitations
 
