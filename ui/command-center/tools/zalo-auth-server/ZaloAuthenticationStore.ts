@@ -16,6 +16,8 @@ export interface ZaloAuthenticationStore {
   consumePending(state: string, nowMs: number): PendingZaloAuthorization | null;
   createSession(tokenDigest: string, profile: ZaloUserProfile, expiresAt: number): void;
   getSession(tokenDigest: string, nowMs: number): ZaloUserProfile | null;
+  linkFounderIdentity(zaloUserId: string, founderIdentityId: string, nowMs: number): "linked" | "already-linked" | "conflict";
+  getLinkedFounderIdentity(zaloUserId: string): string | null;
   deleteSession(tokenDigest: string): void;
   prune(nowMs: number): void;
   close(): void;
@@ -48,7 +50,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         const versionRow = this.database.prepare("PRAGMA user_version").get() as
           { user_version: number } | undefined;
         const schemaVersion = Number(versionRow?.user_version ?? 0);
-        if (schemaVersion > 2) {
+        if (schemaVersion > 3) {
           throw new Error("Zalo authentication database schema is newer than this application");
         }
         if (schemaVersion === 0) {
@@ -94,6 +96,18 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
             ON zalo_founder_step_up_nonces(expires_at_ms)
           `);
           this.database.exec("PRAGMA user_version = 2");
+        }
+        const finalVersionRow = this.database.prepare("PRAGMA user_version").get() as
+          { user_version: number } | undefined;
+        if (Number(finalVersionRow?.user_version ?? 0) === 2) {
+          this.database.exec(`
+            CREATE TABLE IF NOT EXISTS zalo_founder_identity_links (
+              zalo_user_id TEXT PRIMARY KEY,
+              founder_identity_id TEXT NOT NULL UNIQUE,
+              linked_at_ms INTEGER NOT NULL
+            )
+          `);
+          this.database.exec("PRAGMA user_version = 3");
         }
         this.database.exec("COMMIT");
       } catch (error) {
@@ -245,6 +259,50 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
       this.deleteSession(tokenDigest);
       return null;
     }
+  }
+
+  linkFounderIdentity(
+    zaloUserId: string,
+    founderIdentityId: string,
+    nowMs: number,
+  ): "linked" | "already-linked" | "conflict" {
+    if (!zaloUserId || zaloUserId.length > 128 ||
+        !founderIdentityId || founderIdentityId.length > 128 ||
+        !Number.isSafeInteger(nowMs) || nowMs < 0) {
+      throw new Error("Invalid Founder-Zalo identity link");
+    }
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const byZalo = this.database.prepare(
+        "SELECT founder_identity_id FROM zalo_founder_identity_links WHERE zalo_user_id = ?",
+      ).get(zaloUserId) as { founder_identity_id: string } | undefined;
+      const byFounder = this.database.prepare(
+        "SELECT zalo_user_id FROM zalo_founder_identity_links WHERE founder_identity_id = ?",
+      ).get(founderIdentityId) as { zalo_user_id: string } | undefined;
+      if (byZalo || byFounder) {
+        const same = byZalo?.founder_identity_id === founderIdentityId &&
+          byFounder?.zalo_user_id === zaloUserId;
+        this.database.exec("COMMIT");
+        return same ? "already-linked" : "conflict";
+      }
+      this.database.prepare(`
+        INSERT INTO zalo_founder_identity_links
+          (zalo_user_id, founder_identity_id, linked_at_ms)
+        VALUES (?, ?, ?)
+      `).run(zaloUserId, founderIdentityId, nowMs);
+      this.database.exec("COMMIT");
+      return "linked";
+    } catch {
+      this.database.exec("ROLLBACK");
+      throw new Error("Founder-Zalo identity link could not be persisted");
+    }
+  }
+
+  getLinkedFounderIdentity(zaloUserId: string): string | null {
+    const row = this.database.prepare(
+      "SELECT founder_identity_id FROM zalo_founder_identity_links WHERE zalo_user_id = ?",
+    ).get(zaloUserId) as { founder_identity_id: string } | undefined;
+    return row?.founder_identity_id ?? null;
   }
 
   deleteSession(tokenDigest: string): void {
