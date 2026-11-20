@@ -139,6 +139,12 @@ export async function readPullPage(
      LIMIT ?`,
   ).bind(context.workspaceId, afterSequence, limit + 1).all<ChangeRow>();
 
+  // A failed D1 read must never be interpreted as an empty page: doing so
+  // would advance the client's sync state while silently skipping changes.
+  if (!rows.success) {
+    throw new Error("Unable to read Pull changes from D1.");
+  }
+
   const selected = (rows.results ?? []).slice(0, limit);
   const hasMore = (rows.results ?? []).length > limit;
   let nextCursor = cursor;
