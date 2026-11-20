@@ -70,7 +70,15 @@ export function ZaloLoginControl() {
         headers: { "Content-Type": "application/json" },
       });
       if (!response.ok) throw new Error("Không thể cấp phiên đăng nhập Founder từ liên kết Zalo.");
-      setLinkStatus("Đã cấp phiên đăng nhập Founder.");
+      const founderSession = await fetch("/__mysticos/founder-auth/session", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!founderSession.ok) throw new Error("Phiên Founder chưa được xác nhận.");
+      const founderState = await founderSession.json() as { authenticated?: boolean };
+      if (founderState.authenticated !== true) throw new Error("Phiên Founder chưa được xác nhận.");
+      setLinkStatus("Đã đăng nhập Founder thành công.");
     } catch (error) {
       setLinkStatus(error instanceof Error ? error.message : "Đăng nhập Founder thất bại.");
     } finally {
