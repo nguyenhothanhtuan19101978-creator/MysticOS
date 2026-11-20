@@ -225,7 +225,13 @@ export function createFounderAuthenticationHttpServer(
         sendJson(res, 401, { error: "Zalo login request replay rejected" });
         return;
       }
-      const token = await options.sessions.loginWithLinkedIdentity(body.founderIdentityId);
+      let token: string | null;
+      try {
+        token = await options.sessions.loginWithLinkedIdentity(body.founderIdentityId);
+      } catch {
+        sendJson(res, 503, { error: "Founder linked login is temporarily unavailable" });
+        return;
+      }
       if (!token) {
         sendJson(res, 401, { error: "Linked Founder identity is not eligible for login" });
         return;
