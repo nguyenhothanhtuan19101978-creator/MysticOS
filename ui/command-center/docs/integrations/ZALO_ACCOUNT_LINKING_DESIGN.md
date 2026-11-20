@@ -1,6 +1,6 @@
 # Zalo Account Linking — Security Design
 
-**Status: LOCAL LINKING AND LINKED-SESSION HANDOFF IMPLEMENTED — PRODUCTION AUTHENTICATION NOT ENABLED.** A signed-in Zalo account can be linked to an existing active, verified Founder identity after fresh Founder-secret verification. The durable one-to-one mapping is stored server-side. A separate explicit action can use that mapping to obtain a Founder session through an authenticated, replay-protected server-to-server exchange. The session does not activate capabilities or recovery authority.
+**Status: LOCAL LINKING AND LINKED-SESSION HANDOFF IMPLEMENTED — PRODUCTION AUTHENTICATION NOT ENABLED.** A signed-in Zalo account can be linked to an existing active, verified Founder identity after fresh Founder-secret verification. The durable one-to-one mapping is stored server-side. A separate explicit action can use that mapping to obtain a Founder session through an authenticated, replay-protected server-to-server exchange. The linked runtime activates only the existing least-privilege `EVIDENCE_READ` capability; it does not grant broader Founder capabilities or recovery authority.
 
 ## 1. Security objective
 
@@ -411,7 +411,7 @@ The linked-account flow now includes a server-to-server Founder session handoff.
 
 The Founder session service independently checks that the provisioned Founder credential still belongs to the requested identity, rechecks the credential snapshot after identity resolution, and requires the authoritative registry to report an active, verified FOUNDER. The session token is returned only to the Zalo server and is delivered to the browser as the Secure, HttpOnly, host-only Founder cookie. Browser-supplied identity IDs are not accepted.
 
-This creates a login session only; it does not grant SecurityCapability, recovery authority, or production access. Founder sessions remain process-local and are subject to the existing idle and absolute lifetime limits. Runtime tests and deployment configuration still need verification before enabling the flow in a production environment.
+This creates a login session only. The subsequent browser runtime bridge activates the existing `EVIDENCE_READ` capability after an exact verified-identity match; no broader `SecurityCapability`, recovery authority, or production access is granted. Founder sessions remain process-local and are subject to the existing idle and absolute lifetime limits. Runtime tests and deployment configuration still need verification before enabling the flow in a production environment.
 
 
 
