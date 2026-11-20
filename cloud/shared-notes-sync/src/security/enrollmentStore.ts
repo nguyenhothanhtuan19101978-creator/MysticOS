@@ -666,7 +666,25 @@ export async function claimEnrollmentSigningJob(
             signature_p1363_hex, signed_at
      FROM enrollment_signing_jobs WHERE job_id = ? AND lease_token = ?`,
   ).bind(jobId, leaseToken).first<EnrollmentSigningJobRow>();
-  return row ? signingJobFromRow(row) : null;
+  if (!row) return null;
+
+  let claims: unknown;
+  try {
+    claims = JSON.parse(row.payload_json);
+  } catch {
+    await quarantineEnrollmentSigningJob(db, jobId, leaseToken, now);
+    throw new EnrollmentPersistenceInvariantError();
+  }
+  if (
+    await sha256Hex(row.payload_json) !== row.payload_sha256 ||
+    !claims || typeof claims !== "object" || Array.isArray(claims) ||
+    JSON.stringify(claims) !== row.payload_json ||
+    (claims as Record<string, unknown>).hubKeyId !== row.key_id
+  ) {
+    await quarantineEnrollmentSigningJob(db, jobId, leaseToken, now);
+    throw new EnrollmentPersistenceInvariantError();
+  }
+  return signingJobFromRow(row);
 }
 
 function p1363Hex(signature: Uint8Array): string {
