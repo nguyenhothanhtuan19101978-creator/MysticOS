@@ -231,13 +231,16 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
 
     expect(results.map(result => result.replayed).sort()).toEqual([false, true]);
     expect(results[0].responsePayload).toEqual(results[1].responsePayload);
+    expect(results[0].signingJobId).toBe(results[1].signingJobId);
     const counts = await db.prepare(
       `SELECT
+        (SELECT COUNT(*) FROM enrollment_signing_jobs WHERE request_id = ?) AS signing_jobs,
         (SELECT COUNT(*) FROM workspaces) AS workspaces,
         (SELECT COUNT(*) FROM devices WHERE id = ?) AS devices,
         (SELECT COUNT(*) FROM device_enrollment_requests WHERE request_id = ?) AS requests`,
-    ).bind(input.device.deviceId, input.requestId)
-      .first<{ workspaces: number; devices: number; requests: number }>();
+    ).bind(input.requestId, input.device.deviceId, input.requestId)
+      .first<{ signing_jobs: number; workspaces: number; devices: number; requests: number }>();
+    expect(Number(counts?.signing_jobs)).toBe(1);
     expect(Number(counts?.workspaces)).toBe(1);
     expect(Number(counts?.devices)).toBe(1);
     expect(Number(counts?.requests)).toBe(1);
@@ -413,13 +416,16 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
 
     expect(results.map(result => result.replayed).sort()).toEqual([false, true]);
     expect(results[0].responsePayload).toEqual(results[1].responsePayload);
+    expect(results[0].signingJobId).toBe(results[1].signingJobId);
     const counts = await db.prepare(
       `SELECT
+        (SELECT COUNT(*) FROM enrollment_signing_jobs WHERE request_id = ?) AS signing_jobs,
         (SELECT COUNT(*) FROM device_pairing_sessions WHERE session_id = ? AND status = 'claimed') AS claimed,
         (SELECT COUNT(*) FROM devices WHERE id = ? AND status = 'pending') AS pending,
         (SELECT COUNT(*) FROM device_enrollment_requests WHERE request_id = ?) AS requests`,
-    ).bind(sessionId, input.device.deviceId, input.requestId)
-      .first<{ claimed: number; pending: number; requests: number }>();
+    ).bind(input.requestId, sessionId, input.device.deviceId, input.requestId)
+      .first<{ signing_jobs: number; claimed: number; pending: number; requests: number }>();
+    expect(Number(counts?.signing_jobs)).toBe(1);
     expect(Number(counts?.claimed)).toBe(1);
     expect(Number(counts?.pending)).toBe(1);
     expect(Number(counts?.requests)).toBe(1);
@@ -837,5 +843,28 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     const stored = await getEnrollmentSigningJob(db, result.signingJobId);
     expect(stored?.status).toBe("signing");
   });
+  it("does not allow an expired lease holder to complete or requeue before takeover", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const result = await commitBootstrapEnrollment(db, await bootstrapInput());
+    const lease = await claimEnrollmentSigningJob(db, result.signingJobId, fixedNow, 5_000);
+    const afterExpiry = "2026-11-20T06:00:05.000Z";
+    const signature = new Uint8Array(64);
+    signature[31] = 1;
+    signature[63] = 1;
+    expect(await completeEnrollmentSigningJob(db, {
+      jobId: result.signingJobId,
+      leaseToken: lease!.leaseToken!,
+      payloadSha256: lease!.payloadSha256,
+      keyId: lease!.keyId,
+      signatureP1363: signature,
+      signedAt: afterExpiry,
+    })).toBe(false);
+    expect(await requeueEnrollmentSigningJob(
+      db, result.signingJobId, lease!.leaseToken!, afterExpiry,
+    )).toBe(false);
+    expect((await getEnrollmentSigningJob(db, result.signingJobId))?.status).toBe("signing");
+  });
+
 
 });
