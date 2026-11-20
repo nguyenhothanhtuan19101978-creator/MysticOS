@@ -224,3 +224,14 @@ Public platform documentation reviewed 2026-11-20:
 - No security tests, penetration test, cryptographic verification, runtime test or deployed-control verification are claimed as performed.
 - No normative contract, source, route, flag, key, secret, migration, infrastructure or deployment changed. Synthetic-only/no-real-data boundary remains in force.
 - Next safe step: freeze exact assessment scope/commit set, then execute synthetic-only adversarial tests and obtain independent review/sign-off. Phase 1 remains BLOCKED.
+
+
+## Follow-up — 40.18.8B internal adversarial security assessment
+
+- [SHARED_NOTES_INTERNAL_ADVERSARIAL_SECURITY_ASSESSMENT_40_18_8B.md](./SHARED_NOTES_INTERNAL_ADVERSARIAL_SECURITY_ASSESSMENT_40_18_8B.md)
+- Status: **INTERNAL READ-ONLY SOURCE REVIEW COMPLETE — FINDINGS OPEN — RUNTIME TESTS NOT EXECUTED — INDEPENDENCE NOT ESTABLISHED — PHASE 1 BLOCKED**.
+- Source review recorded five findings: B-01 duplicate-key parsing gap in Push before semantic idempotency hashing (HIGH); B-02 invalid Pull cursors mapped to 410 in a no-expiry Pilot (HIGH); B-03 accepted approval and signed pending-status routes absent (BLOCKER / implementation absent); B-04 Push canonicalization does not match accepted JCS proposal target (HIGH); B-05 server-side conflict-resolution route/atomic path absent (BLOCKER / implementation absent).
+- Positive source observations include per-operation workspace/device binding in Push validation, exact raw-body hash verification, D1 batch-shaped Push mutation flow, and default-disabled/unmounted route boundaries. These are not runtime or deployed-control proof.
+- Unit, D1, cross-runtime vector, browser, penetration and deployed-edge tests were not executed. No test is marked PASS and no exploit was run.
+- No source, test, governing contract, schema, migration, flag, key, secret, infrastructure or deployment was changed. No endpoint activation or real-data use is authorized.
+- Required next gate: independent reviewer decisions, exact remediation proposal, then separately authorized synthetic test execution. Phase 1 remains **BLOCKED**.
