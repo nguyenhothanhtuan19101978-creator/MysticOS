@@ -216,6 +216,29 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     });
   });
 
+  it("returns one stored result to concurrent retries with the same bootstrap request ID and hash", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const input = await bootstrapInput();
+    const results = await Promise.all([
+      commitBootstrapEnrollment(db, input),
+      commitBootstrapEnrollment(db, input),
+    ]);
+
+    expect(results.map(result => result.replayed).sort()).toEqual([false, true]);
+    expect(results[0].responsePayload).toEqual(results[1].responsePayload);
+    const counts = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspaces) AS workspaces,
+        (SELECT COUNT(*) FROM devices WHERE id = ?) AS devices,
+        (SELECT COUNT(*) FROM device_enrollment_requests WHERE request_id = ?) AS requests`,
+    ).bind(input.device.deviceId, input.requestId)
+      .first<{ workspaces: number; devices: number; requests: number }>();
+    expect(Number(counts?.workspaces)).toBe(1);
+    expect(Number(counts?.devices)).toBe(1);
+    expect(Number(counts?.requests)).toBe(1);
+  });
+
   it("rejects a changed canonical hash for an existing bootstrap request ID", async () => {
     await seedEmpty();
     await seedBootstrapToken();
@@ -326,6 +349,28 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     expect(Number(count?.count)).toBe(0);
   });
 
+  it("rejects unrecognized authority claims from the persisted response payload", async () => {
+    await seedEmpty();
+    await seedBootstrapToken();
+    const base = await bootstrapInput();
+    const input = await bootstrapInput({
+      ...base,
+      responsePayload: { ...base.responsePayload, role: "owner", isSuperAdmin: true },
+    });
+
+    await expect(commitBootstrapEnrollment(db, input))
+      .rejects.toThrow(/exact public claims schema/);
+    const counts = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM workspace_bootstrap_tokens WHERE consumed_at IS NOT NULL) AS consumed,
+        (SELECT COUNT(*) FROM device_enrollment_requests) AS requests,
+        (SELECT COUNT(*) FROM workspaces) AS workspaces`,
+    ).first<{ consumed: number; requests: number; workspaces: number }>();
+    expect(Number(counts?.consumed)).toBe(0);
+    expect(Number(counts?.requests)).toBe(0);
+    expect(Number(counts?.workspaces)).toBe(0);
+  });
+
   it("claims one pairing session and creates a pending device, then replays the stored claims", async () => {
     const sessionId = await seedPairingSession();
     const input = await pairInput(sessionId);
@@ -352,6 +397,28 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     const pending = await db.prepare("SELECT status FROM devices WHERE id = ?")
       .bind(input.device.deviceId).first<{ status: string }>();
     expect(pending?.status).toBe("pending");
+  });
+
+  it("returns one stored result to concurrent retries with the same pair request ID and hash", async () => {
+    const sessionId = await seedPairingSession();
+    const input = await pairInput(sessionId);
+    const results = await Promise.all([
+      commitPairEnrollment(db, input),
+      commitPairEnrollment(db, input),
+    ]);
+
+    expect(results.map(result => result.replayed).sort()).toEqual([false, true]);
+    expect(results[0].responsePayload).toEqual(results[1].responsePayload);
+    const counts = await db.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM device_pairing_sessions WHERE session_id = ? AND status = 'claimed') AS claimed,
+        (SELECT COUNT(*) FROM devices WHERE id = ? AND status = 'pending') AS pending,
+        (SELECT COUNT(*) FROM device_enrollment_requests WHERE request_id = ?) AS requests`,
+    ).bind(sessionId, input.device.deviceId, input.requestId)
+      .first<{ claimed: number; pending: number; requests: number }>();
+    expect(Number(counts?.claimed)).toBe(1);
+    expect(Number(counts?.pending)).toBe(1);
+    expect(Number(counts?.requests)).toBe(1);
   });
 
   it("allows only one pending device and rejects another join until it is resolved", async () => {
