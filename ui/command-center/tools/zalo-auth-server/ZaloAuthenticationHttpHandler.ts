@@ -18,7 +18,9 @@ import type { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
 
 const OAUTH_COOKIE = "__Host-MysticOS-Zalo-OAuth";
 const SESSION_COOKIE = "__Host-MysticOS-Zalo-Session";
+const FOUNDER_SESSION_COOKIE = "__Host-mysticos_founder_session";
 export const ZALO_AUTH_FOUNDER_STEP_UP_PATH = "/__mysticos/zalo/founder-step-up";
+export const ZALO_AUTH_FOUNDER_LOGIN_PATH = "/__mysticos/zalo/founder-login";
 const MAX_STEP_UP_REQUEST_BYTES = 2 * 1024;
 const OAUTH_TTL_MS = 10 * 60 * 1000;
 const SESSION_TTL_MS = 12 * 60 * 60 * 1000;
@@ -63,6 +65,7 @@ export interface ZaloAuthenticationHttpHandlerOptions {
   readonly stepUp?: {
     readonly adapter: Pick<FounderStepUpProofAdapter, "verify">;
     readonly requestProof: (secret: string, zaloSessionDigest: string) => Promise<string | null>;
+    readonly requestFounderSession?: (zaloUserId: string, founderIdentityId: string) => Promise<string | null>;
   };
   readonly now?: () => number;
 }
@@ -412,6 +415,56 @@ export function createZaloAuthenticationHttpHandler(
       }
       stepUpRate.delete(sessionDigest);
       sendJson(res, 200, { linked: true, alreadyLinked: linkResult === "already-linked" });
+      return;
+    }
+
+    if (url.pathname === ZALO_AUTH_FOUNDER_LOGIN_PATH) {
+      if (!options.stepUp?.requestFounderSession) {
+        sendJson(res, 404, { error: "Founder linked login is not configured" });
+        return;
+      }
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
+      if (!isAllowedOrigin(req.headers.origin, options.allowedOrigins) ||
+          (req.headers["sec-fetch-site"] !== undefined && req.headers["sec-fetch-site"] !== "same-origin")) {
+        sendJson(res, 403, { error: "Same-origin request required" });
+        return;
+      }
+      if (req.headers["content-length"] !== undefined && Number(req.headers["content-length"]) !== 0) {
+        req.resume();
+        sendJson(res, 400, { error: "Request body is not allowed" });
+        return;
+      }
+      const sessionToken = uniqueCookieValue(req, SESSION_COOKIE);
+      if (!sessionToken || !/^[A-Za-z0-9_-]{43}$/.test(sessionToken)) {
+        sendJson(res, 401, { error: "Zalo session required" });
+        return;
+      }
+      const sessionDigest = sha256(sessionToken);
+      const profile = options.store.getSession(sessionDigest, now());
+      if (!profile) {
+        sendJson(res, 401, { error: "Zalo session required" });
+        return;
+      }
+      const founderIdentityId = options.store.getLinkedFounderIdentity(profile.id);
+      if (!founderIdentityId) {
+        sendJson(res, 409, { error: "Zalo account is not linked to Founder" });
+        return;
+      }
+      const founderSessionToken = await options.stepUp.requestFounderSession(profile.id, founderIdentityId);
+      // The Zalo session and durable mapping must still exist after the server exchange.
+      if (!founderSessionToken || !/^[a-f0-9]{64}$/.test(founderSessionToken) ||
+          !options.store.getSession(sessionDigest, now()) ||
+          options.store.getLinkedFounderIdentity(profile.id) !== founderIdentityId) {
+        sendJson(res, 401, { error: "Founder linked login could not be completed" });
+        return;
+      }
+      appendCookie(res,
+        `${FOUNDER_SESSION_COOKIE}=${founderSessionToken}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);
+      sendJson(res, 200, { authenticated: true, founderLinked: true });
       return;
     }
 
