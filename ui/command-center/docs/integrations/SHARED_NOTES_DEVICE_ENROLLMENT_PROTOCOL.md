@@ -985,7 +985,7 @@ The spike must use public deterministic test vectors or disposable non-productio
 Until these proofs and approvals exist, keep BUNDLED_HUB_TRUST_ANCHOR null, keep signer disconnected and keep enrollment/sync endpoints disabled.
 
 
-## 22. Durable enrollment receipt signing jobs and outbox — 40.17.17
+## 22. Durable enrollment receipt signing jobs and outbox — 40.17.17/40.17.18
 
 This section defines the persistence and recovery contract between the already-verified enrollment transaction and the provider-neutral signer contract in §20/§21. It is a design gate; it does not enable a route or authorize signing with a real Hub key.
 
@@ -1044,3 +1044,18 @@ Allowed states and transitions:
 ### 22.6 Implementation boundary
 
 40.17.17 freezes this contract before schema/source implementation. The existing 40.17.16 signer is only a provider-neutral signing primitive; it is not connected to D1 or enrollment. Migration 0002 remains source-only and unapplied to remote D1. No migration, provider, credential, key, trust anchor, endpoint, Worker binding, feature flag or deployment is authorized by this section. Keep all enrollment/sync endpoints disabled until implementation, Machine 2 tests, independent review and separate owner approval are complete.
+
+
+### 22.7 D1 implementation delivered in 40.17.18 — Machine 2 verification pending
+
+- Added additive migration `0003_enrollment_signing_jobs.sql`. It creates one durable outbox row per enrollment request, fixed purpose/algorithm constraints, immutable job binding, append-only protection, terminal signed/quarantined states, and the allowed state-transition guard.
+- Bootstrap and Pair D1 commit batches now serialize public receipt claims in a fixed property order, compute SHA-256 over the exact UTF-8 JSON, and insert the signing job in the same D1 batch as the completed enrollment result. A replay returns the already-persisted job ID; the unique request binding prevents a second logical job.
+- Added D1 operations to load a job, conditionally claim it with a random lease token and bounded expiry, verify the frozen payload digest/canonical serialization before use, complete only with the current unexpired lease and a 64-byte in-range P-256 P1363 signature, requeue transient failures only under the current live lease, and quarantine integrity failures.
+- Lease takeover reuses the same job ID, key ID, purpose, algorithm, payload bytes and digest. Stale or expired leases cannot complete or requeue. Signed and quarantined jobs are terminal and immutable.
+- The D1 store accepts a signature only from the trusted signer boundary after local cryptographic verification; the D1 persistence primitive itself checks encoding/scalar shape and job/lease/digest/key binding. No signing worker/processor invokes the provider yet.
+
+### 22.8 Remaining limits
+
+- Machine 2 verification is pending. Run the focused D1 suite and full D1 suite listed in Implementation Plan 40.17.18 before marking PASS.
+- No provider adapter, durable worker scheduler, signer invocation/retry processor, signed receipt retrieval route, admin approval receipt flow or live Hub integration was added.
+- Migration 0003 is source-only and has not been applied to remote D1. No production key, provider credential, trust anchor, endpoint, binding, feature flag or deployment was changed.
