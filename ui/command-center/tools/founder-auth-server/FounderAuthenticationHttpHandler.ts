@@ -16,11 +16,12 @@ export const FOUNDER_AUTH_LOGIN_PATH = "/__mysticos/founder-auth/login";
 export const FOUNDER_AUTH_SESSION_PATH = "/__mysticos/founder-auth/session";
 export const FOUNDER_AUTH_LOGOUT_PATH = "/__mysticos/founder-auth/logout";
 export const FOUNDER_AUTH_ZALO_STEP_UP_PATH = FOUNDER_STEP_UP_SERVICE_PATH;
+export const FOUNDER_AUTH_ZALO_LOGIN_PATH = "/__mysticos/founder-auth/zalo-login";
 export const FOUNDER_AUTH_COOKIE = "__Host-mysticos_founder_session";
 export const MAX_FOUNDER_AUTH_REQUEST_BYTES = 2 * 1024;
 
 export interface FounderAuthenticationHttpHandlerOptions {
-  readonly sessions: Pick<FounderAuthenticationSessionService, "login" | "resolve" | "revoke">;
+  readonly sessions: Pick<FounderAuthenticationSessionService, "login" | "loginWithLinkedIdentity" | "resolve" | "revoke">;
   readonly allowedOrigins: ReadonlySet<string>;
   /** Exact socket peer addresses of the reverse proxy. Never populated from forwarded headers. */
   readonly trustedProxyAddresses: ReadonlySet<string>;
@@ -167,13 +168,72 @@ export function createFounderAuthenticationHttpServer(
       return;
     }
     const isStepUpServiceRoute = target === FOUNDER_AUTH_ZALO_STEP_UP_PATH;
+    const isZaloLoginServiceRoute = target === FOUNDER_AUTH_ZALO_LOGIN_PATH;
     if (![FOUNDER_AUTH_LOGIN_PATH, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_LOGOUT_PATH].includes(target) &&
-        !(isStepUpServiceRoute && options.stepUpIssuer && options.stepUpServiceKey)) {
+        !(isStepUpServiceRoute && options.stepUpIssuer && options.stepUpServiceKey) &&
+        !(isZaloLoginServiceRoute && options.stepUpServiceKey && options.stepUpNonces)) {
       sendJson(res, 404, { error: "Not Found" });
       return;
     }
 
     const path = target;
+    if (isZaloLoginServiceRoute) {
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
+      if ((req.headers["content-type"] ?? "").split(";")[0].trim().toLowerCase() !== "application/json") {
+        sendJson(res, 415, { error: "JSON content type required" });
+        return;
+      }
+      const body = await readJson(req);
+      if (!isRecord(body) || Object.keys(body).sort().join("|") !== "founderIdentityId|zaloUserId" ||
+          typeof body.founderIdentityId !== "string" || body.founderIdentityId.length === 0 ||
+          body.founderIdentityId.length > 128 || body.founderIdentityId.trim() !== body.founderIdentityId ||
+          typeof body.zaloUserId !== "string" || body.zaloUserId.length === 0 ||
+          body.zaloUserId.length > 128 || body.zaloUserId.trim() !== body.zaloUserId) {
+        sendJson(res, 400, { error: "Invalid Zalo linked-login request" });
+        return;
+      }
+      const timestamp = req.headers[FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER];
+      const nonce = req.headers[FOUNDER_STEP_UP_SERVICE_NONCE_HEADER];
+      const signature = req.headers[FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER];
+      const canonicalBody = JSON.stringify({
+        founderIdentityId: body.founderIdentityId,
+        zaloUserId: body.zaloUserId,
+      });
+      if (typeof timestamp !== "string" || typeof nonce !== "string" || typeof signature !== "string" ||
+          !verifyFounderStepUpServiceRequest(
+            options.stepUpServiceKey!, "POST", FOUNDER_AUTH_ZALO_LOGIN_PATH,
+            timestamp, nonce, signature, canonicalBody, now(),
+          )) {
+        sendJson(res, 401, { error: "Zalo service authentication failed" });
+        return;
+      }
+      const timestampMs = Number(timestamp);
+      let nonceAccepted = false;
+      try {
+        nonceAccepted = options.stepUpNonces!.consumeOnce(
+          nonce, timestampMs + FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS, now(),
+        );
+      } catch {
+        sendJson(res, 503, { error: "Zalo login replay protection unavailable" });
+        return;
+      }
+      if (!nonceAccepted) {
+        sendJson(res, 401, { error: "Zalo login request replay rejected" });
+        return;
+      }
+      const token = await options.sessions.loginWithLinkedIdentity(body.founderIdentityId);
+      if (!token) {
+        sendJson(res, 401, { error: "Linked Founder identity is not eligible for login" });
+        return;
+      }
+      sendJson(res, 200, { sessionToken: token });
+      return;
+    }
+
     if (isStepUpServiceRoute) {
       if (req.method !== "POST") {
         res.setHeader("Allow", "POST");
