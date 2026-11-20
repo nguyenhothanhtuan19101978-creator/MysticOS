@@ -75,6 +75,35 @@ describe(
         );
 
         it(
+            "rejects a matching identity that is not marked as a verified Founder",
+            () => {
+                const context = createSecurityContext({
+                    id: founderId,
+                    type: "FOUNDER",
+                    name: "Founder",
+                    source: "unverified-test",
+                    verified: false,
+                    createdAt: Date.now(),
+                });
+
+                const result = founderAuthenticationActivation.activateFromAuthentication(
+                    context,
+                    {
+                        authenticated: true,
+                        provider: "ZALO",
+                        identityId: founderId,
+                        reason: "Server-validated Zalo Founder session",
+                        authenticatedAt: Date.now(),
+                    },
+                );
+
+                expect(result.success).toBe(false);
+                expect(result.reason).toContain("verified Founder");
+                expect(result.context.status).not.toBe("VALID");
+            },
+        );
+
+        it(
             "rejects an unknown Founder identity",
             () => {
                 const context =
