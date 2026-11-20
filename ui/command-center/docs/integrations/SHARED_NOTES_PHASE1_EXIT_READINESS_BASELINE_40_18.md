@@ -235,3 +235,14 @@ Public platform documentation reviewed 2026-11-20:
 - Unit, D1, cross-runtime vector, browser, penetration and deployed-edge tests were not executed. No test is marked PASS and no exploit was run.
 - No source, test, governing contract, schema, migration, flag, key, secret, infrastructure or deployment was changed. No endpoint activation or real-data use is authorized.
 - Required next gate: independent reviewer decisions, exact remediation proposal, then separately authorized synthetic test execution. Phase 1 remains **BLOCKED**.
+
+
+## Follow-up — 40.18.9 security remediation design and test plan
+
+- [SHARED_NOTES_SECURITY_REMEDIATION_DESIGN_TEST_PLAN_40_18_9.md](./SHARED_NOTES_SECURITY_REMEDIATION_DESIGN_TEST_PLAN_40_18_9.md)
+- Status: **REMEDIATION DESIGN COMPLETE — EXACT SOURCE CHANGE SET NOT APPROVED — IMPLEMENTATION NOT STARTED — RUNTIME TESTS NOT RUN — PHASE 1 BLOCKED**.
+- Converts B-01..B-05 into five bounded work packages: strict duplicate-key JSON parsing; versioned JCS semantic idempotency with separate raw-body digest; cursor invalid/expired/unavailable taxonomy; approval and signed pending-status route design; atomic server-side conflict resolution.
+- Identifies proposed source/test file map, contract dependencies, positive/negative test vectors, zero-mutation assertions, D1 concurrency/fault-injection evidence, rollback boundaries and sequential approval gates.
+- 40.18.1-R remains non-normative until attributable independent security review and coordinated amendments to both governing contracts. No implementation or endpoint activation is authorized by this plan.
+- No source, test, normative contract, schema, migration, route, flag, key, secret, infrastructure or deployment changed. Unit/D1/cross-runtime/browser tests were not run.
+- Phase 1 remains **BLOCKED**. Next gate: independent review of the exact contract/vector proposal, followed by a separate exact source/test change request for Founder approval.
