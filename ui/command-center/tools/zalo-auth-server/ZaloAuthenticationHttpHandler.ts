@@ -396,12 +396,22 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const identityId = await options.stepUp.adapter.verify(proof, sessionDigest);
-      if (!identityId || !options.store.getSession(sessionDigest, now())) {
+      const verifiedZaloProfile = options.store.getSession(sessionDigest, now());
+      if (!identityId || !verifiedZaloProfile) {
         sendJson(res, 401, { error: "Founder step-up proof rejected" });
         return;
       }
+      const linkResult = options.store.linkFounderIdentity(
+        verifiedZaloProfile.id,
+        identityId,
+        now(),
+      );
+      if (linkResult === "conflict") {
+        sendJson(res, 409, { error: "Zalo and Founder identities are already linked differently" });
+        return;
+      }
       stepUpRate.delete(sessionDigest);
-      sendJson(res, 200, { stepUpVerified: true });
+      sendJson(res, 200, { linked: true, alreadyLinked: linkResult === "already-linked" });
       return;
     }
 
