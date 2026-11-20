@@ -103,12 +103,15 @@ export function ZaloLoginControl() {
         method: "POST",
         credentials: "same-origin",
       });
+      if (!founderLogout.ok) throw new Error("Founder logout failed");
+      new FounderAuthenticationRuntime().deactivate();
+
       const zaloLogout = await fetch("/__mysticos/zalo/logout", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
       });
-      if (!founderLogout.ok || !zaloLogout.ok) throw new Error("Logout failed");
+      if (!zaloLogout.ok) throw new Error("Zalo logout failed");
       setSession({ authenticated: false, user: null });
     } catch {
       // Keep the current UI state; the server remains authoritative for the session.
