@@ -46,6 +46,28 @@ describe("Push JCS semantic idempotency canonicalization", () => {
     );
   });
 
+  it("matches RFC 8785 Appendix B IEEE-754 number serialization vectors", () => {
+    const vectors: Array<[string, string]> = [
+      ["0000000000000000", "0"],
+      ["8000000000000000", "0"],
+      ["0000000000000001", "5e-324"],
+      ["8000000000000001", "-5e-324"],
+      ["7fefffffffffffff", "1.7976931348623157e+308"],
+      ["ffefffffffffffff", "-1.7976931348623157e+308"],
+      ["4340000000000000", "9007199254740992"],
+      ["c340000000000000", "-9007199254740992"],
+      ["3eb0c6f7a0b5ed8d", "0.000001"],
+      ["3e7ad7f29abcaf48", "1e-7"],
+    ];
+
+    for (const [bits, expected] of vectors) {
+      const bytes = new ArrayBuffer(8);
+      new DataView(bytes).setBigUint64(0, BigInt(`0x${bits}`), false);
+      const value = new DataView(bytes).getFloat64(0, false);
+      expect(canonicalJson({ value })).toBe(`{"value":${expected}}`);
+    }
+  });
+
   it("preserves array order and emits JSON literals without whitespace", () => {
     expect(canonicalJson({
       values: [true, null, "line\nbreak", { z: 1, a: 2 }],
