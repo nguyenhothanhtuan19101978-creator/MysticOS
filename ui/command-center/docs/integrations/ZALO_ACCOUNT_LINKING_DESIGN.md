@@ -1,6 +1,6 @@
 # Zalo Account Linking — Security Design
 
-**Status: DESIGN ONLY — NOT IMPLEMENTED.** Zalo Social Login remains profile sign-in only. No Zalo account is currently linked to a MysticOS identity, and no Zalo login may activate a Founder session or grant capabilities.
+**Status: LOCAL LINKING IMPLEMENTED — PRODUCTION AUTHENTICATION NOT ENABLED.** A signed-in Zalo account can be linked to an existing verified Founder identity after fresh Founder-secret verification. The durable one-to-one mapping is stored server-side. This link does not by itself activate a Founder session or grant capabilities.
 
 ## 1. Security objective
 
@@ -77,7 +77,7 @@ The current `ZaloAuthenticationProvider.authenticate()` is synchronous and deny-
 
 ## 8. Current repository decision
 
-The current repository provides a server-side Zalo profile session and a deny-by-default Zalo provider. The existing Founder production source is dependency-injected, but no production authority/gateway wiring was found. Therefore this design is intentionally not wired to authentication, and no mapping table or endpoint is enabled yet. The next implementation gate is to establish and test the production Founder authority adapter and authoritative identity lookup; only then should the transactional linking store and HTTP endpoints be added.
+The repository provides server-side Zalo profile sessions, a Founder step-up proof issuer/verifier, and an authoritative local Founder identity registry. The current linking endpoint now requires both a live Zalo session and fresh Founder-secret verification; it derives the Zalo user ID from the server session and the Founder identity ID from the signed, registry-validated proof. It persists a unique one-to-one mapping transactionally and rejects reassignment. The mapping is not yet consumed by the normal MysticOS authentication/authorization pipeline, so Zalo sign-in remains profile sign-in and does not activate Founder capabilities.
 
 ## 9. Repository implementation audit (2026-11-18)
 
@@ -384,3 +384,16 @@ npm run test:zalo-auth
 
 This is a local two-process integration test using test-only credentials, keys, and temporary SQLite data. It does not validate production reverse-proxy TLS, secret-manager delivery, Windows service supervision, multi-host coordination, external audit retention, or production deployment. It does not enable Zalo account linking or grant capabilities.
 
+
+
+## 14. Local Founder ↔ Zalo account linking implementation (2026-11-20)
+
+Implemented directly on `main`:
+
+- SQLite schema version 3 adds `zalo_founder_identity_links` with a primary key on Zalo user ID and a unique Founder identity ID.
+- The link operation is transactional, idempotent for the same pair, and rejects either side being reassigned to a different identity.
+- The Zalo HTTP step-up route now completes the link after verifying the live Zalo session and a fresh Founder-secret proof. It never accepts either identity ID from the browser.
+- The Zalo login control provides a Founder-secret confirmation field and reports whether the link succeeded.
+- Tests cover durable mapping, one-to-one conflicts, restart persistence, migration version, and the HTTP link response.
+
+Boundary: this implements account linking, not Zalo-based Founder login. Normal authentication still does not consume the mapping, and no Founder session or capabilities are granted by Zalo login. Runtime tests and local deployment configuration have not yet been executed/verified. Configure the existing Founder and Zalo service environment with the required persistent registry paths and distinct step-up signing/service keys before exercising the flow. Never paste credentials or keys into chat or commit them.
