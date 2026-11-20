@@ -197,15 +197,6 @@ export default defineConfig({
             },
           }
         : {}),
-      ...(founderAuthDevBridge
-        ? {
-            "/__mysticos/founder-auth": {
-              target: `http://127.0.0.1:${founderAuthPort}`,
-              changeOrigin: false,
-              secure: false,
-            },
-          }
-        : {}),
       ...(excelEncryptionServiceToken
       ? {
           "/__mysticos/excel-encryption": {
@@ -244,6 +235,15 @@ export default defineConfig({
         ? {
             "/__mysticos/zalo": {
               target: `http://127.0.0.1:${zaloAuthPort}`,
+              changeOrigin: false,
+              secure: false,
+            },
+          }
+        : {}),
+      ...(founderAuthDevBridge
+        ? {
+            "/__mysticos/founder-auth": {
+              target: `http://127.0.0.1:${founderAuthPort}`,
               changeOrigin: false,
               secure: false,
             },
