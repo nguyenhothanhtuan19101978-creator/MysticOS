@@ -8,6 +8,15 @@ import { fileURLToPath } from "node:url";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
 const mode = process.argv[2] ?? "start";
+const founderAuthVariables = [
+  "MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS",
+  "MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES",
+  "MYSTICOS_FOUNDER_CREDENTIAL_FILE",
+  "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH",
+  "MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY",
+  "MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY",
+  "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH",
+];
 const zaloVariables = [
   "MYSTICOS_ZALO_APP_ID",
   "MYSTICOS_ZALO_APP_SECRET_KEY",
@@ -148,6 +157,41 @@ function loadZaloConfig() {
   if (!Number.isSafeInteger(port) || port < 1 || port > 65535) fail("MYSTICOS_ZALO_AUTH_PORT must be a valid TCP port.");
   return { port };
 }
+function loadFounderAuthConfig() {
+  const present = founderAuthVariables.filter((name) => Boolean(process.env[name]?.trim()));
+  if (present.length === 0) {
+    if (process.env.VITE_MYSTICOS_FOUNDER_AUTH_DEV_BRIDGE === "true") {
+      fail("VITE_MYSTICOS_FOUNDER_AUTH_DEV_BRIDGE is enabled but Founder Auth configuration is absent.");
+    }
+    const partialStepUp = [
+      "MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY",
+      "MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY",
+      "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH",
+    ].some((name) => Boolean(process.env[name]?.trim()));
+    if (partialStepUp) {
+      fail("Founder step-up settings require the complete Founder Auth configuration.");
+    }
+    log("Founder Auth is not configured; linked Founder session activation remains unavailable.");
+    return null;
+  }
+
+  const missing = founderAuthVariables.filter((name) => !process.env[name]?.trim());
+  if (missing.length) {
+    fail("Founder Auth configuration is partial. Missing variables: " + missing.join(", "));
+  }
+
+  const portValue = process.env.MYSTICOS_FOUNDER_AUTH_PORT ?? "5176";
+  if (!/^[0-9]+$/.test(portValue)) fail("MYSTICOS_FOUNDER_AUTH_PORT must be a decimal TCP port.");
+  const port = Number(portValue);
+  if (!Number.isSafeInteger(port) || port < 1 || port > 65535) {
+    fail("MYSTICOS_FOUNDER_AUTH_PORT must be a valid TCP port.");
+  }
+
+  // The preflight is read-only: it validates the credential, provisioned
+  // identity registry, private SQLite files, key separation, and nonce schema.
+  run(process.platform === "win32" ? "npm.cmd" : "npm", ["run", "founder:auth:check"]);
+  return { port };
+}
 function assertPortAvailable(port, label) {
   return new Promise((resolvePromise, reject) => {
     const server = createServer();
@@ -204,10 +248,20 @@ async function main() {
   if (!["start", "check", "preview"].includes(mode)) fail("Usage: npm run mysticos:bootstrap [-- check|preview]");
   assertRuntime();
   const proof = loadProofConfig();
+  const founderAuth = loadFounderAuthConfig();
   const zalo = loadZaloConfig();
   if (mode === "check") {
     log("Preflight completed. No services were started and no files were changed.");
     return;
+  }
+  if (founderAuth) {
+    await assertPortAvailable(founderAuth.port, "Founder auth server");
+    const tsx = resolve(root, "node_modules/tsx/dist/cli.mjs");
+    if (!existsSync(tsx)) fail("tsx runtime is missing at node_modules/tsx/dist/cli.mjs.");
+    const auth = startNode([tsx, "tools/founder-auth-server/start.ts"], "Founder auth server");
+    await waitForPort(founderAuth.port, auth, "Founder auth server");
+    process.env.VITE_MYSTICOS_FOUNDER_AUTH_DEV_BRIDGE = "true";
+    log("Founder auth server is listening on loopback port " + founderAuth.port + ".");
   }
   if (zalo) {
     await assertPortAvailable(zalo.port, "Zalo auth server");
