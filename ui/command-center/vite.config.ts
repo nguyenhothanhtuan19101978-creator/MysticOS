@@ -16,6 +16,8 @@ const excelEncryptionServiceToken = process.env.MYSTICOS_EXCEL_ENCRYPTION_SERVIC
 const excelEncryptionServicePort = process.env.MYSTICOS_EXCEL_ENCRYPTION_PORT ?? "5178";
 const zaloAuthDevBridge = process.env.VITE_MYSTICOS_ZALO_AUTH_DEV_BRIDGE === "true";
 const zaloAuthPort = process.env.MYSTICOS_ZALO_AUTH_PORT ?? "5179";
+const founderAuthDevBridge = process.env.VITE_MYSTICOS_FOUNDER_AUTH_DEV_BRIDGE === "true";
+const founderAuthPort = process.env.MYSTICOS_FOUNDER_AUTH_PORT ?? "5176";
 
 function councilCodeEvidencePlugin() {
   return {
@@ -181,6 +183,24 @@ export default defineConfig({
         ? {
             "/__mysticos/zalo": {
               target: `http://127.0.0.1:${zaloAuthPort}`,
+              changeOrigin: false,
+              secure: false,
+            },
+          }
+        : {}),
+      ...(founderAuthDevBridge
+        ? {
+            "/__mysticos/founder-auth": {
+              target: `http://127.0.0.1:${founderAuthPort}`,
+              changeOrigin: false,
+              secure: false,
+            },
+          }
+        : {}),
+      ...(founderAuthDevBridge
+        ? {
+            "/__mysticos/founder-auth": {
+              target: `http://127.0.0.1:${founderAuthPort}`,
               changeOrigin: false,
               secure: false,
             },
