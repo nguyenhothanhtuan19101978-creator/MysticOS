@@ -359,8 +359,17 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
       `"deviceId":"${deviceId}",`,
       `"deviceId":"${deviceId}","deviceId":"${deviceId}",`,
     );
+    const escapedEquivalentKey = validBody.replace(
+      `"workspaceId":"${workspaceId}",`,
+      `"workspaceId":"${workspaceId}","\\u0077orkspaceId":"${workspaceId}",`,
+    );
 
-    for (const body of [duplicateTopLevelKey, duplicateNestedKey, validBody + " trailing"]) {
+    for (const body of [
+      duplicateTopLevelKey,
+      duplicateNestedKey,
+      escapedEquivalentKey,
+      validBody + " trailing",
+    ]) {
       const request = await signedRequest("POST", "/v1/sync/push", body, privateKey);
       const response = await handleProtectedSyncRequest(request, {
         DB: rawDb as unknown as SyncHttpDatabase,
