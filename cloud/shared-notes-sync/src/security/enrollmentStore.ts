@@ -651,18 +651,21 @@ export async function claimEnrollmentSigningJob(
   }
   const leaseToken = globalThis.crypto.randomUUID();
   const leaseExpiresAt = new Date(Date.parse(now) + leaseMilliseconds).toISOString();
-  const row = await db.prepare(
+  await db.batch([db.prepare(
     `UPDATE enrollment_signing_jobs
      SET status = 'signing', lease_token = ?, lease_expires_at = ?,
          attempt_count = attempt_count + 1, updated_at = ?
      WHERE job_id = ? AND (
        status = 'pending' OR
        (status = 'signing' AND lease_expires_at <= ?)
-     )
-     RETURNING job_id, request_id, key_id, purpose, algorithm, payload_json,
-               payload_sha256, status, lease_token, lease_expires_at, attempt_count,
-               signature_p1363_hex, signed_at`,
-  ).bind(leaseToken, leaseExpiresAt, now, jobId, now).first<EnrollmentSigningJobRow>();
+     )`,
+  ).bind(leaseToken, leaseExpiresAt, now, jobId, now)]);
+  const row = await db.prepare(
+    `SELECT job_id, request_id, key_id, purpose, algorithm, payload_json,
+            payload_sha256, status, lease_token, lease_expires_at, attempt_count,
+            signature_p1363_hex, signed_at
+     FROM enrollment_signing_jobs WHERE job_id = ? AND lease_token = ?`,
+  ).bind(jobId, leaseToken).first<EnrollmentSigningJobRow>();
   return row ? signingJobFromRow(row) : null;
 }
 
@@ -698,18 +701,17 @@ export async function completeEnrollmentSigningJob(
   requireTimestamp(input.signedAt);
   if (!input.keyId || input.keyId.length > 128) throw new Error("Invalid signing key ID.");
   const signatureHex = p1363Hex(input.signatureP1363);
-  const row = await db.prepare(
+  const results = await db.batch([db.prepare(
     `UPDATE enrollment_signing_jobs
      SET status = 'signed', signature_p1363_hex = ?, signed_at = ?,
          lease_token = NULL, lease_expires_at = NULL, updated_at = ?
      WHERE job_id = ? AND status = 'signing' AND lease_token = ?
-       AND payload_sha256 = ? AND key_id = ?
-     RETURNING job_id`,
+       AND lease_expires_at > ? AND payload_sha256 = ? AND key_id = ?`,
   ).bind(
     signatureHex, input.signedAt, input.signedAt, input.jobId,
-    input.leaseToken, input.payloadSha256, input.keyId,
-  ).first<{ job_id: string }>();
-  return Boolean(row?.job_id);
+    input.leaseToken, input.signedAt, input.payloadSha256, input.keyId,
+  )]);
+  return Number((results[0] as { meta?: { changes?: number } } | undefined)?.meta?.changes ?? 0) === 1;
 }
 
 export async function requeueEnrollmentSigningJob(
@@ -721,13 +723,12 @@ export async function requeueEnrollmentSigningJob(
   requireUuid(jobId, "signing job ID");
   requireUuid(leaseToken, "signing lease token");
   requireTimestamp(now);
-  const row = await db.prepare(
+  const results = await db.batch([db.prepare(
     `UPDATE enrollment_signing_jobs
      SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, updated_at = ?
-     WHERE job_id = ? AND status = 'signing' AND lease_token = ?
-     RETURNING job_id`,
-  ).bind(now, jobId, leaseToken).first<{ job_id: string }>();
-  return Boolean(row?.job_id);
+     WHERE job_id = ? AND status = 'signing' AND lease_token = ? AND lease_expires_at > ?`,
+  ).bind(now, jobId, leaseToken, now)]);
+  return Number((results[0] as { meta?: { changes?: number } } | undefined)?.meta?.changes ?? 0) === 1;
 }
 
 export async function quarantineEnrollmentSigningJob(
@@ -739,11 +740,10 @@ export async function quarantineEnrollmentSigningJob(
   requireUuid(jobId, "signing job ID");
   requireUuid(leaseToken, "signing lease token");
   requireTimestamp(now);
-  const row = await db.prepare(
+  const results = await db.batch([db.prepare(
     `UPDATE enrollment_signing_jobs
      SET status = 'quarantined', lease_token = NULL, lease_expires_at = NULL, updated_at = ?
-     WHERE job_id = ? AND status = 'signing' AND lease_token = ?
-     RETURNING job_id`,
-  ).bind(now, jobId, leaseToken).first<{ job_id: string }>();
-  return Boolean(row?.job_id);
+     WHERE job_id = ? AND status = 'signing' AND lease_token = ? AND lease_expires_at > ?`,
+  ).bind(now, jobId, leaseToken, now)]);
+  return Number((results[0] as { meta?: { changes?: number } } | undefined)?.meta?.changes ?? 0) === 1;
 }
