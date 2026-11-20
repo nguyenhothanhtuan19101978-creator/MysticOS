@@ -57,6 +57,7 @@ function inspectPrivatePath(
   path: string,
   label: string,
   results: CheckResult[],
+  allowMissingFile = false,
 ): boolean {
   if (!isAbsolute(path)) {
     add(results, label, "FAIL", "Path must be absolute.");
@@ -82,6 +83,14 @@ function inspectPrivatePath(
         add(results, label, "FAIL", "Database permissions must be private (0600).");
         return false;
       }
+    } else if (allowMissingFile) {
+      add(
+        results,
+        label,
+        "WARN",
+        "Parent directory is private; the service will create and initialize this database at startup.",
+      );
+      return true;
     } else {
       add(results, label, "FAIL", "Database file does not exist; preflight will not create it.");
       return false;
@@ -295,15 +304,24 @@ export async function runFounderAuthPreflight(
       const noncePath = env.MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH;
       if (!noncePath || !isAbsolute(noncePath)) {
         add(results, "Founder service nonce database path", "FAIL", "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH must be absolute.");
-      } else if (inspectPrivatePath(noncePath, "Founder service nonce database path", results)) {
-        nonceDatabase = inspectSqlite(noncePath, "Founder service nonce SQLite", NONCE_SCHEMA_VERSION, results);
-        if (nonceDatabase) {
-          try {
-            nonceDatabase.prepare("SELECT nonce, expires_at_ms, consumed_at_ms FROM founder_step_up_service_nonces LIMIT 1").all();
-            add(results, "Founder service nonce schema", "PASS", "Required nonce table is readable.");
-          } catch {
-            add(results, "Founder service nonce schema", "FAIL", "Required nonce table is missing or malformed.");
+      } else if (inspectPrivatePath(noncePath, "Founder service nonce database path", results, true)) {
+        if (existsSync(noncePath)) {
+          nonceDatabase = inspectSqlite(noncePath, "Founder service nonce SQLite", NONCE_SCHEMA_VERSION, results);
+          if (nonceDatabase) {
+            try {
+              nonceDatabase.prepare("SELECT nonce, expires_at_ms, consumed_at_ms FROM founder_step_up_service_nonces LIMIT 1").all();
+              add(results, "Founder service nonce schema", "PASS", "Required nonce table is readable.");
+            } catch {
+              add(results, "Founder service nonce schema", "FAIL", "Required nonce table is missing or malformed.");
+            }
           }
+        } else {
+          add(
+            results,
+            "Founder service nonce schema",
+            "WARN",
+            "Database and schema will be initialized by Founder Auth on first startup.",
+          );
         }
       }
     }
