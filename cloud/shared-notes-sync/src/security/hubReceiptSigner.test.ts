@@ -11,11 +11,11 @@ import {
 
 const KEY_ID = "11111111-1111-4111-8111-111111111111";
 const JOB_ID = "22222222-2222-4222-8222-222222222222";
-const DER_SIGNATURE = Uint8Array.from(
+const DER_SIGNATURE_HEX =
   "3046022100efd48b2aacb6a8fd1140dd9cd45e81d69d2c877b56aaf991c34d0ea84eaf3716" +
-  "022100f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8"
-    .match(/.{2}/g)!
-    .map(byte => Number.parseInt(byte, 16)),
+  "022100f7cb1c942d657c41d436c7a1b6e29f65f3e900dbb9aff4064dc4ab2f843acda8";
+const DER_SIGNATURE = Uint8Array.from(
+  DER_SIGNATURE_HEX.match(/.{2}/g)!.map(byte => Number.parseInt(byte, 16)),
 );
 const trustedKey: HubReceiptTrustedKey = {
   keyId: KEY_ID,
