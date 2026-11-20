@@ -68,12 +68,28 @@ export async function processEnrollmentSigningJob(
 ): Promise<EnrollmentSigningProcessResult> {
   const now = options.now ?? (() => new Date().toISOString());
   const leaseMilliseconds = options.leaseMilliseconds ?? 60_000;
-  const job = await repository.claim(jobId, now(), leaseMilliseconds);
+  const claimedAt = now();
+  const job = await repository.claim(jobId, claimedAt, leaseMilliseconds);
   if (!job) return { status: "busy" };
 
   if (job.status !== "signing" || !job.leaseToken || !job.leaseExpiresAt) {
     if (job.leaseToken) await repository.requeue(job.jobId, job.leaseToken, now());
     return { status: "retry_queued" };
+  }
+
+  // D1 rechecks lease ownership on every state transition. This local preflight
+  // also prevents invoking an external signer with an already-expired lease.
+  const observedAt = now();
+  const leaseExpiresAt = Date.parse(job.leaseExpiresAt);
+  const observedAtMs = Date.parse(observedAt);
+  if (
+    !Number.isFinite(leaseExpiresAt) ||
+    new Date(leaseExpiresAt).toISOString() !== job.leaseExpiresAt ||
+    !Number.isFinite(observedAtMs) ||
+    new Date(observedAtMs).toISOString() !== observedAt ||
+    leaseExpiresAt <= observedAtMs
+  ) {
+    return { status: "lease_lost" };
   }
 
   let signed: Awaited<ReturnType<typeof signHubEnrollmentReceipt>>;
