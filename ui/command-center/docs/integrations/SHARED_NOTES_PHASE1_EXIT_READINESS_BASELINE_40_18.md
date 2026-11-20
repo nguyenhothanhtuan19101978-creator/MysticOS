@@ -161,3 +161,11 @@ Public platform documentation reviewed 2026-11-20:
 - Status: proof obligations documented; implementation evidence not collected.
 - Coverage: cryptographic interoperability, nonce/retry safety, AAD binding, browser key persistence, enrollment envelope delivery, revocation, mandatory full re-encryption, encrypted backup/restore, old-key retirement and no-recovery UX.
 - This does not close the E2EE gate or authorize real-data use. 40.18.1-R/V approvals remain outstanding.
+
+
+## Follow-up — 40.18.3 two-administrator and enrollment threat review
+
+- [SHARED_NOTES_TWO_ADMIN_ENROLLMENT_THREAT_REVIEW_40_18_3.md](./SHARED_NOTES_TWO_ADMIN_ENROLLMENT_THREAT_REVIEW_40_18_3.md)
+- Status: read-only threat review complete; owner/security decisions and executable evidence pending.
+- Coverage: equal-admin compromise, fingerprint substitution, pairing capability leakage/replay, pending-status authenticity, approval/revocation races, offline revocation limits, replacement/no-recovery risk, third-device admission, audit completeness, same-origin compromise and Hub trust.
+- The equal-admin/no-quorum policy remains the recorded design choice; this review does not treat it as a technical mitigation. No endpoint, D1 migration, key, secret, deployment or real-data authorization is created.
