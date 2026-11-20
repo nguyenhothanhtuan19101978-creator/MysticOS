@@ -56,7 +56,7 @@ export class FounderAuthenticationRuntime {
             return false;
         }
 
-        let assertion;
+        let assertion: Awaited<ReturnType<FounderAuthenticationSource["authenticate"]>> = null;
         try {
             assertion = await this.source.authenticate();
         } catch {
@@ -72,7 +72,9 @@ export class FounderAuthenticationRuntime {
                 latestContext.status === "VALID" &&
                 latestContext.authentication.status === "AUTHENTICATED" &&
                 latestContext.authentication.provider === "ZALO" &&
-                latestContext.session.status === "ACTIVE"
+                latestContext.session.status === "ACTIVE" &&
+                latestContext.identity?.type === "FOUNDER" &&
+                latestContext.identity.verified === true
             );
         }
 
