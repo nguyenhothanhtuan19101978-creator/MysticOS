@@ -63,11 +63,44 @@ export class IdempotencyKeyReuseError extends Error {
   }
 }
 
-function canonicalJson(value: unknown): string {
-  if (value === null || typeof value !== "object") return JSON.stringify(value) ?? "null";
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  const record = value as Record<string, unknown>;
-  return `{${Object.keys(record).sort().map(key => `${JSON.stringify(key)}:${canonicalJson(record[key])}`).join(",")}}`;
+const PUSH_OPERATION_CANONICAL_PREFIX = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\\n";
+
+/**
+ * RFC 8785 JSON Canonicalization Scheme for JSON values accepted by Push.
+ * JavaScript's JSON.stringify supplies the ECMAScript number/string primitive
+ * serialization; object properties are ordered by UTF-16 code units as JCS
+ * requires. Lone surrogates and non-JSON values are rejected.
+ */
+function canonicalizeJcs(value: unknown): string {
+  if (value === null) return "null";
+  if (typeof value === "string") {
+    if (/[\\uD800-\\uDBFF](?![\\uDC00-\\uDFFF])|(?<![\\uD800-\\uDBFF])[\\uDC00-\\uDFFF]/u.test(value)) {
+      throw new TypeError("JCS strings must contain valid Unicode scalar values.");
+    }
+    return JSON.stringify(value);
+  }
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") {
+    if (!Number.isFinite(value)) throw new TypeError("JCS numbers must be finite.");
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) {
+    return `[${value.map(item => canonicalizeJcs(item)).join(",")}]`;
+  }
+  if (typeof value === "object" && value !== null) {
+    const record = value as Record<string, unknown>;
+    const keys = Object.keys(record).sort();
+    return `{${keys.map(key => {
+      const canonicalKey = canonicalizeJcs(key);
+      return `${canonicalKey}:${canonicalizeJcs(record[key])}`;
+    }).join(",")}}`;
+  }
+  throw new TypeError("Value is not representable in the Push JCS profile.");
+}
+
+/** Exact versioned bytes hashed for semantic Push idempotency. */
+export function canonicalizePushOperationForIdempotency(operation: PushOperation): string {
+  return PUSH_OPERATION_CANONICAL_PREFIX + canonicalizeJcs(operation);
 }
 
 async function sha256Hex(value: string): Promise<string> {
@@ -177,7 +210,7 @@ async function processOne(
   operation: PushOperation,
   context: PushPersistenceContext,
 ): Promise<PushOperationOutcome> {
-  const requestHash = await sha256Hex(canonicalJson(operation));
+  const requestHash = await sha256Hex(canonicalizePushOperationForIdempotency(operation));
   const reservation = db.prepare(
     `INSERT OR IGNORE INTO operations (
       operation_id, workspace_id, device_id, entity_id, request_sha256_hex,
