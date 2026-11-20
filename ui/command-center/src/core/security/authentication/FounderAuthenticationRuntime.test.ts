@@ -175,6 +175,36 @@ describe(
         );
 
         it(
+            "lets a separate runtime instance invalidate an older pending login",
+            async () => {
+                let resolveAuthentication!: (value: FounderAuthenticationAssertion | null) => void;
+                const source: FounderAuthenticationSource = {
+                    authenticate: () => new Promise(resolve => {
+                        resolveAuthentication = resolve;
+                    }),
+                };
+                const loginRuntime = new FounderAuthenticationRuntime(source);
+                const pendingActivation = loginRuntime.activate();
+
+                // The UI creates a fresh runtime instance for sign-out.
+                new FounderAuthenticationRuntime().deactivate();
+                resolveAuthentication({
+                    authenticated: true,
+                    provider: "ZALO",
+                    identityId: founderId,
+                    reason: "Server-validated linked Zalo Founder session",
+                    authenticatedAt: Date.now(),
+                });
+
+                await expect(pendingActivation).resolves.toEqual({
+                    success: false,
+                    reason: "Founder authentication attempt superseded",
+                });
+                expect(securityContextManager.getContext()).toBeNull();
+            },
+        );
+
+        it(
             "does not let an older concurrent login overwrite the newer login",
             async () => {
                 const resolvers: Array<(value: FounderAuthenticationAssertion | null) => void> = [];
