@@ -2,7 +2,7 @@
 
 **Status: OPERATIONS GUIDANCE ONLY — NOT A PRODUCTION ENABLEMENT APPROVAL.**
 
-This runbook covers the optional server-to-server Founder step-up exchange used by the Zalo authentication service. It does not enable Zalo account linking, create a Zalo-to-MysticOS identity mapping, activate a Founder session from Zalo, or grant capabilities. Keep the Zalo provider deny-by-default and account linking disabled until the separate production-authority and account-linking gates have been reviewed and approved.
+This runbook covers the local implementation of Founder step-up, durable one-to-one Zalo↔Founder linking, and the authenticated Zalo-to-Founder session handoff. These flows are implemented in source but are **not production-enabled** by this runbook. They do not grant SecurityCapabilities or recovery authority. Keep production routes and provider activation disabled until production authority, secrets, proxy policy, and operational gates are separately approved.
 
 ## 1. Deployment shape and trust boundaries
 
@@ -13,7 +13,7 @@ Run both Node services as separately supervised processes on the **same host**:
 | Founder Auth | 5176 | `127.0.0.1` | Founder credential file, identity registry, service-request nonce DB |
 | Zalo Auth | 5179 | `127.0.0.1` | Zalo auth/session DB; reads the same Founder identity registry |
 
-The public HTTPS reverse proxy is the only public ingress. It forwards browser-facing authentication routes to loopback. Zalo Auth calls the Founder step-up endpoint directly over loopback; it does not call the public hostname. Never publish ports 5176 or 5179 directly to the Internet.
+The public HTTPS reverse proxy is the only public ingress. It forwards browser-facing authentication routes to loopback. Zalo Auth calls the Founder step-up and linked-login service endpoints directly over loopback; it does not call the public hostname. Both service endpoints require the signed service-request HMAC and durable one-time nonce checks. Never publish ports 5176 or 5179 directly to the Internet.
 
 The identity registry and nonce stores use SQLite and are **single-host/local-filesystem** components. Do not put them on SMB/NFS or share them between hosts. A multi-host deployment requires a separately reviewed transactional store with equivalent atomic replay protection and revocation semantics.
 
@@ -125,7 +125,7 @@ For a supervised shutdown, stop accepting new traffic at the reverse proxy, ask 
 - Preserve `Origin`, `Cookie`, and `Set-Cookie` headers. Do not cache login, callback, session, logout, or step-up responses.
 - Configure request/body limits, connection limits, read/send timeouts, and per-client rate limits at the edge. The Node handlers also apply bounded request sizes, timeouts, socket limits, and in-process fallback limits; these are not a substitute for edge controls.
 - Configure trusted proxy IPs from the actual TCP peer address seen by Node. Do not infer trust from `X-Forwarded-For` or `X-Forwarded-Proto`; the handlers do not use those headers as authentication evidence.
-- Do not expose the Founder service-to-service step-up endpoint publicly. Zalo Auth should call the loopback issuer URL directly.
+- Do not expose either Founder service-to-service endpoint (`/zalo-step-up` or `/zalo-login`) publicly. Zalo Auth should call the configured loopback issuer host directly for both.
 - Verify the exact public Zalo callback in the Zalo Developer Portal equals `MYSTICOS_ZALO_REDIRECT_URI`.
 
 The existing Zalo Social Login guide contains an Nginx example for the Zalo route. Adapt it to the approved production topology and add a separate Founder route only where browser-facing Founder login/session/logout is intentionally enabled. Do not create a public route for the internal service-to-service step-up endpoint.
@@ -179,10 +179,9 @@ server {
         proxy_cache off;
     }
 
-    # Explicitly block the internal Founder-to-Zalo service endpoint.
-    location = /__mysticos/founder-auth/zalo-step-up {
-        return 404;
-    }
+    # Explicitly block both internal Zalo-to-Founder service endpoints.
+    location = /__mysticos/founder-auth/zalo-step-up { return 404; }
+    location = /__mysticos/founder-auth/zalo-login { return 404; }
 
     # Only expose the three browser-facing Founder Auth routes.
     location = /__mysticos/founder-auth/login {
@@ -223,7 +222,7 @@ proxy_cache off;
 Important deployment notes:
 
 - Do not use a broad `location ^~ /__mysticos/founder-auth/` proxy rule. Only the three exact browser-facing routes above should be public; the internal `zalo-step-up` route must remain inaccessible from the public proxy.
-- The Zalo service-to-service issuer URL remains `http://127.0.0.1:5176/__mysticos/founder-auth/zalo-step-up` on this same-host topology. It must not use the public domain.
+- The Zalo service-to-service issuer URL remains `http://127.0.0.1:5176/__mysticos/founder-auth/zalo-step-up` on this same-host topology. The linked-login request uses the same loopback origin at `/__mysticos/founder-auth/zalo-login`. Neither endpoint must use the public domain.
 - With Nginx on the same host, configure both Node trusted-proxy lists with the actual socket peer `127.0.0.1`. Founder Auth also needs `127.0.0.1` for the local Zalo process when step-up is enabled. Do not add arbitrary Internet/client IP ranges.
 - Do not assume forwarded headers establish trust. The Node handlers authorize the TCP peer address and ignore forwarded headers as authentication evidence. The example overwrites forwarded-address headers rather than appending untrusted client-supplied values.
 - The sample uses a single hostname for illustration. The browser-facing origin must match the exact HTTPS origin configured in both services; the Zalo redirect URI must match the exact public callback URL registered with Zalo.
@@ -334,7 +333,9 @@ Complete these checks in a controlled staging environment before production appr
 - [ ] Confirm mismatched signing/service keys are rejected and the two configured keys are distinct.
 - [ ] Confirm the Zalo process can reach only the exact Founder step-up endpoint and that an invalid service signature is rejected.
 - [ ] Confirm the Founder service rejects requests from an untrusted TCP peer and does not trust forwarded headers.
-- [ ] Confirm a valid Zalo session plus fresh Founder proof succeeds, and an incorrect Founder secret fails.
+- [ ] Confirm a valid Zalo session plus fresh Founder proof creates the durable one-to-one link, and an incorrect Founder secret fails.
+- [ ] Confirm an unlinked Zalo session cannot obtain a Founder session; a linked session can obtain one only through the signed, one-time internal service request.
+- [ ] Confirm the Founder service rechecks the active verified identity and current provisioned credential before issuing the session, and identity revocation blocks subsequent session resolution.
 - [ ] Confirm replaying the same signed service request fails after Founder process restart.
 - [ ] Confirm proof nonce replay fails and a revoked Founder identity fails subsequent step-up.
 - [ ] Confirm service restart, clean shutdown, and abrupt process termination do not leave orphaned processes or corrupt SQLite state.
@@ -393,8 +394,7 @@ This runbook does not:
 - Provision a real Founder identity or credential.
 - Start, deploy, or expose either authentication service.
 - Configure production DNS, certificates, firewall rules, Windows services, or a secret manager.
-- Implement a Zalo-to-MysticOS identity mapping or link/confirm/unlink endpoints.
-- Enable `ZaloAuthenticationProvider`, activate a `SecurityContext`, or grant capabilities.
+- Enable `ZaloAuthenticationProvider` in production, activate application `SecurityContext` capabilities, or grant recovery authority.
 - Replace the need for a production Founder authority, independent identity governance, external audit retention, or a separately reviewed account-linking implementation.
 
-Production enablement requires a separate documented approval after the staging checks, operational ownership, incident response, backup recovery, and production Founder authority have been independently reviewed.
+Production enablement requires a separate documented approval after the staging checks, operational ownership, incident response, backup recovery, production Founder authority, and public reverse-proxy allowlist have been independently reviewed.
