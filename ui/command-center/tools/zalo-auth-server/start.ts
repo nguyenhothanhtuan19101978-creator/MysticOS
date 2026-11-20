@@ -46,7 +46,12 @@ if (!allowedOrigins.has(callbackOrigin)) {
 
 const databasePath = process.env.MYSTICOS_ZALO_AUTH_DB_PATH?.trim() || resolve(process.cwd(), "data", "zalo-auth", "auth.sqlite");
 if (databasePath === ":memory:") throw new Error("Zalo auth database must be persistent");
-mkdirSync(dirname(databasePath), { recursive: true, mode: 0o700 });
+const databaseDirectory = dirname(databasePath);
+mkdirSync(databaseDirectory, { recursive: true, mode: 0o700 });
+// SQLite may create WAL/SHM sidecars beside the database. Restrict the
+// directory as well as the main database so those files cannot be exposed
+// through permissive parent-directory access.
+chmodSync(databaseDirectory, 0o700);
 const storageKey = Buffer.from(hkdfSync("sha256", appSecretKey, "MysticOS Zalo Auth Store v1", "PKCE verifier encryption", 32));
 const store = new SqliteZaloAuthenticationStore(databasePath, storageKey);
 let identities: SqliteFounderIdentityRegistry | undefined;
