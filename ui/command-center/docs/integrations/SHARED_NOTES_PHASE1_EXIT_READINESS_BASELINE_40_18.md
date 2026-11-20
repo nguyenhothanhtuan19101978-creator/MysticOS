@@ -136,9 +136,9 @@ All local work remains synthetic-only. Any source implementation requires a sepa
 
 ## 7. Current decision and next action
 
-**40.18 baseline: OPEN — READINESS REGISTER ESTABLISHED — PHASE 1 EXIT BLOCKED.**
+**40.18 baseline: OPEN — 40.18.1 THROUGH 40.18.5 DOCUMENTATION REVIEWS COMPLETE — PHASE 1 EXIT BLOCKED.**
 
-The first actionable subgate is **40.18.1 — API and Cryptographic Contract Closure**. It can begin as a read-only source/contract review and test-vector audit. Do not implement new routes or alter the security boundary during that review.
+The next formal subgate is **40.18.6 — Phase 1 Exit Review**. It must review every mandatory P1-01 through P1-14 criterion, reconcile the 40.18.1 contract/vector blockers, collect the 40.18.2 lifecycle proof evidence, obtain 40.18.3 owner/security risk decisions, verify 40.18.4 edge/privacy/operator controls and obtain 40.18.5 two-machine UX/accessibility evidence. No prior documentation review is itself a PASS for implementation, real-data use, endpoint activation or deployment.
 
 ## 8. References
 
@@ -177,3 +177,12 @@ Public platform documentation reviewed 2026-11-20:
 - Reviewed exact-origin/CORS and OPTIONS behavior, WAF/IP abuse controls, request body/compute limits, privacy-safe logging, bootstrap capability custody, signer isolation, trust-anchor pinning and incident readiness.
 - Existing fail-closed OPTIONS and disabled-route test claims are repository-recorded regression evidence, not deployed Cloudflare enforcement proof. The documented per-device challenge cap is not an IP/global abuse shield.
 - No origin, WAF rule, secret, capability, key, trust anchor, route flag, D1 migration or deployment was changed. Endpoint opt-in and real-data use remain blocked.
+
+## Follow-up — 40.18.5 UX and cross-machine acceptance review
+
+- [SHARED_NOTES_UX_CROSS_MACHINE_ACCEPTANCE_REVIEW_40_18_5.md](./SHARED_NOTES_UX_CROSS_MACHINE_ACCEPTANCE_REVIEW_40_18_5.md)
+- Status: read-only source/UX review complete; two-machine browser/viewport/accessibility evidence and owner/security sign-off not provided.
+- The inspected feature is a local-only note workspace. Its own UI says Hub sync is not connected and content/images are not shared between machines. No enrollment/pairing/device administration, no-recovery acknowledgement, two-admin warning or E2EE rotation UI was found in the inspected feature.
+- Recorded a material image/attachment scope discrepancy: current local UI supports image attachments while the UX/Pilot contract excludes attachments and the UI explicitly says images are not uploaded. This requires an explicit product/contract decision before sync.
+- Added X-01 through X-14 two-machine acceptance matrix and a future file-level change map. Source review and existing test-file inspection are not runtime acceptance; no tests were executed and no machine screenshots/measurements were supplied.
+- No source, test, contract, route, flag, migration, secret, key, trust anchor, infrastructure or deployment was changed. Phase 1 exit remains blocked.
