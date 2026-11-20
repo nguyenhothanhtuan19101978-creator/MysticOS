@@ -411,4 +411,55 @@ describe("protected Push/Pull HTTP handlers against local D1 runtime", () => {
     });
   });
 
+
+  it("returns CURSOR_INVALID for an unknown cursor without mutating sync state", async () => {
+    const before = await rawDb.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM sync_cursors) AS cursors_count,
+        (SELECT COUNT(*) FROM notes) AS notes_count,
+        (SELECT COUNT(*) FROM operations) AS operations_count,
+        (SELECT COUNT(*) FROM changes) AS changes_count,
+        (SELECT COUNT(*) FROM conflicts) AS conflicts_count`,
+    ).first<{
+      cursors_count: number;
+      notes_count: number;
+      operations_count: number;
+      changes_count: number;
+      conflicts_count: number;
+    }>();
+
+    const request = await signedRequest(
+      "GET",
+      `/v1/sync/pull?cursor=${"x".repeat(36)}`,
+      "",
+      privateKey,
+    );
+    const response = await handleProtectedSyncRequest(request, {
+      DB: rawDb as unknown as SyncHttpDatabase,
+      PILOT_MODE: "synthetic",
+    });
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "CURSOR_INVALID", retryable: false },
+    });
+
+    const after = await rawDb.prepare(
+      `SELECT
+        (SELECT COUNT(*) FROM sync_cursors) AS cursors_count,
+        (SELECT COUNT(*) FROM notes) AS notes_count,
+        (SELECT COUNT(*) FROM operations) AS operations_count,
+        (SELECT COUNT(*) FROM changes) AS changes_count,
+        (SELECT COUNT(*) FROM conflicts) AS conflicts_count`,
+    ).first<{
+      cursors_count: number;
+      notes_count: number;
+      operations_count: number;
+      changes_count: number;
+      conflicts_count: number;
+    }>();
+
+    expect(after).toEqual(before);
+  });
+
 });
