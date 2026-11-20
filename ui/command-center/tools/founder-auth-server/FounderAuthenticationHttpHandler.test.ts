@@ -9,6 +9,7 @@ import {
   FOUNDER_AUTH_LOGOUT_PATH,
   FOUNDER_AUTH_SESSION_PATH,
   FOUNDER_AUTH_ZALO_STEP_UP_PATH,
+  FOUNDER_AUTH_ZALO_LOGIN_PATH,
 } from "./FounderAuthenticationHttpHandler.js";
 import { signFounderStepUpServiceRequest } from "../auth-contracts/FounderStepUpServiceRequest.js";
 
@@ -30,6 +31,12 @@ function createHarness(overrides: {
       // A successful login always creates a new opaque token; it never adopts
       // a caller-supplied pre-authentication cookie.
       token = "b".repeat(64);
+      return token;
+    },
+    async loginWithLinkedIdentity(founderId: string) {
+      calls.push({ kind: "zaloLogin", values: [founderId] });
+      if (founderId !== "founder-1") return null;
+      token = "c".repeat(64);
       return token;
     },
     async resolve(value: string) {
@@ -136,7 +143,7 @@ afterEach(async () => {
 describe("FounderAuthenticationHttpHandler", () => {
   it("requires a non-empty exact origin and trusted proxy allowlist", () => {
     expect(() => createFounderAuthenticationHttpServer({
-      sessions: { login: async () => null, resolve: () => null, revoke: () => false },
+      sessions: { login: async () => null, loginWithLinkedIdentity: async () => null, resolve: () => null, revoke: () => false },
       allowedOrigins: new Set(),
       trustedProxyAddresses: new Set(["127.0.0.1"]),
     })).toThrow(/allowed origins and trusted proxy/);
@@ -432,6 +439,32 @@ describe("FounderAuthenticationHttpHandler", () => {
     });
     expect(response.status).toBe(401);
     expect(harness.stepUpCalls).toHaveLength(0);
+  });
+
+  it("issues a Founder session only for a signed, one-time Zalo linked-identity request", async () => {
+    const harness = createHarness({ stepUp: true });
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const body = JSON.stringify({ founderIdentityId: "founder-1", zaloUserId: "zalo-user-1" });
+    const timestamp = Date.now();
+    const nonce = randomBytes(32).toString("hex");
+    const signature = signFounderStepUpServiceRequest(
+      STEP_UP_KEY, "POST", FOUNDER_AUTH_ZALO_LOGIN_PATH, timestamp, nonce, body,
+    );
+    const headers = {
+      "Content-Type": "application/json",
+      "X-MysticOS-Step-Up-Timestamp": String(timestamp),
+      "X-MysticOS-Step-Up-Nonce": nonce,
+      "X-MysticOS-Step-Up-Signature": signature,
+    };
+    const accepted = await send(base, FOUNDER_AUTH_ZALO_LOGIN_PATH, { headers, body });
+    expect(accepted.status).toBe(200);
+    expect(JSON.parse(accepted.body)).toEqual({ sessionToken: "c".repeat(64) });
+    expect(harness.calls.some(call => call.kind === "zaloLogin" &&
+      call.values[0] === "founder-1")).toBe(true);
+
+    const replay = await send(base, FOUNDER_AUTH_ZALO_LOGIN_PATH, { headers, body });
+    expect(replay.status).toBe(401);
   });
 
   it("rejects unknown routes and wrong methods", async () => {
