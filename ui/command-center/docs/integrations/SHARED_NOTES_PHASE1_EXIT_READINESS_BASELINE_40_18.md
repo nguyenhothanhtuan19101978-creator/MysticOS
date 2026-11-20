@@ -136,9 +136,9 @@ All local work remains synthetic-only. Any source implementation requires a sepa
 
 ## 7. Current decision and next action
 
-**40.18 baseline: OPEN — 40.18.1 THROUGH 40.18.5 DOCUMENTATION REVIEWS COMPLETE — PHASE 1 EXIT BLOCKED.**
+**40.18 baseline: OPEN — 40.18.1 THROUGH 40.18.6 REVIEWS RECORDED — PHASE 1 EXIT BLOCKED.**
 
-The next formal subgate is **40.18.6 — Phase 1 Exit Review**. It must review every mandatory P1-01 through P1-14 criterion, reconcile the 40.18.1 contract/vector blockers, collect the 40.18.2 lifecycle proof evidence, obtain 40.18.3 owner/security risk decisions, verify 40.18.4 edge/privacy/operator controls and obtain 40.18.5 two-machine UX/accessibility evidence. No prior documentation review is itself a PASS for implementation, real-data use, endpoint activation or deployment.
+The formal 40.18.6 exit review is recorded in [SHARED_NOTES_PHASE1_EXIT_REVIEW_40_18_6.md](./SHARED_NOTES_PHASE1_EXIT_REVIEW_40_18_6.md). Decision: **BLOCKED — 14/14 mandatory P1-01 through P1-14 criteria remain open; no Phase 1 exit or implementation authorization.** The review found that contract approvals and executable independent vectors, E2EE lifecycle proof, owner/security decisions, D1 concurrency evidence, deployed edge/privacy/operator controls, two-machine UX/accessibility evidence and an approved exact change set are still missing. This completes the planned documentation review sequence, not Phase 1. Re-review only after the closure order and immutable evidence in 40.18.6 §6 are supplied. No endpoint activation, remote D1 migration, secret/key provisioning, real-data use or deployment follows automatically.
 
 ## 8. References
 
@@ -186,3 +186,11 @@ Public platform documentation reviewed 2026-11-20:
 - Recorded a material image/attachment scope discrepancy: current local UI supports image attachments while the UX/Pilot contract excludes attachments and the UI explicitly says images are not uploaded. This requires an explicit product/contract decision before sync.
 - Added X-01 through X-14 two-machine acceptance matrix and a future file-level change map. Source review and existing test-file inspection are not runtime acceptance; no tests were executed and no machine screenshots/measurements were supplied.
 - No source, test, contract, route, flag, migration, secret, key, trust anchor, infrastructure or deployment was changed. Phase 1 exit remains blocked.
+
+
+## Follow-up — 40.18.6 Phase 1 exit decision
+
+- [SHARED_NOTES_PHASE1_EXIT_REVIEW_40_18_6.md](./SHARED_NOTES_PHASE1_EXIT_REVIEW_40_18_6.md)
+- Decision: **BLOCKED — 14/14 mandatory exit criteria remain open.** No criteria were promoted to PASS solely on the basis of a design, source file, local test claim or review document.
+- The review consolidated blockers for normative API closure, independent crypto vectors, E2EE lifecycle proof, two-admin risk acceptance/audit evidence, D1 concurrency, deployed edge/privacy/operator trust controls, two-machine UX/accessibility acceptance and a separately approved exact change set.
+- The documentation review sequence 40.18.1–40.18.6 is complete. Phase 1 is not complete; endpoint activation, remote migration, provisioning, deployment and real-data use remain prohibited absent separate explicit approvals.
