@@ -4,7 +4,7 @@ export interface FounderAuthenticationAssertion
     extends AuthenticationResult {
     authenticated: true;
     identityId: string;
-    provider: "SECONDARY" | "RECOVERY";
+    provider: "ZALO" | "SECONDARY" | "RECOVERY";
     authenticatedAt: number;
 }
 
