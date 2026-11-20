@@ -203,11 +203,17 @@ describe("challenge store against local Cloudflare D1 runtime", () => {
 
     await expect(pruneExpiredDeviceChallenges(challengeDb, { now: fixedNow, limit: 2 })).resolves.toBe(2);
     const remaining = await db.prepare(
-      "SELECT id FROM challenges ORDER BY id",
-    ).all<{ id: string }>();
-    expect(remaining.results.map(row => row.id)).toEqual([
-      "123e4567-e89b-42d3-a456-426614174103",
-    ]);
+      "SELECT COUNT(*) AS count FROM challenges",
+    ).first<{ count: number }>();
+    expect(Number(remaining?.count)).toBe(1);
+    const liveRow = await db.prepare(
+      "SELECT id FROM challenges WHERE id = ?",
+    ).bind("123e4567-e89b-42d3-a456-426614174103").first<{ id: string }>();
+    expect(liveRow?.id).toBe("123e4567-e89b-42d3-a456-426614174103");
+    const expiredRows = await db.prepare(
+      "SELECT COUNT(*) AS count FROM challenges WHERE expires_at <= ?",
+    ).bind(fixedNow.toISOString()).first<{ count: number }>();
+    expect(Number(expiredRows?.count)).toBe(0);
   });
 
   it("rejects expired challenges", async () => {
