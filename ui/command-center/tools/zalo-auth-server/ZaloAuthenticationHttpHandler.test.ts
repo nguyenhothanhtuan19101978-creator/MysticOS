@@ -62,8 +62,13 @@ describe("Zalo authentication HTTP handler", () => {
     return "http://127.0.0.1:" + address.port;
   }
 
-  it("performs state-bound login, issues an HttpOnly session, and revokes it on logout", async () => {
-    const base = await start();
+  it("performs state-bound login, issues an HttpOnly session, and revokes linked Founder and Zalo sessions on logout", async () => {
+    const revokeFounderSession = vi.fn(async () => {});
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
     const login = await fetch(base + "/__mysticos/zalo/login", {
       redirect: "manual",
       headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
@@ -112,13 +117,22 @@ describe("Zalo authentication HTTP handler", () => {
       user: { id: "user-123", name: "Mystic User" },
     });
 
+    const founderToken = "a".repeat(64);
     const logout = await fetch(base + "/__mysticos/zalo/logout", {
       method: "POST",
-      headers: { Origin: origin, Cookie: sessionCookie },
+      headers: {
+        Origin: origin,
+        Cookie: sessionCookie + "; __Host-mysticos_founder_session=" + founderToken,
+      },
     });
     expect(logout.status).toBe(200);
+    expect(await logout.json()).toEqual({ authenticated: false, founderRevoked: true });
+    expect(revokeFounderSession).toHaveBeenCalledWith(founderToken);
     expect(logout.headers.getSetCookie().some(value =>
       value.startsWith("__Host-MysticOS-Zalo-Session=") && value.includes("Max-Age=0"),
+    )).toBe(true);
+    expect(logout.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-mysticos_founder_session=") && value.includes("Max-Age=0"),
     )).toBe(true);
     const afterLogout = await fetch(base + "/__mysticos/zalo/session", {
       headers: { Cookie: sessionCookie },
