@@ -401,7 +401,7 @@ Boundary at this historical commit: account linking only. The subsequent 2026-11
 
 ## 15. Persistent link status in Zalo session (2026-11-20)
 
-The authenticated Zalo session response now includes a server-derived `founderLinked` boolean. It is computed from the durable one-to-one mapping, never from browser-supplied identity data. The login control displays “Founder đã xác thực” when the mapping exists and hides the Founder-secret form; after a successful first link it updates the visible state immediately. Handler tests assert both the unlinked and linked session states.
+The authenticated Zalo session response now includes a server-derived `founderLinked` boolean. It is computed from the durable one-to-one mapping, never from browser-supplied identity data. The login control displays “Zalo đã liên kết Founder” when the mapping exists and hides the Founder-secret form; after a successful first link it updates the visible state immediately. Handler tests assert both the unlinked and linked session states.
 
 This is an identity-link indicator only. The separate explicit `/__mysticos/zalo/founder-login` action now requests a Founder session through the authenticated internal exchange; the indicator itself does not mint a session or grant application capabilities.
 
