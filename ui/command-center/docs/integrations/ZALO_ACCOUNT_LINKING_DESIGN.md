@@ -426,6 +426,7 @@ The Zalo login control now completes the final local browser-to-runtime bridge:
 - `FounderAuthenticationRuntime` sends the assertion through the existing `FounderAuthenticationGateway` and `FounderAuthenticationActivation`. Activation requires the local security identity to be a verified `FOUNDER` and its immutable ID to exactly match the server-validated Founder ID. A mismatch does not create an active session.
 - Successful activation publishes the in-memory `SecurityContext` and grants only the existing `EVIDENCE_READ` capability. It does not grant recovery, administration, governance, or broader Founder capabilities.
 - If runtime activation fails after the server issued a Founder cookie, the UI attempts to revoke that Founder session rather than leave an unusable session behind.
+- While active, the UI revalidates the same server session every 30 seconds and when the browser tab regains focus. A missing, expired, revoked, replaced, or identity-mismatched server session revokes the local `SessionManager` session and clears the `SecurityContext`; stale in-flight checks cannot revoke a newer context.
 
 The synchronous `AuthenticationService` / `ZaloAuthenticationProvider` path remains deny-by-default and unchanged. This implementation uses the repository's asynchronous Founder authentication runtime because the server session check is asynchronous; it does not treat a browser Zalo profile as an authentication assertion.
 
