@@ -136,22 +136,58 @@ export function ZaloLoginControl() {
     setBusy(true);
     setFounderSessionActive(false);
     new FounderAuthenticationRuntime().deactivate();
+
+    // Always attempt Zalo logout, even if the separate Founder logout endpoint
+    // is unavailable. The Zalo endpoint also revokes the linked Founder cookie
+    // before deleting the Zalo session, and the local SecurityContext is already
+    // deactivated above.
     try {
-      const founderLogout = await fetch("/__mysticos/founder-auth/logout", {
+      await fetch("/__mysticos/founder-auth/logout", {
         method: "POST",
         credentials: "same-origin",
       });
-      if (!founderLogout.ok) throw new Error("Founder logout failed");
+    } catch {
+      // Continue: Zalo logout is the second server-side revocation path.
+    }
 
+    try {
       const zaloLogout = await fetch("/__mysticos/zalo/logout", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
       });
       if (!zaloLogout.ok) throw new Error("Zalo logout failed");
+
+      let founderRevoked: boolean | undefined;
+      try {
+        const result = await zaloLogout.json() as { founderRevoked?: unknown };
+        if (typeof result.founderRevoked === "boolean") {
+          founderRevoked = result.founderRevoked;
+        }
+      } catch {
+        // A successful HTTP logout still ends the Zalo session; report only
+        // the missing Founder-revocation confirmation below when available.
+      }
+
       setSession({ authenticated: false, user: null });
+      setLinkStatus(
+        founderRevoked === false
+          ? "Đã đăng xuất Zalo, nhưng máy chủ chưa xác nhận thu hồi phiên Founder. Phiên cục bộ đã bị khóa."
+          : "Đã đăng xuất Zalo và khóa phiên Founder trên thiết bị.",
+      );
     } catch {
-      // Keep the current UI state; the server remains authoritative for the session.
+      // Refresh the server-authoritative Zalo state instead of pretending that
+      // logout succeeded or leaving the UI silently unchanged.
+      try {
+        const response = await fetch("/__mysticos/zalo/session", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (response.ok) setSession(await response.json() as ZaloSession);
+      } catch {
+        // Keep the last known server state when the service is unreachable.
+      }
+      setLinkStatus("Chưa thể xác nhận đăng xuất Zalo. Phiên Founder cục bộ đã bị khóa; hãy thử lại.");
     } finally {
       setBusy(false);
     }
