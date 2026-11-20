@@ -60,6 +60,10 @@ MYSTICOS_ZALO_AUTH_DB_PATH=C:\\MysticOSData\\zalo-auth\\auth.sqlite
 
 When all required Zalo variables are present, the existing `npm run dev` bootstrap starts the Zalo auth server on loopback port 5179 and enables a Vite proxy for `/__mysticos/zalo/*`. When none are present, the service is skipped. Partial configuration fails closed.
 
+For linked Founder sign-in, configure the complete Founder Auth environment as well: `MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS`, `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES`, `MYSTICOS_FOUNDER_CREDENTIAL_FILE`, `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH`, `MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY`, `MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY`, and `MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH`. The Zalo service also needs `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL`, normally `http://127.0.0.1:5176/__mysticos/founder-auth/zalo-step-up` for the default local port. Keep the two base64url keys distinct and provision them out of band; never place them in `VITE_*` variables.
+
+When the complete Founder configuration is present, the bootstrap runs the read-only `founder:auth:check` preflight, starts Founder Auth on loopback before Zalo Auth, and enables the Vite proxy for `/__mysticos/founder-auth/*`. The proxy toggle is set by the bootstrap itself. The preflight never provisions credentials or identities, creates keys, or changes registry data. If the Founder configuration is absent, the Founder service and its proxy remain disabled; a partial configuration fails closed.
+
 The Zalo callback remains HTTPS and must be reachable by Zalo. A localhost frontend is not a substitute for a public callback URL.
 
 Useful commands from `ui/command-center`:
