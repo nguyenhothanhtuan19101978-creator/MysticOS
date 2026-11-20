@@ -2679,3 +2679,34 @@ Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEV
 ### Next gates
 
 Select and verify a concrete signer against the actual Worker runtime; review workload identity and provider capabilities; design the D1 signing-job state machine and crash/replay tests; define key revocation and historical receipt policy; obtain independent security review and separate owner approval before implementing the adapter. Keep all enrollment/sync endpoints disabled.
+
+
+## 40.17.14 Signer provider evaluation — shortlist documented; no provider selected
+
+Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`, §21.
+
+### Evaluation result
+
+- Compared AWS KMS asymmetric signing and Google Cloud KMS asymmetric signing against P-256/SHA-256, key custody, authorization, signature encoding and Cloudflare Worker integration requirements.
+- Both publish support for NIST P-256 ECDSA/SHA-256. Both return ECDSA signatures in DER form, so MysticOS needs a strict DER-to-IEEE-P1363 converter, scalar/length checks and independent WebCrypto verification before accepting a result.
+- AWS candidate requires narrowly scoped IAM/key policy and a proven Worker-to-AWS authentication path.
+- Google candidate requires narrowly scoped key-version IAM permission and a proven Worker-to-Google authentication path / identity broker.
+- Cloudflare Worker Secrets/Secrets Store are secret-value bindings, not an HSM signing service. Service Bindings can isolate an internal gateway but do not themselves establish external KMS workload identity or private-key custody.
+
+### Decision
+
+- No provider selected. AWS KMS and Google Cloud KMS remain candidates pending an actual non-production compatibility spike.
+- Do not use Cloudflare Secrets Store as the Hub signer or as a substitute for a managed non-exportable asymmetric key.
+- A gateway/broker is only acceptable if it delegates to a real managed KMS/HSM, authenticates callers strongly, enforces exact signing purposes and has independent audit/revocation.
+- No vendor credentials, key material, production account resources, Worker binding or endpoint were created or configured.
+
+### Next proof gates
+
+- Demonstrate short-lived, audience-bound Worker-to-provider identity and denial of wrong caller/environment.
+- Prove least privilege for a disposable P-256 test key and one test signing purpose.
+- Verify DER-to-P1363 conversion, exact 64-byte output, scalar bounds and WebCrypto signature verification.
+- Test wrong key/algorithm/purpose, malformed DER, disabled/revoked key, timeout and provider errors fail closed.
+- Verify audit principal/key version/outcome, latency, quotas, regional constraints, costs and application-level job retry semantics.
+- Obtain independent security review and explicit owner approval before any production provisioning.
+
+No Machine 2 tests were run because this step changed documentation only. No compatibility claim is made. `BUNDLED_HUB_TRUST_ANCHOR` remains null, no signer is connected, migration 0002 remains unapplied to remote D1, and all enrollment/sync endpoints remain disabled.
