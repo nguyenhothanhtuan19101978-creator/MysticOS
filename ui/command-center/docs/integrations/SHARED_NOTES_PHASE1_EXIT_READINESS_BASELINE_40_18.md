@@ -1,0 +1,155 @@
+# MysticOS Shared Notes — Phase 1 Exit Readiness & Workstream Baseline 40.18
+
+- Status: **NEW WORKSTREAM OPEN — PHASE 1 EXIT NOT MET — IMPLEMENTATION / REAL-DATA RELEASE BLOCKED**
+- Date: 2026-11-20
+- Branch: main
+- Governing plan: SHARED_NOTES_IMPLEMENTATION_PLAN.md
+- Scope: consolidate the remaining Phase 1 exit evidence and establish a safe 40.18 work sequence; documentation and read-only source review only
+
+## 1. Gate decision
+
+**40.18 opens as a Phase 1 exit-readiness workstream. It does not reopen or extend the closed 40.17 numbering.**
+
+The repository shows meaningful implementation progress in the synthetic Pilot, including client proof primitives, local persistence/resync scaffolding, Worker authentication and challenge foundations, D1 persistence, enrollment proof validation and durable signing-job processing. The provider-neutral signer processor is still isolated; the signing provider, workload identity, cloud account, and live signer route are not configured.
+
+However, the governing implementation plan explicitly says Phase 1 has not exited. The four required closure areas remain:
+1. detailed API semantics and cryptographic interoperability review;
+2. review of the two-administrator threat model;
+3. proof of mandatory full re-encryption, resumability, integrity verification, backup verification and old-key retirement;
+4. final UI placement/responsive review and a file-level change map.
+
+The 40.17 enrollment preflight adds further mandatory implementation gates: strict origin/CORS and preflight policy, edge/IP abuse controls, request-size/time limits, privacy-safe logging, operator-controlled bootstrap provisioning, independently pinned Hub signing trust, and a final D1 transaction/concurrency plan.
+
+**Disposition: BLOCKED / HOLD for Phase 1 exit, enrollment endpoint activation, E2EE release, real-data synchronization and infrastructure deployment.**
+
+## 2. What is established versus what is not
+
+| Area | Evidence in repository | 40.18 baseline |
+|---|---|---|
+| Product boundary | Local-first, one workspace, two Pilot machines, synthetic-only | DESIGN ESTABLISHED |
+| API semantics | Versioned API contract, Push/Pull, idempotency, conflicts, cursor and resync rules | IMPLEMENTATION / INTEROP REVIEW OPEN |
+| Device proof | P-256 proof and strict canonicalization work, unit-tested foundations | LOCAL TEST EVIDENCE EXISTS; INDEPENDENT REVIEW OPEN |
+| Enrollment persistence | D1 bootstrap/pairing persistence and signing outbox/processor foundations | SYNTHETIC LOCAL TESTS ONLY; ROUTES NOT ENABLED |
+| Hub receipt signing | Provider-neutral signer, DER/P1363 verification, lease fencing and timeout boundary | NO REAL PROVIDER / NO TRUSTED CLOUD IDENTITY |
+| E2EE | Approved policy and design for separate signing/ECDH keys, device envelopes, no recovery and mandatory lost-device rotation | DESIGN ONLY; NOT A RELEASED E2EE IMPLEMENTATION |
+| UX | UX spec and wireframes; launcher screenshot review | FINAL RESPONSIVE / ACCESSIBILITY REVIEW OPEN |
+| Edge abuse controls | Requirements recorded; no approved deployed policy or live control evidence | NOT VERIFIED |
+| Operator trust provisioning | Bootstrap and trust-anchor process specified as prerequisite | NOT IMPLEMENTED / NO REAL SECRET |
+| Cloud environment | Synthetic pilot config; placeholder D1 identifier; no real AWS/Cloudflare resources authorized | NO INFRASTRUCTURE APPROVAL |
+| Real data | Explicitly prohibited before E2EE, security review and separate approval | BLOCKED |
+
+Do not interpret passing local tests as proof of live endpoint security, cloud identity, E2EE, cross-machine interoperability or production readiness.
+
+## 3. Phase 1 exit evidence register
+
+| ID | Exit criterion | Minimum evidence to close | Current |
+|---|---|---|---|
+| P1-01 | API semantics review | Reviewed endpoint/schema/error matrix; Push partial-success semantics; cursor/resync invariants; client/Worker compatibility notes | OPEN |
+| P1-02 | Cryptographic interoperability | Independent review of canonical proof, key roles, P-256/P1363, fingerprints, signed receipt verification and cross-machine known-answer vectors | PARTIAL — LOCAL TESTS EXIST |
+| P1-03 | Two-administrator threat model | Explicit residual-risk acceptance; device approval/revocation races; audit actor/target coverage; UI warning | DESIGN DECISION RECORDED; REVIEW OPEN |
+| P1-04 | ECDH key persistence | Clean-profile generation, non-extractable key persistence, restart/browser-upgrade and failure behavior on both target machines | NOT VERIFIED |
+| P1-05 | DEK envelope protocol | Cross-device ECDH/HKDF/AES-GCM vectors, AAD binding, nonce uniqueness, recipient fingerprint binding and tamper rejection | DESIGN ONLY |
+| P1-06 | Full key rotation | Resumable migration across active notes and retained versions; pause/restart/offline recovery; integrity checks; encrypted-backup verification; old epoch retirement | NOT IMPLEMENTED / NOT VERIFIED |
+| P1-07 | No-recovery behavior | Clean-profile backup/restore test; permanent-loss path; no hidden escrow/recovery; accurate user disclosure | POLICY APPROVED; END-TO-END TEST OPEN |
+| P1-08 | UI placement and responsive behavior | Both target machines, actual viewport/zoom, keyboard/pointer hit testing, focus return, screen reader, contrast and reduced motion | PARTIAL SCREENSHOT REVIEW; FINAL REVIEW OPEN |
+| P1-09 | Edge abuse controls | Reviewed origin allowlist/CORS and OPTIONS behavior; per-route and actor/capability limits; body/time bounds; rate-limit failure behavior | DESIGN REQUIREMENT ONLY |
+| P1-10 | Privacy-safe logging | Redaction tests for bootstrap/pairing codes, signatures, keys, note content and sensitive headers; event allowlist | NOT VERIFIED |
+| P1-11 | Hub signing trust | Independent release-pinned trust anchor, rotation/revocation procedure, no trust-on-first-use or response-learned key | NOT PROVISIONED |
+| P1-12 | Operator bootstrap | Named owner/operator, out-of-band capability generation/delivery, TTL, one-time use, secure storage and revocation procedure | NOT APPROVED |
+| P1-13 | D1 concurrency and migration | Numbered migration review, local D1 race tests, rollback/idempotency and remote migration approval separated | LOCAL TESTS EXIST; REMOTE NOT APPLIED |
+| P1-14 | Final change map | Exact file-level implementation map and separately approved change set | NOT FROZEN |
+
+All P1 rows are mandatory for Phase 1 exit unless the governing owner explicitly revises the scope in a separately recorded decision. Unknown is not PASS.
+
+## 4. 40.18 work sequence
+
+This is a review-and-evidence sequence, not authorization to add handlers or deploy.
+
+### 40.18.1 — API and cryptographic contract closure
+- Cross-check API contract, enrollment protocol, current client and Worker source.
+- Freeze a matrix of canonical byte strings, field ordering, request hashes, signature encoding, receipt claims, trust-key pinning and failure behavior.
+- Reconcile randomized ECDSA signatures with stable idempotency semantics.
+- Produce independent known-answer and negative-test vectors; do not claim interoperability until both target machines and Worker verification agree.
+- Output: reviewed contract delta, vector inventory, unresolved discrepancy list.
+
+### 40.18.2 — E2EE lifecycle proof plan
+- Keep signing keys separate from ECDH key-agreement keys.
+- Specify device-to-device DEK envelope test vectors and AAD binding.
+- Define resumable full re-encryption state machine across active notes and retained versions.
+- Define integrity verification, encrypted-backup verification, failure recovery and old-key retirement guard.
+- Prove no-recovery behavior and permanent-loss disclosure without creating a hidden recovery path.
+- Output: test plan and acceptance criteria; no E2EE implementation in this subgate.
+
+### 40.18.3 — Two-admin and enrollment threat review
+- Review compromise of either equal administrator, malicious/incorrect fingerprint approval, pending-device abuse, revocation races and replacement-device flow.
+- Review audit events for actor, target, action and timestamp without secrets.
+- Confirm no third device is admitted without a separate policy decision.
+- Output: threat model, residual-risk register and owner acceptance requirements.
+
+### 40.18.4 — Edge, privacy and operator trust preflight
+- Review exact origin allowlist and OPTIONS/preflight behavior; no wildcard or permissive fallback.
+- Separate approximate abuse throttles from strict authorization, durable idempotency and hard request ceilings.
+- Verify body-size, execution-time, source-IP and actor/capability limits, safe error handling and secret redaction.
+- Define independently pinned Hub trust-anchor release/rotation and operator-controlled one-time bootstrap procedure.
+- Output: control matrix and operator runbook; no real secret, binding or edge rule is created.
+
+### 40.18.5 — UX and cross-machine acceptance
+- Measure actual viewport and browser zoom on both target Windows machines.
+- Verify launcher placement, overlay layering, keyboard/pointer hit testing, focus trap/return, Escape behavior, screen reader labels, contrast and reduced motion.
+- Walk through no-recovery warning, two-admin warning, fingerprint comparison, revocation and interrupted full-rotation states.
+- Output: signed UX checklist, screenshots/evidence references and final file-level change map.
+
+### 40.18.6 — Phase 1 exit review
+- Review all P1-01 through P1-14 evidence.
+- Resolve or explicitly reject every discrepancy.
+- Confirm synthetic-only boundaries and the exact next approved implementation slice.
+- Output: PASS / BLOCKED decision with reviewers, evidence references and scope.
+- No endpoint activation, remote D1 migration, secret provisioning, real-data use or deployment follows automatically from a Phase 1 PASS.
+
+## 5. Security notes from current public documentation
+
+### Cloudflare rate limiting is not automatically a strict global ceiling
+
+Cloudflare documents that the Workers Rate Limiting API uses approximate counters local to each Cloudflare location, with background synchronization; requests can exceed the configured threshold. Cloudflare's WAF rate-limiting rules also document a delay between detecting traffic and updating counters, so excess requests may reach the origin before mitigation.
+
+Consequences for this project:
+- Use edge rate limits as one abuse-control layer, not as proof of strict global request or spend ceilings.
+- Keep cryptographic authentication, one-time state transitions, durable idempotency, D1 conditional writes and application-level request ceilings authoritative.
+- If a strict global counter is required, select and review a durable coordination design before implementation; do not assume a rate-limiting binding supplies global atomicity.
+- Verify feature availability and plan/account prerequisites before proposing any Cloudflare configuration.
+
+### Browser key persistence requires target-browser verification
+
+IndexedDB uses the structured clone algorithm to store supported JavaScript objects. That general platform fact does not by itself prove that the project's exact non-extractable CryptoKey types persist, survive restart and remain usable on both target Windows machines and supported browser versions. The cross-machine clean-profile tests in P1-04 remain required.
+
+## 6. Explicit non-goals and safety boundary
+
+This 40.18 baseline does not:
+- implement or enable enrollment/bootstrap/pairing/approval/revocation HTTP routes;
+- implement E2EE, DEK envelopes, key rotation or automatic local-note merge;
+- create or provision a bootstrap capability, Hub signing key, Cloudflare secret, AWS/GCP credential or trust anchor;
+- apply D1 migrations remotely, change Cloudflare bindings/WAF/rate-limit rules, alter DNS/certificates, or deploy;
+- authorize real personal, business or operational data;
+- change the approved no-recovery, two-administrator or mandatory full-re-encryption policies.
+
+All local work remains synthetic-only. Any source implementation requires a separately approved exact change set after its prerequisite review gates pass.
+
+## 7. Current decision and next action
+
+**40.18 baseline: OPEN — READINESS REGISTER ESTABLISHED — PHASE 1 EXIT BLOCKED.**
+
+The first actionable subgate is **40.18.1 — API and Cryptographic Contract Closure**. It can begin as a read-only source/contract review and test-vector audit. Do not implement new routes or alter the security boundary during that review.
+
+## 8. References
+
+Repository evidence:
+- SHARED_NOTES_IMPLEMENTATION_PLAN.md
+- SHARED_NOTES_API_CONTRACT.md
+- SHARED_NOTES_E2EE_KEY_LIFECYCLE.md
+- SHARED_NOTES_UI_UX_SPEC.md
+- SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md
+
+Public platform documentation reviewed 2026-11-20:
+- Cloudflare Workers Rate Limiting API (approximate, per-location counters): https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
+- Cloudflare WAF rate-limiting rules (counter update delay and mitigation behavior): https://developers.cloudflare.com/waf/rate-limiting-rules/
+- MDN structured clone algorithm (used by IndexedDB): https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm
