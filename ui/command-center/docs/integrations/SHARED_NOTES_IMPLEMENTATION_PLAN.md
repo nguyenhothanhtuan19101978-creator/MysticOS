@@ -2931,3 +2931,38 @@ Machine 2 focused run found 10/11 passing; all 75/75 D1 tests passed. The one un
 - Machine 2 must rerun the focused signer/processor tests, full unit suite and full local D1 suite before this slice is marked verified.
 - No provider adapter, timeout implementation, workload identity, IAM, credential, key, scheduler, route, remote migration or deployment was added. Processor remains isolated and unmounted.
 - Next gate after Machine 2 verification: design a provider-adapter compatibility spike with explicit provider choice, caller identity, timeout/cancellation behavior, idempotency/correlation, audit evidence and disposable non-production key. Do not provision external resources without separate approval.
+
+
+## 40.17.20 Lease-aware provider timeout and cancellation boundary — implementation added; Machine 2 verification pending
+
+### Source changes
+
+- Extended the provider-neutral signer contract with an optional AbortSignal. Provider adapters should pass it to their SDK/network request when genuine cancellation is supported.
+- The enrollment signing processor now wraps each provider invocation with a hard timeout. The timeout aborts the signal and rejects the signing attempt, causing the existing transient-failure path to requeue only under the current lease.
+- Default lease is 60 seconds and default provider timeout is 30 seconds. The configured timeout must leave at least a 5-second safety margin before lease expiry; invalid settings fail before claiming a job.
+- A provider that ignores cancellation may still finish remotely after timeout. Its late result is ignored by the settled timeout wrapper and cannot reach completion. D1 lease-token and unexpired-lease conditions remain the authoritative write fence.
+- This does not promise exactly-once provider execution. Retries keep the same durable job ID and immutable payload; providers that support idempotency/correlation should use that job ID.
+
+### Added tests
+
+- Provider timeout fires, abort signal is raised, the job is requeued, and no completion occurs.
+- A late provider signature after timeout is ignored and cannot complete the job.
+- Timeout configuration that violates the 5-second lease safety margin is rejected before repository claim.
+
+### Machine 2 verification — pending
+
+Run from T:\\MysticOs Máy 2\\cloud\\shared-notes-sync:
+
+```powershell
+npx vitest run --config ./vitest.config.ts src/security/hubReceiptSigner.test.ts src/security/enrollmentSigningProcessor.test.ts
+npm run test:unit
+npm run test:d1
+```
+
+Record the exact output. Do not mark 40.17.20 verified until the focused tests and both full suites pass.
+
+### Explicit boundary
+
+- No concrete AWS/GCP KMS adapter, provider SDK, workload identity, IAM policy, credential, key, external audit event or real provider request was added.
+- No Worker route, cron/scheduler, batch poller, receipt retrieval route, approval flow, remote D1 migration or deployment was added. Processor remains isolated and unmounted.
+- AbortSignal is a cancellation request, not proof that a remote provider stopped executing. The current lease remains the only authority allowed to persist a signature.
