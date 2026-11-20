@@ -44,7 +44,7 @@ describe("ECDSA P-256 DER to IEEE-P1363 conversion", () => {
   it("rejects empty, truncated, oversized and trailing DER data", () => {
     for (const input of [
       new Uint8Array(),
-      fromHex("3006020101020101"),
+      fromHex("30060201010201"),
       fromHex("300602010102010101"),
       new Uint8Array(73),
     ]) {
