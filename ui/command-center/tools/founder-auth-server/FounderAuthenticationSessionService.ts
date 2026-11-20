@@ -120,6 +120,39 @@ export class FounderAuthenticationSessionService {
     return token;
   }
 
+  /**
+   * Issues a Founder session after the trusted Zalo service attests that the
+   * currently authenticated Zalo account owns the durable one-to-one link.
+   * The HTTP boundary must authenticate that service assertion before calling
+   * this method; this method independently revalidates the provisioned Founder
+   * credential and authoritative identity registry.
+   */
+  async loginWithLinkedIdentity(founderId: string): Promise<string | null> {
+    if (typeof founderId !== "string" || founderId.length === 0 ||
+        founderId.length > 128 || founderId.trim() !== founderId) return null;
+    let credential: Awaited<ReturnType<FileFounderCredentialStore["load"]>>;
+    try {
+      credential = await this.store.load();
+    } catch {
+      return null;
+    }
+    if (!credential || credential.schemaVersion !== 1 ||
+        credential.founderId !== founderId ||
+        typeof credential.verifier !== "string" ||
+        typeof credential.deviceFingerprint !== "string" ||
+        !Number.isSafeInteger(credential.createdAt) || credential.createdAt <= 0) return null;
+    if (!await this.hasActiveFounderIdentity(founderId)) return null;
+    let finalCredential: Awaited<ReturnType<FileFounderCredentialStore["load"]>>;
+    try {
+      finalCredential = await this.store.load();
+    } catch {
+      return null;
+    }
+    if (!finalCredential ||
+        this.credentialBinding(finalCredential) !== this.credentialBinding(credential)) return null;
+    return this.createSession(founderId, credential);
+  }
+
   async resolve(token: string): Promise<FounderAuthenticatedSession | null> {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
     const key = this.digest(token);
