@@ -6,9 +6,13 @@ PRAGMA foreign_keys = ON;
 CREATE TABLE enrollment_signing_jobs (
   job_id TEXT PRIMARY KEY CHECK (
     length(job_id) = 36 AND
-    substr(job_id, 9, 1) = '-' AND substr(job_id, 14, 1) = '4' AND
-    substr(job_id, 19, 1) IN ('8', '9', 'a', 'b') AND
-    substr(job_id, 24, 1) = '-'
+    substr(job_id, 9, 1) = '-' AND
+    substr(job_id, 14, 1) = '-' AND
+    substr(job_id, 15, 1) = '4' AND
+    substr(job_id, 19, 1) = '-' AND
+    substr(job_id, 20, 1) IN ('8', '9', 'a', 'b') AND
+    substr(job_id, 24, 1) = '-' AND
+    job_id NOT GLOB '*[^0-9a-f-]*'
   ),
   request_id TEXT NOT NULL UNIQUE
     REFERENCES device_enrollment_requests(request_id),
