@@ -2756,3 +2756,37 @@ Machine 2 first run reported:
 - Corrected only the fixture to `30060201010201`, whose declared sequence body is truncated. Production converter was not weakened or changed.
 - Correction commit: `d491e19944e04dee8abf5dc3123240d8c677434b`.
 - Machine 2 rerun is required. Status remains verification pending until exact rerun output is supplied.
+
+
+## 40.17.16 provider-neutral Hub receipt signer contract — implementation added; Machine 2 verification pending
+
+### Scope added on `main`
+
+Created `cloud/shared-notes-sync/src/security/hubReceiptSigner.ts`:
+
+- Defines one fixed signing purpose, `mysticos.shared-notes.enrollment-receipt.v1`, and one fixed provider algorithm, `ECDSA_SHA_256`. Callers cannot select arbitrary algorithms or purposes through the public contract.
+- Defines a durable-job-shaped input containing UUIDv4 job ID, trusted key ID and the exact canonical UTF-8 payload frozen by the signing-job record. Payload size is bounded to 16 KiB; unstable UTF-8 is rejected.
+- Defines a narrow provider interface that receives the immutable job ID, key ID, purpose, fixed algorithm and exact message bytes. Provider-specific authentication, IAM and network transport remain outside this module.
+- Requires provider key ID and algorithm metadata to match the independently configured trusted key and fixed algorithm.
+- Converts strict provider DER signatures through the 40.17.15 P-256 DER parser, imports the independently configured P-256 public JWK, and verifies the signature with WebCrypto before returning a 64-byte IEEE-P1363 envelope.
+- Provider errors/timeouts propagate as failures; no receipt is fabricated on failure.
+
+Created `cloud/shared-notes-sync/src/security/hubReceiptSigner.test.ts` with six provider-mock tests covering the fixed purpose/algorithm and successful known-answer verification, untrusted key ID rejection before provider access, unsupported purpose and oversized payload, provider key/algorithm substitution, malformed DER and invalid cryptographic output, and provider timeout/transport failure.
+
+### Explicit limits
+
+- The module is not wired into `enrollmentService.ts`, D1 persistence, a durable signing-job/outbox state machine or any HTTP route.
+- The provider is a typed interface only. No AWS/Google adapter, workload identity, IAM policy, credential, account resource, real KMS call, audit event, key disable/revocation test or provider-enforced timeout was implemented.
+- The caller must supply a payload already canonically serialized and frozen by the trusted signing-job workflow; this module bounds and signs the exact supplied bytes but does not define the receipt claim schema or independently canonicalize JSON.
+- No key material was generated. `BUNDLED_HUB_TRUST_ANCHOR` remains null; enrollment/sync endpoints remain disabled; migration 0002 remains unapplied to remote D1; no Worker configuration or deployment changed.
+
+### Machine 2 verification
+
+Pending. From `cloud/shared-notes-sync` on Machine 2, after safe fast-forward sync, run:
+
+```powershell
+npx vitest run --config ./vitest.config.ts src/security/hubReceiptSigner.test.ts
+npm run test:unit
+```
+
+Do not mark 40.17.16 PASS until the exact Machine 2 output is reviewed. This is contract/mock coverage only, not provider compatibility or production authorization.
