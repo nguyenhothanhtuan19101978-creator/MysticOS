@@ -99,9 +99,31 @@ describe("SqliteZaloAuthenticationStore", () => {
     stores.push(migrated);
     const check = new DatabaseSync(path);
     expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(2);
+      .toBe(3);
     check.close();
     expect(migrated.countPending(10_000)).toBe(0);
+  });
+
+  it("stores a durable one-to-one Founder-Zalo mapping and rejects reassignment", () => {
+    const { first, second } = createPair();
+    expect(first.linkFounderIdentity("zalo-user-1", "FOUNDER-001", 10_000)).toBe("linked");
+    expect(second.getLinkedFounderIdentity("zalo-user-1")).toBe("FOUNDER-001");
+    expect(second.linkFounderIdentity("zalo-user-1", "FOUNDER-001", 10_001)).toBe("already-linked");
+    expect(second.linkFounderIdentity("zalo-user-1", "FOUNDER-002", 10_002)).toBe("conflict");
+    expect(second.linkFounderIdentity("zalo-user-2", "FOUNDER-001", 10_003)).toBe("conflict");
+    expect(first.getLinkedFounderIdentity("zalo-user-2")).toBeNull();
+  });
+
+  it("preserves Founder-Zalo identity links across database restart", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-link-restart-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const first = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    expect(first.linkFounderIdentity("zalo-user-3", "FOUNDER-003", 10_000)).toBe("linked");
+    first.close();
+    const reopened = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    stores.push(reopened);
+    expect(reopened.getLinkedFounderIdentity("zalo-user-3")).toBe("FOUNDER-003");
   });
 
   it("refuses to open a database created by a newer schema version", () => {
