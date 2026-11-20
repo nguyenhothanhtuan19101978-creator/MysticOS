@@ -2908,3 +2908,26 @@ Report exact terminal output. Do not mark 40.17.19 PASS until focused tests and 
 ### 40.17.19a Machine 2 first-run finding and test-fixture correction
 
 Machine 2 focused run found 10/11 passing; all 75/75 D1 tests passed. The one unit failure was isolated to the new test fixture: its option was declared as `claimed` but the mock repository read `claim`, so the intended `null` busy result was ignored and the default signed job was returned. Corrected the fixture to read `overrides.claimed` in commit `51b3ece32d8ebb00775fa5d8317bfc4b11c08078`. This is a test-only correction; processor production code was not changed. Rerun the focused signer/processor tests and both full suites before marking this slice verified.
+
+## 40.17.19b Expired-lease signer preflight — implementation added; Machine 2 verification pending
+
+### Review finding and source change
+
+- D1 claim returns a lease token and expiry only after the conditional claim/read-back. D1 completion, requeue and quarantine each independently require the same current lease token and an unexpired lease, so a stale worker cannot commit a terminal or retry transition.
+- The processor previously relied on those D1 write guards but could still invoke the external signer if a lease had expired between claim/read-back and provider invocation (or if a repository implementation returned an already-expired lease).
+- Added a canonical timestamp/expiry preflight immediately before provider invocation. If the lease expiry or observed clock value is malformed/non-canonical, or the lease has expired, the processor returns `lease_lost` without calling the provider. D1 conditional guards remain authoritative; this preflight is an additional external-call avoidance check, not a replacement for database fencing.
+- Added a regression test asserting an already-expired claimed lease never invokes the provider and never attempts completion or requeue.
+
+### Provider timeout and retry semantics review
+
+- The current provider interface returns a Promise and has no `AbortSignal`, deadline or provider-specific request timeout contract. The processor therefore does **not** enforce a hard provider timeout.
+- Production adapter must enforce a bounded network/SDK timeout materially shorter than the configured lease, include cancellation where the provider SDK genuinely supports it, and retain the same immutable job ID/payload digest on retry.
+- A local `Promise.race` alone is insufficient: it can stop waiting while the remote signing request continues. If the request may have reached the provider before timeout, retry can produce another ECDSA signature for the same job; the state machine must tolerate that and only the current lease holder may persist a locally verified result.
+- If the provider supports idempotency/correlation, use the durable signing job ID as the stable correlation key. Do not assume deterministic ECDSA signatures or that client-side cancellation proves the provider did not execute.
+- Provider transport/configuration failures remain retryable; malformed, substituted or cryptographically invalid signature output remains quarantined. A late response after lease loss must never be persisted by the stale worker.
+
+### Verification and boundary
+
+- Machine 2 must rerun the focused signer/processor tests, full unit suite and full local D1 suite before this slice is marked verified.
+- No provider adapter, timeout implementation, workload identity, IAM, credential, key, scheduler, route, remote migration or deployment was added. Processor remains isolated and unmounted.
+- Next gate after Machine 2 verification: design a provider-adapter compatibility spike with explicit provider choice, caller identity, timeout/cancellation behavior, idempotency/correlation, audit evidence and disposable non-production key. Do not provision external resources without separate approval.
