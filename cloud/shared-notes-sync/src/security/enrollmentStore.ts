@@ -201,6 +201,23 @@ function serializeResponsePayload(
     }
   };
   inspect(payload);
+  const allowedClaimKeys = new Set([
+    "schemaVersion",
+    "requestId",
+    "requestHash",
+    "hubKeyId",
+    "status",
+    "deviceId",
+    "workspaceId",
+    "signingKeyId",
+    "ecdhKeyId",
+    "fingerprintSha256",
+    "committedAt",
+    ...(expected.status === "approved" ? ["approvalReceiptId"] : []),
+  ]);
+  if (Object.keys(payload).some(key => !allowedClaimKeys.has(key))) {
+    throw new Error("Enrollment response payload must match the exact public claims schema.");
+  }
   if (
     payload.schemaVersion !== 1 ||
     payload.requestId !== expected.requestId ||
