@@ -42,12 +42,6 @@ export function canonicalizeDeviceRequest(input: DeviceRequestCanonicalInput): s
   ].join("\n");
 }
 
-function encodeBase64Url(bytes: Uint8Array): string {
-  let binary = "";
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
 function decodeSignature(value: string): Uint8Array {
   if (!BASE64URL.test(value) || value.length !== 86) {
     throw new Error("ECDSA P-256 signature must be 64-byte base64url P1363.");
@@ -57,11 +51,7 @@ function decodeSignature(value: string): Uint8Array {
   const binary = atob(padded);
   if (binary.length !== 64) throw new Error("Invalid ECDSA P-256 signature length.");
 
-  const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-  if (encodeBase64Url(bytes) !== value) {
-    throw new Error("ECDSA P-256 signature must use canonical base64url encoding.");
-  }
-  return bytes;
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
 function validatePublicJwk(jwk: JsonWebKey): void {
