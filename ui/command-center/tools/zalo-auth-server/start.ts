@@ -14,6 +14,7 @@ import {
   ZALO_AUTH_BIND_HOST,
 } from "./ZaloAuthenticationHostPolicy.js";
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
+import { restrictWindowsSqliteAcl } from "./SqliteStoragePermissions.js";
 import { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
 import { FOUNDER_AUTH_LOGOUT_PATH, FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
@@ -52,6 +53,7 @@ mkdirSync(databaseDirectory, { recursive: true, mode: 0o700 });
 // directory as well as the main database so those files cannot be exposed
 // through permissive parent-directory access.
 chmodSync(databaseDirectory, 0o700);
+restrictWindowsSqliteAcl(databaseDirectory, "directory");
 const storageKey = Buffer.from(hkdfSync("sha256", appSecretKey, "MysticOS Zalo Auth Store v1", "PKCE verifier encryption", 32));
 const store = new SqliteZaloAuthenticationStore(databasePath, storageKey);
 let identities: SqliteFounderIdentityRegistry | undefined;
@@ -213,6 +215,7 @@ if (hasStepUpConfig) {
   };
 }
 chmodSync(databasePath, 0o600);
+restrictWindowsSqliteAcl(databasePath, "file");
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
 const server = createZaloAuthenticationHttpHandler({
   oauth,
