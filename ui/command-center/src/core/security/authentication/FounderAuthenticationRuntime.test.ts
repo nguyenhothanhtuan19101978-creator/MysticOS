@@ -117,6 +117,62 @@ describe(
         );
 
         it(
+            "does not treat an older revalidation as proof for a newer context",
+            async () => {
+                let resolveRevalidation!: (value: FounderAuthenticationAssertion | null) => void;
+                let calls = 0;
+                const authenticatedAt = Date.now();
+                const source: FounderAuthenticationSource = {
+                    authenticate: () => {
+                        calls += 1;
+                        if (calls === 1) {
+                            return Promise.resolve({
+                                authenticated: true,
+                                provider: "ZALO",
+                                identityId: founderId,
+                                reason: "Initial server-validated session",
+                                authenticatedAt,
+                            });
+                        }
+                        return new Promise(resolve => {
+                            resolveRevalidation = resolve;
+                        });
+                    },
+                };
+                const runtime = new FounderAuthenticationRuntime(source);
+                expect((await runtime.activate()).success).toBe(true);
+                const pendingRevalidation = runtime.revalidate();
+
+                const replacementRuntime = new FounderAuthenticationRuntime({
+                    async authenticate(): Promise<FounderAuthenticationAssertion> {
+                        return {
+                            authenticated: true,
+                            provider: "ZALO",
+                            identityId: founderId,
+                            reason: "Newer server-validated session",
+                            authenticatedAt: authenticatedAt + 1,
+                        };
+                    },
+                });
+                expect((await replacementRuntime.activate()).success).toBe(true);
+                const replacementContext = securityContextManager.getContext();
+
+                resolveRevalidation({
+                    authenticated: true,
+                    provider: "ZALO",
+                    identityId: founderId,
+                    reason: "Stale server-validated session",
+                    authenticatedAt,
+                });
+
+                await expect(pendingRevalidation).resolves.toBe(false);
+                expect(securityContextManager.getContext()).toBe(replacementContext);
+                expect(replacementContext?.status).toBe("VALID");
+                expect(replacementContext?.session.status).toBe("ACTIVE");
+            },
+        );
+
+        it(
             "revokes the local session and clears SecurityContext on deactivation",
             async () => {
                 const source: FounderAuthenticationSource = {
