@@ -397,3 +397,10 @@ Implemented directly on `main`:
 - Tests cover durable mapping, one-to-one conflicts, restart persistence, migration version, and the HTTP link response.
 
 Boundary: this implements account linking, not Zalo-based Founder login. Normal authentication still does not consume the mapping, and no Founder session or capabilities are granted by Zalo login. Runtime tests and local deployment configuration have not yet been executed/verified. Configure the existing Founder and Zalo service environment with the required persistent registry paths and distinct step-up signing/service keys before exercising the flow. Never paste credentials or keys into chat or commit them.
+
+
+## 15. Persistent link status in Zalo session (2026-11-20)
+
+The authenticated Zalo session response now includes a server-derived `founderLinked` boolean. It is computed from the durable one-to-one mapping, never from browser-supplied identity data. The login control displays “Founder đã xác thực” when the mapping exists and hides the Founder-secret form; after a successful first link it updates the visible state immediately. Handler tests assert both the unlinked and linked session states.
+
+This is still an identity-link indicator only. It does not mint a Founder authentication session or grant application capabilities.
