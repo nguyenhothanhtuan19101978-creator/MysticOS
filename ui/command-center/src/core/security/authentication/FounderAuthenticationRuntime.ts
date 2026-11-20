@@ -73,15 +73,10 @@ export class FounderAuthenticationRuntime {
         // network request was in flight. Never revoke a newer session.
         const latestContext = securityContextManager.getContext();
         if (latestContext !== context) {
-            return Boolean(
-                latestContext &&
-                latestContext.status === "VALID" &&
-                latestContext.authentication.status === "AUTHENTICATED" &&
-                latestContext.authentication.provider === "ZALO" &&
-                latestContext.session.status === "ACTIVE" &&
-                latestContext.identity?.type === "FOUNDER" &&
-                latestContext.identity.verified === true
-            );
+            // This request only validated the context it started with. A newer
+            // context must be validated by its own request, never by stale I/O.
+            // Do not deactivate here: the newer context belongs to another flow.
+            return false;
         }
 
         if (
