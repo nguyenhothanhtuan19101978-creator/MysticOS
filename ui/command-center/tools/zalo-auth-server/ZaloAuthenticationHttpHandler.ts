@@ -225,7 +225,8 @@ export function createZaloAuthenticationHttpHandler(
       return;
     }
     if ((url.search && url.pathname !== ZALO_AUTH_CALLBACK_PATH) || url.hash ||
-        (url.pathname === ZALO_AUTH_FOUNDER_STEP_UP_PATH && requestTarget !== ZALO_AUTH_FOUNDER_STEP_UP_PATH)) {
+        (url.pathname === ZALO_AUTH_FOUNDER_STEP_UP_PATH && requestTarget !== ZALO_AUTH_FOUNDER_STEP_UP_PATH) ||
+        (url.pathname === ZALO_AUTH_FOUNDER_LOGIN_PATH && requestTarget !== ZALO_AUTH_FOUNDER_LOGIN_PATH)) {
       sendJson(res, 400, { error: "Unexpected URL parameters" });
       return;
     }
