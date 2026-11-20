@@ -275,6 +275,19 @@ describe("synthetic Push persistence against local D1 runtime", () => {
 
 
 
+  it("rejects lone-surrogate strings before reserving an idempotency key", async () => {
+    const invalid = operation("CREATE", {
+      payload: {
+        kind: "CREATE",
+        note: { id: noteId, title: "Invalid \\uD800 title", content: "Synthetic fixture" },
+      },
+    });
+    await expect(push(invalid)).rejects.toBeInstanceOf(InvalidPushBatchError);
+    const count = await db.prepare("SELECT COUNT(*) AS count FROM operations")
+      .first<{ count: number }>();
+    expect(Number(count?.count)).toBe(0);
+  });
+
   it("rejects invalid operation envelopes before reserving an idempotency key", async () => {
     const invalid = operation("CREATE", { workspaceId: "not-a-uuid" });
     await expect(push(invalid)).rejects.toBeInstanceOf(InvalidPushBatchError);
