@@ -88,7 +88,9 @@ function inspectPrivatePath(
         results,
         label,
         "WARN",
-        "Parent directory is private; the service will create and initialize this database at startup.",
+        process.platform === "win32"
+          ? "Parent directory exists; verify its NTFS ACL. The service will create and initialize this database at startup."
+          : "Parent directory has private permissions; the service will create and initialize this database at startup.",
       );
       return true;
     } else {
