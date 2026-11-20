@@ -130,7 +130,8 @@ describe("verified enrollment service boundary", () => {
     expect(fake.bound.flat()).toContain(
       await enrollmentCapabilitySha256(code, "Bootstrap capability"),
     );
-    expect(fake.bound.flat()).toContain(hubKeyId);
+    const storedPayload = fake.bound.flat().find(value => typeof value === "string" && value.includes("\\"hubKeyId\\"")) as string;
+    expect(storedPayload).toContain(hubKeyId);
   });
 
   it("derives pair hashes and workspace ownership from verified request plus D1", async () => {
