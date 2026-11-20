@@ -18,6 +18,7 @@ export function ZaloLoginControl() {
   const [busy, setBusy] = useState(false);
   const [founderSecret, setFounderSecret] = useState("");
   const [linkStatus, setLinkStatus] = useState("");
+  const [founderSessionActive, setFounderSessionActive] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +35,32 @@ export function ZaloLoginControl() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!founderSessionActive) return;
+    let active = true;
+    let checking = false;
+    const runtime = new FounderAuthenticationRuntime(
+      new ZaloLinkedFounderSessionSource(),
+    );
+    const revalidate = async () => {
+      if (!active || checking) return;
+      checking = true;
+      const valid = await runtime.revalidate();
+      checking = false;
+      if (active && !valid) {
+        setFounderSessionActive(false);
+        setLinkStatus("Phiên Founder đã hết hạn hoặc bị thu hồi.");
+      }
+    };
+    const interval = window.setInterval(() => void revalidate(), 30_000);
+    window.addEventListener("focus", revalidate);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+      window.removeEventListener("focus", revalidate);
+    };
+  }, [founderSessionActive]);
 
   if (!available) return null;
 
@@ -82,9 +109,12 @@ export function ZaloLoginControl() {
       if (!activation.success) {
         throw new Error(activation.reason || "Danh tính Founder không khớp với SecurityContext.");
       }
+      setFounderSessionActive(true);
       setLinkStatus("Đã đăng nhập Founder và kích hoạt SecurityContext.");
     } catch (error) {
       if (founderSessionIssued) {
+        setFounderSessionActive(false);
+        new FounderAuthenticationRuntime().deactivate();
         await fetch("/__mysticos/founder-auth/logout", {
           method: "POST",
           credentials: "same-origin",
@@ -98,6 +128,7 @@ export function ZaloLoginControl() {
 
   const signOut = async () => {
     setBusy(true);
+    setFounderSessionActive(false);
     new FounderAuthenticationRuntime().deactivate();
     try {
       const founderLogout = await fetch("/__mysticos/founder-auth/logout", {
