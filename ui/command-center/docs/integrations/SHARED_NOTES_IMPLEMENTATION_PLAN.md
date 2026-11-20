@@ -2557,7 +2557,22 @@ Verification boundary:
 - No enrollment HTTP route was added or enabled; no migration was applied to remote D1; no secret, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
 
 
-## 40.17.10 enrollment idempotency and receipt-claim hardening — implementation added; Machine 2 verification pending
+## 40.17.10 enrollment idempotency and receipt-claim hardening — Machine 2 verification PASS (2026-11-20)
+
+Machine 2 ran the following commands successfully:
+
+- Focused D1 enrollment store: `npx vitest run --config ./vitest.d1.config.ts src/security/enrollmentStore.d1.test.ts` — 1 file / 22 tests PASS.
+- Full Worker unit suite: `npm run test:unit` — 13 files / 109 tests PASS.
+- Full Worker D1 suite: `npm run test:d1` — 8 files / 68 tests PASS.
+
+The focused 22-test run is included in the 68-test full D1 suite and is not added twice. Across the two full-suite commands, 177 test executions passed (109 unit + 68 D1).
+
+The new D1 coverage confirms concurrent same-request/same-hash retries for bootstrap and pair return one newly committed result plus one replay of identical stored claims, with only one workspace/device/request or claimed session/pending device/request. The added authority-claim test rejects unknown response claims before capability consumption or enrollment state creation.
+
+Verification boundary:
+- Results are Machine 2 local unit and D1 test-runtime results, not a deployed Cloudflare D1 or live Hub test.
+- No production build was run for this verification.
+- No enrollment HTTP route was added or enabled; migration 0002 was not applied to remote D1; no secrets, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
 
 Changes on `main`:
 
