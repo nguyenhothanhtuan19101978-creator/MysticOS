@@ -161,6 +161,54 @@ describe("Shared Notes Sync Hub scaffold", () => {
     });
   });
 
+  it("keeps every disabled API route fail-closed without touching D1", async () => {
+    const prepare = vi.fn(() => ({
+      bind: vi.fn().mockReturnThis(),
+      first: vi.fn(async () => ({ ok: 1 })),
+    }));
+    const env: Env = {
+      DB: { prepare } as unknown as Env["DB"],
+      PILOT_MODE: "synthetic",
+    };
+    const requests = [
+      new Request("https://hub.test/v1/devices/challenge", { method: "POST" }),
+      new Request("https://hub.test/v1/devices/pair", { method: "POST" }),
+      new Request("https://hub.test/v1/sync/push", { method: "POST" }),
+      new Request("https://hub.test/v1/sync/pull", { method: "GET" }),
+    ];
+
+    for (const request of requests) {
+      const response = await worker.fetch(request, env);
+      expect(response.status).toBe(503);
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "HUB_ENDPOINT_NOT_ENABLED", retryable: false },
+      });
+    }
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
+  it("answers preflight without granting an origin, credentials, methods or headers", async () => {
+    const prepare = vi.fn();
+    const response = await worker.fetch(new Request("https://hub.test/v1/devices/challenge", {
+      method: "OPTIONS",
+      headers: {
+        origin: "https://untrusted.example",
+        "access-control-request-method": "POST",
+        "access-control-request-headers": "content-type, authorization",
+      },
+    }), {
+      DB: { prepare } as unknown as Env["DB"],
+      PILOT_MODE: "synthetic",
+    });
+
+    expect(response.status).toBe(204);
+    expect(response.headers.get("access-control-allow-origin")).toBeNull();
+    expect(response.headers.get("access-control-allow-credentials")).toBeNull();
+    expect(response.headers.get("access-control-allow-methods")).toBeNull();
+    expect(response.headers.get("access-control-allow-headers")).toBeNull();
+    expect(prepare).not.toHaveBeenCalled();
+  });
+
   it("does not enable cross-origin access before the client origin is reviewed", async () => {
     const response = await worker.fetch(new Request("https://hub.test/v1/health", {
       method: "OPTIONS",
