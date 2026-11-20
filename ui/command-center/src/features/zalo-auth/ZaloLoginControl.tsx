@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 interface ZaloSession {
   authenticated: boolean;
+  founderLinked?: boolean;
   user: {
     id: string;
     name: string;
@@ -50,6 +51,7 @@ export function ZaloLoginControl() {
       });
       if (!response.ok) throw new Error("Không thể xác thực Founder hoặc tài khoản đã liên kết khác.");
       setFounderSecret("");
+      setSession(current => current ? { ...current, founderLinked: true } : current);
       setLinkStatus("Đã xác thực và liên kết Zalo với Founder.");
     } catch (error) {
       setLinkStatus(error instanceof Error ? error.message : "Liên kết thất bại.");
@@ -105,29 +107,33 @@ export function ZaloLoginControl() {
             />
           ) : null}
           <span>{session.user.name}</span>
-          <form
-            onSubmit={(event) => {
-              event.preventDefault();
-              void linkFounder();
-            }}
-            style={{ display: "flex", alignItems: "center", gap: 6 }}
-          >
-            <input
-              type="password"
-              autoComplete="current-password"
-              aria-label="Mật khẩu Founder"
-              placeholder="Mật khẩu Founder"
-              value={founderSecret}
-              onChange={(event) => setFounderSecret(event.target.value)}
-              minLength={12}
-              maxLength={1024}
-              required
-              style={{ width: 150 }}
-            />
-            <button type="submit" disabled={busy || founderSecret.length < 12}>
-              Xác thực Founder
-            </button>
-          </form>
+          {session.founderLinked ? (
+            <span role="status">Founder đã xác thực</span>
+          ) : (
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                void linkFounder();
+              }}
+              style={{ display: "flex", alignItems: "center", gap: 6 }}
+            >
+              <input
+                type="password"
+                autoComplete="current-password"
+                aria-label="Mật khẩu Founder"
+                placeholder="Mật khẩu Founder"
+                value={founderSecret}
+                onChange={(event) => setFounderSecret(event.target.value)}
+                minLength={12}
+                maxLength={1024}
+                required
+                style={{ width: 150 }}
+              />
+              <button type="submit" disabled={busy || founderSecret.length < 12}>
+                Xác thực Founder
+              </button>
+            </form>
+          )}
           {linkStatus ? <span role="status">{linkStatus}</span> : null}
           <button type="button" disabled={busy} onClick={() => void signOut()}>
             Đăng xuất
