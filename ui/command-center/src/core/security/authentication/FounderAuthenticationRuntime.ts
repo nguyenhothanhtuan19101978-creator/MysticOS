@@ -78,6 +78,9 @@ export class FounderAuthenticationRuntime {
 
         if (
             !assertion ||
+            assertion.authenticated !== true ||
+            !Number.isSafeInteger(assertion.authenticatedAt) ||
+            assertion.authenticatedAt <= 0 ||
             assertion.identityId !== context.identity.id ||
             assertion.provider !== context.authentication.provider ||
             assertion.authenticatedAt !== context.authentication.authenticatedAt
