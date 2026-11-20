@@ -46,8 +46,14 @@ export function ZaloLoginControl() {
     const revalidate = async () => {
       if (!active || checking) return;
       checking = true;
-      const valid = await runtime.revalidate();
-      checking = false;
+      let valid = false;
+      try {
+        valid = await runtime.revalidate();
+      } catch {
+        runtime.deactivate();
+      } finally {
+        checking = false;
+      }
       if (active && !valid) {
         setFounderSessionActive(false);
         setLinkStatus("Phiên Founder đã hết hạn hoặc bị thu hồi.");
