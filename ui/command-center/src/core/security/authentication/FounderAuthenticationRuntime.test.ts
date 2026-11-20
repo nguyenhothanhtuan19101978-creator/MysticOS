@@ -1,4 +1,5 @@
 import {
+    afterEach,
     describe,
     expect,
     it,
@@ -24,6 +25,10 @@ describe(
     () => {
 
         const founderId = "FOUNDER-001";
+
+        afterEach(() => {
+            new FounderAuthenticationRuntime().deactivate();
+        });
 
         it(
             "fails closed with the default authentication source",
