@@ -121,10 +121,10 @@ describe(
                         Promise<FounderAuthenticationAssertion> {
                         return {
                             authenticated: true,
-                            provider: "SECONDARY",
+                            provider: "ZALO",
                             identityId: "FOUNDER-999",
                             reason:
-                                "Trusted test authentication",
+                                "Server-validated linked Zalo Founder session",
                             authenticatedAt: Date.now(),
                         };
                     },
