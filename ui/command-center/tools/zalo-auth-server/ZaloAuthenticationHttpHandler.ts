@@ -529,9 +529,24 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const token = cookieValue(req, SESSION_COOKIE);
+      const founderSessionToken = uniqueCookieValue(req, FOUNDER_SESSION_COOKIE);
+      let founderRevoked = !founderSessionToken;
+      if (founderSessionToken) {
+        if (options.stepUp?.revokeFounderSession) {
+          try {
+            await options.stepUp.revokeFounderSession(founderSessionToken);
+            founderRevoked = true;
+          } catch {
+            // Zalo is still revoked below; the bridge also requires a live Zalo
+            // session, so a failed remote revoke cannot preserve local access.
+            founderRevoked = false;
+          }
+        }
+      }
       if (token) options.store.deleteSession(sha256(token));
       clearCookie(res, SESSION_COOKIE);
-      sendJson(res, 200, { authenticated: false });
+      clearCookie(res, FOUNDER_SESSION_COOKIE);
+      sendJson(res, 200, { authenticated: false, founderRevoked });
       return;
     }
 
