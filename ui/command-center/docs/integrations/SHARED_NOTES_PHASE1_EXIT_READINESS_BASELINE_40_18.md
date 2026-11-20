@@ -257,3 +257,15 @@ Public platform documentation reviewed 2026-11-20:
 - The Founder’s earlier acceptance remains an owner/product decision; it is not independent security approval. No reviewer identity or decision is fabricated.
 - No source, test, normative contract, schema, migration, route, flag, key, secret, infrastructure or deployment changed. No endpoint activation, E2EE activation or real-data sync is authorized.
 - Phase 1 remains **BLOCKED** pending an attributable independent review and subsequent evidence gates.
+
+
+## Follow-up — 40.18.12 internal remediation preparation
+
+- [SHARED_NOTES_INTERNAL_REMEDIATION_PREPARATION_40_18_12.md](./SHARED_NOTES_INTERNAL_REMEDIATION_PREPARATION_40_18_12.md)
+- Status: **READ-ONLY SOURCE PREPARATION COMPLETE — NO SOURCE/TEST CHANGES — NO RUNTIME TESTS RUN — CONTRACT-SENSITIVE IMPLEMENTATION NOT AUTHORIZED — PHASE 1 BLOCKED**.
+- Re-fetched current `main` source and identified exact existing test suites: `strictJson.test.ts`, `httpHandlers.d1.test.ts`, `pushPersistence.d1.test.ts`, and `pullPersistence.d1.test.ts`.
+- Confirmed existing strict JSON parser can be reused; Push handler still uses native `JSON.parse`; current Pull handler maps all `PullCursorInvalidError` to `410 CURSOR_EXPIRED`; current semantic hash helper is not established as RFC 8785/JCS.
+- Documented exact blob SHAs, future test assertions, candidate commands, dependency order and stop conditions.
+- User elected to skip reviewer intake for now; this is not a waiver of independent review or approval for contract-sensitive implementation.
+- No source, test, governing contract, schema, migration, route, flag, key, secret, infrastructure or deployment changed. No test commands run. No endpoint activation, E2EE activation or real-data sync authorized.
+- Phase 1 remains **BLOCKED**.
