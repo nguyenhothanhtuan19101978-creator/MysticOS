@@ -250,7 +250,6 @@ export function ZaloLoginControl() {
               </button>
             </form>
           )}
-          {linkStatus ? <span role="status">{linkStatus}</span> : null}
           <button type="button" disabled={busy} onClick={() => void signOut()}>
             Đăng xuất
           </button>
@@ -272,6 +271,7 @@ export function ZaloLoginControl() {
           Đăng nhập bằng Zalo
         </button>
       )}
+      {linkStatus ? <span role="status">{linkStatus}</span> : null}
     </div>
   );
 }
