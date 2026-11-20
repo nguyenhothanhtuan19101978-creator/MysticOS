@@ -39,6 +39,13 @@ export interface HubReceiptTrustedKey {
   readonly publicJwk: JsonWebKey;
 }
 
+export class HubReceiptProviderOutputError extends Error {
+  constructor(message = "Hub signing provider returned an invalid signature output.") {
+    super(message);
+    this.name = "HubReceiptProviderOutputError";
+  }
+}
+
 export interface HubReceiptSignature {
   readonly jobId: string;
   readonly keyId: string;
@@ -96,10 +103,15 @@ export async function signHubEnrollmentReceipt(
     result.algorithm !== HUB_RECEIPT_SIGNING_ALGORITHM ||
     !(result.signatureDer instanceof Uint8Array)
   ) {
-    throw new Error("Hub signing provider returned mismatched key or algorithm metadata.");
+    throw new HubReceiptProviderOutputError("Hub signing provider returned mismatched key or algorithm metadata.");
   }
 
-  const signature = ecdsaP256DerToP1363(result.signatureDer);
+  let signature: Uint8Array;
+  try {
+    signature = ecdsaP256DerToP1363(result.signatureDer);
+  } catch {
+    throw new HubReceiptProviderOutputError("Hub signing provider returned a malformed DER signature.");
+  }
   let publicKey: CryptoKey;
   try {
     publicKey = await globalThis.crypto.subtle.importKey(
@@ -112,13 +124,20 @@ export async function signHubEnrollmentReceipt(
   } catch {
     throw new Error("Trusted Hub receipt verification key is invalid.");
   }
-  const valid = await globalThis.crypto.subtle.verify(
-    { name: "ECDSA", hash: "SHA-256" },
-    publicKey,
-    signature,
-    message,
-  );
-  if (!valid) throw new Error("Hub signing provider returned an invalid receipt signature.");
+  let valid: boolean;
+  try {
+    valid = await globalThis.crypto.subtle.verify(
+      { name: "ECDSA", hash: "SHA-256" },
+      publicKey,
+      signature,
+      message,
+    );
+  } catch {
+    throw new HubReceiptProviderOutputError("Hub signing provider output could not be verified.");
+  }
+  if (!valid) {
+    throw new HubReceiptProviderOutputError("Hub signing provider returned an invalid receipt signature.");
+  }
 
   return {
     jobId: job.jobId,
