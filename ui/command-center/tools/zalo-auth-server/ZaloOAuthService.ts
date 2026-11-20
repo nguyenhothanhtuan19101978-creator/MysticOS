@@ -31,20 +31,23 @@ async function readJson(response: Response, maxBytes: number): Promise<unknown> 
   if (!reader) throw new Error("Zalo returned an empty response");
   const chunks: Buffer[] = [];
   let size = 0;
+  let oversized = false;
   try {
     while (true) {
       const part = await reader.read();
       if (part.done) break;
       size += part.value.byteLength;
       if (size > maxBytes) {
+        oversized = true;
         await reader.cancel();
-        throw new Error("Zalo response exceeded the permitted size");
+        break;
       }
       chunks.push(Buffer.from(part.value));
     }
   } catch {
     throw new Error("Zalo response could not be read");
   }
+  if (oversized) throw new Error("Zalo response exceeded the permitted size");
   try {
     return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
   } catch {
