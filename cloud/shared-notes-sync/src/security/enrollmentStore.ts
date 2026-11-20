@@ -265,7 +265,7 @@ async function readStoredResult(
   claimId: string,
 ): Promise<StoredEnrollmentResult> {
   const row = await db.prepare(
-    `SELECT request_id, kind, request_hash, status, claim_id,
+    `SELECT r.request_id, r.kind, r.request_hash, r.status, r.claim_id,
             r.response_payload_json, r.workspace_id, r.device_id,
             j.job_id AS signing_job_id
      FROM device_enrollment_requests r
