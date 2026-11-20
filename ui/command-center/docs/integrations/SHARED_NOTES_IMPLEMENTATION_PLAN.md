@@ -2652,3 +2652,30 @@ Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEV
 - No endpoint was enabled; migration 0002 remains unapplied to remote D1; no Cloudflare edge policy or secrets were changed.
 - No Machine 2 test was required or run because no executable source changed. This is not a security audit or production authorization.
 - Before implementation, owner must reconfirm acceptance of the equal-admin residual risk and operators must approve signer custody, rotation windows, historical receipt policy and incident ownership.
+
+
+## 40.17.13 Hub key-management and signing architecture — design documented; no provider selected
+
+Updated protocol document: `ui/command-center/docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md`, §20.
+
+### Architecture defined
+
+- Separates Enrollment Worker, D1 enrollment repository, dedicated signing boundary and independently authenticated application-release trust boundary.
+- Defines a narrow purpose- and version-scoped P-256 ECDSA signer contract with strict canonical payload validation and 64-byte IEEE-P1363 output. No arbitrary-byte signing API.
+- Requires authenticated workload identity/service-to-service authorization, environment separation, quotas, bounded requests and separate key-administration identity.
+- Defines a durable D1 signing-job/outbox workflow: freeze claims and create job atomically with enrollment; sign outside the D1 transaction; verify and persist signed result before it can be retrieved; retry same job ID/digest after timeout or crash.
+- Signing failure leaves enrollment non-authorizing and receipt-pending. No unsigned approved receipt and no protected sync.
+- Defines signer key-state enforcement, coordinated release pin cutover, emergency disable/revoke, audit, monitoring and incident response.
+- Calls out that current singleton client pin does not support multi-key overlap; rotation needing overlap is blocked until client support exists or a controlled maintenance window is approved.
+
+### Explicit implementation boundary
+
+- Provider-neutral design only. No vendor, product, service binding, signer endpoint, credential, secret name or deployment topology was selected.
+- No signer adapter, D1 signing-job migration, route, Worker configuration or executable source was changed.
+- No key or fingerprint was generated/provisioned. `BUNDLED_HUB_TRUST_ANCHOR` remains null.
+- No endpoints were enabled; migration 0002 remains unapplied to remote D1; no Cloudflare edge controls, secrets or deployment were changed.
+- No Machine 2 tests were run because this step changed documentation only. No production security or compatibility claim is made.
+
+### Next gates
+
+Select and verify a concrete signer against the actual Worker runtime; review workload identity and provider capabilities; design the D1 signing-job state machine and crash/replay tests; define key revocation and historical receipt policy; obtain independent security review and separate owner approval before implementing the adapter. Keep all enrollment/sync endpoints disabled.
