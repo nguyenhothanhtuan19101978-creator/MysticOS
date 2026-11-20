@@ -1,5 +1,5 @@
 import { randomBytes } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -16,7 +16,7 @@ describe("Founder Auth read-only preflight", () => {
     directories.splice(0).forEach(path => rmSync(path, { recursive: true, force: true }));
   });
 
-  async function createFixture(withStepUp = false) {
+  async function createFixture(withStepUp = false, createNonceDatabase = true) {
     const root = mkdtempSync(join(tmpdir(), "mysticos-founder-preflight-"));
     directories.push(root);
     const credentialDirectory = join(root, "credential");
@@ -57,13 +57,15 @@ describe("Founder Auth read-only preflight", () => {
 
     if (withStepUp) {
       const noncePath = join(nonceDirectory, "service-nonces.sqlite");
-      const nonceStore = new SqliteFounderStepUpServiceNonceStore(noncePath);
-      nonceStore.close();
+      if (createNonceDatabase) {
+        const nonceStore = new SqliteFounderStepUpServiceNonceStore(noncePath);
+        nonceStore.close();
+      }
       env.MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY = randomBytes(32).toString("base64url");
       env.MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY = randomBytes(32).toString("base64url");
       env.MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH = noncePath;
     }
-    return { env, registryPath };
+    return { env, registryPath, noncePath: join(nonceDirectory, "service-nonces.sqlite") };
   }
 
   it("validates the provisioned credential and identity without enabling step-up", async () => {
@@ -80,6 +82,18 @@ describe("Founder Auth read-only preflight", () => {
     expect(results.filter(result => result.status === "FAIL")).toEqual([]);
     expect(results.find(result => result.name === "Founder step-up key separation")?.status).toBe("PASS");
     expect(results.find(result => result.name === "Founder service nonce schema")?.status).toBe("PASS");
+  });
+
+  it("allows first startup to create a missing nonce database without modifying it during preflight", async () => {
+    const { env, noncePath } = await createFixture(true, false);
+    expect(existsSync(noncePath)).toBe(false);
+
+    const results = await runFounderAuthPreflight(env);
+
+    expect(results.filter(result => result.status === "FAIL")).toEqual([]);
+    expect(results.find(result => result.name === "Founder service nonce database path")?.status).toBe("WARN");
+    expect(results.find(result => result.name === "Founder service nonce schema")?.status).toBe("WARN");
+    expect(existsSync(noncePath)).toBe(false);
   });
 
   it("fails closed on identical step-up keys without disclosing their values", async () => {
