@@ -113,6 +113,7 @@ export class FounderAuthenticationRuntime {
     secret?: string,
     deviceFingerprint?: string,
 ): Promise<{ success: boolean; reason: string }> {
+    this.deactivate();
     const context = bootstrapFounderSecurityContext().context;
     const gateway = new FounderAuthenticationGateway(this.source);
     const result = await gateway.authenticate(
