@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const runtimeMock = vi.hoisted(() => ({
   deactivate: vi.fn(),
+  activate: vi.fn(),
 }));
 
 const fetchMock = vi.hoisted(() => vi.fn());
@@ -13,7 +14,7 @@ vi.mock("../../core/security/authentication/FounderAuthenticationRuntime", () =>
       runtimeMock.deactivate();
     }
     async activate() {
-      return { success: true, reason: "" };
+      return runtimeMock.activate();
     }
     async revalidate() {
       return true;
@@ -47,6 +48,8 @@ const authenticatedSession = {
 describe("ZaloLoginControl logout", () => {
   beforeEach(() => {
     runtimeMock.deactivate.mockClear();
+    runtimeMock.activate.mockReset();
+    runtimeMock.activate.mockResolvedValue({ success: true, reason: "" });
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -115,5 +118,71 @@ describe("ZaloLoginControl logout", () => {
     )).toBeTruthy();
     expect(await screen.findByText("Mystic User")).toBeTruthy();
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(4));
+  });
+});
+
+
+describe("ZaloLoginControl Founder session restoration", () => {
+  beforeEach(() => {
+    runtimeMock.activate.mockReset();
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("restores an existing Founder HttpOnly session without issuing another session", async () => {
+    fetchMock.mockResolvedValueOnce(jsonResponse(authenticatedSession));
+
+    render(<ZaloLoginControl />);
+    fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập Founder" }));
+
+    expect(await screen.findByText("Đã khôi phục phiên Founder hiện có.")).toBeTruthy();
+    expect(runtimeMock.activate).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/__mysticos/zalo/session",
+      expect.objectContaining({ credentials: "same-origin", cache: "no-store" }),
+    );
+  });
+
+  it("issues a linked Founder session only when no valid session assertion exists", async () => {
+    runtimeMock.activate
+      .mockResolvedValueOnce({
+        success: false,
+        reason: "Trusted Founder authentication assertion unavailable",
+      })
+      .mockResolvedValueOnce({ success: true, reason: "" });
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse(authenticatedSession))
+      .mockResolvedValueOnce(jsonResponse({ authenticated: true, founderLinked: true }));
+
+    render(<ZaloLoginControl />);
+    fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập Founder" }));
+
+    expect(await screen.findByText("Đã đăng nhập Founder và kích hoạt SecurityContext.")).toBeTruthy();
+    expect(runtimeMock.activate).toHaveBeenCalledTimes(2);
+    expect(fetchMock).toHaveBeenNthCalledWith(
+      2,
+      "/__mysticos/zalo/founder-login",
+      expect.objectContaining({ method: "POST", credentials: "same-origin" }),
+    );
+  });
+
+  it("does not issue a new session when the existing Founder identity mismatches", async () => {
+    runtimeMock.activate.mockResolvedValueOnce({
+      success: false,
+      reason: "Founder authentication identity mismatch",
+    });
+    fetchMock.mockResolvedValueOnce(jsonResponse(authenticatedSession));
+
+    render(<ZaloLoginControl />);
+    fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập Founder" }));
+
+    expect(await screen.findByText("Founder authentication identity mismatch")).toBeTruthy();
+    expect(runtimeMock.activate).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
