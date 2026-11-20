@@ -506,13 +506,26 @@ export function createZaloAuthenticationHttpHandler(
     if (url.pathname === ZALO_AUTH_SESSION_PATH && req.method === "GET") {
       const token = cookieValue(req, SESSION_COOKIE);
       const record = token ? options.store.getSession(sha256(token), now()) : null;
+      const founderSessionToken = uniqueCookieValue(req, FOUNDER_SESSION_COOKIE);
+      const revokeOrphanedFounderSession = async () => {
+        if (!founderSessionToken) return;
+        try {
+          await options.stepUp?.revokeFounderSession?.(founderSessionToken);
+        } catch {
+          // The browser bridge also requires a live linked Zalo session.
+        }
+        clearCookie(res, FOUNDER_SESSION_COOKIE);
+      };
       if (!record) {
+        await revokeOrphanedFounderSession();
         sendJson(res, 200, { authenticated: false, user: null });
         return;
       }
+      const founderLinked = options.store.getLinkedFounderIdentity(record.id) !== null;
+      if (!founderLinked) await revokeOrphanedFounderSession();
       sendJson(res, 200, {
         authenticated: true,
-        founderLinked: options.store.getLinkedFounderIdentity(record.id) !== null,
+        founderLinked,
         user: {
           id: record.id,
           name: record.name,
