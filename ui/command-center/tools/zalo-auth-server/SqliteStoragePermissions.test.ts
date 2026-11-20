@@ -61,6 +61,29 @@ describe("restrictWindowsSqliteAcl", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("does not propagate database-file grants to child objects", () => {
+    const run = vi.fn((executable: string) =>
+      executable.endsWith("whoami.exe")
+        ? '"MYSTICOS\\service","S-1-5-21-111-222-333-1001"'
+        : "",
+    );
+
+    restrictWindowsSqliteAcl("C:\\MysticOS Data\\auth.sqlite", "file", {
+      platform: "win32",
+      exists: () => true,
+      run,
+      systemRoot: "C:\\Windows",
+    });
+
+    expect(run.mock.calls[3]?.[1]).toEqual([
+      "C:\\MysticOS Data\\auth.sqlite",
+      "/grant:r",
+      "*S-1-5-21-111-222-333-1001:F",
+      "*S-1-5-18:F",
+      "*S-1-5-32-544:F",
+    ]);
+  });
+
   it("fails closed if the target does not exist", () => {
     const run = vi.fn(() => "");
     expect(() => restrictWindowsSqliteAcl("C:\\missing.sqlite", "file", {
