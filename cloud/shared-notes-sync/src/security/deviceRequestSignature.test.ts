@@ -87,6 +87,26 @@ describe("Worker device request signature verification", () => {
     })).resolves.toBe(false);
   });
 
+  it("rejects non-canonical base64url pad bits", async () => {
+    const pair = await crypto.subtle.generateKey(
+      { name: "ECDSA", namedCurve: "P-256" },
+      true,
+      ["sign", "verify"],
+    );
+    const publicJwk = await crypto.subtle.exportKey("jwk", pair.publicKey);
+    const signatureBase64Url = await makeSignature(pair.privateKey, canonicalizeDeviceRequest(request));
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const lastIndex = alphabet.indexOf(signatureBase64Url.charAt(signatureBase64Url.length - 1));
+    expect(lastIndex % 16).toBe(0);
+    const nonCanonical = signatureBase64Url.slice(0, -1) + alphabet.charAt(lastIndex + 1);
+
+    await expect(verifyDeviceRequestSignature({
+      request,
+      publicJwk,
+      signatureBase64Url: nonCanonical,
+    })).rejects.toThrow(/canonical base64url/);
+  });
+
   it("rejects non-P1363 signature lengths", async () => {
     await expect(verifyDeviceRequestSignature({
       request,
