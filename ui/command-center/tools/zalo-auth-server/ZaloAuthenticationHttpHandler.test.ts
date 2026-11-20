@@ -390,9 +390,14 @@ describe("Zalo authentication HTTP handler", () => {
     )).toBe(false);
   });
 
-  it("expires a previously issued session", async () => {
+  it("expires a previously issued session and revokes its orphaned Founder session", async () => {
     let timestamp = Date.now();
-    const base = await start({}, () => timestamp);
+    const revokeFounderSession = vi.fn(async () => {});
+    const base = await start({}, () => timestamp, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
     const login = await fetch(base + "/__mysticos/zalo/login", {
       redirect: "manual",
       headers: { Origin: origin },
@@ -413,10 +418,17 @@ describe("Zalo authentication HTTP handler", () => {
       .split(";")[0];
 
     timestamp += 12 * 60 * 60 * 1000 + 1;
+    const founderToken = "b".repeat(64);
     const session = await fetch(base + "/__mysticos/zalo/session", {
-      headers: { Cookie: sessionCookie },
+      headers: {
+        Cookie: sessionCookie + "; __Host-mysticos_founder_session=" + founderToken,
+      },
     });
     expect(await session.json()).toEqual({ authenticated: false, user: null });
+    expect(revokeFounderSession).toHaveBeenCalledWith(founderToken);
+    expect(session.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-mysticos_founder_session=") && value.includes("Max-Age=0"),
+    )).toBe(true);
   });
 
 
