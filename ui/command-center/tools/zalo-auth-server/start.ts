@@ -15,7 +15,7 @@ import {
 } from "./ZaloAuthenticationHostPolicy.js";
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
-import { FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
+import { FOUNDER_AUTH_LOGOUT_PATH, FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
@@ -181,10 +181,25 @@ if (hasStepUpConfig) {
     }
   }
 
+  async function revokeFounderSession(sessionToken: string): Promise<void> {
+    if (!/^[a-f0-9]{64}$/.test(sessionToken)) return;
+    await fetch(new URL(FOUNDER_AUTH_LOGOUT_PATH, stepUpIssuerUrl), {
+      method: "POST",
+      headers: {
+        Origin: callbackOrigin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: `__Host-mysticos_founder_session=${sessionToken}`,
+      },
+      signal: AbortSignal.timeout(5_000),
+      redirect: "error",
+    });
+  }
+
   stepUp = {
     adapter: stepUpAdapter,
     requestProof: requestFounderStepUp,
     requestFounderSession,
+    revokeFounderSession,
   };
 }
 chmodSync(databasePath, 0o600);
