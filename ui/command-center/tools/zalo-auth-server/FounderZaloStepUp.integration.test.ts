@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFounderAuthenticationHttpServer } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
+import { createFounderAuthenticationHttpServer, FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import type { FounderAuthenticationHttpHandlerOptions } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { FounderCredentialAuthenticator } from "../founder-auth-server/FounderCredentialAuthenticator.js";
 import type { FounderCredentialRecord } from "../founder-auth-server/FileFounderCredentialStore.js";
@@ -111,6 +111,7 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
     const createFounderServer = () => createFounderAuthenticationHttpServer({
       sessions: {
         login: async () => null,
+        loginWithLinkedIdentity: async (founderId: string) => founderId === FOUNDER_ID ? "e".repeat(64) : null,
         resolve: async () => null,
         revoke: () => false,
       },
@@ -180,6 +181,27 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
           lastProof = payload.proof;
           return payload.proof;
         },
+        requestFounderSession: async (zaloUserId, founderIdentityId) => {
+          const body = JSON.stringify({ founderIdentityId, zaloUserId });
+          const timestamp = Date.now();
+          const nonce = randomBytes(32).toString("hex");
+          const signature = signFounderStepUpServiceRequest(
+            SERVICE_KEY, "POST", FOUNDER_AUTH_ZALO_LOGIN_PATH, timestamp, nonce, body,
+          );
+          const response = await fetch(founderBase + FOUNDER_AUTH_ZALO_LOGIN_PATH, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              [FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER]: String(timestamp),
+              [FOUNDER_STEP_UP_SERVICE_NONCE_HEADER]: nonce,
+              [FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER]: signature,
+            },
+            body,
+          });
+          if (!response.ok) return null;
+          const payload = await response.json() as { sessionToken?: unknown };
+          return typeof payload.sessionToken === "string" ? payload.sessionToken : null;
+        },
       },
     });
     servers.push(zaloServer);
@@ -236,6 +258,23 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ stepUpVerified: true });
     expect(pair.getIssuanceCount()).toBe(1);
+
+    const founderLogin = await fetch(pair.zaloBase + "/__mysticos/zalo/founder-login", {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + pair.sessionToken,
+      },
+    });
+    expect(founderLogin.status).toBe(200);
+    expect(await founderLogin.json()).toEqual({ authenticated: true, founderLinked: true });
+    const founderCookie = founderLogin.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-mysticos_founder_session="),
+    );
+    expect(founderCookie).toContain("e".repeat(64));
+    expect(founderCookie).toContain("HttpOnly");
+    expect(founderCookie).toContain("SameSite=Strict");
 
     const proof = pair.getLastProof();
     expect(proof).toBeTruthy();
