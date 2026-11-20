@@ -1,6 +1,7 @@
 export interface ChallengeD1Statement {
   bind(...values: unknown[]): ChallengeD1Statement;
   first<T = Record<string, unknown>>(): Promise<T | null>;
+  run?(): Promise<{ meta?: { changes?: number } }>;
 }
 
 export interface ChallengeD1Database {
@@ -49,6 +50,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 const SHA256_HEX = /^[0-9a-f]{64}$/;
 const BASE64URL = /^[A-Za-z0-9_-]{43}$/;
 const CHALLENGE_LIFETIME_MS = 60_000;
+const MAX_CHALLENGE_PRUNE_BATCH = 500;
 
 function normalizeMethod(method: string): string {
   const normalized = method.toUpperCase();
@@ -73,6 +75,38 @@ async function hashNonce(nonceBase64Url: string): Promise<string> {
   const bytes = new TextEncoder().encode(nonceBase64Url);
   const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Deletes only expired challenge rows, with a strict per-invocation batch cap.
+ * The expiry predicate remains authoritative for consumption even before pruning.
+ */
+export async function pruneExpiredDeviceChallenges(
+  db: ChallengeD1Database,
+  input: { now?: Date; limit?: number } = {},
+): Promise<number> {
+  const now = input.now ?? new Date();
+  if (!Number.isFinite(now.getTime())) throw new Error("Invalid challenge prune time.");
+
+  const limit = input.limit ?? MAX_CHALLENGE_PRUNE_BATCH;
+  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_CHALLENGE_PRUNE_BATCH) {
+    throw new Error(`Challenge prune limit must be between 1 and ${MAX_CHALLENGE_PRUNE_BATCH}.`);
+  }
+
+  const statement = db.prepare(
+    `DELETE FROM challenges
+    WHERE id IN (
+      SELECT id
+      FROM challenges
+      WHERE expires_at <= ?
+      ORDER BY expires_at ASC
+      LIMIT ?
+    )`,
+  );
+  if (!statement.run) throw new Error("D1 run() is required for challenge pruning.");
+
+  const result = await statement.bind(now.toISOString(), limit).run();
+  return result.meta?.changes ?? 0;
 }
 
 export async function issueDeviceChallenge(
