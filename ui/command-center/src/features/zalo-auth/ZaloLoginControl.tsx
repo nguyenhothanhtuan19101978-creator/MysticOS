@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { FounderAuthenticationRuntime } from "../../core/security/authentication/FounderAuthenticationRuntime";
+import { ZaloLinkedFounderSessionSource } from "../../core/security/authentication/ZaloLinkedFounderSessionSource";
 
 interface ZaloSession {
   authenticated: boolean;
@@ -63,6 +65,7 @@ export function ZaloLoginControl() {
   const loginFounder = async () => {
     setBusy(true);
     setLinkStatus("");
+    let founderSessionIssued = false;
     try {
       const response = await fetch("/__mysticos/zalo/founder-login", {
         method: "POST",
@@ -70,16 +73,23 @@ export function ZaloLoginControl() {
         headers: { "Content-Type": "application/json" },
       });
       if (!response.ok) throw new Error("Không thể cấp phiên đăng nhập Founder từ liên kết Zalo.");
-      const founderSession = await fetch("/__mysticos/founder-auth/session", {
-        method: "POST",
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (!founderSession.ok) throw new Error("Phiên Founder chưa được xác nhận.");
-      const founderState = await founderSession.json() as { authenticated?: boolean };
-      if (founderState.authenticated !== true) throw new Error("Phiên Founder chưa được xác nhận.");
-      setLinkStatus("Đã đăng nhập Founder thành công.");
+      founderSessionIssued = true;
+
+      const runtime = new FounderAuthenticationRuntime(
+        new ZaloLinkedFounderSessionSource(),
+      );
+      const activation = await runtime.activate();
+      if (!activation.success) {
+        throw new Error(activation.reason || "Danh tính Founder không khớp với SecurityContext.");
+      }
+      setLinkStatus("Đã đăng nhập Founder và kích hoạt SecurityContext.");
     } catch (error) {
+      if (founderSessionIssued) {
+        await fetch("/__mysticos/founder-auth/logout", {
+          method: "POST",
+          credentials: "same-origin",
+        }).catch(() => undefined);
+      }
       setLinkStatus(error instanceof Error ? error.message : "Đăng nhập Founder thất bại.");
     } finally {
       setBusy(false);
