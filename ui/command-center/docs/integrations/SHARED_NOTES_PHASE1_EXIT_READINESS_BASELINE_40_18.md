@@ -204,3 +204,13 @@ Public platform documentation reviewed 2026-11-20:
 - 40.18.1-R remains non-normative. The API Contract and Enrollment Protocol remain the governing baseline until independent security review and coordinated normative amendments are completed.
 - This owner approval does not authorize source implementation, endpoint activation, E2EE activation, key/secret provisioning, remote D1 migration, edge deployment or real-data synchronization.
 - Phase 1 remains **BLOCKED**. Next safe action: obtain independent security review and maintainer/operations evidence, then prepare a coordinated contract amendment and executable cross-runtime vector package for separate review.
+
+## Follow-up — 40.18.8 independent security review handoff
+
+- [SHARED_NOTES_INDEPENDENT_SECURITY_REVIEW_HANDOFF_40_18_8.md](./SHARED_NOTES_INDEPENDENT_SECURITY_REVIEW_HANDOFF_40_18_8.md)
+- Status: **REVIEW PACKAGE PREPARED — INDEPENDENT REVIEW NOT PERFORMED — SECURITY DECISION PENDING — PHASE 1 BLOCKED**.
+- Founder / Product Owner ACCEPT decisions for C-01..C-07 and POL-01..POL-05 remain recorded in 40.18.7. They do not substitute for an independent security decision.
+- The handoff defines 16 review areas covering route/request binding, canonicalization, principal authorization, cursor handling, conflict atomicity, state machines, residual policy risks, cryptography, edge/privacy/operator controls, D1 concurrency and client UX.
+- Reviewer attribution, exact inspected SHAs, per-item decisions, findings, amendments and evidence are intentionally pending. No security audit, cryptographic verification, penetration test or runtime test is claimed.
+- 40.18.1-R remains non-normative; governing contracts remain unchanged. No source implementation, endpoint activation, E2EE, key/secret provisioning, remote migration, deployment or real-data sync is authorized.
+- Next gate: obtain an attributable independent reviewer and complete the decision/evidence register before preparing any coordinated normative contract amendment.
