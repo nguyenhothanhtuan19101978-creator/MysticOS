@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
-import { createFounderAuthenticationHttpServer, FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
+import { createFounderAuthenticationHttpServer, FOUNDER_AUTH_SESSION_PATH, FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import type { FounderAuthenticationHttpHandlerOptions } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { FounderCredentialAuthenticator } from "../founder-auth-server/FounderCredentialAuthenticator.js";
 import type { FounderCredentialRecord } from "../founder-auth-server/FileFounderCredentialStore.js";
@@ -112,7 +112,12 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
       sessions: {
         login: async () => null,
         loginWithLinkedIdentity: async (founderId: string) => founderId === FOUNDER_ID ? "e".repeat(64) : null,
-        resolve: async () => null,
+        resolve: async (token: string) => token === "e".repeat(64) ? {
+          founderId: FOUNDER_ID,
+          sessionId: "integration-founder-session",
+          authenticatedAt: Date.now(),
+          lastActiveAt: Date.now(),
+        } : null,
         revoke: () => false,
       },
       allowedOrigins: new Set([ORIGIN]),
@@ -288,6 +293,19 @@ describe("Founder ↔ Zalo step-up HTTP integration", () => {
     expect(founderCookie).toContain("e".repeat(64));
     expect(founderCookie).toContain("HttpOnly");
     expect(founderCookie).toContain("SameSite=Strict");
+    const founderSessionCheck = await fetch(pair.founderBase + FOUNDER_AUTH_SESSION_PATH, {
+      method: "POST",
+      headers: {
+        Origin: ORIGIN,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: founderCookie!.split(";")[0],
+      },
+    });
+    expect(founderSessionCheck.status).toBe(200);
+    expect(await founderSessionCheck.json()).toMatchObject({
+      authenticated: true,
+      founderId: FOUNDER_ID,
+    });
 
     const proof = pair.getLastProof();
     expect(proof).toBeTruthy();
