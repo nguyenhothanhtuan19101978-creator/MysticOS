@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   HUB_RECEIPT_SIGNING_ALGORITHM,
   HUB_RECEIPT_SIGNING_PURPOSE,
@@ -169,6 +169,46 @@ describe("durable enrollment signing processor", () => {
     expect(repository.calls.quarantine).toHaveLength(1);
     expect(repository.calls.requeue).toHaveLength(0);
     expect(repository.calls.complete).toHaveLength(0);
+  });
+
+  it("aborts a provider call at the configured timeout and ignores a late signature", async () => {
+    vi.useFakeTimers();
+    try {
+      const repository = makeRepository();
+      let signal: AbortSignal | undefined;
+      let resolveLate: ((value: { keyId: string; algorithm: typeof HUB_RECEIPT_SIGNING_ALGORITHM; signatureDer: Uint8Array }) => void) | undefined;
+      const provider: HubReceiptSigningProvider = {
+        sign(_request, requestSignal) {
+          signal = requestSignal;
+          return new Promise(resolve => { resolveLate = resolve; });
+        },
+      };
+      const pending = processEnrollmentSigningJob(
+        repository, JOB_ID, provider, trustedKey,
+        { now: clock(), providerTimeoutMilliseconds: 10 },
+      );
+      await vi.advanceTimersByTimeAsync(10);
+      const result = await pending;
+      expect(result).toEqual({ status: "retry_queued" });
+      expect(signal?.aborted).toBe(true);
+      expect(repository.calls.requeue).toHaveLength(1);
+      expect(repository.calls.complete).toHaveLength(0);
+      resolveLate?.({ keyId: KEY_ID, algorithm: HUB_RECEIPT_SIGNING_ALGORITHM, signatureDer: DER_SIGNATURE });
+      await Promise.resolve();
+      expect(repository.calls.complete).toHaveLength(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("rejects a provider timeout that does not leave the lease safety margin", async () => {
+    const repository = makeRepository();
+    await expect(processEnrollmentSigningJob(
+      repository, JOB_ID, providerReturning(), trustedKey,
+      { now: clock(), leaseMilliseconds: 10_000, providerTimeoutMilliseconds: 6_000 },
+    )).rejects.toThrow(/leave at least 5 seconds/);
+    expect(repository.calls.complete).toHaveLength(0);
+    expect(repository.calls.requeue).toHaveLength(0);
   });
 
   it("reports lease loss when completion no longer owns the current lease", async () => {
