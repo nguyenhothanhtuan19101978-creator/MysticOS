@@ -279,7 +279,7 @@ describe("synthetic Push persistence against local D1 runtime", () => {
     const invalid = operation("CREATE", {
       payload: {
         kind: "CREATE",
-        note: { id: noteId, title: "Invalid \\uD800 title", content: "Synthetic fixture" },
+        note: { id: noteId, title: "Invalid \uD800 title", content: "Synthetic fixture" },
       },
     });
     await expect(push(invalid)).rejects.toBeInstanceOf(InvalidPushBatchError);
