@@ -242,7 +242,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     stores.push(migrated);
     const check = new DatabaseSync(path);
     expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(2);
+      .toBe(3);
     const nonceTable = check.prepare(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_nonces'",
     ).get();
