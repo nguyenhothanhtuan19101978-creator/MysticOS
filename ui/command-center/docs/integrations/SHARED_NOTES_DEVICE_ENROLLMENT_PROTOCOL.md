@@ -814,3 +814,115 @@ No real enrollment or real-data sync until all are evidenced:
 - [ ] Independent security review and separate owner authorization for endpoint/real-data enablement are complete.
 
 Until every applicable gate is satisfied, keep BUNDLED_HUB_TRUST_ANCHOR null, keep enrollment and sync routes disabled, and use synthetic fixtures only.
+
+
+## 20. Hub key-management and signing architecture (40.17.13 design)
+
+This is a provider-neutral target architecture, not a claim that the current Cloudflare Worker deployment has an HSM/KMS integration. It defines the security boundary and failure behavior that must be implemented and verified before any real receipt signing or endpoint activation.
+
+### 20.1 Trust and component boundaries
+
+Separate the system into four authority domains:
+
+1. **Enrollment Worker:** parses and verifies device proof, resolves authoritative D1 state, enforces quotas/idempotency, constructs canonical receipt claims and requests a signature. It may not read or export the Hub private key.
+2. **Enrollment D1 repository:** stores immutable enrollment identity/claims, idempotency state, durable signing work and the final signed result. D1 data is not itself a trust anchor and cannot authorize a key or signer operation.
+3. **Signing boundary:** a dedicated signer adapter backed by an approved managed HSM/KMS or isolated signing service. It owns access to the private key and exposes only a narrow operation that signs an approved canonical payload using an explicitly active key version.
+4. **Release trust boundary:** the reviewed application release independently pins the public manifest and fingerprint. It is independent from Worker runtime configuration, D1, signer responses and Hub HTTP discovery.
+
+The signer must not have D1 write authority, enrollment capability access, pairing-code access, device membership authority or note-content access. The Worker must not have private-key export or key-administration authority. Key administrators must not be able to alter enrollment membership merely by changing signer configuration.
+
+### 20.2 Narrow signer contract
+
+The future adapter should expose a narrow typed operation equivalent to:
+
+- Input: protocol purpose/domain, immutable signing-job ID, trusted key ID, exact canonical UTF-8 bytes (or a strictly validated canonical-claims structure from which the signer independently reconstructs those bytes).
+- Output: key ID, fixed algorithm identifier, signature encoding identifier and raw 64-byte IEEE-P1363 signature.
+- Errors: unknown/inactive/revoked key, invalid purpose/schema, authorization denied, rate/quota denied, timeout/unavailable, malformed signature result and permanent signing failure.
+
+The adapter MUST:
+
+- Allow only the explicitly registered enrollment receipt purposes and protocol versions; reject arbitrary signing requests and caller-selected algorithm changes.
+- Resolve key ID to an allowlisted active key version in signer-side configuration. A caller-supplied key ID is a selector, never proof of authority.
+- Reconstruct and validate the exact protocol canonical string, including domain-separation prefix, field order, field lengths, UUID/hash/timestamp formats and allowed status. Reject unknown fields and ambiguous encodings.
+- Sign SHA-256 with P-256 ECDSA and return exactly 64-byte P1363 r || s; DER output must be converted and length/range checked inside the trusted adapter if the underlying provider returns DER.
+- Enforce caller identity, purpose, active-key state, request size, rate limits and bounded execution time before invoking the HSM/KMS.
+- Return only public metadata and signature bytes. Never return private key material, raw provider handles, credentials or secret configuration.
+- Bind every request and result to the immutable signing-job ID and canonical payload digest. Reuse of a job ID with a different digest is a hard conflict; same ID and digest returns the same semantic signed claims (signature bytes may vary if the provider is nondeterministic).
+- Avoid logging canonical payloads if they may contain sensitive metadata. Log only job ID, key ID, purpose, digest, caller identity, timestamp, outcome and provider correlation ID.
+
+No generic "sign arbitrary bytes" endpoint is permitted for the Worker.
+
+### 20.3 Authentication and authorization between Worker and signer
+
+- Use a platform-supported authenticated service-to-service channel with workload identity or equivalent non-user credentials, short-lived where possible, and audience-bound to the signer. If the chosen platform cannot provide strong caller authentication and narrow authorization, do not connect it to production.
+- Bind the signer policy to the exact Worker service/environment identity and permitted signing purposes. Staging and production identities and keys must be separate.
+- Do not authenticate the Worker using a static shared secret embedded in source, browser code, D1 or a broadly shared Worker variable. Any unavoidable provider credential must be managed outside source control, narrowly scoped, rotated, monitored and unavailable to client requests.
+- The signer independently validates the caller, requested purpose, key state, payload schema and job binding. Network location, CORS, TLS alone or a caller-provided role claim is not authorization.
+- Apply per-caller and per-key quotas, burst limits, payload-size limits, timeout, circuit breaker and alerting. Reject unexpected concurrency and fail closed when authorization or key-state lookup is unavailable.
+- Separate key-administration identity from Worker invocation identity. Key creation, activation, disablement, rotation and revocation require authenticated, audited operator workflows and two-person operational approval.
+
+### 20.4 Durable signing workflow and crash consistency
+
+Do not hold a D1 transaction open while making a network/HSM call. The target workflow is:
+
+1. Verify the incoming device proof and capability as today; derive all identity, request-hash, fingerprint and canonical claims server-side.
+2. In one D1 transaction, atomically consume the one-time capability, create the enrollment identity/request, freeze the exact receipt claims and create a durable signing-job/outbox row. The job stores only the canonical claims or the minimum immutable data needed to reconstruct them, the canonical digest, purpose, selected trusted key ID, job ID and state. It stores no capability or private key.
+3. A trusted dispatcher claims a job with bounded lease/attempt semantics and calls the signer using the job ID and digest. The signer enforces same-job/same-digest idempotency.
+4. Validate the signer response locally: exact key ID, algorithm, P1363 length, signature encoding, canonical digest/job binding and key state. Do not treat a successful HTTP status as proof of a valid signature.
+5. Persist the signed envelope and mark the job complete atomically. The response becomes retrievable only after this durable commit.
+6. If the Worker crashes or times out after signing but before persistence, retry the same job ID and digest. The signer returns/recreates a semantically equivalent signature; the Worker verifies and persists it. Never create a second enrollment identity or consume a second capability for this retry.
+7. If signing is unavailable, keep the enrollment result in a non-authorizing, receipt-pending state. Do not return an unsigned approved receipt or grant protected sync. Expose a bounded retry/reconciliation path and operator alert.
+8. If the job payload digest conflicts, the signer key is inactive/revoked, or signature verification fails, quarantine the job, preserve audit evidence and fail closed. Do not silently switch to another key.
+
+The current enrollment service and D1 repository do not implement this signing-job workflow. Their current stored response payload is not a signed receipt and must not be exposed as one. A future implementation requires a reviewed migration, repository state machine, signer adapter and crash/replay tests before any route can call it.
+
+### 20.5 Key-state enforcement and rotation cutover
+
+The signer is authoritative for whether a private key may sign. D1 and Worker environment values cannot override signer-side key state.
+
+- **Generated/staged:** private key exists in custody but cannot sign production jobs.
+- **Active:** signer permits only the approved production purposes and caller identities.
+- **Retiring:** no new jobs may select the key after the defined cutover; only explicitly permitted in-flight jobs may complete within a bounded deadline.
+- **Retired:** signing is permanently disabled; public verification material is retained only under the approved historical-receipt policy.
+- **Revoked:** signing stops immediately. The emergency policy also defines whether receipts already issued under the key are rejected, quarantined or retained for forensic verification. Do not leave this ambiguous at deployment time.
+
+A key rotation is a coordinated release operation: publish and authenticate the new public manifest/pin through the application release channel, verify client adoption, then activate the new signer key and retire the old key according to the approved cutover. The present client supports one bundled anchor only; therefore it cannot safely support an overlap window. Until multi-anchor client support and its tests are implemented, rotation requiring overlap is a release-blocking event and must use a planned maintenance/closed-enrollment window. No automatic fallback is permitted.
+
+### 20.6 Audit, monitoring and incident response
+
+The append-only operational audit must capture signing-job ID and canonical digest; protocol purpose/version and key ID; authenticated caller/service identity; created, claimed, attempted and completed timestamps; attempt count, provider correlation ID and result code; key-state transitions and operator approvals; verification/persistence outcome and any quarantine reason.
+
+Audit must never contain private key material, provider credentials, bootstrap/pairing capabilities, device proof signatures, full request bodies, note plaintext or secret-bearing headers. Access to audit data is read-only for ordinary operators; tamper resistance and retention must be defined by the chosen platform.
+
+Alert on signing failures/timeouts, unexpected key IDs, denied caller identities, quota spikes, duplicate/conflicting job digests, revoked-key use, clock/validity anomalies, audit-write failures and any attempt to sign an unregistered purpose. If audit cannot be durably written for a privileged key-management action, reject that action.
+
+Incident response must be able to disable the signer independently of the Worker, preserve provider and application audit evidence, revoke the affected key, block receipt acceptance through an authenticated release policy, and keep enrollment/sync closed until trust is re-established. A database rollback or Worker redeploy alone is not sufficient recovery from private-key compromise.
+
+### 20.7 Provider selection gates — no provider assumed
+
+Before selecting a concrete signer, document and independently verify:
+
+- supported P-256 ECDSA/SHA-256 and raw P1363 output (or safe, tested DER conversion);
+- non-exportable key generation/storage and key-version identity;
+- workload identity / service authentication and purpose-scoped authorization;
+- signer-side payload validation or a trusted adapter that enforces the exact canonical contract;
+- idempotency/job binding and behavior after timeout or provider retry;
+- independent disable/revoke controls, audit export, alerting and incident support;
+- region, availability, latency, rate limits, pricing and operational ownership;
+- separation between development/test and production keys;
+- compatibility with the actual Cloudflare Worker runtime and deployment model.
+
+Do not infer that a provider is compatible because it offers a generic KMS or signing API. No vendor, product, binding, endpoint, secret name or deployment topology is selected by this design.
+
+### 20.8 Acceptance gates before implementation
+
+- [ ] Select and threat-model a concrete signer/provider and verify Worker-to-signer authentication in the actual deployment model.
+- [ ] Review the exact canonical payload schema and signer-side allowlist for every receipt purpose.
+- [ ] Design the signing-job D1 schema and transactional state machine, including lease expiry, retries, conflicts and quarantine.
+- [ ] Define signer idempotency semantics and test timeout-after-sign / crash-before-persist recovery.
+- [ ] Define key activation, retirement, emergency revocation, historical receipt policy and the singleton-pin maintenance window (or implement multi-anchor support first).
+- [ ] Define operator roles, two-person key-management approval, audit retention, monitoring and incident ownership.
+- [ ] Implement adapter, service boundary and tests without enabling routes; independently review them.
+- [ ] Only after all prior gates and separate owner approval may endpoint/real-data enablement be considered.
+
+Until then, no signer is connected, no private key or provider credential is provisioned, BUNDLED_HUB_TRUST_ANCHOR remains null, and all enrollment/sync endpoints remain disabled.
