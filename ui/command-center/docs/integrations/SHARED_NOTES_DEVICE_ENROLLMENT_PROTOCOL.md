@@ -926,3 +926,60 @@ Do not infer that a provider is compatible because it offers a generic KMS or si
 - [ ] Only after all prior gates and separate owner approval may endpoint/real-data enablement be considered.
 
 Until then, no signer is connected, no private key or provider credential is provisioned, BUNDLED_HUB_TRUST_ANCHOR remains null, and all enrollment/sync endpoints remain disabled.
+
+
+## 21. Signer provider evaluation — 40.17.14
+
+Evaluation date: 2026-11-20. This is a documentation-only shortlist based on public vendor documentation. It is not a provider selection, compatibility certification, procurement decision or authorization to create credentials or keys.
+
+### 21.1 Candidate comparison
+
+| Criterion | AWS KMS asymmetric signing | Google Cloud KMS asymmetric signing |
+|---|---|---|
+| P-256 / SHA-256 | `ECC_NIST_P256` with `ECDSA_SHA_256` | `EC_SIGN_P256_SHA256` |
+| Private-key custody | AWS states asymmetric KMS private key material does not leave KMS unencrypted | Cloud KMS supports asymmetric signing; HSM protection level is available for supported key versions |
+| Authorization | IAM/key policy; `kms:Sign` and signing-algorithm condition can scope access | IAM permission `cloudkms.cryptoKeyVersions.useToSign` on the key version |
+| Signature output | ECDSA signature is ASN.1 DER, not 64-byte P1363 | ECDSA signature is DER; official examples explicitly describe DER-to-P1363 conversion needs |
+| Adapter work | Strict DER parser/converter, low-S policy decision, P1363 range/length validation and local verification | Same strict DER conversion and verification work |
+| Cloudflare Worker identity | No native Worker-to-AWS KMS workload identity path has been proven in this project; an identity bridge/broker must be designed and tested | No native Worker-to-Google KMS workload identity path has been proven in this project; Workload Identity Federation / broker compatibility must be demonstrated |
+| Operational controls | Key policy, IAM separation, key states, CloudTrail/audit and regional availability require environment-specific review | IAM separation, key-version state, audit, HSM location/availability and quotas require environment-specific review |
+
+Primary vendor references:
+- AWS key specs and P-256 algorithm: https://docs.aws.amazon.com/kms/latest/developerguide/symm-asymm-choose-key-spec.html
+- AWS Sign API and DER response encoding: https://docs.aws.amazon.com/kms/latest/APIReference/API_Sign.html
+- Google Cloud KMS asymmetric signatures: https://docs.cloud.google.com/kms/docs/create-validate-signatures
+- Google Cloud KMS P-256 algorithm identifiers: https://docs.cloud.google.com/kms/docs/reference/rest/v1/CryptoKeyVersionAlgorithm
+
+### 21.2 Cloudflare-specific findings
+
+- Workers Secrets / Secrets Store provide encrypted secret bindings for values such as API tokens. They are not an asymmetric HSM signing API and must not be treated as private-key custody for this protocol.
+- Workers Service Bindings allow a caller Worker to invoke another Worker without a public URL and can isolate an internal signer gateway from public ingress. They do not, by themselves, prove caller identity to an external KMS, enforce key policy, or protect a private key stored in that Worker.
+- A Worker-to-provider design therefore needs a separately threat-modeled identity path: either a provider-supported workload identity federation flow proven for this exact Worker runtime, or a narrowly scoped signer gateway/broker with independently authenticated invocation and its own workload identity to KMS.
+- Do not place a long-lived cloud administrator credential, service-account private key, KMS private key or broad cloud API token in Worker variables, D1, source, browser code or logs. A Cloudflare secret binding holding a static bearer token is not automatically equivalent to workload identity and is not accepted without explicit threat review, rotation, scope and incident controls.
+- Provider SDK compatibility, request signing, token acquisition, cryptographic encoding and network behavior must be tested in the actual Workers runtime; generic Node.js examples are not compatibility evidence.
+
+Cloudflare references:
+- Workers secrets: https://developers.cloudflare.com/workers/configuration/secrets/
+- Secrets Store integration: https://developers.cloudflare.com/secrets-store/integrations/workers/
+- Service Bindings: https://developers.cloudflare.com/workers/runtime-apis/bindings/service-bindings/
+
+### 21.3 Decision
+
+**No provider is selected in 40.17.14.** AWS KMS and Google Cloud KMS remain the two cryptographic candidates. Both satisfy the basic P-256 algorithm requirement in their published documentation, but neither is approved for MysticOS until the Cloudflare Worker authentication path, least-privilege policy, audit trail, DER-to-P1363 adapter and operational revocation process are demonstrated end-to-end in a non-production environment.
+
+Do not select Cloudflare Secrets Store as the signer or store the Hub private key there. A separate internal Worker may be evaluated as a gateway only if it delegates signing to a real managed KMS/HSM and has a strong authenticated identity path; it must never hold an exportable Hub private key as a substitute.
+
+### 21.4 Required proof-of-compatibility spike (no real keys)
+
+1. Build a throwaway, non-production identity-flow prototype with no production account credentials or Hub data.
+2. Demonstrate the exact Worker runtime can authenticate to the chosen broker/provider using short-lived, audience-bound identity; prove that an unauthenticated or wrong-environment Worker is denied.
+3. Demonstrate least privilege: the test identity can invoke only one test P-256 signing key and one approved test purpose; it cannot create, rotate, export, disable or administer keys.
+4. Sign a fixed public test vector; convert provider DER output to P1363 using a strict parser; require exactly 64 bytes, valid scalar ranges and successful WebCrypto verification against the independently obtained public key.
+5. Verify wrong key ID, wrong algorithm, wrong purpose, malformed DER, wrong digest mode, revoked/disabled key, timeout and provider error all fail closed.
+6. Verify provider audit records the expected principal, key version, operation and outcome without recording payload secrets or credentials.
+7. Measure latency, quota behavior, regional constraints, cost and retry semantics. Confirm same signing-job ID/digest behavior can be implemented without assuming the provider itself supplies application-level idempotency.
+8. Obtain independent security review and owner approval before any production provider account, credential, key or binding is provisioned.
+
+The spike must use public deterministic test vectors or disposable non-production keys only. It must not create the production Hub trust anchor, modify Worker configuration, deploy a signer, enable endpoints or apply a migration.
+
+Until these proofs and approvals exist, keep BUNDLED_HUB_TRUST_ANCHOR null, keep signer disconnected and keep enrollment/sync endpoints disabled.
