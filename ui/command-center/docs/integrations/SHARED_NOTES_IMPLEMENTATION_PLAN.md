@@ -2520,3 +2520,22 @@ Reviewed current main source:
 - Parser-to-D1 trust binding: integration gate still open; no handler currently connects the two layers.
 - No source code was changed as part of this read-only review. No test run is claimed for this review.
 - No enrollment route, D1 migration application, secret binding, CORS/edge policy, trust-anchor provisioning, deployment or live Hub operation was added or enabled.
+## 40.17.9 verified enrollment service boundary — implementation added; Machine 2 verification pending
+
+Added:
+- cloud/shared-notes-sync/src/security/enrollmentService.ts
+- cloud/shared-notes-sync/src/security/enrollmentService.test.ts
+
+Service boundary:
+1. The service accepts a raw Request and invokes parseAndVerifyEnrollmentRequest internally. Callers cannot pass a fabricated ValidatedEnrollmentRequest, request hash, fingerprint, capability hash, device ID or workspace ID.
+2. Bootstrap and pair request hashes and device fingerprints are taken only from the Worker's successfully verified parser result. Bootstrap capability hash and pair code/nonce hashes are independently derived from decoded capability bytes inside the service.
+3. Device IDs and the initial bootstrap workspace ID are generated server-side. Pair workspace ownership is loaded from D1 using the verified pairing session ID; the existing atomic commit rechecks session state, capability hashes, expiry, approved creator and device limits.
+4. The Hub key ID is an explicit trusted service option, validated as UUIDv4 and never accepted from the request body. Persisted response claims remain unsigned; this service does not sign receipts or provision a trust anchor.
+5. Parser schema errors remain bounded EnrollmentRequestInputError responses. Unexpected parser/WebCrypto failures are normalized to EnrollmentProofRejectedError without exposing cryptographic internals.
+
+Added service tests for bootstrap and pair orchestration, server-derived request/capability hashes, D1-derived pair workspace ownership, rejection of modified signed fields before any D1 batch, and rejection of caller-supplied requestHash/unknown fields before D1.
+
+### Verification status and boundary
+- Source files were created and fetched back from main. Machine 2 has not yet run the new service test file or the Worker unit/D1 suites; no PASS is claimed for 40.17.9.
+- No enrollment route calls this service yet. The future route must choose the exact enrollment kind from the matched route and supply hubKeyId only from trusted Worker configuration.
+- No migration was applied, no endpoint/feature flag/secret/CORS policy/trust anchor was enabled, and no deployment or live Hub operation occurred.
