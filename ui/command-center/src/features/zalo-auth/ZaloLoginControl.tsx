@@ -100,6 +100,22 @@ export function ZaloLoginControl() {
     setLinkStatus("");
     let founderSessionIssued = false;
     try {
+      const runtime = new FounderAuthenticationRuntime(
+        new ZaloLinkedFounderSessionSource(),
+      );
+
+      // A valid HttpOnly Founder cookie may already exist after a page reload.
+      // Revalidate it first instead of minting another server-side session.
+      const existingSession = await runtime.activate();
+      if (existingSession.success) {
+        setFounderSessionActive(true);
+        setLinkStatus("Đã khôi phục phiên Founder hiện có.");
+        return;
+      }
+      if (existingSession.reason !== "Trusted Founder authentication assertion unavailable") {
+        throw new Error(existingSession.reason || "Phiên Founder hiện có không hợp lệ.");
+      }
+
       const response = await fetch("/__mysticos/zalo/founder-login", {
         method: "POST",
         credentials: "same-origin",
@@ -108,9 +124,6 @@ export function ZaloLoginControl() {
       if (!response.ok) throw new Error("Không thể cấp phiên đăng nhập Founder từ liên kết Zalo.");
       founderSessionIssued = true;
 
-      const runtime = new FounderAuthenticationRuntime(
-        new ZaloLinkedFounderSessionSource(),
-      );
       const activation = await runtime.activate();
       if (!activation.success) {
         throw new Error(activation.reason || "Danh tính Founder không khớp với SecurityContext.");
