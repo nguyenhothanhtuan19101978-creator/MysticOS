@@ -67,7 +67,7 @@ async function signedRequest(
     bodyBytes.byteOffset,
     bodyBytes.byteOffset + bodyBytes.byteLength,
   ) as ArrayBuffer;
-  const bodySha256Hex = hex(await crypto.subtle.digest("SHA-256", bodyBytes));
+  const bodySha256Hex = hex(await crypto.subtle.digest("SHA-256", bodyBuffer));
   const timestampUnixSeconds = Math.floor(Date.now() / 1000);
   const challenge = await issueDeviceChallenge(challengeDb, {
     deviceId,
