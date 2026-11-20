@@ -34,3 +34,4 @@ export * from "./DefaultDenyFounderAuthenticationSource";
 export * from "./FounderAuthenticationGateway";
 
 export * from "./FounderCredentialSource";
+export { ZaloLinkedFounderSessionSource } from "./ZaloLinkedFounderSessionSource";
