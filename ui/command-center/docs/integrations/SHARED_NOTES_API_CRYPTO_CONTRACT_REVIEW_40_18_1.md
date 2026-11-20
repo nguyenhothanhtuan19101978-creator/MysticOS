@@ -1,6 +1,6 @@
 # MysticOS Shared Notes — API & Cryptographic Contract Review 40.18.1
 
-- Status: **READ-ONLY REVIEW COMPLETE — CONTRACT DISCREPANCIES RECORDED — ROUTE / RELEASE ACTIVATION BLOCKED**
+- Status: **READ-ONLY REVIEW COMPLETE — RECONCILIATION PROPOSAL PUBLISHED — OWNER / SECURITY APPROVAL PENDING — IMPLEMENTATION BLOCKED**
 - Date: 2026-11-20
 - Branch: main
 - Parent gate: `SHARED_NOTES_PHASE1_EXIT_READINESS_BASELINE_40_18.md`
@@ -11,7 +11,7 @@
 
 The review confirms that the repository has a substantial normative contract and isolated, locally tested cryptographic building blocks. It does **not** yet have one fully unambiguous, cross-document wire contract that can safely be implemented or activated.
 
-**40.18.1 disposition: BLOCKED pending contract amendments and independent test vectors.**
+**40.18.1 disposition: review complete; seven proposed contract resolutions are recorded in 40.18.1-R. Normative contract approval and independent test vectors remain outstanding.**
 
 The review identified four blocking contract issues:
 1. Device-approval endpoint path differs between the API Contract and Enrollment Protocol.
@@ -192,6 +192,15 @@ Each amendment must be reviewed against all linked contracts and existing tests.
 
 **40.18.1: REVIEW COMPLETE — CONTRACT AMENDMENTS REQUIRED — BLOCKED.**
 
-The next safe action is a documentation-only contract reconciliation pass addressing C-01 through C-07, followed by a vector specification. Source implementation and endpoint activation remain out of scope until that amended contract is approved.
+The documentation-only reconciliation proposal addressing C-01 through C-07 is now published as [40.18.1-R](./SHARED_NOTES_API_CRYPTO_CONTRACT_RECONCILIATION_PROPOSAL_40_18_1_R.md). It proposes a single approval route, versioned Push canonicalization, signed pending-status identifiers, authenticated-principal binding, cursor error taxonomy, atomic conflict-resolution idempotency and distinct state machines. The proposal is not yet normative: owner/security approval, coordinated amendments to both governing contracts and independent test vectors remain outstanding. Source implementation and endpoint activation remain out of scope.
 
 Real-data synchronization, E2EE release, production trust-anchor provisioning and infrastructure deployment remain prohibited by the parent 40.18 gate.
+
+
+## 9. Follow-up record — 40.18.1-R
+
+- Reconciliation proposal: [SHARED_NOTES_API_CRYPTO_CONTRACT_RECONCILIATION_PROPOSAL_40_18_1_R.md](./SHARED_NOTES_API_CRYPTO_CONTRACT_RECONCILIATION_PROPOSAL_40_18_1_R.md)
+- Proposal status: complete and committed; owner/security approval pending.
+- No governing API/enrollment contract was silently changed. The original normative documents remain the active baseline until explicit approval.
+- No source, schema, migration, route, key, secret, trust pin, feature flag or deployment was changed.
+- Phase 1 exit remains unmet.
