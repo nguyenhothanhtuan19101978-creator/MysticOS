@@ -16,9 +16,37 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-async function readJson(response: Response): Promise<unknown> {
+async function readJson(response: Response, maxBytes: number): Promise<unknown> {
+  const mediaType = (response.headers.get("content-type") ?? "")
+    .split(";")[0].trim().toLowerCase();
+  if (mediaType !== "application/json") {
+    throw new Error("Zalo returned an unexpected content type");
+  }
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null &&
+      (!/^[0-9]+$/.test(declaredLength) || Number(declaredLength) > maxBytes)) {
+    throw new Error("Zalo response exceeded the permitted size");
+  }
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error("Zalo returned an empty response");
+  const chunks: Buffer[] = [];
+  let size = 0;
   try {
-    return await response.json() as unknown;
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      size += part.value.byteLength;
+      if (size > maxBytes) {
+        await reader.cancel();
+        throw new Error("Zalo response exceeded the permitted size");
+      }
+      chunks.push(Buffer.from(part.value));
+    }
+  } catch {
+    throw new Error("Zalo response could not be read");
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
   } catch {
     throw new Error("Zalo returned an invalid response");
   }
@@ -84,7 +112,7 @@ export class ZaloOAuthService {
       throw new Error("Zalo authorization-code exchange failed");
     }
 
-    const tokenPayload = await readJson(tokenResponse);
+    const tokenPayload = await readJson(tokenResponse, 16 * 1024);
     if (!isRecord(tokenPayload) ||
         typeof tokenPayload.access_token !== "string" ||
         tokenPayload.access_token.length < 16 ||
@@ -105,7 +133,7 @@ export class ZaloOAuthService {
       throw new Error("Zalo profile request failed");
     }
 
-    const profilePayload = await readJson(profileResponse);
+    const profilePayload = await readJson(profileResponse, 64 * 1024);
     if (!isRecord(profilePayload) ||
         (typeof profilePayload.id !== "string" &&
           typeof profilePayload.id !== "number") ||
@@ -113,6 +141,10 @@ export class ZaloOAuthService {
       throw new Error("Zalo returned an incomplete user profile");
     }
 
+    const userId = String(profilePayload.id);
+    if (userId.length === 0 || userId.length > 128 || !userId.trim()) {
+      throw new Error("Zalo returned an invalid user identifier");
+    }
     const picture = isRecord(profilePayload.picture) &&
       isRecord(profilePayload.picture.data) &&
       typeof profilePayload.picture.data.url === "string"
@@ -120,7 +152,7 @@ export class ZaloOAuthService {
       : null;
 
     return Object.freeze({
-      id: String(profilePayload.id),
+      id: userId,
       name: profilePayload.name.slice(0, 256),
       pictureUrl: picture,
       isSensitive: typeof profilePayload.is_sensitive === "boolean"
