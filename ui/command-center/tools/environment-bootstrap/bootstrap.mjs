@@ -167,6 +167,7 @@ function loadFounderAuthConfig() {
       "MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY",
       "MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY",
       "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH",
+      "MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL",
     ].some((name) => Boolean(process.env[name]?.trim()));
     if (partialStepUp) {
       fail("Founder step-up settings require the complete Founder Auth configuration.");
