@@ -4,6 +4,7 @@ import {
   consumeDeviceChallenge,
   ChallengeRateLimitError,
   issueDeviceChallenge,
+  pruneExpiredDeviceChallenges,
   type ChallengeD1Database,
 } from "./challengeStore";
 
@@ -167,6 +168,46 @@ describe("challenge store against local Cloudflare D1 runtime", () => {
       ...input,
       bodySha256Hex,
     })).resolves.toBe(true);
+  });
+
+  it("prunes expired rows in a bounded batch and preserves unexpired rows", async () => {
+    const expiredAt = new Date(fixedNow.getTime() - 1).toISOString();
+    const liveUntil = new Date(fixedNow.getTime() + 60_000).toISOString();
+    await db.prepare(
+      `INSERT INTO challenges (
+        id, device_id, method, path_and_query, body_sha256_hex,
+        nonce_hash, expires_at, consumed_at, created_at
+      ) VALUES (?, ?, 'POST', '/v1/sync/push', ?, ?, ?, NULL, ?)`,
+    ).bind(
+      "123e4567-e89b-42d3-a456-426614174101", deviceId, bodySha256Hex,
+      "1".repeat(64), expiredAt, expiredAt,
+    ).run();
+    await db.prepare(
+      `INSERT INTO challenges (
+        id, device_id, method, path_and_query, body_sha256_hex,
+        nonce_hash, expires_at, consumed_at, created_at
+      ) VALUES (?, ?, 'POST', '/v1/sync/push', ?, ?, ?, ?, ?)`,
+    ).bind(
+      "123e4567-e89b-42d3-a456-426614174102", deviceId, bodySha256Hex,
+      "2".repeat(64), expiredAt, fixedNow.toISOString(), expiredAt,
+    ).run();
+    await db.prepare(
+      `INSERT INTO challenges (
+        id, device_id, method, path_and_query, body_sha256_hex,
+        nonce_hash, expires_at, consumed_at, created_at
+      ) VALUES (?, ?, 'POST', '/v1/sync/push', ?, ?, ?, NULL, ?)`,
+    ).bind(
+      "123e4567-e89b-42d3-a456-426614174103", deviceId, bodySha256Hex,
+      "3".repeat(64), liveUntil, fixedNow.toISOString(),
+    ).run();
+
+    await expect(pruneExpiredDeviceChallenges(challengeDb, { now: fixedNow, limit: 2 })).resolves.toBe(2);
+    const remaining = await db.prepare(
+      "SELECT id FROM challenges ORDER BY id",
+    ).all<{ id: string }>();
+    expect(remaining.results.map(row => row.id)).toEqual([
+      "123e4567-e89b-42d3-a456-426614174103",
+    ]);
   });
 
   it("rejects expired challenges", async () => {
