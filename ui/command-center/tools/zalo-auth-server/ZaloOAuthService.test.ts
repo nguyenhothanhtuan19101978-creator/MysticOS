@@ -28,9 +28,11 @@ describe("ZaloOAuthService", () => {
     const tokenRequest = fetchImpl.mock.calls[0];
     expect(tokenRequest[0]).toBe("https://oauth.zaloapp.com/v4/access_token");
     expect((tokenRequest[1] as RequestInit).headers).toMatchObject({ secret_key: "0123456789abcdef" });
+    expect(tokenRequest[1]).toMatchObject({ redirect: "error", cache: "no-store" });
     const profileRequest = fetchImpl.mock.calls[1];
     expect(String(profileRequest[0])).toContain("fields=id%2Cname%2Cpicture");
     expect((profileRequest[1] as RequestInit).headers).toMatchObject({ access_token: "server-only-access-token" });
+    expect(profileRequest[1]).toMatchObject({ redirect: "error", cache: "no-store" });
     expect(JSON.stringify(profile)).not.toContain("server-only-access-token");
   });
 
@@ -81,6 +83,23 @@ describe("ZaloOAuthService", () => {
     });
     await expect(service.exchangeAuthorizationCode("auth-code", "A".repeat(43)))
       .rejects.toThrow(/identifier/);
+  });
+
+  it("does not follow provider redirects for requests carrying OAuth secrets or access tokens", async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(new Response(null, {
+        status: 302,
+        headers: { Location: "https://attacker.example/collect" },
+      }));
+    const service = new ZaloOAuthService({
+      appId: "123456",
+      appSecretKey: "0123456789abcdef",
+      redirectUri: "https://mysticos.example.com/__mysticos/zalo/callback",
+      fetchImpl,
+    });
+    await expect(service.exchangeAuthorizationCode("auth-code", "A".repeat(43))).rejects.toThrow();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0][1]).toMatchObject({ redirect: "error" });
   });
 
   it("rejects malformed token responses without calling the profile API", async () => {
