@@ -128,6 +128,16 @@ export class FounderAuthenticationActivation {
             };
         }
 
+        if (context.identity.type !== "FOUNDER" || context.identity.verified !== true) {
+            return {
+                success: false,
+                context,
+                authentication,
+                reason:
+                    "Founder authentication activation rejected: security identity is not a verified Founder",
+            };
+        }
+
         if (context.identity.id !== authentication.identityId) {
             return {
                 success: false,
