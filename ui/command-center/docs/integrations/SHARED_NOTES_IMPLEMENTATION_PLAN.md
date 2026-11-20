@@ -2593,7 +2593,7 @@ Verification is pending Machine 2. No test result or PASS is claimed for 40.17.1
 Boundary unchanged: no enrollment HTTP route was added or enabled; migration 0002 was not applied to remote D1; no secrets, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
 
 
-## 40.17.11 endpoint security preflight — Worker fail-closed tests added; Machine 2 verification pending
+## 40.17.11 endpoint security preflight — Machine 2 verification PASS (2026-11-20)
 
 ### Worker-side regression coverage
 
@@ -2615,6 +2615,10 @@ Updated `cloud/shared-notes-sync/src/index.test.ts`:
 ### Explicit status and boundary
 
 - This is a security preflight and fail-closed regression step, not endpoint activation.
-- Machine 2 verification is pending; no PASS is claimed for the new tests yet.
+- Machine 2 targeted Worker route suite: `src/index.test.ts` — 1 file / 17 tests PASS.
+- Full Worker unit suite: 13 files / 111 tests PASS.
+- Full Worker D1 suite: 8 files / 68 tests PASS.
+- Total full-suite executions: 179 (111 unit + 68 D1). The targeted 17 tests are included in the 111 unit tests and are not counted twice.
+- No production build was run as part of this verification.
 - No production origin was guessed or allowlisted; no Cloudflare WAF/rate-limit rule was created or enabled; no trust anchor or admin identity was provisioned.
 - No enrollment route, secret, feature flag, D1 migration or deployment was enabled. Migration 0002 remains source-only and has not been applied to remote D1.
