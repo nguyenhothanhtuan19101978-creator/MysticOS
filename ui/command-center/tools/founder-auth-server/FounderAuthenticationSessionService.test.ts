@@ -51,6 +51,27 @@ describe("FounderAuthenticationSessionService", () => {
     expect(await service.resolve(token!)).toMatchObject({ founderId: "FOUNDER-001" });
   });
 
+  it("issues a linked-login session only for the exact active Founder identity and current credential", async () => {
+    const { service, identities, store } = await createService();
+    await expect(service.loginWithLinkedIdentity("FOUNDER-OTHER")).resolves.toBeNull();
+    expect(service.activeSessionCount).toBe(0);
+
+    const token = await service.loginWithLinkedIdentity("FOUNDER-001");
+    expect(token).toMatch(/^[a-f0-9]{64}$/);
+    await expect(service.resolve(token!)).resolves.toMatchObject({ founderId: "FOUNDER-001" });
+
+    identities.resolve.mockResolvedValue({
+      id: "FOUNDER-001", type: "FOUNDER", verified: true, active: false,
+    });
+    await expect(service.loginWithLinkedIdentity("FOUNDER-001")).resolves.toBeNull();
+
+    identities.resolve.mockResolvedValue({
+      id: "FOUNDER-001", type: "FOUNDER", verified: true, active: true,
+    });
+    store.load.mockResolvedValue(null as never);
+    await expect(service.loginWithLinkedIdentity("FOUNDER-001")).resolves.toBeNull();
+  });
+
   it("uses the real SQLite registry for login and rejects the session after revocation", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-session-"));
     const registry = new SqliteFounderIdentityRegistry(join(directory, "identity.sqlite"));
