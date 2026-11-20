@@ -108,6 +108,7 @@ describe("Zalo authentication HTTP handler", () => {
     });
     expect(await session.json()).toMatchObject({
       authenticated: true,
+      founderLinked: false,
       user: { id: "user-123", name: "Mystic User" },
     });
 
@@ -156,6 +157,14 @@ describe("Zalo authentication HTTP handler", () => {
     expect(store.getLinkedFounderIdentity(profile.id)).toBe("FOUNDER-001");
     expect(requestProof).toHaveBeenCalledWith("correct horse battery staple", sessionDigest);
     expect(verify).toHaveBeenCalledWith("server-signed-proof", sessionDigest);
+    const sessionResponse = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken },
+    });
+    expect(await sessionResponse.json()).toMatchObject({
+      authenticated: true,
+      founderLinked: true,
+      user: { id: profile.id },
+    });
     expect(JSON.stringify(responseBody)).not.toContain("FOUNDER-001");
   });
 
