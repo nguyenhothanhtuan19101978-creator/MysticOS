@@ -63,6 +63,19 @@ export class FounderAuthenticationRuntime {
             assertion = null;
         }
 
+        // A different login/logout may have replaced this context while the
+        // network request was in flight. Never revoke a newer session.
+        const latestContext = securityContextManager.getContext();
+        if (latestContext !== context) {
+            return Boolean(
+                latestContext &&
+                latestContext.status === "VALID" &&
+                latestContext.authentication.status === "AUTHENTICATED" &&
+                latestContext.authentication.provider === "ZALO" &&
+                latestContext.session.status === "ACTIVE"
+            );
+        }
+
         if (
             !assertion ||
             assertion.identityId !== context.identity.id ||
