@@ -16,6 +16,7 @@ import type {
 import {
     securityContextManager,
 } from "../context/SecurityContextManager";
+import { sessionManager } from "../SessionManager";
 
 
 describe(
@@ -56,6 +57,35 @@ describe(
             },
         );
 
+
+        it(
+            "revokes the local session and clears SecurityContext on deactivation",
+            async () => {
+                const source: FounderAuthenticationSource = {
+                    async authenticate(): Promise<FounderAuthenticationAssertion> {
+                        return {
+                            authenticated: true,
+                            provider: "ZALO",
+                            identityId: founderId,
+                            reason: "Server-validated linked Zalo Founder session",
+                            authenticatedAt: Date.now(),
+                        };
+                    },
+                };
+                const runtime = new FounderAuthenticationRuntime(source);
+                const activated = await runtime.activate();
+                expect(activated.success).toBe(true);
+
+                const sessionId = securityContextManager.getContext()?.session.sessionId;
+                expect(sessionId).toBeTruthy();
+                expect(sessionManager.getSession(sessionId!)?.status).toBe("active");
+
+                runtime.deactivate();
+
+                expect(securityContextManager.getContext()).toBeNull();
+                expect(sessionManager.getSession(sessionId!)?.status).toBe("revoked");
+            },
+        );
 
         it(
             "accepts a trusted assertion through the injected source",
