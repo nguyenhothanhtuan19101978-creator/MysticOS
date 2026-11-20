@@ -169,3 +169,11 @@ Public platform documentation reviewed 2026-11-20:
 - Status: read-only threat review complete; owner/security decisions and executable evidence pending.
 - Coverage: equal-admin compromise, fingerprint substitution, pairing capability leakage/replay, pending-status authenticity, approval/revocation races, offline revocation limits, replacement/no-recovery risk, third-device admission, audit completeness, same-origin compromise and Hub trust.
 - The equal-admin/no-quorum policy remains the recorded design choice; this review does not treat it as a technical mitigation. No endpoint, D1 migration, key, secret, deployment or real-data authorization is created.
+
+## Follow-up — 40.18.4 edge, privacy and operator trust preflight
+
+- [SHARED_NOTES_EDGE_PRIVACY_OPERATOR_TRUST_PREFLIGHT_40_18_4.md](./SHARED_NOTES_EDGE_PRIVACY_OPERATOR_TRUST_PREFLIGHT_40_18_4.md)
+- Status: documentation preflight complete; edge configuration, privacy redaction evidence and operator custody are not verified.
+- Reviewed exact-origin/CORS and OPTIONS behavior, WAF/IP abuse controls, request body/compute limits, privacy-safe logging, bootstrap capability custody, signer isolation, trust-anchor pinning and incident readiness.
+- Existing fail-closed OPTIONS and disabled-route test claims are repository-recorded regression evidence, not deployed Cloudflare enforcement proof. The documented per-device challenge cap is not an IP/global abuse shield.
+- No origin, WAF rule, secret, capability, key, trust anchor, route flag, D1 migration or deployment was changed. Endpoint opt-in and real-data use remain blocked.
