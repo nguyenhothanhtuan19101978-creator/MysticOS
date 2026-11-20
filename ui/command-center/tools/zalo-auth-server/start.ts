@@ -15,6 +15,7 @@ import {
 } from "./ZaloAuthenticationHostPolicy.js";
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
+import { FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
@@ -146,7 +147,45 @@ if (hasStepUpConfig) {
     }
   }
 
-  stepUp = { adapter: stepUpAdapter, requestProof: requestFounderStepUp };
+  async function requestFounderSession(zaloUserId: string, founderIdentityId: string): Promise<string | null> {
+    const requestBody = JSON.stringify({ founderIdentityId, zaloUserId });
+    const timestamp = Date.now();
+    const nonce = randomBytes(32).toString("hex");
+    const signature = signFounderStepUpServiceRequest(
+      stepUpServiceKey, "POST", FOUNDER_AUTH_ZALO_LOGIN_PATH, timestamp, nonce, requestBody,
+    );
+    const response = await fetch(new URL(FOUNDER_AUTH_ZALO_LOGIN_PATH, stepUpIssuerUrl), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        [FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER]: String(timestamp),
+        [FOUNDER_STEP_UP_SERVICE_NONCE_HEADER]: nonce,
+        [FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER]: signature,
+      },
+      body: requestBody,
+      signal: AbortSignal.timeout(5_000),
+      redirect: "error",
+    });
+    if (!response.ok || (response.headers.get("content-type") ?? "").split(";")[0] !== "application/json") return null;
+    const responseText = await readBoundedResponse(response, 8192);
+    if (responseText === null) return null;
+    try {
+      const value: unknown = JSON.parse(responseText);
+      if (typeof value !== "object" || value === null || Array.isArray(value) ||
+          Object.keys(value).join("|") !== "sessionToken" ||
+          typeof (value as Record<string, unknown>).sessionToken !== "string" ||
+          !/^[a-f0-9]{64}$/.test((value as Record<string, string>).sessionToken)) return null;
+      return (value as Record<string, string>).sessionToken;
+    } catch {
+      return null;
+    }
+  }
+
+  stepUp = {
+    adapter: stepUpAdapter,
+    requestProof: requestFounderStepUp,
+    requestFounderSession,
+  };
 }
 chmodSync(databasePath, 0o600);
 const oauth = new ZaloOAuthService({ appId, appSecretKey, redirectUri });
