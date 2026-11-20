@@ -89,17 +89,9 @@ function uniqueCookieValue(req: IncomingMessage, name: string): string | null {
   return matches[0].slice(name.length + 1);
 }
 
-function cookieValue(req: IncomingMessage, name: string): string | null {
-  const header = req.headers.cookie;
-  if (!header) return null;
-  for (const part of header.split(";")) {
-    const index = part.indexOf("=");
-    if (index < 0) continue;
-    if (part.slice(0, index).trim() === name) {
-      return part.slice(index + 1).trim();
-    }
-  }
-  return null;
+function uniqueQueryParam(url: URL, name: string): string | null {
+  const values = url.searchParams.getAll(name);
+  return values.length === 1 && values[0] !== "" ? values[0] : null;
 }
 
 function appendCookie(res: ServerResponse, cookie: string): void {
@@ -284,9 +276,9 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     if (url.pathname === ZALO_AUTH_CALLBACK_PATH && req.method === "GET") {
-      const state = url.searchParams.get("state");
-      const code = url.searchParams.get("code");
-      const cookieState = cookieValue(req, OAUTH_COOKIE);
+      const state = uniqueQueryParam(url, "state");
+      const code = uniqueQueryParam(url, "code");
+      const cookieState = uniqueCookieValue(req, OAUTH_COOKIE);
       clearCookie(res, OAUTH_COOKIE);
 
       if (!state || !cookieState || state !== cookieState) {
@@ -298,7 +290,7 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 400, { error: "Zalo login request expired or already used" });
         return;
       }
-      const returnedChallenge = url.searchParams.get("code_challenge");
+      const returnedChallenge = uniqueQueryParam(url, "code_challenge");
       if (
         !code ||
         code.length > 4096 ||
@@ -504,7 +496,7 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     if (url.pathname === ZALO_AUTH_SESSION_PATH && req.method === "GET") {
-      const token = cookieValue(req, SESSION_COOKIE);
+      const token = uniqueCookieValue(req, SESSION_COOKIE);
       const record = token ? options.store.getSession(sha256(token), now()) : null;
       const founderSessionToken = uniqueCookieValue(req, FOUNDER_SESSION_COOKIE);
       const revokeOrphanedFounderSession = async () => {
@@ -541,7 +533,7 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 403, { error: "Origin is not allowed" });
         return;
       }
-      const token = cookieValue(req, SESSION_COOKIE);
+      const token = uniqueCookieValue(req, SESSION_COOKIE);
       const founderSessionToken = uniqueCookieValue(req, FOUNDER_SESSION_COOKIE);
       let founderRevoked = !founderSessionToken;
       if (founderSessionToken) {
