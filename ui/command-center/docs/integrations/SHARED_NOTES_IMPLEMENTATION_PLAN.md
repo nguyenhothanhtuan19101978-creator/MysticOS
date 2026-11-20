@@ -2555,3 +2555,24 @@ Verification boundary:
 - No production build was run for this 40.17.9 verification.
 - These are local test-suite results from Machine 2, not a live Cloudflare D1 or deployed endpoint test.
 - No enrollment HTTP route was added or enabled; no migration was applied to remote D1; no secret, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
+
+
+## 40.17.10 enrollment idempotency and receipt-claim hardening — implementation added; Machine 2 verification pending
+
+Changes on `main`:
+
+1. `cloud/shared-notes-sync/src/security/enrollmentStore.ts`
+   - Enrollment response persistence now enforces an exact top-level public-claims allowlist.
+   - Bootstrap may include only the stable `approvalReceiptId` addition; pair responses may not.
+   - Unrecognized authority-like claims (for example role/owner/admin flags) are rejected before the D1 batch can consume a capability or create enrollment state.
+   - Existing checks still bind request ID/hash, workspace/device IDs, key IDs, fingerprint, Hub key ID, status and commit timestamp to the expected transaction input.
+
+2. `cloud/shared-notes-sync/src/security/enrollmentStore.d1.test.ts`
+   - Added concurrent same-request/same-hash retry coverage for bootstrap: exactly one non-replayed result and one replayed result, identical stored claims, one workspace/device/request.
+   - Added the equivalent concurrent same-request/same-hash retry coverage for pair: exactly one claimed session/pending device/request and identical stored claims.
+   - Added rejection coverage for unknown authority claims, and asserted that no token consumption, request row or workspace is created.
+   - Existing changed-hash conflict tests and different-request concurrency tests remain in place.
+
+Verification is pending Machine 2. No test result or PASS is claimed for 40.17.10 yet. The tests exercise the repository's local D1 test runtime, not a deployed Cloudflare D1 database.
+
+Boundary unchanged: no enrollment HTTP route was added or enabled; migration 0002 was not applied to remote D1; no secrets, signing key, trust anchor, CORS/edge policy or feature flag was provisioned; no deployment or live Hub operation occurred.
