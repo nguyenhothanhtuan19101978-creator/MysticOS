@@ -404,3 +404,12 @@ Boundary: this implements account linking, not Zalo-based Founder login. Normal 
 The authenticated Zalo session response now includes a server-derived `founderLinked` boolean. It is computed from the durable one-to-one mapping, never from browser-supplied identity data. The login control displays “Founder đã xác thực” when the mapping exists and hides the Founder-secret form; after a successful first link it updates the visible state immediately. Handler tests assert both the unlinked and linked session states.
 
 This is still an identity-link indicator only. It does not mint a Founder authentication session or grant application capabilities.
+
+## Zalo-linked Founder session handoff (2026-11-20)
+
+The linked-account flow now includes a server-to-server Founder session handoff. After a browser request reaches the Zalo service, that service validates the live Zalo session and reads the durable one-to-one mapping itself. It then signs a short-lived service request containing the Zalo user ID and linked Founder identity ID. The Founder service verifies the service HMAC, timestamp, and one-time nonce before asking its session service to issue a fresh opaque Founder session.
+
+The Founder session service independently checks that the provisioned Founder credential still belongs to the requested identity, rechecks the credential snapshot after identity resolution, and requires the authoritative registry to report an active, verified FOUNDER. The session token is returned only to the Zalo server and is delivered to the browser as the Secure, HttpOnly, host-only Founder cookie. Browser-supplied identity IDs are not accepted.
+
+This creates a login session only; it does not grant SecurityCapability, recovery authority, or production access. Founder sessions remain process-local and are subject to the existing idle and absolute lifetime limits. Runtime tests and deployment configuration still need verification before enabling the flow in a production environment.
+
