@@ -983,3 +983,64 @@ Do not select Cloudflare Secrets Store as the signer or store the Hub private ke
 The spike must use public deterministic test vectors or disposable non-production keys only. It must not create the production Hub trust anchor, modify Worker configuration, deploy a signer, enable endpoints or apply a migration.
 
 Until these proofs and approvals exist, keep BUNDLED_HUB_TRUST_ANCHOR null, keep signer disconnected and keep enrollment/sync endpoints disabled.
+
+
+## 22. Durable enrollment receipt signing jobs and outbox — 40.17.17
+
+This section defines the persistence and recovery contract between the already-verified enrollment transaction and the provider-neutral signer contract in §20/§21. It is a design gate; it does not enable a route or authorize signing with a real Hub key.
+
+### 22.1 Atomic enqueue boundary
+
+- The enrollment transaction must persist the enrollment identity, immutable public receipt claims, and exactly one signing-job/outbox row in the same D1 transaction/batch. There must be no committed enrollment result that lacks its corresponding signing job.
+- The job receives a server-generated UUIDv4 `job_id`, the enrollment request ID (unique), the trusted Hub `key_id`, the fixed purpose `mysticos.shared-notes.enrollment-receipt.v1`, the fixed algorithm `ECDSA_SHA_256`, and the exact canonical UTF-8 payload.
+- The payload is serialized once from a fixed claim schema, stored as immutable bytes/text, and hashed with SHA-256. The digest is an integrity binding, not a replacement for signature verification. Every retry must use the same job ID, key ID, purpose, algorithm, payload bytes and digest.
+- A duplicate enrollment request with the same request ID/hash returns the same stored job identity and never creates a second job. Reuse of a request ID with a different kind/hash is a conflict.
+
+### 22.2 State machine
+
+Allowed states and transitions:
+
+| Current state | Event / guard | Next state |
+|---|---|---|
+| `pending` | Worker atomically claims an eligible job and installs a fresh lease | `signing` |
+| `signing` | Current lease holder stores a locally verified signature matching the immutable job | `signed` |
+| `signing` | Lease expires before completion | `signing` under a new lease; same immutable job |
+| `signing` | Transient provider failure; current lease holder releases/requeues | `pending` |
+| `signed` | Any retry, stale worker or replay | `signed` (terminal; return stored envelope) |
+
+- `signed` is terminal and immutable. No transition back to pending/signing, no signature replacement and no key substitution.
+- Permanent integrity conflicts (payload digest mismatch, job/request mismatch, unexpected key/purpose/algorithm, malformed or invalid signature) are quarantined for operator review; they are never silently retried with altered inputs.
+- A lease is coordination, not proof of provider idempotency. A worker that loses its lease may have already caused the provider to sign. A later worker must repeat the exact same provider request using the same job ID and payload digest. The provider adapter must document whether it deduplicates; application correctness must not depend on a different signature being byte-identical across ECDSA retries.
+
+### 22.3 Claim, lease and completion rules
+
+- Claim is a single conditional D1 write: only a pending job or a signing job whose lease has expired can be claimed. The write installs a fresh random lease token, a bounded lease expiry and increments an attempt counter atomically.
+- The worker reads the job back by both job ID and its new lease token. If it cannot prove it owns the current lease, it must not call the signer.
+- Completion is a conditional write requiring job ID, current lease token, signing state, unchanged payload digest, trusted key ID, purpose and algorithm. It stores only a 64-byte IEEE-P1363 signature (or a rigorously validated canonical base64url representation), signature metadata and signed timestamp.
+- Before completion, the worker converts provider DER if needed and verifies the signature against the independently configured P-256 public trust key using WebCrypto. The signer response alone is not sufficient.
+- A stale worker whose lease was replaced cannot complete or overwrite the job. If another worker already completed it, the stale worker reads and returns the stored signed envelope; it does not overwrite it.
+- Lease expiry and retry timestamps use canonical UTC values supplied by trusted Worker time. No unbounded tight retry loop; retry scheduling/backoff and maximum-attempt alert thresholds are explicit operational settings, not hidden client input.
+
+### 22.4 Receipt retrieval and authorization boundary
+
+- A receipt is retrievable as signed only when the durable job is in `signed` state and the stored signature has passed verification. Pending/signing jobs return a stable non-authorizing pending result; they do not return unsigned claims as an approval receipt.
+- A pending pairing device remains pending and cannot gain sync/admin authority from a completed enrollment request alone. Existing admin approval policy remains authoritative and must have its own signed receipt job if that approval is represented cryptographically.
+- Public receipt response is reconstructed from the immutable claims plus the stored signature envelope. Never persist or return provider credentials, raw capabilities, private keys, request proof signatures or arbitrary provider response fields.
+- The signed envelope binds job ID, key ID, fixed purpose, fixed algorithm, encoding, payload digest and exact canonical payload. Any mismatch fails closed.
+
+### 22.5 Recovery and failure tests required
+
+- Crash after atomic enqueue but before claim: job remains pending and is claimable.
+- Crash after claim but before provider call: lease expires; a later worker reclaims the same job.
+- Provider signs but response times out: retry uses the exact same job ID/digest/payload; no second logical job is created.
+- Crash after provider response but before D1 completion: retry repeats the same immutable provider request; completion remains conditional on the current lease.
+- Crash after D1 completion but before HTTP response: retry returns the already stored signed envelope without signing again.
+- Concurrent claims: exactly one current lease holder.
+- Lease takeover: old lease cannot complete; new lease can complete only the same immutable job.
+- Tampered payload/digest, changed key ID, purpose, algorithm, malformed DER, invalid P1363 length/scalars or invalid signature: no signed state and no receipt.
+- Concurrent duplicate enqueue for one enrollment request: one job, same job ID and payload digest.
+- Signed row immutability and terminal-state triggers reject edits, downgrade or replacement.
+
+### 22.6 Implementation boundary
+
+40.17.17 freezes this contract before schema/source implementation. The existing 40.17.16 signer is only a provider-neutral signing primitive; it is not connected to D1 or enrollment. Migration 0002 remains source-only and unapplied to remote D1. No migration, provider, credential, key, trust anchor, endpoint, Worker binding, feature flag or deployment is authorized by this section. Keep all enrollment/sync endpoints disabled until implementation, Machine 2 tests, independent review and separate owner approval are complete.
