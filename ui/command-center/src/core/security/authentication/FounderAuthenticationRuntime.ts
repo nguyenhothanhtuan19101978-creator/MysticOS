@@ -39,6 +39,58 @@ export class FounderAuthenticationRuntime {
         securityContextManager.clearContext();
     }
 
+    async revalidate(): Promise<boolean> {
+        const context = securityContextManager.getContext();
+        const sessionId = context?.session.sessionId;
+        if (
+            !context ||
+            context.status !== "VALID" ||
+            context.authentication.status !== "AUTHENTICATED" ||
+            context.session.status !== "ACTIVE" ||
+            !sessionId ||
+            !context.identity ||
+            context.identity.type !== "FOUNDER" ||
+            context.identity.verified !== true
+        ) {
+            this.deactivate();
+            return false;
+        }
+
+        let assertion;
+        try {
+            assertion = await this.source.authenticate();
+        } catch {
+            assertion = null;
+        }
+
+        if (
+            !assertion ||
+            assertion.identityId !== context.identity.id ||
+            assertion.provider !== context.authentication.provider ||
+            assertion.authenticatedAt !== context.authentication.authenticatedAt
+        ) {
+            this.deactivate();
+            return false;
+        }
+
+        sessionManager.touchSession(sessionId);
+        const localSession = sessionManager.getSession(sessionId);
+        if (!localSession || localSession.status !== "active") {
+            this.deactivate();
+            return false;
+        }
+
+        securityContextManager.setContext({
+            ...context,
+            session: {
+                ...context.session,
+                lastActiveAt: localSession.lastActiveAt,
+            },
+            updatedAt: Date.now(),
+        });
+        return true;
+    }
+
     async activate(
     secret?: string,
     deviceFingerprint?: string,
