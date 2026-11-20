@@ -85,15 +85,15 @@ function canonicalizeJcs(value: unknown): string {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
-    return \`[\${value.map(item => canonicalizeJcs(item)).join(",")}]\`;
+    return `[${value.map(item => canonicalizeJcs(item)).join(",")}]`;
   }
   if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record).sort();
-    return \`{\${keys.map(key => {
+    return `{${keys.map(key => {
       const canonicalKey = canonicalizeJcs(key);
-      return \`\${canonicalKey}:\${canonicalizeJcs(record[key])}\`;
-    }).join(",")}}\`;
+      return `${canonicalKey}:${canonicalizeJcs(record[key])}`;
+    }).join(",")}}`;
   }
   throw new TypeError("Value is not representable in the Push JCS profile.");
 }
