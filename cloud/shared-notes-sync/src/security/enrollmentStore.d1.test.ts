@@ -699,7 +699,6 @@ describe("durable enrollment idempotency against local D1 runtime", () => {
     ).bind(workspaceId).first<{ count: number }>();
     expect(Number(count?.count)).toBe(0);
   });
-}
 
   it("atomically enqueues exactly one immutable signing job with bootstrap enrollment", async () => {
     await seedEmpty();
