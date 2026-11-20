@@ -45,7 +45,7 @@ function providerReturning(
       observe?.(request);
       return {
         keyId: overrides.keyId ?? KEY_ID,
-        algorithm: overrides.algorithm ?? HUB_RECEIPT_SIGNING_ALGORITHM,
+        algorithm: (overrides.algorithm ?? HUB_RECEIPT_SIGNING_ALGORITHM) as typeof HUB_RECEIPT_SIGNING_ALGORITHM,
         signatureDer,
       };
     },
@@ -64,7 +64,7 @@ describe("Hub enrollment receipt signer contract", () => {
     expect(observed?.keyId).toBe(KEY_ID);
     expect(observed?.purpose).toBe(HUB_RECEIPT_SIGNING_PURPOSE);
     expect(observed?.algorithm).toBe(HUB_RECEIPT_SIGNING_ALGORITHM);
-    expect(new TextDecoder().decode(observed?.message)).toBe("sample");
+    expect(observed ? new TextDecoder().decode(observed.message) : undefined).toBe("sample");
     expect(result.signature.byteLength).toBe(64);
     expect(result.encoding).toBe("IEEE-P1363");
     expect(result.keyId).toBe(KEY_ID);
