@@ -185,7 +185,7 @@ if (hasStepUpConfig) {
 
   async function revokeFounderSession(sessionToken: string): Promise<void> {
     if (!/^[a-f0-9]{64}$/.test(sessionToken)) return;
-    await fetch(new URL(FOUNDER_AUTH_LOGOUT_PATH, stepUpIssuerUrl), {
+    const response = await fetch(new URL(FOUNDER_AUTH_LOGOUT_PATH, stepUpIssuerUrl), {
       method: "POST",
       headers: {
         Origin: callbackOrigin,
@@ -195,6 +195,9 @@ if (hasStepUpConfig) {
       signal: AbortSignal.timeout(5_000),
       redirect: "error",
     });
+    if (!response.ok) {
+      throw new Error("Founder session revocation was rejected");
+    }
   }
 
   stepUp = {
