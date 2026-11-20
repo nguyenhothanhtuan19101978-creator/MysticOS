@@ -34,7 +34,7 @@ describe("Push JCS semantic idempotency canonicalization", () => {
     ]);
 
     expect(canonicalJson(payload)).toBe(
-      '{"1":"one","\\r":"carriage","\\u000f":"control","€":"euro","😀":"emoji"}',
+      '{"\\r":"carriage","\\u000f":"control","1":"one","€":"euro","😀":"emoji"}',
     );
   });
 
@@ -74,7 +74,7 @@ describe("Push JCS semantic idempotency canonicalization", () => {
   });
 
   it("keeps the canonicalization version prefix stable", () => {
-    expect(canonicalizePushOperationForIdempotency(operation({ kind: "CREATE" })))
-      .toStartWith(prefix);
+    expect(canonicalizePushOperationForIdempotency(operation({ kind: "CREATE" })).startsWith(prefix))
+      .toBe(true);
   });
 });
