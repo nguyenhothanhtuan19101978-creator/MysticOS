@@ -153,3 +153,11 @@ Public platform documentation reviewed 2026-11-20:
 - Cloudflare Workers Rate Limiting API (approximate, per-location counters): https://developers.cloudflare.com/workers/runtime-apis/bindings/rate-limit/
 - Cloudflare WAF rate-limiting rules (counter update delay and mitigation behavior): https://developers.cloudflare.com/waf/rate-limiting-rules/
 - MDN structured clone algorithm (used by IndexedDB): https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Structured_clone_algorithm
+
+
+## Follow-up — 40.18.2 E2EE lifecycle proof plan
+
+- [SHARED_NOTES_E2EE_LIFECYCLE_PROOF_PLAN_40_18_2.md](./SHARED_NOTES_E2EE_LIFECYCLE_PROOF_PLAN_40_18_2.md)
+- Status: proof obligations documented; implementation evidence not collected.
+- Coverage: cryptographic interoperability, nonce/retry safety, AAD binding, browser key persistence, enrollment envelope delivery, revocation, mandatory full re-encryption, encrypted backup/restore, old-key retirement and no-recovery UX.
+- This does not close the E2EE gate or authorize real-data use. 40.18.1-R/V approvals remain outstanding.
