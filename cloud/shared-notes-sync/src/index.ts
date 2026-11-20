@@ -4,6 +4,7 @@ import {
   DeviceNotApprovedError,
   ChallengeRateLimitError,
   issueDeviceChallenge,
+  pruneExpiredDeviceChallenges,
   type ChallengeD1Database,
 } from "./security/challengeStore";
 
@@ -169,6 +170,14 @@ async function handleChallenge(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
+  async scheduled(
+    _controller: unknown,
+    env: Env,
+    ctx: { waitUntil(promise: Promise<unknown>): void },
+  ): Promise<void> {
+    ctx.waitUntil(pruneExpiredDeviceChallenges(env.DB));
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204 });
