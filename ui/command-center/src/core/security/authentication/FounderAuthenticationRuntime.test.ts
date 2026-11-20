@@ -146,6 +146,77 @@ describe(
         );
 
         it(
+            "does not restore SecurityContext when deactivation wins an in-flight login",
+            async () => {
+                let resolveAuthentication!: (value: FounderAuthenticationAssertion | null) => void;
+                const source: FounderAuthenticationSource = {
+                    authenticate: () => new Promise(resolve => {
+                        resolveAuthentication = resolve;
+                    }),
+                };
+                const runtime = new FounderAuthenticationRuntime(source);
+                const pendingActivation = runtime.activate();
+
+                runtime.deactivate();
+                resolveAuthentication({
+                    authenticated: true,
+                    provider: "ZALO",
+                    identityId: founderId,
+                    reason: "Server-validated linked Zalo Founder session",
+                    authenticatedAt: Date.now(),
+                });
+
+                await expect(pendingActivation).resolves.toEqual({
+                    success: false,
+                    reason: "Founder authentication attempt superseded",
+                });
+                expect(securityContextManager.getContext()).toBeNull();
+            },
+        );
+
+        it(
+            "does not let an older concurrent login overwrite the newer login",
+            async () => {
+                const resolvers: Array<(value: FounderAuthenticationAssertion | null) => void> = [];
+                const source: FounderAuthenticationSource = {
+                    authenticate: () => new Promise(resolve => {
+                        resolvers.push(resolve);
+                    }),
+                };
+                const runtime = new FounderAuthenticationRuntime(source);
+                const olderActivation = runtime.activate();
+                const newerActivation = runtime.activate();
+
+                const newerAuthenticatedAt = Date.now();
+                resolvers[1]({
+                    authenticated: true,
+                    provider: "ZALO",
+                    identityId: founderId,
+                    reason: "Newer server-validated session",
+                    authenticatedAt: newerAuthenticatedAt,
+                });
+                await expect(newerActivation).resolves.toMatchObject({ success: true });
+                const newerContext = securityContextManager.getContext();
+                expect(newerContext?.authentication.authenticatedAt).toBe(newerAuthenticatedAt);
+
+                resolvers[0]({
+                    authenticated: true,
+                    provider: "ZALO",
+                    identityId: founderId,
+                    reason: "Older server-validated session",
+                    authenticatedAt: newerAuthenticatedAt - 1,
+                });
+                await expect(olderActivation).resolves.toEqual({
+                    success: false,
+                    reason: "Founder authentication attempt superseded",
+                });
+                expect(securityContextManager.getContext()).toBe(newerContext);
+                expect(securityContextManager.getContext()?.authentication.authenticatedAt)
+                    .toBe(newerAuthenticatedAt);
+            },
+        );
+
+        it(
             "accepts a trusted assertion through the injected source",
             async () => {
 
