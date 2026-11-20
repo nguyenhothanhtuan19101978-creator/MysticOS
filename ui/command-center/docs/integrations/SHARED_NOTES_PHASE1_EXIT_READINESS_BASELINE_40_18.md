@@ -214,3 +214,13 @@ Public platform documentation reviewed 2026-11-20:
 - Reviewer attribution, exact inspected SHAs, per-item decisions, findings, amendments and evidence are intentionally pending. No security audit, cryptographic verification, penetration test or runtime test is claimed.
 - 40.18.1-R remains non-normative; governing contracts remain unchanged. No source implementation, endpoint activation, E2EE, key/secret provisioning, remote migration, deployment or real-data sync is authorized.
 - Next gate: obtain an attributable independent reviewer and complete the decision/evidence register before preparing any coordinated normative contract amendment.
+
+## Follow-up — 40.18.8A security assessment method
+
+- [SHARED_NOTES_SECURITY_ASSESSMENT_METHOD_40_18_8A.md](./SHARED_NOTES_SECURITY_ASSESSMENT_METHOD_40_18_8A.md)
+- Status: **ASSESSMENT METHOD DESIGNED — EXECUTION NOT STARTED — INDEPENDENCE NOT YET ESTABLISHED — PHASE 1 BLOCKED**.
+- Defines separation of duties, independence requirements, assets/adversaries/trust boundaries, nine assessment phases, adversarial test catalogue, severity model, evidence schema and final decision rules.
+- Explicitly distinguishes an internal adversarial desk review or a second automated pass from an independent security attestation. A reviewer separate from the proposal authors and implementation maintainers is still required.
+- No security tests, penetration test, cryptographic verification, runtime test or deployed-control verification are claimed as performed.
+- No normative contract, source, route, flag, key, secret, migration, infrastructure or deployment changed. Synthetic-only/no-real-data boundary remains in force.
+- Next safe step: freeze exact assessment scope/commit set, then execute synthetic-only adversarial tests and obtain independent review/sign-off. Phase 1 remains BLOCKED.
