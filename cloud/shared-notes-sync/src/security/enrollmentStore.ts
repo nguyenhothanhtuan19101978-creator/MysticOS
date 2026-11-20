@@ -50,6 +50,7 @@ export interface StoredEnrollmentResult {
   readonly deviceId: string;
   readonly responsePayload: Readonly<Record<string, unknown>>;
   readonly replayed: boolean;
+  readonly signingJobId: string;
 }
 
 interface EnrollmentRequestRow {
@@ -61,6 +62,7 @@ interface EnrollmentRequestRow {
   response_payload_json: string | null;
   workspace_id: string | null;
   device_id: string | null;
+  signing_job_id: string | null;
 }
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -249,6 +251,12 @@ function serializeResponsePayload(
   return json;
 }
 
+
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await globalThis.crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 async function readStoredResult(
   db: EnrollmentD1Database,
   requestId: string,
@@ -258,8 +266,11 @@ async function readStoredResult(
 ): Promise<StoredEnrollmentResult> {
   const row = await db.prepare(
     `SELECT request_id, kind, request_hash, status, claim_id,
-            response_payload_json, workspace_id, device_id
-     FROM device_enrollment_requests WHERE request_id = ?`,
+            r.response_payload_json, r.workspace_id, r.device_id,
+            j.job_id AS signing_job_id
+     FROM device_enrollment_requests r
+     LEFT JOIN enrollment_signing_jobs j ON j.request_id = r.request_id
+     WHERE r.request_id = ?`,
   ).bind(requestId).first<EnrollmentRequestRow>();
 
   if (!row) throw new EnrollmentCapabilityRejectedError();
@@ -270,7 +281,8 @@ async function readStoredResult(
     row.status !== "completed" ||
     !row.response_payload_json ||
     !row.workspace_id ||
-    !row.device_id
+    !row.device_id ||
+    !row.signing_job_id
   ) {
     throw new EnrollmentPersistenceInvariantError();
   }
@@ -293,6 +305,7 @@ async function readStoredResult(
     deviceId: row.device_id,
     responsePayload: responsePayload as Record<string, unknown>,
     replayed: row.claim_id !== claimId,
+    signingJobId: row.signing_job_id,
   };
 }
 
@@ -324,6 +337,8 @@ export async function commitBootstrapEnrollment(
     status: "approved",
   });
   const claimId = globalThis.crypto.randomUUID();
+  const signingJobId = globalThis.crypto.randomUUID();
+  const payloadSha256 = await sha256Hex(responseJson);
 
   await db.batch([
     db.prepare(
@@ -398,6 +413,19 @@ export async function commitBootstrapEnrollment(
       responseJson, input.workspaceId, input.device.deviceId, input.now,
       input.requestId, input.requestHash, claimId, input.workspaceId, input.device.deviceId,
     ),
+    db.prepare(
+      `INSERT INTO enrollment_signing_jobs (
+         job_id, request_id, key_id, purpose, algorithm, payload_json,
+         payload_sha256, status, attempt_count, created_at, updated_at
+       )
+       SELECT ?, r.request_id, json_extract(r.response_payload_json, '$.hubKeyId'),
+              'mysticos.shared-notes.enrollment-receipt.v1', 'ECDSA_SHA_256',
+              r.response_payload_json, ?, 'pending', 0, ?, ?
+       FROM device_enrollment_requests r
+       WHERE r.request_id = ? AND r.kind = 'bootstrap' AND r.request_hash = ?
+         AND r.status = 'completed' AND r.claim_id = ?
+       ON CONFLICT(request_id) DO NOTHING`,
+    ).bind(signingJobId, payloadSha256, input.now, input.now, input.requestId, input.requestHash, claimId),
   ]);
 
   return readStoredResult(db, input.requestId, input.requestHash, "bootstrap", claimId);
@@ -527,7 +555,195 @@ export async function commitPairEnrollment(
       input.requestId, input.requestHash, claimId,
       input.pairingSessionId, input.requestId, input.device.deviceId,
     ),
+    db.prepare(
+      `INSERT INTO enrollment_signing_jobs (
+         job_id, request_id, key_id, purpose, algorithm, payload_json,
+         payload_sha256, status, attempt_count, created_at, updated_at
+       )
+       SELECT ?, r.request_id, json_extract(r.response_payload_json, '$.hubKeyId'),
+              'mysticos.shared-notes.enrollment-receipt.v1', 'ECDSA_SHA_256',
+              r.response_payload_json, ?, 'pending', 0, ?, ?
+       FROM device_enrollment_requests r
+       WHERE r.request_id = ? AND r.kind = 'pair' AND r.request_hash = ?
+         AND r.status = 'completed' AND r.claim_id = ?
+       ON CONFLICT(request_id) DO NOTHING`,
+    ).bind(signingJobId, payloadSha256, input.now, input.now, input.requestId, input.requestHash, claimId),
   ]);
 
   return readStoredResult(db, input.requestId, input.requestHash, "pair", claimId);
+}
+
+
+export interface EnrollmentSigningJob {
+  readonly jobId: string;
+  readonly requestId: string;
+  readonly keyId: string;
+  readonly purpose: "mysticos.shared-notes.enrollment-receipt.v1";
+  readonly algorithm: "ECDSA_SHA_256";
+  readonly payloadJson: string;
+  readonly payloadSha256: string;
+  readonly status: "pending" | "signing" | "signed" | "quarantined";
+  readonly leaseToken: string | null;
+  readonly leaseExpiresAt: string | null;
+  readonly attemptCount: number;
+  readonly signatureP1363Hex: string | null;
+  readonly signedAt: string | null;
+}
+
+interface EnrollmentSigningJobRow {
+  job_id: string;
+  request_id: string;
+  key_id: string;
+  purpose: EnrollmentSigningJob["purpose"];
+  algorithm: EnrollmentSigningJob["algorithm"];
+  payload_json: string;
+  payload_sha256: string;
+  status: EnrollmentSigningJob["status"];
+  lease_token: string | null;
+  lease_expires_at: string | null;
+  attempt_count: number;
+  signature_p1363_hex: string | null;
+  signed_at: string | null;
+}
+
+function signingJobFromRow(row: EnrollmentSigningJobRow): EnrollmentSigningJob {
+  return {
+    jobId: row.job_id,
+    requestId: row.request_id,
+    keyId: row.key_id,
+    purpose: row.purpose,
+    algorithm: row.algorithm,
+    payloadJson: row.payload_json,
+    payloadSha256: row.payload_sha256,
+    status: row.status,
+    leaseToken: row.lease_token,
+    leaseExpiresAt: row.lease_expires_at,
+    attemptCount: Number(row.attempt_count),
+    signatureP1363Hex: row.signature_p1363_hex,
+    signedAt: row.signed_at,
+  };
+}
+
+export async function getEnrollmentSigningJob(
+  db: EnrollmentD1Database,
+  jobId: string,
+): Promise<EnrollmentSigningJob | null> {
+  requireUuid(jobId, "signing job ID");
+  const row = await db.prepare(
+    `SELECT job_id, request_id, key_id, purpose, algorithm, payload_json,
+            payload_sha256, status, lease_token, lease_expires_at, attempt_count,
+            signature_p1363_hex, signed_at
+     FROM enrollment_signing_jobs WHERE job_id = ?`,
+  ).bind(jobId).first<EnrollmentSigningJobRow>();
+  return row ? signingJobFromRow(row) : null;
+}
+
+export async function claimEnrollmentSigningJob(
+  db: EnrollmentD1Database,
+  jobId: string,
+  now: string,
+  leaseMilliseconds = 60_000,
+): Promise<EnrollmentSigningJob | null> {
+  requireUuid(jobId, "signing job ID");
+  requireTimestamp(now);
+  if (!Number.isInteger(leaseMilliseconds) || leaseMilliseconds < 5_000 || leaseMilliseconds > 300_000) {
+    throw new Error("Signing job lease must be between 5 and 300 seconds.");
+  }
+  const leaseToken = globalThis.crypto.randomUUID();
+  const leaseExpiresAt = new Date(Date.parse(now) + leaseMilliseconds).toISOString();
+  const row = await db.prepare(
+    `UPDATE enrollment_signing_jobs
+     SET status = 'signing', lease_token = ?, lease_expires_at = ?,
+         attempt_count = attempt_count + 1, updated_at = ?
+     WHERE job_id = ? AND (
+       status = 'pending' OR
+       (status = 'signing' AND lease_expires_at <= ?)
+     )
+     RETURNING job_id, request_id, key_id, purpose, algorithm, payload_json,
+               payload_sha256, status, lease_token, lease_expires_at, attempt_count,
+               signature_p1363_hex, signed_at`,
+  ).bind(leaseToken, leaseExpiresAt, now, jobId, now).first<EnrollmentSigningJobRow>();
+  return row ? signingJobFromRow(row) : null;
+}
+
+function p1363Hex(signature: Uint8Array): string {
+  if (!(signature instanceof Uint8Array) || signature.byteLength !== 64) {
+    throw new Error("Hub receipt signature must be exactly 64-byte P1363.");
+  }
+  const hex = Array.from(signature, byte => byte.toString(16).padStart(2, "0")).join("");
+  const r = BigInt(`0x${hex.slice(0, 64)}`);
+  const s = BigInt(`0x${hex.slice(64)}`);
+  const order = BigInt("0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551");
+  if (r < 1n || r >= order || s < 1n || s >= order) {
+    throw new Error("Hub receipt signature contains an out-of-range P-256 scalar.");
+  }
+  return hex;
+}
+
+/** Persist only a signature already verified by the trusted signer boundary. */
+export async function completeEnrollmentSigningJob(
+  db: EnrollmentD1Database,
+  input: {
+    readonly jobId: string;
+    readonly leaseToken: string;
+    readonly payloadSha256: string;
+    readonly keyId: string;
+    readonly signatureP1363: Uint8Array;
+    readonly signedAt: string;
+  },
+): Promise<boolean> {
+  requireUuid(input.jobId, "signing job ID");
+  requireUuid(input.leaseToken, "signing lease token");
+  requireHash(input.payloadSha256, "signing payload digest");
+  requireTimestamp(input.signedAt);
+  if (!input.keyId || input.keyId.length > 128) throw new Error("Invalid signing key ID.");
+  const signatureHex = p1363Hex(input.signatureP1363);
+  const row = await db.prepare(
+    `UPDATE enrollment_signing_jobs
+     SET status = 'signed', signature_p1363_hex = ?, signed_at = ?,
+         lease_token = NULL, lease_expires_at = NULL, updated_at = ?
+     WHERE job_id = ? AND status = 'signing' AND lease_token = ?
+       AND payload_sha256 = ? AND key_id = ?
+     RETURNING job_id`,
+  ).bind(
+    signatureHex, input.signedAt, input.signedAt, input.jobId,
+    input.leaseToken, input.payloadSha256, input.keyId,
+  ).first<{ job_id: string }>();
+  return Boolean(row?.job_id);
+}
+
+export async function requeueEnrollmentSigningJob(
+  db: EnrollmentD1Database,
+  jobId: string,
+  leaseToken: string,
+  now: string,
+): Promise<boolean> {
+  requireUuid(jobId, "signing job ID");
+  requireUuid(leaseToken, "signing lease token");
+  requireTimestamp(now);
+  const row = await db.prepare(
+    `UPDATE enrollment_signing_jobs
+     SET status = 'pending', lease_token = NULL, lease_expires_at = NULL, updated_at = ?
+     WHERE job_id = ? AND status = 'signing' AND lease_token = ?
+     RETURNING job_id`,
+  ).bind(now, jobId, leaseToken).first<{ job_id: string }>();
+  return Boolean(row?.job_id);
+}
+
+export async function quarantineEnrollmentSigningJob(
+  db: EnrollmentD1Database,
+  jobId: string,
+  leaseToken: string,
+  now: string,
+): Promise<boolean> {
+  requireUuid(jobId, "signing job ID");
+  requireUuid(leaseToken, "signing lease token");
+  requireTimestamp(now);
+  const row = await db.prepare(
+    `UPDATE enrollment_signing_jobs
+     SET status = 'quarantined', lease_token = NULL, lease_expires_at = NULL, updated_at = ?
+     WHERE job_id = ? AND status = 'signing' AND lease_token = ?
+     RETURNING job_id`,
+  ).bind(now, jobId, leaseToken).first<{ job_id: string }>();
+  return Boolean(row?.job_id);
 }
