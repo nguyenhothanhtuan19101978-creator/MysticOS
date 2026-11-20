@@ -2933,7 +2933,7 @@ Machine 2 focused run found 10/11 passing; all 75/75 D1 tests passed. The one un
 - Next gate after Machine 2 verification: design a provider-adapter compatibility spike with explicit provider choice, caller identity, timeout/cancellation behavior, idempotency/correlation, audit evidence and disposable non-production key. Do not provision external resources without separate approval.
 
 
-## 40.17.20 Lease-aware provider timeout and cancellation boundary — implementation added; Machine 2 verification pending
+## 40.17.20 Lease-aware provider timeout and cancellation boundary — PASS on Machine 2 (2026-11-20)
 
 ### Source changes
 
