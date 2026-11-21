@@ -7,6 +7,7 @@ import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
 import { hashFounderSecret } from "./FounderSecretVerifier.js";
 import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
 import { SqliteFounderStepUpServiceNonceStore } from "./SqliteFounderStepUpServiceNonceStore.js";
+import { SqliteFounderAuthenticationSessionStore } from "./SqliteFounderAuthenticationSessionStore.js";
 import { runFounderAuthPreflight } from "./preflight.js";
 
 describe("Founder Auth read-only preflight", () => {
@@ -57,6 +58,10 @@ describe("Founder Auth read-only preflight", () => {
       MYSTICOS_FOUNDER_AUTH_PORT: "5176",
       MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH: join(sessionDirectory, "sessions.sqlite"),
     };
+    const sessionStore = new SqliteFounderAuthenticationSessionStore(
+      env.MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH!,
+    );
+    sessionStore.close();
 
     if (withStepUp) {
       const noncePath = join(nonceDirectory, "service-nonces.sqlite");
@@ -76,6 +81,7 @@ describe("Founder Auth read-only preflight", () => {
     const results = await runFounderAuthPreflight(env);
     expect(results.filter(result => result.status === "FAIL")).toEqual([]);
     expect(results.find(result => result.name === "Founder credential ↔ identity registry")?.status).toBe("PASS");
+    expect(results.find(result => result.name === "Founder session schema")?.status).toBe("PASS");
     expect(results.find(result => result.name === "Founder service step-up")?.status).toBe("WARN");
   });
 
