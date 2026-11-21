@@ -371,6 +371,105 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
 
+  it("revokes the previous Founder session before completing a Zalo account switch", async () => {
+    const events: string[] = [];
+    const exchangeAuthorizationCode = vi.fn(async () => {
+      events.push("exchange");
+      return profile;
+    });
+    const revokeFounderSession = vi.fn(async () => {
+      events.push("revoke");
+    });
+    const base = await start({ exchangeAuthorizationCode }, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    const oldFounderToken = "c".repeat(64);
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(state),
+      {
+        redirect: "manual",
+        headers: { Cookie: oauthCookie + "; __Host-mysticos_founder_session=" + oldFounderToken },
+      },
+    );
+
+    expect(callback.status).toBe(302);
+    expect(events).toEqual(["exchange", "revoke"]);
+    expect(revokeFounderSession).toHaveBeenCalledWith(oldFounderToken);
+    const cookies = callback.headers.getSetCookie();
+    expect(cookies.some(value =>
+      value.startsWith("__Host-mysticos_founder_session=") && value.includes("Max-Age=0"),
+    )).toBe(true);
+    expect(cookies.some(value => value.startsWith("__Host-MysticOS-Zalo-Session="))).toBe(true);
+  });
+
+  it("fails closed and preserves the old Founder cookie when account-switch revocation fails", async () => {
+    const oldFounderToken = "d".repeat(64);
+    const revokeFounderSession = vi.fn(async () => {
+      throw new Error("Founder Auth unavailable");
+    });
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(state),
+      {
+        redirect: "manual",
+        headers: { Cookie: oauthCookie + "; __Host-mysticos_founder_session=" + oldFounderToken },
+      },
+    );
+
+    expect(callback.status).toBe(502);
+    expect(revokeFounderSession).toHaveBeenCalledWith(oldFounderToken);
+    const cookies = callback.headers.getSetCookie();
+    expect(cookies.some(value => value.startsWith("__Host-MysticOS-Zalo-Session="))).toBe(false);
+    expect(cookies.some(value =>
+      value.startsWith("__Host-mysticos_founder_session=") && value.includes("Max-Age=0"),
+    )).toBe(false);
+  });
+
+  it("rejects ambiguous or malformed prior Founder cookies during Zalo account switch", async () => {
+    const revokeFounderSession = vi.fn(async () => {});
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    const malformed = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(state),
+      {
+        redirect: "manual",
+        headers: { Cookie: oauthCookie + "; __Host-mysticos_founder_session=not-a-session-token" },
+      },
+    );
+    expect(malformed.status).toBe(502);
+    expect(revokeFounderSession).not.toHaveBeenCalled();
+    expect(malformed.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )).toBe(false);
+  });
+
   it("accepts the standard OAuth callback without an echoed PKCE challenge and exchanges with the stored verifier", async () => {
     const exchangeAuthorizationCode = vi.fn(async () => profile);
     const base = await start({ exchangeAuthorizationCode });
