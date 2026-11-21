@@ -180,6 +180,39 @@ describe("Zalo authentication HTTP handler", () => {
     )).toBe(true);
   });
 
+  it("does not claim Founder revocation when logout receives duplicate Founder cookies", async () => {
+    const revokeFounderSession = vi.fn(async () => {});
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(state),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    const sessionCookie = callback.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )!.split(";")[0];
+    const logout = await fetch(base + "/__mysticos/zalo/logout", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: sessionCookie + "; __Host-mysticos_founder_session=" + "a".repeat(64) +
+          "; __Host-mysticos_founder_session=" + "b".repeat(64),
+      },
+    });
+    expect(logout.status).toBe(200);
+    expect(await logout.json()).toEqual({ authenticated: false, founderRevoked: false });
+    expect(revokeFounderSession).not.toHaveBeenCalled();
+  });
+
   it("requires a live Zalo session, freshly re-enters the Founder secret, and verifies proof without exposing identity", async () => {
     const verify = vi.fn(async (proof: string, digest: string) =>
       proof === "server-signed-proof" && /^[a-f0-9]{64}$/.test(digest) ? "FOUNDER-001" : null,
