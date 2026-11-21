@@ -178,6 +178,18 @@ describe("SqliteZaloAuthenticationStore", () => {
     }
   });
 
+  it("retains failures from concurrent attempts that finish after a successful reset", () => {
+    const { first, second } = createPair();
+    const successfulAttempt = first.reserveStepUpAttempt("identity:link", 20_000, 900_000, 5);
+    const concurrentBadAttempt = second.reserveStepUpAttempt("identity:link", 20_001, 900_000, 5);
+    first.clearStepUpFailures("identity:link");
+    second.finishStepUpAttempt(
+      concurrentBadAttempt.reservationId!, "identity:link", 20_002, true,
+    );
+    expect(first.getStepUpFailureCount("identity:link", 20_003, 900_000)).toBe(1);
+    first.finishStepUpAttempt(successfulAttempt.reservationId!, "identity:link", 20_004, false);
+  });
+
   it("expires abandoned in-flight reservations after the bounded request lease", () => {
     const { first, second } = createPair();
     const firstAttempt = first.reserveStepUpAttempt("identity:login", 10_000, 900_000, 5);
