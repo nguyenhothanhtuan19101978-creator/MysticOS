@@ -51,12 +51,12 @@ $NoncePath = Join-Path $NonceDir "service-nonces.sqlite"
 $TemplatePath = Join-Path $PSScriptRoot "mysticos-auth-local-config.template.ps1"
 if (-not (Test-Path -LiteralPath $TemplatePath -PathType Leaf)) { Stop-Setup "Local auth config template is missing." }
 $Config = Get-Content -LiteralPath $TemplatePath -Raw
-$Config = $Config.Replace("__CREDENTIAL_PATH__", (Quote-PowerShellLiteral $CredentialPath))
-$Config = $Config.Replace("__REGISTRY_PATH__", (Quote-PowerShellLiteral $RegistryPath))
-$Config = $Config.Replace("__SESSION_PATH__", (Quote-PowerShellLiteral $SessionPath))
-$Config = $Config.Replace("__NONCE_PATH__", (Quote-PowerShellLiteral $NoncePath))
-$Config = $Config.Replace("__SIGNING_KEY__", (Quote-PowerShellLiteral $SigningKey))
-$Config = $Config.Replace("__SERVICE_KEY__", (Quote-PowerShellLiteral $ServiceKey))
+$Config = $Config.Replace('__CREDENTIAL_PATH__', (Quote-PowerShellLiteral $CredentialPath))
+$Config = $Config.Replace('__REGISTRY_PATH__', (Quote-PowerShellLiteral $RegistryPath))
+$Config = $Config.Replace('__SESSION_PATH__', (Quote-PowerShellLiteral $SessionPath))
+$Config = $Config.Replace('__NONCE_PATH__', (Quote-PowerShellLiteral $NoncePath))
+$Config = $Config.Replace('__SIGNING_KEY__', (Quote-PowerShellLiteral $SigningKey))
+$Config = $Config.Replace('__SERVICE_KEY__', (Quote-PowerShellLiteral $ServiceKey))
 [System.IO.File]::WriteAllText($ConfigPath, $Config, [System.Text.UTF8Encoding]::new($false))
 & icacls.exe $ConfigPath /inheritance:r /grant:r ('*' + $UserSid + ':F') '*S-1-5-18:F' | Out-Null
 if ($LASTEXITCODE -ne 0) {
