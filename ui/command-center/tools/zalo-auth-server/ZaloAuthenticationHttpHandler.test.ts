@@ -517,7 +517,7 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
   it("clears failed Founder-link attempts after successful proof and keeps link throttling separate from Founder login", async () => {
-    const requestProof = vi.fn()
+    const requestProof = vi.fn(async () => null as string | null)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(null)
