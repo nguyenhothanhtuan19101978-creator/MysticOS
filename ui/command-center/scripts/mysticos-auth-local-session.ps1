@@ -110,6 +110,49 @@ $RequiredAbsolutePaths = @(
     $env:MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH,
     $env:MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH
 )
+$CurrentUserSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+$AllowedAclSids = @($CurrentUserSid, 'S-1-5-18')
+function Assert-PrivateLocalAcl([string]$Path, [string]$Label) {
+    if (-not (Test-Path -LiteralPath $Path)) {
+        Stop-LocalAuth ($Label + ' is missing; refusing to infer or create storage.')
+    }
+    try {
+        $Acl = Get-Acl -LiteralPath $Path -ErrorAction Stop
+        $FullControlSids = @{}
+        foreach ($Rule in $Acl.Access) {
+            $RuleSid = $Rule.IdentityReference.Translate([Security.Principal.SecurityIdentifier]).Value
+            if ($AllowedAclSids -notcontains $RuleSid -or $Rule.AccessControlType -ne [Security.AccessControl.AccessControlType]::Allow) {
+                Stop-LocalAuth ($Label + ' has an unexpected NTFS principal or deny rule. Restrict it to the current user and SYSTEM.')
+            }
+            if (($Rule.FileSystemRights -band [Security.AccessControl.FileSystemRights]::FullControl) -eq [Security.AccessControl.FileSystemRights]::FullControl) {
+                $FullControlSids[$RuleSid] = $true
+            }
+        }
+        foreach ($AllowedSid in $AllowedAclSids) {
+            if (-not $FullControlSids.ContainsKey($AllowedSid)) {
+                Stop-LocalAuth ($Label + ' must grant FullControl to the current user and SYSTEM.')
+            }
+        }
+    }
+    catch {
+        if ($_.Exception.Message -like '[BLOCKED]*') { throw }
+        Stop-LocalAuth ($Label + ' NTFS ACL could not be verified safely.')
+    }
+}
+$AclTargets = @(
+    @{ Path = (Join-Path $RepoRoot 'data\auth-local'); Label = 'Auth data directory' },
+    @{ Path = (Join-Path $RepoRoot 'data\auth-local\founder-credential'); Label = 'Founder credential directory' },
+    @{ Path = (Join-Path $RepoRoot 'data\auth-local\founder-registry'); Label = 'Founder registry directory' },
+    @{ Path = (Join-Path $RepoRoot 'data\auth-local\founder-sessions'); Label = 'Founder sessions directory' },
+    @{ Path = (Join-Path $RepoRoot 'data\auth-local\founder-nonces'); Label = 'Founder nonces directory' },
+    @{ Path = $ConfigPath; Label = 'Local Auth config file' },
+    @{ Path = $env:MYSTICOS_FOUNDER_CREDENTIAL_FILE; Label = 'Founder credential file' },
+    @{ Path = $env:MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH; Label = 'Founder identity registry file' }
+)
+foreach ($Target in $AclTargets) {
+    Assert-PrivateLocalAcl -Path $Target.Path -Label $Target.Label
+}
+Write-Host '[PASS] NTFS ACLs verified for Auth config, credential, registry, session, and nonce storage.'
 if ($RequiredAbsolutePaths | Where-Object { -not $_ -or -not [System.IO.Path]::IsPathRooted($_) }) {
     Stop-LocalAuth 'One or more local Founder storage paths did not resolve to absolute paths.'
 }
