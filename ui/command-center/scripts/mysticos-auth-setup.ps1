@@ -58,8 +58,11 @@ $Config = $Config.Replace("__NONCE_PATH__", (Quote-PowerShellLiteral $NoncePath)
 $Config = $Config.Replace("__SIGNING_KEY__", (Quote-PowerShellLiteral $SigningKey))
 $Config = $Config.Replace("__SERVICE_KEY__", (Quote-PowerShellLiteral $ServiceKey))
 [System.IO.File]::WriteAllText($ConfigPath, $Config, [System.Text.UTF8Encoding]::new($false))
-& icacls.exe $ConfigPath /inheritance:r /grant:r ("*" + $UserSid + ":F") "*S-1-5-18:F" | Out-Null
-if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $ConfigPath -Force -ErrorAction SilentlyContinue; Stop-Setup "Could not protect generated key file. The file was removed." }
+& icacls.exe $ConfigPath /inheritance:r /grant:r ('*' + $UserSid + ':F') '*S-1-5-18:F' | Out-Null
+if ($LASTEXITCODE -ne 0) {
+  Remove-Item -LiteralPath $ConfigPath -Force -ErrorAction SilentlyContinue
+  Stop-Setup 'Could not protect generated key file. The file was removed.'
+}
 Write-Host ''
 Write-Host '[PASS] Private local auth directories created and NTFS ACLs restricted.'
 Write-Host '[PASS] Two independent 256-bit step-up keys generated; values were not displayed.'
