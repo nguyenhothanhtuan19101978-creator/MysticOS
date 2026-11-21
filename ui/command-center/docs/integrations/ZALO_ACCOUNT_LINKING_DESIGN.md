@@ -433,7 +433,7 @@ The synchronous `AuthenticationService` / `ZaloAuthenticationProvider` path rema
 
 Focused tests were added for the session source, malformed/unauthenticated server responses, verified-Founder activation, mismatched Zalo Founder identity, and local session revocation on logout. The development bootstrap now starts Founder Auth before Zalo Auth only when the complete Founder environment is present and the read-only `founder:auth:check` preflight succeeds; Vite dev and preview proxy the Founder route prefix only while that service is started. The bootstrap does not provision credentials, identities, or keys. Tests have not yet been executed in this environment. This is local source implementation only: no service was started, no production secrets were configured, and no production deployment was enabled.
 
-## 11. Durable Founder session store implementation (2026-11-21)
+## Durable Founder session store implementation (2026-11-21)
 
 The earlier process-local session notes above describe the pre-durable implementation and are superseded for the current Founder Auth service entry point:
 
