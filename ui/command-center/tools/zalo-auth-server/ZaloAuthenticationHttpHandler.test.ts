@@ -88,7 +88,7 @@ describe("Zalo authentication HTTP handler", () => {
 
     const callback = await fetch(
       base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
-        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+        encodeURIComponent(state),
       { redirect: "manual", headers: { Cookie: oauthCookie } },
     );
     expect(callback.status).toBe(302);
@@ -302,7 +302,7 @@ describe("Zalo authentication HTTP handler", () => {
     const state = authorization.searchParams.get("state")!;
     const challenge = authorization.searchParams.get("code_challenge")!;
     const callbackUrl = base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
-      encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge);
+      encodeURIComponent(state);
 
     const duplicateCookie = await fetch(callbackUrl, {
       redirect: "manual",
@@ -312,8 +312,7 @@ describe("Zalo authentication HTTP handler", () => {
 
     const duplicateState = await fetch(
       base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
-        encodeURIComponent(state) + "&state=" + encodeURIComponent(state) +
-        "&code_challenge=" + encodeURIComponent(challenge),
+        encodeURIComponent(state) + "&state=" + encodeURIComponent(state),
       { redirect: "manual", headers: { Cookie: oauthCookie } },
     );
     expect(duplicateState.status).toBe(400);
@@ -360,13 +359,13 @@ describe("Zalo authentication HTTP handler", () => {
     const challenge = auth.searchParams.get("code_challenge")!;
 
     const mismatch = await fetch(
-      base + "/__mysticos/zalo/callback?code=code&state=wrong&code_challenge=" + challenge,
+      base + "/__mysticos/zalo/callback?code=code&state=wrong",
       { headers: { Cookie: cookie } },
     );
     expect(mismatch.status).toBe(400);
 
     const callbackUrl = base + "/__mysticos/zalo/callback?code=code&state=" +
-      state + "&code_challenge=" + challenge;
+      state;
     const accepted = await fetch(callbackUrl, { redirect: "manual", headers: { Cookie: cookie } });
     expect(accepted.status).toBe(302);
     const replay = await fetch(callbackUrl, { headers: { Cookie: cookie } });
@@ -374,30 +373,28 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
 
-  it("rejects a callback with a mismatched PKCE challenge and consumes the pending state", async () => {
-    const base = await start();
+  it("accepts the standard OAuth callback without an echoed PKCE challenge and exchanges with the stored verifier", async () => {
+    const exchangeAuthorizationCode = vi.fn(async () => profile);
+    const base = await start({ exchangeAuthorizationCode });
     const login = await fetch(base + "/__mysticos/zalo/login", {
       redirect: "manual",
       headers: { Origin: origin },
     });
     const cookie = login.headers.getSetCookie()[0].split(";")[0];
-    const auth = new URL(login.headers.get("location")!);
-    const state = auth.searchParams.get("state")!;
-    const challenge = auth.searchParams.get("code_challenge")!;
+    const authorization = new URL(login.headers.get("location")!);
+    const state = authorization.searchParams.get("state")!;
+    const challenge = authorization.searchParams.get("code_challenge")!;
 
-    const rejected = await fetch(
-      base + "/__mysticos/zalo/callback?code=code&state=" +
-        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent("wrong-" + challenge),
+    expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(state),
       { redirect: "manual", headers: { Cookie: cookie } },
     );
-    expect(rejected.status).toBe(400);
-
-    const replay = await fetch(
-      base + "/__mysticos/zalo/callback?code=code&state=" +
-        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
-      { redirect: "manual", headers: { Cookie: cookie } },
+    expect(callback.status).toBe(302);
+    expect(exchangeAuthorizationCode).toHaveBeenCalledWith(
+      "code",
+      expect.stringMatching(/^[A-Za-z0-9_-]{43}$/),
     );
-    expect(replay.status).toBe(400);
   });
 
   it("rejects an expired OAuth state", async () => {
