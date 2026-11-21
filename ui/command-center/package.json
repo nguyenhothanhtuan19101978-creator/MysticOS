@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "npm run mysticos:bootstrap",
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-dev.ps1",
     "build": "node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build",
     "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify.ps1",
     "checkpoint": "powershell ./scripts/save-checkpoint.ps1",
