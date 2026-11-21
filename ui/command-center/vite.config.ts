@@ -213,6 +213,9 @@ export default defineConfig({
   },
 
   server: {
+    host: process.env.MYSTICOS_VITE_HOST ?? "127.0.0.1",
+    port: Number(process.env.MYSTICOS_VITE_PORT ?? "5173"),
+    strictPort: true,
     proxy: {
       "/__mysticos/council/reality-proof-verification": {
         target: "http://127.0.0.1:5175",
