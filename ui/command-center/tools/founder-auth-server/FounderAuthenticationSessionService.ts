@@ -188,7 +188,7 @@ export class FounderAuthenticationSessionService {
     // Re-resolve the identity on every request. Registry revocation or
     // unavailability invalidates every process-local Founder session.
     if (!await this.hasActiveFounderIdentity(session.founderId)) {
-      this.sessions.clear();
+      this.clearSessions();
       return null;
     }
 
@@ -198,11 +198,11 @@ export class FounderAuthenticationSessionService {
     try {
       finalCredential = await this.store.load();
     } catch {
-      this.sessions.clear();
+      this.clearSessions();
       return null;
     }
     if (!finalCredential || this.credentialBinding(finalCredential) !== session.credentialBinding) {
-      this.sessions.clear();
+      this.clearSessions();
       return null;
     }
     const latest = this.readSession(key);
