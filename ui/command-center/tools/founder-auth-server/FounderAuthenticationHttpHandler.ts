@@ -364,8 +364,24 @@ export function createFounderAuthenticationHttpServer(
       return;
     }
     const token = readCookie(req);
-    if (token) options.sessions.revoke(token);
+    let revoked = token === null;
+    if (token) {
+      try {
+        options.sessions.revoke(token);
+        // A successful revoke call is not enough: independently resolve the
+        // same bearer token and confirm it no longer authenticates.
+        const remainingSession = await options.sessions.resolve(token);
+        revoked = remainingSession === null;
+      } catch {
+        sendJson(res, 503, { authenticated: false, revoked: false });
+        return;
+      }
+      if (!revoked) {
+        sendJson(res, 503, { authenticated: false, revoked: false });
+        return;
+      }
+    }
     clearSessionCookie(res);
-    sendJson(res, 200, { authenticated: false });
+    sendJson(res, 200, { authenticated: false, revoked });
   });
 }
