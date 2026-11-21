@@ -56,8 +56,6 @@ No manual `$env:` assignments, dot-sourcing, or separate `Enable-MysticOSFounder
 
 **Important:** `mysticos:auth:local` prepares and checks the environment only. It does not persist variables into the parent PowerShell session, start Founder Auth, start/restart Vite or Caddy, create SQLite databases, provision or grant Founder authority, or enable Zalo OAuth. Keep the existing Caddy and Vite windows running. Founder Auth service startup remains controlled by the normal MysticOS bootstrap after a successful preflight and a separate operator decision.
 
-The Node preflight may still report Windows NTFS ACL warnings because it does not independently attest Windows ACLs. The local orchestrator performs this check with Windows ACL APIs before running Node preflight and blocks if any protected path grants access to an unexpected principal or lacks FullControl for the current user and SYSTEM.
-
 ## Zalo remains disabled
 
 Zalo OAuth requires a registered Zalo app and an exact HTTPS callback at `/__mysticos/zalo/callback`. With no public HTTPS hostname, the wizard deliberately leaves every Zalo environment variable unset. Do not substitute HTTP, a fabricated hostname, or a Zalo OA integration. Never send the App Secret through chat, source control, terminal transcripts, or logs.
