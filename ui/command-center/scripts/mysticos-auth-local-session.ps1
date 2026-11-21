@@ -152,6 +152,12 @@ $AclTargets = @(
 foreach ($Target in $AclTargets) {
     Assert-PrivateLocalAcl -Path $Target.Path -Label $Target.Label
 }
+if (Test-Path -LiteralPath $env:MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH -PathType Leaf) {
+    Assert-PrivateLocalAcl -Path $env:MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH -Label 'Founder session database file'
+}
+if (Test-Path -LiteralPath $env:MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH -PathType Leaf) {
+    Assert-PrivateLocalAcl -Path $env:MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH -Label 'Founder nonce database file'
+}
 Write-Host '[PASS] NTFS ACLs verified for Auth config, credential, registry, session, and nonce storage.'
 if ($RequiredAbsolutePaths | Where-Object { -not $_ -or -not [System.IO.Path]::IsPathRooted($_) }) {
     Stop-LocalAuth 'One or more local Founder storage paths did not resolve to absolute paths.'
