@@ -446,7 +446,11 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     if (!row) return 0;
     if (nowMs < Number(row.window_started_at_ms) ||
         nowMs - Number(row.window_started_at_ms) >= windowMs) {
-      this.database.prepare("DELETE FROM zalo_founder_step_up_failures WHERE rate_key = ?").run(key);
+      // Keep the current window row so already-reserved concurrent attempts
+    // still record their failures after a successful request resets the count.
+    this.database.prepare(
+      "UPDATE zalo_founder_step_up_failures SET failure_count = 0 WHERE rate_key = ?",
+    ).run(key);
       return 0;
     }
     return Number(row.failure_count);
