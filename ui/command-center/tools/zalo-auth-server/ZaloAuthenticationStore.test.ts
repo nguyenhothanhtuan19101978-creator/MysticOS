@@ -178,14 +178,15 @@ describe("SqliteZaloAuthenticationStore", () => {
     }
   });
 
-  it("expires stale in-flight reservations at the end of their fixed lockout window", () => {
+  it("expires abandoned in-flight reservations after the bounded request lease", () => {
     const { first, second } = createPair();
     const firstAttempt = first.reserveStepUpAttempt("identity:login", 10_000, 900_000, 5);
     expect(firstAttempt.reservationId).not.toBeNull();
-    const nextWindow = second.reserveStepUpAttempt("identity:login", 910_000, 900_000, 5);
-    expect(nextWindow.reservationId).not.toBeNull();
-    first.finishStepUpAttempt(firstAttempt.reservationId!, "identity:login", 910_001, true);
-    expect(second.getStepUpFailureCount("identity:login", 910_002, 900_000)).toBe(0);
+    const retried = second.reserveStepUpAttempt("identity:login", 40_001, 900_000, 5);
+    expect(retried.reservationId).not.toBeNull();
+    first.finishStepUpAttempt(firstAttempt.reservationId!, "identity:login", 40_002, true);
+    expect(second.getStepUpFailureCount("identity:login", 40_003, 900_000)).toBe(0);
+    second.finishStepUpAttempt(retried.reservationId!, "identity:login", 40_004, false);
   });
 
   it("refuses to open a database created by a newer schema version", () => {
