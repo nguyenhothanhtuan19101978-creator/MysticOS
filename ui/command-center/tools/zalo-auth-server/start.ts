@@ -202,8 +202,25 @@ if (hasStepUpConfig) {
       signal: AbortSignal.timeout(5_000),
       redirect: "error",
     });
-    if (!response.ok) {
+    if (!response.ok ||
+        (response.headers.get("content-type") ?? "").split(";")[0] !== "application/json") {
       throw new Error("Founder session revocation was rejected");
+    }
+    const responseText = await readBoundedResponse(response, 8192);
+    if (responseText === null) {
+      throw new Error("Founder session revocation could not be verified");
+    }
+    let result: unknown;
+    try {
+      result = JSON.parse(responseText) as unknown;
+    } catch {
+      throw new Error("Founder session revocation returned an invalid response");
+    }
+    if (typeof result !== "object" || result === null || Array.isArray(result) ||
+        Object.keys(result).sort().join("|") !== "authenticated|revoked" ||
+        (result as Record<string, unknown>).authenticated !== false ||
+        (result as Record<string, unknown>).revoked !== true) {
+      throw new Error("Founder session revocation was not confirmed");
     }
   }
 
