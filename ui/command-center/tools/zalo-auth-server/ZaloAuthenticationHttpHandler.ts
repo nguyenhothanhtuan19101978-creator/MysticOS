@@ -290,12 +290,13 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 400, { error: "Zalo login request expired or already used" });
         return;
       }
-      const returnedChallenge = uniqueQueryParam(url, "code_challenge");
+      // OAuth providers return the authorization code and state, not the
+      // original PKCE challenge. The verifier remains server-side and is sent
+      // to the token endpoint by exchangeAuthorizationCode.
       if (
         !code ||
         code.length > 4096 ||
-        url.searchParams.has("error") ||
-        returnedChallenge !== authorization.challenge
+        url.searchParams.has("error")
       ) {
         sendJson(res, 400, { error: "Zalo login was not authorized" });
         return;
