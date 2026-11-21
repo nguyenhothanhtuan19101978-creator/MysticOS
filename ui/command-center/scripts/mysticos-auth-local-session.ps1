@@ -1,5 +1,7 @@
 [CmdletBinding()]
-param()
+param(
+    [switch]$RunDev
+)
 
 $ErrorActionPreference = 'Stop'
 
@@ -72,24 +74,30 @@ if (-not $CaddyProcess -or $CaddyProcess.Name -cne 'caddy.exe' -or $CaddyProcess
 }
 Write-Host '[PASS] Caddy is listening on loopback port 5173.'
 
-$ViteListeners = Get-LoopbackListener -Port $VitePort
-if ($ViteListeners.Count -lt 1) {
-    Stop-LocalAuth 'Vite is not listening on 127.0.0.1:5174. Start the existing MysticOS dev window first.'
-}
-Write-Host '[PASS] Vite is listening on loopback port 5174.'
-
-# This HTTPS request validates both the live reverse-proxy route and Windows trust
-# of Caddy's local CA. Any certificate or connection error blocks Auth preparation.
-try {
-    $HttpsResponse = Invoke-WebRequest -Uri $Origin -UseBasicParsing -TimeoutSec 10
-    if ([int]$HttpsResponse.StatusCode -lt 200 -or [int]$HttpsResponse.StatusCode -ge 400) {
-        throw 'Unexpected HTTP status'
+if (-not $RunDev) {
+    $ViteListeners = Get-LoopbackListener -Port $VitePort
+    if ($ViteListeners.Count -lt 1) {
+        Stop-LocalAuth 'Vite is not listening on 127.0.0.1:5174. Start the existing MysticOS dev window first.'
     }
+    Write-Host '[PASS] Vite is listening on loopback port 5174.'
+    
+    # This HTTPS request validates both the live reverse-proxy route and Windows trust
+    # of Caddy's local CA. Any certificate or connection error blocks Auth preparation.
+    try {
+        $HttpsResponse = Invoke-WebRequest -Uri $Origin -UseBasicParsing -TimeoutSec 10
+        if ([int]$HttpsResponse.StatusCode -lt 200 -or [int]$HttpsResponse.StatusCode -ge 400) {
+            throw 'Unexpected HTTP status'
+        }
+    }
+    catch {
+        Stop-LocalAuth 'HTTPS probe failed. Confirm the browser trusts Caddy CA and https://localhost:5173 loads before continuing.'
+    }
+    Write-Host '[PASS] HTTPS origin responds with a trusted certificate.'
+    
 }
-catch {
-    Stop-LocalAuth 'HTTPS probe failed. Confirm the browser trusts Caddy CA and https://localhost:5173 loads before continuing.'
+else {
+    Write-Host '[INFO] Vite will be started by the unified dev bootstrap; Caddy loopback listener is already verified.'
 }
-Write-Host '[PASS] HTTPS origin responds with a trusted certificate.'
 
 . $ConfigPath
 
@@ -177,5 +185,23 @@ finally {
 
 if ($null -eq $PreflightExitCode) {
     Stop-LocalAuth 'Founder Auth preflight did not return an exit code.'
+}
+if ($PreflightExitCode -ne 0) {
+    exit $PreflightExitCode
+}
+if ($RunDev) {
+    $env:MYSTICOS_VITE_HOST = '127.0.0.1'
+    $env:MYSTICOS_VITE_PORT = [string]$VitePort
+    Write-Host '[INFO] Launching the unified MysticOS dev bootstrap with the validated Founder Auth environment.'
+    Push-Location $RepoRoot
+    try {
+        & node .\tools\environment-bootstrap\bootstrap.mjs
+        $DevExitCode = $LASTEXITCODE
+    }
+    finally {
+        Pop-Location
+    }
+    if ($null -eq $DevExitCode) { $DevExitCode = 1 }
+    exit $DevExitCode
 }
 exit $PreflightExitCode
