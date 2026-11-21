@@ -74,15 +74,14 @@ if (-not $CaddyProcess -or $CaddyProcess.Name -cne 'caddy.exe' -or $CaddyProcess
 }
 Write-Host '[PASS] Caddy is listening on loopback port 5173.'
 
-if (-not $RunDev) {
+if (-not $RunDev.IsPresent) {
     $ViteListeners = Get-LoopbackListener -Port $VitePort
     if ($ViteListeners.Count -lt 1) {
         Stop-LocalAuth 'Vite is not listening on 127.0.0.1:5174. Start the existing MysticOS dev window first.'
     }
     Write-Host '[PASS] Vite is listening on loopback port 5174.'
-    
-    # This HTTPS request validates both the live reverse-proxy route and Windows trust
-    # of Caddy's local CA. Any certificate or connection error blocks Auth preparation.
+
+    # Validate the HTTPS route when the existing Vite server is already running.
     try {
         $HttpsResponse = Invoke-WebRequest -Uri $Origin -UseBasicParsing -TimeoutSec 10
         if ([int]$HttpsResponse.StatusCode -lt 200 -or [int]$HttpsResponse.StatusCode -ge 400) {
@@ -90,12 +89,11 @@ if (-not $RunDev) {
         }
     }
     catch {
-        Stop-LocalAuth 'HTTPS probe failed. Confirm the browser trusts Caddy CA and https://localhost:5173 loads before continuing.'
+        Stop-LocalAuth 'HTTPS probe failed. Confirm browser trust and the Caddy reverse-proxy route before continuing.'
     }
     Write-Host '[PASS] HTTPS origin responds with a trusted certificate.'
-    
 }
-else {
+if ($RunDev.IsPresent) {
     Write-Host '[INFO] Vite will be started by the unified dev bootstrap; Caddy loopback listener is already verified.'
 }
 
