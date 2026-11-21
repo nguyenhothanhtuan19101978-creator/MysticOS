@@ -14,11 +14,11 @@ const workspaceId = "33333333-3333-4333-8333-333333333333";
 const signingKeyId = "44444444-4444-4444-8444-444444444444";
 const ecdhKeyId = "55555555-5555-4555-8555-555555555555";
 const publicJwk: JsonWebKey = {
-  kty: "EC", crv: "P-256", x: "A".repeat(43), y: "Q".repeat(43),
+  kty: "EC", crv: "P-256", x: "axfR8uEsQkf4vOblY6RA8ncDfYEt6zOg9KE5RdiYwpY", y: "T-NC4v4af5uO5-tKfA-eFivOM1drMV7Oy7ZAaDe_UfU",
   ext: true, key_ops: ["verify"]
 };
 const ecdhJwk: JsonWebKey = {
-  kty: "EC", crv: "P-256", x: "U".repeat(43), y: "Y".repeat(43),
+  kty: "EC", crv: "P-256", x: "fPJ7GI0DT36KUjgDBLUaw8CJaeJ38hs1pgtI_EdmmXg", y: "B3dVENuO0EApPZrGn3Qw27p9reY86YIpngS3nSJ4c9E",
   ext: true, key_ops: []
 };
 
