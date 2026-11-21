@@ -251,6 +251,12 @@ async function main() {
   const proof = loadProofConfig();
   const founderAuth = loadFounderAuthConfig();
   const zalo = loadZaloConfig();
+  if (zalo && !founderAuth) {
+    fail("Zalo Founder authentication requires the complete Founder Auth configuration; refusing to start a Zalo-only login service.");
+  }
+  if (zalo && !process.env.MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL?.trim()) {
+    fail("MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL is required when Zalo Founder authentication is enabled.");
+  }
   if (mode === "check") {
     log("Preflight completed. No services were started and no files were changed.");
     return;
