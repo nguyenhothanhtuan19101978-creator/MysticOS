@@ -87,10 +87,6 @@ function Quote-PowerShellLiteral([string]$Value) {
     return $Quote + $Value.Replace($Quote, ($Quote + $Quote)) + $Quote
 }
 
-$CredentialPath = Join-Path $CredentialDir 'founder.json'
-$RegistryPath = Join-Path $RegistryDir 'identity.sqlite'
-$SessionPath = Join-Path $SessionDir 'sessions.sqlite'
-$NoncePath = Join-Path $NonceDir 'service-nonces.sqlite'
 $TemplatePath = Join-Path $PSScriptRoot 'mysticos-auth-local-config.template.ps1'
 
 if (-not (Test-Path -LiteralPath $TemplatePath -PathType Leaf)) {
@@ -98,10 +94,6 @@ if (-not (Test-Path -LiteralPath $TemplatePath -PathType Leaf)) {
 }
 
 $Config = Get-Content -LiteralPath $TemplatePath -Raw
-$Config = $Config.Replace('__CREDENTIAL_PATH__', (Quote-PowerShellLiteral $CredentialPath))
-$Config = $Config.Replace('__REGISTRY_PATH__', (Quote-PowerShellLiteral $RegistryPath))
-$Config = $Config.Replace('__SESSION_PATH__', (Quote-PowerShellLiteral $SessionPath))
-$Config = $Config.Replace('__NONCE_PATH__', (Quote-PowerShellLiteral $NoncePath))
 $Config = $Config.Replace('__SIGNING_KEY__', (Quote-PowerShellLiteral $SigningKey))
 $Config = $Config.Replace('__SERVICE_KEY__', (Quote-PowerShellLiteral $ServiceKey))
 
