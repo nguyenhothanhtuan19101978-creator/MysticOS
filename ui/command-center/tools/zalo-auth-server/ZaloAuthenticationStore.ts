@@ -391,7 +391,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         INSERT INTO zalo_founder_step_up_reservations
           (reservation_id, rate_key, window_started_at_ms, expires_at_ms)
         VALUES (?, ?, ?, ?)
-      `).run(reservationId, key, windowStartedAt, nowMs + windowMs);
+      `).run(reservationId, key, windowStartedAt, nowMs + Math.min(windowMs, 30_000));
       this.database.exec("COMMIT");
       return { reservationId, retryAfterMs: null };
     } catch {
