@@ -468,6 +468,29 @@ describe("Zalo authentication HTTP handler", () => {
     expect(malformed.headers.getSetCookie().some(value =>
       value.startsWith("__Host-MysticOS-Zalo-Session="),
     )).toBe(false);
+
+    const secondLogin = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const secondOauthCookie = secondLogin.headers.getSetCookie()[0].split(";")[0];
+    const secondState = new URL(secondLogin.headers.get("location")!).searchParams.get("state")!;
+    const duplicate = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(secondState),
+      {
+        redirect: "manual",
+        headers: {
+          Cookie: secondOauthCookie +
+            "; __Host-mysticos_founder_session=" + "e".repeat(64) +
+            "; __Host-mysticos_founder_session=" + "f".repeat(64),
+        },
+      },
+    );
+    expect(duplicate.status).toBe(502);
+    expect(revokeFounderSession).not.toHaveBeenCalled();
+    expect(duplicate.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )).toBe(false);
   });
 
   it("accepts the standard OAuth callback without an echoed PKCE challenge and exchanges with the stored verifier", async () => {
