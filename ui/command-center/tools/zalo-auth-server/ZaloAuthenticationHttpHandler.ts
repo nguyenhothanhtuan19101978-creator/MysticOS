@@ -89,6 +89,14 @@ function uniqueCookieValue(req: IncomingMessage, name: string): string | null {
   return matches[0].slice(name.length + 1);
 }
 
+function cookieValues(req: IncomingMessage, name: string): string[] {
+  const header = req.headers.cookie;
+  if (!header) return [];
+  return header.split(";").map(part => part.trim())
+    .filter(part => part.startsWith(name + "="))
+    .map(part => part.slice(name.length + 1));
+}
+
 function uniqueQueryParam(url: URL, name: string): string | null {
   const values = url.searchParams.getAll(name);
   return values.length === 1 && values[0] !== "" ? values[0] : null;
@@ -350,6 +358,22 @@ export function createZaloAuthenticationHttpHandler(
           code,
           authorization.verifier,
         );
+        // Switching Zalo accounts must not leave the previous Founder identity
+        // authenticated in the same browser. Revoke before issuing the new
+        // Zalo session; if revocation is unavailable or fails, fail closed.
+        const previousFounderCookies = cookieValues(req, FOUNDER_SESSION_COOKIE);
+        if (previousFounderCookies.length > 1) {
+          throw new Error("Ambiguous Founder session cookie");
+        }
+        if (previousFounderCookies.length === 1) {
+          const previousFounderToken = previousFounderCookies[0];
+          if (!/^[a-f0-9]{64}$/.test(previousFounderToken) ||
+              !options.stepUp?.revokeFounderSession) {
+            throw new Error("Previous Founder session cannot be safely revoked");
+          }
+          await options.stepUp.revokeFounderSession(previousFounderToken);
+          clearCookie(res, FOUNDER_SESSION_COOKIE);
+        }
         const sessionToken = randomBytes(32).toString("base64url");
         options.store.createSession(sha256(sessionToken), Object.freeze({
           ...profile,
