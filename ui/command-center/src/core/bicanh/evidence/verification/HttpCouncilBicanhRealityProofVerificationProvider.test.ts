@@ -46,12 +46,12 @@ function createProvider(response: Response) {
 }
 
 describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
-  it("sends a same-origin POST without caching or credentials", async () => {
+  it("sends a same-origin target-independent POST without caching or credentials", async () => {
     const { provider, fetchImpl } =
       createProvider(jsonResponse(validVerification));
 
     await expect(
-      provider.verify("http://localhost:5173/"),
+      provider.verify("http://attacker.example/forged-target"),
     ).resolves.toEqual(validVerification);
 
     expect(fetchImpl).toHaveBeenCalledTimes(1);
@@ -67,16 +67,14 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       new Headers(init?.headers).get("content-type"),
     ).toBe("application/json");
 
-    expect(JSON.parse(String(init?.body))).toEqual({
-      resource: "http://localhost:5173/",
-    });
+    expect(JSON.parse(String(init?.body))).toEqual({});
   });
 
   it("returns null when the verifier has no result", async () => {
     const { provider } = createProvider(jsonResponse(null));
 
     await expect(
-      provider.verify("http://localhost:5173/"),
+      provider.verify(),
     ).resolves.toBeNull();
   });
 
@@ -89,7 +87,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     );
 
     await expect(
-      provider.verify("http://localhost:5173/"),
+      provider.verify(),
     ).rejects.toThrow(
       "Reality Proof verification response is malformed.",
     );
@@ -104,7 +102,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     );
 
     await expect(
-      provider.verify("http://localhost:5173/"),
+      provider.verify(),
     ).rejects.toThrow(
       "Reality Proof response contains inconsistent verified state.",
     );
@@ -119,7 +117,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     );
 
     await expect(
-      provider.verify("http://localhost:5173/"),
+      provider.verify(),
     ).rejects.toThrow(
       "Reality Proof response contains inconsistent verified state.",
     );
@@ -131,7 +129,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     );
 
     await expect(
-      httpFailure.provider.verify("http://localhost:5173/"),
+      httpFailure.provider.verify(),
     ).rejects.toThrow(
       "Reality Proof verification endpoint returned HTTP 503.",
     );
@@ -144,7 +142,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     );
 
     await expect(
-      htmlFailure.provider.verify("http://localhost:5173/"),
+      htmlFailure.provider.verify(),
     ).rejects.toThrow(
       "Reality Proof endpoint did not return JSON.",
     );
@@ -155,11 +153,10 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       jsonResponse(validVerification),
     );
 
-    await expect(provider.verify("  ")).rejects.toThrow(
-      "Reality Proof resource is required.",
-    );
+    await provider.verify("http://attacker.example/forged-target");
 
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(String(fetchImpl.mock.calls[0][1]?.body))).toEqual({});
   });
 
   it("rejects a non-contract endpoint", () => {
