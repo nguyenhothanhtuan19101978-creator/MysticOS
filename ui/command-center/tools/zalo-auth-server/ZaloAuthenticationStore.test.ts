@@ -99,7 +99,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     stores.push(migrated);
     const check = new DatabaseSync(path);
     expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(3);
+      .toBe(4);
     check.close();
     expect(migrated.countPending(10_000)).toBe(0);
   });
@@ -124,6 +124,27 @@ describe("SqliteZaloAuthenticationStore", () => {
     const reopened = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
     stores.push(reopened);
     expect(reopened.getLinkedFounderIdentity("zalo-user-3")).toBe("FOUNDER-003");
+  });
+
+  it("persists separate Founder-link and Founder-login failure windows across instances and restarts", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-lockout-restart-"));
+    directories.push(directory);
+    const path = join(directory, "auth.sqlite");
+    const first = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    expect(first.recordStepUpFailure("zalo-user-77:link", 10_000, 900_000)).toBe(1);
+    expect(first.recordStepUpFailure("zalo-user-77:link", 10_001, 900_000)).toBe(2);
+    expect(first.recordStepUpFailure("zalo-user-77:login", 10_002, 900_000)).toBe(1);
+    first.close();
+
+    const reopened = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
+    stores.push(reopened);
+    expect(reopened.getStepUpFailureCount("zalo-user-77:link", 10_003, 900_000)).toBe(2);
+    expect(reopened.getStepUpFailureCount("zalo-user-77:login", 10_003, 900_000)).toBe(1);
+    expect(reopened.getStepUpFailureCount("zalo-user-88:link", 10_003, 900_000)).toBe(0);
+    expect(reopened.getStepUpFailureCount("zalo-user-77:link", 910_000, 900_000)).toBe(0);
+    expect(reopened.recordStepUpFailure("zalo-user-77:link", 910_001, 900_000)).toBe(1);
+    reopened.clearStepUpFailures("zalo-user-77:login");
+    expect(reopened.getStepUpFailureCount("zalo-user-77:login", 910_002, 900_000)).toBe(0);
   });
 
   it("refuses to open a database created by a newer schema version", () => {
