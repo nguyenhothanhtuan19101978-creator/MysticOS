@@ -150,7 +150,6 @@ describe("Zalo authentication HTTP handler", () => {
       requestProof: async () => null,
       revokeFounderSession,
     });
-    const token = "b".repeat(43);
     const founderToken = "f".repeat(64);
     const login = await fetch(base + "/__mysticos/zalo/login", {
       redirect: "manual",
