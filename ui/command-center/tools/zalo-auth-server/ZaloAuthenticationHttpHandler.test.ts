@@ -490,13 +490,13 @@ describe("Zalo authentication HTTP handler", () => {
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
     store.createSession(sessionDigest, profile, timestamp + 60 * 60 * 1000);
 
-    const attempt = () => fetch(base + "/__mysticos/zalo/founder-step-up", {
+    const attempt = (token = sessionToken) => fetch(base + "/__mysticos/zalo/founder-step-up", {
       method: "POST",
       headers: {
         Origin: origin,
         "Sec-Fetch-Site": "same-origin",
         "Content-Type": "application/json",
-        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+        Cookie: "__Host-MysticOS-Zalo-Session=" + token,
       },
       body: JSON.stringify({ secret: "incorrect founder secret" }),
     });
@@ -507,6 +507,13 @@ describe("Zalo authentication HTTP handler", () => {
     const blocked = await attempt();
     expect(blocked.status).toBe(429);
     expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(requestProof).toHaveBeenCalledTimes(5);
+
+    // A fresh Zalo session for the same Zalo identity cannot bypass the persisted lock.
+    const secondToken = randomBytes(32).toString("base64url");
+    const secondDigest = createHash("sha256").update(secondToken).digest("hex");
+    store.createSession(secondDigest, profile, timestamp + 60 * 60 * 1000);
+    expect((await attempt(secondToken)).status).toBe(429);
     expect(requestProof).toHaveBeenCalledTimes(5);
 
     // The ordinary Zalo session remains valid; only the link/step-up flow is throttled.
