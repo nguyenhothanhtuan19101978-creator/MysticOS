@@ -35,16 +35,15 @@ import {
  * evidence that a real Reality Proof is trustworthy.
  */
 let testOnlyVerifierCallCount = 0;
-const testOnlyVerifierResources: unknown[] = [];
+const testOnlyVerifierCallCount = 0;
 let testBrowserRuntime: PlaywrightBrowserRuntimeOwner | null = null;
 let testBrowserEvidenceProvider: PlaywrightBrowserScreenshotProvider | null =
   null;
 
 const testOnlyRealityProofVerificationProvider: CouncilBicanhRealityProofVerificationProvider =
   {
-    verify: async (resource) => {
+    verify: async () => {
       testOnlyVerifierCallCount += 1;
-      testOnlyVerifierResources.push(resource);
 
       return {
         kind: "DURABLE_REALITY_PROOF_VERIFICATION",
@@ -241,7 +240,7 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     );
     console.log("[TEST-ONLY VERIFIER DIAGNOSTICS]", {
       callCount: testOnlyVerifierCallCount,
-      resources: testOnlyVerifierResources,
+      targetSelection: "trusted server-side configuration",
     });
     expect(result).toBeDefined();
     expect(result).not.toBeNull();
