@@ -78,6 +78,7 @@ describe("Zalo authentication HTTP handler", () => {
     const authorization = new URL(login.headers.get("location")!);
     const state = authorization.searchParams.get("state")!;
     const challenge = authorization.searchParams.get("code_challenge")!;
+    expect(challenge).toMatch(/^[A-Za-z0-9_-]{43}$/);
     expect(authorization.hostname).toBe("oauth.zaloapp.com");
     const oauthSetCookie = login.headers.getSetCookie()[0];
     expect(oauthSetCookie).toContain("Path=/");
@@ -300,7 +301,6 @@ describe("Zalo authentication HTTP handler", () => {
     const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
     const authorization = new URL(login.headers.get("location")!);
     const state = authorization.searchParams.get("state")!;
-    const challenge = authorization.searchParams.get("code_challenge")!;
     const callbackUrl = base + "/__mysticos/zalo/callback?code=one-time-code&state=" +
       encodeURIComponent(state);
 
@@ -356,8 +356,6 @@ describe("Zalo authentication HTTP handler", () => {
     const cookie = login.headers.getSetCookie()[0].split(";")[0];
     const auth = new URL(login.headers.get("location")!);
     const state = auth.searchParams.get("state")!;
-    const challenge = auth.searchParams.get("code_challenge")!;
-
     const mismatch = await fetch(
       base + "/__mysticos/zalo/callback?code=code&state=wrong",
       { headers: { Cookie: cookie } },
@@ -407,12 +405,10 @@ describe("Zalo authentication HTTP handler", () => {
     const cookie = login.headers.getSetCookie()[0].split(";")[0];
     const auth = new URL(login.headers.get("location")!);
     const state = auth.searchParams.get("state")!;
-    const challenge = auth.searchParams.get("code_challenge")!;
-
     timestamp += 10 * 60 * 1000 + 1;
     const callback = await fetch(
       base + "/__mysticos/zalo/callback?code=code&state=" +
-        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+        encodeURIComponent(state),
       { redirect: "manual", headers: { Cookie: cookie } },
     );
     expect(callback.status).toBe(400);
@@ -431,11 +427,9 @@ describe("Zalo authentication HTTP handler", () => {
     const cookie = login.headers.getSetCookie()[0].split(";")[0];
     const auth = new URL(login.headers.get("location")!);
     const state = auth.searchParams.get("state")!;
-    const challenge = auth.searchParams.get("code_challenge")!;
-
     const callback = await fetch(
       base + "/__mysticos/zalo/callback?code=code&state=" +
-        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+        encodeURIComponent(state),
       { redirect: "manual", headers: { Cookie: cookie } },
     );
     expect(callback.status).toBe(502);
@@ -459,11 +453,9 @@ describe("Zalo authentication HTTP handler", () => {
     const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
     const auth = new URL(login.headers.get("location")!);
     const state = auth.searchParams.get("state")!;
-    const challenge = auth.searchParams.get("code_challenge")!;
-
     const callback = await fetch(
       base + "/__mysticos/zalo/callback?code=code&state=" +
-        encodeURIComponent(state) + "&code_challenge=" + encodeURIComponent(challenge),
+        encodeURIComponent(state),
       { redirect: "manual", headers: { Cookie: oauthCookie } },
     );
     expect(callback.status).toBe(302);
