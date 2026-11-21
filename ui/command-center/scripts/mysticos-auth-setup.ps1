@@ -40,7 +40,10 @@ function New-LocalKey {
 $SigningKey = New-LocalKey
 $ServiceKey = New-LocalKey
 while ($ServiceKey -ceq $SigningKey) { $ServiceKey = New-LocalKey }
-function Quote-PowerShellLiteral([string]$Value) { return "'" + $Value.Replace("'", "''") + "'" }
+function Quote-PowerShellLiteral([string]$Value) {
+  $Quote = [string][char]39
+  return $Quote + $Value.Replace($Quote, ($Quote + $Quote)) + $Quote
+}
 $CredentialPath = Join-Path $CredentialDir "founder.json"
 $RegistryPath = Join-Path $RegistryDir "identity.sqlite"
 $SessionPath = Join-Path $SessionDir "sessions.sqlite"
