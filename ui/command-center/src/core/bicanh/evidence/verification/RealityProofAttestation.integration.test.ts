@@ -256,8 +256,8 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
     ReturnType<LiveCouncilBicanhRealityProofVerificationProvider["verify"]>
   > | null = null;
   const councilProvider = {
-    async verify(resource: string) {
-      latestVerification = await liveProvider.verify(resource);
+    async verify() {
+      latestVerification = await liveProvider.verify();
       return latestVerification;
     },
   };
