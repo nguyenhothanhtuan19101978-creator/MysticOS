@@ -4,6 +4,7 @@ import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.j
 import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
+import { SqliteFounderAuthenticationSessionStore } from "./SqliteFounderAuthenticationSessionStore.js";
 import { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
 import { SqliteFounderStepUpServiceNonceStore } from "./SqliteFounderStepUpServiceNonceStore.js";
 import { createFounderAuthenticationHttpServer } from "./FounderAuthenticationHttpHandler.js";
@@ -39,7 +40,19 @@ const authenticator = new FounderCredentialAuthenticator({
   store,
   rateLimiter: new FounderAuthenticationRateLimiter(),
 });
-const sessions = new FounderAuthenticationSessionService({ authenticator, store, identities });
+const sessionDatabasePath = process.env.MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH;
+if (typeof sessionDatabasePath !== "string" || !isAbsolute(sessionDatabasePath)) {
+  throw new Error(
+    "MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH must be an absolute path to a private persistent SQLite file",
+  );
+}
+const durableSessions = new SqliteFounderAuthenticationSessionStore(sessionDatabasePath);
+const sessions = new FounderAuthenticationSessionService({
+  authenticator,
+  store,
+  identities,
+  sessionStore: durableSessions,
+});
 function requireStepUpKey(name: string): Buffer {
   const encoded = process.env[name];
   if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
@@ -108,6 +121,7 @@ function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   server.close((error) => {
+    sessions.close();
     identities.close();
     stepUpNonces?.close();
     if (error) {
