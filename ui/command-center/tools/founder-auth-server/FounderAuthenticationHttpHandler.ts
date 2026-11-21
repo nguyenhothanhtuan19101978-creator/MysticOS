@@ -363,8 +363,16 @@ export function createFounderAuthenticationHttpServer(
       sendJson(res, 400, { error: "Request body is not allowed" });
       return;
     }
+    const cookieHeader = req.headers.cookie;
+    const hasFounderCookie = Boolean(cookieHeader?.split(";").some(part =>
+      part.trim().startsWith(`${FOUNDER_AUTH_COOKIE}=`),
+    ));
     const token = readCookie(req);
-    let revoked = token === null;
+    if (hasFounderCookie && !token) {
+      sendJson(res, 400, { authenticated: false, revoked: false });
+      return;
+    }
+    let revoked = !hasFounderCookie;
     if (token) {
       try {
         options.sessions.revoke(token);
