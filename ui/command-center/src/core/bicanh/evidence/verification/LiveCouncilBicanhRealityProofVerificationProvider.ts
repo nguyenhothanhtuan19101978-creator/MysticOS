@@ -108,36 +108,13 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
         : null;
   }
 
-  async verify(
-    resource: string,
-  ): Promise<DurableRealityProofVerification | null> {
+  async verify(_untrustedResource?: string): Promise<DurableRealityProofVerification | null> {
     if (this.expectedFingerprint === null) {
       return null;
     }
 
-    // The caller's requested resource must be the configured target.
-    let requestedUrl: URL;
-    let configuredUrl: URL;
-
-    try {
-      requestedUrl = new URL(resource);
-      configuredUrl = new URL(this.targetUrl);
-    } catch {
-      throw new Error(
-        "Reality Proof resource or configured target URL is invalid",
-      );
-    }
-
-    if (
-      (requestedUrl.protocol !== "http:" &&
-        requestedUrl.protocol !== "https:") ||
-      requestedUrl.href !== configuredUrl.href
-    ) {
-      throw new Error(
-        "Reality Proof requested resource does not match the configured target URL",
-      );
-    }
-
+    // The target comes exclusively from trusted server-side configuration.
+    // Any legacy caller-supplied resource is deliberately ignored.
     // Fail closed without a trusted attestation exchange and public key.
     const attestationExchange = this.attestationExchange;
     const attestationPublicKey = this.attestationPublicKey;
