@@ -64,7 +64,7 @@ function Enable-MysticOSFounderAuthLocal {
     $HostName = $Origin.DnsSafeHost.Trim('[', ']')
     $IsLoopback = $HostName -ceq 'localhost'
     if (-not $IsLoopback) { try { $IsLoopback = [Net.IPAddress]::IsLoopback([Net.IPAddress]::Parse($HostName)) } catch { $IsLoopback = $false } }
-    if ($Origin.Scheme -cne 'https' -or -not $IsLoopback -or $Origin.AbsoluteUri.TrimEnd('/') -cne $AllowedOrigin.TrimEnd('/') -or $Origin.AbsolutePath -ne '/') { throw 'Invalid origin' }
+    if ($Origin.Scheme -cne 'https' -or -not $IsLoopback -or $Origin.AbsoluteUri.TrimEnd('/') -cne $AllowedOrigin.TrimEnd('/') -or $Origin.AbsolutePath -ne '/' -or $Origin.Query -ne '' -or $Origin.Fragment -ne '' -or $Origin.UserInfo -ne '') { throw 'Invalid origin' }
   } catch { throw 'A valid exact HTTPS origin is required. No environment variables were changed.' }
   if (-not (Test-Path -LiteralPath $CredentialPath -PathType Leaf)) { throw 'Existing Founder credential is missing. Provision it through the authorized Founder process first. No environment variables were changed.' }
   if (-not (Test-Path -LiteralPath $RegistryPath -PathType Leaf)) { throw 'Existing Founder identity registry is missing. Do not auto-create Founder authority. No environment variables were changed.' }
