@@ -42,23 +42,24 @@ function Get-LoopbackListener {
         return @()
     }
 
-    $Matches = @(
+    $ListenerRows = @(
         & $NetstatPath -ano -p tcp 2>$null |
             ForEach-Object {
-                if ($_ -match "^\s*TCP\s+(\S+)\s+(\S+)\s+LISTENING\s+(\d+)\s*$") {
-                    $LocalEndpoint = $Matches[1]
+                $ParsedRow = [regex]::Match($_, "^\s*TCP\s+(\S+)\s+(\S+)\s+LISTENING\s+(\d+)\s*$")
+                if ($ParsedRow.Success) {
+                    $LocalEndpoint = $ParsedRow.Groups[1].Value
                     if ($LocalEndpoint -ceq ("127.0.0.1:" + $Port)) {
                         [pscustomobject]@{
                             LocalAddress  = "127.0.0.1"
                             LocalPort     = $Port
                             State         = "Listen"
-                            OwningProcess = [int]$Matches[3]
+                            OwningProcess = [int]$ParsedRow.Groups[3].Value
                         }
                     }
                 }
             }
     )
-    return $Matches
+    return $ListenerRows
 }
 
 if ($env:NODE_ENV -eq "production" -or $env:MYSTICOS_ENVIRONMENT -eq "production") {
