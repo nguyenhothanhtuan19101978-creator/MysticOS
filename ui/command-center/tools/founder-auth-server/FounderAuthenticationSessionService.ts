@@ -42,13 +42,13 @@ export interface FounderAuthenticationSessionServiceOptions {
 }
 
 /**
- * Process-local Founder login/session boundary.
+ * Founder login/session boundary backed by the configured shared store when deployed.
  *
  * A session is issued only after credential authentication succeeds, the
  * provisioned credential record is revalidated, and the authoritative identity
  * registry confirms the same active, verified FOUNDER. The registry is checked
  * again on every session resolution. Sessions contain identity metadata only;
- * they grant no SecurityCapability or recovery authority and are process-local.
+ * they grant no SecurityCapability or recovery authority.
  */
 export class FounderAuthenticationSessionService {
   private readonly authenticator: FounderCredentialAuthenticator;
@@ -181,7 +181,7 @@ export class FounderAuthenticationSessionService {
         this.credentialBinding(currentCredential) !== session.credentialBinding) {
       // There is one provisioned Founder identity; a changed/unreadable source
       // invalidates every process-local session, not just the presented token.
-      this.sessions.clear();
+      this.clearSessions();
       return null;
     }
 
