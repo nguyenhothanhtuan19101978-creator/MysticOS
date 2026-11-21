@@ -73,11 +73,7 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
     }
   }
 
-  async verify(resource: string): Promise<DurableRealityProofVerification | null> {
-    if (typeof resource !== "string" || !resource.trim()) {
-      throw new Error("Reality Proof resource is required.");
-    }
-
+  async verify(_untrustedResource?: string): Promise<DurableRealityProofVerification | null> {
     const response = await this.fetchImpl(this.endpoint, {
       method: "POST",
       headers: {
@@ -87,7 +83,7 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
       cache: "no-store",
       credentials: "same-origin",
       redirect: "error",
-      body: JSON.stringify({ resource }),
+      body: JSON.stringify({}),
     });
 
     if (!response.ok) {
