@@ -478,6 +478,91 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
 
+  it("temporarily blocks only the failed Founder-link flow after five bad proofs and allows retry after the window", async () => {
+    let timestamp = Date.now();
+    const requestProof = vi.fn(async () => null);
+    const base = await start({}, () => timestamp, {
+      adapter: { verify: async () => null },
+      requestProof,
+    });
+    const store = stores[stores.length - 1];
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
+    store.createSession(sessionDigest, profile, timestamp + 60 * 60 * 1000);
+
+    const attempt = () => fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/json",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+      body: JSON.stringify({ secret: "incorrect founder secret" }),
+    });
+
+    for (let index = 0; index < 5; index += 1) {
+      expect((await attempt()).status).toBe(401);
+    }
+    const blocked = await attempt();
+    expect(blocked.status).toBe(429);
+    expect(Number(blocked.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(requestProof).toHaveBeenCalledTimes(5);
+
+    // The ordinary Zalo session remains valid; only the link/step-up flow is throttled.
+    expect(await store.getSession(sessionDigest, timestamp)).toEqual(profile);
+    timestamp += 15 * 60 * 1000;
+    expect((await attempt()).status).toBe(401);
+    expect(requestProof).toHaveBeenCalledTimes(6);
+  });
+
+  it("clears failed Founder-link attempts after successful proof and keeps link throttling separate from Founder login", async () => {
+    const requestProof = vi.fn()
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValue("server-signed-proof");
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => "FOUNDER-001" },
+      requestProof,
+      requestFounderSession: async () => "a".repeat(64),
+    });
+    const store = stores[stores.length - 1];
+    const sessionToken = randomBytes(32).toString("base64url");
+    const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
+    store.createSession(sessionDigest, profile, Date.now() + 60 * 60 * 1000);
+
+    const linkAttempt = () => fetch(base + "/__mysticos/zalo/founder-step-up", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        "Content-Type": "application/json",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+      body: JSON.stringify({ secret: "founder secret" }),
+    });
+    for (let index = 0; index < 4; index += 1) {
+      expect((await linkAttempt()).status).toBe(401);
+    }
+    expect((await linkAttempt()).status).toBe(200);
+
+    // A successful link flow does not leave a stale lock; linked Founder login has its own bucket.
+    const founderLogin = await fetch(base + "/__mysticos/zalo/founder-login", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: "__Host-MysticOS-Zalo-Session=" + sessionToken,
+      },
+    });
+    expect(founderLogin.status).toBe(200);
+    expect(founderLogin.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-mysticos_founder_session="),
+    )).toBe(true);
+  });
+
   it("rate limits login requests and resets the fixed window", async () => {
     let timestamp = Date.now();
     const base = await start({}, () => timestamp);
