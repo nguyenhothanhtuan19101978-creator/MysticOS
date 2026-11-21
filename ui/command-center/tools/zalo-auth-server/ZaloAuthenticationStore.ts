@@ -18,6 +18,9 @@ export interface ZaloAuthenticationStore {
   getSession(tokenDigest: string, nowMs: number): ZaloUserProfile | null;
   linkFounderIdentity(zaloUserId: string, founderIdentityId: string, nowMs: number): "linked" | "already-linked" | "conflict";
   getLinkedFounderIdentity(zaloUserId: string): string | null;
+  getStepUpFailureCount(key: string, nowMs: number, windowMs: number): number;
+  recordStepUpFailure(key: string, nowMs: number, windowMs: number): number;
+  clearStepUpFailures(key: string): void;
   deleteSession(tokenDigest: string): void;
   prune(nowMs: number): void;
   close(): void;
@@ -50,7 +53,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         const versionRow = this.database.prepare("PRAGMA user_version").get() as
           { user_version: number } | undefined;
         const schemaVersion = Number(versionRow?.user_version ?? 0);
-        if (schemaVersion > 3) {
+        if (schemaVersion > 4) {
           throw new Error("Zalo authentication database schema is newer than this application");
         }
         if (schemaVersion === 0) {
@@ -108,6 +111,18 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
             )
           `);
           this.database.exec("PRAGMA user_version = 3");
+        }
+        const finalRow = this.database.prepare("PRAGMA user_version").get() as
+          { user_version: number } | undefined;
+        if (Number(finalRow?.user_version ?? 0) === 3) {
+          this.database.exec(`
+            CREATE TABLE IF NOT EXISTS zalo_founder_step_up_failures (
+              rate_key TEXT PRIMARY KEY,
+              window_started_at_ms INTEGER NOT NULL,
+              failure_count INTEGER NOT NULL CHECK (failure_count >= 0)
+            )
+          `);
+          this.database.exec("PRAGMA user_version = 4");
         }
         this.database.exec("COMMIT");
       } catch (error) {
@@ -305,6 +320,57 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     return row?.founder_identity_id ?? null;
   }
 
+
+  getStepUpFailureCount(key: string, nowMs: number, windowMs: number): number {
+    if (!key || key.length > 256 || !Number.isSafeInteger(nowMs) ||
+        !Number.isSafeInteger(windowMs) || windowMs < 1) {
+      throw new Error("Invalid Founder step-up failure lookup");
+    }
+    const row = this.database.prepare(
+      "SELECT window_started_at_ms, failure_count FROM zalo_founder_step_up_failures WHERE rate_key = ?",
+    ).get(key) as { window_started_at_ms: number; failure_count: number } | undefined;
+    if (!row) return 0;
+    if (nowMs < Number(row.window_started_at_ms) ||
+        nowMs - Number(row.window_started_at_ms) >= windowMs) {
+      this.database.prepare("DELETE FROM zalo_founder_step_up_failures WHERE rate_key = ?").run(key);
+      return 0;
+    }
+    return Number(row.failure_count);
+  }
+
+  recordStepUpFailure(key: string, nowMs: number, windowMs: number): number {
+    if (!key || key.length > 256 || !Number.isSafeInteger(nowMs) ||
+        nowMs <= 0 || !Number.isSafeInteger(windowMs) || windowMs < 1) {
+      throw new Error("Invalid Founder step-up failure record");
+    }
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const row = this.database.prepare(
+        "SELECT window_started_at_ms, failure_count FROM zalo_founder_step_up_failures WHERE rate_key = ?",
+      ).get(key) as { window_started_at_ms: number; failure_count: number } | undefined;
+      const validWindow = Boolean(row && nowMs >= Number(row.window_started_at_ms) &&
+        nowMs - Number(row.window_started_at_ms) < windowMs);
+      const nextCount = validWindow ? Number(row!.failure_count) + 1 : 1;
+      this.database.prepare(`
+        INSERT INTO zalo_founder_step_up_failures (rate_key, window_started_at_ms, failure_count)
+        VALUES (?, ?, ?)
+        ON CONFLICT(rate_key) DO UPDATE SET
+          window_started_at_ms = excluded.window_started_at_ms,
+          failure_count = excluded.failure_count
+      `).run(key, validWindow ? Number(row!.window_started_at_ms) : nowMs, nextCount);
+      this.database.exec("COMMIT");
+      return nextCount;
+    } catch {
+      this.database.exec("ROLLBACK");
+      throw new Error("Founder step-up failure could not be persisted");
+    }
+  }
+
+  clearStepUpFailures(key: string): void {
+    if (!key || key.length > 256) throw new Error("Invalid Founder step-up failure key");
+    this.database.prepare("DELETE FROM zalo_founder_step_up_failures WHERE rate_key = ?").run(key);
+  }
+
   deleteSession(tokenDigest: string): void {
     this.database.prepare("DELETE FROM zalo_sessions WHERE token_digest = ?").run(tokenDigest);
   }
@@ -313,6 +379,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     this.database.prepare("DELETE FROM zalo_pending_authorizations WHERE expires_at_ms <= ?").run(nowMs);
     this.database.prepare("DELETE FROM zalo_sessions WHERE expires_at_ms <= ?").run(nowMs);
     this.database.prepare("DELETE FROM zalo_founder_step_up_nonces WHERE expires_at_ms <= ?").run(nowMs);
+    this.database.prepare("DELETE FROM zalo_founder_step_up_failures WHERE window_started_at_ms <= ?").run(nowMs - 15 * 60 * 1000);
   }
 
   close(): void {
