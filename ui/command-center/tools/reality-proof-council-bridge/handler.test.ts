@@ -129,7 +129,7 @@ describe("Reality Proof Council server bridge", () => {
         Origin: ALLOWED_ORIGIN,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ resource: "https://app.example.test/" }),
+      body: JSON.stringify({}),
     });
     expect(response.status).toBe(503);
   });
