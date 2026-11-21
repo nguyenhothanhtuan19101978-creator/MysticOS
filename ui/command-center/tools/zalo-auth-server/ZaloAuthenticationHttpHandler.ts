@@ -588,18 +588,24 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const token = uniqueCookieValue(req, SESSION_COOKIE);
-      const founderSessionToken = uniqueCookieValue(req, FOUNDER_SESSION_COOKIE);
-      let founderRevoked = !founderSessionToken;
-      if (founderSessionToken) {
-        if (options.stepUp?.revokeFounderSession) {
+      const founderCookieValues = cookieValues(req, FOUNDER_SESSION_COOKIE);
+      const founderSessionToken = founderCookieValues.length === 1
+        ? founderCookieValues[0]
+        : null;
+      let founderRevoked = founderCookieValues.length === 0;
+      if (founderCookieValues.length > 0) {
+        if (founderSessionToken && /^[a-f0-9]{64}$/.test(founderSessionToken) &&
+            options.stepUp?.revokeFounderSession) {
           try {
             await options.stepUp.revokeFounderSession(founderSessionToken);
             founderRevoked = true;
           } catch {
-            // Zalo is still revoked below; the bridge also requires a live Zalo
-            // session, so a failed remote revoke cannot preserve local access.
+            // Zalo is still revoked below, but Founder revocation remains
+            // explicitly unconfirmed until the remote service verifies it.
             founderRevoked = false;
           }
+        } else {
+          founderRevoked = false;
         }
       }
       if (token) options.store.deleteSession(sha256(token));
