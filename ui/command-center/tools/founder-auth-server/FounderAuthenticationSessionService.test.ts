@@ -6,6 +6,8 @@ import { hashFounderSecret } from "./FounderSecretVerifier.js";
 import { FounderCredentialAuthenticator } from "./FounderCredentialAuthenticator.js";
 import { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
 import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
+import { SqliteFounderAuthenticationSessionStore } from "./SqliteFounderAuthenticationSessionStore.js";
+import type { FounderAuthenticationSessionStore } from "./FounderAuthenticationSessionService.js";
 import type { FounderStepUpIdentityResolver } from "../auth-contracts/FounderStepUpProof.js";
 
 const SECRET = "correct horse battery staple";
@@ -16,6 +18,7 @@ async function createService(options: {
   maximumLifetimeMs?: number;
   maximumSessions?: number;
   identities?: Pick<FounderStepUpIdentityResolver, "resolve">;
+  sessionStore?: FounderAuthenticationSessionStore;
 } = {}) {
   const verifier = await hashFounderSecret(SECRET);
   const record = {
@@ -37,6 +40,7 @@ async function createService(options: {
     store,
     ...options,
     identities: options.identities ?? mockIdentities,
+    sessionStore: options.sessionStore,
   });
   return { service, store, identities: mockIdentities };
 }
@@ -70,6 +74,27 @@ describe("FounderAuthenticationSessionService", () => {
     });
     store.load.mockResolvedValue(null as never);
     await expect(service.loginWithLinkedIdentity("FOUNDER-001")).resolves.toBeNull();
+  });
+
+  it("resolves and revokes a Founder session across independent service instances", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-shared-session-"));
+    const path = join(directory, "sessions.sqlite");
+    const firstStore = new SqliteFounderAuthenticationSessionStore(path);
+    const secondStore = new SqliteFounderAuthenticationSessionStore(path);
+    try {
+      const first = await createService({ sessionStore: firstStore });
+      const second = await createService({ sessionStore: secondStore });
+      const token = await first.service.login(SECRET, "127.0.0.1");
+      expect(token).toMatch(/^[a-f0-9]{64}$/);
+      await expect(second.service.resolve(token!)).resolves.toMatchObject({ founderId: "FOUNDER-001" });
+      expect(second.service.revoke(token!)).toBe(true);
+      await expect(first.service.resolve(token!)).resolves.toBeNull();
+      expect(first.service.activeSessionCount).toBe(0);
+    } finally {
+      firstStore.close();
+      secondStore.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("uses the real SQLite registry for login and rejects the session after revocation", async () => {
