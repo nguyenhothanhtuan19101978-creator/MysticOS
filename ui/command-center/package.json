@@ -59,7 +59,8 @@
     "founder:auth:check": "tsx tools/founder-auth-server/preflight.ts",
     "test:shared-notes-hub": "vitest run --config ../../cloud/shared-notes-sync/vitest.config.ts",
     "test:shared-notes-resync:browser": "tsx tools/shared-notes/verify-resync-indexeddb-browser.ts",
-    "mysticos:auth:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-auth-setup.ps1"
+    "mysticos:auth:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-auth-setup.ps1",
+    "mysticos:auth:local": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-auth-local-session.ps1"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
