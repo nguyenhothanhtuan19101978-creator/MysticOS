@@ -6,6 +6,7 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from "vitest";
 
 import {
@@ -327,11 +328,12 @@ describe(
         const verifiedRealityProof =
           createVerifiedRealityProof();
 
+        const verifyRealityProof = vi.fn(async () => verifiedRealityProof);
+
         const realityProofVerificationProvider:
           CouncilBicanhRealityProofVerificationProvider =
           {
-            verify: async () =>
-              verifiedRealityProof,
+            verify: verifyRealityProof,
           };
 
         await bootCommunication(
@@ -382,6 +384,13 @@ describe(
         )
           .not
           .toBeNull();
+
+        expect(
+          verifyRealityProof,
+        ).toHaveBeenCalledTimes(1);
+
+        // The evidence resource is a .txt artifact, never the trusted page target.
+        expect(verifyRealityProof).toHaveBeenCalledWith();
 
         expect(
           bundle?.realityProofVerification,
