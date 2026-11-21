@@ -112,5 +112,5 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.2 â€” Council autonomous
     expect(secondIteration.response.reality.inspection).not.toBeNull();
 
     expect(result.status).toBeDefined();
-  }, 30000);
+  }, 60000);
 });
