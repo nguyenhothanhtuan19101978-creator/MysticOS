@@ -303,6 +303,7 @@ Both services must be configured with the same values, provisioned out-of-band t
 - `MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY`: canonical base64url key material decoding to at least 32 bytes. Used only for the proof HMAC.
 - `MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY`: a different canonical base64url key decoding to at least 32 bytes. Used only to authenticate Zalo→Founder service requests.
 - `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH`: the same absolute private local SQLite registry path for both services.
+- `MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH`: absolute path to the private SQLite session database. All Founder Auth processes on one host must use the exact same file; do not place it on a network filesystem or share it across machines.
 - `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL` (Zalo service): the exact Founder step-up endpoint URL. HTTPS is accepted; plain HTTP is accepted only for `http://127.0.0.1/...`. For the direct loopback configuration, Founder Auth's trusted proxy allowlist must include `127.0.0.1`.
 
 Founder Auth also requires `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES` to include `127.0.0.1` for the local Zalo service caller. The identity registry must already exist and contain the exact active verified Founder matching the provisioned credential ID. No key is generated, stored, or provisioned by this code change.
