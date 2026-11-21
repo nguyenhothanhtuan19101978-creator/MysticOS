@@ -83,11 +83,17 @@ describe("FounderAuthenticationSessionService", () => {
     const secondStore = new SqliteFounderAuthenticationSessionStore(path);
     try {
       const first = await createService({ sessionStore: firstStore });
-      const second = await createService({ sessionStore: secondStore });
+      const secondAuthenticator = new FounderCredentialAuthenticator({ store: first.store });
+      const second = new FounderAuthenticationSessionService({
+        authenticator: secondAuthenticator,
+        store: first.store,
+        identities: first.identities,
+        sessionStore: secondStore,
+      });
       const token = await first.service.login(SECRET, "127.0.0.1");
       expect(token).toMatch(/^[a-f0-9]{64}$/);
-      await expect(second.service.resolve(token!)).resolves.toMatchObject({ founderId: "FOUNDER-001" });
-      expect(second.service.revoke(token!)).toBe(true);
+      await expect(second.resolve(token!)).resolves.toMatchObject({ founderId: "FOUNDER-001" });
+      expect(second.revoke(token!)).toBe(true);
       await expect(first.service.resolve(token!)).resolves.toBeNull();
       expect(first.service.activeSessionCount).toBe(0);
     } finally {
