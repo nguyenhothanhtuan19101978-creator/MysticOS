@@ -432,3 +432,16 @@ The Zalo login control now completes the final local browser-to-runtime bridge:
 The synchronous `AuthenticationService` / `ZaloAuthenticationProvider` path remains deny-by-default and unchanged. This implementation uses the repository's asynchronous Founder authentication runtime because the server session check is asynchronous; it does not treat a browser Zalo profile as an authentication assertion.
 
 Focused tests were added for the session source, malformed/unauthenticated server responses, verified-Founder activation, mismatched Zalo Founder identity, and local session revocation on logout. The development bootstrap now starts Founder Auth before Zalo Auth only when the complete Founder environment is present and the read-only `founder:auth:check` preflight succeeds; Vite dev and preview proxy the Founder route prefix only while that service is started. The bootstrap does not provision credentials, identities, or keys. Tests have not yet been executed in this environment. This is local source implementation only: no service was started, no production secrets were configured, and no production deployment was enabled.
+
+## 11. Durable Founder session store implementation (2026-11-21)
+
+The earlier process-local session notes above describe the pre-durable implementation and are superseded for the current Founder Auth service entry point:
+
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` persists only SHA-256 token digests and non-secret session metadata in a private, versioned SQLite database.
+- `MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH` is mandatory for Founder Auth startup and preflight. Its parent directory must already exist and be private. The service initializes the database schema on first startup.
+- SQLite `BEGIN IMMEDIATE` transactions enforce the active-session cap across processes sharing the same database. Session lookup, activity updates, logout revocation, and invalidation are shared across those processes.
+- Idle and absolute lifetime limits are enforced; expired rows are pruned transactionally. The session cookie remains an opaque random bearer token and is never stored in plaintext.
+- This is a **same-host, local-filesystem** coordination mechanism. Do not use a network filesystem or separate per-machine copies. Multi-machine deployment still requires a separately reviewed shared transactional session service.
+- Tests cover independent store instances, cross-instance revocation, atomic session-cap enforcement, and expiry cleanup.
+
+This change does not provision Founder credentials or identities, create Zalo links, grant new capabilities, configure secrets, or enable production traffic. The environment must be configured and the local tests/preflight rerun before the service is started.
