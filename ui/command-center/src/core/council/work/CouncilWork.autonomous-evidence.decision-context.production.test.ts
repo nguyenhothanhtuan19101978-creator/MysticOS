@@ -35,7 +35,6 @@ import {
  * evidence that a real Reality Proof is trustworthy.
  */
 let testOnlyVerifierCallCount = 0;
-const testOnlyVerifierCallCount = 0;
 let testBrowserRuntime: PlaywrightBrowserRuntimeOwner | null = null;
 let testBrowserEvidenceProvider: PlaywrightBrowserScreenshotProvider | null =
   null;
