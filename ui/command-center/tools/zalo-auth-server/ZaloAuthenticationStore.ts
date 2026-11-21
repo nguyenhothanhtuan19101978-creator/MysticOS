@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, randomBytes, randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { ZaloUserProfile } from "./ZaloOAuthService.js";
 
@@ -18,6 +18,11 @@ export interface ZaloAuthenticationStore {
   getSession(tokenDigest: string, nowMs: number): ZaloUserProfile | null;
   linkFounderIdentity(zaloUserId: string, founderIdentityId: string, nowMs: number): "linked" | "already-linked" | "conflict";
   getLinkedFounderIdentity(zaloUserId: string): string | null;
+  reserveStepUpAttempt(key: string, nowMs: number, windowMs: number, maxAttempts: number): {
+    readonly reservationId: string | null;
+    readonly retryAfterMs: number | null;
+  };
+  finishStepUpAttempt(reservationId: string, key: string, nowMs: number, failed: boolean): void;
   getStepUpFailureCount(key: string, nowMs: number, windowMs: number): number;
   recordStepUpFailure(key: string, nowMs: number, windowMs: number): number;
   clearStepUpFailures(key: string): void;
@@ -53,7 +58,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         const versionRow = this.database.prepare("PRAGMA user_version").get() as
           { user_version: number } | undefined;
         const schemaVersion = Number(versionRow?.user_version ?? 0);
-        if (schemaVersion > 4) {
+        if (schemaVersion > 5) {
           throw new Error("Zalo authentication database schema is newer than this application");
         }
         if (schemaVersion === 0) {
@@ -123,6 +128,23 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
             )
           `);
           this.database.exec("PRAGMA user_version = 4");
+        }
+        const latestRow = this.database.prepare("PRAGMA user_version").get() as
+          { user_version: number } | undefined;
+        if (Number(latestRow?.user_version ?? 0) === 4) {
+          this.database.exec(`
+            CREATE TABLE IF NOT EXISTS zalo_founder_step_up_reservations (
+              reservation_id TEXT PRIMARY KEY,
+              rate_key TEXT NOT NULL,
+              window_started_at_ms INTEGER NOT NULL,
+              expires_at_ms INTEGER NOT NULL
+            )
+          `);
+          this.database.exec(`
+            CREATE INDEX IF NOT EXISTS idx_zalo_step_up_reservations_key_expiry
+            ON zalo_founder_step_up_reservations(rate_key, expires_at_ms)
+          `);
+          this.database.exec("PRAGMA user_version = 5");
         }
         this.database.exec("COMMIT");
       } catch (error) {
@@ -321,6 +343,98 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
   }
 
 
+  reserveStepUpAttempt(
+    key: string,
+    nowMs: number,
+    windowMs: number,
+    maxAttempts: number,
+  ): { readonly reservationId: string | null; readonly retryAfterMs: number | null } {
+    if (!key || key.length > 256 || !Number.isSafeInteger(nowMs) || nowMs <= 0 ||
+        !Number.isSafeInteger(windowMs) || windowMs < 1 ||
+        !Number.isSafeInteger(maxAttempts) || maxAttempts < 1) {
+      throw new Error("Invalid Founder step-up attempt reservation");
+    }
+    const reservationId = randomUUID();
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      this.database.prepare(
+        "DELETE FROM zalo_founder_step_up_reservations WHERE expires_at_ms <= ?",
+      ).run(nowMs);
+      const row = this.database.prepare(
+        "SELECT window_started_at_ms, failure_count FROM zalo_founder_step_up_failures WHERE rate_key = ?",
+      ).get(key) as { window_started_at_ms: number; failure_count: number } | undefined;
+      const currentWindow = Boolean(row && nowMs >= Number(row.window_started_at_ms) &&
+        nowMs - Number(row.window_started_at_ms) < windowMs);
+      const windowStartedAt = currentWindow ? Number(row!.window_started_at_ms) : nowMs;
+      const failureCount = currentWindow ? Number(row!.failure_count) : 0;
+      if (!currentWindow) {
+        this.database.prepare(`
+          INSERT INTO zalo_founder_step_up_failures (rate_key, window_started_at_ms, failure_count)
+          VALUES (?, ?, 0)
+          ON CONFLICT(rate_key) DO UPDATE SET
+            window_started_at_ms = excluded.window_started_at_ms,
+            failure_count = 0
+        `).run(key, nowMs);
+      }
+      const active = this.database.prepare(`
+        SELECT COUNT(*) AS count FROM zalo_founder_step_up_reservations
+        WHERE rate_key = ? AND window_started_at_ms = ? AND expires_at_ms > ?
+      `).get(key, windowStartedAt, nowMs) as { count: number | bigint };
+      if (failureCount + Number(active.count) >= maxAttempts) {
+        this.database.exec("COMMIT");
+        return {
+          reservationId: null,
+          retryAfterMs: Math.max(1, windowStartedAt + windowMs - nowMs),
+        };
+      }
+      this.database.prepare(`
+        INSERT INTO zalo_founder_step_up_reservations
+          (reservation_id, rate_key, window_started_at_ms, expires_at_ms)
+        VALUES (?, ?, ?, ?)
+      `).run(reservationId, key, windowStartedAt, nowMs + windowMs);
+      this.database.exec("COMMIT");
+      return { reservationId, retryAfterMs: null };
+    } catch {
+      this.database.exec("ROLLBACK");
+      throw new Error("Founder step-up attempt could not be reserved");
+    }
+  }
+
+  finishStepUpAttempt(reservationId: string, key: string, nowMs: number, failed: boolean): void {
+    if (!reservationId || !key || key.length > 256 ||
+        !Number.isSafeInteger(nowMs) || nowMs <= 0) {
+      throw new Error("Invalid Founder step-up attempt completion");
+    }
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const reservation = this.database.prepare(`
+        SELECT window_started_at_ms FROM zalo_founder_step_up_reservations
+        WHERE reservation_id = ? AND rate_key = ? AND expires_at_ms > ?
+      `).get(reservationId, key, nowMs) as { window_started_at_ms: number } | undefined;
+      this.database.prepare(
+        "DELETE FROM zalo_founder_step_up_reservations WHERE reservation_id = ?",
+      ).run(reservationId);
+      if (reservation) {
+        const current = this.database.prepare(`
+          SELECT window_started_at_ms, failure_count FROM zalo_founder_step_up_failures
+          WHERE rate_key = ?
+        `).get(key) as { window_started_at_ms: number; failure_count: number } | undefined;
+        if (current && Number(current.window_started_at_ms) === Number(reservation.window_started_at_ms)) {
+          if (failed) {
+            this.database.prepare(`
+              UPDATE zalo_founder_step_up_failures
+              SET failure_count = failure_count + 1 WHERE rate_key = ?
+            `).run(key);
+          }
+        }
+      }
+      this.database.exec("COMMIT");
+    } catch {
+      this.database.exec("ROLLBACK");
+      throw new Error("Founder step-up attempt could not be completed");
+    }
+  }
+
   getStepUpFailureCount(key: string, nowMs: number, windowMs: number): number {
     if (!key || key.length > 256 || !Number.isSafeInteger(nowMs) ||
         !Number.isSafeInteger(windowMs) || windowMs < 1) {
@@ -380,6 +494,7 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     this.database.prepare("DELETE FROM zalo_sessions WHERE expires_at_ms <= ?").run(nowMs);
     this.database.prepare("DELETE FROM zalo_founder_step_up_nonces WHERE expires_at_ms <= ?").run(nowMs);
     this.database.prepare("DELETE FROM zalo_founder_step_up_failures WHERE window_started_at_ms <= ?").run(nowMs - 15 * 60 * 1000);
+    this.database.prepare("DELETE FROM zalo_founder_step_up_reservations WHERE expires_at_ms <= ?").run(nowMs);
   }
 
   close(): void {
