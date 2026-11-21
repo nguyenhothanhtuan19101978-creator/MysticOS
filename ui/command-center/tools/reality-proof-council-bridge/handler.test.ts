@@ -79,7 +79,7 @@ describe("Reality Proof Council server bridge", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
-  it("rejects cross-origin fetch metadata and malformed resource payloads", async () => {
+  it("rejects cross-origin fetch metadata and malformed target-selector payloads", async () => {
     const verify = vi.fn(async () => validVerification);
     const baseUrl = await startServer(verify);
 
