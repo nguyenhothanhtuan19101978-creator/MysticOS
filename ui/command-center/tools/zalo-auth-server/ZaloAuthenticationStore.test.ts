@@ -99,7 +99,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     stores.push(migrated);
     const check = new DatabaseSync(path);
     expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(4);
+      .toBe(5);
     check.close();
     expect(migrated.countPending(10_000)).toBe(0);
   });
@@ -145,6 +145,47 @@ describe("SqliteZaloAuthenticationStore", () => {
     expect(reopened.recordStepUpFailure("zalo-user-77:link", 910_001, 900_000)).toBe(1);
     reopened.clearStepUpFailures("zalo-user-77:login");
     expect(reopened.getStepUpFailureCount("zalo-user-77:login", 910_002, 900_000)).toBe(0);
+  });
+
+  it("atomically reserves the five in-flight Founder attempts across store instances", () => {
+    const { first, second } = createPair();
+    const reservations = Array.from({ length: 5 }, (_, index) =>
+      (index % 2 === 0 ? first : second).reserveStepUpAttempt(
+        "hashed-zalo-identity:link", 50_000 + index, 900_000, 5,
+      ),
+    );
+    expect(reservations.every(value => value.reservationId !== null)).toBe(true);
+    const blocked = second.reserveStepUpAttempt(
+      "hashed-zalo-identity:link", 50_010, 900_000, 5,
+    );
+    expect(blocked.reservationId).toBeNull();
+    expect(blocked.retryAfterMs).toBeGreaterThan(0);
+
+    first.finishStepUpAttempt(reservations[0].reservationId!, "hashed-zalo-identity:link", 50_020, true);
+    const afterFailure = second.reserveStepUpAttempt(
+      "hashed-zalo-identity:link", 50_021, 900_000, 5,
+    );
+    expect(afterFailure.reservationId).toBeNull();
+
+    second.finishStepUpAttempt(reservations[1].reservationId!, "hashed-zalo-identity:link", 50_022, false);
+    const afterRelease = first.reserveStepUpAttempt(
+      "hashed-zalo-identity:link", 50_023, 900_000, 5,
+    );
+    expect(afterRelease.reservationId).not.toBeNull();
+    first.finishStepUpAttempt(afterRelease.reservationId!, "hashed-zalo-identity:link", 50_024, false);
+    for (const reservation of reservations.slice(2)) {
+      first.finishStepUpAttempt(reservation.reservationId!, "hashed-zalo-identity:link", 50_025, false);
+    }
+  });
+
+  it("expires stale in-flight reservations at the end of their fixed lockout window", () => {
+    const { first, second } = createPair();
+    const firstAttempt = first.reserveStepUpAttempt("identity:login", 10_000, 900_000, 5);
+    expect(firstAttempt.reservationId).not.toBeNull();
+    const nextWindow = second.reserveStepUpAttempt("identity:login", 910_000, 900_000, 5);
+    expect(nextWindow.reservationId).not.toBeNull();
+    first.finishStepUpAttempt(firstAttempt.reservationId!, "identity:login", 910_001, true);
+    expect(second.getStepUpFailureCount("identity:login", 910_002, 900_000)).toBe(0);
   });
 
   it("refuses to open a database created by a newer schema version", () => {
@@ -264,6 +305,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     const check = new DatabaseSync(path);
     let nonceTable: unknown;
     let failureTable: unknown;
+    let reservationTable: unknown;
     let schemaVersion: number;
     try {
       schemaVersion = (check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
@@ -273,12 +315,16 @@ describe("SqliteZaloAuthenticationStore", () => {
       failureTable = check.prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_failures'",
       ).get();
+      reservationTable = check.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_reservations'",
+      ).get();
     } finally {
       check.close();
     }
     expect(schemaVersion!).toBe(4);
     expect(nonceTable).toBeDefined();
     expect(failureTable).toBeDefined();
+    expect(reservationTable).toBeDefined();
   });
 
   it("refuses an in-memory database path", () => {
