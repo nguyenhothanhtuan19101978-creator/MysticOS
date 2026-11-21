@@ -141,6 +141,46 @@ describe("Zalo authentication HTTP handler", () => {
     expect(await afterLogout.json()).toEqual({ authenticated: false, user: null });
   });
 
+  it("reports Founder logout as unconfirmed when the remote Founder service is unavailable", async () => {
+    const revokeFounderSession = vi.fn(async () => {
+      throw new Error("Founder Auth unavailable");
+    });
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
+    const token = "b".repeat(43);
+    const founderToken = "f".repeat(64);
+    const login = await fetch(base + "/__mysticos/zalo/login", {
+      redirect: "manual",
+      headers: { Origin: origin },
+    });
+    const oauthCookie = login.headers.getSetCookie()[0].split(";")[0];
+    const state = new URL(login.headers.get("location")!).searchParams.get("state")!;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=code&state=" + encodeURIComponent(state),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    const sessionCookie = callback.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )!.split(";")[0];
+    expect(sessionCookie.split("=")[1]).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const logout = await fetch(base + "/__mysticos/zalo/logout", {
+      method: "POST",
+      headers: {
+        Origin: origin,
+        Cookie: sessionCookie + "; __Host-mysticos_founder_session=" + founderToken,
+      },
+    });
+    expect(logout.status).toBe(200);
+    expect(await logout.json()).toEqual({ authenticated: false, founderRevoked: false });
+    expect(revokeFounderSession).toHaveBeenCalledWith(founderToken);
+    expect(logout.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session=") && value.includes("Max-Age=0"),
+    )).toBe(true);
+  });
+
   it("requires a live Zalo session, freshly re-enters the Founder secret, and verifies proof without exposing identity", async () => {
     const verify = vi.fn(async (proof: string, digest: string) =>
       proof === "server-signed-proof" && /^[a-f0-9]{64}$/.test(digest) ? "FOUNDER-001" : null,
