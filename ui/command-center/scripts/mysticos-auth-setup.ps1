@@ -60,14 +60,14 @@ $Config = $Config.Replace("__SERVICE_KEY__", (Quote-PowerShellLiteral $ServiceKe
 [System.IO.File]::WriteAllText($ConfigPath, $Config, [System.Text.UTF8Encoding]::new($false))
 & icacls.exe $ConfigPath /inheritance:r /grant:r ("*" + $UserSid + ":F") "*S-1-5-18:F" | Out-Null
 if ($LASTEXITCODE -ne 0) { Remove-Item -LiteralPath $ConfigPath -Force -ErrorAction SilentlyContinue; Stop-Setup "Could not protect generated key file. The file was removed." }
-Write-Host ""
-Write-Host "[PASS] Private local auth directories created and NTFS ACLs restricted."
-Write-Host "[PASS] Two independent 256-bit step-up keys generated; values were not displayed."
-Write-Host "[PASS] Local config written to .env.mysticos-auth.ps1 (Git-ignored)."
-Write-Host "[BLOCKED] Founder Auth is not activated: no HTTPS origin or pre-provisioned Founder credential/registry."
-Write-Host "[BLOCKED] Zalo OAuth is not configured: public HTTPS callback hostname and Zalo app credentials are required."
-Write-Host "After an HTTPS local origin and authorized Founder credential/registry exist:"
-Write-Host "  . .\.env.mysticos-auth.ps1"
-Write-Host "  Enable-MysticOSFounderAuthLocal -AllowedOrigin https://localhost:5173"
-Write-Host "  npm run founder:auth:check"
-Write-Host "Do not paste or commit .env.mysticos-auth.ps1. No service was started."
+Write-Host ''
+Write-Host '[PASS] Private local auth directories created and NTFS ACLs restricted.'
+Write-Host '[PASS] Two independent 256-bit step-up keys generated; values were not displayed.'
+Write-Host '[PASS] Local config written to .env.mysticos-auth.ps1 (Git-ignored).'
+Write-Host '[BLOCKED] Founder Auth is not activated: no HTTPS origin or pre-provisioned Founder credential/registry.'
+Write-Host '[BLOCKED] Zalo OAuth is not configured: public HTTPS callback hostname and Zalo app credentials are required.'
+Write-Host 'After an HTTPS local origin and authorized Founder credential/registry exist:'
+Write-Host '  . .\.env.mysticos-auth.ps1'
+Write-Host '  Enable-MysticOSFounderAuthLocal -AllowedOrigin https://localhost:5173'
+Write-Host '  npm run founder:auth:check'
+Write-Host 'Do not paste or commit .env.mysticos-auth.ps1. No service was started.'
