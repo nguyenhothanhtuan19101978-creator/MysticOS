@@ -47,13 +47,16 @@ The upgraded orchestrator now performs the repetitive setup automatically in one
 2. Verifies the Caddyfile exactly matches MysticOS's approved loopback-only profile: `https://localhost:5173` → Caddy TLS → `127.0.0.1:5174`.
 3. Confirms the listener on port 5173 belongs to Caddy, confirms Vite is listening on loopback port 5174, and makes an HTTPS request that validates the local CA trust and live proxy route.
 4. Dot-sources the existing ignored config without displaying its keys, loads the provisioned credential/registry paths, and invokes the config's guarded local activation function. This sets exact allowed origin, the loopback Vite-to-Founder-Auth proxy address, absolute session/nonce database paths, and existing step-up keys in the orchestrator process only.
-5. Runs the read-only Founder Auth preflight as a child process that inherits those settings.
+5. Verifies NTFS ACLs on the local config, credential, registry, session, and nonce directories/files (including existing SQLite files); only the current Windows user and SYSTEM may have FullControl.
+6. Runs the read-only Founder Auth preflight as a child process that inherits those settings.
+
+The Node preflight itself may continue to print NTFS ACL warnings because it does not attest Windows ACLs; the orchestrator's preceding PowerShell ACL check is the Windows-specific verification. If that ACL check cannot prove the expected principals and FullControl permissions, the orchestrator blocks before preflight.
 
 No manual `$env:` assignments, dot-sourcing, or separate `Enable-MysticOSFounderAuthLocal` command are required for this check. If Caddy/Vite are not running, the Caddyfile differs, the certificate is untrusted, or either pre-provisioned Founder file is missing, the command fails closed with a specific message.
 
 **Important:** `mysticos:auth:local` prepares and checks the environment only. It does not persist variables into the parent PowerShell session, start Founder Auth, start/restart Vite or Caddy, create SQLite databases, provision or grant Founder authority, or enable Zalo OAuth. Keep the existing Caddy and Vite windows running. Founder Auth service startup remains controlled by the normal MysticOS bootstrap after a successful preflight and a separate operator decision.
 
-The preflight may still report Windows NTFS ACL warnings because the Node preflight does not independently attest Windows ACLs. Inspect the credential, registry, session, and nonce directories with `icacls`; they must grant access only to the current Windows user and SYSTEM.
+The Node preflight may still report Windows NTFS ACL warnings because it does not independently attest Windows ACLs. The local orchestrator performs this check with Windows ACL APIs before running Node preflight and blocks if any protected path grants access to an unexpected principal or lacks FullControl for the current user and SYSTEM.
 
 ## Zalo remains disabled
 
