@@ -98,6 +98,6 @@ Write-Host "[BLOCKED] Founder Auth is not activated: no HTTPS origin or pre-prov
 Write-Host "[BLOCKED] Zalo OAuth is not configured: public HTTPS callback hostname and Zalo app credentials are required."
 Write-Host "After an HTTPS local origin and authorized Founder credential/registry exist:"
 Write-Host "  . .\.env.mysticos-auth.ps1"
-Write-Host "  Enable-MysticOSFounderAuthLocal -AllowedOrigin 'https://your-local-origin'"
+Write-Host '  Enable-MysticOSFounderAuthLocal -AllowedOrigin "https://localhost:5173"'
 Write-Host "  npm run founder:auth:check"
 Write-Host "Do not paste or commit .env.mysticos-auth.ps1. No service was started."
