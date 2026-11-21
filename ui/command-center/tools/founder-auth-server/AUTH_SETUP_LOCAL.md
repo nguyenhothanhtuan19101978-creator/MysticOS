@@ -14,21 +14,31 @@ Type `LOCAL` when prompted. The wizard refuses production, creates private Found
 
 It does not create a Founder credential or Registry record, configure a public hostname, create a Zalo Developer app, ask for the Zalo App Secret, start a service, or deploy anything.
 
-## Activation gate
+## Founder provisioning and activation
 
-First provision the Founder credential and identity registry through the authorized Founder process and establish a local HTTPS origin. Then, in the same PowerShell session:
+Only an operator already authorized to provision the existing Founder identity should perform the following steps. The setup file provides the paths; it does not decide who is Founder.
 
 ```powershell
 . .\.env.mysticos-auth.ps1
-Enable-MysticOSFounderAuthLocal -AllowedOrigin 'https://your-local-origin'
+Set-MysticOSFounderProvisioningPaths
+npm run founder:provision
+npm run founder:identity:provision
+```
+
+The provisioning commands prompt locally. Founder secret input is hidden. Use only the already-approved Founder ID and the corresponding approval record/reason; do not invent or auto-create Founder authority.
+
+After both credential and identity registry exist, establish a local HTTPS origin bound to loopback (localhost, 127.0.0.1, or ::1), then activate:
+
+```powershell
+Enable-MysticOSFounderAuthLocal -AllowedOrigin 'https://localhost:5173'
 npm run founder:auth:check
 ```
 
-Activation fails closed if either pre-provisioned Founder file is absent or the origin is not an exact HTTPS origin. Secrets are loaded into the current PowerShell process only, not system-wide.
+The activation function rejects non-loopback or non-HTTPS origins and fails closed if either pre-provisioned Founder file is absent. Secrets are loaded into the current PowerShell process only, not system-wide. The preflight is read-only.
 
 ## Zalo remains disabled
 
-Zalo OAuth requires a registered Zalo app and an exact HTTPS callback at `/__mysticos/zalo/callback`. With no HTTPS hostname, the wizard deliberately leaves every Zalo environment variable unset. Do not substitute localhost, HTTP, a fabricated hostname, or a Zalo OA integration. Never send the App Secret through chat, source control, terminal transcripts, or logs.
+Zalo OAuth requires a registered Zalo app and an exact HTTPS callback at `/__mysticos/zalo/callback`. With no public HTTPS hostname, the wizard deliberately leaves every Zalo environment variable unset. Do not substitute HTTP, a fabricated hostname, or a Zalo OA integration. Never send the App Secret through chat, source control, terminal transcripts, or logs.
 
 ## Recovery
 
