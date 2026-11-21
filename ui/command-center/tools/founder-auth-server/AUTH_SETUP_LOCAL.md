@@ -16,11 +16,15 @@ It does not create a Founder credential or Registry record, configure a public h
 
 ## Founder provisioning and activation
 
-Only an operator already authorized to provision the existing Founder identity should perform the following steps. The setup file provides the paths; it does not decide who is Founder.
+For each new PowerShell session, load the private local config and set the provisioning paths with one command from `ui/command-center`:
 
 ```powershell
-. .\.env.mysticos-auth.ps1
-Set-MysticOSFounderProvisioningPaths
+npm run mysticos:auth:local
+```
+
+The command runs in the current PowerShell process, dot-sources the Git-ignored config, and calls `Set-MysticOSFounderProvisioningPaths`. Do not run it through a separate terminal wrapper that discards the session environment. It does not provision a Founder, activate Founder Auth, or enable Zalo OAuth. Only an operator already authorized to provision the existing Founder identity should continue. The setup file provides paths; it does not decide who is Founder.
+
+```powershell
 npm run founder:provision
 npm run founder:identity:provision
 ```
