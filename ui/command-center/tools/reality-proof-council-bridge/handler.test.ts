@@ -21,7 +21,7 @@ const validVerification: DurableRealityProofVerification = {
 const servers: ReturnType<typeof createRealityProofCouncilBridgeServer>[] = [];
 
 async function startServer(
-  verify: (resource: string) => Promise<DurableRealityProofVerification | null>,
+  verify: () => Promise<DurableRealityProofVerification | null>,
   allowedOrigins = new Set([ALLOWED_ORIGIN]),
 ) {
   const server = createRealityProofCouncilBridgeServer({ allowedOrigins, verify });
@@ -54,12 +54,12 @@ describe("Reality Proof Council server bridge", () => {
         "Content-Type": "application/json",
         "Sec-Fetch-Site": "same-origin",
       },
-      body: JSON.stringify({ resource: "https://app.example.test/" }),
+      body: JSON.stringify({}),
     });
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual(validVerification);
-    expect(verify).toHaveBeenCalledWith("https://app.example.test/");
+    expect(verify).toHaveBeenCalledWith();
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
@@ -72,7 +72,7 @@ describe("Reality Proof Council server bridge", () => {
         Origin: "https://attacker.example",
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ resource: "https://app.example.test/" }),
+      body: JSON.stringify({}),
     });
 
     expect(response.status).toBe(403);
@@ -106,6 +106,21 @@ describe("Reality Proof Council server bridge", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
+  it("rejects any browser-supplied target selector", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const response = await fetch(baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH, {
+      method: "POST",
+      headers: {
+        Origin: ALLOWED_ORIGIN,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ resource: "https://attacker.example/" }),
+    });
+    expect(response.status).toBe(400);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
   it("fails closed when no verification result exists", async () => {
     const baseUrl = await startServer(async () => null);
     const response = await fetch(baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH, {
@@ -128,7 +143,7 @@ describe("Reality Proof Council server bridge", () => {
         Origin: ALLOWED_ORIGIN,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ resource: "x".repeat(9 * 1024) }),
+      body: JSON.stringify({ padding: "x".repeat(9 * 1024) }),
     });
     expect(response.status).toBe(413);
     expect(verify).not.toHaveBeenCalled();
