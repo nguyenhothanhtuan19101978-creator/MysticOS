@@ -7,7 +7,7 @@ const SCHEMA_VERSION = 1;
 
 /** Shared durable Founder sessions for processes on one host using the same private SQLite file. */
 export class SqliteFounderAuthenticationSessionStore implements FounderAuthenticationSessionStore {
-  private readonly database: DatabaseSync;
+  private readonly database!: DatabaseSync;
   private closed = false;
 
   constructor(databasePath: string) {
