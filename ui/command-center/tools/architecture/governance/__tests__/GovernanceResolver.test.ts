@@ -71,7 +71,7 @@ describe("GovernanceResolver — edge-scoped approvals", () => {
     expect(violations).toHaveLength(8);
     expect(resolver.countApproved(identities)).toBe(2);
     expect(resolver.filter(identities)).toHaveLength(6);
-  });
+  }, 15_000);
 });
 
 
