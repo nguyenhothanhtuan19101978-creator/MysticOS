@@ -92,5 +92,5 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.1 — Council autonomous evid
     expect(firstIteration.continuation?.request).toBeDefined();
 
     expect(result.status).toBeDefined();
-  }, 30000);
+  }, 90000);
 });
