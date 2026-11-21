@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$ConfirmLocal)
 
 $ErrorActionPreference = 'Stop'
 $RepoRoot = Split-Path -Parent $PSScriptRoot
@@ -38,9 +38,14 @@ Write-Host 'MysticOS Auth Setup - LOCAL ONLY' -ForegroundColor Cyan
 Write-Host 'Prepares private local directories and independent step-up keys.'
 Write-Host 'Does NOT provision a Founder, create a Zalo app, or start any service.'
 Write-Host 'No hostname supplied; Zalo OAuth remains disabled.'
-$Confirmation = Read-Host 'Type LOCAL to continue'
-if ($Confirmation -cne 'LOCAL') {
-    Stop-Setup 'Cancelled. No files were changed.'
+if (-not $ConfirmLocal) {
+    $Confirmation = Read-Host 'Type LOCAL to continue'
+    if ($Confirmation -cne 'LOCAL') {
+        Stop-Setup 'Cancelled. No files were changed.'
+    }
+}
+else {
+    Write-Host '[CONFIRMED] Explicit -ConfirmLocal switch received.'
 }
 
 $Identity = [Security.Principal.WindowsIdentity]::GetCurrent()
