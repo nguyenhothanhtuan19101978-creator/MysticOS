@@ -293,7 +293,9 @@ async function main() {
     log("Reality Proof Council bridge is listening on loopback port " + proof.bridgePort + ".");
     process.env.VITE_MYSTICOS_REALITY_PROOF_DEV_BRIDGE = "true";
   }
-  await assertPortAvailable(mode === "preview" ? 4173 : 5173, mode === "preview" ? "Vite preview" : "Vite development server");
+  const vitePort = Number(process.env.MYSTICOS_VITE_PORT ?? (mode === "preview" ? "4173" : "5173"));
+  if (!Number.isInteger(vitePort) || vitePort < 1 || vitePort > 65535) fail("MYSTICOS_VITE_PORT must be a valid TCP port.");
+  await assertPortAvailable(vitePort, mode === "preview" ? "Vite preview" : "Vite development server");
   const viteWrapper = resolve(root, "tools/excel-encryption-server/dev.mjs");
   if (!existsSync(viteWrapper)) fail("Existing Excel/Vite development launcher is missing.");
   log("Starting the existing Excel service and Vite launcher.");
