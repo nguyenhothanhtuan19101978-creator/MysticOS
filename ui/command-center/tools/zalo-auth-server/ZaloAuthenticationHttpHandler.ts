@@ -418,6 +418,7 @@ export function createZaloAuthenticationHttpHandler(
       // Logout or expiry may race the server-to-server exchange. Revalidate
       // before consuming the proof and once more after asynchronous verification.
       if (!options.store.getSession(sessionDigest, now())) {
+        finishStepUpAttempt(rateKey, false);
         sendJson(res, 401, { error: "Zalo session required" });
         return;
       }
@@ -435,11 +436,17 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 401, { error: "Founder step-up proof rejected" });
         return;
       }
-      const linkResult = options.store.linkFounderIdentity(
-        verifiedZaloProfile.id,
-        identityId,
-        now(),
-      );
+      let linkResult: "linked" | "already-linked" | "conflict";
+      try {
+        linkResult = options.store.linkFounderIdentity(
+          verifiedZaloProfile.id,
+          identityId,
+          now(),
+        );
+      } catch (error) {
+        finishStepUpAttempt(rateKey, false);
+        throw error;
+      }
       if (linkResult === "conflict") {
         finishStepUpAttempt(rateKey, true);
         sendJson(res, 409, { error: "Zalo and Founder identities are already linked differently" });
