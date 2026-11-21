@@ -118,10 +118,6 @@ export class FounderAuthenticationSessionService {
     const now = this.readClock();
     if (now === null) return null;
     this.pruneExpired(now);
-    // No await is allowed between the capacity check and insertion: this synchronous
-    // section is atomic with respect to other login continuations on this process.
-    if (this.sessions.size >= this.maximumSessions) return null;
-
     const token = randomBytes(32).toString("hex");
     const session: StoredSession = {
       founderId: currentCredential.founderId,
@@ -130,8 +126,7 @@ export class FounderAuthenticationSessionService {
       authenticatedAt: now,
       lastActiveAt: now,
     };
-    this.sessions.set(this.digest(token), session);
-    return token;
+    return this.persistSession(token, session, now) ? token : null;
   }
 
   /**
@@ -170,7 +165,7 @@ export class FounderAuthenticationSessionService {
   async resolve(token: string): Promise<FounderAuthenticatedSession | null> {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return null;
     const key = this.digest(token);
-    const session = this.sessions.get(key);
+    const session = this.readSession(key);
     if (!session) return null;
 
     // Revalidate the credential binding on every resolution. A credential
@@ -179,7 +174,7 @@ export class FounderAuthenticationSessionService {
     try {
       currentCredential = await this.store.load();
     } catch {
-      this.sessions.clear();
+      this.clearSessions();
       return null;
     }
     if (!currentCredential ||
@@ -210,38 +205,40 @@ export class FounderAuthenticationSessionService {
       this.sessions.clear();
       return null;
     }
-    if (this.sessions.get(key) !== session) return null;
-
+    const latest = this.readSession(key);
+    if (!latest || latest.sessionId !== session.sessionId) return null;
     const now = this.readClock();
     if (now === null) return null;
-    if (this.isExpired(session, now)) {
-      this.sessions.delete(key);
+    if (this.isExpired(latest, now)) {
+      this.deleteSession(key);
       return null;
     }
-
-    session.lastActiveAt = now;
+    if (!this.touchSession(key, latest.sessionId, now)) return null;
     return {
-      founderId: session.founderId,
-      sessionId: session.sessionId,
-      authenticatedAt: session.authenticatedAt,
-      lastActiveAt: session.lastActiveAt,
+      founderId: latest.founderId,
+      sessionId: latest.sessionId,
+      authenticatedAt: latest.authenticatedAt,
+      lastActiveAt: now,
     };
   }
 
   revoke(token: string): boolean {
     if (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token)) return false;
-    return this.sessions.delete(this.digest(token));
+    return this.deleteSession(this.digest(token));
   }
 
   get activeSessionCount(): number {
-    return this.sessions.size;
+    return this.sessionStore?.count() ?? this.sessions.size;
+  }
+
+  close(): void {
+    this.sessionStore?.close();
   }
 
   private createSession(founderId: string, credential: NonNullable<Awaited<ReturnType<FileFounderCredentialStore["load"]>>>): string | null {
     const now = this.readClock();
     if (now === null) return null;
     this.pruneExpired(now);
-    if (this.sessions.size >= this.maximumSessions) return null;
     const token = randomBytes(32).toString("hex");
     const session: StoredSession = {
       founderId,
@@ -250,8 +247,7 @@ export class FounderAuthenticationSessionService {
       authenticatedAt: now,
       lastActiveAt: now,
     };
-    this.sessions.set(this.digest(token), session);
-    return token;
+    return this.persistSession(token, session, now) ? token : null;
   }
 
   private async hasActiveFounderIdentity(identityId: string): Promise<boolean> {
@@ -282,9 +278,44 @@ export class FounderAuthenticationSessionService {
   }
 
   private pruneExpired(now: number): void {
+    if (this.sessionStore) {
+      this.sessionStore.prune(now, this.maximumIdleMs, this.maximumLifetimeMs);
+      return;
+    }
     for (const [key, session] of this.sessions) {
       if (this.isExpired(session, now)) this.sessions.delete(key);
     }
+  }
+
+  private persistSession(token: string, session: StoredSession, now: number): boolean {
+    const key = this.digest(token);
+    if (this.sessionStore) {
+      return this.sessionStore.create(key, session, now, this.maximumSessions, this.maximumIdleMs, this.maximumLifetimeMs);
+    }
+    if (this.sessions.size >= this.maximumSessions) return false;
+    this.sessions.set(key, session);
+    return true;
+  }
+
+  private readSession(key: string): StoredSession | null {
+    return this.sessionStore ? this.sessionStore.get(key) : (this.sessions.get(key) ?? null);
+  }
+
+  private touchSession(key: string, sessionId: string, now: number): boolean {
+    if (this.sessionStore) return this.sessionStore.touch(key, sessionId, now);
+    const session = this.sessions.get(key);
+    if (!session || session.sessionId !== sessionId) return false;
+    session.lastActiveAt = now;
+    return true;
+  }
+
+  private deleteSession(key: string): boolean {
+    return this.sessionStore ? this.sessionStore.delete(key) : this.sessions.delete(key);
+  }
+
+  private clearSessions(): void {
+    if (this.sessionStore) this.sessionStore.clear();
+    else this.sessions.clear();
   }
 
   private credentialBinding(credential: NonNullable<Awaited<ReturnType<FileFounderCredentialStore["load"]>>>): string {
