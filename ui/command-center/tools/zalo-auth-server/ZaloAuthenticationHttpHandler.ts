@@ -183,8 +183,43 @@ export function createZaloAuthenticationHttpHandler(
   // service-wide safety ceilings, not per-user/IP quotas.
   const loginRate = { windowStartedAt: now(), count: 0 };
   const callbackRate = { windowStartedAt: now(), count: 0 };
-  const stepUpRate = new Map<string, FixedWindowCounter>();
+  const stepUpRate = new Map<string, FixedWindowCounter & { inFlight: number }>();
+  const STEP_UP_WINDOW_MS = 15 * 60 * 1000;
+  const STEP_UP_MAX_FAILURES = 5;
 
+  function beginStepUpAttempt(key: string, timestamp: number): number | null {
+    for (const [trackedKey, bucket] of stepUpRate) {
+      if (timestamp < bucket.windowStartedAt || timestamp - bucket.windowStartedAt >= STEP_UP_WINDOW_MS) {
+        stepUpRate.delete(trackedKey);
+      }
+    }
+    let bucket = stepUpRate.get(key);
+    if (!bucket) {
+      if (stepUpRate.size >= 2048) return STEP_UP_WINDOW_MS / 1000;
+      bucket = { windowStartedAt: timestamp, count: 0, inFlight: 0 };
+      stepUpRate.set(key, bucket);
+    }
+    if (bucket.count + bucket.inFlight >= STEP_UP_MAX_FAILURES) {
+      return Math.max(1, Math.ceil((bucket.windowStartedAt + STEP_UP_WINDOW_MS - timestamp) / 1000));
+    }
+    bucket.inFlight += 1;
+    return null;
+  }
+
+  function finishStepUpAttempt(key: string, failed: boolean): void {
+    const bucket = stepUpRate.get(key);
+    if (!bucket) return;
+    bucket.inFlight = Math.max(0, bucket.inFlight - 1);
+    if (failed) bucket.count += 1;
+    else if (bucket.count === 0 && bucket.inFlight === 0) stepUpRate.delete(key);
+  }
+
+  function clearStepUpFailures(key: string): void {
+    const bucket = stepUpRate.get(key);
+    if (!bucket) return;
+    bucket.count = 0;
+    if (bucket.inFlight === 0) stepUpRate.delete(key);
+  }
 
   function prune(): void {
     const timestamp = now();
@@ -360,30 +395,17 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 401, { error: "Zalo session required" });
         return;
       }
-      const timestamp = now();
-      for (const [key, value] of stepUpRate) {
-        if (timestamp < value.windowStartedAt || timestamp - value.windowStartedAt >= 15 * 60 * 1000) {
-          stepUpRate.delete(key);
-        }
-      }
-      let bucket = stepUpRate.get(sessionDigest);
-      if (!bucket || timestamp < bucket.windowStartedAt || timestamp - bucket.windowStartedAt >= 15 * 60 * 1000) {
-        if (!bucket && stepUpRate.size >= 2048) {
-          sendJson(res, 429, { error: "Step-up temporarily rate limited" });
-          return;
-        }
-        bucket = { windowStartedAt: timestamp, count: 0 };
-        stepUpRate.set(sessionDigest, bucket);
-      }
-      if (bucket.count >= 5) {
-        res.setHeader("Retry-After", String(Math.max(1, Math.ceil((bucket.windowStartedAt + 15 * 60 * 1000 - timestamp) / 1000))));
-        sendJson(res, 429, { error: "Too many Founder step-up attempts" });
+      const rateKey = sessionDigest + ":link";
+      const rateLimit = beginStepUpAttempt(rateKey, now());
+      if (rateLimit !== null) {
+        res.setHeader("Retry-After", String(rateLimit));
+        sendJson(res, 429, { error: "Founder identity-link flow temporarily locked after repeated failures" });
         return;
       }
-      bucket.count += 1;
       const secret = (body as Record<string, string>).secret;
       const proof = await options.stepUp.requestProof(secret, sessionDigest);
       if (!proof) {
+        finishStepUpAttempt(rateKey, true);
         sendJson(res, 401, { error: "Founder step-up authentication failed" });
         return;
       }
@@ -396,6 +418,8 @@ export function createZaloAuthenticationHttpHandler(
       const identityId = await options.stepUp.adapter.verify(proof, sessionDigest);
       const verifiedZaloProfile = options.store.getSession(sessionDigest, now());
       if (!identityId || !verifiedZaloProfile) {
+        if (verifiedZaloProfile) finishStepUpAttempt(rateKey, true);
+        else finishStepUpAttempt(rateKey, false);
         sendJson(res, 401, { error: "Founder step-up proof rejected" });
         return;
       }
@@ -408,7 +432,8 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 409, { error: "Zalo and Founder identities are already linked differently" });
         return;
       }
-      stepUpRate.delete(sessionDigest);
+      clearStepUpFailures(rateKey);
+      finishStepUpAttempt(rateKey, false);
       sendJson(res, 200, { linked: true, alreadyLinked: linkResult === "already-linked" });
       return;
     }
@@ -450,33 +475,17 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 409, { error: "Zalo account is not linked to Founder" });
         return;
       }
-      const timestamp = now();
-      for (const [key, value] of stepUpRate) {
-        if (timestamp < value.windowStartedAt || timestamp - value.windowStartedAt >= 15 * 60 * 1000) {
-          stepUpRate.delete(key);
-        }
-      }
-      let loginBucket = stepUpRate.get(sessionDigest);
-      if (!loginBucket || timestamp < loginBucket.windowStartedAt ||
-          timestamp - loginBucket.windowStartedAt >= 15 * 60 * 1000) {
-        if (!loginBucket && stepUpRate.size >= 2048) {
-          sendJson(res, 429, { error: "Founder login temporarily rate limited" });
-          return;
-        }
-        loginBucket = { windowStartedAt: timestamp, count: 0 };
-        stepUpRate.set(sessionDigest, loginBucket);
-      }
-      if (loginBucket.count >= 5) {
-        res.setHeader("Retry-After", String(Math.max(1, Math.ceil(
-          (loginBucket.windowStartedAt + 15 * 60 * 1000 - timestamp) / 1000,
-        ))));
-        sendJson(res, 429, { error: "Too many Founder linked-login attempts" });
+      const rateKey = sessionDigest + ":login";
+      const rateLimit = beginStepUpAttempt(rateKey, now());
+      if (rateLimit !== null) {
+        res.setHeader("Retry-After", String(rateLimit));
+        sendJson(res, 429, { error: "Founder linked-login flow temporarily locked after repeated failures" });
         return;
       }
-      loginBucket.count += 1;
       const founderSessionToken = await options.stepUp.requestFounderSession(profile.id, founderIdentityId);
       // The Zalo session and durable mapping must still exist after the server exchange.
       if (!founderSessionToken || !/^[a-f0-9]{64}$/.test(founderSessionToken)) {
+        finishStepUpAttempt(rateKey, true);
         sendJson(res, 401, { error: "Founder linked login could not be completed" });
         return;
       }
@@ -492,6 +501,8 @@ export function createZaloAuthenticationHttpHandler(
       }
       appendCookie(res,
         `${FOUNDER_SESSION_COOKIE}=${founderSessionToken}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800`);
+      clearStepUpFailures(rateKey);
+      finishStepUpAttempt(rateKey, false);
       sendJson(res, 200, { authenticated: true, founderLinked: true });
       return;
     }
