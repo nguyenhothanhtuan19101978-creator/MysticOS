@@ -21,6 +21,7 @@ function createHarness(overrides: {
   trustedProxyAddresses?: ReadonlySet<string>;
   allowedOrigins?: ReadonlySet<string>;
   stepUp?: boolean;
+  resolveFails?: boolean;
 } = {}) {
   const calls: Array<{ kind: string; values: unknown[] }> = [];
   let token: string | null = TOKEN;
@@ -41,6 +42,7 @@ function createHarness(overrides: {
     },
     async resolve(value: string) {
       calls.push({ kind: "resolve", values: [value] });
+      if (overrides.resolveFails) throw new Error("Founder session resolver unavailable");
       return value === token ? {
         founderId: "founder-1",
         sessionId: "session-internal",
@@ -465,6 +467,35 @@ describe("FounderAuthenticationHttpHandler", () => {
 
     const replay = await send(base, FOUNDER_AUTH_ZALO_LOGIN_PATH, { headers, body });
     expect(replay.status).toBe(401);
+  });
+
+  it("confirms Founder logout only after the same bearer token no longer resolves", async () => {
+    const harness = createHarness();
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const response = await send(base, FOUNDER_AUTH_LOGOUT_PATH, {
+      headers: { Origin: ORIGIN, Cookie: `__Host-mysticos_founder_session=${TOKEN}` },
+    });
+    expect(response.status).toBe(200);
+    expect(JSON.parse(response.body)).toEqual({ authenticated: false, revoked: true });
+    expect(harness.calls.filter(call => call.kind === "revoke" || call.kind === "resolve"))
+      .toEqual([
+        { kind: "revoke", values: [TOKEN] },
+        { kind: "resolve", values: [TOKEN] },
+      ]);
+    expect(response.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
+  });
+
+  it("does not claim or clear Founder logout when post-revoke verification is unavailable", async () => {
+    const harness = createHarness({ resolveFails: true });
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const response = await send(base, FOUNDER_AUTH_LOGOUT_PATH, {
+      headers: { Origin: ORIGIN, Cookie: `__Host-mysticos_founder_session=${TOKEN}` },
+    });
+    expect(response.status).toBe(503);
+    expect(JSON.parse(response.body)).toEqual({ authenticated: false, revoked: false });
+    expect(response.headers["set-cookie"]).toBeUndefined();
   });
 
   it("rejects unknown routes and wrong methods", async () => {
