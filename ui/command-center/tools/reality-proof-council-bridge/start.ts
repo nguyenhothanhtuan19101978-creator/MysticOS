@@ -123,7 +123,7 @@ const verifier = new LiveCouncilBicanhRealityProofVerificationProvider({
 });
 const server = createRealityProofCouncilBridgeServer({
   allowedOrigins: config.allowedOrigins,
-  verify: (resource) => verifier.verify(resource),
+  verify: () => verifier.verify(),
   maxConcurrentRequests: 2,
 });
 
