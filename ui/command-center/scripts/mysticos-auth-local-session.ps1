@@ -23,12 +23,42 @@ function Stop-LocalAuth {
 function Get-LoopbackListener {
     param([Parameter(Mandatory = $true)][int]$Port)
 
+    # Prefer the Windows networking cmdlet, but do not let CIM provider
+    # inconsistencies hide a listener that netstat can independently verify.
     try {
-        return @(Get-NetTCPConnection -LocalAddress "127.0.0.1" -LocalPort $Port -State Listen -ErrorAction Stop)
+        $Listeners = @(
+            Get-NetTCPConnection -LocalAddress "127.0.0.1" -LocalPort $Port -State Listen -ErrorAction Stop
+        )
+        if ($Listeners.Count -gt 0) {
+            return $Listeners
+        }
     }
     catch {
+        # Fall through to the built-in netstat parser.
+    }
+
+    $NetstatPath = Join-Path $env:SystemRoot "System32\netstat.exe"
+    if (-not (Test-Path -LiteralPath $NetstatPath -PathType Leaf)) {
         return @()
     }
+
+    $Matches = @(
+        & $NetstatPath -ano -p tcp 2>$null |
+            ForEach-Object {
+                if ($_ -match "^\s*TCP\s+(\S+)\s+(\S+)\s+LISTENING\s+(\d+)\s*$") {
+                    $LocalEndpoint = $Matches[1]
+                    if ($LocalEndpoint -ceq ("127.0.0.1:" + $Port)) {
+                        [pscustomobject]@{
+                            LocalAddress  = "127.0.0.1"
+                            LocalPort     = $Port
+                            State         = "Listen"
+                            OwningProcess = [int]$Matches[3]
+                        }
+                    }
+                }
+            }
+    )
+    return $Matches
 }
 
 if ($env:NODE_ENV -eq "production" -or $env:MYSTICOS_ENVIRONMENT -eq "production") {
