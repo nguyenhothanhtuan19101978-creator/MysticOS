@@ -27,10 +27,10 @@ npm run founder:identity:provision
 
 The provisioning commands prompt locally. Founder secret input is hidden. Use only the already-approved Founder ID and the corresponding approval record/reason; do not invent or auto-create Founder authority.
 
-After both credential and identity registry exist, establish a local HTTPS origin bound to loopback (localhost, 127.0.0.1, or ::1), then activate:
+After both credential and identity registry exist, establish a local HTTPS origin bound to loopback (localhost, 127.0.0.1, or ::1), then activate. The origin must be served by an actual local TLS-enabled proxy/dev server; the current default Vite HTTP listener is not HTTPS, and this wizard does not generate or trust certificates:
 
 ```powershell
-Enable-MysticOSFounderAuthLocal -AllowedOrigin 'https://localhost:5173'
+Enable-MysticOSFounderAuthLocal -AllowedOrigin 'https://localhost:5173' # only if local TLS is configured on this origin
 npm run founder:auth:check
 ```
 
