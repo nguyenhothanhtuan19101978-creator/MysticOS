@@ -66,10 +66,11 @@ foreach ($Item in $Replacements) {
         throw 'Local Auth config path layout is unexpected; refusing a partial repair.'
     }
     $ReplacementValue = $Item.Value
-    $Evaluator = [System.Text.RegularExpressions.MatchEvaluator]{
+    $EvaluatorScript = {
         param($Match)
         return $ReplacementValue
     }.GetNewClosure()
+    $Evaluator = [System.Text.RegularExpressions.MatchEvaluator]$EvaluatorScript
     $Content = [regex]::Replace($Content, $Item.Pattern, $Evaluator)
 }
 
