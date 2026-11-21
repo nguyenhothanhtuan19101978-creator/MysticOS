@@ -30,6 +30,7 @@ interface IdentityAuditRow {
 const GENESIS_HASH = "0".repeat(64);
 const REGISTRY_SCHEMA_VERSION = 1;
 const NONCE_SCHEMA_VERSION = 1;
+const SESSION_SCHEMA_VERSION = 1;
 
 function auditEventHash(row: IdentityAuditRow): string {
   const canonical = JSON.stringify([
@@ -195,6 +196,7 @@ export async function runFounderAuthPreflight(
   const results: CheckResult[] = [];
   let registry: DatabaseSync | null = null;
   let nonceDatabase: DatabaseSync | null = null;
+  let sessionDatabase: DatabaseSync | null = null;
   let signingKey: Buffer | null = null;
   let serviceKey: Buffer | null = null;
 
@@ -279,6 +281,25 @@ export async function runFounderAuthPreflight(
       }
     }
 
+    const sessionPath = env.MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH;
+    if (!sessionPath || !isAbsolute(sessionPath)) {
+      add(results, "Founder session database path", "FAIL", "MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH must be absolute.");
+    } else if (inspectPrivatePath(sessionPath, "Founder session database path", results, true)) {
+      if (existsSync(sessionPath)) {
+        sessionDatabase = inspectSqlite(sessionPath, "Founder session SQLite", SESSION_SCHEMA_VERSION, results);
+        if (sessionDatabase) {
+          try {
+            sessionDatabase.prepare("SELECT token_digest, founder_id, session_id, credential_binding, authenticated_at_ms, last_active_at_ms FROM founder_auth_sessions LIMIT 1").all();
+            add(results, "Founder session schema", "PASS", "Required durable session table is readable.");
+          } catch {
+            add(results, "Founder session schema", "FAIL", "Required durable session table is missing or malformed.");
+          }
+        }
+      } else {
+        add(results, "Founder session schema", "WARN", "Database and schema will be initialized by Founder Auth on first startup.");
+      }
+    }
+
     const hasSigningKey = Boolean(env.MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY);
     const hasServiceKey = Boolean(env.MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY);
     const hasNoncePath = Boolean(env.MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH);
@@ -330,6 +351,7 @@ export async function runFounderAuthPreflight(
   } finally {
     registry?.close();
     nonceDatabase?.close();
+    sessionDatabase?.close();
     signingKey?.fill(0);
     serviceKey?.fill(0);
   }
