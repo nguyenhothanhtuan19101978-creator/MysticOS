@@ -148,7 +148,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     );
   });
 
-  it("rejects an empty resource without making a request", async () => {
+  it("ignores a legacy caller-supplied target selector", async () => {
     const { provider, fetchImpl } = createProvider(
       jsonResponse(validVerification),
     );
