@@ -321,7 +321,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     } finally {
       check.close();
     }
-    expect(schemaVersion!).toBe(4);
+    expect(schemaVersion!).toBe(5);
     expect(nonceTable).toBeDefined();
     expect(failureTable).toBeDefined();
     expect(reservationTable).toBeDefined();
