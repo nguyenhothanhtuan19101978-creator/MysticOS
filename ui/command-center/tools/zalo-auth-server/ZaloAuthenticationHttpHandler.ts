@@ -199,6 +199,10 @@ export function createZaloAuthenticationHttpHandler(
       if (stepUpRate.size >= 2048) return STEP_UP_WINDOW_MS / 1000;
       bucket = { windowStartedAt: timestamp, count: persistedFailures, inFlight: 0 };
       stepUpRate.set(key, bucket);
+    } else if (persistedFailures === 0) {
+      // The durable window expired or was cleared by a successful attempt.
+      bucket.windowStartedAt = timestamp;
+      bucket.count = 0;
     } else {
       bucket.count = Math.max(bucket.count, persistedFailures);
     }
