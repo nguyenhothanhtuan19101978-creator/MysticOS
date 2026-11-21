@@ -403,7 +403,13 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const secret = (body as Record<string, string>).secret;
-      const proof = await options.stepUp.requestProof(secret, sessionDigest);
+      let proof: string | null;
+      try {
+        proof = await options.stepUp.requestProof(secret, sessionDigest);
+      } catch (error) {
+        finishStepUpAttempt(rateKey, false);
+        throw error;
+      }
       if (!proof) {
         finishStepUpAttempt(rateKey, true);
         sendJson(res, 401, { error: "Founder step-up authentication failed" });
@@ -415,7 +421,13 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 401, { error: "Zalo session required" });
         return;
       }
-      const identityId = await options.stepUp.adapter.verify(proof, sessionDigest);
+      let identityId: string | null;
+      try {
+        identityId = await options.stepUp.adapter.verify(proof, sessionDigest);
+      } catch (error) {
+        finishStepUpAttempt(rateKey, false);
+        throw error;
+      }
       const verifiedZaloProfile = options.store.getSession(sessionDigest, now());
       if (!identityId || !verifiedZaloProfile) {
         if (verifiedZaloProfile) finishStepUpAttempt(rateKey, true);
@@ -429,6 +441,7 @@ export function createZaloAuthenticationHttpHandler(
         now(),
       );
       if (linkResult === "conflict") {
+        finishStepUpAttempt(rateKey, true);
         sendJson(res, 409, { error: "Zalo and Founder identities are already linked differently" });
         return;
       }
@@ -482,7 +495,13 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 429, { error: "Founder linked-login flow temporarily locked after repeated failures" });
         return;
       }
-      const founderSessionToken = await options.stepUp.requestFounderSession(profile.id, founderIdentityId);
+      let founderSessionToken: string | null;
+      try {
+        founderSessionToken = await options.stepUp.requestFounderSession(profile.id, founderIdentityId);
+      } catch (error) {
+        finishStepUpAttempt(rateKey, false);
+        throw error;
+      }
       // The Zalo session and durable mapping must still exist after the server exchange.
       if (!founderSessionToken || !/^[a-f0-9]{64}$/.test(founderSessionToken)) {
         finishStepUpAttempt(rateKey, true);
@@ -496,6 +515,7 @@ export function createZaloAuthenticationHttpHandler(
         } catch {
           // The session is never exposed to the browser after a Zalo-session race.
         }
+        finishStepUpAttempt(rateKey, false);
         sendJson(res, 401, { error: "Founder linked login could not be completed" });
         return;
       }
