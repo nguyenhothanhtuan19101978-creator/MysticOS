@@ -8,9 +8,7 @@ export const MAX_REALITY_PROOF_COUNCIL_REQUEST_BYTES = 8 * 1024;
 
 export interface RealityProofCouncilBridgeOptions {
   readonly allowedOrigins: ReadonlySet<string>;
-  readonly verify: (
-    resource: string,
-  ) => Promise<DurableRealityProofVerification | null>;
+  readonly verify: () => Promise<DurableRealityProofVerification | null>;
   readonly maxConcurrentRequests?: number;
 }
 
@@ -164,11 +162,9 @@ export function createRealityProofCouncilBridgeServer(
     if (
       parsed.kind !== "body" ||
       !isRecord(parsed.value) ||
-      typeof parsed.value.resource !== "string" ||
-      !parsed.value.resource.trim() ||
-      parsed.value.resource.length > 4096
+      Object.keys(parsed.value).length !== 0
     ) {
-      sendJson(res, 400, { error: "A resource URL is required" });
+      sendJson(res, 400, { error: "An empty verification request object is required" });
       return;
     }
 
@@ -180,7 +176,7 @@ export function createRealityProofCouncilBridgeServer(
 
     inFlight += 1;
     try {
-      const result = await options.verify(parsed.value.resource);
+      const result = await options.verify();
       if (result === null) {
         sendJson(res, 503, { error: "Reality Proof verification is unavailable" });
         return;
