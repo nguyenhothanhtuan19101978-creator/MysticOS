@@ -7,10 +7,10 @@ The wizard is a local preparation step, not an authority-provisioning tool.
 From `ui/command-center` in Windows PowerShell:
 
 ```powershell
-npm run mysticos:auth:setup
+npm run mysticos:auth:setup -- -ConfirmLocal
 ```
 
-Type `LOCAL` when prompted. The wizard refuses production, creates private Founder credential/registry/session/nonce directories, restricts NTFS ACLs to the current user and SYSTEM, generates two independent 256-bit base64url step-up keys, and writes them only to the Git-ignored `.env.mysticos-auth.ps1`. It refuses to overwrite an existing config.
+The explicit `-ConfirmLocal` switch confirms this local-only setup without relying on interactive terminal input. Alternatively, run the command without the switch in an interactive PowerShell window and type `LOCAL` when prompted. The wizard refuses production, creates private Founder credential/registry/session/nonce directories, restricts NTFS ACLs to the current user and SYSTEM, generates two independent 256-bit base64url step-up keys, and writes them only to the Git-ignored `.env.mysticos-auth.ps1`. It refuses to overwrite an existing config.
 
 It does not create a Founder credential or Registry record, configure a public hostname, create a Zalo Developer app, ask for the Zalo App Secret, start a service, or deploy anything.
 
