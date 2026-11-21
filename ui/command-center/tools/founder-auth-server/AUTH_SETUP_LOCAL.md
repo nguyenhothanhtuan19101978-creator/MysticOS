@@ -16,13 +16,13 @@ It does not create a Founder credential or Registry record, configure a public h
 
 ## Founder provisioning and activation
 
-For each new PowerShell session, load the private local config and set the provisioning paths with one command from `ui/command-center`:
+For each new PowerShell session, use one command from `ui/command-center`:
 
 ```powershell
 npm run mysticos:auth:local
 ```
 
-The command runs in the current PowerShell process, dot-sources the Git-ignored config, and calls `Set-MysticOSFounderProvisioningPaths`. Do not run it through a separate terminal wrapper that discards the session environment. It does not provision a Founder, activate Founder Auth, or enable Zalo OAuth. Only an operator already authorized to provision the existing Founder identity should continue. The setup file provides paths; it does not decide who is Founder.
+The command dot-sources the Git-ignored config, calls `Set-MysticOSFounderProvisioningPaths`, supplies the deterministic local session database path, and runs the read-only Founder Auth preflight as a child process of the same PowerShell script. This is important: environment variables set in a PowerShell child process do not persist into a later, separate `npm run` command. The combined command keeps them available to preflight. It does not provision a Founder, activate Founder Auth, create a database, or enable Zalo OAuth. Missing HTTPS origin, proxy topology, credential, or registry are reported as failures rather than guessed or auto-created. Only an operator already authorized to provision the existing Founder identity should continue. The setup file provides paths; it does not decide who is Founder.
 
 ```powershell
 npm run founder:provision
