@@ -236,7 +236,7 @@ describe(
     );
 
     it(
-      "rejects a requested resource that differs from the configured target",
+      "ignores a caller-supplied resource and verifies only the configured target",
       async () => {
         const provider =
           new LiveCouncilBicanhRealityProofVerificationProvider({
@@ -247,13 +247,17 @@ describe(
             verificationLifecycle: { verify },
           });
 
-        await expect(
-          provider.verify("http://127.0.0.1:5173/other-route"),
-        ).rejects.toThrow(
-          "Reality Proof requested resource does not match the configured target URL",
-        );
+        const result = await provider.verify("http://attacker.example/forged-target");
 
-        expect(produce).not.toHaveBeenCalled();
+        expect(result?.verified).toBe(true);
+        expect(attestationExchange.issueChallenge).toHaveBeenCalledTimes(1);
+        expect(attestationExchange.captureAndAttest).toHaveBeenCalledWith(challenge.nonce);
+        expect(verify).toHaveBeenCalledWith(
+          artifact,
+          TEST_FINGERPRINT,
+          TARGET_URL,
+          { attestationCapability: { kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY" } },
+        );
       },
     );
 
