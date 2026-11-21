@@ -190,7 +190,7 @@ if ($PreflightExitCode -ne 0) {
 if ($RunDev) {
     $env:MYSTICOS_VITE_HOST = '127.0.0.1'
     $env:MYSTICOS_VITE_PORT = [string]$VitePort
-    Write-Host '[INFO] Launching the unified MysticOS dev bootstrap with the validated Founder Auth environment.'
+    Write-Host ("[INFO] Launching the unified MysticOS dev bootstrap with the validated Founder Auth environment.")
     Push-Location $RepoRoot
     try {
         & node .\tools\environment-bootstrap\bootstrap.mjs
