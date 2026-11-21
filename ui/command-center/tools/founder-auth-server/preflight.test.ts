@@ -22,9 +22,11 @@ describe("Founder Auth read-only preflight", () => {
     const credentialDirectory = join(root, "credential");
     const registryDirectory = join(root, "registry");
     const nonceDirectory = join(root, "nonce");
+    const sessionDirectory = join(root, "sessions");
     mkdirSync(credentialDirectory, { mode: 0o700 });
     mkdirSync(registryDirectory, { mode: 0o700 });
     mkdirSync(nonceDirectory, { mode: 0o700 });
+    mkdirSync(sessionDirectory, { mode: 0o700 });
 
     const founderId = "FOUNDER-PREFLIGHT-001";
     const credentialPath = join(credentialDirectory, "founder.json");
@@ -53,6 +55,7 @@ describe("Founder Auth read-only preflight", () => {
       MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS: "https://mysticos.example",
       MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES: "127.0.0.1",
       MYSTICOS_FOUNDER_AUTH_PORT: "5176",
+      MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH: join(sessionDirectory, "sessions.sqlite"),
     };
 
     if (withStepUp) {
