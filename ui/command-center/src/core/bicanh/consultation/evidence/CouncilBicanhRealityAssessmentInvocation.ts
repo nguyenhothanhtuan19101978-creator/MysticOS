@@ -97,10 +97,8 @@ export class CouncilBicanhRealityAssessmentInvocation {
     const finding = this.findingConsumer.assess(bundle);
 
     /*
-     * The requested resource must match the resource bound to the bundle.
-     *
-     * Otherwise a proof for one resource could accidentally authorize
-     * evidence belonging to another resource.
+     * The requested evidence resource must match the resource bound to
+     * the bundle. This check is separate from Reality Proof target binding.
      */
     const verificationResource = request.resource ?? bundle.resource;
 
@@ -108,17 +106,14 @@ export class CouncilBicanhRealityAssessmentInvocation {
 
     /*
      * A supplied bundle must be re-verified by the configured provider.
-     *
-     * Never trust the bundle's self-reported verification flags when it
-     * crosses this trust boundary.
+     * The provider selects its target from trusted server-side configuration;
+     * bundle.resource is not forwarded as a Reality Proof target.
      *
      * If no provider exists, verification returns null and fails closed.
      */
     const proof = bundleWasProvided
       ? resourceMatchesBundle
-        ? ((await this.realityProofVerificationProvider?.verify(
-            bundle.resource,
-          )) ?? null)
+        ? ((await this.realityProofVerificationProvider?.verify()) ?? null)
         : null
       : bundle.realityProofVerification;
 
