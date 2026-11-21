@@ -22,6 +22,7 @@ function createHarness(overrides: {
   allowedOrigins?: ReadonlySet<string>;
   stepUp?: boolean;
   resolveFails?: boolean;
+  revokeFails?: boolean;
 } = {}) {
   const calls: Array<{ kind: string; values: unknown[] }> = [];
   let token: string | null = TOKEN;
@@ -52,7 +53,7 @@ function createHarness(overrides: {
     },
     revoke(value: string) {
       calls.push({ kind: "revoke", values: [value] });
-      if (value !== token) return false;
+      if (value !== token || overrides.revokeFails) return false;
       token = null;
       return true;
     },
@@ -484,6 +485,20 @@ describe("FounderAuthenticationHttpHandler", () => {
         { kind: "resolve", values: [TOKEN] },
       ]);
     expect(response.headers["set-cookie"]?.[0]).toContain("Max-Age=0");
+  });
+
+  it("rejects a successful-looking logout when the Founder token still resolves", async () => {
+    const harness = createHarness({ revokeFails: true });
+    active.push(harness.server);
+    const base = await listen(harness.server);
+    const response = await send(base, FOUNDER_AUTH_LOGOUT_PATH, {
+      headers: { Origin: ORIGIN, Cookie: `__Host-mysticos_founder_session=${TOKEN}` },
+    });
+    expect(response.status).toBe(503);
+    expect(JSON.parse(response.body)).toEqual({ authenticated: false, revoked: false });
+    expect(harness.calls.some(call => call.kind === "resolve" &&
+      call.values[0] === TOKEN)).toBe(true);
+    expect(response.headers["set-cookie"]).toBeUndefined();
   });
 
   it("does not claim or clear Founder logout when post-revoke verification is unavailable", async () => {
