@@ -11,12 +11,23 @@ export interface FounderAuthenticatedSession {
   readonly lastActiveAt: number;
 }
 
-interface StoredSession {
+export interface StoredSession {
   readonly founderId: string;
   readonly sessionId: string;
   readonly credentialBinding: string;
   readonly authenticatedAt: number;
   lastActiveAt: number;
+}
+
+export interface FounderAuthenticationSessionStore {
+  create(key: string, session: StoredSession, now: number, maximumSessions: number, maximumIdleMs: number, maximumLifetimeMs: number): boolean;
+  get(key: string): StoredSession | null;
+  touch(key: string, sessionId: string, now: number): boolean;
+  delete(key: string): boolean;
+  clear(): void;
+  count(): number;
+  prune(now: number, maximumIdleMs: number, maximumLifetimeMs: number): void;
+  close(): void;
 }
 
 export interface FounderAuthenticationSessionServiceOptions {
@@ -27,6 +38,7 @@ export interface FounderAuthenticationSessionServiceOptions {
   maximumIdleMs?: number;
   maximumLifetimeMs?: number;
   maximumSessions?: number;
+  sessionStore?: FounderAuthenticationSessionStore;
 }
 
 /**
@@ -46,12 +58,14 @@ export class FounderAuthenticationSessionService {
   private readonly maximumIdleMs: number;
   private readonly maximumLifetimeMs: number;
   private readonly maximumSessions: number;
+  private readonly sessionStore: FounderAuthenticationSessionStore | null;
   private readonly sessions = new Map<string, StoredSession>();
 
   constructor(options: FounderAuthenticationSessionServiceOptions) {
     this.authenticator = options.authenticator;
     this.store = options.store;
     this.identities = options.identities;
+    this.sessionStore = options.sessionStore ?? null;
     this.now = options.now ?? Date.now;
     this.maximumIdleMs = options.maximumIdleMs ?? 15 * 60 * 1000;
     this.maximumLifetimeMs = options.maximumLifetimeMs ?? 8 * 60 * 60 * 1000;
