@@ -193,11 +193,14 @@ export function createZaloAuthenticationHttpHandler(
         stepUpRate.delete(trackedKey);
       }
     }
+    const persistedFailures = options.store.getStepUpFailureCount(key, timestamp, STEP_UP_WINDOW_MS);
     let bucket = stepUpRate.get(key);
     if (!bucket) {
       if (stepUpRate.size >= 2048) return STEP_UP_WINDOW_MS / 1000;
-      bucket = { windowStartedAt: timestamp, count: 0, inFlight: 0 };
+      bucket = { windowStartedAt: timestamp, count: persistedFailures, inFlight: 0 };
       stepUpRate.set(key, bucket);
+    } else {
+      bucket.count = Math.max(bucket.count, persistedFailures);
     }
     if (bucket.count + bucket.inFlight >= STEP_UP_MAX_FAILURES) {
       return Math.max(1, Math.ceil((bucket.windowStartedAt + STEP_UP_WINDOW_MS - timestamp) / 1000));
@@ -210,7 +213,7 @@ export function createZaloAuthenticationHttpHandler(
     const bucket = stepUpRate.get(key);
     if (!bucket) return;
     bucket.inFlight = Math.max(0, bucket.inFlight - 1);
-    if (failed) bucket.count += 1;
+    if (failed) bucket.count = options.store.recordStepUpFailure(key, now(), STEP_UP_WINDOW_MS);
     else if (bucket.count === 0 && bucket.inFlight === 0) stepUpRate.delete(key);
   }
 
@@ -218,6 +221,7 @@ export function createZaloAuthenticationHttpHandler(
     const bucket = stepUpRate.get(key);
     if (!bucket) return;
     bucket.count = 0;
+    options.store.clearStepUpFailures(key);
     if (bucket.inFlight === 0) stepUpRate.delete(key);
   }
 
@@ -391,11 +395,12 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       const sessionDigest = sha256(sessionToken);
-      if (!options.store.getSession(sessionDigest, now())) {
+      const zaloProfile = options.store.getSession(sessionDigest, now());
+      if (!zaloProfile) {
         sendJson(res, 401, { error: "Zalo session required" });
         return;
       }
-      const rateKey = sessionDigest + ":link";
+      const rateKey = zaloProfile.id + ":link";
       const rateLimit = beginStepUpAttempt(rateKey, now());
       if (rateLimit !== null) {
         res.setHeader("Retry-After", String(rateLimit));
@@ -495,7 +500,7 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 409, { error: "Zalo account is not linked to Founder" });
         return;
       }
-      const rateKey = sessionDigest + ":login";
+      const rateKey = profile.id + ":login";
       const rateLimit = beginStepUpAttempt(rateKey, now());
       if (rateLimit !== null) {
         res.setHeader("Retry-After", String(rateLimit));
