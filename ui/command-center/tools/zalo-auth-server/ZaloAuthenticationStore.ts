@@ -486,7 +486,11 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
 
   clearStepUpFailures(key: string): void {
     if (!key || key.length > 256) throw new Error("Invalid Founder step-up failure key");
-    this.database.prepare("DELETE FROM zalo_founder_step_up_failures WHERE rate_key = ?").run(key);
+    // Preserve the window row: concurrent in-flight attempts still reference
+    // its start time and must be able to record a failure after this reset.
+    this.database.prepare(
+      "UPDATE zalo_founder_step_up_failures SET failure_count = 0 WHERE rate_key = ?",
+    ).run(key);
   }
 
   deleteSession(tokenDigest: string): void {
