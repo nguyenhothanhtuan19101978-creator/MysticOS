@@ -166,14 +166,16 @@ export class CouncilBicanhEvidenceBundleInvocation
     /*
      * ============================================================
      * REALITY PROOF VERIFICATION
+     *
+     * Verify only the target held by the trusted provider. The evidence
+     * resource above may be a .txt file and is deliberately not forwarded
+     * as a target selector.
      * ============================================================
      */
 
     const realityProofVerification =
       this.realityProofVerificationProvider
-        ? await this.realityProofVerificationProvider.verify(
-            request.resource,
-          )
+        ? await this.realityProofVerificationProvider.verify()
         : null;
 
     /*
