@@ -404,7 +404,7 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 401, { error: "Zalo session required" });
         return;
       }
-      const rateKey = zaloProfile.id + ":link";
+      const rateKey = sha256(zaloProfile.id + ":link");
       const rateLimit = beginStepUpAttempt(rateKey, now());
       if (rateLimit !== null) {
         res.setHeader("Retry-After", String(rateLimit));
@@ -504,7 +504,7 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 409, { error: "Zalo account is not linked to Founder" });
         return;
       }
-      const rateKey = profile.id + ":login";
+      const rateKey = sha256(profile.id + ":login");
       const rateLimit = beginStepUpAttempt(rateKey, now());
       if (rateLimit !== null) {
         res.setHeader("Retry-After", String(rateLimit));
