@@ -27,6 +27,7 @@ Use a deployment secret manager or a protected service environment. The table li
 |---|---|---|
 | `MYSTICOS_FOUNDER_CREDENTIAL_FILE` | Yes | Absolute path to the provisioned Founder credential file. |
 | `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH` | Yes | Absolute path to the provisioned SQLite identity registry. Parent directory must already exist and be private. |
+| `MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH` | Yes | Absolute path to the private SQLite database shared by all Founder Auth processes on the same host; parent directory must already exist and be private. |
 | `MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS` | Yes | Comma-separated exact HTTPS origins; no paths, query, or fragment. |
 | `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES` | Yes | Comma-separated normalized IP literals observed as the Node TCP peer. |
 | `MYSTICOS_FOUNDER_AUTH_PORT` | No | Decimal TCP port; default 5176. |
