@@ -71,7 +71,7 @@ const PUSH_OPERATION_CANONICAL_PREFIX = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CA
  * serialization; object properties are ordered by UTF-16 code units as JCS
  * requires. Lone surrogates and non-JSON values are rejected.
  */
-function canonicalizeJcs(value: unknown): string {
+export function canonicalizeJsonForJcs(value: unknown): string {
   if (value === null) return "null";
   if (typeof value === "string") {
     if (/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(value)) {
@@ -85,14 +85,14 @@ function canonicalizeJcs(value: unknown): string {
     return JSON.stringify(value);
   }
   if (Array.isArray(value)) {
-    return `[${value.map(item => canonicalizeJcs(item)).join(",")}]`;
+    return `[${value.map(item => canonicalizeJsonForJcs(item)).join(",")}]`;
   }
   if (typeof value === "object" && value !== null) {
     const record = value as Record<string, unknown>;
     const keys = Object.keys(record).sort();
     return `{${keys.map(key => {
-      const canonicalKey = canonicalizeJcs(key);
-      return `${canonicalKey}:${canonicalizeJcs(record[key])}`;
+      const canonicalKey = canonicalizeJsonForJcs(key);
+      return `${canonicalKey}:${canonicalizeJsonForJcs(record[key])}`;
     }).join(",")}}`;
   }
   throw new TypeError("Value is not representable in the Push JCS profile.");
@@ -100,7 +100,7 @@ function canonicalizeJcs(value: unknown): string {
 
 /** Exact versioned bytes hashed for semantic Push idempotency. */
 export function canonicalizePushOperationForIdempotency(operation: PushOperation): string {
-  return PUSH_OPERATION_CANONICAL_PREFIX + canonicalizeJcs(operation);
+  return PUSH_OPERATION_CANONICAL_PREFIX + canonicalizeJsonForJcs(operation);
 }
 
 async function sha256Hex(value: string): Promise<string> {

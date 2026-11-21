@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PushOperation } from "./operationContract";
-import { canonicalizePushOperationForIdempotency } from "./pushPersistence";
+import { canonicalizeJsonForJcs, canonicalizePushOperationForIdempotency } from "./pushPersistence";
 
 const prefix = "MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\n";
 
@@ -20,7 +20,7 @@ function operation(payload: Record<string, unknown>): PushOperation {
 }
 
 function canonicalJson(payload: Record<string, unknown>): string {
-  return canonicalizePushOperationForIdempotency(operation(payload)).slice(prefix.length);
+  return canonicalizeJsonForJcs(payload);
 }
 
 describe("Push JCS semantic idempotency canonicalization", () => {
