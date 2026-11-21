@@ -248,7 +248,7 @@ describe("SqliteZaloAuthenticationStore", () => {
     await expect(second.consumeOnce(nonce, 3_000, 2_000)).resolves.toBe(true);
   });
 
-  it("upgrades schema version 1 with the durable Founder nonce ledger", () => {
+  it("upgrades schema version 1 through the current durable Founder schema", () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-nonce-migrate-"));
     directories.push(directory);
     const path = join(directory, "auth.sqlite");
@@ -262,13 +262,23 @@ describe("SqliteZaloAuthenticationStore", () => {
     const migrated = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
     stores.push(migrated);
     const check = new DatabaseSync(path);
-    expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(3);
-    const nonceTable = check.prepare(
-      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_nonces'",
-    ).get();
-    check.close();
+    let nonceTable: unknown;
+    let failureTable: unknown;
+    let schemaVersion: number;
+    try {
+      schemaVersion = (check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
+      nonceTable = check.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_nonces'",
+      ).get();
+      failureTable = check.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_failures'",
+      ).get();
+    } finally {
+      check.close();
+    }
+    expect(schemaVersion!).toBe(4);
     expect(nonceTable).toBeDefined();
+    expect(failureTable).toBeDefined();
   });
 
   it("refuses an in-memory database path", () => {
