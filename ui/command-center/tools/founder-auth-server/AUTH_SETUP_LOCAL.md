@@ -57,3 +57,45 @@ Zalo OAuth requires a registered Zalo app and an exact HTTPS callback at `/__mys
 ## Recovery
 
 If the generated local config is lost, do not reconstruct or reuse old key values. Remove the local config, rerun the wizard, and rotate any related local service configuration. The wizard never overwrites an existing config automatically.
+
+
+## Local HTTPS for the Vite development UI
+
+The optional local HTTPS profile uses Caddy as a loopback-only TLS reverse proxy. It does not expose MysticOS to the LAN, configure a public hostname, start Founder Auth, or enable Zalo.
+
+1. Install the official Caddy Windows binary and ensure `caddy.exe` is on PATH. Do not download binaries from third-party mirrors.
+2. From `ui/command-center`, generate a private Caddyfile:
+
+   ```powershell
+   npm run mysticos:https:setup
+   ```
+
+   The script refuses production, writes only under the ignored `data/auth-local/caddy` directory, and restricts its NTFS ACL to the current user and SYSTEM.
+3. Trust Caddy's local development CA for this Windows installation. Open an elevated PowerShell as the same Windows account and run:
+
+   ```powershell
+   caddy trust
+   ```
+
+   This is a deliberate administrator action. Review the command and its output; do not use a public CA or disable browser certificate validation.
+4. In one PowerShell window, start Vite on loopback port 5174:
+
+   ```powershell
+   $env:MYSTICOS_VITE_HOST = '127.0.0.1'
+   $env:MYSTICOS_VITE_PORT = '5174'
+   npm run dev
+   ```
+
+5. In a second PowerShell window, run Caddy with the generated config:
+
+   ```powershell
+   caddy run --config .\data\auth-local\caddy\Caddyfile --adapter caddyfile
+   ```
+
+6. Open `https://localhost:5173`. Confirm the browser reports a trusted certificate and the page loads. Vite remains available only on `127.0.0.1:5174`.
+
+The Caddyfile binds the HTTPS listener specifically to `127.0.0.1`; its upstream is also loopback-only. The Vite host and port can be overridden with `MYSTICOS_VITE_HOST` and `MYSTICOS_VITE_PORT`; the normal default remains `127.0.0.1:5173`.
+
+This establishes TLS for the browser-to-Vite path only. It does not by itself prove the Founder Auth proxy topology or activate Founder Auth. Keep Founder Auth stopped. After HTTPS is verified, reload the local Auth config in the same PowerShell session, call `Enable-MysticOSFounderAuthLocal -AllowedOrigin 'https://localhost:5173'`, and run the read-only preflight. Do not proceed if the Caddy listener is not bound to loopback or the certificate is not trusted.
+
+To stop the local proxy, press Ctrl+C in the Caddy window. Stop Vite separately with Ctrl+C.
