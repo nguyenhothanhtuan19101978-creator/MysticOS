@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { DurableRealityProofVerification } from "../../src/core/bicanh/evidence/verification/DurableRealityProofVerificationContract.js";
+import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 
 export const REALITY_PROOF_COUNCIL_BRIDGE_PATH =
   "/__mysticos/council/reality-proof-verification";
@@ -113,6 +114,8 @@ export function createRealityProofCouncilBridgeServer(
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Vary", "Origin");
+
+    if (handleLocalServiceHealth(req, res, () => true)) return;
 
     let requestUrl: URL;
     try {
