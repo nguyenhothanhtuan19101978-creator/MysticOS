@@ -1,6 +1,6 @@
 # Windows Operations Manager — Service Health Contract
 
-**Status:** design contract; implementation is not yet enabled.
+**Status:** implementation in progress; shared helper and two Reality Proof adapters are committed, with Machine 2 runtime verification recorded for the initial Council Bridge increment.
 **Scope:** local Windows service supervision for MysticOS. This document does not authorize production activation, network exposure, credential provisioning, or Windows SCM changes.
 
 ## 1. Goals and non-goals
@@ -108,7 +108,10 @@ Tests must use temporary test resources and synthetic credentials only. Never re
 ## 8. Current implementation status
 
 - Council Bridge loopback bind validation is implemented and Machine 2 reported 19/19 test files and 124/124 tests passing in `npm run test:reality-proof`.
-- No service health endpoints have been implemented by this contract.
+- Shared `tools/service-health/LocalServiceHealth.ts` implements fixed loopback-only responses and has focused unit tests.
+- Council Bridge health routes are integrated; Machine 2 reported 20/20 test files and 143/143 tests passing in `npm run test:reality-proof` after that increment.
+- Reality Proof Verifier now uses the shared health helper on its existing loopback listener; its integration is committed but awaits the next Machine 2 run.
+- Founder Auth, Zalo Auth, Excel Encryption, Excel CSDL, and Caddy health endpoints remain unimplemented.
 - No Windows services have been installed or started by Operations Manager.
 - No GitHub Actions workflow is to be run.
 - No DNS, router, firewall, port-forwarding, public ingress, Founder authority, Reality Proof trust, or Zalo provider activation is authorized by this document.
