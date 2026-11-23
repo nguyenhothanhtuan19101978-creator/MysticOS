@@ -5,6 +5,7 @@ import { RealityProofAttestationNodeHandler } from "../../src/core/bicanh/eviden
 import { RealityProofAttestationService } from "../../src/core/bicanh/evidence/verification/RealityProofAttestationService.js";
 import { SqliteRealityProofNonceStore } from "../../src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.js";
 import { assertLoopbackVerifierHost } from "./VerifierHostPolicy.js";
+import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 
 function required(name: string): string {
   const value = process.env[name]?.trim();
@@ -79,6 +80,8 @@ const handler = new RealityProofAttestationNodeHandler(
 );
 
 const server = createServer(async (req, res) => {
+  if (handleLocalServiceHealth(req, res, () => true)) return;
+
   const path = new URL(req.url ?? "/", "http://localhost").pathname;
   const prefix = "/__mysticos/reality-proof";
   if (path !== prefix + "/challenge" && path !== prefix + "/attest") {
