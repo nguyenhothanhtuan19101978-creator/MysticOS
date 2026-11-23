@@ -18,7 +18,7 @@ This audit records what the current entry points prove from source. It does not 
 
 ## Cross-cutting blockers before SCM integration
 
-1. **Health/readiness contract — specified, implementation pending:** `docs/WINDOWS_SERVICE_HEALTH_CONTRACT.md` defines loopback-only `GET /_ops/live` and `GET /_ops/ready`, fixed redacted response bodies, service-specific readiness semantics, and test requirements. No service health endpoint has been implemented yet. SCM `Running` must not be treated as application readiness.
+1. **Health/readiness contract — specified; first adapter committed, runtime test pending:** `docs/WINDOWS_SERVICE_HEALTH_CONTRACT.md` defines loopback-only `GET /_ops/live` and `GET /_ops/ready`, fixed redacted response bodies, service-specific readiness semantics, and test requirements. Shared helper `tools/service-health/LocalServiceHealth.ts` is integrated into the Council Bridge handler only. Other service endpoints remain unimplemented. SCM `Running` must not be treated as application readiness.
 2. **Council Bridge bind validation — committed and runtime-tested on Machine 2:** `HostPolicy.ts` accepts only `localhost`, IPv4 127/8, or IPv6 `::1`; `start.ts` validates the configured bind host before creating the listener. `HostPolicy.test.ts` covers accepted loopback and rejected LAN/public/wildcard/hostname cases. The test is included in `npm run test:reality-proof`. Machine 2 reported **19/19 test files and 124/124 tests passed**, including 17 Council Bridge host-policy tests and 7 verifier host-policy tests.
 3. **Service manifest:** define a versioned, source-controlled manifest for executable entry point, fixed port, dependencies, required/optional status, environment-variable *names* (never values), data roots and health probe. Do not guess ports where policy is not yet fixed.
 4. **Secrets and identities:** Operations Manager must not generate, print, copy into command-line arguments, or provision Founder/Zalo/Reality Proof secrets. Per-service ACL and secret delivery must be designed before installation.
@@ -31,8 +31,8 @@ This audit records what the current entry points prove from source. It does not 
 
 1. [COMMITTED — Machine 2 test passed: 19/19 files, 124/124 tests] Add loopback bind validation and focused tests to the Council Bridge.
 2. [SPECIFIED] Define the local health/readiness protocol and per-service semantics in `docs/WINDOWS_SERVICE_HEALTH_CONTRACT.md`.
-3. Implement a shared loopback-only health helper with focused tests.
-4. Add health probes to each entry point without exposing secrets or opening remote listeners; test each service independently.
+3. [COMMITTED — runtime test pending] Add shared loopback-only health helper and focused tests; integrate into Council Bridge only.
+4. Add health probes to remaining entry points without exposing secrets or opening remote listeners; test each service independently.
 5. Add a declarative staging manifest and read-only manifest validation.
 6. Add unit/integration tests for the manifest and probes.
 7. Only then implement an elevated, explicit WinSW/SCM installer with dry-run/plan output and rollback. Do not invoke it during preflight.
