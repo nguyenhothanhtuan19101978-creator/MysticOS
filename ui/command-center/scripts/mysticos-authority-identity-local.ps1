@@ -78,14 +78,9 @@ Write-Host ''
 Write-Host '[STEP 2/3] Reality Proof local authority'
 Write-Host 'A local capture is only a candidate. It is not an approved trust anchor.'
 Write-Host 'The verifier signing key, access token, public-key trust anchor, and approved fingerprint are never auto-created or silently trusted by this coordinator.'
-$CaptureChoice = 'N'
 if ($CaptureBaseline.IsPresent) {
-    $CaptureChoice = 'Y'
-}
-else {
-    $CaptureChoice = Read-Host 'Is MysticOS running on loopback, and should a review candidate be captured now? (Y/N)'
-}
-if ($CaptureChoice -match '^(Y|YES)$') {
+    Write-Host '[INFO] Explicit -CaptureBaseline supplied; a review candidate will be captured.'
+
     $Target = Read-Host 'Exact loopback HTTP target URL [http://127.0.0.1:5173/]'
     if ([string]::IsNullOrWhiteSpace($Target)) {
         $Target = 'http://127.0.0.1:5173/'
@@ -97,7 +92,7 @@ if ($CaptureChoice -match '^(Y|YES)$') {
     Write-Host '[PENDING] Inspect the JSON and paired PNG independently. Do not provision the fingerprint without review and explicit approval.'
 }
 else {
-    Write-Host '[PENDING] No baseline candidate captured. Reality Proof remains fail-closed.'
+    Write-Host '[PENDING] Baseline capture was not requested. Reality Proof remains fail-closed.'
 }
 
 Write-Host ''
