@@ -65,7 +65,10 @@
     "mysticos:https:setup": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-https-local.ps1",
     "mysticos:authority": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-authority-identity-local.ps1",
     "mysticos:authority:check": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-authority-identity-local.ps1 -Check",
-    "mysticos:authority:capture-baseline": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-authority-identity-local.ps1 -CaptureBaseline"
+    "mysticos:authority:capture-baseline": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-authority-identity-local.ps1 -CaptureBaseline",
+    "mysticos:ops:check": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Check",
+    "mysticos:ops:status": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Status",
+    "mysticos:ops:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Health"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
