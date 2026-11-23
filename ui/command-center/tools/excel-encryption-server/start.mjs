@@ -2,6 +2,7 @@ import { createRequire } from "node:module";
 import { createServer } from "node:http";
 import { isIP } from "node:net";
 import { timingSafeEqual } from "node:crypto";
+import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.ts";
 
 const require = createRequire(import.meta.url);
 const officeCrypto = require("officecrypto-tool");
@@ -110,6 +111,8 @@ const server = createServer(async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("X-Content-Type-Options", "nosniff");
   res.setHeader("Referrer-Policy", "no-referrer");
+
+  if (handleLocalServiceHealth(req, res, () => true)) return;
 
   const peer = normalizeAddress(req.socket.remoteAddress);
   if (!peer || !TRUSTED_PROXIES.has(peer)) {
