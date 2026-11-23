@@ -221,3 +221,22 @@ The following values are intentionally not guessed:
 6. Which API capabilities must be production-enabled in the first release.
 
 Until these are confirmed, implement and test the local service manager and production runtime in staging mode only. Do not create public DNS records, install a tunnel, open router ports, bind public listeners, or enable production authority.
+
+
+## 11. Implementation progress — read-only control-plane phase
+
+The first implementation slice adds a read-only Windows 11 host preflight and SCM inventory. It is intentionally not a service installer.
+
+Commands:
+- `npm run mysticos:ops:check` — verifies Windows 11, repository package-manager pin, Node/npm versions, and local repository path.
+- `npm run mysticos:ops:status` — lists only the reserved MysticOS service IDs and SCM state. It does not print executable paths, command lines, environment variables, or secrets.
+- `npm run mysticos:ops:health` — reports SCM state but deliberately returns blocked until service-specific application health probes are implemented. SCM Running is not treated as application readiness.
+
+Current implementation boundaries:
+- No Windows service is installed, started, stopped, reconfigured, or removed.
+- No WinSW/Caddy binaries are downloaded or executed.
+- No local Caddy-to-Vite development profile is registered as a production service.
+- No DNS, router, firewall, tunnel, public listener, Founder provisioning, Reality Proof trust approval, or Zalo activation is performed.
+- Install/start/stop/restart/update/recovery are not exposed as operational commands yet. They must be added only with validated production service adapters, a protected service manifest, least-privilege service identities, and tested health/rollback contracts.
+
+This phase is a verified control-plane foundation, not a deployable production stack. Do not interpret a successful host preflight as proof that MysticOS is ready for public traffic.
