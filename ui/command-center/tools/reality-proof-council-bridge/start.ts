@@ -1,5 +1,6 @@
 import { createPublicKey } from "node:crypto";
 import { createRealityProofCouncilBridgeServer } from "./handler.js";
+import { assertLoopbackBindHost } from "./HostPolicy.js";
 import { HttpRealityProofAttestationExchange } from "../../src/core/bicanh/evidence/verification/HttpRealityProofAttestationExchange.js";
 import { LiveCouncilBicanhRealityProofVerificationProvider } from "../../src/core/bicanh/evidence/verification/LiveCouncilBicanhRealityProofVerificationProvider.js";
 
@@ -95,8 +96,9 @@ function loadConfig() {
     throw new Error("MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT must be a valid TCP port");
   }
 
-  const host = (process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_HOST ?? "127.0.0.1").trim();
-  if (!host) throw new Error("MYSTICOS_REALITY_COUNCIL_BRIDGE_HOST must not be empty");
+  const host = assertLoopbackBindHost(
+    process.env.MYSTICOS_REALITY_COUNCIL_BRIDGE_HOST ?? "127.0.0.1",
+  );
 
   return {
     targetUrl: target.href,
