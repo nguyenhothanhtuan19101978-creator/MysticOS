@@ -19,7 +19,7 @@ This audit records what the current entry points prove from source. It does not 
 ## Cross-cutting blockers before SCM integration
 
 1. **Health/readiness contract:** no common, authenticated-or-loopback-only health contract is yet registered for all service adapters. SCM `Running` must not be treated as application readiness.
-2. **Council Bridge bind validation:** enforce loopback host validation in its own host-policy module and add tests for IPv4/IPv6 loopback plus rejection of LAN/public/wildcard addresses.
+2. **Council Bridge bind validation — source fix committed:** `HostPolicy.ts` now accepts only `localhost`, IPv4 127/8, or IPv6 `::1`; `start.ts` validates the configured bind host before creating the listener. `HostPolicy.test.ts` covers accepted loopback and rejected LAN/public/wildcard/hostname cases. The test is included in `npm run test:reality-proof`. Runtime execution is still pending on Machine 2.
 3. **Service manifest:** define a versioned, source-controlled manifest for executable entry point, fixed port, dependencies, required/optional status, environment-variable *names* (never values), data roots and health probe. Do not guess ports where policy is not yet fixed.
 4. **Secrets and identities:** Operations Manager must not generate, print, copy into command-line arguments, or provision Founder/Zalo/Reality Proof secrets. Per-service ACL and secret delivery must be designed before installation.
 5. **Caddy artifact and routes:** no production Caddy binary pin, verified checksum, production config, canonical hostname or public ingress decision is established by this audit.
@@ -29,7 +29,7 @@ This audit records what the current entry points prove from source. It does not 
 
 ## Safe implementation order
 
-1. Add loopback bind validation and focused tests to the Council Bridge.
+1. [COMMITTED — runtime test pending] Add loopback bind validation and focused tests to the Council Bridge.
 2. Define a minimal service-adapter contract: config validation, readiness probe, graceful shutdown, redacted logs and bounded timeouts.
 3. Add health probes to each entry point without exposing secrets or opening remote listeners.
 4. Add a declarative staging manifest and read-only manifest validation.
