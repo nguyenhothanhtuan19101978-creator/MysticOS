@@ -95,8 +95,12 @@ function Invoke-ReadOnlyCheck {
         $Failures++
     }
     else {
-        $NodeVersion = (& node.exe --version 2>$null | Select-Object -First 1)
-        if ($LASTEXITCODE -ne 0 -or $NodeVersion -notmatch '^v24\.18\.') {
+        # Capture the native process exit code immediately after invocation.
+        # Piping through Select-Object first can overwrite $LASTEXITCODE in Windows PowerShell.
+        $NodeVersionOutput = & node.exe --version 2>$null
+        $NodeExitCode = $LASTEXITCODE
+        $NodeVersion = @($NodeVersionOutput | Select-Object -First 1)[0]
+        if ($NodeExitCode -ne 0 -or [string]$NodeVersion -notmatch '^v24\.18\.') {
             Write-Blocked 'Node.js 24.18.x is required by this repository.'
             $Failures++
         }
@@ -111,8 +115,11 @@ function Invoke-ReadOnlyCheck {
         $Failures++
     }
     else {
-        $NpmVersion = (& npm.cmd --version 2>$null | Select-Object -First 1)
-        if ($LASTEXITCODE -ne 0 -or $NpmVersion -notmatch '^11\.16\.') {
+        # Capture the native process exit code before applying any output filtering.
+        $NpmVersionOutput = & npm.cmd --version 2>$null
+        $NpmExitCode = $LASTEXITCODE
+        $NpmVersion = @($NpmVersionOutput | Select-Object -First 1)[0]
+        if ($NpmExitCode -ne 0 -or [string]$NpmVersion -notmatch '^11\.16\.') {
             Write-Blocked 'npm 11.16.x is required by this repository.'
             $Failures++
         }
