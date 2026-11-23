@@ -68,7 +68,8 @@
     "mysticos:authority:capture-baseline": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-authority-identity-local.ps1 -CaptureBaseline",
     "mysticos:ops:check": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Check",
     "mysticos:ops:status": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Status",
-    "mysticos:ops:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Health"
+    "mysticos:ops:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Health",
+    "test:excel-encryption-health": "vitest run tools/excel-encryption-server/health.integration.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
