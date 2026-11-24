@@ -26,15 +26,17 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
     /caddy.*(?:service|install|start)|(?:service|install|start).*caddy/i.test(name + " " + value));
   const canonicalHostSelected = /Canonical hostname[\s\S]{0,700}(?:selected|approved):\s*[^\s<]+/i.test(designDocument);
   const ingressSelected = /(?:selected|approved) ingress(?: method| topology)?\s*:\s*(?:direct edge|managed tunnel)/i.test(designDocument);
+  // Markdown code spans are presentation, not part of the policy wording.
+  const normalizedRouteInventory = routeInventoryDocument.replace(/`/g, "");
   const routeInventoryReady =
-    /^# MysticOS Production API Route Inventory/m.test(routeInventoryDocument) &&
-    /Status: inventory-only; no production routes approved/i.test(routeInventoryDocument) &&
-    /^\| Route \| Methods \| Owner \|/m.test(routeInventoryDocument) &&
-    /Deny every API route at the production edge until an individual route receives a separate review and approval/i.test(routeInventoryDocument) &&
-    /Deny all \/_ops\/\* health and readiness paths from browser\/public ingress/i.test(routeInventoryDocument) &&
-    /Deny unknown paths, methods, encoded aliases, and catch-all proxying/i.test(routeInventoryDocument) &&
-    /Do not create a broad \/__mysticos\/\* reverse proxy/i.test(routeInventoryDocument) &&
-    /Never expose Node listener ports/i.test(routeInventoryDocument);
+    /^# MysticOS Production API Route Inventory/m.test(normalizedRouteInventory) &&
+    /Status: inventory-only; no production routes approved/i.test(normalizedRouteInventory) &&
+    /^\| Route \| Methods \| Owner \|/m.test(normalizedRouteInventory) &&
+    /Deny every API route at the production edge until an individual route receives a separate review and approval/i.test(normalizedRouteInventory) &&
+    /Deny all \/_ops\/\* health and readiness paths from browser\/public ingress/i.test(normalizedRouteInventory) &&
+    /Deny unknown paths, methods, encoded aliases, and catch-all proxying/i.test(normalizedRouteInventory) &&
+    /Do not create a broad \/__mysticos\/\* reverse proxy/i.test(normalizedRouteInventory) &&
+    /Never expose Node listener ports/i.test(normalizedRouteInventory);
   const gates = [
     { name: "productionArtifactPin", status: artifactPinned ? "PASS" : "BLOCKED",
       detail: artifactPinned ? "Caddy version and SHA-256 pin are declared." : "Caddy binary version, checksum, executable entry point and package script are not established." },
