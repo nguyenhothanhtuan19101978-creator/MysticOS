@@ -486,6 +486,15 @@ function Invoke-Monitor {
         return
     }
 
+    if ($Manifest.manifestId -ne 'mysticos-windows-services' -or
+        $Manifest.status -ne 'staging-inventory-not-installable' -or
+        $Manifest.policy.loopbackOnly -ne $true -or
+        $Manifest.policy.installAuthorized -ne $false -or
+        $Manifest.policy.productionActivationAuthorized -ne $false) {
+        Write-Blocked 'Manifest identity or non-authorized loopback staging policy did not match; monitor will not start.'
+        return
+    }
+
     $IntervalSeconds = [int]$Manifest.policy.healthMonitorIntervalSeconds
     if ($IntervalSeconds -lt 5 -or $IntervalSeconds -gt 3600) {
         Write-Blocked 'Manifest health monitor interval must be between 5 and 3600 seconds.'
