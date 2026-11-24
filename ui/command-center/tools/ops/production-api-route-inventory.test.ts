@@ -32,7 +32,7 @@ describe("production API route inventory validator", () => {
   it("blocks missing deny-by-default and loopback health policies", () => {
     const changed = inventory
       .replace("Deny unknown paths, methods, encoded aliases, and catch-all proxying.", "Unknown routes are handled.")
-      .replace("The six Node services with health integration expose fixed", "Some services expose");
+      .replace("local Operations Manager probes only", "public operator probes");
     const report = validateProductionApiRouteInventory(changed);
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.length).toBeGreaterThanOrEqual(2);
