@@ -1,6 +1,6 @@
 # Windows Operations Manager — Service Health Contract
 
-**Status:** health integration is implemented for Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, Founder Auth and Zalo Auth; Caddy remains unsupported. Machine 2 evidence is recorded in the adapter audit. A versioned staging manifest and read-only validator are committed; their focused Machine 2 verification is pending.
+**Status:** health integration is implemented for Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, Founder Auth and Zalo Auth; Caddy remains unsupported. Machine 2 evidence is recorded in the adapter audit. A versioned staging manifest and read-only validator are committed; their Machine 2 verification passed: 4/4 manifest tests passed and the read-only validator confirmed all seven reserved services. Twenty-two unresolved policy warnings remain intentionally; the manifest is not installable.
 **Scope:** local Windows service supervision for MysticOS. This document does not authorize production activation, network exposure, credential provisioning, or Windows SCM changes.
 
 ## 1. Goals and non-goals
