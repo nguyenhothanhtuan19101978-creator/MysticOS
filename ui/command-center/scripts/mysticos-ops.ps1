@@ -498,6 +498,19 @@ function Invoke-ManifestHealthSweep([int]$TimeoutMs) {
 
     $Failures = 0
     $Probed = 0
+    $ListenerTable = @()
+    $ListenerTableUnknown = $false
+    try {
+        if ($null -eq (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue)) {
+            throw 'Get-NetTCPConnection unavailable'
+        }
+        $ListenerTable = @(Get-NetTCPConnection -State Listen -ErrorAction Stop)
+    }
+    catch {
+        $ListenerTableUnknown = $true
+        Write-Host '[LISTENER_TABLE_UNKNOWN] TCP LISTEN table unavailable; no HTTP health probes will be sent.'
+    }
+
     Write-Host ('[INFO] Manifest-driven loopback sweep; timeout per request: {0} ms.' -f $TimeoutMs)
     Write-Host '[INFO] Uses manifest source-default ports only; runtime environment overrides are not inspected.'
     Write-Host '[INFO] Endpoint responses do not establish process identity, authority, or production approval.'
@@ -526,8 +539,34 @@ function Invoke-ManifestHealthSweep([int]$TimeoutMs) {
         }
 
         $Port = [int]$Listener.port
+        if ($ListenerTableUnknown) {
+            Write-Host ('[LISTENER_UNKNOWN] {0}; TCP LISTEN table could not be verified; HTTP probe skipped.' -f $ServiceId)
+            $Failures++
+            continue
+        }
+
+        $PortListeners = @($ListenerTable | Where-Object { [int]$_.LocalPort -eq $Port })
+        if ($PortListeners.Count -eq 0) {
+            Write-Host ('[NOT_LISTENING] {0}; no TCP LISTEN endpoint was observed on manifest port {1}.' -f $ServiceId, $Port)
+            $Failures++
+            continue
+        }
+
+        $NonLoopbackListeners = @($PortListeners | Where-Object {
+            try {
+                $Address = [System.Net.IPAddress]::Parse([string]$_.LocalAddress)
+                -not [System.Net.IPAddress]::IsLoopback($Address)
+            }
+            catch { $true }
+        })
+        if ($NonLoopbackListeners.Count -gt 0) {
+            Write-Host ('[BIND_POLICY_BLOCKED] {0}; port {1} has a wildcard, LAN, public or unclassified listener; HTTP probe skipped.' -f $ServiceId, $Port)
+            $Failures++
+            continue
+        }
+
         $Probed++
-        Write-Host ('[SERVICE] {0}; candidate=http://127.0.0.1:{1}; portSource=manifest-default' -f $ServiceId, $Port)
+        Write-Host ('[SERVICE] {0}; candidate=http://127.0.0.1:{1}; portSource=manifest-default; listener=LOOPBACK' -f $ServiceId, $Port)
 
         $LiveOk = $false
         $ReadyOk = $false
