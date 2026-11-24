@@ -1,6 +1,6 @@
 # Windows Operations Manager — Service Health Contract
 
-**Status:** health integration is implemented for Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, Founder Auth and Zalo Auth; Caddy remains unsupported. Machine 2 evidence is recorded in the adapter audit. A versioned staging manifest and read-only validator are committed; their Machine 2 verification passed: 4/4 manifest tests passed and the read-only validator confirmed all seven reserved services. Twenty-two unresolved policy warnings remain intentionally; the manifest is not installable.
+**Status:** health integration is implemented for Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, Founder Auth and Zalo Auth; Caddy remains unsupported. Machine 2 evidence is recorded in the adapter audit. A versioned staging manifest and read-only validator are committed. The initial structural validator passed on Machine 2 (4/4 tests, seven services). A source-aware extension now verifies audited source-file paths, exact environment-variable-name parity, entry points, loopback bind hosts and source default ports; its expanded 7-test Machine 2 verification is pending. The earlier 22 unresolved policy warnings remain intentional; the manifest is not installable.
 **Scope:** local Windows service supervision for MysticOS. This document does not authorize production activation, network exposure, credential provisioning, or Windows SCM changes.
 
 ## 1. Goals and non-goals
@@ -101,8 +101,8 @@ Tests must use temporary test resources and synthetic credentials only. Never re
 1. Implement and test a shared health response/peer-policy helper.
 2. Add health handlers one service at a time, beginning with a service whose readiness predicate is fully observable from already-initialized local state.
 3. Add focused tests and run the relevant test suite on Machine 2.
-4. Add a versioned declarative manifest containing probe paths, timeouts, dependencies, required/optional classification, executable identity, and environment-variable names only.
-5. Extend read-only Operations Manager validation to validate manifest structure and probe metadata without starting services.
+4. [COMMITTED] Add a versioned declarative staging manifest containing probe paths, source-backed defaults, dependencies, required/optional classification, executable identity, data-root references and environment-variable names only.
+5. [COMMITTED — initial Machine 2 baseline passed; source-aware extension pending] Validate manifest structure and source consistency without starting or contacting services.
 6. Only after explicit separate approval, design an elevated SCM installer with dry-run output, service identity/ACL plan, rollback, and no secret values in command lines or logs.
 
 ## 8. Current implementation status
