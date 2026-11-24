@@ -93,8 +93,10 @@ This audit does not install/start/stop services, download binaries, create servi
 
 - `npm run mysticos:ops:caddy-audit` checks the tracked staging manifest, local HTTPS setup script, package metadata, and Windows Operations Manager design document.
 - The audit distinguishes the local development Caddy-to-Vite profile (`https://localhost:5173` to `127.0.0.1:5174`, loopback-only, production-refusing) from a production HTTPS edge.
-- It reports independent gates for a pinned Caddy artifact, local-profile isolation, package lifecycle, canonical hostname, ingress topology, production route inventory, and Caddy health contract.
+- It reports independent gates for a pinned Caddy artifact, local-profile isolation, package lifecycle, canonical hostname, ingress topology, production route inventory, reviewed-static-SPA-only policy, explicit DENY / DO NOT ROUTE disposition on every mapped API row, and Caddy health contract.
 - It does not inspect or create the ignored local Caddyfile, binaries, certificates, private keys, credentials, runtime environments, processes, or listeners. It executes no Caddy command and makes no network or machine changes.
+
+- The route-policy gates read only the tracked inventory: every `/__mysticos/` table row must end in `DENY` or `DO NOT ROUTE`, and the inventory must limit serving to the reviewed static SPA artifact. This remains a documentation consistency check, not validation of an actual Caddyfile, live proxy behavior, or production allowlist.
 - A local-profile PASS is not a production Caddy PASS. Production remains blocked until the actual artifact and checksum, canonical hostname, ingress method, complete route inventory, and health contract are reviewed and separately approved.
 - The audit is informational and cannot authorize SCM installation or production activation.
 
