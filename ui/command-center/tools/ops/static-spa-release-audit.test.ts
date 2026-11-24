@@ -8,7 +8,17 @@ const input = {
       preview: "npm run mysticos:bootstrap -- preview"
     }
   },
-  viteConfig: 'export default defineConfig({ plugins: [react()], server: { host: "127.0.0.1" } });',
+  viteConfig: String.raw`const PUBLIC_RELEASE_ASSETS = ["favicon.svg", "icons.svg"] as const;
+function mysticosStaticPublicAssetsPlugin() {
+  return { generateBundle() {
+    this.emitFile({ type: "asset", fileName, source: readFileSync(path) });
+  } };
+}
+export default defineConfig({
+  plugins: [react(), mysticosStaticPublicAssetsPlugin()],
+  build: { copyPublicDir: false },
+  server: { host: "127.0.0.1" }
+});`,
   indexHtml: '<div id="root"></div><script type="module" src="/src/main.tsx"></script>',
   gitignore: "node_modules\ndist\ndist-ssr\n"
 };
@@ -41,6 +51,22 @@ describe("static SPA release source contract", () => {
   it("blocks a changed SPA HTML entry", () => {
     const report = assessStaticSpaRelease({ ...input, indexHtml: "<main>missing app entry</main>" });
     expect(report.gates.find(gate => gate.name === "htmlApplicationEntry").status).toBe("BLOCKED");
+  });
+
+
+
+  it("blocks production builds that bulk-copy public or expand the public asset allowlist", () => {
+    const bulkCopy = assessStaticSpaRelease({
+      ...input,
+      viteConfig: input.viteConfig.replace("copyPublicDir: false", "copyPublicDir: true")
+    });
+    expect(bulkCopy.gates.find(gate => gate.name === "publicReleaseAssetAllowlist").status).toBe("BLOCKED");
+
+    const publicEvidence = assessStaticSpaRelease({
+      ...input,
+      viteConfig: input.viteConfig.replace('"icons.svg"', '"icons.svg", "evidence/read-live-dashboard.mjs"')
+    });
+    expect(publicEvidence.gates.find(gate => gate.name === "publicReleaseAssetAllowlist").status).toBe("BLOCKED");
   });
 
   it("blocks when dist is no longer ignored by Git", () => {
