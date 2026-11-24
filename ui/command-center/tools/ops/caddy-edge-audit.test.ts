@@ -50,8 +50,24 @@ describe("Caddy production edge audit", () => {
     expect(report.gates.find(gate => gate.name === "localProfileProductionGuard").status).toBe("BLOCKED");
   });
 
-  it("requires a dedicated route inventory rather than prose mentioning one", () => {
-    const report = assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryExists: false });
-    expect(report.gates.find(gate => gate.name === "productionRouteInventory").status).toBe("BLOCKED");
+  it("requires a structured inventory that explicitly approves no production routes", () => {
+    const report = assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryDocument: "Production route inventory mentioned in prose." });
+    expect(report.gates.find(gate => gate.name === "productionRouteInventoryEvidence").status).toBe("BLOCKED");
   });
+
+  it("recognizes documented route evidence without treating it as production approval", () => {
+    const routeInventoryDocument = `# MysticOS Production API Route Inventory
+
+Status: inventory-only; no production routes approved
+
+| Route | Methods | Owner |
+|---|---|---|
+| /example | GET | example |
+
+Unknown paths and methods are denied.`;
+    const report = assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryDocument });
+    expect(report.gates.find(gate => gate.name === "productionRouteInventoryEvidence").status).toBe("PASS");
+    expect(report.overallStatus).toBe("BLOCKED");
+  });
+});
 });

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -44,8 +44,8 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
       detail: canonicalHostSelected ? "A canonical hostname is explicitly selected in the design record." : "Canonical production hostname is not selected." },
     { name: "ingressTopology", status: ingressSelected ? "PASS" : "BLOCKED",
       detail: ingressSelected ? "A production ingress topology is explicitly selected." : "Direct edge versus managed tunnel/protected edge remains undecided." },
-    { name: "productionRouteInventory", status: routeInventoryReady ? "PASS" : "BLOCKED",
-      detail: routeInventoryReady ? "A dedicated production API route inventory file exists." : "A dedicated production API route inventory has not been established." },
+    { name: "productionRouteInventoryEvidence", status: routeInventoryReady ? "PASS" : "BLOCKED",
+      detail: routeInventoryReady ? "A source-backed route inventory is documented; it explicitly approves no production routes." : "A structured, explicitly unapproved production API route inventory has not been established." },
     { name: "productionHealthContract", status: caddy?.healthProbe?.status === "implemented" ? "PASS" : "BLOCKED",
       detail: caddy?.healthProbe?.status === "implemented" ? "Caddy health contract is marked implemented." : "Caddy live/ready health contract remains unsupported." }
   ];
