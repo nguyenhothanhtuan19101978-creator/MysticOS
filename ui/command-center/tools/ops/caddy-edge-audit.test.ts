@@ -34,8 +34,8 @@ Status: inventory-only; no production routes approved
 | /example | GET | example |
 
 Deny every API route at the production edge until an individual route receives a separate review and approval. This includes all /__mysticos/* paths.
-Deny all \`/_ops/*\` health and readiness paths from browser/public ingress.
-Deny unknown paths, methods, encoded aliases, and catch-all proxying. Do not create a broad \`/__mysticos/*\` reverse proxy.
+Deny all `/_ops/*` health and readiness paths from browser/public ingress.
+Deny unknown paths, methods, encoded aliases, and catch-all proxying. Do not create a broad `/__mysticos/*` reverse proxy.
 Never expose Node listener ports.
 `;
 
@@ -75,15 +75,18 @@ describe("Caddy production edge audit", () => {
     });
     expect(proseOnly.gates.find(gate => gate.name === "productionRouteInventoryEvidence").status).toBe("BLOCKED");
 
-    for (const missingPolicy of [
+    const normalizedPolicies = [
       "Deny every API route at the production edge until an individual route receives a separate review and approval.",
       "Deny all /_ops/* health and readiness paths from browser/public ingress.",
       "Deny unknown paths, methods, encoded aliases, and catch-all proxying.",
+      "Do not create a broad /__mysticos/* reverse proxy.",
       "Never expose Node listener ports."
-    ]) {
+    ];
+    const normalizedInventory = routeInventoryDocument.replace(/`/g, "");
+    for (const missingPolicy of normalizedPolicies) {
       const incomplete = assessCaddyEdge({
         manifest, localSetupScript, designDocument, packageJson,
-        routeInventoryDocument: routeInventoryDocument.replace(missingPolicy, "")
+        routeInventoryDocument: normalizedInventory.replace(missingPolicy, "")
       });
       expect(incomplete.gates.find(gate => gate.name === "productionRouteInventoryEvidence").status)
         .toBe("BLOCKED");
