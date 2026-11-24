@@ -125,7 +125,7 @@ function Invoke-ReadOnlyInventory {
             $Scope = 'NON_LOOPBACK_OR_UNCLASSIFIED'
             try {
                 $ParsedAddress = [System.Net.IPAddress]::Parse($Address)
-                if ($ParsedAddress.IsLoopback) {
+                if ([System.Net.IPAddress]::IsLoopback($ParsedAddress)) {
                     $Scope = 'LOOPBACK'
                 }
                 elseif ($Address -eq '0.0.0.0' -or $Address -eq '::') {
@@ -187,7 +187,7 @@ function Invoke-ReadOnlyNodeProcessInventory {
             $Scope = 'NON_LOOPBACK_OR_UNCLASSIFIED'
             try {
                 $ParsedAddress = [System.Net.IPAddress]::Parse($Address)
-                if ($ParsedAddress.IsLoopback) {
+                if ([System.Net.IPAddress]::IsLoopback($ParsedAddress)) {
                     $Scope = 'LOOPBACK'
                 }
                 elseif ($Address -eq '0.0.0.0' -or $Address -eq '::') {
