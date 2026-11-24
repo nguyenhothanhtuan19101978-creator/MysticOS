@@ -63,15 +63,14 @@ This audit does not install/start/stop services, download binaries, create servi
 - Listener scope is classified as LOOPBACK, WILDCARD, or NON_LOOPBACK_OR_UNCLASSIFIED for operator review only.
 - Machine 2 runtime verification pending. This diagnostic does not establish application health or authorize service activation.
 
-## Automatic manifest-driven health scan — source implementation
+## Manifest-driven automatic health sweep and continuous monitor — source implementation
 
-- `npm run mysticos:ops:health` and `-Action Health` now run a one-shot manifest-driven health scan automatically; the operator does not supply individual ports.
-- The scan reads only the checked-in staging manifest. For each service with an implemented health contract and an explicit loopback source-default port, it first reads the TCP LISTEN table once and filters locally by port.
-- It sends HTTP requests only when a listener exists on the manifest port and every listener on that port is loopback. A wildcard, LAN, public, or unclassified bind blocks the HTTP probe.
-- It sends only unauthenticated GET requests to the manifest's fixed `/_ops/live` and `/_ops/ready` paths. Redirects and system proxy use are disabled; response bodies are capped at 256 bytes; the per-request timeout is explicitly set to 2000 ms in the manifest.
-- The manifest's six implemented probes use `timeoutMs: 2000`. `startupGraceMs` and `failureThreshold` remain null because this implementation is a one-shot scan, not a background supervisor or restart policy. Caddy remains unsupported until its production artifact, listener and routes are resolved.
-- Results distinguish unsupported probes, optional services not listening, required services not listening, bind-policy blocks, live failures, readiness failures, not-ready responses, and exact health-contract passes.
-- The scan uses source-default ports only. It does not inspect a service process's environment; a runtime port override can therefore cause a source-default endpoint to appear absent. Such results must not be interpreted as proof that the service is stopped.
-- A health pass proves only that the endpoint at the checked loopback port returned the fixed health contract. It does not identify the owning PID/application, prove that the service's runtime environment matches the manifest, establish business health, approve trust, or grant authority. Output explicitly labels endpoint identity as unverified.
-- SCM state is reported separately. If no MysticOS service is registered in SCM, `Health` remains blocked even if a standalone endpoint passes; a standalone Node process is never automatically adopted as a managed service.
-- The scan is read-only and one-shot. It does not install/start/stop services, restart processes, change network configuration, or activate production authority. Machine 2 runtime verification of the new automatic action is pending.
+- Added `-Action HealthSweep` for a one-shot sweep and `-Action Monitor` for a continuous read-only loop. Both read `config/windows-services.manifest.json`; the operator no longer enters each service port individually.
+- The actions require an explicit `-ProbeTimeoutMs` (1–60000 ms). Continuous monitoring additionally requires an explicit `-MonitorIntervalSeconds` (5–3600 seconds). No timing policy is silently added to the manifest.
+- Before probing, the script validates the manifest identity, staging-only status, loopback-only policy and non-authorized production posture. A service is probe-eligible only when the manifest declares an implemented-machine2-verified contract, bind host `127.0.0.1`, a valid source-default port, and the exact fixed health paths.
+- The sweep sends only unauthenticated GET requests to `/_ops/live` and `/_ops/ready` at `127.0.0.1`. Redirects and system proxy use are disabled. Response bodies are capped at 256 bytes. Exact status, content type, `Cache-Control: no-store`, and body are checked, including the exact 503 not-ready response.
+- Caddy and any service with unresolved listener/health metadata are reported as `UNSUPPORTED` or `CONFIG_UNKNOWN`; no port is guessed. The script uses manifest source-default ports and does not inspect process environment overrides, so an overridden runtime port may appear unreachable/unmonitored.
+- A passing endpoint does not identify its owning PID/application, prove runtime configuration parity, establish business health, approve trust, or grant authority. Endpoint identity remains unverified.
+- `Monitor` repeats the sweep until Ctrl+C. It reports each cycle and degraded/unmonitored status but never restarts, starts, stops, signals or reconfigures a service. Automatic recovery and SCM restart policy are explicitly out of scope.
+- This source implementation has not yet been runtime-verified on Machine 2. Do not describe it as operationally verified until PowerShell execution and controlled synthetic endpoint tests pass there.
+- No GitHub Actions workflow is to be run. No service installation, production activation, DNS/router/firewall change, public ingress, or authority change is performed.
