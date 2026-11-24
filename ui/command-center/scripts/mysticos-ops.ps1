@@ -415,6 +415,7 @@ function Invoke-ProbeLoopbackHealth {
     Write-Host ''
 
     $Failures = 0
+    $NotReady = $false
     foreach ($Probe in @(
         [pscustomobject]@{ Path = '/_ops/live'; ExpectedStatus = 200; ExpectedBody = '{"status":"live"}'; Label = 'LIVE' },
         [pscustomobject]@{ Path = '/_ops/ready'; ExpectedStatus = 200; ExpectedBody = '{"status":"ready"}'; Label = 'READY' }
@@ -442,6 +443,10 @@ function Invoke-ProbeLoopbackHealth {
         elseif ($StatusMatches -and $HeadersMatch -and $BodyMatches) {
             Write-Host ('[PASS] {0}; HTTP {1}; exact health contract matched.' -f $Probe.Label, $Result.StatusCode) -ForegroundColor Green
         }
+        elseif ($Probe.Label -eq 'READY' -and $Result.StatusCode -eq 503 -and $HeadersMatch -and $Result.Body -ceq '{"status":"not_ready"}') {
+            Write-Host '[NOT_READY] READY; HTTP 503; exact not-ready contract matched.' -ForegroundColor Yellow
+            $NotReady = $true
+        }
         else {
             Write-Host ('[PROBE_FAILED] {0}; HTTP {1}; contentTypeMatch={2}; noStore={3}; bodyMatch={4}.' -f $Probe.Label, $Result.StatusCode, ($Result.ContentType -ceq 'application/json; charset=utf-8'), ($Result.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'), $BodyMatches)
             $Failures++
@@ -453,8 +458,13 @@ function Invoke-ProbeLoopbackHealth {
         Write-Blocked ('Loopback health contract probe failed for ' + $Failures + ' check(s).')
         return 2
     }
+    if ($NotReady) {
+        Write-Blocked 'The health contract is valid, but the application is not ready.'
+        Write-Host '[INFO] Liveness and readiness are reported separately; no automatic action was taken.'
+        return 2
+    }
 
-    Write-Host '[PASS] Both loopback health endpoints match the fixed local contract.'
+    Write-Host '[PASS] Both loopback health endpoints report live and ready.'
     Write-Host '[INFO] No credentials were sent; no application or authority state was changed.'
     return 0
 }
