@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 import {
   createCodeChallenge,
   createCodeVerifier,
@@ -69,6 +70,8 @@ export interface ZaloAuthenticationHttpHandlerOptions {
     readonly revokeFounderSession?: (sessionToken: string) => Promise<void>;
   };
   readonly now?: () => number;
+  /** True only after provider configuration, persistent store and OAuth handler initialize. */
+  readonly isReady?: () => boolean;
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -228,6 +231,8 @@ export function createZaloAuthenticationHttpHandler(
     res.setHeader("Pragma", "no-cache");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
+
+    if (handleLocalServiceHealth(req, res, options.isReady ?? (() => false))) return;
 
     if (!options.trustedProxyAddresses.has(req.socket.remoteAddress ?? "")) {
       sendJson(res, 403, { error: "Trusted reverse proxy required" });
