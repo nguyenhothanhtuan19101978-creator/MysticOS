@@ -1,8 +1,12 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Check', 'Status', 'Health', 'Inventory', 'NodeInventory')]
-    [string]$Action = 'Status'
+    [ValidateSet('Check', 'Status', 'Health', 'Inventory', 'NodeInventory', 'ProbeLoopbackHealth')]
+    [string]$Action = 'Status',
+
+    # Required explicitly for ProbeLoopbackHealth; no implicit port or timeout.
+    [int]$ProbePort = 0,
+    [int]$ProbeTimeoutMs = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -320,6 +324,141 @@ function Invoke-ReadOnlyCheck {
     return 0
 }
 
+
+
+function Invoke-LoopbackHealthRequest([string]$Path, [int]$Port, [int]$TimeoutMs) {
+    $Uri = 'http://127.0.0.1:{0}{1}' -f $Port, $Path
+    $Request = [System.Net.HttpWebRequest]::Create($Uri)
+    $Request.Method = 'GET'
+    $Request.AllowAutoRedirect = $false
+    $Request.Proxy = $null
+    $Request.Timeout = $TimeoutMs
+    $Request.ReadWriteTimeout = $TimeoutMs
+    $Request.KeepAlive = $false
+
+    $Response = $null
+    try {
+        try {
+            $Response = [System.Net.HttpWebResponse]$Request.GetResponse()
+        }
+        catch [System.Net.WebException] {
+            if ($null -eq $_.Exception.Response) {
+                throw
+            }
+            $Response = [System.Net.HttpWebResponse]$_.Exception.Response
+        }
+
+        $BodyBytes = New-Object 'System.Collections.Generic.List[byte]'
+        $Stream = $Response.GetResponseStream()
+        if ($null -ne $Stream) {
+            try {
+                [byte[]]$Buffer = New-Object byte[] 257
+                while ($BodyBytes.Count -lt 257) {
+                    $Remaining = 257 - $BodyBytes.Count
+                    $Read = $Stream.Read($Buffer, 0, $Remaining)
+                    if ($Read -le 0) { break }
+                    for ($Index = 0; $Index -lt $Read; $Index++) {
+                        [void]$BodyBytes.Add($Buffer[$Index])
+                    }
+                }
+            }
+            finally {
+                $Stream.Dispose()
+            }
+        }
+
+        $BodyLength = $BodyBytes.Count
+        $Oversized = $BodyLength -gt 256
+        $Body = if ($Oversized) {
+            ''
+        }
+        elseif ($BodyLength -gt 0) {
+            [System.Text.Encoding]::UTF8.GetString($BodyBytes.ToArray())
+        }
+        else {
+            ''
+        }
+
+        return [pscustomobject]@{
+            StatusCode = [int]$Response.StatusCode
+            ContentType = [string]$Response.ContentType
+            CacheControl = [string]$Response.Headers['Cache-Control']
+            Body = $Body
+            Oversized = $Oversized
+        }
+    }
+    finally {
+        if ($null -ne $Response) {
+            $Response.Close()
+        }
+    }
+}
+
+
+function Invoke-ProbeLoopbackHealth {
+    Write-Host ''
+    Write-Host 'MysticOS Windows Operations Manager — LOOPBACK HEALTH PROBE (READ ONLY)' -ForegroundColor Cyan
+
+    if ($ProbePort -lt 1 -or $ProbePort -gt 65535) {
+        Write-Blocked 'Pass an explicit -ProbePort between 1 and 65535.'
+        return 2
+    }
+    if ($ProbeTimeoutMs -lt 1 -or $ProbeTimeoutMs -gt 60000) {
+        Write-Blocked 'Pass an explicit -ProbeTimeoutMs between 1 and 60000.'
+        return 2
+    }
+
+    Write-Host ('[INFO] Target: http://127.0.0.1:{0}; timeout per request: {1} ms.' -f $ProbePort, $ProbeTimeoutMs)
+    Write-Host '[INFO] Sends only unauthenticated GET requests to /_ops/live and /_ops/ready.'
+    Write-Host '[INFO] Redirects and system proxy use are disabled; response bodies are capped at 256 bytes.'
+    Write-Host '[INFO] This verifies the local health contract only; it does not identify the owning process or grant authority.'
+    Write-Host ''
+
+    $Failures = 0
+    foreach ($Probe in @(
+        [pscustomobject]@{ Path = '/_ops/live'; ExpectedStatus = 200; ExpectedBody = '{"status":"live"}'; Label = 'LIVE' },
+        [pscustomobject]@{ Path = '/_ops/ready'; ExpectedStatus = 200; ExpectedBody = '{"status":"ready"}'; Label = 'READY' }
+    )) {
+        try {
+            $Result = Invoke-LoopbackHealthRequest -Path $Probe.Path -Port $ProbePort -TimeoutMs $ProbeTimeoutMs
+        }
+        catch {
+            $ErrorType = $_.Exception.GetType().FullName
+            $ErrorStatus = if ($_.Exception -is [System.Net.WebException]) { [string]$_.Exception.Status } else { 'N/A' }
+            Write-Host ('[PROBE_FAILED] {0}; errorType={1}; webStatus={2}' -f $Probe.Label, $ErrorType, $ErrorStatus)
+            $Failures++
+            continue
+        }
+
+        $BodyMatches = $Result.Body -ceq $Probe.ExpectedBody
+        $HeadersMatch = $Result.ContentType -ceq 'application/json; charset=utf-8' -and
+            $Result.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'
+        $StatusMatches = $Result.StatusCode -eq $Probe.ExpectedStatus
+
+        if ($Result.Oversized) {
+            Write-Host ('[PROBE_FAILED] {0}; response body exceeded 256 bytes.' -f $Probe.Label)
+            $Failures++
+        }
+        elseif ($StatusMatches -and $HeadersMatch -and $BodyMatches) {
+            Write-Host ('[PASS] {0}; HTTP {1}; exact health contract matched.' -f $Probe.Label, $Result.StatusCode) -ForegroundColor Green
+        }
+        else {
+            Write-Host ('[PROBE_FAILED] {0}; HTTP {1}; contentTypeMatch={2}; noStore={3}; bodyMatch={4}.' -f $Probe.Label, $Result.StatusCode, ($Result.ContentType -ceq 'application/json; charset=utf-8'), ($Result.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'), $BodyMatches)
+            $Failures++
+        }
+    }
+
+    Write-Host ''
+    if ($Failures -gt 0) {
+        Write-Blocked ('Loopback health contract probe failed for ' + $Failures + ' check(s).')
+        return 2
+    }
+
+    Write-Host '[PASS] Both loopback health endpoints match the fixed local contract.'
+    Write-Host '[INFO] No credentials were sent; no application or authority state was changed.'
+    return 0
+}
+
 function Invoke-Status {
     Write-Host ''
     Write-Host 'MysticOS Windows Operations Manager — STATUS (READ ONLY)' -ForegroundColor Cyan
@@ -388,5 +527,9 @@ switch ($Action) {
     'NodeInventory' {
         Invoke-ReadOnlyNodeProcessInventory
         exit 0
+    }
+    'ProbeLoopbackHealth' {
+        $ExitCode = Invoke-ProbeLoopbackHealth
+        exit $ExitCode
     }
 }
