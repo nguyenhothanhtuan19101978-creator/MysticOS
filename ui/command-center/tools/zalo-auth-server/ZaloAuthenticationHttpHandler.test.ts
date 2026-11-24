@@ -62,6 +62,79 @@ describe("Zalo authentication HTTP handler", () => {
     return "http://127.0.0.1:" + address.port;
   }
 
+  it("pairs a phone OAuth callback to one desktop browser and consumes the resulting session once", async () => {
+    const base = await start();
+    const created = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(created.status).toBe(201);
+    const { pairingUrl } = await created.json() as { pairingUrl: string };
+    const pairingCode = new URL(pairingUrl).searchParams.get("code")!;
+    expect(pairingUrl).toContain("/__mysticos/zalo/pair/start?");
+    expect(pairingCode).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const desktopCookie = created.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing="),
+    )!.split(";")[0];
+
+    const phoneStart = await fetch(base + "/__mysticos/zalo/pair/start?code=" +
+      encodeURIComponent(pairingCode), { redirect: "manual" });
+    expect(phoneStart.status).toBe(302);
+    const oauthCookie = phoneStart.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-OAuth="),
+    )!.split(";")[0];
+    const state = new URL(phoneStart.headers.get("location")!).searchParams.get("state")!;
+
+    const phoneCallback = await fetch(
+      base + "/__mysticos/zalo/callback?code=phone-code&state=" + encodeURIComponent(state),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(phoneCallback.status).toBe(302);
+    expect(phoneCallback.headers.get("location")).toBe(origin + "/?zalo_pair=complete");
+    expect(phoneCallback.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )).toBe(false);
+
+    const desktopPoll = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: desktopCookie,
+      },
+    });
+    expect(desktopPoll.status).toBe(200);
+    const result = await desktopPoll.json();
+    expect(result).toMatchObject({
+      status: "complete",
+      authenticated: true,
+      user: { id: profile.id, name: profile.name },
+    });
+    const desktopSessionCookie = desktopPoll.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )!.split(";")[0];
+    expect(desktopPoll.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing=") && value.includes("Max-Age=0"),
+    )).toBe(true);
+
+    const session = await fetch(base + "/__mysticos/zalo/session", {
+      headers: { Cookie: desktopSessionCookie },
+    });
+    expect(await session.json()).toMatchObject({
+      authenticated: true,
+      founderLinked: false,
+      user: { id: profile.id },
+    });
+
+    const replay = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: desktopCookie,
+      },
+    });
+    expect(await replay.json()).toEqual({ status: "expired" });
+  });
+
   it("performs state-bound login, issues an HttpOnly session, and revokes linked Founder and Zalo sessions on logout", async () => {
     const revokeFounderSession = vi.fn(async () => {});
     const base = await start({}, Date.now, {
