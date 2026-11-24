@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 import { isIP } from "node:net";
 import type { FounderAuthenticationSessionService } from "./FounderAuthenticationSessionService.js";
 import type { FounderStepUpProofIssuer } from "./FounderStepUpProofIssuer.js";
@@ -30,6 +31,8 @@ export interface FounderAuthenticationHttpHandlerOptions {
   readonly stepUpServiceKey?: Uint8Array;
   readonly stepUpNonces?: Pick<FounderStepUpServiceNonceStore, "consumeOnce">;
   readonly now?: () => number;
+  /** True only after required stores and handlers have initialized. */
+  readonly isReady?: () => boolean;
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
@@ -153,6 +156,8 @@ export function createFounderAuthenticationHttpServer(
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
     res.setHeader("Vary", "Origin, Cookie");
+
+    if (handleLocalServiceHealth(req, res, options.isReady ?? (() => false))) return;
 
     const peer = normalizeAddress(req.socket.remoteAddress);
     if (!peer || !options.trustedProxyAddresses.has(peer)) {
