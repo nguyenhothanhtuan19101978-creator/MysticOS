@@ -105,3 +105,11 @@ This audit does not install/start/stop services, download binaries, create servi
 - Inventory status is explicitly **inventory-only; no production routes approved**. Every API and health endpoint remains denied at the production edge until individually reviewed and approved.
 - The Caddy edge audit now validates the presence and explicit unapproved status of this structured inventory. Passing the inventory-evidence gate does not pass overall Caddy readiness or authorize any route.
 - Routes that exist only in Vite `configureServer` are not available from a static SPA deployment and are marked DO NOT ROUTE.
+
+## Independent production API route inventory validation — source implementation
+
+- Added `npm run mysticos:ops:routes:check` and focused tests in `tools/ops/production-api-route-inventory.test.ts`.
+- The validator reads only `docs/PRODUCTION_API_ROUTE_INVENTORY.md`; it checks the browser, internal service-to-service, and development-only route tables for required columns, route/method shape, owner, explicit DENY / DO NOT ROUTE disposition, minimum source-mapped inventory coverage, and duplicate route/method entries.
+- It separately checks the inventory-only/no-approval statement, deny-by-default policy text, and loopback-only health endpoint documentation.
+- This is a structural documentation validator, not a live proxy test, source-code route discovery engine, penetration test, or route approval. It does not create Caddy configuration, contact services, inspect credentials, or change runtime/network state.
+- A PASS means the documented inventory satisfies these structural controls only. Every route remains unapproved and denied until separately reviewed.
