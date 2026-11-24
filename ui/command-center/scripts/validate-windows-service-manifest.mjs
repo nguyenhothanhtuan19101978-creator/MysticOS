@@ -49,7 +49,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
     if (typeof service.activation !== "string" || !service.activation.trim()) error(`${prefix}: activation state is required.`);
 
     const executable = service.executable;
-    if (!executable || typeof executable !== "object') {
+    if (!executable || typeof executable !== "object") {
       error(`${prefix}: executable identity is required.`);
     } else {
       if (executable.entryPoint !== null) {
@@ -84,7 +84,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
     const envSet = new Set(Array.isArray(envNames) ? envNames : []);
     for (const rootEntry of service.dataRoots ?? []) {
       if (!rootEntry || typeof rootEntry !== "object" || typeof rootEntry.purpose !== "string" ||
-          typeof rootEntry.pathEnvironmentVariable !== "string' || !envSet.has(rootEntry.pathEnvironmentVariable)) {
+          typeof rootEntry.pathEnvironmentVariable !== "string" || !envSet.has(rootEntry.pathEnvironmentVariable)) {
         error(`${prefix}: every data root must reference a declared environment-variable name.`);
       }
     }
