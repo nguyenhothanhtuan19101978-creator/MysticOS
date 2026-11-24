@@ -13,6 +13,18 @@ describe("Windows service staging manifest", () => {
     expect(result.warnings.length).toBeGreaterThan(0);
   });
 
+  it("pins the one-shot manifest health timeout while leaving supervisor policy unset", () => {
+    for (const service of manifest.services) {
+      if (service.healthProbe.status === "unsupported") {
+        expect(service.healthProbe.timeoutMs).toBeNull();
+        continue;
+      }
+      expect(service.healthProbe.timeoutMs).toBe(2000);
+      expect(service.healthProbe.startupGraceMs).toBeNull();
+      expect(service.healthProbe.failureThreshold).toBeNull();
+    }
+  });
+
   it("rejects a non-loopback listener", () => {
     const altered = structuredClone(manifest);
     altered.services.find(service => service.id === "MysticOS-FounderAuth").listener.bindHost = "0.0.0.0";
