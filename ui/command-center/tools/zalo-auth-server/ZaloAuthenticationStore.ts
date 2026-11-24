@@ -17,8 +17,8 @@ export interface ZaloAuthenticationStore {
   consumePending(state: string, nowMs: number): PendingZaloAuthorization | null;
   createQrPairing(pairingDigest: string, desktopDigest: string, createdAt: number, expiresAt: number): boolean;
   getQrPairingStatus(desktopDigest: string, nowMs: number): "pending" | "paired" | null;
-  completeQrPairing(pairingDigest: string, handoffDigest: string, profile: ZaloUserProfile, nowMs: number): boolean;
-  consumeQrPairingHandoff(handoffDigest: string, nowMs: number): ZaloUserProfile | null;
+  completeQrPairing(pairingDigest: string, profile: ZaloUserProfile, nowMs: number): boolean;
+  consumeQrPairingForDesktop(desktopDigest: string, nowMs: number): ZaloUserProfile | null;
   createSession(tokenDigest: string, profile: ZaloUserProfile, expiresAt: number): void;
   getSession(tokenDigest: string, nowMs: number): ZaloUserProfile | null;
   linkFounderIdentity(zaloUserId: string, founderIdentityId: string, nowMs: number): "linked" | "already-linked" | "conflict";
@@ -336,21 +336,19 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
 
   completeQrPairing(
     pairingDigest: string,
-    handoffDigest: string,
     profile: ZaloUserProfile,
     nowMs: number,
   ): boolean {
     if (!/^[a-f0-9]{64}$/.test(pairingDigest) ||
-        !/^[a-f0-9]{64}$/.test(handoffDigest) ||
         !profile.id || profile.id.length > 128 ||
         !Number.isSafeInteger(nowMs)) return false;
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const result = this.database.prepare(`
         UPDATE zalo_qr_pairings
-        SET status = 'paired', handoff_digest = ?, profile_json = ?
+        SET status = 'paired', profile_json = ?
         WHERE pairing_digest = ? AND status = 'pending' AND expires_at_ms > ?
-      `).run(handoffDigest, JSON.stringify(profile), pairingDigest, nowMs);
+      `).run(JSON.stringify(profile), pairingDigest, nowMs);
       this.database.exec("COMMIT");
       return Number(result.changes) === 1;
     } catch {
@@ -359,17 +357,24 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
     }
   }
 
-  consumeQrPairingHandoff(handoffDigest: string, nowMs: number): ZaloUserProfile | null {
-    if (!/^[a-f0-9]{64}$/.test(handoffDigest) || !Number.isSafeInteger(nowMs)) return null;
+  consumeQrPairingForDesktop(desktopDigest: string, nowMs: number): ZaloUserProfile | null {
+    if (!/^[a-f0-9]{64}$/.test(desktopDigest) || !Number.isSafeInteger(nowMs)) return null;
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const row = this.database.prepare(`
-        SELECT profile_json FROM zalo_qr_pairings
-        WHERE handoff_digest = ? AND status = 'paired' AND expires_at_ms > ?
-      `).get(handoffDigest, nowMs) as { profile_json: string | null } | undefined;
-      this.database.prepare("DELETE FROM zalo_qr_pairings WHERE handoff_digest = ?").run(handoffDigest);
+        SELECT pairing_digest, profile_json FROM zalo_qr_pairings
+        WHERE desktop_digest = ? AND status = 'paired' AND expires_at_ms > ?
+      `).get(desktopDigest, nowMs) as {
+        pairing_digest: string;
+        profile_json: string | null;
+      } | undefined;
+      if (!row?.profile_json) {
+        this.database.exec("COMMIT");
+        return null;
+      }
+      this.database.prepare("DELETE FROM zalo_qr_pairings WHERE pairing_digest = ?")
+        .run(row.pairing_digest);
       this.database.exec("COMMIT");
-      if (!row?.profile_json) return null;
       const profile = JSON.parse(row.profile_json) as ZaloUserProfile;
       if (typeof profile.id !== "string" || typeof profile.name !== "string" ||
           (profile.pictureUrl !== null && typeof profile.pictureUrl !== "string") ||
