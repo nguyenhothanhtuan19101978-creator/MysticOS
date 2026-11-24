@@ -1,0 +1,147 @@
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const scriptDirectory = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(scriptDirectory, "..");
+const manifestPath = resolve(repoRoot, "config", "windows-services.manifest.json");
+const EXPECTED_IDS = ["MysticOS-Caddy", "MysticOS-FounderAuth", "MysticOS-ZaloAuth", "MysticOS-RealityVerifier", "MysticOS-CouncilBridge", "MysticOS-ExcelEncryption", "MysticOS-ExcelCsdl"];
+const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "::1"]);
+const LIVE_BODY = JSON.stringify({ status: "live" });
+const READY_BODY = JSON.stringify({ status: "ready" });
+const NOT_READY_BODY = JSON.stringify({ status: "not_ready" });
+const CONTENT_TYPE = "application/json; charset=utf-8";
+
+export function validateServiceManifest(manifest, root = repoRoot) {
+  const errors = [];
+  const warnings = [];
+  const error = message => errors.push(message);
+  const warn = message => warnings.push(message);
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) {
+    return { errors: ["Manifest root must be an object."], warnings };
+  }
+  if (manifest.manifestVersion !== 1) error("manifestVersion must be 1.");
+  if (manifest.manifestId !== "mysticos-windows-services") error("manifestId is not recognized.");
+  if (manifest.status !== "staging-inventory-not-installable") error("Manifest must remain explicitly non-installable staging inventory.");
+  if (manifest.policy?.loopbackOnly !== true || manifest.policy?.environmentValuesIncluded !== false ||
+      manifest.policy?.installAuthorized !== false || manifest.policy?.productionActivationAuthorized !== false) {
+    error("Manifest policy must preserve loopback-only, names-only, non-authorized staging posture.");
+  }
+  if (!Array.isArray(manifest.services)) {
+    error("services must be an array.");
+    return { errors, warnings };
+  }
+  const ids = manifest.services.map(service => service?.id);
+  if (new Set(ids).size !== ids.length) error("Service IDs must be unique.");
+  if (JSON.stringify([...ids].sort()) !== JSON.stringify([...EXPECTED_IDS].sort())) {
+    error("Manifest must contain exactly the seven reserved MysticOS service IDs.");
+  }
+  const byId = new Map(manifest.services.map(service => [service?.id, service]));
+  let packageJson;
+  try { packageJson = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8")); }
+  catch { error("Command Center package.json could not be parsed."); }
+
+  for (const service of manifest.services) {
+    if (!service || typeof service !== "object") { error("Every service entry must be an object."); continue; }
+    const prefix = service.id ?? "(unknown service)";
+    if (typeof service.purpose !== "string" || !service.purpose.trim()) error(`${prefix}: purpose is required.`);
+    if (typeof service.classification !== "string" || !service.classification.trim()) error(`${prefix}: classification is required.`);
+    if (typeof service.activation !== "string" || !service.activation.trim()) error(`${prefix}: activation state is required.`);
+
+    const executable = service.executable;
+    if (!executable || typeof executable !== "object') {
+      error(`${prefix}: executable identity is required.`);
+    } else {
+      if (executable.entryPoint !== null) {
+        if (typeof executable.entryPoint !== "string" || executable.entryPoint.startsWith("/") ||
+            executable.entryPoint.includes("..") || !existsSync(resolve(root, executable.entryPoint))) {
+          error(`${prefix}: executable entryPoint must resolve to an existing repository file.`);
+        }
+      } else if (service.id !== "MysticOS-Caddy") error(`${prefix}: only Caddy may have an unresolved entryPoint.`);
+      if (executable.packageScript !== null &&
+          (typeof executable.packageScript !== "string" || !packageJson?.scripts?.[executable.packageScript])) {
+        error(`${prefix}: packageScript must exist in package.json.`);
+      }
+    }
+
+    const listener = service.listener;
+    if (!listener || typeof listener !== "object") error(`${prefix}: listener metadata is required.`);
+    else {
+      if (listener.bindHost !== null && !LOOPBACK_HOSTS.has(listener.bindHost)) error(`${prefix}: bindHost must be loopback or null.`);
+      if (listener.port !== null && (!Number.isInteger(listener.port) || listener.port < 1 || listener.port > 65535)) {
+        error(`${prefix}: port must be null or a valid TCP port.`);
+      }
+      if ((listener.bindHost === null) !== (listener.port === null)) error(`${prefix}: bindHost and port must both be known or both be null.`);
+      if (listener.portEnvironmentVariable !== undefined && !/^MYSTICOS_[A-Z0-9_]+$/.test(listener.portEnvironmentVariable)) {
+        error(`${prefix}: invalid port environment-variable name.`);
+      }
+    }
+
+    const envNames = service.environmentVariableNames;
+    if (!Array.isArray(envNames) || envNames.some(name => typeof name !== "string" || !/^MYSTICOS_[A-Z0-9_]+$/.test(name))) {
+      error(`${prefix}: environmentVariableNames must contain names only.`);
+    }
+    const envSet = new Set(Array.isArray(envNames) ? envNames : []);
+    for (const rootEntry of service.dataRoots ?? []) {
+      if (!rootEntry || typeof rootEntry !== "object" || typeof rootEntry.purpose !== "string" ||
+          typeof rootEntry.pathEnvironmentVariable !== "string' || !envSet.has(rootEntry.pathEnvironmentVariable)) {
+        error(`${prefix}: every data root must reference a declared environment-variable name.`);
+      }
+    }
+
+    const dependencies = service.dependencies;
+    if (!dependencies || !Array.isArray(dependencies.required) || !Array.isArray(dependencies.conditional)) {
+      error(`${prefix}: dependency arrays are required.`);
+    } else {
+      for (const dependency of [...dependencies.required.map(serviceId => ({ serviceId })), ...dependencies.conditional]) {
+        if (!byId.has(dependency?.serviceId) || dependency.serviceId === service.id) error(`${prefix}: dependency references an unknown or self service ID.`);
+      }
+    }
+
+    const probe = service.healthProbe;
+    if (!probe || typeof probe !== "object") error(`${prefix}: healthProbe metadata is required.`);
+    else if (probe.status === "unsupported") {
+      if (probe.livePath !== null || probe.readyPath !== null) error(`${prefix}: unsupported probes must not advertise paths.`);
+      warn(`${prefix}: health probe is unsupported.`);
+    } else {
+      if (probe.livePath !== "/_ops/live" || probe.readyPath !== "/_ops/ready") error(`${prefix}: implemented probes must use fixed health paths.`);
+      if (probe.expectedLive?.status !== 200 || probe.expectedLive?.contentType !== CONTENT_TYPE || probe.expectedLive?.body !== LIVE_BODY) {
+        error(`${prefix}: live response contract does not match the fixed schema.`);
+      }
+      if (probe.expectedReady?.status !== 200 || probe.expectedReady?.contentType !== CONTENT_TYPE || probe.expectedReady?.body !== READY_BODY) {
+        error(`${prefix}: ready response contract does not match the fixed schema.`);
+      }
+      if (probe.expectedNotReady !== undefined &&
+          (probe.expectedNotReady.status !== 503 || probe.expectedNotReady.contentType !== CONTENT_TYPE || probe.expectedNotReady.body !== NOT_READY_BODY)) {
+        error(`${prefix}: not-ready response contract does not match the fixed schema.`);
+      }
+      if (!probe.status.includes("machine2-verified") && !probe.status.includes("no-focused-http-test")) {
+        error(`${prefix}: health probe verification status must be explicit.`);
+      }
+    }
+    for (const field of ["timeoutMs", "startupGraceMs", "failureThreshold"]) {
+      const value = probe?.[field];
+      if (value !== null && value !== undefined && (!Number.isInteger(value) || value < 1)) {
+        error(`${prefix}: ${field} must be null or a positive integer.`);
+      }
+      if (value === null || value === undefined) warn(`${prefix}: ${field} is unset; supervisor timing policy is not yet approved.`);
+    }
+  }
+  return { errors, warnings };
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  let manifest;
+  try { manifest = JSON.parse(readFileSync(manifestPath, "utf8")); }
+  catch { console.error("[BLOCKED] Windows service manifest is missing or invalid JSON."); process.exit(2); }
+  const result = validateServiceManifest(manifest);
+  for (const message of result.errors) console.error(`[FAIL] ${message}`);
+  for (const message of result.warnings) console.warn(`[WARN] ${message}`);
+  if (result.errors.length > 0) {
+    console.error(`[BLOCKED] Manifest validation found ${result.errors.length} structural issue(s).`);
+    process.exit(2);
+  }
+  console.log(`[PASS] Manifest structure validated for ${manifest.services.length} reserved services.`);
+  console.log("[INFO] Read-only validation only; no services were started, installed, or contacted.");
+  if (result.warnings.length > 0) console.log(`[INFO] ${result.warnings.length} unresolved policy item(s) remain; this manifest is not installable.`);
+}
