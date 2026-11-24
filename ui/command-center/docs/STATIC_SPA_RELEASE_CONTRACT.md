@@ -6,6 +6,9 @@
 
 - \`npm run build\` runs the TypeScript project build (\`tsc -b\`) followed by Vite production build.
 - \`vite.config.ts\` does not override \`build.outDir\`, so Vite's default build output path is \`dist/\`.
+- Production build sets \`build.copyPublicDir: false\`; Vite's development server can still serve the normal \`public/\` directory, but production output does not bulk-copy it.
+- A build-only plugin emits exactly the allowlisted \`public/favicon.svg\` and \`public/icons.svg\` assets. Files under \`public/evidence/\` are not emitted into \`dist/\`.
+- The static release source audit checks the explicit two-file allowlist and blocks bulk public-directory copying or expansion of that allowlist.
 - \`index.html\` supplies the SPA root element and \`/src/main.tsx\` module entry.
 - \`dist/\` is ignored by Git. Its presence, contents, provenance and integrity are not established by this source audit.
 - The Vite \`server\` and \`preview\` configurations are development/operator tooling, not a production edge. In particular, Vite preview proxy declarations must not be used as a substitute for an explicitly reviewed Caddy static-only policy.
@@ -14,7 +17,7 @@
 
 1. Build from an explicitly reviewed commit using the pinned Node/npm toolchain.
 2. Record the exact source commit and build command/result.
-3. Enumerate the generated \`dist/\` files and verify that the output contains only intended static assets.
+3. Enumerate the generated \`dist/\` files and verify that the output contains only intended static assets, including absence of \`evidence/\`.
 4. Generate and retain SHA-256 hashes for the release files or immutable release archive.
 5. Review SPA fallback behavior, base path, asset caching and immutable naming.
 6. Copy to a separately designated release directory only after its path, owner and ACL are reviewed; make published assets read-only to the serving identity.
