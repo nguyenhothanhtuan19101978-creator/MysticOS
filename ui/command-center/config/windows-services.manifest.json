@@ -9,7 +9,7 @@
     "installAuthorized": false,
     "productionActivationAuthorized": false,
     "unknownValues": "null means not established; validator must report blocked rather than infer",
-    "probeTiming": "unset until explicitly reviewed"
+    "probeTiming": "one-shot manifest health scan uses a 2000ms per-request timeout; startup grace and failure threshold remain unset because no background supervisor or automatic restart is authorized"
   },
   "services": [
     {
@@ -123,7 +123,7 @@
           "contentType": "application/json; charset=utf-8",
           "body": "{\"status\":\"not_ready\"}"
         },
-        "timeoutMs": null,
+        "timeoutMs": 2000,
         "startupGraceMs": null,
         "failureThreshold": null
       },
@@ -204,7 +204,7 @@
           "contentType": "application/json; charset=utf-8",
           "body": "{\"status\":\"ready\"}"
         },
-        "timeoutMs": null,
+        "timeoutMs": 2000,
         "startupGraceMs": null,
         "failureThreshold": null
       },
@@ -271,7 +271,7 @@
           "contentType": "application/json; charset=utf-8",
           "body": "{\"status\":\"ready\"}"
         },
-        "timeoutMs": null,
+        "timeoutMs": 2000,
         "startupGraceMs": null,
         "failureThreshold": null
       },
@@ -336,7 +336,7 @@
           "contentType": "application/json; charset=utf-8",
           "body": "{\"status\":\"ready\"}"
         },
-        "timeoutMs": null,
+        "timeoutMs": 2000,
         "startupGraceMs": null,
         "failureThreshold": null
       },
@@ -390,7 +390,7 @@
           "contentType": "application/json; charset=utf-8",
           "body": "{\"status\":\"ready\"}"
         },
-        "timeoutMs": null,
+        "timeoutMs": 2000,
         "startupGraceMs": null,
         "failureThreshold": null
       },
@@ -452,7 +452,7 @@
           "contentType": "application/json; charset=utf-8",
           "body": "{\"status\":\"ready\"}"
         },
-        "timeoutMs": null,
+        "timeoutMs": 2000,
         "startupGraceMs": null,
         "failureThreshold": null
       },
