@@ -96,7 +96,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
         }
       }
     }
-    if (executable?.entryPoint && !sourceFiles?.includes(executable.entryPoint)) {
+    if (executable?.entryPoint && (!Array.isArray(sourceFiles) || !sourceFiles.includes(executable.entryPoint))) {
       error(`${prefix}: sourceFiles must include the executable entryPoint.`);
     }
     const sourceEnvNames = new Set(sourceText.match(/\bMYSTICOS_[A-Z0-9_]+\b/g) ?? []);
@@ -119,7 +119,8 @@ export function validateServiceManifest(manifest, root = repoRoot) {
     if (listener?.bindHostEnvironmentVariable && !sourceText.includes(listener.bindHostEnvironmentVariable)) {
       error(`${prefix}: bind-host environment variable is not referenced by source.`);
     }
-    for (const rootEntry of service.dataRoots ?? []) {
+    if (service.dataRoots !== undefined && !Array.isArray(service.dataRoots)) error(`${prefix}: dataRoots must be an array.`);
+    for (const rootEntry of Array.isArray(service.dataRoots) ? service.dataRoots : []) {
       if (!rootEntry || typeof rootEntry !== "object" || typeof rootEntry.purpose !== "string" ||
           typeof rootEntry.pathEnvironmentVariable !== "string" || !envSet.has(rootEntry.pathEnvironmentVariable)) {
         error(`${prefix}: every data root must reference a declared environment-variable name.`);
@@ -137,6 +138,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
 
     const probe = service.healthProbe;
     if (!probe || typeof probe !== "object") error(`${prefix}: healthProbe metadata is required.`);
+    else if (typeof probe.status !== "string") error(`${prefix}: health probe status must be a string.`);
     else if (probe.status === "unsupported") {
       if (probe.livePath !== null || probe.readyPath !== null) error(`${prefix}: unsupported probes must not advertise paths.`);
       warn(`${prefix}: health probe is unsupported.`);
