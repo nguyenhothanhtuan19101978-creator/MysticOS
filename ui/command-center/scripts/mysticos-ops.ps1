@@ -161,23 +161,33 @@ function Invoke-ReadOnlyNodeProcessInventory {
     }
 
     $NetTcpCommand = Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue
-    foreach ($Process in $NodeProcesses) {
-        Write-Host ('[NODE_PROCESS_PRESENT] pid={0}; name={1}' -f $Process.Id, $Process.ProcessName)
-        if ($null -eq $NetTcpCommand) {
-            Write-Host ('[LISTENER_UNSUPPORTED] pid={0}; Get-NetTCPConnection is unavailable.' -f $Process.Id)
-            continue
-        }
-
+    $AllListeners = @()
+    $ListenerQueryFailed = $false
+    if ($null -eq $NetTcpCommand) {
+        $ListenerQueryFailed = $true
+    }
+    else {
         try {
-            $Connections = @(Get-NetTCPConnection -State Listen -OwningProcess $Process.Id -ErrorAction Stop)
+            # Query the LISTEN table once, then filter locally. The OwningProcess
+            # CIM filter can raise CmdletizationQuery_NotFound on some hosts.
+            $AllListeners = @(Get-NetTCPConnection -State Listen -ErrorAction Stop)
         }
         catch {
+            $ListenerQueryFailed = $true
             $ErrorType = $_.Exception.GetType().FullName
             $ErrorId = $_.FullyQualifiedErrorId
-            Write-Host ('[LISTENER_UNKNOWN] pid={0}; errorType={1}; errorId={2}' -f $Process.Id, $ErrorType, $ErrorId)
+            Write-Host ('[LISTENER_TABLE_UNKNOWN] errorType={0}; errorId={1}' -f $ErrorType, $ErrorId)
+        }
+    }
+
+    foreach ($Process in $NodeProcesses) {
+        Write-Host ('[NODE_PROCESS_PRESENT] pid={0}; name={1}' -f $Process.Id, $Process.ProcessName)
+        if ($ListenerQueryFailed) {
+            Write-Host ('[LISTENER_UNKNOWN] pid={0}; system TCP LISTEN table could not be queried.' -f $Process.Id)
             continue
         }
 
+        $Connections = @($AllListeners | Where-Object { [int]$_.OwningProcess -eq [int]$Process.Id })
         if ($Connections.Count -eq 0) {
             Write-Host ('[NO_LISTENER_OBSERVED] pid={0}; no TCP LISTEN endpoint was reported.' -f $Process.Id)
             continue
