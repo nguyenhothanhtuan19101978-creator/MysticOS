@@ -2,6 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { isIP } from "node:net";
 import { timingSafeEqual } from "node:crypto";
 import { CsdlWorkbookReader } from "./CsdlWorkbookReader.js";
+import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 
 const PATH = "/__mysticos/excel-csdl/lookup";
 const MAX_BODY_BYTES = 4 * 1024;
@@ -86,6 +87,8 @@ export function createCsdlHttpServer(options: CsdlHttpServerOptions) {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Referrer-Policy", "no-referrer");
+
+    if (handleLocalServiceHealth(req, res, () => true)) return;
 
     const peer = normalizeAddress(req.socket.remoteAddress);
     if (!peer || !options.trustedProxyAddresses.has(peer)) {
