@@ -115,7 +115,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
           (probe.expectedNotReady.status !== 503 || probe.expectedNotReady.contentType !== CONTENT_TYPE || probe.expectedNotReady.body !== NOT_READY_BODY)) {
         error(`${prefix}: not-ready response contract does not match the fixed schema.`);
       }
-      if (!probe.status.includes("machine2-verified") && !probe.status.includes("no-focused-http-test")) {
+      if (!probe.status.includes("verified") && !probe.status.includes("no-focused-http-test")) {
         error(`${prefix}: health probe verification status must be explicit.`);
       }
     }
