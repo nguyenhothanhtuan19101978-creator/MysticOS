@@ -28,7 +28,7 @@ describe("production API route inventory validator", () => {
     const end = inventory.indexOf("\n## ", start + 1);
     const withoutInternal = inventory.slice(0, start) + inventory.slice(end);
     expect(validateProductionApiRouteInventory(withoutInternal).status).toBe("BLOCKED");
-    const withoutColumn = inventory.replace("| Route | Method | Owner | Edge disposition |", "| Route | Method | Owner |");
+    const withoutColumn = inventory.replace("| Route | Method | Owner | Authentication / controls | Edge disposition |", "| Route | Method | Owner | Authentication / controls |");
     expect(validateProductionApiRouteInventory(withoutColumn).status).toBe("BLOCKED");
   });
 
