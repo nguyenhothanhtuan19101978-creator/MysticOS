@@ -99,9 +99,50 @@ describe("SqliteZaloAuthenticationStore", () => {
     stores.push(migrated);
     const check = new DatabaseSync(path);
     expect((check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version)
-      .toBe(5);
+      .toBe(6);
     check.close();
     expect(migrated.countPending(10_000)).toBe(0);
+  });
+
+  it("persists QR pairing and allows only the bound desktop to consume the paired identity once", () => {
+    const { first, second } = createPair();
+    const pairingDigest = "a".repeat(64);
+    const desktopDigest = "b".repeat(64);
+    expect(first.createQrPairing(pairingDigest, desktopDigest, 10_000, 190_000)).toBe(true);
+    expect(second.getQrPairingStatus(desktopDigest, 10_001)).toBe("pending");
+    expect(second.getQrPairingStatus("c".repeat(64), 10_001)).toBeNull();
+    expect(first.completeQrPairing(pairingDigest, {
+      id: "zalo-qr-user",
+      name: "QR User",
+      pictureUrl: null,
+      isSensitive: null,
+    }, 10_002)).toBe(true);
+    expect(second.getQrPairingStatus(desktopDigest, 10_003)).toBe("paired");
+    expect(second.consumeQrPairingForDesktop("c".repeat(64), 10_003)).toBeNull();
+    expect(second.consumeQrPairingForDesktop(desktopDigest, 10_003)).toEqual({
+      id: "zalo-qr-user",
+      name: "QR User",
+      pictureUrl: null,
+      isSensitive: null,
+    });
+    expect(first.consumeQrPairingForDesktop(desktopDigest, 10_004)).toBeNull();
+  });
+
+  it("rejects expired and duplicate QR pairing completion", () => {
+    const { first } = createPair();
+    const pairingDigest = "d".repeat(64);
+    const desktopDigest = "e".repeat(64);
+    expect(first.createQrPairing(pairingDigest, desktopDigest, 20_000, 200_000)).toBe(true);
+    const profile = {
+      id: "zalo-expired-user",
+      name: "Expired",
+      pictureUrl: null,
+      isSensitive: null,
+    };
+    expect(first.completeQrPairing(pairingDigest, profile, 200_000)).toBe(false);
+    expect(first.completeQrPairing(pairingDigest, profile, 20_001)).toBe(true);
+    expect(first.completeQrPairing(pairingDigest, profile, 20_002)).toBe(false);
+    expect(first.consumeQrPairingForDesktop(desktopDigest, 200_000)).toBeNull();
   });
 
   it("stores a durable one-to-one Founder-Zalo mapping and rejects reassignment", () => {
