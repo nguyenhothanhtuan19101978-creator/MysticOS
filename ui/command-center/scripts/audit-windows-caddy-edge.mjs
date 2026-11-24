@@ -30,7 +30,7 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
     /^# MysticOS Production API Route Inventory/m.test(routeInventoryDocument) &&
     /Status: inventory-only; no production routes approved/i.test(routeInventoryDocument) &&
     /^\| Route \| Methods \| Owner \|/m.test(routeInventoryDocument) &&
-    /Unknown paths and methods are denied/i.test(routeInventoryDocument);
+    /(?:Unknown paths and methods are denied|Deny unknown paths, methods)/i.test(routeInventoryDocument);
   const gates = [
     { name: "productionArtifactPin", status: artifactPinned ? "PASS" : "BLOCKED",
       detail: artifactPinned ? "Caddy version and SHA-256 pin are declared." : "Caddy binary version, checksum, executable entry point and package script are not established." },

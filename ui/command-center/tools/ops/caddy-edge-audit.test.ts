@@ -70,4 +70,3 @@ Unknown paths and methods are denied.`;
     expect(report.overallStatus).toBe("BLOCKED");
   });
 });
-});
