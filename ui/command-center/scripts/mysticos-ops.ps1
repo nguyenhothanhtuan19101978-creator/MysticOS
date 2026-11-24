@@ -1,12 +1,15 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Check', 'Status', 'Health', 'Inventory', 'NodeInventory', 'ProbeLoopbackHealth')]
+    [ValidateSet('Check', 'Status', 'Health', 'Inventory', 'NodeInventory', 'ProbeLoopbackHealth', 'HealthSweep', 'Monitor')]
     [string]$Action = 'Status',
 
     # Required explicitly for ProbeLoopbackHealth; no implicit port or timeout.
     [int]$ProbePort = 0,
-    [int]$ProbeTimeoutMs = 0
+    [int]$ProbeTimeoutMs = 0,
+
+    # Required explicitly for the continuous Monitor action.
+    [int]$MonitorIntervalSeconds = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -469,6 +472,167 @@ function Invoke-ProbeLoopbackHealth {
     return 0
 }
 
+
+function Invoke-ManifestHealthSweep([int]$TimeoutMs) {
+    $ManifestPath = Join-Path $RepoRoot 'config/windows-services.manifest.json'
+    if (-not (Test-Path -LiteralPath $ManifestPath -PathType Leaf)) {
+        Write-Blocked 'The Windows service manifest is missing; no endpoints were probed.'
+        return 2
+    }
+
+    try {
+        $Manifest = Get-Content -LiteralPath $ManifestPath -Raw | ConvertFrom-Json
+    }
+    catch {
+        Write-Blocked 'The Windows service manifest is invalid JSON; no endpoints were probed.'
+        return 2
+    }
+
+    if ($Manifest.manifestId -ne 'mysticos-windows-services' -or
+        $Manifest.status -ne 'staging-inventory-not-installable' -or
+        $Manifest.policy.loopbackOnly -ne $true -or
+        $Manifest.policy.productionActivationAuthorized -ne $false) {
+        Write-Blocked 'Manifest identity or staging safety policy did not match; no endpoints were probed.'
+        return 2
+    }
+
+    $Failures = 0
+    $Probed = 0
+    Write-Host ('[INFO] Manifest-driven loopback sweep; timeout per request: {0} ms.' -f $TimeoutMs)
+    Write-Host '[INFO] Uses manifest source-default ports only; runtime environment overrides are not inspected.'
+    Write-Host '[INFO] Endpoint responses do not establish process identity, authority, or production approval.'
+    Write-Host ''
+
+    foreach ($Service in $Manifest.services) {
+        $ServiceId = [string]$Service.id
+        $Health = $Service.healthProbe
+        $Listener = $Service.listener
+
+        if ($Health.status -eq 'unsupported') {
+            Write-Host ('[UNSUPPORTED] {0}; health contract is not implemented.' -f $ServiceId)
+            $Failures++
+            continue
+        }
+        if ($Health.status -ne 'implemented-machine2-verified' -or
+            [string]$Listener.bindHost -ne '127.0.0.1' -or
+            $null -eq $Listener.port -or
+            [int]$Listener.port -lt 1 -or
+            [int]$Listener.port -gt 65535 -or
+            [string]$Health.livePath -ne '/_ops/live' -or
+            [string]$Health.readyPath -ne '/_ops/ready') {
+            Write-Host ('[CONFIG_UNKNOWN] {0}; manifest does not establish a supported loopback endpoint.' -f $ServiceId)
+            $Failures++
+            continue
+        }
+
+        $Port = [int]$Listener.port
+        $Probed++
+        Write-Host ('[SERVICE] {0}; candidate=http://127.0.0.1:{1}; portSource=manifest-default' -f $ServiceId, $Port)
+
+        $LiveOk = $false
+        $ReadyOk = $false
+        try {
+            $Live = Invoke-LoopbackHealthRequest -Path ([string]$Health.livePath) -Port $Port -TimeoutMs $TimeoutMs
+            $ExpectedLive = $Health.expectedLive
+            $LiveOk = -not $Live.Oversized -and
+                $Live.StatusCode -eq [int]$ExpectedLive.status -and
+                $Live.ContentType -ceq [string]$ExpectedLive.contentType -and
+                $Live.Body -ceq [string]$ExpectedLive.body
+            if ($LiveOk) {
+                Write-Host ('[LIVE] {0}; HTTP {1}; contract matched.' -f $ServiceId, $Live.StatusCode) -ForegroundColor Green
+            }
+            else {
+                Write-Host ('[LIVE_FAILED] {0}; HTTP {1}; contract mismatch or oversized response.' -f $ServiceId, $Live.StatusCode)
+            }
+        }
+        catch {
+            $ErrorType = $_.Exception.GetType().FullName
+            $ErrorStatus = if ($_.Exception -is [System.Net.WebException]) { [string]$_.Exception.Status } else { 'N/A' }
+            Write-Host ('[UNREACHABLE] {0}; LIVE request failed; errorType={1}; webStatus={2}' -f $ServiceId, $ErrorType, $ErrorStatus)
+        }
+
+        try {
+            $Ready = Invoke-LoopbackHealthRequest -Path ([string]$Health.readyPath) -Port $Port -TimeoutMs $TimeoutMs
+            $ExpectedReady = $Health.expectedReady
+            $ExpectedNotReady = $Health.expectedNotReady
+            $ReadyHeadersMatch = $Ready.ContentType -ceq [string]$ExpectedReady.contentType -and
+                $Ready.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'
+            if (-not $Ready.Oversized -and $Ready.StatusCode -eq [int]$ExpectedReady.status -and
+                $ReadyHeadersMatch -and $Ready.Body -ceq [string]$ExpectedReady.body) {
+                $ReadyOk = $true
+                Write-Host ('[READY] {0}; HTTP {1}; contract matched.' -f $ServiceId, $Ready.StatusCode) -ForegroundColor Green
+            }
+            elseif ($null -ne $ExpectedNotReady -and -not $Ready.Oversized -and
+                $Ready.StatusCode -eq [int]$ExpectedNotReady.status -and
+                $Ready.ContentType -ceq [string]$ExpectedNotReady.contentType -and
+                $Ready.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)' -and
+                $Ready.Body -ceq [string]$ExpectedNotReady.body) {
+                Write-Host ('[NOT_READY] {0}; HTTP {1}; exact not-ready contract matched.' -f $ServiceId, $Ready.StatusCode) -ForegroundColor Yellow
+            }
+            else {
+                Write-Host ('[READY_FAILED] {0}; HTTP {1}; contract mismatch or oversized response.' -f $ServiceId, $Ready.StatusCode)
+            }
+        }
+        catch {
+            $ErrorType = $_.Exception.GetType().FullName
+            $ErrorStatus = if ($_.Exception -is [System.Net.WebException]) { [string]$_.Exception.Status } else { 'N/A' }
+            Write-Host ('[UNREACHABLE] {0}; READY request failed; errorType={1}; webStatus={2}' -f $ServiceId, $ErrorType, $ErrorStatus)
+        }
+
+        if (-not $LiveOk -or -not $ReadyOk) {
+            $Failures++
+        }
+    }
+
+    Write-Host ''
+    Write-Host ('[SUMMARY] probed={0}; failed-or-unsupported={1}; total={2}' -f $Probed, $Failures, $Manifest.services.Count)
+    Write-Host '[INFO] No credentials were sent; no service was started, stopped, restarted, or reconfigured.'
+    if ($Failures -gt 0) { return 2 }
+    return 0
+}
+
+function Invoke-HealthSweep {
+    Write-Host ''
+    Write-Host 'MysticOS Windows Operations Manager — AUTOMATIC HEALTH SWEEP (READ ONLY)' -ForegroundColor Cyan
+    if ($ProbeTimeoutMs -lt 1 -or $ProbeTimeoutMs -gt 60000) {
+        Write-Blocked 'Pass an explicit -ProbeTimeoutMs between 1 and 60000.'
+        return 2
+    }
+    return (Invoke-ManifestHealthSweep -TimeoutMs $ProbeTimeoutMs)
+}
+
+function Invoke-Monitor {
+    Write-Host ''
+    Write-Host 'MysticOS Windows Operations Manager — CONTINUOUS MONITOR (READ ONLY)' -ForegroundColor Cyan
+    if ($ProbeTimeoutMs -lt 1 -or $ProbeTimeoutMs -gt 60000) {
+        Write-Blocked 'Pass an explicit -ProbeTimeoutMs between 1 and 60000.'
+        return 2
+    }
+    if ($MonitorIntervalSeconds -lt 5 -or $MonitorIntervalSeconds -gt 3600) {
+        Write-Blocked 'Pass an explicit -MonitorIntervalSeconds between 5 and 3600.'
+        return 2
+    }
+
+    Write-Host ('[INFO] Monitoring interval: {0} seconds; request timeout: {1} ms.' -f $MonitorIntervalSeconds, $ProbeTimeoutMs)
+    Write-Host '[INFO] Press Ctrl+C to stop. This monitor never restarts or changes a service.'
+    Write-Host '[INFO] Every cycle reads the staging manifest and probes only declared loopback health endpoints.'
+    Write-Host ''
+
+    while ($true) {
+        $CycleStarted = Get-Date
+        Write-Host ('=== MONITOR CYCLE {0} ===' -f $CycleStarted.ToString('yyyy-MM-dd HH:mm:ss'))
+        $CycleExit = Invoke-ManifestHealthSweep -TimeoutMs $ProbeTimeoutMs
+        if ($CycleExit -eq 0) {
+            Write-Host '[CYCLE_STATUS] HEALTH_CONTRACTS_PASS'
+        }
+        else {
+            Write-Host '[CYCLE_STATUS] DEGRADED_OR_UNMONITORED'
+        }
+        Write-Host ('[NEXT_CYCLE] Waiting {0} seconds.' -f $MonitorIntervalSeconds)
+        Start-Sleep -Seconds $MonitorIntervalSeconds
+    }
+}
+
 function Invoke-Status {
     Write-Host ''
     Write-Host 'MysticOS Windows Operations Manager — STATUS (READ ONLY)' -ForegroundColor Cyan
@@ -690,5 +854,13 @@ switch ($Action) {
     'ProbeLoopbackHealth' {
         $ExitCode = Invoke-ProbeLoopbackHealth
         exit $ExitCode
+    }
+    'HealthSweep' {
+        $ExitCode = Invoke-HealthSweep
+        exit $ExitCode
+    }
+    'Monitor' {
+        Invoke-Monitor
+        exit 0
     }
 }
