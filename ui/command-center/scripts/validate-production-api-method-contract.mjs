@@ -7,8 +7,8 @@ const repoRoot = resolve(scriptDirectory, "..");
 
 export const routeMethodEvidence = [
   { route: "/__mysticos/founder-auth/login", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (req.method !== "POST")' },
-  { route: "/__mysticos/founder-auth/session", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (path === FOUNDER_AUTH_SESSION_PATH)' },
-  { route: "/__mysticos/founder-auth/logout", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_LOGOUT_PATH].includes(target)' },
+  { route: "/__mysticos/founder-auth/session", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (path === FOUNDER_AUTH_SESSION_PATH)', methodEvidence: 'if (req.method !== "POST")' },
+  { route: "/__mysticos/founder-auth/logout", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_LOGOUT_PATH].includes(target)', methodEvidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/zalo/login", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET"' },
   { route: "/__mysticos/zalo/callback", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_CALLBACK_PATH && req.method === "GET"' },
   { route: "/__mysticos/zalo/session", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_SESSION_PATH && req.method === "GET"' },
@@ -24,8 +24,8 @@ export const routeMethodEvidence = [
   { route: "/__mysticos/founder-auth/zalo-login", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (isZaloLoginServiceRoute)' },
   { route: "/__mysticos/reality-proof/challenge", methods: "POST", source: "src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.ts", evidence: 'if (req.url === "/challenge")', methodEvidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/reality-proof/attest", methods: "POST", source: "src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.ts", evidence: 'if (req.url === "/attest")', methodEvidence: 'if (req.method !== "POST")' },
-  { route: "/__mysticos/council/code-evidence", methods: "POST", source: "vite.config.ts", evidence: '"/__mysticos/council/code-evidence"' },
-  { route: "/__mysticos/council/reality-inspection", methods: "POST", source: "vite.config.ts", evidence: '"/__mysticos/council/reality-inspection"' }
+  { route: "/__mysticos/council/code-evidence", methods: "POST", source: "vite.config.ts", evidence: '"/__mysticos/council/code-evidence"', methodEvidence: 'if (req.method !== "POST")' },
+  { route: "/__mysticos/council/reality-inspection", methods: "POST", source: "vite.config.ts", evidence: '"/__mysticos/council/reality-inspection"', methodSource: "src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.ts", methodEvidence: 'if (req.method !== "POST")' }
 ];
 
 export const healthHandlerSources = [
@@ -64,8 +64,10 @@ export function validateProductionApiMethodContract({ inventory, sourceFiles, ma
     const source = sourceFiles[item.source];
     if (typeof source !== "string") issues.push("method source unavailable for " + item.route + ": " + item.source);
     else if (!source.includes(item.evidence)) issues.push("route/source evidence missing for " + item.route + " in " + item.source);
-    if (typeof source === "string" && item.methodEvidence && !source.includes(item.methodEvidence)) {
-      issues.push("HTTP method guard missing for " + item.route + " in " + item.source);
+    const methodSourcePath = item.methodSource ?? item.source;
+    const methodSource = sourceFiles[methodSourcePath];
+    if (item.methodEvidence && (typeof methodSource !== "string" || !methodSource.includes(item.methodEvidence))) {
+      issues.push("HTTP method guard missing for " + item.route + " in " + methodSourcePath);
     }
   }
 
@@ -111,7 +113,7 @@ export function validateProductionApiMethodContract({ inventory, sourceFiles, ma
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const inventory = readFileSync(resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8");
   const manifest = JSON.parse(readFileSync(resolve(repoRoot, "config/windows-services.manifest.json"), "utf8"));
-  const sourcePaths = [...new Set([...routeMethodEvidence.map(item => item.source), ...healthHandlerSources])];
+  const sourcePaths = [...new Set([...routeMethodEvidence.flatMap(item => [item.source, item.methodSource].filter(Boolean)), ...healthHandlerSources])];
   const sourceFiles = Object.fromEntries(sourcePaths.map(path => {
     try { return [path, readFileSync(resolve(repoRoot, path), "utf8")]; }
     catch { return [path, null]; }
