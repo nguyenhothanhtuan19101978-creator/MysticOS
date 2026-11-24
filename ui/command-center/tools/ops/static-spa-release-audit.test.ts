@@ -69,6 +69,17 @@ describe("static SPA release source contract", () => {
     expect(publicEvidence.gates.find(gate => gate.name === "publicReleaseAssetAllowlist").status).toBe("BLOCKED");
   });
 
+  it("preserves the public directory for Vite development serving", () => {
+    const report = assessStaticSpaRelease({
+      ...input,
+      viteConfig: input.viteConfig.replace(
+        "build: { copyPublicDir: false }",
+        'publicDir: false, build: { copyPublicDir: false }'
+      )
+    });
+    expect(report.gates.find(gate => gate.name === "publicDirectoryAvailableForDev").status).toBe("BLOCKED");
+  });
+
   it("blocks when dist is no longer ignored by Git", () => {
     const report = assessStaticSpaRelease({ ...input, gitignore: "node_modules\n" });
     expect(report.gates.find(gate => gate.name === "distIgnoredFromGit").status).toBe("BLOCKED");
