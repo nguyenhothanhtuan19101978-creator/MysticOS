@@ -78,7 +78,8 @@
     "test:reality-proof-health": "vitest run tools/reality-proof-verifier/health.integration.test.ts tools/reality-proof-council-bridge/health.integration.test.ts",
     "mysticos:ops:inventory": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Inventory",
     "mysticos:ops:monitor": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Monitor",
-    "mysticos:ops:readiness": "node ./scripts/report-windows-service-readiness.mjs"
+    "mysticos:ops:readiness": "node ./scripts/report-windows-service-readiness.mjs",
+    "mysticos:ops:caddy-audit": "node ./scripts/audit-windows-caddy-edge.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",

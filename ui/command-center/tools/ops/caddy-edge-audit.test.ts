@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { assessCaddyEdge } from "../../scripts/audit-windows-caddy-edge.mjs";
+
+const manifest = {
+  status: "staging-inventory-not-installable",
+  services: [{
+    id: "MysticOS-Caddy",
+    executable: { runtime: null, entryPoint: null, packageScript: null,
+      artifact: "Caddy Windows binary; version and checksum not established" },
+    healthProbe: { status: "unsupported" }
+  }]
+};
+const localSetupScript = `
+if ($env:NODE_ENV -eq 'production' -or $env:MYSTICOS_ENVIRONMENT -eq 'production') { throw 'refuse production' }
+https://localhost:5173 {
+    bind 127.0.0.1
+    reverse_proxy 127.0.0.1:5174
+}
+`;
+const designDocument = `
+### Canonical hostname
+Choose one real hostname; do not use the placeholder.
+1. Direct edge
+2. Managed tunnel / protected edge
+A production route inventory must list every frontend API path.
+`;
+const packageJson = { scripts: { "mysticos:https:setup": "powershell ./scripts/mysticos-https-local.ps1" } };
+
+describe("Caddy production edge audit", () => {
+  it("keeps production blocked while artifact, hostname, ingress and route inventory are unresolved", () => {
+    const report = assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson });
+    expect(report.overallStatus).toBe("BLOCKED");
+    expect(report.localDevelopmentProfile).toBe("ISOLATED");
+    expect(report.gates.filter(gate => gate.status === "PASS").map(gate => gate.name))
+      .toEqual(["localProfileProductionGuard", "localProfileLoopbackIsolation", "productionPackageLifecycle"]);
+  });
+
+  it("does not mistake a development Caddyfile for a production edge", () => {
+    const report = assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryExists: true });
+    expect(report.gates.find(gate => gate.name === "productionArtifactPin").status).toBe("BLOCKED");
+    expect(report.gates.find(gate => gate.name === "productionHealthContract").status).toBe("BLOCKED");
+    expect(report.overallStatus).toBe("BLOCKED");
+  });
+
+  it("blocks when local setup loses its production refusal guard", () => {
+    const report = assessCaddyEdge({
+      manifest, localSetupScript: "https://localhost:5173 { bind 127.0.0.1 reverse_proxy 127.0.0.1:5174 }",
+      designDocument, packageJson
+    });
+    expect(report.gates.find(gate => gate.name === "localProfileProductionGuard").status).toBe("BLOCKED");
+  });
+
+  it("requires a dedicated route inventory rather than prose mentioning one", () => {
+    const report = assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryExists: false });
+    expect(report.gates.find(gate => gate.name === "productionRouteInventory").status).toBe("BLOCKED");
+  });
+});
