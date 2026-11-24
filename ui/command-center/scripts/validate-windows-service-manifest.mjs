@@ -27,6 +27,11 @@ export function validateServiceManifest(manifest, root = repoRoot) {
       manifest.policy?.installAuthorized !== false || manifest.policy?.productionActivationAuthorized !== false) {
     error("Manifest policy must preserve loopback-only, names-only, non-authorized staging posture.");
   }
+  if (!Number.isInteger(manifest.policy?.healthMonitorIntervalSeconds) ||
+      manifest.policy.healthMonitorIntervalSeconds < 5 ||
+      manifest.policy.healthMonitorIntervalSeconds > 3600) {
+    error("healthMonitorIntervalSeconds must be an integer between 5 and 3600.");
+  }
   if (!Array.isArray(manifest.services)) {
     error("services must be an array.");
     return { errors, warnings };
