@@ -21,7 +21,9 @@ describe("production API route inventory validator", () => {
   });
 
   it("blocks removal of a route section or required disposition column", () => {
-    const withoutInternal = inventory.replace(/^## 3\\. Internal service-to-service routes — never browser\\/public ingress[\\s\\S]*?(?=^## )/m, "");
+    const start = inventory.indexOf("## 3. Internal service-to-service routes");
+    const end = inventory.indexOf("\n## ", start + 1);
+    const withoutInternal = inventory.slice(0, start) + inventory.slice(end);
     expect(validateProductionApiRouteInventory(withoutInternal).status).toBe("BLOCKED");
     const withoutColumn = inventory.replace("| Route | Method | Owner | Edge disposition |", "| Route | Method | Owner |");
     expect(validateProductionApiRouteInventory(withoutColumn).status).toBe("BLOCKED");
@@ -38,7 +40,8 @@ describe("production API route inventory validator", () => {
 
   it("blocks duplicate route/method declarations", () => {
     const duplicate = "| " + tick + "/__mysticos/founder-auth/login" + tick + " | POST | Founder Auth | DENY duplicate test |";
-    const changed = inventory.replace("| " + tick + "/__mysticos/founder-auth/session" + tick + " | POST | Founder Auth |", duplicate + "\\n| " + tick + "/__mysticos/founder-auth/session" + tick + " | POST | Founder Auth |");
+    const original = "| " + tick + "/__mysticos/founder-auth/session" + tick + " | POST | Founder Auth |";
+    const changed = inventory.replace(original, duplicate + "\n" + original);
     expect(validateProductionApiRouteInventory(changed).status).toBe("BLOCKED");
   });
 });
