@@ -63,13 +63,15 @@ This audit does not install/start/stop services, download binaries, create servi
 - Listener scope is classified as LOOPBACK, WILDCARD, or NON_LOOPBACK_OR_UNCLASSIFIED for operator review only.
 - Machine 2 runtime verification pending. This diagnostic does not establish application health or authorize service activation.
 
-## Manual loopback health probe — source implementation
+## Automatic manifest-driven health scan — source implementation
 
-- `scripts/mysticos-ops.ps1 -Action ProbeLoopbackHealth` is a manually invoked, read-only probe.
-- The operator must supply both `-ProbePort` and `-ProbeTimeoutMs`; neither has a default. The timeout is bounded to 1–60000 ms per request.
-- It sends only unauthenticated GET requests to the literal IPv4 loopback address `127.0.0.1`, for exactly `/_ops/live` and `/_ops/ready`.
-- System proxy use and redirects are disabled. No bearer token, trusted-proxy identity, request body, or application credential is sent. Response body reads are capped at 256 bytes.
-- The probe checks exact status/body pairs, the fixed JSON content type, and `Cache-Control: no-store`. A valid readiness response of HTTP 503 with `{"status":"not_ready"}` is reported separately as `[NOT_READY]`, not misreported as a malformed protocol response.
-- A successful health-contract response proves only that a listener at the supplied loopback port implements the health contract. It does not identify the owning PID/application, prove that the port is the source default, establish application/business health, or grant authority.
-- The probe is not run by Check, Status, Health, Inventory, NodeInventory, npm install, or service startup. No service is installed or started, no listener is contacted unless the operator explicitly invokes this action, and no automatic restart or state change occurs.
-- Machine 2 execution evidence is pending; source implementation must not be represented as runtime-verified until the operator runs the explicit command and supplies its output.
+- `npm run mysticos:ops:health` and `-Action Health` now run a one-shot manifest-driven health scan automatically; the operator does not supply individual ports.
+- The scan reads only the checked-in staging manifest. For each service with an implemented health contract and an explicit loopback source-default port, it first reads the TCP LISTEN table once and filters locally by port.
+- It sends HTTP requests only when a listener exists on the manifest port and every listener on that port is loopback. A wildcard, LAN, public, or unclassified bind blocks the HTTP probe.
+- It sends only unauthenticated GET requests to the manifest's fixed `/_ops/live` and `/_ops/ready` paths. Redirects and system proxy use are disabled; response bodies are capped at 256 bytes; the per-request timeout is explicitly set to 2000 ms in the manifest.
+- The manifest's six implemented probes use `timeoutMs: 2000`. `startupGraceMs` and `failureThreshold` remain null because this implementation is a one-shot scan, not a background supervisor or restart policy. Caddy remains unsupported until its production artifact, listener and routes are resolved.
+- Results distinguish unsupported probes, optional services not listening, required services not listening, bind-policy blocks, live failures, readiness failures, not-ready responses, and exact health-contract passes.
+- The scan uses source-default ports only. It does not inspect a service process's environment; a runtime port override can therefore cause a source-default endpoint to appear absent. Such results must not be interpreted as proof that the service is stopped.
+- A health pass proves only that the endpoint at the checked loopback port returned the fixed health contract. It does not identify the owning PID/application, prove that the service's runtime environment matches the manifest, establish business health, approve trust, or grant authority. Output explicitly labels endpoint identity as unverified.
+- SCM state is reported separately. If no MysticOS service is registered in SCM, `Health` remains blocked even if a standalone endpoint passes; a standalone Node process is never automatically adopted as a managed service.
+- The scan is read-only and one-shot. It does not install/start/stop services, restart processes, change network configuration, or activate production authority. Machine 2 runtime verification of the new automatic action is pending.
