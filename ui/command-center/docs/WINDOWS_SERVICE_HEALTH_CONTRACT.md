@@ -1,6 +1,6 @@
 # Windows Operations Manager — Service Health Contract
 
-**Status:** implementation in progress; shared helper, Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, and Founder Auth health integrations are committed. Machine 2 runtime verification is recorded for the Reality Proof suite and focused HTTP integration tests for Excel Encryption and Excel CSDL.
+**Status:** health integration is implemented for Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, Founder Auth and Zalo Auth; Caddy remains unsupported. Machine 2 evidence is recorded in the adapter audit. A versioned staging manifest and read-only validator are committed; their focused Machine 2 verification is pending.
 **Scope:** local Windows service supervision for MysticOS. This document does not authorize production activation, network exposure, credential provisioning, or Windows SCM changes.
 
 ## 1. Goals and non-goals
