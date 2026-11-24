@@ -39,9 +39,10 @@ describe("production API route inventory validator", () => {
   });
 
   it("blocks duplicate route/method declarations", () => {
-    const duplicate = "| " + tick + "/__mysticos/founder-auth/login" + tick + " | POST | Founder Auth | DENY duplicate test |";
-    const original = "| " + tick + "/__mysticos/founder-auth/session" + tick + " | POST | Founder Auth |";
-    const changed = inventory.replace(original, duplicate + "\n" + original);
+    const loginRow = inventory.split("\n").find(line => line.includes("/founder-auth/login"));
+    const sessionRow = inventory.split("\n").find(line => line.includes("/founder-auth/session"));
+    const duplicateSessionRow = loginRow.replace("/founder-auth/login", "/founder-auth/session");
+    const changed = inventory.replace(sessionRow, duplicateSessionRow + "\n" + sessionRow);
     expect(validateProductionApiRouteInventory(changed).status).toBe("BLOCKED");
   });
 });
