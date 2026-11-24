@@ -534,9 +534,11 @@ function Invoke-ManifestHealthSweep([int]$TimeoutMs) {
         try {
             $Live = Invoke-LoopbackHealthRequest -Path ([string]$Health.livePath) -Port $Port -TimeoutMs $TimeoutMs
             $ExpectedLive = $Health.expectedLive
+            $LiveHeadersMatch = $Live.ContentType -ceq [string]$ExpectedLive.contentType -and
+                $Live.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'
             $LiveOk = -not $Live.Oversized -and
                 $Live.StatusCode -eq [int]$ExpectedLive.status -and
-                $Live.ContentType -ceq [string]$ExpectedLive.contentType -and
+                $LiveHeadersMatch -and
                 $Live.Body -ceq [string]$ExpectedLive.body
             if ($LiveOk) {
                 Write-Host ('[LIVE] {0}; HTTP {1}; contract matched.' -f $ServiceId, $Live.StatusCode) -ForegroundColor Green
