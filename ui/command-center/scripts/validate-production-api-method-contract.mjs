@@ -8,7 +8,7 @@ const repoRoot = resolve(scriptDirectory, "..");
 export const routeMethodEvidence = [
   { route: "/__mysticos/founder-auth/login", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/founder-auth/session", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (path === FOUNDER_AUTH_SESSION_PATH)' },
-  { route: "/__mysticos/founder-auth/logout", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (path === FOUNDER_AUTH_LOGOUT_PATH)' },
+  { route: "/__mysticos/founder-auth/logout", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_LOGOUT_PATH].includes(target)' },
   { route: "/__mysticos/zalo/login", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET"' },
   { route: "/__mysticos/zalo/callback", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_CALLBACK_PATH && req.method === "GET"' },
   { route: "/__mysticos/zalo/session", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_SESSION_PATH && req.method === "GET"' },
@@ -42,7 +42,7 @@ function parseInventoryMethods(markdown) {
   for (const line of markdown.split(/\r?\n/)) {
     if (!line.trimStart().startsWith("|")) continue;
     const cells = line.split("|").map(cell => cell.trim());
-    const route = cells[1];
+    const route = cells[1]?.replaceAll("`", "");
     const declared = cells[2];
     if (typeof route === "string" && route.startsWith("/__mysticos/") &&
         typeof declared === "string" && /^[A-Z]+(?:,\s*[A-Z]+)*$/.test(declared)) {
