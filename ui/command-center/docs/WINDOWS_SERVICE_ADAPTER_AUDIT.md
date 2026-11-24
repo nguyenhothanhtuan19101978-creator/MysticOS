@@ -62,3 +62,14 @@ This audit does not install/start/stop services, download binaries, create servi
 - Every discovered Node listener is labeled `attribution=UNKNOWN`; process name and port alone do not establish that it belongs to MysticOS or to a particular service.
 - Listener scope is classified as LOOPBACK, WILDCARD, or NON_LOOPBACK_OR_UNCLASSIFIED for operator review only.
 - Machine 2 runtime verification pending. This diagnostic does not establish application health or authorize service activation.
+
+## Manual loopback health probe — source implementation
+
+- `scripts/mysticos-ops.ps1 -Action ProbeLoopbackHealth` is a manually invoked, read-only probe.
+- The operator must supply both `-ProbePort` and `-ProbeTimeoutMs`; neither has a default. The timeout is bounded to 1–60000 ms per request.
+- It sends only unauthenticated GET requests to the literal IPv4 loopback address `127.0.0.1`, for exactly `/_ops/live` and `/_ops/ready`.
+- System proxy use and redirects are disabled. No bearer token, trusted-proxy identity, request body, or application credential is sent. Response body reads are capped at 256 bytes.
+- The probe checks exact status/body pairs, the fixed JSON content type, and `Cache-Control: no-store`. A valid readiness response of HTTP 503 with `{"status":"not_ready"}` is reported separately as `[NOT_READY]`, not misreported as a malformed protocol response.
+- A successful health-contract response proves only that a listener at the supplied loopback port implements the health contract. It does not identify the owning PID/application, prove that the port is the source default, establish application/business health, or grant authority.
+- The probe is not run by Check, Status, Health, Inventory, NodeInventory, npm install, or service startup. No service is installed or started, no listener is contacted unless the operator explicitly invokes this action, and no automatic restart or state change occurs.
+- Machine 2 execution evidence is pending; source implementation must not be represented as runtime-verified until the operator runs the explicit command and supplies its output.
