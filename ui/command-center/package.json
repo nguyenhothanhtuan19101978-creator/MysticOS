@@ -82,7 +82,8 @@
     "mysticos:ops:caddy-audit": "node ./scripts/audit-windows-caddy-edge.mjs",
     "mysticos:ops:routes:check": "node ./scripts/validate-production-api-route-inventory.mjs",
     "mysticos:ops:routes:source-check": "node ./scripts/validate-production-api-route-source-map.mjs",
-    "mysticos:ops:routes:method-check": "node ./scripts/validate-production-api-method-contract.mjs"
+    "mysticos:ops:routes:method-check": "node ./scripts/validate-production-api-method-contract.mjs",
+    "mysticos:ops:static-release-audit": "node ./scripts/audit-static-spa-release.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
