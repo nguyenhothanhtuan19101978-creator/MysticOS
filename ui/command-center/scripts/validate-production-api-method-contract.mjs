@@ -22,8 +22,8 @@ export const routeMethodEvidence = [
   { route: "/__mysticos/excel-csdl/lookup", methods: "POST", source: "tools/excel-csdl-server/CsdlHttpServer.ts", evidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/founder-auth/zalo-step-up", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (isStepUpServiceRoute)' },
   { route: "/__mysticos/founder-auth/zalo-login", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (isZaloLoginServiceRoute)' },
-  { route: "/__mysticos/reality-proof/challenge", methods: "POST", source: "tools/reality-proof-verifier/start.ts", evidence: 'path !== prefix + "/challenge"' },
-  { route: "/__mysticos/reality-proof/attest", methods: "POST", source: "tools/reality-proof-verifier/start.ts", evidence: 'path !== prefix + "/attest"' },
+  { route: "/__mysticos/reality-proof/challenge", methods: "POST", source: "src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.ts", evidence: 'if (req.url === "/challenge")', methodEvidence: 'if (req.method !== "POST")' },
+  { route: "/__mysticos/reality-proof/attest", methods: "POST", source: "src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.ts", evidence: 'if (req.url === "/attest")', methodEvidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/council/code-evidence", methods: "POST", source: "vite.config.ts", evidence: '"/__mysticos/council/code-evidence"' },
   { route: "/__mysticos/council/reality-inspection", methods: "POST", source: "vite.config.ts", evidence: '"/__mysticos/council/reality-inspection"' }
 ];
@@ -63,7 +63,7 @@ export function validateProductionApiMethodContract({ inventory, sourceFiles, ma
 
     const source = sourceFiles[item.source];
     if (typeof source !== "string") issues.push("method source unavailable for " + item.route + ": " + item.source);
-    else if (!source.includes(item.evidence)) issues.push("method/source evidence missing for " + item.route + " in " + item.source);
+    else if (!source.includes(item.evidence)) issues.push("route/source evidence missing for " + item.route + " in " + item.source);\n    if (typeof source === "string" && item.methodEvidence && !source.includes(item.methodEvidence)) {\n      issues.push("HTTP method guard missing for " + item.route + " in " + item.source);\n    }
   }
 
   for (const sourcePath of healthHandlerSources) {
