@@ -77,3 +77,13 @@ This audit does not install/start/stop services, download binaries, create servi
 - SCM state is reported separately by the one-shot `Health` action. If no MysticOS service is registered in SCM, `Health` remains blocked even if a standalone endpoint passes; a standalone Node process is never automatically adopted as a managed service.
 - `Monitor` repeats the same read-only scan until Ctrl+C. It reports each cycle but never restarts, starts, stops, signals or reconfigures a service. It is currently a foreground process, not an installed Windows service or boot-time scheduled task.
 - Machine 2 runtime verification of the automatic actions is pending. No GitHub Actions workflow, service installation, production activation, DNS/router/firewall change, public ingress, or authority change is performed.
+
+
+## Activation readiness report — read-only engineering gate
+
+- `npm run mysticos:ops:readiness` reports source-level activation gates for all seven reserved service IDs.
+- It reuses the staging-manifest validator and checks only declared source identity, loopback endpoint metadata, health-contract metadata, dependency declarations, and the explicit activation/authorization posture.
+- The report never reads process environments, secret values, credential files, Founder identity/session databases, workbook contents, service command lines, or listener state. It does not contact listeners.
+- A source-level PASS is not runtime readiness. Secure runtime configuration, data-root existence/ACLs, provider/trust approval, ingress/routes, service identity, and separate activation authorization remain independent gates.
+- Every service remains BLOCKED while the manifest is `staging-inventory-not-installable`, `installAuthorized=false`, and `productionActivationAuthorized=false`. The report cannot change these fields or authorize installation.
+- Machine 2 must run the focused readiness and manifest tests after syncing `main`. No GitHub Actions workflow is to be run.
