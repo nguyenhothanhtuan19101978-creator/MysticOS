@@ -121,3 +121,11 @@ This audit does not install/start/stop services, download binaries, create servi
 - It checks the exact route constants or fixed path-construction expressions used by each mapped owner. A missing source file or missing mapped declaration blocks the check.
 - This is a bounded source-map consistency check, not an exhaustive repository-wide route discovery engine, method/authentication audit, live proxy test, penetration test, or route approval. New route declarations outside the mapped source locations still require separate source review.
 - It does not read runtime configuration, credentials, secrets, process state, workbook/identity data, or listeners, and performs no network, service, DNS, firewall, ingress, or authority changes. Every route remains unapproved and denied.
+
+## Production API method and local health contract validation — read-only
+
+- Added `npm run mysticos:ops:routes:method-check` and focused tests in `tools/ops/production-api-method-contract.test.ts`.
+- The checker compares the declared methods for all 20 inventory routes against explicit, bounded handler-source evidence. Reality Verifier method guards are checked in its shared Node handler, where the fixed `/challenge` and `/attest` paths are dispatched.
+- It also checks the six Node health-handler integrations, the fixed `GET /_ops/live` and `GET /_ops/ready` loopback-only contract, and the six Node service manifest entries for `127.0.0.1` listener binding and matching health paths.
+- This is a bounded consistency check, not exhaustive route discovery, dynamic call-graph analysis, live proxy testing, penetration testing, or production route approval. It does not prove every middleware path is reachable only by the intended caller or establish a production edge allowlist.
+- It reads only the route inventory, explicitly mapped tracked source files, local health contract and service manifest. It does not inspect runtime configuration, credentials, secrets, identity/workbook data, processes or listeners, and makes no network, service, DNS, firewall, ingress or authority changes. Every production API route remains denied pending separate approval.
