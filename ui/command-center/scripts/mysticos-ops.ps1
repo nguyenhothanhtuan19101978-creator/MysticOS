@@ -489,32 +489,181 @@ function Invoke-Status {
     Write-Host '[INFO] No service state or network configuration was changed.'
 }
 
-function Invoke-Health {
-    Write-Host ''
-    Write-Host 'MysticOS Windows Operations Manager — HEALTH (READ ONLY)' -ForegroundColor Cyan
-    $States = @(Get-ManagedServiceState)
-    $Installed = @($States | Where-Object { $_.State -ne 'NOT_INSTALLED' })
-    $Running = @($Installed | Where-Object { $_.State -eq 'Running' })
-
-    if ($Installed.Count -eq 0) {
-        Write-Blocked 'No MysticOS production service adapters are installed. This repository is still in the staging/control-plane phase.'
-        Write-Host '[INFO] The current local Caddy-to-Vite profile is development-only and is not adopted as a production service.'
+function Invoke-ManifestHealthChecks {
+    $ManifestPath = Join-Path $RepoRoot 'config/windows-services.manifest.json'
+    try {
+        $Manifest = Get-Content -LiteralPath $ManifestPath -Raw -ErrorAction Stop | ConvertFrom-Json -ErrorAction Stop
+    }
+    catch {
+        Write-Blocked 'The Windows service manifest could not be read or parsed; automatic health checks are blocked.'
         return 2
     }
 
-    foreach ($Item in $Installed) {
-        $Label = if ($Item.State -eq 'Running') { 'PASS' } else { 'BLOCKED' }
-        Write-Host ('[{0}] {1}: {2}' -f $Label, $Item.Id, $Item.State)
+    $NetTcpCommand = Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue
+    if ($null -eq $NetTcpCommand) {
+        Write-Blocked 'Get-NetTCPConnection is unavailable; automatic health checks cannot establish listener presence.'
+        return 2
     }
 
-    if ($Running.Count -ne $Installed.Count) {
+    try {
+        # Query once and filter locally; avoid the CIM OwningProcess filter known to fail on this host.
+        $AllListeners = @(Get-NetTCPConnection -State Listen -ErrorAction Stop)
+    }
+    catch {
+        $ErrorType = $_.Exception.GetType().FullName
+        $ErrorId = $_.FullyQualifiedErrorId
+        Write-Blocked ('TCP LISTEN inventory failed; errorType={0}; errorId={1}' -f $ErrorType, $ErrorId)
+        return 2
+    }
+
+    $RequiredFailures = 0
+    $Checked = 0
+    Write-Host '[INFO] Automatic checks use manifest source-default loopback ports and a 2000ms timeout per HTTP request.'
+    Write-Host '[INFO] Runtime service environment overrides are not inspected; endpoint identity remains unverified.'
+    Write-Host '[INFO] Only fixed unauthenticated GET health paths are requested; no credentials or request bodies are sent.'
+
+    foreach ($Service in $Manifest.services) {
+        $Probe = $Service.healthProbe
+        if ($null -eq $Probe -or $Probe.status -eq 'unsupported') {
+            Write-Host ('[HEALTH_UNSUPPORTED] service={0}' -f $Service.id)
+            continue
+        }
+
+        $Listener = $Service.listener
+        if ($Listener.bindHost -ne '127.0.0.1' -or $null -eq $Listener.port -or
+            $null -eq $Probe.timeoutMs -or [int]$Probe.timeoutMs -lt 1) {
+            Write-Host ('[HEALTH_CONFIG_BLOCKED] service={0}; manifest endpoint or timeout is unresolved.' -f $Service.id)
+            if ($Service.classification -ne 'optional') { $RequiredFailures++ }
+            continue
+        }
+
+        $Port = [int]$Listener.port
+        $PortListeners = @($AllListeners | Where-Object { [int]$_.LocalPort -eq $Port })
+        if ($PortListeners.Count -eq 0) {
+            if ($Service.classification -eq 'optional') {
+                Write-Host ('[OPTIONAL_NOT_LISTENING] service={0}; sourceDefaultPort={1}' -f $Service.id, $Port)
+            }
+            else {
+                Write-Host ('[NOT_LISTENING] service={0}; sourceDefaultPort={1}' -f $Service.id, $Port)
+                $RequiredFailures++
+            }
+            continue
+        }
+
+        $LoopbackListeners = @()
+        $NonLoopbackListeners = @()
+        foreach ($Entry in $PortListeners) {
+            $ParsedAddress = $null
+            $IsLoopback = $false
+            try {
+                $ParsedAddress = [System.Net.IPAddress]::Parse([string]$Entry.LocalAddress)
+                $IsLoopback = [System.Net.IPAddress]::IsLoopback($ParsedAddress)
+            }
+            catch {
+                $IsLoopback = $false
+            }
+            if ($IsLoopback) { $LoopbackListeners += $Entry }
+            else { $NonLoopbackListeners += $Entry }
+        }
+
+        if ($NonLoopbackListeners.Count -gt 0 -or $LoopbackListeners.Count -eq 0) {
+            Write-Host ('[BIND_POLICY_BLOCKED] service={0}; sourceDefaultPort={1}; nonLoopbackOrUnclassifiedListener=true; no HTTP request sent.' -f $Service.id, $Port)
+            if ($Service.classification -ne 'optional') { $RequiredFailures++ }
+            continue
+        }
+
+        $Checked++
+        $Live = $null
+        $Ready = $null
+        $RequestFailed = $false
+        foreach ($Path in @([string]$Probe.livePath, [string]$Probe.readyPath)) {
+            try {
+                $Result = Invoke-LoopbackHealthRequest -Path $Path -Port $Port -TimeoutMs ([int]$Probe.timeoutMs)
+                if ($Path -eq $Probe.livePath) { $Live = $Result } else { $Ready = $Result }
+            }
+            catch {
+                $ErrorType = $_.Exception.GetType().FullName
+                $ErrorStatus = if ($_.Exception -is [System.Net.WebException]) { [string]$_.Exception.Status } else { 'N/A' }
+                Write-Host ('[HEALTH_REQUEST_FAILED] service={0}; path={1}; errorType={2}; webStatus={3}; endpointIdentity=UNVERIFIED' -f $Service.id, $Path, $ErrorType, $ErrorStatus)
+                $RequestFailed = $true
+            }
+        }
+
+        if ($RequestFailed -or $null -eq $Live -or $null -eq $Ready) {
+            if ($Service.classification -ne 'optional') { $RequiredFailures++ }
+            continue
+        }
+
+        $LiveHeaders = $Live.ContentType -ceq $Probe.expectedLive.contentType -and
+            $Live.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'
+        $LiveMatches = -not $Live.Oversized -and $Live.StatusCode -eq [int]$Probe.expectedLive.status -and
+            $Live.Body -ceq [string]$Probe.expectedLive.body -and $LiveHeaders
+
+        $ReadyHeaders = $Ready.ContentType -ceq $Probe.expectedReady.contentType -and
+            $Ready.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'
+        $ReadyMatches = -not $Ready.Oversized -and $Ready.StatusCode -eq [int]$Probe.expectedReady.status -and
+            $Ready.Body -ceq [string]$Probe.expectedReady.body -and $ReadyHeaders
+
+        $NotReadyMatches = $null -ne $Probe.expectedNotReady -and -not $Ready.Oversized -and
+            $Ready.StatusCode -eq [int]$Probe.expectedNotReady.status -and
+            $Ready.Body -ceq [string]$Probe.expectedNotReady.body -and
+            $Ready.ContentType -ceq [string]$Probe.expectedNotReady.contentType -and
+            $Ready.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'
+
+        if (-not $LiveMatches) {
+            Write-Host ('[HEALTH_LIVE_FAILED] service={0}; endpointIdentity=UNVERIFIED' -f $Service.id)
+            if ($Service.classification -ne 'optional') { $RequiredFailures++ }
+        }
+        elseif ($ReadyMatches) {
+            Write-Host ('[HEALTH_PASS] service={0}; sourceDefaultPort={1}; endpointIdentity=UNVERIFIED; live=200; ready=200' -f $Service.id, $Port) -ForegroundColor Green
+        }
+        elseif ($NotReadyMatches) {
+            Write-Host ('[HEALTH_NOT_READY] service={0}; sourceDefaultPort={1}; endpointIdentity=UNVERIFIED; live=200; ready=503' -f $Service.id, $Port) -ForegroundColor Yellow
+            if ($Service.classification -ne 'optional') { $RequiredFailures++ }
+        }
+        else {
+            Write-Host ('[HEALTH_READY_FAILED] service={0}; sourceDefaultPort={1}; endpointIdentity=UNVERIFIED; httpStatus={2}; contentTypeMatch={3}; noStore={4}; bodyMatch={5}' -f $Service.id, $Port, $Ready.StatusCode, ($Ready.ContentType -ceq $Probe.expectedReady.contentType), ($Ready.CacheControl -match '(?i)(^|,)\s*no-store\s*(,|$)'), ($Ready.Body -ceq [string]$Probe.expectedReady.body))
+            if ($Service.classification -ne 'optional') { $RequiredFailures++ }
+        }
+    }
+
+    Write-Host ('[INFO] Manifest endpoints with a loopback listener checked: {0}.' -f $Checked)
+    if ($RequiredFailures -gt 0) {
+        Write-Blocked ('Automatic health scan found ' + $RequiredFailures + ' required service issue(s).')
+        return 2
+    }
+
+    Write-Host '[PASS] All required manifest endpoints with listeners passed the health contract.'
+    Write-Host '[INFO] This is a one-shot health scan, not a background supervisor; no restart or authority action is performed.'
+    return 0
+}
+
+
+function Invoke-Health {
+    Write-Host ''
+    Write-Host 'MysticOS Windows Operations Manager — HEALTH (AUTOMATIC, READ ONLY)' -ForegroundColor Cyan
+    $States = @(Get-ManagedServiceState)
+    $Installed = @($States | Where-Object { $_.State -ne 'NOT_INSTALLED' })
+    foreach ($Item in $States) {
+        $Label = if ($Item.State -eq 'Running') { 'SCM_RUNNING' } elseif ($Item.State -eq 'NOT_INSTALLED') { 'SCM_NOT_INSTALLED' } else { 'SCM_' + $Item.State.ToUpperInvariant() }
+        Write-Host ('[{0}] {1}' -f $Label, $Item.Id)
+    }
+
+    $ProbeExitCode = Invoke-ManifestHealthChecks
+    if ($Installed.Count -eq 0) {
+        Write-Blocked 'No MysticOS Windows services are registered in SCM; standalone listeners are not automatically adopted as managed services.'
+        return 2
+    }
+    if ($ProbeExitCode -ne 0) { return $ProbeExitCode }
+
+    $NonRunning = @($Installed | Where-Object { $_.State -ne 'Running' })
+    if ($NonRunning.Count -gt 0) {
         Write-Blocked 'One or more installed MysticOS services are not running.'
         return 2
     }
 
-    Write-Host '[INFO] SCM reports all installed MysticOS services as Running.'
-    Write-Host '[INFO] Application-level health is not inferred from SCM state; service-specific health probes are not yet registered.'
-    return 2
+    Write-Host '[PASS] SCM state and manifest health checks completed.'
+    return 0
 }
 
 switch ($Action) {
