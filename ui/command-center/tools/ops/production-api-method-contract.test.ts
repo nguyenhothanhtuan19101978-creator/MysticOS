@@ -32,7 +32,12 @@ describe("production API method and local health contract", () => {
 
   it("blocks an inventory method drift", () => {
     const route = "/__mysticos/founder-auth/login";
-    const changed = inventory.split(/\r?\n/).map(line => line.includes(route) && line.includes("| POST |")\n      ? line.replace("| POST |", "| GET |")\n      : line).join("\n");\n    expect(changed).not.toBe(inventory);
+    const changed = inventory.split(/\r?
+/).map(line => line.includes(route) && line.includes("| POST |")
+      ? line.replace("| POST |", "| GET |")
+      : line).join("
+");
+    expect(changed).not.toBe(inventory);
     const report = validateProductionApiMethodContract({ ...input, inventory: changed });
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.some(issue => issue.includes("inventory method mismatch") && issue.includes(route))).toBe(true);
@@ -40,7 +45,8 @@ describe("production API method and local health contract", () => {
 
   it("blocks missing handler method evidence", () => {
     const item = routeMethodEvidence.find(entry => entry.route === "/__mysticos/zalo/login");
-    const changed = { ...sourceFiles, [item.source]: sourceFiles[item.source].replaceAll(item.evidence, "") };\n    expect(changed[item.source]).not.toBe(sourceFiles[item.source]);
+    const changed = { ...sourceFiles, [item.source]: sourceFiles[item.source].replaceAll(item.evidence, "") };
+    expect(changed[item.source]).not.toBe(sourceFiles[item.source]);
     const report = validateProductionApiMethodContract({ ...input, sourceFiles: changed });
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.some(issue => issue.includes(item.route))).toBe(true);
