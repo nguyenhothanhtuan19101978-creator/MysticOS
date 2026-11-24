@@ -9,7 +9,8 @@
     "installAuthorized": false,
     "productionActivationAuthorized": false,
     "unknownValues": "null means not established; validator must report blocked rather than infer",
-    "probeTiming": "one-shot manifest health scan uses a 2000ms per-request timeout; startup grace and failure threshold remain unset because no background supervisor or automatic restart is authorized"
+    "probeTiming": "one-shot and continuous read-only health monitoring use a 2000ms per-request timeout and a 30-second monitor interval; startup grace and failure threshold remain unset because no automatic restart is authorized",
+    "healthMonitorIntervalSeconds": 30
   },
   "services": [
     {
