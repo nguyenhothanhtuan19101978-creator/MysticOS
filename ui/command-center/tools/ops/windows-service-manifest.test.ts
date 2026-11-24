@@ -25,6 +25,14 @@ describe("Windows service staging manifest", () => {
     }
   });
 
+  it("defines a bounded continuous health-monitor interval", () => {
+    expect(manifest.policy.healthMonitorIntervalSeconds).toBe(30);
+    const altered = structuredClone(manifest);
+    altered.policy.healthMonitorIntervalSeconds = 1;
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("healthMonitorIntervalSeconds"))).toBe(true);
+  });
+
   it("rejects a non-loopback listener", () => {
     const altered = structuredClone(manifest);
     altered.services.find(service => service.id === "MysticOS-FounderAuth").listener.bindHost = "0.0.0.0";
