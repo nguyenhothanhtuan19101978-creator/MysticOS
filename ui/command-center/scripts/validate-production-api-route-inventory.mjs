@@ -6,25 +6,26 @@ const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDirectory, "..");
 
 function sectionContent(document, heading) {
-  const escaped = heading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const match = new RegExp("^## " + escaped + "\\s*$([\\s\\S]*?)(?=^## |\\s*$)", "m").exec(document);
-  return match?.[1] ?? "";
+  const start = document.indexOf("## " + heading);
+  if (start < 0) return "";
+  const next = document.indexOf("\n## ", start + 1);
+  return document.slice(start, next < 0 ? undefined : next);
 }
 
 function parseTable(section) {
-  const lines = section.split(/\\r?\\n/);
-  const headerIndex = lines.findIndex(line => /^\\|.*\\|$/.test(line.trim()));
+  const lines = section.split("\n");
+  const headerIndex = lines.findIndex(line => line.trim().startsWith("|") && line.trim().endsWith("|"));
   if (headerIndex < 0) return { headers: [], rows: [] };
   const headers = lines[headerIndex].split("|").slice(1, -1).map(value => value.trim());
   const rows = [];
   for (const line of lines.slice(headerIndex + 1)) {
     const trimmed = line.trim();
-    if (!/^\\|.*\\|$/.test(trimmed)) {
+    if (!trimmed.startsWith("|") || !trimmed.endsWith("|")) {
       if (rows.length) break;
       continue;
     }
-    if (/^\\|[\\s:|-]+\\|$/.test(trimmed)) continue;
-    const cells = trimmed.split("|").slice(1, -1).map(value => value.trim().replace(new RegExp(String.fromCharCode(96), "g"), ""));
+    if (trimmed.split("|").slice(1, -1).every(cell => /^[\s: -]+$/.test(cell))) continue;
+    const cells = trimmed.split("|").slice(1, -1).map(value => value.trim().split(String.fromCharCode(96)).join(""));
     if (cells.length === headers.length) rows.push(Object.fromEntries(headers.map((header, index) => [header, cells[index]])));
   }
   return { headers, rows };
@@ -32,17 +33,17 @@ function parseTable(section) {
 
 export function validateProductionApiRouteInventory(document) {
   const issues = [];
-  const normalized = document.replace(new RegExp(String.fromCharCode(96), "g"), "");
-  if (!/^# MysticOS Production API Route Inventory\\s*$/m.test(normalized)) issues.push("missing canonical inventory title");
-  if (!/Status: inventory-only; no production routes approved/i.test(normalized)) issues.push("inventory must remain explicitly unapproved");
+  const normalized = document.split(String.fromCharCode(96)).join("");
+  if (!normalized.includes("# MysticOS Production API Route Inventory")) issues.push("missing canonical inventory title");
+  if (!normalized.includes("Status: inventory-only; no production routes approved")) issues.push("inventory must remain explicitly unapproved");
   const policyChecks = [
-    [/Deny every API route at the production edge until an individual route receives a separate review and approval/i, "missing deny-by-default API policy"],
-    [/Deny all \\/_ops\\/\\* health and readiness paths from browser\\/public ingress/i, "missing loopback-only health ingress denial"],
-    [/Deny unknown paths, methods, encoded aliases, and catch-all proxying/i, "missing unknown-path and method denial"],
-    [/Do not create a broad \\/__mysticos\\/\\* reverse proxy/i, "missing broad MysticOS proxy denial"],
-    [/Never expose Node listener ports/i, "missing Node listener isolation policy"]
+    ["Deny every API route at the production edge until an individual route receives a separate review and approval", "missing deny-by-default API policy"],
+    ["Deny all /_ops/* health and readiness paths from browser/public ingress", "missing loopback-only health ingress denial"],
+    ["Deny unknown paths, methods, encoded aliases, and catch-all proxying", "missing unknown-path and method denial"],
+    ["Do not create a broad /__mysticos/* reverse proxy", "missing broad MysticOS proxy denial"],
+    ["Never expose Node listener ports", "missing Node listener isolation policy"]
   ];
-  for (const entry of policyChecks) if (!entry[0].test(normalized)) issues.push(entry[1]);
+  for (const [phrase, issue] of policyChecks) if (!normalized.includes(phrase)) issues.push(issue);
 
   const tables = [
     { heading: "2. Browser-facing route candidates — not approved", headers: ["Route", "Methods", "Owner", "Edge disposition"], minimum: 14 },
@@ -68,11 +69,16 @@ export function validateProductionApiRouteInventory(document) {
       const methodText = row.Methods ?? row.Method ?? "";
       const owner = row.Owner ?? "";
       const disposition = row["Edge disposition"] ?? "";
-      if (!route.startsWith("/") || /\\s/.test(route)) issues.push("invalid route path: " + route);
-      if (!/^[A-Z]+(?:,\\s*[A-Z]+)*$/.test(methodText)) issues.push("invalid HTTP method for " + route + ": " + methodText);
+      if (!route.startsWith("/") || route.includes(" ")) issues.push("invalid route path: " + route);
+      const methods = methodText.split(",").map(value => value.trim());
+      if (!methods.length || methods.some(method => !method || method !== method.toUpperCase() || !/^[A-Z]+$/.test(method))) {
+        issues.push("invalid HTTP method for " + route + ": " + methodText);
+      }
       if (!owner) issues.push("missing route owner: " + route);
-      if (!/^(?:DENY|DO NOT ROUTE)\\b/i.test(disposition)) issues.push("route is not explicitly denied: " + route);
-      for (const method of methodText.split(/,\\s*/)) {
+      if (!(disposition.startsWith("DENY") || disposition.startsWith("DO NOT ROUTE"))) {
+        issues.push("route is not explicitly denied: " + route);
+      }
+      for (const method of methods) {
         const key = method + " " + route;
         if (seen.has(key)) issues.push("duplicate route/method: " + key);
         seen.add(key);
@@ -81,7 +87,8 @@ export function validateProductionApiRouteInventory(document) {
   }
 
   const healthSection = sectionContent(normalized, "5. Operator health endpoints — loopback only");
-  if (!healthSection || !/six Node services[\\s\\S]*?GET \\/_ops\\/live and \\/_ops\\/ready[\\s\\S]*?loopback-only/i.test(healthSection)) {
+  if (!healthSection || !healthSection.includes("GET /_ops/live") ||
+      !healthSection.includes("GET /_ops/ready") || !healthSection.toLowerCase().includes("loopback-only")) {
     issues.push("operator health endpoints are not explicitly documented as loopback-only");
   }
   return { status: issues.length === 0 ? "PASS" : "BLOCKED", routeCount: seen.size, sectionCounts: counts, issues };
