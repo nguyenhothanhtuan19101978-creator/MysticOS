@@ -28,7 +28,7 @@ export const routeSourceEvidence = [
   { route: "/__mysticos/council/reality-inspection", source: "vite.config.ts", evidence: '"/__mysticos/council/reality-inspection"' }
 ];
 
-export function validateProductionApiRouteSourceMap(sourceFiles) {
+export function validateProductionApiRouteSourceMap(sourceFiles, inventoryDocument = "") {
   const issues = [];
   for (const item of routeSourceEvidence) {
     const source = sourceFiles[item.source];
@@ -55,7 +55,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
     })
   );
-  const report = validateProductionApiRouteSourceMap(sourceFiles);
+  const report = validateProductionApiRouteSourceMap(sourceFiles, inventoryDocument);
   console.log("MysticOS Production API Route Source Map - VALIDATION (READ ONLY)");
   console.log("[INFO] Reads only the explicitly mapped tracked source files; no network, process, secret, service or machine operations.");
   for (const issue of report.issues) console.log("[BLOCKED] " + issue);
