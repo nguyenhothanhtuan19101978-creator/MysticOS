@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
+import { readFileSync } from "node:fs";
 
 import { NodeCouncilBicanhCodeEvidenceProvider } from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
 
@@ -10,6 +11,23 @@ import { LiveBrowserRealityProofArtifactProducer } from "./src/core/bicanh/evide
 import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/consultation/reality/CouncilRealityInspectionFileIdempotencyStore.js";
 
 const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
+const PUBLIC_RELEASE_ASSETS = ["favicon.svg", "icons.svg"] as const;
+
+function mysticosStaticPublicAssetsPlugin() {
+  return {
+    name: "mysticos-static-public-assets",
+    apply: "build" as const,
+    generateBundle(this: import("rollup").PluginContext) {
+      for (const fileName of PUBLIC_RELEASE_ASSETS) {
+        this.emitFile({
+          type: "asset",
+          fileName,
+          source: readFileSync(resolve(process.cwd(), "public", fileName)),
+        });
+      }
+    },
+  };
+}
 const excelCsdlServiceToken = process.env.MYSTICOS_EXCEL_CSDL_SERVICE_TOKEN;
 const excelCsdlServicePort = process.env.MYSTICOS_EXCEL_CSDL_PORT ?? "5177";
 const excelEncryptionServiceToken = process.env.MYSTICOS_EXCEL_ENCRYPTION_SERVICE_TOKEN;
@@ -175,7 +193,15 @@ export default defineConfig({
     react(),
     councilCodeEvidencePlugin(),
     councilRealityInspectionPlugin(),
+    mysticosStaticPublicAssetsPlugin(),
   ],
+
+  build: {
+    // Keep Vite public files available to the dev server, but never bulk-copy
+    // the public directory into the production artifact. The build plugin
+    // above emits only the explicitly approved static assets.
+    copyPublicDir: false,
+  },
 
   preview: {
     proxy: {
