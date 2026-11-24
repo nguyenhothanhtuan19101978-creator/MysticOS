@@ -63,7 +63,10 @@ export function validateProductionApiMethodContract({ inventory, sourceFiles, ma
 
     const source = sourceFiles[item.source];
     if (typeof source !== "string") issues.push("method source unavailable for " + item.route + ": " + item.source);
-    else if (!source.includes(item.evidence)) issues.push("route/source evidence missing for " + item.route + " in " + item.source);\n    if (typeof source === "string" && item.methodEvidence && !source.includes(item.methodEvidence)) {\n      issues.push("HTTP method guard missing for " + item.route + " in " + item.source);\n    }
+    else if (!source.includes(item.evidence)) issues.push("route/source evidence missing for " + item.route + " in " + item.source);
+    if (typeof source === "string" && item.methodEvidence && !source.includes(item.methodEvidence)) {
+      issues.push("HTTP method guard missing for " + item.route + " in " + item.source);
+    }
   }
 
   for (const sourcePath of healthHandlerSources) {
