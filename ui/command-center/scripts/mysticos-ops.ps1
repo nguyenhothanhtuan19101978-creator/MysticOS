@@ -1,7 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Check', 'Status', 'Health', 'Inventory')]
+    [ValidateSet('Check', 'Status', 'Health', 'Inventory', 'NodeInventory')]
     [string]$Action = 'Status'
 )
 
@@ -142,6 +142,68 @@ function Invoke-ReadOnlyInventory {
     Write-Host ''
     Write-Host '[INFO] SCM state, process presence and listener presence are separate observations.'
     Write-Host '[INFO] No HTTP health probes were sent; no service or network configuration was changed.'
+}
+
+
+function Invoke-ReadOnlyNodeProcessInventory {
+    Write-Host ''
+    Write-Host 'MysticOS Windows Operations Manager — NODE PROCESS INVENTORY (READ ONLY)' -ForegroundColor Cyan
+    Write-Host '[INFO] Reports node.exe process IDs/names and their TCP LISTEN endpoints only.'
+    Write-Host '[INFO] Does not inspect command lines, executable paths, process environment, parent process, credentials or file contents.'
+    Write-Host '[INFO] A node.exe process is not attributed to any MysticOS service without independent evidence.'
+    Write-Host ''
+
+    $NodeProcesses = @(Get-Process -Name 'node' -ErrorAction SilentlyContinue | Sort-Object -Property Id)
+    if ($NodeProcesses.Count -eq 0) {
+        Write-Host '[NO_NODE_PROCESS] No node.exe process was returned by the local process inventory.'
+        Write-Host '[INFO] This is a point-in-time observation, not proof that no application can start later.'
+        return
+    }
+
+    $NetTcpCommand = Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue
+    foreach ($Process in $NodeProcesses) {
+        Write-Host ('[NODE_PROCESS_PRESENT] pid={0}; name={1}' -f $Process.Id, $Process.ProcessName)
+        if ($null -eq $NetTcpCommand) {
+            Write-Host ('[LISTENER_UNSUPPORTED] pid={0}; Get-NetTCPConnection is unavailable.' -f $Process.Id)
+            continue
+        }
+
+        try {
+            $Connections = @(Get-NetTCPConnection -State Listen -OwningProcess $Process.Id -ErrorAction Stop)
+        }
+        catch {
+            Write-Host ('[LISTENER_UNKNOWN] pid={0}; local TCP listener query failed.' -f $Process.Id)
+            continue
+        }
+
+        if ($Connections.Count -eq 0) {
+            Write-Host ('[NO_LISTENER_OBSERVED] pid={0}; no TCP LISTEN endpoint was reported.' -f $Process.Id)
+            continue
+        }
+
+        foreach ($Connection in $Connections) {
+            $Address = [string]$Connection.LocalAddress
+            $Port = [int]$Connection.LocalPort
+            $Scope = 'NON_LOOPBACK_OR_UNCLASSIFIED'
+            try {
+                $ParsedAddress = [System.Net.IPAddress]::Parse($Address)
+                if ($ParsedAddress.IsLoopback) {
+                    $Scope = 'LOOPBACK'
+                }
+                elseif ($Address -eq '0.0.0.0' -or $Address -eq '::') {
+                    $Scope = 'WILDCARD'
+                }
+            }
+            catch {
+                $Scope = 'UNCLASSIFIED'
+            }
+            Write-Host ('[NODE_LISTENER] pid={0}; address={1}; port={2}; scope={3}; attribution=UNKNOWN' -f $Process.Id, $Address, $Port, $Scope)
+        }
+    }
+
+    Write-Host ''
+    Write-Host '[INFO] Node process and listener observations do not establish application identity, health or authority.'
+    Write-Host '[INFO] No process was started, stopped, signaled or modified; no listener was contacted.'
 }
 
 function Invoke-ReadOnlyCheck {
@@ -309,6 +371,10 @@ switch ($Action) {
     }
     'Inventory' {
         Invoke-ReadOnlyInventory
+        exit 0
+    }
+    'NodeInventory' {
+        Invoke-ReadOnlyNodeProcessInventory
         exit 0
     }
 }
