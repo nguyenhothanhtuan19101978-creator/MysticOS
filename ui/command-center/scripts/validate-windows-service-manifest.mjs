@@ -90,7 +90,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
     } else {
       for (const sourceFile of sourceFiles) {
         try {
-          sourceText += readFileSync(resolve(root, sourceFile), "utf8") + "\\n";
+          sourceText += readFileSync(resolve(root, sourceFile), "utf8") + "\n";
         } catch {
           error(`${prefix}: source file does not exist or cannot be read: ${sourceFile}.`);
         }
@@ -99,7 +99,7 @@ export function validateServiceManifest(manifest, root = repoRoot) {
     if (executable?.entryPoint && !sourceFiles?.includes(executable.entryPoint)) {
       error(`${prefix}: sourceFiles must include the executable entryPoint.`);
     }
-    const sourceEnvNames = new Set(sourceText.match(/\\bMYSTICOS_[A-Z0-9_]+\\b/g) ?? []);
+    const sourceEnvNames = new Set(sourceText.match(/\bMYSTICOS_[A-Z0-9_]+\b/g) ?? []);
     const declaredEnvNames = new Set(Array.isArray(envNames) ? envNames : []);
     for (const name of sourceEnvNames) {
       if (!declaredEnvNames.has(name)) error(`${prefix}: source references undeclared environment variable ${name}.`);
