@@ -172,7 +172,9 @@ function Invoke-ReadOnlyNodeProcessInventory {
             $Connections = @(Get-NetTCPConnection -State Listen -OwningProcess $Process.Id -ErrorAction Stop)
         }
         catch {
-            Write-Host ('[LISTENER_UNKNOWN] pid={0}; local TCP listener query failed.' -f $Process.Id)
+            $ErrorType = $_.Exception.GetType().FullName
+            $ErrorId = $_.FullyQualifiedErrorId
+            Write-Host ('[LISTENER_UNKNOWN] pid={0}; errorType={1}; errorId={2}' -f $Process.Id, $ErrorType, $ErrorId)
             continue
         }
 
