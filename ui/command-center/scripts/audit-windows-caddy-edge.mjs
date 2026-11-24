@@ -37,6 +37,17 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
     /Deny unknown paths, methods, encoded aliases, and catch-all proxying/i.test(normalizedRouteInventory) &&
     /Do not create a broad \/__mysticos\/\* reverse proxy/i.test(normalizedRouteInventory) &&
     /Never expose Node listener ports/i.test(normalizedRouteInventory);
+  const staticSpaOnlyPolicy =
+    /Serve only the reviewed static production SPA artifact/i.test(normalizedRouteInventory) &&
+    /exact static-only route policy/i.test(normalizedRouteInventory);
+  const routeRows = normalizedRouteInventory.split(/\r?\n/).filter(line =>
+    /^\|\s*\/__mysticos\//.test(line.trim())
+  );
+  const allMappedRoutesDenied = routeRows.length >= 1 && routeRows.every(line => {
+    const cells = line.split("|").map(cell => cell.trim());
+    const disposition = cells.at(-2) ?? "";
+    return /^(?:DENY|DO NOT ROUTE)\b/i.test(disposition);
+  });
   const gates = [
     { name: "productionArtifactPin", status: artifactPinned ? "PASS" : "BLOCKED",
       detail: artifactPinned ? "Caddy version and SHA-256 pin are declared." : "Caddy binary version, checksum, executable entry point and package script are not established." },
@@ -52,6 +63,10 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
       detail: ingressSelected ? "A production ingress topology is explicitly selected." : "Direct edge versus managed tunnel/protected edge remains undecided." },
     { name: "productionRouteInventoryEvidence", status: routeInventoryReady ? "PASS" : "BLOCKED",
       detail: routeInventoryReady ? "A structured source-backed inventory documents deny-by-default edge policy; no production routes are approved." : "The route inventory is missing its structured table or one or more explicit deny-by-default edge controls." },
+    { name: "staticSpaOnlyPolicy", status: staticSpaOnlyPolicy ? "PASS" : "BLOCKED",
+      detail: staticSpaOnlyPolicy ? "The inventory limits the edge to the reviewed static SPA artifact." : "Static SPA-only serving policy is missing or incomplete." },
+    { name: "allMappedRoutesDenied", status: allMappedRoutesDenied ? "PASS" : "BLOCKED",
+      detail: allMappedRoutesDenied ? routeRows.length + " mapped API route rows are explicitly DENY or DO NOT ROUTE." : "At least one mapped API route is missing or lacks an explicit DENY / DO NOT ROUTE disposition." },
     { name: "productionHealthContract", status: caddy?.healthProbe?.status === "implemented" ? "PASS" : "BLOCKED",
       detail: caddy?.healthProbe?.status === "implemented" ? "Caddy health contract is marked implemented." : "Caddy live/ready health contract remains unsupported." }
   ];
