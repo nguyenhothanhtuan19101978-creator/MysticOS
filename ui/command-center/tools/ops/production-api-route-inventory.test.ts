@@ -1,8 +1,11 @@
 import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { validateProductionApiRouteInventory } from "../../scripts/validate-production-api-route-inventory.mjs";
 
-const inventory = readFileSync(new URL("../../docs/PRODUCTION_API_ROUTE_INVENTORY.md", import.meta.url), "utf8");
+const testDirectory = dirname(fileURLToPath(import.meta.url));
+const inventory = readFileSync(resolve(testDirectory, "../../docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8");
 const tick = String.fromCharCode(96);
 
 describe("production API route inventory validator", () => {
