@@ -32,11 +32,9 @@ describe("production API method and local health contract", () => {
 
   it("blocks an inventory method drift", () => {
     const route = "/__mysticos/founder-auth/login";
-    const changed = inventory.split(/\r?
-/).map(line => line.includes(route) && line.includes("| POST |")
+    const changed = inventory.split(/\r?\n/).map(line => line.includes(route) && line.includes("| POST |")
       ? line.replace("| POST |", "| GET |")
-      : line).join("
-");
+      : line).join("\n");
     expect(changed).not.toBe(inventory);
     const report = validateProductionApiMethodContract({ ...input, inventory: changed });
     expect(report.status).toBe("BLOCKED");
