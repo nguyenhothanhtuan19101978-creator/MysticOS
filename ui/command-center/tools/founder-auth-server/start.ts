@@ -92,10 +92,19 @@ if (hasStepUpConfig) {
     signingKey: stepUpSigningKey,
   });
 }
+let credentialStoreReady = false;
+try {
+  // Metadata-only check: never read or parse the provisioned credential here.
+  credentialStoreReady = await store.isProvisioned();
+} catch {
+  credentialStoreReady = false;
+}
+
 const server = createFounderAuthenticationHttpServer({
   sessions,
   allowedOrigins,
   trustedProxyAddresses,
+  isReady: () => credentialStoreReady,
   ...(stepUpIssuer && stepUpServiceKey && stepUpNonces ? { stepUpIssuer, stepUpServiceKey, stepUpNonces } : {}),
 });
 
