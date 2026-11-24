@@ -30,7 +30,11 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
     /^# MysticOS Production API Route Inventory/m.test(routeInventoryDocument) &&
     /Status: inventory-only; no production routes approved/i.test(routeInventoryDocument) &&
     /^\| Route \| Methods \| Owner \|/m.test(routeInventoryDocument) &&
-    /(?:Unknown paths and methods are denied|Deny unknown paths, methods)/i.test(routeInventoryDocument);
+    /Deny every API route at the production edge until an individual route receives a separate review and approval/i.test(routeInventoryDocument) &&
+    /Deny all \/_ops\/\* health and readiness paths from browser\/public ingress/i.test(routeInventoryDocument) &&
+    /Deny unknown paths, methods, encoded aliases, and catch-all proxying/i.test(routeInventoryDocument) &&
+    /Do not create a broad \/__mysticos\/\* reverse proxy/i.test(routeInventoryDocument) &&
+    /Never expose Node listener ports/i.test(routeInventoryDocument);
   const gates = [
     { name: "productionArtifactPin", status: artifactPinned ? "PASS" : "BLOCKED",
       detail: artifactPinned ? "Caddy version and SHA-256 pin are declared." : "Caddy binary version, checksum, executable entry point and package script are not established." },
@@ -45,7 +49,7 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
     { name: "ingressTopology", status: ingressSelected ? "PASS" : "BLOCKED",
       detail: ingressSelected ? "A production ingress topology is explicitly selected." : "Direct edge versus managed tunnel/protected edge remains undecided." },
     { name: "productionRouteInventoryEvidence", status: routeInventoryReady ? "PASS" : "BLOCKED",
-      detail: routeInventoryReady ? "A source-backed route inventory is documented; it explicitly approves no production routes." : "A structured, explicitly unapproved production API route inventory has not been established." },
+      detail: routeInventoryReady ? "A structured source-backed inventory documents deny-by-default edge policy; no production routes are approved." : "The route inventory is missing its structured table or one or more explicit deny-by-default edge controls." },
     { name: "productionHealthContract", status: caddy?.healthProbe?.status === "implemented" ? "PASS" : "BLOCKED",
       detail: caddy?.healthProbe?.status === "implemented" ? "Caddy health contract is marked implemented." : "Caddy live/ready health contract remains unsupported." }
   ];
