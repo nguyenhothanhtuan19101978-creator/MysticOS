@@ -12,7 +12,7 @@ const testDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDirectory, "../..");
 const inventory = readFileSync(resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8");
 const manifest = JSON.parse(readFileSync(resolve(repoRoot, "config/windows-services.manifest.json"), "utf8"));
-const sourcePaths = [...new Set([...routeMethodEvidence.map(item => item.source), ...healthHandlerSources])];
+const sourcePaths = [...new Set([...routeMethodEvidence.flatMap(item => [item.source, item.methodSource].filter(Boolean)), ...healthHandlerSources])];
 const sourceFiles = Object.fromEntries(sourcePaths.map(path => [
   path,
   readFileSync(resolve(repoRoot, path), "utf8")
