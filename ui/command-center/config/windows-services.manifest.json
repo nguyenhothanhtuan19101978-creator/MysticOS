@@ -46,7 +46,8 @@
       "notes": [
         "Do not reuse the development Caddy-to-Vite profile.",
         "Production routes, canonical hostname, binary pin/checksum and ingress method are unresolved."
-      ]
+      ],
+      "sourceFiles": []
     },
     {
       "id": "MysticOS-FounderAuth",
@@ -129,6 +130,10 @@
       "notes": [
         "Readiness uses metadata-only credential-file checks; it does not prove Founder identity, authentication or authority.",
         "Machine 2 focused HTTP integration: 2/2 tests passed."
+      ],
+      "sourceFiles": [
+        "tools/founder-auth-server/start.ts",
+        "tools/founder-auth-server/FounderAuthenticationHostPolicy.ts"
       ]
     },
     {
@@ -207,6 +212,10 @@
         "Local format validation and SQLite initialization do not verify real Zalo credentials or provider reachability.",
         "Machine 2 focused HTTP integration: 1/1 test passed.",
         "The optional service remains absent unless separately approved."
+      ],
+      "sourceFiles": [
+        "tools/zalo-auth-server/start.ts",
+        "tools/zalo-auth-server/ZaloAuthenticationHostPolicy.ts"
       ]
     },
     {
@@ -269,6 +278,10 @@
       "notes": [
         "Health readiness reflects local initialization only; it does not approve target trust, baseline or evidence.",
         "A dedicated direct HTTP integration test remains outstanding."
+      ],
+      "sourceFiles": [
+        "tools/reality-proof-verifier/start.ts",
+        "tools/reality-proof-verifier/VerifierHostPolicy.ts"
       ]
     },
     {
@@ -330,6 +343,10 @@
       "notes": [
         "Readiness does not approve the expected fingerprint or prove verifier reachability.",
         "Host policy and shared helper have Machine 2 suite evidence; no dedicated direct HTTP test."
+      ],
+      "sourceFiles": [
+        "tools/reality-proof-council-bridge/start.ts",
+        "tools/reality-proof-council-bridge/HostPolicy.ts"
       ]
     },
     {
@@ -381,6 +398,9 @@
         "Do not expose the service token to the browser or put it in command-line arguments.",
         "Machine 2 focused HTTP integration: 1/1 test passed.",
         "5178 is a source default, not an approved production port."
+      ],
+      "sourceFiles": [
+        "tools/excel-encryption-server/start.mjs"
       ]
     },
     {
@@ -440,6 +460,9 @@
         "Readiness opens workbook and configured worksheet before listening; it does not assert data freshness or authority.",
         "Machine 2 focused HTTP integration: 1/1 test passed.",
         "5177 is a source default, not an approved production port."
+      ],
+      "sourceFiles": [
+        "tools/excel-csdl-server/start.ts"
       ]
     }
   ]
