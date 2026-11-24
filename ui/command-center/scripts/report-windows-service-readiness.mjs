@@ -79,7 +79,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   console.log("[INFO] Source and manifest metadata only; no runtime values, credentials, databases, processes, or listeners are inspected.");
   console.log("[INFO] No service is installed, started, stopped, signaled, contacted, or reconfigured.");
   for (const service of report.services) {
-    console.log(`[${service.status}] ${service.id} — ${service.classification}`);
+    console.log(`[${service.status}] ${service.id} - ${service.classification}`);
     for (const gate of service.gates) console.log(`  [${gate.status}] ${gate.name}: ${gate.detail}`);
     console.log("  [INFO] Declared activation gate: " + service.activation);
   }
