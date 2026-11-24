@@ -244,6 +244,10 @@ const server = createZaloAuthenticationHttpHandler({
   trustedProxyAddresses,
   callbackOrigin,
   store,
+  // Startup reaches this point only after local config, persistent SQLite schema,
+  // OAuth client, and any all-or-nothing optional step-up components initialize.
+  // This does not verify provider credentials remotely or activate Zalo governance.
+  isReady: () => true,
   ...(stepUp ? { stepUp } : {}),
 });
 
