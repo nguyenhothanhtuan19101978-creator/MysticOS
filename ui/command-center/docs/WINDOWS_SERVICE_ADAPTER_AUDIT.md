@@ -101,6 +101,15 @@ This audit does not install/start/stop services, download binaries, create servi
 - The audit is informational and cannot authorize SCM installation or production activation.
 
 
+
+## Static SPA release source contract — artifact verification pending
+
+- Added `npm run mysticos:ops:static-release-audit` and focused tests in `tools/ops/static-spa-release-audit.test.ts`.
+- The read-only checker verifies the tracked TypeScript + Vite build command, default `dist/` output (no custom `build.outDir`), SPA HTML entry, Git ignore rule, and absence of a Caddy deployment/install package script.
+- The contract is documented in `docs/STATIC_SPA_RELEASE_CONTRACT.md`. The local Vite server and preview proxy are development/operator tooling and must not be used as the production edge.
+- A source-contract PASS explicitly leaves `artifactVerified=false` and `deploymentAuthorized=false`. It does not run a build, inspect `dist/`, hash artifacts, inspect ACLs, copy files, select a release directory, execute Caddy, or deploy.
+- Before release, a separately reviewed build must record source commit/toolchain, enumerate static output, verify hashes, review fallback/cache behavior, establish a protected read-only release directory, and preserve rollback. No release destination or deployment authorization is selected here.
+
 ## Production API route inventory — source mapping complete, approval pending
 
 - `docs/PRODUCTION_API_ROUTE_INVENTORY.md` records the source-backed browser candidates, internal-only service routes, Vite-only development middleware, request-size bounds where implemented, authentication controls, cache/data behavior and edge disposition.
