@@ -6,7 +6,7 @@ import { routeSourceEvidence, validateProductionApiRouteSourceMap } from "../../
 
 const testDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDirectory, "../..");
-const inventoryDocument = readFileSync(resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8");\nconst sourceFiles = Object.fromEntries(
+const sourceFiles = Object.fromEntries(
   [...new Set(routeSourceEvidence.map(item => item.source))].map(path => [
     path,
     readFileSync(resolve(repoRoot, path), "utf8")
@@ -14,7 +14,7 @@ const inventoryDocument = readFileSync(resolve(repoRoot, "docs/PRODUCTION_API_RO
 );
 
 describe("production API route source map validator", () => {
-  it("confirms every documented route has its mapped source declaration", () => {
+  it("confirms every mapped route has its source declaration", () => {
     const report = validateProductionApiRouteSourceMap(sourceFiles);
     expect(report.status).toBe("PASS");
     expect(report.checkedRoutes).toBe(20);
@@ -27,7 +27,7 @@ describe("production API route source map validator", () => {
       ...sourceFiles,
       [first.source]: sourceFiles[first.source].replace(first.evidence, "")
     };
-    const report = validateProductionApiRouteSourceMap(changed)
+    const report = validateProductionApiRouteSourceMap(changed);
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.some(issue => issue.includes(first.route))).toBe(true);
   });
@@ -39,5 +39,4 @@ describe("production API route source map validator", () => {
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.some(issue => issue.includes("source file unavailable"))).toBe(true);
   });
-
 });
