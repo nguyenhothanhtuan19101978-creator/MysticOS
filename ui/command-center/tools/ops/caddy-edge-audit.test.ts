@@ -31,12 +31,13 @@ Status: inventory-only; no production routes approved
 
 | Route | Methods | Owner |
 |---|---|---|
-| /example | GET | example |
+| /__mysticos/example | GET | example | source controls | No body | no-store | DENY pending separate review |
 
 Deny every API route at the production edge until an individual route receives a separate review and approval. This includes all /__mysticos/* paths.
 Deny all \`/_ops/*\` health and readiness paths from browser/public ingress.
 Deny unknown paths, methods, encoded aliases, and catch-all proxying. Do not create a broad \`/__mysticos/*\` reverse proxy.
 Never expose Node listener ports.
+Serve only the reviewed static production SPA artifact after its release path, integrity, and read-only ACL are established. Complete the exact static-only route policy.
 `;
 
 describe("Caddy production edge audit", () => {
@@ -49,7 +50,8 @@ describe("Caddy production edge audit", () => {
     expect(report.gates.filter(gate => gate.status === "PASS").map(gate => gate.name))
       .toEqual([
         "localProfileProductionGuard", "localProfileLoopbackIsolation",
-        "productionPackageLifecycle", "productionRouteInventoryEvidence"
+        "productionPackageLifecycle", "productionRouteInventoryEvidence",
+        "staticSpaOnlyPolicy", "allMappedRoutesDenied"
       ]);
   });
 
@@ -91,6 +93,25 @@ describe("Caddy production edge audit", () => {
       expect(incomplete.gates.find(gate => gate.name === "productionRouteInventoryEvidence").status)
         .toBe("BLOCKED");
     }
+  });
+
+  it("blocks a mapped API route without an explicit deny disposition", () => {
+    const changed = routeInventoryDocument.replace("DENY pending separate review", "ALLOW");
+    const report = assessCaddyEdge({
+      manifest, localSetupScript, designDocument, packageJson, routeInventoryDocument: changed
+    });
+    expect(report.gates.find(gate => gate.name === "allMappedRoutesDenied").status).toBe("BLOCKED");
+  });
+
+  it("blocks an inventory that does not restrict Caddy to the reviewed static SPA", () => {
+    const changed = routeInventoryDocument.replace(
+      "Serve only the reviewed static production SPA artifact",
+      "Serve the production application"
+    );
+    const report = assessCaddyEdge({
+      manifest, localSetupScript, designDocument, packageJson, routeInventoryDocument: changed
+    });
+    expect(report.gates.find(gate => gate.name === "staticSpaOnlyPolicy").status).toBe("BLOCKED");
   });
 
   it("recognizes explicit deny-by-default controls without treating them as production approval", () => {
