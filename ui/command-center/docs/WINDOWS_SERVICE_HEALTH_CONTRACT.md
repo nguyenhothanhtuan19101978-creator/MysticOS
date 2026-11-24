@@ -1,6 +1,6 @@
 # Windows Operations Manager — Service Health Contract
 
-**Status:** implementation in progress; shared helper, Council Bridge, Reality Proof Verifier, Excel Encryption, and Excel CSDL health integrations are committed. Machine 2 runtime verification is recorded for the Reality Proof suite and focused HTTP integration tests for Excel Encryption and Excel CSDL.
+**Status:** implementation in progress; shared helper, Council Bridge, Reality Proof Verifier, Excel Encryption, Excel CSDL, and Founder Auth health integrations are committed. Machine 2 runtime verification is recorded for the Reality Proof suite and focused HTTP integration tests for Excel Encryption and Excel CSDL.
 **Scope:** local Windows service supervision for MysticOS. This document does not authorize production activation, network exposure, credential provisioning, or Windows SCM changes.
 
 ## 1. Goals and non-goals
@@ -64,7 +64,7 @@ Readiness is a narrow statement that the service completed its own local initial
 
 | Service | Ready only after | Must not claim |
 |---|---|---|
-| Founder Auth | Required config validation succeeded; credential store, identity registry, session store and HTTP handler initialized; optional step-up components are either completely configured and initialized or entirely absent | That a Founder is provisioned, authenticated, authorized, or able to exercise recovery/step-up authority |
+| Founder Auth | Required config validation succeeded; identity registry, session store and HTTP handler initialized; optional step-up components are either completely configured and initialized or entirely absent; credential file metadata confirms a regular bounded file without reading or parsing credential bytes | That a Founder is provisioned, authenticated, authorized, or able to exercise recovery/step-up authority |
 | Zalo Auth | Genuine provider configuration passed validation; persistent auth store and OAuth handler initialized; optional Founder step-up integration is either fully initialized or absent | That Zalo is enabled by governance, provider network is reachable, a user is authenticated, or Founder authority is granted |
 | Reality Proof Verifier | Target policy and cryptographic config passed validation; nonce store, attestation service, handler and listener initialized | That target is reachable, a trust anchor/baseline is approved, or any evidence is valid |
 | Council Bridge | Bind policy passed; target/fingerprint/public-key/origin config passed validation; bridge handler and any configured verifier exchange initialized | That the expected fingerprint is approved, remote verifier is reachable now, or Council has accepted evidence |
@@ -112,7 +112,8 @@ Tests must use temporary test resources and synthetic credentials only. Never re
 - Council Bridge health routes are integrated; Machine 2 reported 20/20 test files and 143/143 tests passing in `npm run test:reality-proof` after that increment.
 - Reality Proof Verifier uses the shared health helper on its existing loopback listener; Machine 2 reported 20/20 test files and 143/143 tests passing after this integration.
 - Excel Encryption invokes the shared helper before trusted-proxy and bearer-token checks on its existing loopback listener. Its readiness predicate reflects successful startup configuration validation and crypto-provider module loading. Machine 2 reported the focused synthetic-credential HTTP integration test passing (1/1), including live/ready response checks and protected-route authentication.
-- Excel CSDL awaits successful workbook and worksheet initialization before creating its listener; health routes use the shared helper before trusted-proxy and bearer-token checks. Machine 2 reported the focused synthetic-workbook child-process HTTP integration test passing (1/1), verifying that readiness is reported only after the temporary workbook and `CSDL` worksheet open successfully. Founder Auth, Zalo Auth, and Caddy health endpoints remain unimplemented.
+- Excel CSDL awaits successful workbook and worksheet initialization before creating its listener; health routes use the shared helper before trusted-proxy and bearer-token checks. Machine 2 reported the focused synthetic-workbook child-process HTTP integration test passing (1/1), verifying that readiness is reported only after the temporary workbook and `CSDL` worksheet open successfully.
+- Founder Auth health routes use the shared loopback helper before trusted-proxy checks. Readiness is gated by initialized SQLite stores/handler and a metadata-only regular-file/size check of the configured credential file; the credential contents are never read or parsed for health. A synthetic-resource child-process HTTP integration test is committed; Machine 2 verification is pending. Zalo Auth and Caddy health endpoints remain unimplemented.
 - No Windows services have been installed or started by Operations Manager.
 - No GitHub Actions workflow is to be run.
 - No DNS, router, firewall, port-forwarding, public ingress, Founder authority, Reality Proof trust, or Zalo provider activation is authorized by this document.
