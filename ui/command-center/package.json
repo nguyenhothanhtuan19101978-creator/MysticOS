@@ -71,7 +71,8 @@
     "mysticos:ops:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-ops.ps1 -Action Health",
     "test:excel-encryption-health": "vitest run tools/excel-encryption-server/health.integration.test.ts",
     "test:excel-csdl-health": "vitest run tools/excel-csdl-server/health.integration.test.ts",
-    "test:founder-auth-health": "vitest run tools/founder-auth-server/health.integration.test.ts"
+    "test:founder-auth-health": "vitest run tools/founder-auth-server/health.integration.test.ts",
+    "test:zalo-auth-health": "vitest run tools/zalo-auth-server/health.integration.test.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
