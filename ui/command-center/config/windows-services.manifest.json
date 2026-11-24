@@ -1,0 +1,446 @@
+{
+  "manifestVersion": 1,
+  "manifestId": "mysticos-windows-services",
+  "status": "staging-inventory-not-installable",
+  "generatedFrom": "source-audited defaults and existing Windows Operations Manager design",
+  "policy": {
+    "loopbackOnly": true,
+    "environmentValuesIncluded": false,
+    "installAuthorized": false,
+    "productionActivationAuthorized": false,
+    "unknownValues": "null means not established; validator must report blocked rather than infer",
+    "probeTiming": "unset until explicitly reviewed"
+  },
+  "services": [
+    {
+      "id": "MysticOS-Caddy",
+      "purpose": "HTTPS edge proxy and static SPA host",
+      "classification": "required-for-browser-ingress",
+      "activation": "blocked-until-artifact-and-config-review",
+      "executable": {
+        "runtime": null,
+        "entryPoint": null,
+        "packageScript": null,
+        "artifact": "Caddy Windows binary; version and checksum not established"
+      },
+      "listener": {
+        "bindHost": null,
+        "port": null,
+        "source": "deployment ingress decision not selected; design target mentions TCP 80/443 only"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [],
+        "status": "not-established"
+      },
+      "environmentVariableNames": [],
+      "dataRoots": [],
+      "healthProbe": {
+        "status": "unsupported",
+        "livePath": null,
+        "readyPath": null,
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Do not reuse the development Caddy-to-Vite profile.",
+        "Production routes, canonical hostname, binary pin/checksum and ingress method are unresolved."
+      ]
+    },
+    {
+      "id": "MysticOS-FounderAuth",
+      "purpose": "Founder authentication API",
+      "classification": "conditional-required-after-separate-Founder-provisioning",
+      "activation": "blocked-until-Founder-credential-and-identity-registry-separately-provisioned",
+      "executable": {
+        "runtime": "node",
+        "entryPoint": "tools/founder-auth-server/start.ts",
+        "packageScript": "founder:auth-server"
+      },
+      "listener": {
+        "bindHost": "127.0.0.1",
+        "port": 5176,
+        "portEnvironmentVariable": "MYSTICOS_FOUNDER_AUTH_PORT",
+        "source": "FounderAuthenticationHostPolicy.ts default"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [],
+        "status": "no runtime service dependency declared in entry point"
+      },
+      "environmentVariableNames": [
+        "MYSTICOS_FOUNDER_AUTH_PORT",
+        "MYSTICOS_FOUNDER_AUTH_ALLOWED_ORIGINS",
+        "MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES",
+        "MYSTICOS_FOUNDER_CREDENTIAL_FILE",
+        "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH",
+        "MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH",
+        "MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY",
+        "MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY",
+        "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH"
+      ],
+      "dataRoots": [
+        {
+          "purpose": "Founder credential file",
+          "pathEnvironmentVariable": "MYSTICOS_FOUNDER_CREDENTIAL_FILE",
+          "containsSecrets": true
+        },
+        {
+          "purpose": "Founder identity registry SQLite",
+          "pathEnvironmentVariable": "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH",
+          "containsSecrets": true
+        },
+        {
+          "purpose": "Founder session SQLite",
+          "pathEnvironmentVariable": "MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH",
+          "containsSecrets": true
+        },
+        {
+          "purpose": "Optional step-up nonce SQLite",
+          "pathEnvironmentVariable": "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH",
+          "conditional": true,
+          "containsSecrets": true
+        }
+      ],
+      "healthProbe": {
+        "status": "implemented-machine2-verified",
+        "livePath": "/_ops/live",
+        "readyPath": "/_ops/ready",
+        "expectedLive": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"live\"}"
+        },
+        "expectedReady": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"ready\"}"
+        },
+        "expectedNotReady": {
+          "status": 503,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"not_ready\"}"
+        },
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Readiness uses metadata-only credential-file checks; it does not prove Founder identity, authentication or authority.",
+        "Machine 2 focused HTTP integration: 2/2 tests passed."
+      ]
+    },
+    {
+      "id": "MysticOS-ZaloAuth",
+      "purpose": "Optional Zalo OAuth API",
+      "classification": "optional",
+      "activation": "blocked-until-genuine-provider-config-and-separate-approval",
+      "executable": {
+        "runtime": "node",
+        "entryPoint": "tools/zalo-auth-server/start.ts",
+        "packageScript": "zalo:auth-server"
+      },
+      "listener": {
+        "bindHost": "127.0.0.1",
+        "port": 5179,
+        "portEnvironmentVariable": "MYSTICOS_ZALO_AUTH_PORT",
+        "source": "ZaloAuthenticationHostPolicy.ts default"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [
+          {
+            "serviceId": "MysticOS-FounderAuth",
+            "when": "Founder step-up integration is configured"
+          }
+        ],
+        "status": "conditional dependency explicitly present in source"
+      },
+      "environmentVariableNames": [
+        "MYSTICOS_ZALO_APP_ID",
+        "MYSTICOS_ZALO_APP_SECRET_KEY",
+        "MYSTICOS_ZALO_REDIRECT_URI",
+        "MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS",
+        "MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES",
+        "MYSTICOS_ZALO_AUTH_PORT",
+        "MYSTICOS_ZALO_AUTH_DB_PATH",
+        "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH",
+        "MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY",
+        "MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY",
+        "MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL"
+      ],
+      "dataRoots": [
+        {
+          "purpose": "Zalo authentication SQLite",
+          "pathEnvironmentVariable": "MYSTICOS_ZALO_AUTH_DB_PATH",
+          "defaultIsRelativeToProcessWorkingDirectory": true,
+          "productionAbsolutePathRequired": true,
+          "containsSecrets": true
+        },
+        {
+          "purpose": "Optional Founder identity registry SQLite",
+          "pathEnvironmentVariable": "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH",
+          "conditional": true,
+          "containsSecrets": true
+        }
+      ],
+      "healthProbe": {
+        "status": "implemented-machine2-verified",
+        "livePath": "/_ops/live",
+        "readyPath": "/_ops/ready",
+        "expectedLive": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"live\"}"
+        },
+        "expectedReady": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"ready\"}"
+        },
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Local format validation and SQLite initialization do not verify real Zalo credentials or provider reachability.",
+        "Machine 2 focused HTTP integration: 1/1 test passed.",
+        "The optional service remains absent unless separately approved."
+      ]
+    },
+    {
+      "id": "MysticOS-RealityVerifier",
+      "purpose": "Reality Proof attestation verifier",
+      "classification": "conditional-only-with-approved-signing-trust-and-nonce-configuration",
+      "activation": "blocked-until-independent-trust-and-baseline-approval",
+      "executable": {
+        "runtime": "node",
+        "entryPoint": "tools/reality-proof-verifier/start.ts",
+        "packageScript": "reality-proof:verifier"
+      },
+      "listener": {
+        "bindHost": "127.0.0.1",
+        "bindHostEnvironmentVariable": "MYSTICOS_REALITY_VERIFIER_HOST",
+        "port": 5174,
+        "portEnvironmentVariable": "MYSTICOS_REALITY_VERIFIER_PORT",
+        "source": "start.ts defaults"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [],
+        "status": "no runtime service dependency declared in entry point"
+      },
+      "environmentVariableNames": [
+        "MYSTICOS_REALITY_TARGET_URL",
+        "MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS",
+        "MYSTICOS_REALITY_PRIVATE_KEY_PEM",
+        "MYSTICOS_REALITY_ACCESS_TOKEN",
+        "MYSTICOS_REALITY_NONCE_DB_PATH",
+        "MYSTICOS_REALITY_VERIFIER_PORT",
+        "MYSTICOS_REALITY_VERIFIER_HOST",
+        "MYSTICOS_REALITY_VERIFIER_VERSION"
+      ],
+      "dataRoots": [
+        {
+          "purpose": "Reality Proof nonce SQLite",
+          "pathEnvironmentVariable": "MYSTICOS_REALITY_NONCE_DB_PATH",
+          "containsSecrets": false
+        }
+      ],
+      "healthProbe": {
+        "status": "implemented-shared-helper-no-focused-http-test",
+        "livePath": "/_ops/live",
+        "readyPath": "/_ops/ready",
+        "expectedLive": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"live\"}"
+        },
+        "expectedReady": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"ready\"}"
+        },
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Health readiness reflects local initialization only; it does not approve target trust, baseline or evidence.",
+        "A dedicated direct HTTP integration test remains outstanding."
+      ]
+    },
+    {
+      "id": "MysticOS-CouncilBridge",
+      "purpose": "Reality Proof Council bridge",
+      "classification": "conditional-only-with-approved-bridge-configuration",
+      "activation": "blocked-until-independent-bridge-configuration-and-approval",
+      "executable": {
+        "runtime": "node",
+        "entryPoint": "tools/reality-proof-council-bridge/start.ts",
+        "packageScript": "reality-proof:council-bridge"
+      },
+      "listener": {
+        "bindHost": "127.0.0.1",
+        "bindHostEnvironmentVariable": "MYSTICOS_REALITY_COUNCIL_BRIDGE_HOST",
+        "port": 5175,
+        "portEnvironmentVariable": "MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT",
+        "source": "start.ts defaults"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [
+          {
+            "serviceId": "MysticOS-RealityVerifier",
+            "when": "MYSTICOS_REALITY_VERIFIER_URL is configured"
+          }
+        ],
+        "status": "conditional remote exchange configured in source"
+      },
+      "environmentVariableNames": [
+        "MYSTICOS_REALITY_TARGET_URL",
+        "MYSTICOS_REALITY_EXPECTED_FINGERPRINT",
+        "MYSTICOS_REALITY_PUBLIC_KEY_PEM",
+        "MYSTICOS_REALITY_ACCESS_TOKEN",
+        "MYSTICOS_REALITY_COUNCIL_BRIDGE_ALLOWED_ORIGINS",
+        "MYSTICOS_REALITY_COUNCIL_BRIDGE_PORT",
+        "MYSTICOS_REALITY_COUNCIL_BRIDGE_HOST",
+        "MYSTICOS_REALITY_VERIFIER_URL"
+      ],
+      "dataRoots": [],
+      "healthProbe": {
+        "status": "implemented-shared-helper-machine2-suite-verified",
+        "livePath": "/_ops/live",
+        "readyPath": "/_ops/ready",
+        "expectedLive": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"live\"}"
+        },
+        "expectedReady": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"ready\"}"
+        },
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Readiness does not approve the expected fingerprint or prove verifier reachability.",
+        "Host policy and shared helper have Machine 2 suite evidence; no dedicated direct HTTP test."
+      ]
+    },
+    {
+      "id": "MysticOS-ExcelEncryption",
+      "purpose": "Excel workbook encryption API",
+      "classification": "conditional-after-production-safe-port-secret-and-proxy-route-review",
+      "activation": "blocked-until-production-edge-and-secret-delivery-review",
+      "executable": {
+        "runtime": "node",
+        "entryPoint": "tools/excel-encryption-server/start.mjs",
+        "packageScript": "excel-encryption:start"
+      },
+      "listener": {
+        "bindHost": "127.0.0.1",
+        "port": 5178,
+        "portEnvironmentVariable": "MYSTICOS_EXCEL_ENCRYPTION_PORT",
+        "source": "start.mjs default; configurable, not yet fixed as production policy"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [],
+        "status": "proxy relationship is deployment architecture, not a declared process dependency"
+      },
+      "environmentVariableNames": [
+        "MYSTICOS_EXCEL_ENCRYPTION_PORT",
+        "MYSTICOS_EXCEL_ENCRYPTION_SERVICE_TOKEN",
+        "MYSTICOS_EXCEL_ENCRYPTION_TRUSTED_PROXY_ADDRESSES"
+      ],
+      "dataRoots": [],
+      "healthProbe": {
+        "status": "implemented-machine2-verified",
+        "livePath": "/_ops/live",
+        "readyPath": "/_ops/ready",
+        "expectedLive": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"live\"}"
+        },
+        "expectedReady": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"ready\"}"
+        },
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Do not expose the service token to the browser or put it in command-line arguments.",
+        "Machine 2 focused HTTP integration: 1/1 test passed.",
+        "5178 is a source default, not an approved production port."
+      ]
+    },
+    {
+      "id": "MysticOS-ExcelCsdl",
+      "purpose": "Excel CSDL lookup API",
+      "classification": "conditional-after-production-workbook-and-proxy-route-review",
+      "activation": "blocked-until-workbook-data-and-edge-route-review",
+      "executable": {
+        "runtime": "node",
+        "entryPoint": "tools/excel-csdl-server/start.ts",
+        "packageScript": "excel-csdl:start"
+      },
+      "listener": {
+        "bindHost": "127.0.0.1",
+        "port": 5177,
+        "portEnvironmentVariable": "MYSTICOS_EXCEL_CSDL_PORT",
+        "source": "start.ts default; configurable, not yet fixed as production policy"
+      },
+      "dependencies": {
+        "required": [],
+        "conditional": [],
+        "status": "proxy relationship is deployment architecture, not a declared process dependency"
+      },
+      "environmentVariableNames": [
+        "MYSTICOS_EXCEL_CSDL_PORT",
+        "MYSTICOS_EXCEL_CSDL_FILE",
+        "MYSTICOS_EXCEL_CSDL_SHEET",
+        "MYSTICOS_EXCEL_CSDL_TRUSTED_PROXY_ADDRESSES",
+        "MYSTICOS_EXCEL_CSDL_SERVICE_TOKEN"
+      ],
+      "dataRoots": [
+        {
+          "purpose": "CSDL workbook",
+          "pathEnvironmentVariable": "MYSTICOS_EXCEL_CSDL_FILE",
+          "containsSecrets": "depends-on-workbook-content"
+        }
+      ],
+      "healthProbe": {
+        "status": "implemented-machine2-verified",
+        "livePath": "/_ops/live",
+        "readyPath": "/_ops/ready",
+        "expectedLive": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"live\"}"
+        },
+        "expectedReady": {
+          "status": 200,
+          "contentType": "application/json; charset=utf-8",
+          "body": "{\"status\":\"ready\"}"
+        },
+        "timeoutMs": null,
+        "startupGraceMs": null,
+        "failureThreshold": null
+      },
+      "notes": [
+        "Readiness opens workbook and configured worksheet before listening; it does not assert data freshness or authority.",
+        "Machine 2 focused HTTP integration: 1/1 test passed.",
+        "5177 is a source default, not an approved production port."
+      ]
+    }
+  ]
+}
