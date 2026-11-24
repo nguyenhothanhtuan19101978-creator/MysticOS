@@ -258,7 +258,7 @@
         }
       ],
       "healthProbe": {
-        "status": "implemented-shared-helper-no-focused-http-test",
+        "status": "implemented-machine2-verified",
         "livePath": "/_ops/live",
         "readyPath": "/_ops/ready",
         "expectedLive": {
@@ -277,7 +277,7 @@
       },
       "notes": [
         "Health readiness reflects local initialization only; it does not approve target trust, baseline or evidence.",
-        "A dedicated direct HTTP integration test remains outstanding."
+        "Machine 2 test: the actual entry point was started as a child process with a synthetic Ed25519 key, synthetic token and temporary SQLite nonce store; live/ready responses, redaction, protected-route authentication and exact route handling passed."
       ],
       "sourceFiles": [
         "tools/reality-proof-verifier/start.ts",
@@ -323,7 +323,7 @@
       ],
       "dataRoots": [],
       "healthProbe": {
-        "status": "implemented-shared-helper-machine2-suite-verified",
+        "status": "implemented-machine2-verified",
         "livePath": "/_ops/live",
         "readyPath": "/_ops/ready",
         "expectedLive": {
@@ -342,7 +342,7 @@
       },
       "notes": [
         "Readiness does not approve the expected fingerprint or prove verifier reachability.",
-        "Host policy and shared helper have Machine 2 suite evidence; no dedicated direct HTTP test."
+        "Machine 2 test: the actual entry point was started as a child process with synthetic Ed25519 public key, synthetic token and loopback-only configuration; live/ready responses, redaction, protected-route origin enforcement and exact route handling passed."
       ],
       "sourceFiles": [
         "tools/reality-proof-council-bridge/start.ts",
