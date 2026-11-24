@@ -112,7 +112,8 @@ Tests must use temporary test resources and synthetic credentials only. Never re
 - Council Bridge health routes are integrated; Machine 2 reported 20/20 test files and 143/143 tests passing in `npm run test:reality-proof` after that increment.
 - Reality Proof Verifier uses the shared health helper on its existing loopback listener; Machine 2 reported 20/20 test files and 143/143 tests passing after this integration.
 - Excel Encryption invokes the shared helper before trusted-proxy and bearer-token checks on its existing loopback listener. Its readiness predicate reflects successful startup configuration validation and crypto-provider module loading. Machine 2 reported the focused synthetic-credential HTTP integration test passing (1/1), including live/ready response checks and protected-route authentication.
-- Founder Auth, Zalo Auth, Excel CSDL, and Caddy health endpoints remain unimplemented.
+- Excel CSDL awaits successful workbook and worksheet initialization before creating its listener; health routes use the shared helper before trusted-proxy and bearer-token checks. A synthetic-workbook child-process HTTP integration test is committed; Machine 2 verification is pending.
+- Excel CSDL now validates the configured workbook and worksheet before listening and exposes shared health routes on its existing loopback listener; its synthetic-workbook HTTP integration test is committed and awaits Machine 2 verification. Founder Auth, Zalo Auth, and Caddy health endpoints remain unimplemented.
 - No Windows services have been installed or started by Operations Manager.
 - No GitHub Actions workflow is to be run.
 - No DNS, router, firewall, port-forwarding, public ingress, Founder authority, Reality Proof trust, or Zalo provider activation is authorized by this document.
