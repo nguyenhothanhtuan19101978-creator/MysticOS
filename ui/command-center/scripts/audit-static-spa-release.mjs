@@ -25,6 +25,7 @@ export function assessStaticSpaRelease({ packageJson, viteConfig, indexHtml, git
     /PUBLIC_RELEASE_ASSETS\s*=\s*\[\s*["']favicon\.svg["']\s*,\s*["']icons\.svg["']\s*\]/.test(viteConfig) &&
     /mysticosStaticPublicAssetsPlugin/.test(viteConfig) &&
     /fileName,\s*source:\s*readFileSync/.test(viteConfig);
+  const publicDirectoryAvailableForDev = !/\bpublicDir\s*:\s*false/.test(viteConfig);
   const noCaddyDeploymentScript = !Object.entries(packageJson?.scripts ?? {}).some(([name, value]) =>
     /(?:deploy|release|publish|install).*caddy|caddy.*(?:deploy|release|publish|install)/i.test(name + " " + value)
   );
@@ -39,6 +40,8 @@ export function assessStaticSpaRelease({ packageJson, viteConfig, indexHtml, git
       detail: distIgnored ? "dist is ignored by Git; a built artifact is not implicitly treated as source." : "dist is not explicitly ignored by Git." },
     { name: "publicReleaseAssetAllowlist", status: publicReleaseAssetPolicy ? "PASS" : "BLOCKED",
       detail: publicReleaseAssetPolicy ? "Production build disables bulk public-directory copying and emits only favicon.svg and icons.svg from the explicit allowlist." : "Production build does not prove that only explicitly approved public assets are emitted; public/evidence may leak into dist." },
+    { name: "publicDirectoryAvailableForDev", status: publicDirectoryAvailableForDev ? "PASS" : "BLOCKED",
+      detail: publicDirectoryAvailableForDev ? "The normal Vite public directory remains available to the development server." : "Vite publicDir is disabled, which would break development-time public asset access." },
     { name: "noCaddyDeploymentAutomation", status: noCaddyDeploymentScript ? "PASS" : "BLOCKED",
       detail: noCaddyDeploymentScript ? "No Caddy deployment/install/release package script is declared." : "A Caddy deployment/install/release package script exists and requires separate review." }
   ];
