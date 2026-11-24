@@ -75,7 +75,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const report = assessActivationReadiness(manifest);
   for (const message of report.errors) console.error("[MANIFEST_FAIL] " + message);
   for (const message of report.warnings) console.log("[MANIFEST_WARN] " + message);
-  console.log("MysticOS Windows Operations Manager — ACTIVATION READINESS (READ ONLY)");
+  console.log("MysticOS Windows Operations Manager - ACTIVATION READINESS (READ ONLY)");
   console.log("[INFO] Source and manifest metadata only; no runtime values, credentials, databases, processes, or listeners are inspected.");
   console.log("[INFO] No service is installed, started, stopped, signaled, contacted, or reconfigured.");
   for (const service of report.services) {
