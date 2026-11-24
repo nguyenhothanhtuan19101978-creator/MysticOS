@@ -33,4 +33,27 @@ describe("Windows service staging manifest", () => {
     const result = validateServiceManifest(altered, root);
     expect(result.errors.some(message => message.includes("environmentVariableNames"))).toBe(true);
   });
+
+  it("rejects source environment variables missing from the manifest", () => {
+    const altered = structuredClone(manifest);
+    altered.services.find(service => service.id === "MysticOS-FounderAuth")
+      .environmentVariableNames = altered.services.find(service => service.id === "MysticOS-FounderAuth")
+      .environmentVariableNames.filter(name => name !== "MYSTICOS_FOUNDER_AUTH_PORT");
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("source references undeclared environment variable MYSTICOS_FOUNDER_AUTH_PORT"))).toBe(true);
+  });
+
+  it("rejects a default listener port that differs from source", () => {
+    const altered = structuredClone(manifest);
+    altered.services.find(service => service.id === "MysticOS-ZaloAuth").listener.port = 5180;
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("default port does not match"))).toBe(true);
+  });
+
+  it("rejects source files that omit the declared executable entry point", () => {
+    const altered = structuredClone(manifest);
+    altered.services.find(service => service.id === "MysticOS-ExcelCsdl").sourceFiles = [];
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("sourceFiles must include the executable entryPoint"))).toBe(true);
+  });
 });
