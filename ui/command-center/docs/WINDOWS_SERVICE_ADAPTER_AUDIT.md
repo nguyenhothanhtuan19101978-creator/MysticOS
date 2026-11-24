@@ -117,7 +117,7 @@ This audit does not install/start/stop services, download binaries, create servi
 ## Production API route source-map validation — read-only
 
 - Added `npm run mysticos:ops:routes:source-check` and focused tests in `tools/ops/production-api-route-source-map.test.ts`.
-- The checker reads only the 8 explicitly mapped tracked source files and verifies 20 known route declarations: browser-facing, internal service-to-service, and Vite-only development routes.
+- The checker reads only the 9 explicitly mapped tracked source files and the Markdown route inventory and verifies 20 known route declarations: browser-facing, internal service-to-service, and Vite-only development routes.
 - It checks the exact route constants or fixed path-construction expressions used by each mapped owner. A missing source file or missing mapped declaration blocks the check.
 - This is a bounded source-map consistency check, not an exhaustive repository-wide route discovery engine, method/authentication audit, live proxy test, penetration test, or route approval. New route declarations outside the mapped source locations still require separate source review.
 - It does not read runtime configuration, credentials, secrets, process state, workbook/identity data, or listeners, and performs no network, service, DNS, firewall, ingress, or authority changes. Every route remains unapproved and denied.
