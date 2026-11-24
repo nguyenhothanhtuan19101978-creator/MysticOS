@@ -82,6 +82,43 @@ export function validateServiceManifest(manifest, root = repoRoot) {
       error(`${prefix}: environmentVariableNames must contain names only.`);
     }
     const envSet = new Set(Array.isArray(envNames) ? envNames : []);
+    const sourceFiles = service.sourceFiles;
+    let sourceText = "";
+    if (!Array.isArray(sourceFiles) || sourceFiles.some(sourceFile =>
+      typeof sourceFile !== "string" || sourceFile.startsWith("/") || sourceFile.includes(".."))) {
+      error(`${prefix}: sourceFiles must contain safe repository-relative paths.`);
+    } else {
+      for (const sourceFile of sourceFiles) {
+        try {
+          sourceText += readFileSync(resolve(root, sourceFile), "utf8") + "\\n";
+        } catch {
+          error(`${prefix}: source file does not exist or cannot be read: ${sourceFile}.`);
+        }
+      }
+    }
+    if (executable?.entryPoint && !sourceFiles?.includes(executable.entryPoint)) {
+      error(`${prefix}: sourceFiles must include the executable entryPoint.`);
+    }
+    const sourceEnvNames = new Set(sourceText.match(/\\bMYSTICOS_[A-Z0-9_]+\\b/g) ?? []);
+    const declaredEnvNames = new Set(Array.isArray(envNames) ? envNames : []);
+    for (const name of sourceEnvNames) {
+      if (!declaredEnvNames.has(name)) error(`${prefix}: source references undeclared environment variable ${name}.`);
+    }
+    for (const name of declaredEnvNames) {
+      if (!sourceEnvNames.has(name)) error(`${prefix}: declared environment variable is not referenced by source: ${name}.`);
+    }
+    if (listener?.bindHost !== null && listener?.bindHost !== undefined && !sourceText.includes(listener.bindHost)) {
+      error(`${prefix}: bindHost does not match the audited source files.`);
+    }
+    if (listener?.port !== null && listener?.port !== undefined && !sourceText.includes(String(listener.port))) {
+      error(`${prefix}: default port does not match the audited source files.`);
+    }
+    if (listener?.portEnvironmentVariable && !sourceText.includes(listener.portEnvironmentVariable)) {
+      error(`${prefix}: port environment variable is not referenced by source.`);
+    }
+    if (listener?.bindHostEnvironmentVariable && !sourceText.includes(listener.bindHostEnvironmentVariable)) {
+      error(`${prefix}: bind-host environment variable is not referenced by source.`);
+    }
     for (const rootEntry of service.dataRoots ?? []) {
       if (!rootEntry || typeof rootEntry !== "object" || typeof rootEntry.purpose !== "string" ||
           typeof rootEntry.pathEnvironmentVariable !== "string" || !envSet.has(rootEntry.pathEnvironmentVariable)) {
@@ -136,7 +173,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   catch { console.error("[BLOCKED] Windows service manifest is missing or invalid JSON."); process.exit(2); }
   const result = validateServiceManifest(manifest);
   for (const message of result.errors) console.error(`[FAIL] ${message}`);
-  for (const message of result.warnings) console.warn(`[WARN] ${message}`);
+  for (const message of result.warnings) console.log(`[WARN] ${message}`);
   if (result.errors.length > 0) {
     console.error(`[BLOCKED] Manifest validation found ${result.errors.length} structural issue(s).`);
     process.exit(2);
