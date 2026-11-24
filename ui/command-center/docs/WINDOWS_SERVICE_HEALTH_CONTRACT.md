@@ -1,6 +1,6 @@
 # Windows Operations Manager — Service Health Contract
 
-**Status:** implementation in progress; shared helper, Council Bridge, Reality Proof Verifier, and Excel Encryption health integrations are committed. Machine 2 runtime verification is recorded for the Reality Proof suite; Excel Encryption integration awaits its focused verification.
+**Status:** implementation in progress; shared helper, Council Bridge, Reality Proof Verifier, and Excel Encryption health integrations are committed. Machine 2 runtime verification is recorded for the Reality Proof suite and Excel Encryption's focused HTTP integration test.
 **Scope:** local Windows service supervision for MysticOS. This document does not authorize production activation, network exposure, credential provisioning, or Windows SCM changes.
 
 ## 1. Goals and non-goals
@@ -111,7 +111,7 @@ Tests must use temporary test resources and synthetic credentials only. Never re
 - Shared `tools/service-health/LocalServiceHealth.ts` implements fixed loopback-only responses and has focused unit tests.
 - Council Bridge health routes are integrated; Machine 2 reported 20/20 test files and 143/143 tests passing in `npm run test:reality-proof` after that increment.
 - Reality Proof Verifier uses the shared health helper on its existing loopback listener; Machine 2 reported 20/20 test files and 143/143 tests passing after this integration.
-- Excel Encryption now invokes the shared helper before trusted-proxy and bearer-token checks on its existing loopback listener. Its readiness predicate reflects successful startup configuration validation and crypto-provider module loading; focused Machine 2 verification is pending.
+- Excel Encryption invokes the shared helper before trusted-proxy and bearer-token checks on its existing loopback listener. Its readiness predicate reflects successful startup configuration validation and crypto-provider module loading. Machine 2 reported the focused synthetic-credential HTTP integration test passing (1/1), including live/ready response checks and protected-route authentication.
 - Founder Auth, Zalo Auth, Excel CSDL, and Caddy health endpoints remain unimplemented.
 - No Windows services have been installed or started by Operations Manager.
 - No GitHub Actions workflow is to be run.
