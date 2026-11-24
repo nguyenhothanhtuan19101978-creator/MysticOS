@@ -13,11 +13,11 @@ import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/
 const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
 const PUBLIC_RELEASE_ASSETS = ["favicon.svg", "icons.svg"] as const;
 
-function mysticosStaticPublicAssetsPlugin() {
+function mysticosStaticPublicAssetsPlugin(): import("vite").Plugin {
   return {
     name: "mysticos-static-public-assets",
-    apply: "build" as const,
-    generateBundle(this: import("rollup").PluginContext) {
+    apply: "build",
+    generateBundle() {
       for (const fileName of PUBLIC_RELEASE_ASSETS) {
         this.emitFile({
           type: "asset",
