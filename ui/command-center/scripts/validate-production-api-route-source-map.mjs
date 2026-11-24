@@ -28,7 +28,7 @@ export const routeSourceEvidence = [
   { route: "/__mysticos/council/reality-inspection", source: "vite.config.ts", evidence: '"/__mysticos/council/reality-inspection"' }
 ];
 
-export function validateProductionApiRouteSourceMap(sourceFiles, inventoryDocument = "") {
+export function validateProductionApiRouteSourceMap(sourceFiles) {
   const issues = [];
   for (const item of routeSourceEvidence) {
     const source = sourceFiles[item.source];
@@ -46,7 +46,7 @@ export function validateProductionApiRouteSourceMap(sourceFiles, inventoryDocume
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const inventoryDocument = (() => {\n    try { return readFileSync(resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8"); }\n    catch { return ""; }\n  })();\n  const sourceFiles = Object.fromEntries(
+  const sourceFiles = Object.fromEntries(
     [...new Set(routeSourceEvidence.map(item => item.source))].map(path => {
       try {
         return [path, readFileSync(resolve(repoRoot, path), "utf8")];
