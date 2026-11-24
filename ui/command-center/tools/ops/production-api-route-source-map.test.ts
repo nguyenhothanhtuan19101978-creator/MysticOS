@@ -6,7 +6,7 @@ import { routeSourceEvidence, validateProductionApiRouteSourceMap } from "../../
 
 const testDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(testDirectory, "../..");
-const sourceFiles = Object.fromEntries(
+const inventoryDocument = readFileSync(resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8");\nconst sourceFiles = Object.fromEntries(
   [...new Set(routeSourceEvidence.map(item => item.source))].map(path => [
     path,
     readFileSync(resolve(repoRoot, path), "utf8")
@@ -15,7 +15,7 @@ const sourceFiles = Object.fromEntries(
 
 describe("production API route source map validator", () => {
   it("confirms every documented route has its mapped source declaration", () => {
-    const report = validateProductionApiRouteSourceMap(sourceFiles);
+    const report = validateProductionApiRouteSourceMap(sourceFiles, inventoryDocument);
     expect(report.status).toBe("PASS");
     expect(report.checkedRoutes).toBe(20);
     expect(report.issues).toEqual([]);
