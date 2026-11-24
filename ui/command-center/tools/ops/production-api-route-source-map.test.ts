@@ -1,0 +1,42 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { routeSourceEvidence, validateProductionApiRouteSourceMap } from "../../scripts/validate-production-api-route-source-map.mjs";
+
+const testDirectory = dirname(fileURLToPath(import.meta.url));
+const repoRoot = resolve(testDirectory, "../..");
+const sourceFiles = Object.fromEntries(
+  [...new Set(routeSourceEvidence.map(item => item.source))].map(path => [
+    path,
+    readFileSync(resolve(repoRoot, path), "utf8")
+  ])
+);
+
+describe("production API route source map validator", () => {
+  it("confirms every documented route has its mapped source declaration", () => {
+    const report = validateProductionApiRouteSourceMap(sourceFiles);
+    expect(report.status).toBe("PASS");
+    expect(report.checkedRoutes).toBe(20);
+    expect(report.issues).toEqual([]);
+  });
+
+  it("blocks a missing source declaration", () => {
+    const first = routeSourceEvidence[0];
+    const changed = {
+      ...sourceFiles,
+      [first.source]: sourceFiles[first.source].replace(first.evidence, "")
+    };
+    const report = validateProductionApiRouteSourceMap(changed);
+    expect(report.status).toBe("BLOCKED");
+    expect(report.issues.some(issue => issue.includes(first.route))).toBe(true);
+  });
+
+  it("blocks an unavailable mapped source file", () => {
+    const first = routeSourceEvidence[0];
+    const changed = { ...sourceFiles, [first.source]: undefined };
+    const report = validateProductionApiRouteSourceMap(changed);
+    expect(report.status).toBe("BLOCKED");
+    expect(report.issues.some(issue => issue.includes("source file unavailable"))).toBe(true);
+  });
+});
