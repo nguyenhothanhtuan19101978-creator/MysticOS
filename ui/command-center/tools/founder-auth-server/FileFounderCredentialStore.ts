@@ -177,6 +177,32 @@ export class FileFounderCredentialStore {
     }
   }
 
+  /**
+   * Checks only filesystem metadata. This deliberately does not read or parse
+   * the credential file, so startup readiness never loads production secrets.
+   */
+  async isProvisioned(): Promise<boolean> {
+    if (!(await pathExists(this.directoryPath))) return false;
+    await this.assertPrivateDirectory();
+    let info;
+    try {
+      info = await lstat(this.filePath);
+    } catch (error) {
+      if (typeof error === "object" && error !== null && "code" in error && error.code === "ENOENT") {
+        return false;
+      }
+      throw error;
+    }
+    if (!info.isFile() || info.isSymbolicLink()) {
+      throw new Error("Founder credential path must be a regular file");
+    }
+    this.assertPrivateMode(info.mode, "credential file");
+    if (info.size > 16 * 1024) {
+      throw new Error("Founder credential record exceeds the size limit");
+    }
+    return true;
+  }
+
   async load(): Promise<FounderCredentialRecord | null> {
     if (!(await pathExists(this.directoryPath))) {
       return null;
