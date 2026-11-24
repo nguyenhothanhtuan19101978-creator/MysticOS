@@ -27,7 +27,7 @@ describe("production API route source map validator", () => {
       ...sourceFiles,
       [first.source]: sourceFiles[first.source].replace(first.evidence, "")
     };
-    const report = validateProductionApiRouteSourceMap(changed);
+    const report = validateProductionApiRouteSourceMap(changed, inventoryDocument);
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.some(issue => issue.includes(first.route))).toBe(true);
   });
@@ -39,4 +39,12 @@ describe("production API route source map validator", () => {
     expect(report.status).toBe("BLOCKED");
     expect(report.issues.some(issue => issue.includes("source file unavailable"))).toBe(true);
   });
+  it("blocks a mapped route missing from the Markdown inventory", () => {
+    const first = routeSourceEvidence[0];
+    const changed = inventoryDocument.replace(first.route, "/__mysticos/removed-route");
+    const report = validateProductionApiRouteSourceMap(sourceFiles, changed);
+    expect(report.status).toBe("BLOCKED");
+    expect(report.issues.some(issue => issue.includes(first.route))).toBe(true);
+  });
+
 });
