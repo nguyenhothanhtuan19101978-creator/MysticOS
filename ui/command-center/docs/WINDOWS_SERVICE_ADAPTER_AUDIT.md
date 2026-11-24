@@ -40,3 +40,15 @@ This audit records what the current entry points prove from source. It does not 
 ## Explicit non-actions
 
 This audit does not install/start/stop services, download binaries, create service accounts, change DNS/router/firewall, expose ports, provision Founder identity, approve Reality Proof trust, activate Zalo, or enable production authority. No GitHub Actions workflow is to be run.
+
+
+## Read-only Supervisor inventory — first phase
+
+- Added `npm run mysticos:ops:inventory` using the existing Operations Manager PowerShell entry point.
+- The inventory reports SCM state/start mode, service PID, process presence/name, and TCP listeners owned by each managed service PID.
+- It does not read executable paths, command lines, process environment, credentials, or file contents.
+- Listener discovery is local observation only; it does not connect to listeners or issue HTTP requests.
+- Listener scope is classified as LOOPBACK, WILDCARD, or NON_LOOPBACK_OR_UNCLASSIFIED. A wildcard/non-loopback listener is evidence to investigate, not an automatic remediation trigger.
+- Missing `Get-NetTCPConnection`, inaccessible process metadata, or failed CIM queries are reported as unsupported/unknown rather than treated as healthy.
+- No process/listener observations are converted into application readiness. HTTP probes remain a separate phase requiring an explicit runtime endpoint source and reviewed timing policy.
+- Machine 2 verification pending. This action does not install, start, stop, restart, or reconfigure services and does not modify firewall, DNS, routing, or ingress.
