@@ -1,7 +1,7 @@
 #requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Check', 'Status', 'Health')]
+    [ValidateSet('Check', 'Status', 'Health', 'Inventory')]
     [string]$Action = 'Status'
 )
 
@@ -48,6 +48,100 @@ function Get-ManagedServiceState {
             StartType = $StartType
         }
     }
+}
+
+
+function Invoke-ReadOnlyInventory {
+    Write-Host ''
+    Write-Host 'MysticOS Windows Operations Manager — INVENTORY (READ ONLY)' -ForegroundColor Cyan
+    Write-Host '[INFO] Reads SCM metadata, process IDs/names and TCP listeners owned by managed service PIDs.'
+    Write-Host '[INFO] Does not read command lines, executable paths, environment variables, credentials or file contents.'
+    Write-Host '[INFO] Listener inventory is observational; it does not connect to any listener.'
+    Write-Host ''
+
+    $NetTcpCommand = Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue
+    foreach ($Definition in $ManagedServices) {
+        $CimService = $null
+        try {
+            $CimService = Get-CimInstance -ClassName Win32_Service -Filter ("Name='" + $Definition.Id + "'") -ErrorAction Stop
+        }
+        catch {
+            Write-Host ('[SCM_UNKNOWN] ' + $Definition.Id + ': SCM metadata query failed.')
+            continue
+        }
+
+        if ($null -eq $CimService) {
+            Write-Host ('[NOT_INSTALLED] ' + $Definition.Id)
+            continue
+        }
+
+        $ServiceState = [string]$CimService.State
+        $ProcessId = 0
+        if (-not [int]::TryParse([string]$CimService.ProcessId, [ref]$ProcessId)) {
+            $ProcessId = 0
+        }
+        Write-Host ('[SCM] {0}: state={1}; startMode={2}' -f $Definition.Id, $ServiceState, [string]$CimService.StartMode)
+
+        if ($ProcessId -le 0) {
+            if ($ServiceState -eq 'Running') {
+                Write-Host ('[PROCESS_UNKNOWN] ' + $Definition.Id + ': SCM reports Running but supplied no usable PID.')
+            }
+            else {
+                Write-Host ('[NO_PROCESS] ' + $Definition.Id + ': no service PID is reported by SCM.')
+            }
+            continue
+        }
+
+        try {
+            $Process = Get-Process -Id $ProcessId -ErrorAction Stop
+            Write-Host ('[PROCESS_PRESENT] {0}: pid={1}; name={2}' -f $Definition.Id, $ProcessId, $Process.ProcessName)
+        }
+        catch {
+            Write-Host ('[PROCESS_UNKNOWN] {0}: PID {1} could not be inspected.' -f $Definition.Id, $ProcessId)
+            continue
+        }
+
+        if ($null -eq $NetTcpCommand) {
+            Write-Host ('[LISTENER_UNSUPPORTED] ' + $Definition.Id + ': Get-NetTCPConnection is unavailable.')
+            continue
+        }
+
+        try {
+            $Connections = @(Get-NetTCPConnection -State Listen -OwningProcess $ProcessId -ErrorAction Stop)
+        }
+        catch {
+            Write-Host ('[LISTENER_UNKNOWN] {0}: local TCP listener query failed.' -f $Definition.Id)
+            continue
+        }
+
+        if ($Connections.Count -eq 0) {
+            Write-Host ('[NO_LISTENER_OBSERVED] ' + $Definition.Id + ': no TCP listener was reported for this PID.')
+            continue
+        }
+
+        foreach ($Connection in $Connections) {
+            $Address = [string]$Connection.LocalAddress
+            $Port = [int]$Connection.LocalPort
+            $Scope = 'NON_LOOPBACK_OR_UNCLASSIFIED'
+            try {
+                $ParsedAddress = [System.Net.IPAddress]::Parse($Address)
+                if ($ParsedAddress.IsLoopback) {
+                    $Scope = 'LOOPBACK'
+                }
+                elseif ($Address -eq '0.0.0.0' -or $Address -eq '::') {
+                    $Scope = 'WILDCARD'
+                }
+            }
+            catch {
+                $Scope = 'UNCLASSIFIED'
+            }
+            Write-Host ('[LISTENER] {0}: pid={1}; address={2}; port={3}; scope={4}' -f $Definition.Id, $ProcessId, $Address, $Port, $Scope)
+        }
+    }
+
+    Write-Host ''
+    Write-Host '[INFO] SCM state, process presence and listener presence are separate observations.'
+    Write-Host '[INFO] No HTTP health probes were sent; no service or network configuration was changed.'
 }
 
 function Invoke-ReadOnlyCheck {
@@ -212,5 +306,9 @@ switch ($Action) {
     'Health' {
         $ExitCode = Invoke-Health
         exit $ExitCode
+    }
+    'Inventory' {
+        Invoke-ReadOnlyInventory
+        exit 0
     }
 }
