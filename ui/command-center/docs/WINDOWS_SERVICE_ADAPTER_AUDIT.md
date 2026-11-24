@@ -97,3 +97,11 @@ This audit does not install/start/stop services, download binaries, create servi
 - It does not inspect or create the ignored local Caddyfile, binaries, certificates, private keys, credentials, runtime environments, processes, or listeners. It executes no Caddy command and makes no network or machine changes.
 - A local-profile PASS is not a production Caddy PASS. Production remains blocked until the actual artifact and checksum, canonical hostname, ingress method, complete route inventory, and health contract are reviewed and separately approved.
 - The audit is informational and cannot authorize SCM installation or production activation.
+
+
+## Production API route inventory — source mapping complete, approval pending
+
+- `docs/PRODUCTION_API_ROUTE_INVENTORY.md` records the source-backed browser candidates, internal-only service routes, Vite-only development middleware, request-size bounds where implemented, authentication controls, cache/data behavior and edge disposition.
+- Inventory status is explicitly **inventory-only; no production routes approved**. Every API and health endpoint remains denied at the production edge until individually reviewed and approved.
+- The Caddy edge audit now validates the presence and explicit unapproved status of this structured inventory. Passing the inventory-evidence gate does not pass overall Caddy readiness or authorize any route.
+- Routes that exist only in Vite `configureServer` are not available from a static SPA deployment and are marked DO NOT ROUTE.

@@ -9,7 +9,7 @@ function readUtf8(path) {
   try { return readFileSync(path, "utf8"); } catch { return ""; }
 }
 
-export function assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryExists = false }) {
+export function assessCaddyEdge({ manifest, localSetupScript, designDocument, packageJson, routeInventoryDocument = "" }) {
   const caddy = manifest?.services?.find(service => service.id === "MysticOS-Caddy");
   const artifact = caddy?.executable?.artifact ?? "";
   const artifactPinned = typeof caddy?.executable?.runtime === "string" &&
@@ -26,7 +26,11 @@ export function assessCaddyEdge({ manifest, localSetupScript, designDocument, pa
     /caddy.*(?:service|install|start)|(?:service|install|start).*caddy/i.test(name + " " + value));
   const canonicalHostSelected = /Canonical hostname[\s\S]{0,700}(?:selected|approved):\s*[^\s<]+/i.test(designDocument);
   const ingressSelected = /(?:selected|approved) ingress(?: method| topology)?\s*:\s*(?:direct edge|managed tunnel)/i.test(designDocument);
-  const routeInventoryReady = routeInventoryExists;
+  const routeInventoryReady =
+    /^# MysticOS Production API Route Inventory/m.test(routeInventoryDocument) &&
+    /Status: inventory-only; no production routes approved/i.test(routeInventoryDocument) &&
+    /^\| Route \| Methods \| Owner \|/m.test(routeInventoryDocument) &&
+    /Unknown paths and methods are denied/i.test(routeInventoryDocument);
   const gates = [
     { name: "productionArtifactPin", status: artifactPinned ? "PASS" : "BLOCKED",
       detail: artifactPinned ? "Caddy version and SHA-256 pin are declared." : "Caddy binary version, checksum, executable entry point and package script are not established." },
@@ -59,10 +63,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const localSetupScript = readUtf8(resolve(repoRoot, "scripts/mysticos-https-local.ps1"));
   const designDocument = readUtf8(resolve(repoRoot, "docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md"));
   const packageJson = JSON.parse(readUtf8(resolve(repoRoot, "package.json")) || "{}");
-  const routeInventoryPath = resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md");
+  const routeInventoryDocument = readUtf8(resolve(repoRoot, "docs/PRODUCTION_API_ROUTE_INVENTORY.md"));
   const report = assessCaddyEdge({
     manifest, localSetupScript, designDocument, packageJson,
-    routeInventoryExists: existsSync(routeInventoryPath)
+    routeInventoryDocument
   });
   console.log("MysticOS Windows Operations Manager - CADDY EDGE AUDIT (READ ONLY)");
   console.log("[INFO] Reads only tracked manifest, local setup script, package metadata and design documentation.");
