@@ -36,6 +36,7 @@ const trustedProxyAddresses = parseTrustedProxyAddresses(
 const serviceToken = required("MYSTICOS_EXCEL_CSDL_SERVICE_TOKEN");
 
 const reader = new CsdlWorkbookReader({ filePath, physicalSheetName });
+await reader.initialize();
 const server = createCsdlHttpServer({ reader, trustedProxyAddresses, serviceToken });
 
 server.headersTimeout = 10_000;
