@@ -52,3 +52,13 @@ This audit does not install/start/stop services, download binaries, create servi
 - Missing `Get-NetTCPConnection`, inaccessible process metadata, or failed CIM queries are reported as unsupported/unknown rather than treated as healthy.
 - No process/listener observations are converted into application readiness. HTTP probes remain a separate phase requiring an explicit runtime endpoint source and reviewed timing policy.
 - Machine 2 verification pending. This action does not install, start, stop, restart, or reconfigure services and does not modify firewall, DNS, routing, or ingress.
+
+
+## Independent Node process inventory — second phase
+
+- Added the explicit read-only action `NodeInventory` to inspect `node.exe` process IDs/names and TCP LISTEN endpoints owned by those PIDs.
+- It does not inspect command lines, executable paths, process environment, parent process, credentials, or file contents.
+- It does not signal, start, stop, or modify processes and does not connect to listeners.
+- Every discovered Node listener is labeled `attribution=UNKNOWN`; process name and port alone do not establish that it belongs to MysticOS or to a particular service.
+- Listener scope is classified as LOOPBACK, WILDCARD, or NON_LOOPBACK_OR_UNCLASSIFIED for operator review only.
+- Machine 2 runtime verification pending. This diagnostic does not establish application health or authorize service activation.
