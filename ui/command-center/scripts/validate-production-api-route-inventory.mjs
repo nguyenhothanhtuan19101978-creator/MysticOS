@@ -88,7 +88,7 @@ export function validateProductionApiRouteInventory(document) {
 
   const healthSection = sectionContent(normalized, "5. Operator health endpoints — loopback only");
   if (!healthSection || !healthSection.includes("GET /_ops/live") ||
-      !healthSection.includes("GET /_ops/ready") || !healthSection.toLowerCase().includes("loopback-only")) {
+      !healthSection.includes("GET /_ops/ready") || (!healthSection.toLowerCase().includes("loopback") || !healthSection.includes("deny them at browser ingress"))) {
     issues.push("operator health endpoints are not explicitly documented as loopback-only");
   }
   return { status: issues.length === 0 ? "PASS" : "BLOCKED", routeCount: seen.size, sectionCounts: counts, issues };
