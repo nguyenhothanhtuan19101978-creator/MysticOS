@@ -55,9 +55,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       }
     })
   );
-  const report = validateProductionApiRouteSourceMap(sourceFiles, inventoryDocument);
+  const report = validateProductionApiRouteSourceMap(sourceFiles);
   console.log("MysticOS Production API Route Source Map - VALIDATION (READ ONLY)");
-  console.log("[INFO] Reads only the explicitly mapped tracked source files and route inventory; no network, process, secret, service or machine operations.");
+  console.log("[INFO] Reads only the explicitly mapped tracked source files; no network, process, secret, service or machine operations.");
   for (const issue of report.issues) console.log("[BLOCKED] " + issue);
   console.log("[" + report.status + "] " + report.checkedRoutes + " mapped route declarations checked.");
   process.exit(report.status === "PASS" ? 0 : 2);
