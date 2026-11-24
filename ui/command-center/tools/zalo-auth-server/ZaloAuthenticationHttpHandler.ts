@@ -15,11 +15,21 @@ import {
 import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import type { ZaloAuthenticationStore } from "./ZaloAuthenticationStore.js";
 import type { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
+import {
+  createZaloQrPairingCode,
+  digestZaloQrPairingCode,
+  isZaloQrPairingCode,
+  ZALO_QR_PAIRING_TTL_MS,
+} from "./ZaloQrPairingProtocol.js";
 
 
 const OAUTH_COOKIE = "__Host-MysticOS-Zalo-OAuth";
 const SESSION_COOKIE = "__Host-MysticOS-Zalo-Session";
 const FOUNDER_SESSION_COOKIE = "__Host-mysticos_founder_session";
+const PAIRING_COOKIE = "__Host-MysticOS-Zalo-Pairing";
+const ZALO_QR_PAIRING_CREATE_PATH = "/__mysticos/zalo/pairing";
+const ZALO_QR_PAIRING_STATUS_PATH = "/__mysticos/zalo/pairing/status";
+const ZALO_QR_PAIRING_START_PATH = "/__mysticos/zalo/pair/start";
 export const ZALO_AUTH_FOUNDER_STEP_UP_PATH = "/__mysticos/zalo/founder-step-up";
 export const ZALO_AUTH_FOUNDER_LOGIN_PATH = "/__mysticos/zalo/founder-login";
 const MAX_STEP_UP_REQUEST_BYTES = 2 * 1024;
@@ -252,7 +262,7 @@ export function createZaloAuthenticationHttpHandler(
       sendJson(res, 400, { error: "Invalid request URL" });
       return;
     }
-    if ((url.search && url.pathname !== ZALO_AUTH_CALLBACK_PATH) || url.hash ||
+    if ((url.search && ![ZALO_AUTH_CALLBACK_PATH, ZALO_QR_PAIRING_START_PATH].includes(url.pathname)) || url.hash ||
         (url.pathname === ZALO_AUTH_FOUNDER_STEP_UP_PATH && requestTarget !== ZALO_AUTH_FOUNDER_STEP_UP_PATH) ||
         (url.pathname === ZALO_AUTH_FOUNDER_LOGIN_PATH && requestTarget !== ZALO_AUTH_FOUNDER_LOGIN_PATH)) {
       sendJson(res, 400, { error: "Unexpected URL parameters" });
@@ -274,9 +284,11 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     const rateCounter =
-      url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET"
+      ((url.pathname === ZALO_AUTH_LOGIN_PATH || url.pathname === ZALO_QR_PAIRING_CREATE_PATH) &&
+        (req.method === "GET" || req.method === "POST"))
         ? loginRate
-        : url.pathname === ZALO_AUTH_CALLBACK_PATH && req.method === "GET"
+        : (url.pathname === ZALO_AUTH_CALLBACK_PATH || url.pathname === ZALO_QR_PAIRING_START_PATH) &&
+            req.method === "GET"
           ? callbackRate
           : null;
     const rateLimit = rateCounter
@@ -289,6 +301,140 @@ export function createZaloAuthenticationHttpHandler(
     if (rateLimit !== null) {
       res.setHeader("Retry-After", String(rateLimit));
       sendJson(res, 429, { error: "Too many Zalo authentication requests" });
+      return;
+    }
+
+    if (url.pathname === ZALO_QR_PAIRING_CREATE_PATH && req.method === "POST") {
+      if (!isAllowedOrigin(req.headers.origin, options.allowedOrigins) ||
+          (req.headers["sec-fetch-site"] !== undefined &&
+            req.headers["sec-fetch-site"] !== "same-origin")) {
+        sendJson(res, 403, { error: "Same-origin QR pairing request required" });
+        return;
+      }
+      if (req.headers["transfer-encoding"] !== undefined ||
+          (req.headers["content-length"] !== undefined && Number(req.headers["content-length"]) !== 0)) {
+        req.resume();
+        sendJson(res, 400, { error: "Request body is not allowed" });
+        return;
+      }
+      const pairingCode = createZaloQrPairingCode();
+      const desktopSecret = randomBytes(32).toString("base64url");
+      const timestamp = now();
+      const expiresAt = timestamp + ZALO_QR_PAIRING_TTL_MS;
+      if (!options.store.createQrPairing(
+        digestZaloQrPairingCode(pairingCode),
+        sha256(desktopSecret),
+        timestamp,
+        expiresAt,
+      )) {
+        sendJson(res, 503, { error: "Zalo QR pairing is temporarily busy" });
+        return;
+      }
+      appendCookie(
+        res,
+        `${PAIRING_COOKIE}=${desktopSecret}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${Math.ceil(ZALO_QR_PAIRING_TTL_MS / 1000)}`,
+      );
+      sendJson(res, 201, {
+        pairingUrl: options.callbackOrigin + ZALO_QR_PAIRING_START_PATH +
+          "?code=" + encodeURIComponent(pairingCode),
+        expiresAt,
+      });
+      return;
+    }
+
+    if (url.pathname === ZALO_QR_PAIRING_START_PATH && req.method === "GET") {
+      const pairingCode = uniqueQueryParam(url, "code");
+      if (!isZaloQrPairingCode(pairingCode) || options.store.countPending(now()) >= MAX_PENDING) {
+        sendJson(res, 400, { error: "Zalo QR pairing is invalid or unavailable" });
+        return;
+      }
+      const state = createOAuthState();
+      const verifier = createCodeVerifier();
+      const challenge = createCodeChallenge(verifier);
+      if (!options.store.addPending(state, {
+        verifier,
+        challenge,
+        createdAt: now(),
+        pairingDigest: digestZaloQrPairingCode(pairingCode),
+      }, now() + OAUTH_TTL_MS)) {
+        sendJson(res, 503, { error: "Zalo login is temporarily busy" });
+        return;
+      }
+      setCookie(res, OAUTH_COOKIE, state, Math.ceil(OAUTH_TTL_MS / 1000));
+      res.statusCode = 302;
+      res.setHeader("Location", options.oauth.buildAuthorizationUrl(state, challenge));
+      res.end();
+      return;
+    }
+
+    if (url.pathname === ZALO_QR_PAIRING_STATUS_PATH && req.method === "GET") {
+      if (!isAllowedOrigin(req.headers.origin, options.allowedOrigins) ||
+          (req.headers["sec-fetch-site"] !== undefined &&
+            req.headers["sec-fetch-site"] !== "same-origin")) {
+        sendJson(res, 403, { error: "Same-origin QR pairing poll required" });
+        return;
+      }
+      const desktopSecret = uniqueCookieValue(req, PAIRING_COOKIE);
+      if (!desktopSecret || !/^[A-Za-z0-9_-]{43}$/.test(desktopSecret)) {
+        sendJson(res, 401, { error: "Desktop QR pairing session required" });
+        return;
+      }
+      const desktopDigest = sha256(desktopSecret);
+      const pairingStatus = options.store.getQrPairingStatus(desktopDigest, now());
+      if (pairingStatus === "pending") {
+        sendJson(res, 200, { status: "pending" });
+        return;
+      }
+      if (pairingStatus !== "paired") {
+        clearCookie(res, PAIRING_COOKIE);
+        sendJson(res, 200, { status: "expired" });
+        return;
+      }
+      const profile = options.store.consumeQrPairingForDesktop(desktopDigest, now());
+      if (!profile) {
+        clearCookie(res, PAIRING_COOKIE);
+        sendJson(res, 409, { error: "Zalo QR pairing was already consumed" });
+        return;
+      }
+      const previousFounderCookies = cookieValues(req, FOUNDER_SESSION_COOKIE);
+      if (previousFounderCookies.length > 1) {
+        clearCookie(res, PAIRING_COOKIE);
+        sendJson(res, 409, { error: "Ambiguous Founder session cookie" });
+        return;
+      }
+      if (previousFounderCookies.length === 1) {
+        const previousFounderToken = previousFounderCookies[0];
+        if (!/^[a-f0-9]{64}$/.test(previousFounderToken) ||
+            !options.stepUp?.revokeFounderSession) {
+          clearCookie(res, PAIRING_COOKIE);
+          sendJson(res, 503, { error: "Previous Founder session cannot be safely revoked" });
+          return;
+        }
+        try {
+          await options.stepUp.revokeFounderSession(previousFounderToken);
+        } catch {
+          clearCookie(res, PAIRING_COOKIE);
+          sendJson(res, 503, { error: "Previous Founder session could not be revoked" });
+          return;
+        }
+        clearCookie(res, FOUNDER_SESSION_COOKIE);
+      }
+      const sessionToken = randomBytes(32).toString("base64url");
+      options.store.createSession(sha256(sessionToken), Object.freeze({
+        ...profile,
+        pictureUrl: safePictureUrl(profile.pictureUrl),
+      }), now() + SESSION_TTL_MS);
+      setCookie(res, SESSION_COOKIE, sessionToken, Math.ceil(SESSION_TTL_MS / 1000));
+      clearCookie(res, PAIRING_COOKIE);
+      sendJson(res, 200, {
+        status: "complete",
+        authenticated: true,
+        user: {
+          id: profile.id,
+          name: profile.name,
+          pictureUrl: safePictureUrl(profile.pictureUrl),
+        },
+      });
       return;
     }
 
@@ -343,6 +489,24 @@ export function createZaloAuthenticationHttpHandler(
           code,
           authorization.verifier,
         );
+        if (authorization.pairingDigest) {
+          const paired = options.store.completeQrPairing(
+            authorization.pairingDigest,
+            Object.freeze({
+              ...profile,
+              pictureUrl: safePictureUrl(profile.pictureUrl),
+            }),
+            now(),
+          );
+          if (!paired) {
+            sendJson(res, 410, { error: "Zalo QR pairing expired or was already used" });
+            return;
+          }
+          res.statusCode = 302;
+          res.setHeader("Location", options.callbackOrigin + "/?zalo_pair=complete");
+          res.end();
+          return;
+        }
         // Switching Zalo accounts must not leave the previous Founder identity
         // authenticated in the same browser. Revoke before issuing the new
         // Zalo session; if revocation is unavailable or fails, fail closed.
@@ -621,11 +785,12 @@ export function createZaloAuthenticationHttpHandler(
     }
 
     if (
-      [ZALO_AUTH_LOGIN_PATH, ZALO_AUTH_CALLBACK_PATH, ZALO_AUTH_SESSION_PATH, ZALO_AUTH_LOGOUT_PATH]
+      [ZALO_AUTH_LOGIN_PATH, ZALO_AUTH_CALLBACK_PATH, ZALO_AUTH_SESSION_PATH, ZALO_AUTH_LOGOUT_PATH,
+        ZALO_QR_PAIRING_CREATE_PATH, ZALO_QR_PAIRING_STATUS_PATH, ZALO_QR_PAIRING_START_PATH]
         .includes(url.pathname)
     ) {
-      res.setHeader("Allow", url.pathname === ZALO_AUTH_SESSION_PATH ? "GET" :
-        url.pathname === ZALO_AUTH_LOGOUT_PATH ? "POST" : "GET");
+      res.setHeader("Allow",
+        [ZALO_AUTH_LOGOUT_PATH, ZALO_QR_PAIRING_CREATE_PATH].includes(url.pathname) ? "POST" : "GET");
       sendJson(res, 405, { error: "Method Not Allowed" });
       return;
     }
