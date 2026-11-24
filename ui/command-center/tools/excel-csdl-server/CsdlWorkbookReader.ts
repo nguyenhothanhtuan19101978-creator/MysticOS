@@ -90,6 +90,13 @@ export class CsdlWorkbookReader {
     this.physicalSheetName = options.physicalSheetName?.trim() || "CSDL";
   }
 
+  async initialize(): Promise<void> {
+    const { workbook } = await this.loadWorkbook();
+    if (!workbook.getWorksheet(this.physicalSheetName)) {
+      throw new Error("Configured CSDL worksheet was not found");
+    }
+  }
+
   async lookup(request: CsdlLookupRequest): Promise<CsdlLookupResult> {
     const bounds = validateRequest(request);
     const { workbook, revision } = await this.loadWorkbook();
