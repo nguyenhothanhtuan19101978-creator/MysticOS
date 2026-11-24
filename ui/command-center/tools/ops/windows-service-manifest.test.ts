@@ -56,4 +56,21 @@ describe("Windows service staging manifest", () => {
     const result = validateServiceManifest(altered, root);
     expect(result.errors.some(message => message.includes("sourceFiles must include the executable entryPoint"))).toBe(true);
   });
+
+  it("reports malformed source-file and data-root metadata without throwing", () => {
+    const altered = structuredClone(manifest);
+    const service = altered.services.find(service => service.id === "MysticOS-FounderAuth");
+    service.sourceFiles = {};
+    service.dataRoots = {};
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("sourceFiles must contain safe repository-relative paths"))).toBe(true);
+    expect(result.errors.some(message => message.includes("dataRoots must be an array"))).toBe(true);
+  });
+
+  it("rejects an invalid health-probe status type", () => {
+    const altered = structuredClone(manifest);
+    altered.services.find(service => service.id === "MysticOS-Caddy").healthProbe.status = null;
+    const result = validateServiceManifest(altered, root);
+    expect(result.errors.some(message => message.includes("health probe status must be a string"))).toBe(true);
+  });
 });
