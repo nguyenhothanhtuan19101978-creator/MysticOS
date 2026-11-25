@@ -260,8 +260,11 @@ if ($RunDev.IsPresent) {
         Write-Host "[PASS] Caddy configuration validation succeeded."
 
         try {
-            $CaddyArguments = "run --config \`"$CaddyfilePath\`" --adapter caddyfile"
-            $StartedCaddyProcess = Start-Process -FilePath $CaddyExecutable -ArgumentList $CaddyArguments -PassThru -NoNewWindow
+            # Use a repository-relative config path and the repository as the
+            # working directory. This avoids Windows PowerShell 5.1 argument
+            # quoting failures when the absolute path contains spaces or Unicode.
+            $CaddyArguments = "run --config data/auth-local/caddy/Caddyfile --adapter caddyfile"
+            $StartedCaddyProcess = Start-Process -FilePath $CaddyExecutable -ArgumentList $CaddyArguments -WorkingDirectory $RepoRoot -PassThru -NoNewWindow
         }
         catch {
             Stop-LocalAuth "Caddy could not be started by the unified dev command."
