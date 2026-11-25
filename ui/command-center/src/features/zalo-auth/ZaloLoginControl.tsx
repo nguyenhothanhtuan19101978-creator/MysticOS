@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
+import { QRCodeSVG } from "qrcode.react";
 import { FounderAuthenticationRuntime } from "../../core/security/authentication/FounderAuthenticationRuntime";
 import { ZaloLinkedFounderSessionSource } from "../../core/security/authentication/ZaloLinkedFounderSessionSource";
+
+interface ZaloQrPairing {
+  pairingUrl: string;
+  expiresAt: number;
+}
 
 interface ZaloSession {
   authenticated: boolean;
@@ -19,6 +25,8 @@ export function ZaloLoginControl() {
   const [founderSecret, setFounderSecret] = useState("");
   const [linkStatus, setLinkStatus] = useState("");
   const [founderSessionActive, setFounderSessionActive] = useState(false);
+  const [qrPairing, setQrPairing] = useState<ZaloQrPairing | null>(null);
+  const [qrSecondsLeft, setQrSecondsLeft] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -35,6 +43,61 @@ export function ZaloLoginControl() {
     });
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    if (!qrPairing) return;
+    let active = true;
+    let checking = false;
+    const poll = async () => {
+      if (!active || checking) return;
+      const secondsLeft = Math.max(0, Math.ceil((qrPairing.expiresAt - Date.now()) / 1000));
+      setQrSecondsLeft(secondsLeft);
+      if (secondsLeft <= 0) {
+        setQrPairing(null);
+        setLinkStatus("Mã QR đã hết hạn. Hãy tạo mã mới.");
+        return;
+      }
+      checking = true;
+      try {
+        const response = await fetch("/__mysticos/zalo/pairing/status", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Không thể kiểm tra trạng thái ghép đôi Zalo.");
+        const result = await response.json() as {
+          status?: string;
+          authenticated?: boolean;
+          founderLinked?: boolean;
+          user?: ZaloSession["user"];
+        };
+        if (!active) return;
+        if (result.status === "complete" && result.authenticated === true && result.user) {
+          setSession({
+            authenticated: true,
+            founderLinked: result.founderLinked === true,
+            user: result.user,
+          });
+          setQrPairing(null);
+          setLinkStatus("Đã ghép đôi Zalo thành công trên desktop.");
+        } else if (result.status === "expired") {
+          setQrPairing(null);
+          setLinkStatus("Mã QR đã hết hạn hoặc đã được sử dụng. Hãy tạo mã mới.");
+        } else if (result.status !== "pending") {
+          throw new Error("Trạng thái ghép đôi Zalo không hợp lệ.");
+        }
+      } catch (error) {
+        if (active) setLinkStatus(error instanceof Error ? error.message : "Không thể kiểm tra ghép đôi Zalo.");
+      } finally {
+        checking = false;
+      }
+    };
+    void poll();
+    const interval = window.setInterval(() => void poll(), 1500);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, [qrPairing]);
 
   useEffect(() => {
     if (!founderSessionActive) return;
@@ -72,6 +135,43 @@ export function ZaloLoginControl() {
 
   const signIn = () => {
     window.location.assign("/__mysticos/zalo/login");
+  };
+
+  const startQrPairing = async () => {
+    setBusy(true);
+    setLinkStatus("");
+    setQrPairing(null);
+    try {
+      const response = await fetch("/__mysticos/zalo/pairing", {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+      });
+      if (!response.ok) throw new Error("Không thể tạo mã QR đăng nhập Zalo.");
+      const result = await response.json() as { pairingUrl?: unknown; expiresAt?: unknown };
+      if (typeof result.pairingUrl !== "string" ||
+          typeof result.expiresAt !== "number" || !Number.isSafeInteger(result.expiresAt)) {
+        throw new Error("Máy chủ trả về thông tin ghép đôi không hợp lệ.");
+      }
+      const pairingUrl = new URL(result.pairingUrl);
+      if (pairingUrl.origin !== window.location.origin ||
+          pairingUrl.pathname !== "/__mysticos/zalo/pair/start" ||
+          !pairingUrl.searchParams.has("code")) {
+        throw new Error("Đường dẫn QR không thuộc máy chủ MysticOS hiện tại.");
+      }
+      setQrPairing({ pairingUrl: pairingUrl.toString(), expiresAt: result.expiresAt });
+      setQrSecondsLeft(Math.max(0, Math.ceil((result.expiresAt - Date.now()) / 1000)));
+      setLinkStatus("Dùng điện thoại quét QR và hoàn tất đăng nhập Zalo.");
+    } catch (error) {
+      setLinkStatus(error instanceof Error ? error.message : "Không thể tạo mã QR Zalo.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const cancelQrPairing = () => {
+    setQrPairing(null);
+    setLinkStatus("Đã đóng mã QR trên desktop.");
   };
 
   const linkFounder = async () => {
@@ -270,6 +370,14 @@ export function ZaloLoginControl() {
       ) : (
         <button
           type="button"
+          disabled={busy}
+          onClick={() => void startQrPairing()}
+          style={{ border: "1px solid rgba(148,163,184,.45)", borderRadius: 999, padding: "8px 12px", background: "transparent", color: "white", cursor: "pointer" }}
+        >
+          Đăng nhập bằng QR
+        </button>
+        <button
+          type="button"
           onClick={signIn}
           style={{
             border: 0,
@@ -284,6 +392,19 @@ export function ZaloLoginControl() {
           Đăng nhập bằng Zalo
         </button>
       )}
+      {qrPairing ? (
+        <div
+          role="dialog"
+          aria-label="Đăng nhập Zalo bằng mã QR"
+          style={{ position: "absolute", top: 54, right: 0, width: 280, padding: 18, borderRadius: 16, border: "1px solid rgba(148,163,184,.35)", background: "#0b1220", color: "#f8fafc", boxShadow: "0 16px 48px rgba(0,0,0,.4)", display: "grid", justifyItems: "center", gap: 10 }}
+        >
+          <strong>Quét mã bằng điện thoại</strong>
+          <QRCodeSVG value={qrPairing.pairingUrl} size={224} level="M" marginSize={4} bgColor="#ffffff" fgColor="#111827" />
+          <span>Đăng nhập Zalo trên điện thoại để ghép đôi</span>
+          <span role="timer">Mã hết hạn sau {Math.floor(qrSecondsLeft / 60)}:{String(qrSecondsLeft % 60).padStart(2, "0")}</span>
+          <button type="button" disabled={busy} onClick={cancelQrPairing}>Hủy</button>
+        </div>
+      ) : null}
       {linkStatus ? <span role="status">{linkStatus}</span> : null}
     </div>
   );
