@@ -101,14 +101,20 @@ for ($Index = 0; $Index -lt $ExpectedCaddyLines.Count; $Index++) {
 Write-Host "[PASS] Caddyfile matches the approved localhost TLS to loopback Vite profile."
 
 $CaddyListeners = Get-LoopbackListener -Port $CaddyPort
+$ExistingCaddyProcess = $null
 if ($CaddyListeners.Count -lt 1) {
-    Stop-LocalAuth "Caddy is not listening on 127.0.0.1:5173. Start the existing Caddy window first."
+    if (-not $RunDev.IsPresent) {
+        Stop-LocalAuth "Caddy is not listening on 127.0.0.1:5173. Start MysticOS with npm run dev or start the approved Caddy profile."
+    }
+    Write-Host "[INFO] Caddy is not running; the unified dev command will start the approved loopback Caddy profile."
 }
-$CaddyProcess = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$CaddyListeners[0].OwningProcess)
-if (-not $CaddyProcess -or $CaddyProcess.Name -cne "caddy.exe" -or $CaddyProcess.CommandLine -notmatch "caddy\.exe.*run") {
-    Stop-LocalAuth "Port 5173 is not owned by the expected Caddy process. Refusing to trust an unknown listener."
+else {
+    $ExistingCaddyProcess = Get-CimInstance Win32_Process -Filter ("ProcessId = " + [int]$CaddyListeners[0].OwningProcess)
+    if (-not $ExistingCaddyProcess -or $ExistingCaddyProcess.Name -cne "caddy.exe" -or $ExistingCaddyProcess.CommandLine -notmatch "caddy\.exe.*run") {
+        Stop-LocalAuth "Port 5173 is not owned by the expected Caddy process. Refusing to trust an unknown listener."
+    }
+    Write-Host "[PASS] Caddy is listening on loopback port 5173."
 }
-Write-Host "[PASS] Caddy is listening on loopback port 5173."
 
 if (-not $RunDev.IsPresent) {
     $ViteListeners = Get-LoopbackListener -Port $VitePort
@@ -238,8 +244,56 @@ if ($PreflightExitCode -ne 0) {
 if ($RunDev.IsPresent) {
     $env:MYSTICOS_VITE_HOST = "127.0.0.1"
     $env:MYSTICOS_VITE_PORT = [string]$VitePort
-    Write-Host "[INFO] Launching the unified MysticOS dev bootstrap with the validated Founder Auth environment."
+    $StartedCaddyProcess = $null
 
+    if (-not $ExistingCaddyProcess) {
+        $CaddyCommand = Get-Command caddy.exe -ErrorAction SilentlyContinue
+        if (-not $CaddyCommand -or -not $CaddyCommand.Source) {
+            Stop-LocalAuth "Caddy is not installed or caddy.exe is not on PATH. Install the official Caddy binary and rerun npm run mysticos:https:setup."
+        }
+        $CaddyExecutable = $CaddyCommand.Source
+
+        & $CaddyExecutable validate --config $CaddyfilePath --adapter caddyfile
+        if ($LASTEXITCODE -ne 0) {
+            Stop-LocalAuth "Caddy rejected the approved local configuration. No dev services were started."
+        }
+        Write-Host "[PASS] Caddy configuration validation succeeded."
+
+        try {
+            $CaddyArguments = "run --config \`"$CaddyfilePath\`" --adapter caddyfile"
+            $StartedCaddyProcess = Start-Process -FilePath $CaddyExecutable -ArgumentList $CaddyArguments -PassThru -NoNewWindow
+        }
+        catch {
+            Stop-LocalAuth "Caddy could not be started by the unified dev command."
+        }
+
+        $CaddyReady = $false
+        for ($Attempt = 0; $Attempt -lt 100; $Attempt++) {
+            if ($StartedCaddyProcess.HasExited) {
+                break
+            }
+            $StartedListeners = Get-LoopbackListener -Port $CaddyPort
+            if ($StartedListeners.Count -gt 0) {
+                if ([int]$StartedListeners[0].OwningProcess -ne [int]$StartedCaddyProcess.Id) {
+                    Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
+                    Stop-LocalAuth "Port 5173 became occupied by a process other than the Caddy instance started by MysticOS."
+                }
+                $CaddyReady = $true
+                break
+            }
+            Start-Sleep -Milliseconds 100
+        }
+
+        if (-not $CaddyReady) {
+            if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
+                Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
+            }
+            Stop-LocalAuth "Caddy did not become ready on 127.0.0.1:5173 within 10 seconds."
+        }
+        Write-Host "[PASS] Unified dev command started Caddy on loopback port 5173."
+    }
+
+    Write-Host "[INFO] Launching the unified MysticOS dev bootstrap with the validated Founder Auth environment."
     Push-Location $RepoRoot
     try {
         & node .\tools\environment-bootstrap\bootstrap.mjs
@@ -247,6 +301,10 @@ if ($RunDev.IsPresent) {
     }
     finally {
         Pop-Location
+        if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
+            Write-Host "[INFO] Stopping the Caddy process started by this npm run dev session."
+            Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
+        }
     }
 
     if ($null -eq $DevExitCode) {
