@@ -344,7 +344,13 @@ export function createZaloAuthenticationHttpHandler(
 
     if (url.pathname === ZALO_QR_PAIRING_START_PATH && req.method === "GET") {
       const pairingCode = uniqueQueryParam(url, "code");
-      if (!isZaloQrPairingCode(pairingCode) || options.store.countPending(now()) >= MAX_PENDING) {
+      const pairingDigest = isZaloQrPairingCode(pairingCode)
+        ? digestZaloQrPairingCode(pairingCode)
+        : null;
+      const pairingTimestamp = now();
+      if (!pairingDigest ||
+          !options.store.hasActiveQrPairing(pairingDigest, pairingTimestamp) ||
+          options.store.countPending(pairingTimestamp) >= MAX_PENDING) {
         sendJson(res, 400, { error: "Zalo QR pairing is invalid or unavailable" });
         return;
       }
@@ -355,7 +361,7 @@ export function createZaloAuthenticationHttpHandler(
         verifier,
         challenge,
         createdAt: now(),
-        pairingDigest: digestZaloQrPairingCode(pairingCode),
+        pairingDigest,
       }, now() + OAUTH_TTL_MS)) {
         sendJson(res, 503, { error: "Zalo login is temporarily busy" });
         return;
