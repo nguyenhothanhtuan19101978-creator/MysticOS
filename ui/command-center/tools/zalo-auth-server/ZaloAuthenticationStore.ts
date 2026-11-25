@@ -154,7 +154,11 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
         const pairingVersionRow = this.database.prepare("PRAGMA user_version").get() as
           { user_version: number } | undefined;
         if (Number(pairingVersionRow?.user_version ?? 0) === 5) {
-          this.database.exec("ALTER TABLE zalo_pending_authorizations ADD COLUMN pairing_digest TEXT");
+          const pendingColumns = this.database.prepare("PRAGMA table_info(zalo_pending_authorizations)")
+            .all() as Array<{ name: string }>;
+          if (!pendingColumns.some(column => column.name === "pairing_digest")) {
+            this.database.exec("ALTER TABLE zalo_pending_authorizations ADD COLUMN pairing_digest TEXT");
+          }
           this.database.exec(`
             CREATE TABLE IF NOT EXISTS zalo_qr_pairings (
               pairing_digest TEXT PRIMARY KEY,
