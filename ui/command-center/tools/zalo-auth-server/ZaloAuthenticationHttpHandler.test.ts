@@ -148,7 +148,8 @@ describe("Zalo authentication HTTP handler", () => {
       method: "POST",
       headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
     });
-    const pairingCode = new URL((await created.json()).pairingUrl).searchParams.get("code")!;
+    const createdPayload = await created.json() as { pairingUrl: string };
+    const pairingCode = new URL(createdPayload.pairingUrl).searchParams.get("code")!;
     const desktopCookie = created.headers.getSetCookie().find(value =>
       value.startsWith("__Host-MysticOS-Zalo-Pairing="),
     )!.split(";")[0];
