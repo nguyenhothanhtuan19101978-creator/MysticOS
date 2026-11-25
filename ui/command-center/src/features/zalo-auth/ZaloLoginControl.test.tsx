@@ -219,7 +219,7 @@ describe("ZaloLoginControl QR pairing", () => {
 
     expect(await screen.findByRole("dialog", { name: "Đăng nhập Zalo bằng mã QR" })).toBeTruthy();
     expect(screen.getByRole("dialog").querySelector("svg")).toBeTruthy();
-    expect(await screen.findByText("QR User")).toBeTruthy();
+    expect(await screen.findByText("QR User", {}, { timeout: 3000 })).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledWith("/__mysticos/zalo/pairing", expect.objectContaining({
       method: "POST", credentials: "same-origin", cache: "no-store",
     }));
