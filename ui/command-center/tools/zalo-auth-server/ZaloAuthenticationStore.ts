@@ -17,6 +17,7 @@ export interface ZaloAuthenticationStore {
   consumePending(state: string, nowMs: number): PendingZaloAuthorization | null;
   createQrPairing(pairingDigest: string, desktopDigest: string, createdAt: number, expiresAt: number): boolean;
   getQrPairingStatus(desktopDigest: string, nowMs: number): "pending" | "paired" | null;
+  hasActiveQrPairing(pairingDigest: string, nowMs: number): boolean;
   completeQrPairing(pairingDigest: string, profile: ZaloUserProfile, nowMs: number): boolean;
   consumeQrPairingForDesktop(desktopDigest: string, nowMs: number): ZaloUserProfile | null;
   createSession(tokenDigest: string, profile: ZaloUserProfile, expiresAt: number): void;
@@ -336,6 +337,15 @@ export class SqliteZaloAuthenticationStore implements ZaloAuthenticationStore {
       WHERE desktop_digest = ? AND expires_at_ms > ?
     `).get(desktopDigest, nowMs) as { status: "pending" | "paired" } | undefined;
     return row?.status ?? null;
+  }
+
+  hasActiveQrPairing(pairingDigest: string, nowMs: number): boolean {
+    if (!/^[a-f0-9]{64}$/.test(pairingDigest) || !Number.isSafeInteger(nowMs)) return false;
+    const row = this.database.prepare(`
+      SELECT 1 AS active FROM zalo_qr_pairings
+      WHERE pairing_digest = ? AND expires_at_ms > ?
+    `).get(pairingDigest, nowMs) as { active: number } | undefined;
+    return row !== undefined;
   }
 
   completeQrPairing(
