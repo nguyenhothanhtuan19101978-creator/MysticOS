@@ -207,6 +207,7 @@ describe("ZaloLoginControl QR pairing", () => {
         pairingUrl: window.location.origin + "/__mysticos/zalo/pair/start?code=" + "a".repeat(43),
         expiresAt,
       }))
+      .mockResolvedValueOnce(jsonResponse({ status: "pending" }))
       .mockResolvedValueOnce(jsonResponse({
         status: "complete",
         authenticated: true,
