@@ -1030,7 +1030,9 @@ describe("Zalo authentication HTTP handler", () => {
       headers: { Origin: origin, "Sec-Fetch-Site": "same-origin", Cookie: desktopCookie },
     });
     const responses = await Promise.all([poll(), poll()]);
-    const bodies = await Promise.all(responses.map(response => response.json()));
+    const bodies = await Promise.all(
+      responses.map(response => response.json() as Promise<{ status?: string; error?: string }>),
+    );
     expect(bodies.filter(body => body.status === "complete")).toHaveLength(1);
     expect(bodies.filter(body => body.error === "Zalo QR pairing was already consumed" ||
       body.status === "expired")).toHaveLength(1);
