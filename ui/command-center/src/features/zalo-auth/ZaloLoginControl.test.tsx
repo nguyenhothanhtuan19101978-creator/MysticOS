@@ -187,3 +187,57 @@ describe("ZaloLoginControl Founder session restoration", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });
+
+
+describe("ZaloLoginControl QR pairing", () => {
+  beforeEach(() => {
+    fetchMock.mockReset();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("renders a local QR and restores the desktop Zalo session after phone OAuth pairing", async () => {
+    const expiresAt = Date.now() + 180_000;
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ authenticated: false, user: null }))
+      .mockResolvedValueOnce(jsonResponse({
+        pairingUrl: window.location.origin + "/__mysticos/zalo/pair/start?code=" + "a".repeat(43),
+        expiresAt,
+      }))
+      .mockResolvedValueOnce(jsonResponse({
+        status: "complete",
+        authenticated: true,
+        user: { id: "zalo-user-qr", name: "QR User", pictureUrl: null },
+      }));
+
+    render(<ZaloLoginControl />);
+    fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập bằng QR" }));
+
+    expect(await screen.findByRole("dialog", { name: "Đăng nhập Zalo bằng mã QR" })).toBeTruthy();
+    expect(screen.getByRole("dialog").querySelector("svg")).toBeTruthy();
+    expect(await screen.findByText("QR User")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledWith("/__mysticos/zalo/pairing", expect.objectContaining({
+      method: "POST", credentials: "same-origin", cache: "no-store",
+    }));
+    expect(fetchMock).toHaveBeenCalledWith("/__mysticos/zalo/pairing/status", expect.objectContaining({
+      credentials: "same-origin", cache: "no-store",
+    }));
+  });
+
+  it("rejects a pairing URL hosted on a different origin", async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ authenticated: false, user: null }))
+      .mockResolvedValueOnce(jsonResponse({
+        pairingUrl: "https://attacker.example/__mysticos/zalo/pair/start?code=" + "a".repeat(43),
+        expiresAt: Date.now() + 180_000,
+      }));
+
+    render(<ZaloLoginControl />);
+    fireEvent.click(await screen.findByRole("button", { name: "Đăng nhập bằng QR" }));
+    expect(await screen.findByText("Đường dẫn QR không thuộc máy chủ MysticOS hiện tại.")).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "Đăng nhập Zalo bằng mã QR" })).toBeNull();
+  });
+});
