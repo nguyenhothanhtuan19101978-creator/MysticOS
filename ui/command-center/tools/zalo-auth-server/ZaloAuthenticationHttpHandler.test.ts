@@ -135,6 +135,60 @@ describe("Zalo authentication HTTP handler", () => {
     expect(await replay.json()).toEqual({ status: "expired" });
   });
 
+  it("keeps a paired QR challenge available when the previous Founder session cannot be revoked", async () => {
+    const revokeFounderSession = vi.fn(async () => {
+      throw new Error("Founder Auth unavailable");
+    });
+    const base = await start({}, Date.now, {
+      adapter: { verify: async () => null },
+      requestProof: async () => null,
+      revokeFounderSession,
+    });
+    const created = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    const pairingCode = new URL((await created.json()).pairingUrl).searchParams.get("code")!;
+    const desktopCookie = created.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing="),
+    )!.split(";")[0];
+    const phoneStart = await fetch(base + "/__mysticos/zalo/pair/start?code=" +
+      encodeURIComponent(pairingCode), { redirect: "manual" });
+    const oauthCookie = phoneStart.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-OAuth="),
+    )!.split(";")[0];
+    const state = new URL(phoneStart.headers.get("location")!).searchParams.get("state")!;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=phone-code&state=" + encodeURIComponent(state),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(callback.status).toBe(302);
+
+    const blocked = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: desktopCookie + "; __Host-mysticos_founder_session=" + "a".repeat(64),
+      },
+    });
+    expect(blocked.status).toBe(503);
+    expect(revokeFounderSession).toHaveBeenCalledTimes(1);
+
+    const retry = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: {
+        Origin: origin,
+        "Sec-Fetch-Site": "same-origin",
+        Cookie: desktopCookie,
+      },
+    });
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toMatchObject({
+      status: "complete",
+      authenticated: true,
+      user: { id: profile.id },
+    });
+  });
+
   it("performs state-bound login, issues an HttpOnly session, and revokes linked Founder and Zalo sessions on logout", async () => {
     const revokeFounderSession = vi.fn(async () => {});
     const base = await start({}, Date.now, {
