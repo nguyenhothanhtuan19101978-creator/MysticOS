@@ -68,35 +68,29 @@ If the generated local config is lost, do not reconstruct or reuse old key value
 
 The optional local HTTPS profile uses Caddy as a loopback-only TLS reverse proxy. It does not expose MysticOS to the LAN, configure a public hostname, start Founder Auth, or enable Zalo.
 
-1. Install the official Caddy Windows binary and ensure `caddy.exe` is available. Do not download binaries from third-party mirrors.
-2. From `ui/command-center`, generate a private Caddyfile:
+1. Install the official Caddy Windows binary and ensure `caddy.exe` is available on PATH. Do not download binaries from third-party mirrors.
+2. From `ui/command-center`, generate the private Caddyfile:
 
    ```powershell
    npm run mysticos:https:setup
    ```
 
    The script refuses production, writes only under the ignored `data/auth-local/caddy` directory, and restricts its NTFS ACL to the current user and SYSTEM.
-3. Trust Caddy's local development CA for this Windows installation. Open an elevated PowerShell as the same Windows account and run the full path if Caddy is not on PATH:
+3. Trust Caddy's local development CA for this Windows installation. Open an elevated PowerShell as the same Windows account and run:
 
    ```powershell
-   & "C:\MysticOS-Tools\Caddy\caddy.exe" trust
+   caddy trust
    ```
 
-   This is a deliberate administrator action. Review the command and its output; do not use a public CA or disable browser certificate validation.
-4. In one PowerShell window, start Vite on loopback port 5174:
+   This is a deliberate administrator action and is never performed automatically by MysticOS. Review the command and its output; do not use a public CA or disable browser certificate validation.
+4. Start the local development stack from `ui/command-center` with one command:
 
    ```powershell
-   $env:MYSTICOS_VITE_HOST = '127.0.0.1'
-   $env:MYSTICOS_VITE_PORT = '5174'
    npm run dev
    ```
-5. In a second PowerShell window, run Caddy with the generated config:
 
-   ```powershell
-   & "C:\MysticOS-Tools\Caddy\caddy.exe" run --config .\data\auth-local\caddy\Caddyfile --adapter caddyfile
-   ```
-6. Open `https://localhost:5173`. Confirm the browser reports a trusted certificate and the page loads. Vite remains available only on `127.0.0.1:5174`.
+   When the ignored Local Auth config exists, the command runs the Auth/ACL preflight, validates the exact loopback-only Caddyfile, validates the Caddy binary/configuration, starts Caddy on `127.0.0.1:5173` if it is not already running, and starts the MysticOS bootstrap with Vite bound to `127.0.0.1:5174`. If an approved Caddy instance is already listening, it is reused and is not stopped by the dev command. If MysticOS started Caddy, it stops only that process when the dev bootstrap exits. Unknown listeners are never terminated or trusted.
 
-The Caddyfile binds the HTTPS listener specifically to `127.0.0.1`; its upstream is also loopback-only. The Vite host and port can be overridden with `MYSTICOS_VITE_HOST` and `MYSTICOS_VITE_PORT`; the normal default remains `127.0.0.1:5173`.
+Open `https://localhost:5173`. Vite remains available only on `127.0.0.1:5174`. Press Ctrl+C to stop the development session; the orchestrator cleans up the Caddy process it created.
 
-This establishes TLS for the browser-to-Vite path only. The local Auth orchestrator validates that exact topology before trusting `127.0.0.1` as the Vite-to-Founder-Auth proxy. It does not automatically start Founder Auth or enable Zalo. To stop the local proxy, press Ctrl+C in the Caddy window. Stop Vite separately with Ctrl+C.
+This establishes TLS for the browser-to-Vite path only. The local Auth preflight does not create SQLite databases, provision or grant Founder authority, or enable Zalo OAuth. The explicit `caddy trust` administrator step remains separate from the one-command development startup.
