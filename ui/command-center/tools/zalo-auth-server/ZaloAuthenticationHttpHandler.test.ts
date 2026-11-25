@@ -973,4 +973,194 @@ describe("Zalo authentication HTTP handler", () => {
     });
     expect(response.status).toBe(403);
   });
+
+  it("expires an unpaired QR code and refuses phone OAuth start after the three-minute window", async () => {
+    let timestamp = Date.now();
+    const base = await start({}, () => timestamp);
+    const created = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(created.status).toBe(201);
+    const payload = await created.json() as { pairingUrl: string; expiresAt: number };
+    const code = new URL(payload.pairingUrl).searchParams.get("code")!;
+    const desktopCookie = created.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing="),
+    )!.split(";")[0];
+
+    timestamp = payload.expiresAt;
+    const phoneStart = await fetch(base + "/__mysticos/zalo/pair/start?code=" +
+      encodeURIComponent(code), { redirect: "manual" });
+    expect(phoneStart.status).toBe(400);
+
+    const desktopPoll = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin", Cookie: desktopCookie },
+    });
+    expect(desktopPoll.status).toBe(200);
+    expect(await desktopPoll.json()).toEqual({ status: "expired" });
+    expect(desktopPoll.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )).toBe(false);
+  });
+
+  it("allows only one of two concurrent desktop polls to consume a completed QR pairing", async () => {
+    const base = await start();
+    const created = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    const payload = await created.json() as { pairingUrl: string };
+    const code = new URL(payload.pairingUrl).searchParams.get("code")!;
+    const desktopCookie = created.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing="),
+    )!.split(";")[0];
+    const phoneStart = await fetch(base + "/__mysticos/zalo/pair/start?code=" +
+      encodeURIComponent(code), { redirect: "manual" });
+    const oauthCookie = phoneStart.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-OAuth="),
+    )!.split(";")[0];
+    const state = new URL(phoneStart.headers.get("location")!).searchParams.get("state")!;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=phone-code&state=" + encodeURIComponent(state),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(callback.status).toBe(302);
+
+    const poll = () => fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin", Cookie: desktopCookie },
+    });
+    const responses = await Promise.all([poll(), poll()]);
+    const bodies = await Promise.all(responses.map(response => response.json()));
+    expect(bodies.filter(body => body.status === "complete")).toHaveLength(1);
+    expect(bodies.filter(body => body.error === "Zalo QR pairing was already consumed" ||
+      body.status === "expired")).toHaveLength(1);
+    expect(responses.filter(response => response.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    ))).toHaveLength(1);
+  });
+
+  it("does not allow a second Zalo account callback to overwrite the first account paired to one QR", async () => {
+    const firstProfile: ZaloUserProfile = {
+      id: "zalo-account-first",
+      name: "First account",
+      pictureUrl: null,
+      isSensitive: false,
+    };
+    const secondProfile: ZaloUserProfile = {
+      id: "zalo-account-second",
+      name: "Second account",
+      pictureUrl: null,
+      isSensitive: false,
+    };
+    const base = await start({
+      exchangeAuthorizationCode: async code => code === "first-code" ? firstProfile : secondProfile,
+    });
+    const created = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    const payload = await created.json() as { pairingUrl: string };
+    const code = new URL(payload.pairingUrl).searchParams.get("code")!;
+    const desktopCookie = created.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing="),
+    )!.split(";")[0];
+
+    const beginPhoneOAuth = async () => {
+      const response = await fetch(base + "/__mysticos/zalo/pair/start?code=" +
+        encodeURIComponent(code), { redirect: "manual" });
+      const cookie = response.headers.getSetCookie().find(value =>
+        value.startsWith("__Host-MysticOS-Zalo-OAuth="),
+      )!.split(";")[0];
+      const state = new URL(response.headers.get("location")!).searchParams.get("state")!;
+      return { cookie, state };
+    };
+    const first = await beginPhoneOAuth();
+    const second = await beginPhoneOAuth();
+    const callback = (auth: typeof first, providerCode: string) => fetch(
+      base + "/__mysticos/zalo/callback?code=" + providerCode +
+        "&state=" + encodeURIComponent(auth.state),
+      { redirect: "manual", headers: { Cookie: auth.cookie } },
+    );
+
+    expect((await callback(first, "first-code")).status).toBe(302);
+    const rejectedSecondAccount = await callback(second, "second-code");
+    expect(rejectedSecondAccount.status).toBe(410);
+
+    const desktopPoll = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin", Cookie: desktopCookie },
+    });
+    expect(await desktopPoll.json()).toMatchObject({
+      status: "complete",
+      user: { id: firstProfile.id, name: firstProfile.name },
+    });
+  });
+
+  it("rejects cross-origin QR creation and polling without issuing pairing or Zalo cookies", async () => {
+    const base = await start();
+    const rejectedCreate = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: "https://attacker.example", "Sec-Fetch-Site": "cross-site" },
+    });
+    expect(rejectedCreate.status).toBe(403);
+    expect(rejectedCreate.headers.getSetCookie()).toHaveLength(0);
+
+    const legitimateCreate = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    expect(legitimateCreate.status).toBe(201);
+    const desktopCookie = legitimateCreate.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Pairing="),
+    )!.split(";")[0];
+
+    const rejectedPoll = await fetch(base + "/__mysticos/zalo/pairing/status", {
+      headers: {
+        Origin: "https://attacker.example",
+        "Sec-Fetch-Site": "cross-site",
+        Cookie: desktopCookie,
+      },
+    });
+    expect(rejectedPoll.status).toBe(403);
+    expect(rejectedPoll.headers.getSetCookie()).toHaveLength(0);
+    expect(await rejectedPoll.json()).toEqual({
+      error: "Same-origin QR pairing poll required",
+    });
+  });
+
+  it("keeps pairing redirects and desktop responses non-cacheable and free of OAuth or Founder secrets", async () => {
+    const base = await start();
+    const created = await fetch(base + "/__mysticos/zalo/pairing", {
+      method: "POST",
+      headers: { Origin: origin, "Sec-Fetch-Site": "same-origin" },
+    });
+    const createBody = await created.text();
+    expect(created.headers.get("cache-control")).toContain("no-store");
+    expect(created.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(createBody).not.toContain("access_token");
+    expect(createBody).not.toContain("FOUNDER-001");
+
+    const code = new URL((JSON.parse(createBody) as { pairingUrl: string }).pairingUrl)
+      .searchParams.get("code")!;
+    const phoneStart = await fetch(base + "/__mysticos/zalo/pair/start?code=" +
+      encodeURIComponent(code), { redirect: "manual" });
+    expect(phoneStart.headers.get("cache-control")).toContain("no-store");
+    expect(phoneStart.headers.get("referrer-policy")).toBe("no-referrer");
+    expect(phoneStart.headers.get("location")).not.toContain(code);
+
+    const oauthCookie = phoneStart.headers.getSetCookie().find(value =>
+      value.startsWith("__Host-MysticOS-Zalo-OAuth="),
+    )!.split(";")[0];
+    const state = new URL(phoneStart.headers.get("location")!).searchParams.get("state")!;
+    const callback = await fetch(
+      base + "/__mysticos/zalo/callback?code=provider-code&state=" + encodeURIComponent(state),
+      { redirect: "manual", headers: { Cookie: oauthCookie } },
+    );
+    expect(callback.status).toBe(302);
+    expect(callback.headers.get("location")).toBe(origin + "/?zalo_pair=complete");
+    expect(callback.headers.get("location")).not.toContain("provider-code");
+    expect(callback.headers.getSetCookie().some(value =>
+      value.startsWith("__Host-MysticOS-Zalo-Session="),
+    )).toBe(false);
+  });
+
 });
