@@ -343,42 +343,54 @@ describe("SqliteZaloAuthenticationStore", () => {
     await expect(second.consumeOnce(nonce, 3_000, 2_000)).resolves.toBe(true);
   });
 
-  it("upgrades schema version 1 through the current durable Founder schema", () => {
+  it("upgrades a genuine schema version 1 database through the current durable Founder schema", () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-zalo-nonce-migrate-"));
     directories.push(directory);
     const path = join(directory, "auth.sqlite");
-    const initial = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
-    initial.close();
-
     const legacy = new DatabaseSync(path);
-    legacy.exec("PRAGMA user_version = 1");
+    legacy.exec(`
+      CREATE TABLE zalo_pending_authorizations (
+        state TEXT PRIMARY KEY,
+        verifier_encrypted TEXT NOT NULL,
+        challenge TEXT NOT NULL,
+        created_at_ms INTEGER NOT NULL,
+        expires_at_ms INTEGER NOT NULL
+      );
+      CREATE INDEX idx_zalo_pending_expiry
+        ON zalo_pending_authorizations(expires_at_ms);
+      CREATE TABLE zalo_sessions (
+        token_digest TEXT PRIMARY KEY,
+        profile_json TEXT NOT NULL,
+        expires_at_ms INTEGER NOT NULL
+      );
+      CREATE INDEX idx_zalo_sessions_expiry
+        ON zalo_sessions(expires_at_ms);
+      PRAGMA user_version = 1;
+    `);
     legacy.close();
 
     const migrated = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
     stores.push(migrated);
     const check = new DatabaseSync(path);
-    let nonceTable: unknown;
-    let failureTable: unknown;
-    let reservationTable: unknown;
-    let schemaVersion: number;
+    let tableNames: string[] = [];
+    let pendingColumns: string[] = [];
+    let schemaVersion = 0;
     try {
       schemaVersion = (check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-      nonceTable = check.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_nonces'",
-      ).get();
-      failureTable = check.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_failures'",
-      ).get();
-      reservationTable = check.prepare(
-        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'zalo_founder_step_up_reservations'",
-      ).get();
+      tableNames = (check.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as
+        Array<{ name: string }>).map(row => row.name);
+      pendingColumns = (check.prepare("PRAGMA table_info(zalo_pending_authorizations)").all() as
+        Array<{ name: string }>).map(row => row.name);
     } finally {
       check.close();
     }
-    expect(schemaVersion!).toBe(5);
-    expect(nonceTable).toBeDefined();
-    expect(failureTable).toBeDefined();
-    expect(reservationTable).toBeDefined();
+    expect(schemaVersion).toBe(6);
+    expect(tableNames).toContain("zalo_founder_step_up_nonces");
+    expect(tableNames).toContain("zalo_founder_identity_links");
+    expect(tableNames).toContain("zalo_founder_step_up_failures");
+    expect(tableNames).toContain("zalo_founder_step_up_reservations");
+    expect(tableNames).toContain("zalo_qr_pairings");
+    expect(pendingColumns).toContain("pairing_digest");
   });
 
   it("refuses an in-memory database path", () => {
