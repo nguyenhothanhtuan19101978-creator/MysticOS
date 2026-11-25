@@ -372,17 +372,17 @@ export function ZaloLoginControl() {
         </>
       ) : (
         <>
-        <button
+          <button
           type="button"
           disabled={busy}
           onClick={() => void startQrPairing()}
           style={{ border: "1px solid rgba(148,163,184,.45)", borderRadius: 999, padding: "8px 12px", background: "transparent", color: "white", cursor: "pointer" }}
         >
           Đăng nhập bằng QR
-        </button>
-        <button
-          type="button"
-          onClick={signIn}
+          </button>
+          <button
+            type="button"
+            onClick={signIn}
           style={{
             border: 0,
             borderRadius: 999,
@@ -394,7 +394,7 @@ export function ZaloLoginControl() {
           }}
         >
           Đăng nhập bằng Zalo
-        </button>
+          </button>
         </>
       )}
       {qrPairing ? (
