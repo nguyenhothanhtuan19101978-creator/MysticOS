@@ -154,9 +154,12 @@ export function ZaloLoginControl() {
         throw new Error("Máy chủ trả về thông tin ghép đôi không hợp lệ.");
       }
       const pairingUrl = new URL(result.pairingUrl);
+      const pairingCodes = pairingUrl.searchParams.getAll("code");
       if (pairingUrl.origin !== window.location.origin ||
           pairingUrl.pathname !== "/__mysticos/zalo/pair/start" ||
-          !pairingUrl.searchParams.has("code")) {
+          pairingUrl.username || pairingUrl.password || pairingUrl.hash ||
+          pairingCodes.length !== 1 || !/^[A-Za-z0-9_-]{43}$/.test(pairingCodes[0]) ||
+          result.expiresAt <= Date.now() || result.expiresAt > Date.now() + 180_000) {
         throw new Error("Đường dẫn QR không thuộc máy chủ MysticOS hiện tại.");
       }
       setQrPairing({ pairingUrl: pairingUrl.toString(), expiresAt: result.expiresAt });
@@ -368,6 +371,7 @@ export function ZaloLoginControl() {
           </button>
         </>
       ) : (
+        <>
         <button
           type="button"
           disabled={busy}
@@ -391,6 +395,7 @@ export function ZaloLoginControl() {
         >
           Đăng nhập bằng Zalo
         </button>
+        </>
       )}
       {qrPairing ? (
         <div
