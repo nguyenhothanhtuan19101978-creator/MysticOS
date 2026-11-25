@@ -361,6 +361,8 @@ export function createZaloAuthenticationHttpHandler(
         return;
       }
       setCookie(res, OAUTH_COOKIE, state, Math.ceil(OAUTH_TTL_MS / 1000));
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("Referrer-Policy", "no-referrer");
       res.statusCode = 302;
       res.setHeader("Location", options.oauth.buildAuthorizationUrl(state, challenge));
       res.end();
@@ -390,15 +392,8 @@ export function createZaloAuthenticationHttpHandler(
         sendJson(res, 200, { status: "expired" });
         return;
       }
-      const profile = options.store.consumeQrPairingForDesktop(desktopDigest, now());
-      if (!profile) {
-        clearCookie(res, PAIRING_COOKIE);
-        sendJson(res, 409, { error: "Zalo QR pairing was already consumed" });
-        return;
-      }
       const previousFounderCookies = cookieValues(req, FOUNDER_SESSION_COOKIE);
       if (previousFounderCookies.length > 1) {
-        clearCookie(res, PAIRING_COOKIE);
         sendJson(res, 409, { error: "Ambiguous Founder session cookie" });
         return;
       }
@@ -406,19 +401,23 @@ export function createZaloAuthenticationHttpHandler(
         const previousFounderToken = previousFounderCookies[0];
         if (!/^[a-f0-9]{64}$/.test(previousFounderToken) ||
             !options.stepUp?.revokeFounderSession) {
-          clearCookie(res, PAIRING_COOKIE);
           sendJson(res, 503, { error: "Previous Founder session cannot be safely revoked" });
           return;
         }
         try {
           await options.stepUp.revokeFounderSession(previousFounderToken);
         } catch {
-          clearCookie(res, PAIRING_COOKIE);
           sendJson(res, 503, { error: "Previous Founder session could not be revoked" });
           return;
         }
-        clearCookie(res, FOUNDER_SESSION_COOKIE);
       }
+      const profile = options.store.consumeQrPairingForDesktop(desktopDigest, now());
+      if (!profile) {
+        clearCookie(res, PAIRING_COOKIE);
+        sendJson(res, 409, { error: "Zalo QR pairing was already consumed" });
+        return;
+      }
+      if (previousFounderCookies.length === 1) clearCookie(res, FOUNDER_SESSION_COOKIE);
       const sessionToken = randomBytes(32).toString("base64url");
       options.store.createSession(sha256(sessionToken), Object.freeze({
         ...profile,
