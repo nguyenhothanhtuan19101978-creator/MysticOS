@@ -6,3 +6,5 @@ export * from "./validateRegionalLotteryDraw";
 export * from "./validateRegionalLotteryDefinition";
 export * from "./validateLotterySourceEvidence";
 export * from "./validateLotteryIssuerStation";
+
+export * from "./validateLotteryEvidenceCapture";
