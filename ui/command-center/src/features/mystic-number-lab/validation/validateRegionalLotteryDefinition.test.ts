@@ -75,7 +75,6 @@ describe("regional lottery definition validation", () => {
             issuerId: "",
             issuanceId: "",
             effectiveFrom: "2026-02-30",
-            effectiveTo: "2026-01-01",
             definitionSource: { sourceId: "", sourceRecordId: "", sourceHash: "" }
         });
         expect(result.valid).toBe(false);
@@ -83,8 +82,17 @@ describe("regional lottery definition validation", () => {
             const codes = result.issues.map(issue => issue.code);
             expect(codes).toContain("INVALID_REGIONAL_LOTTERY_DEFINITION_ID");
             expect(codes).toContain("INVALID_REGIONAL_DEFINITION_EFFECTIVE_FROM");
-            expect(codes).toContain("REGIONAL_DEFINITION_EFFECTIVE_RANGE_INVALID");
             expect(codes).toContain("INVALID_REGIONAL_DEFINITION_SOURCE_FIELD");
+        }
+
+        const reversedRange = validateRegionalLotteryDefinition({
+            ...definition,
+            effectiveFrom: "2026-02-01",
+            effectiveTo: "2026-01-01"
+        });
+        expect(reversedRange.valid).toBe(false);
+        if (!reversedRange.valid) {
+            expect(reversedRange.issues.map(issue => issue.code)).toContain("REGIONAL_DEFINITION_EFFECTIVE_RANGE_INVALID");
         }
     });
 
