@@ -12,11 +12,14 @@ function isLocalDate(value: unknown): value is string {
 }
 
 function isOffsetTimestamp(value: unknown): value is string {
-    if (typeof value !== "string" ||
-        !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(value)) return false;
+    if (typeof value !== "string") return false;
+    const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value);
+    if (!match || !isLocalDate(match[1])) return false;
+    if (match[2].startsWith("+14:") || match[2].startsWith("-14:")) {
+        if (!match[2].endsWith(":00")) return false;
+    }
     return !Number.isNaN(Date.parse(value));
 }
-
 export function validateLotterySourceEvidence(value: unknown): ValidationResult<LotterySourceEvidenceRecord> {
     const issues: ValidationIssue[] = [];
     if (!value || typeof value !== "object" || Array.isArray(value)) {
