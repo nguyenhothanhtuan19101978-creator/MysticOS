@@ -4,6 +4,7 @@ import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-n
 import { MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
 import { validateLotteryEvidenceCapturePair } from "../../src/features/mystic-number-lab/validation/validateLotteryEvidenceCapturePair.js";
 import { validateLotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/validation/validateLotteryEvidenceCapture.js";
+import { validateLotteryEvidenceCaptureHttpsUrl } from "./LotteryEvidenceCaptureNetworkPolicy.js";
 
 export interface LotteryEvidenceCaptureHttpResponse {
   readonly status: number;
@@ -102,6 +103,10 @@ export class LotteryEvidenceCaptureWorker {
       throw new Error("Invalid evidence capture request: " + requestResult.issues.map(issue => issue.code).join(", "));
     }
     const request = requestResult.value;
+    const requestUrlPolicy = validateLotteryEvidenceCaptureHttpsUrl(request.sourceUrl);
+    if (requestUrlPolicy.valid === false) {
+      throw new Error("Evidence request destination rejected: " + requestUrlPolicy.reason);
+    }
 
     const response = await this.options.transport.capture(request, {
       maxResponseBytes: this.options.maxResponseBytes,
@@ -129,8 +134,9 @@ export class LotteryEvidenceCaptureWorker {
     } catch {
       throw new Error("Evidence response final URL is invalid");
     }
-    if (finalUrl.protocol !== "https:" || !finalUrl.hostname || finalUrl.username || finalUrl.password) {
-      throw new Error("Evidence response final URL must be HTTPS without credentials");
+    const finalUrlPolicy = validateLotteryEvidenceCaptureHttpsUrl(response.finalUrl);
+    if (finalUrlPolicy.valid === false) {
+      throw new Error("Evidence response final URL rejected: " + finalUrlPolicy.reason);
     }
     const redirectChain = [...response.redirectChain];
     for (const destination of redirectChain) {
@@ -140,8 +146,9 @@ export class LotteryEvidenceCaptureWorker {
       } catch {
         throw new Error("Evidence redirect destination is invalid");
       }
-      if (url.protocol !== "https:" || !url.hostname || url.username || url.password) {
-        throw new Error("Every evidence redirect destination must be HTTPS without credentials");
+      const redirectPolicy = validateLotteryEvidenceCaptureHttpsUrl(destination);
+      if (redirectPolicy.valid === false) {
+        throw new Error("Evidence redirect destination rejected: " + redirectPolicy.reason);
       }
     }
     const expectedFinalUrl = redirectChain.length ? redirectChain[redirectChain.length - 1] : request.sourceUrl;
