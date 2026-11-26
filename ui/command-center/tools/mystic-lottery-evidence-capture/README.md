@@ -28,8 +28,8 @@ The current tests use synthetic bytes and in-memory fakes only. They do not acce
 `LotteryEvidenceCaptureNetworkPolicy.ts` provides conservative, independently tested policy checks for outbound capture adapters:
 
 - rejects IPv4 private, loopback, link-local, carrier-grade NAT, documentation, benchmarking, multicast and reserved ranges;
-- permits only IPv6 global-unicast space, while excluding special-purpose, 6to4 and documentation ranges;
+- permits only IPv6 global-unicast space, while excluding special-purpose, 6to4 and documentation ranges (including 2001:db8::/32);
 - rejects IPv4-mapped IPv6, malformed addresses and DNS answer sets containing even one non-public address;
-- requires HTTPS, rejects URL credentials, local/internal hostnames and non-standard ports.
+- requires HTTPS, rejects URL credentials, local/internal, reserved and onion hostnames (including trailing-dot localhost) and non-standard ports.
 
 These helpers are policy primitives, **not an HTTP transport**. A future adapter must call the URL check before DNS, validate the complete DNS answer set, pin a vetted address to the actual TLS connection while retaining hostname verification/SNI, and repeat the complete process for every redirect. It must also defend against DNS changes between validation and connection. The helper alone cannot enforce any of those connection-level guarantees.
