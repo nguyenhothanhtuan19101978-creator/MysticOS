@@ -82,6 +82,8 @@ function isBlockedIpv6(address: string): boolean {
   // Exclude IETF special-purpose 2001::/23, 6to4 2002::/16 and documentation 3fff::/20.
   const special2001 = BigInt("0x20010000000000000000000000000000");
   const special2001End = BigInt("0x20010200000000000000000000000000");
+  const documentation2001 = BigInt("0x20010db8000000000000000000000000");
+  const documentation2001End = BigInt("0x20010db9000000000000000000000000");
   const sixToFour = BigInt("0x20020000000000000000000000000000");
   const sixToFourEnd = BigInt("0x20030000000000000000000000000000");
   const documentation = BigInt("0x3fff0000000000000000000000000000");
@@ -89,6 +91,7 @@ function isBlockedIpv6(address: string): boolean {
 
   return (
     (value >= special2001 && value < special2001End) ||
+    (value >= documentation2001 && value < documentation2001End) ||
     (value >= sixToFour && value < sixToFourEnd) ||
     (value >= documentation && value < documentationEnd)
   );
