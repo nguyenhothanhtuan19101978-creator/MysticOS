@@ -294,3 +294,12 @@ Preserve source provenance and draw order; never silently repair data. Prevent l
 2. Run affected ESLint and `npm run build`.
 3. Inspect complete diff and update this handoff with exact evidence.
 4. Continue with deterministic descriptive/probability services only after Phase 1 foundation is locally verified.
+
+
+### Phase 1 implementation update — 2026-11-26
+- GitHub `main` head: `c61598b2c6eb7a706f570a5240e835e5bd973a70` at the time this update was prepared.
+- Added contract types, pure validators for lottery definitions/draw records/research requests, MN-01..MN-15 metadata catalog and adapter, initial Vitest coverage, feature README, and deterministic dataset identity builder.
+- Dataset identity canonicalizes object keys, sorts draws chronologically with deterministic tie-breakers, preserves number sequence within each draw, and uses Web Crypto SHA-256 in production. Tests inject a deterministic digest to remain independent of jsdom Web Crypto support.
+- Skill descriptors remain documentation-only and map to AgentSkill `SUSPENDED`; none is falsely marked executable.
+- No local Machine 2 tests, lint, build, or TDD RED/GREEN execution has been performed. GitHub file/commit readback verifies repository contents only, not TypeScript correctness.
+- Remaining Phase 1 plan work: persistence/store design was explicitly deferred by the implementation boundary in the feature README and should not be added until local tests and backend/storage requirements are confirmed. The next action is to run focused Vitest, ESLint and build on Machine 2 after safely reconciling its working tree.

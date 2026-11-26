@@ -5,6 +5,7 @@ Statistics-first research foundation for multiple lottery types and regions.
 ## Phase 1 status
 - Versioned TypeScript domain contracts are defined in `contracts/`.
 - Pure runtime validators are defined in `validation/`.
+- Dataset identity computes a canonical SHA-256 fingerprint, sorts draw records chronologically and preserves the number order within each draw.
 - MN-01..MN-15 metadata is defined in `skills/` and adapts to MysticOS AgentSkill metadata.
 - Skill descriptors are documentation-only and deliberately map to `SUSPENDED` until executable implementations exist.
 - No UI, data provider, persistence, scheduler or production API is connected.
