@@ -1,5 +1,4 @@
 import type {
-    LotteryCatalogueEvidenceReference,
     LotteryIssuerCatalogueEntry,
     LotteryStationCatalogueEntry
 } from "../contracts/LotteryIssuerStationContracts";
