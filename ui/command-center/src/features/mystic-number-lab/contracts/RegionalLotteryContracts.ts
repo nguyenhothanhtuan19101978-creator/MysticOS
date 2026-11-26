@@ -16,14 +16,30 @@ export interface LotteryPrizeTierDefinition {
     readonly resultCount: number;
 }
 
+export interface RegionalDefinitionSource {
+    readonly sourceId: string;
+    readonly sourceRecordId: string;
+    readonly sourceHash: string;
+    readonly sourceUrl?: string;
+}
+
 export interface RegionalLotteryDefinition {
     readonly schemaVersion: typeof MYSTIC_REGIONAL_LOTTERY_SCHEMA_VERSION;
     readonly lotteryTypeId: string;
+    /** Legal lottery issuer; definitions from different issuers are never interchangeable. */
+    readonly issuerId: string;
+    /** Issuance, ticket series or approved prize-plan identity. */
+    readonly issuanceId: string;
     readonly regionId: VietnameseLotteryRegion;
     readonly version: string;
+    /** Inclusive local effective dates in YYYY-MM-DD form. */
+    readonly effectiveFrom: string;
+    readonly effectiveTo?: string;
     readonly displayName: string;
     readonly timeZone: "Asia/Ho_Chi_Minh";
     readonly stationPolicy: LotteryStationPolicy;
+    /** Evidence supporting this exact issuer/issuance/version definition. */
+    readonly definitionSource: RegionalDefinitionSource;
     readonly prizeTiers: readonly LotteryPrizeTierDefinition[];
 }
 
