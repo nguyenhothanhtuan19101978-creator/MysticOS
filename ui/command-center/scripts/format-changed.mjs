@@ -16,13 +16,18 @@ if (!writeStaged && !checkChanged) {
   process.exit(2);
 }
 
-const repositoryRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
-  cwd: workspaceRoot,
-  encoding: "utf8",
-}).trim();
+const gitConfigArgs = ["-c", "core.safecrlf=false"];
+const repositoryRoot = execFileSync(
+  "git",
+  [...gitConfigArgs, "rev-parse", "--show-toplevel"],
+  {
+    cwd: workspaceRoot,
+    encoding: "utf8",
+  },
+).trim();
 
 function git(args) {
-  return execFileSync("git", args, {
+  return execFileSync("git", [...gitConfigArgs, ...args], {
     cwd: repositoryRoot,
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
@@ -110,6 +115,7 @@ const supportedExtensions = new Set([
   ".yaml",
   ".yml",
 ]);
+const generatedDirectories = ["dist", "dist-candidate", "node_modules"];
 
 const files = [...new Set(candidatePaths)]
   .filter((file) => file.startsWith(workspacePrefix))
@@ -120,6 +126,12 @@ const files = [...new Set(candidatePaths)]
       !["package-lock.json", "pnpm-lock.yaml"].includes(path.basename(file)),
   )
   .filter((file) => existsSync(path.resolve(workspaceRoot, file)))
+  .filter(
+    (file) =>
+      !generatedDirectories.some(
+        (directory) => file === directory || file.startsWith(`${directory}/`),
+      ),
+  )
   .filter((file) => !file.startsWith("reports/test-runs/"))
   .filter(
     (file) => !checkChanged || file !== "docs/architecture/TECHNICAL-MAP.md",
@@ -164,6 +176,7 @@ if (writeStaged) {
   execFileSync(
     "git",
     [
+      ...gitConfigArgs,
       "add",
       "--",
       ...files.map((file) => path.posix.join(workspacePrefix, file)),
