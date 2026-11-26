@@ -53,3 +53,9 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - Catalogue fixtures in tests are synthetic examples only, not real-world issuer/station assertions. Production catalogue records must be populated only after official source evidence has been captured and reviewed.
 - `validateLotteryIssuerStationEvidenceIntegrity` validates issuer/station catalogues against the source evidence registry: every reference must resolve by exact source ID and snapshot ID, its SHA-256 must match exactly, and secondary sources are rejected as sole catalogue evidence.
 - The integrity check is pure and in-memory. It verifies registry references and declared authority class; it does not independently authenticate publishers, fetch or re-hash source bytes, discover official issuers, or ingest schedules. Those remain responsibilities of a future controlled ingestion and review process.
+
+## Controlled evidence capture requests
+- `LotteryEvidenceCaptureRequest` is a versioned, reviewable request to capture a named HTTPS source for a specific issuer, station or regional definition.
+- Requests record publisher identity, declared authority class, requester, offset-aware request time, purpose and expected media types.
+- Validation rejects malformed identities, unsupported authority/target classes, credential-bearing or non-HTTPS URLs, invalid timestamps, empty purposes and malformed or duplicate media types.
+- A capture request is not evidence: it does not fetch a document, authenticate a publisher, compute a content hash, or add a snapshot to the evidence registry. A future controlled capture worker must preserve exact bytes, calculate SHA-256, record retrieval metadata and route the snapshot for independent review before catalogue use.
