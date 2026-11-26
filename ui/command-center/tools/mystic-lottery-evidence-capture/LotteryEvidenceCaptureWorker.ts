@@ -128,24 +128,12 @@ export class LotteryEvidenceCaptureWorker {
       throw new Error("Evidence source exceeded the redirect limit");
     }
 
-    let finalUrl: URL;
-    try {
-      finalUrl = new URL(response.finalUrl);
-    } catch {
-      throw new Error("Evidence response final URL is invalid");
-    }
     const finalUrlPolicy = validateLotteryEvidenceCaptureHttpsUrl(response.finalUrl);
     if (finalUrlPolicy.valid === false) {
       throw new Error("Evidence response final URL rejected: " + finalUrlPolicy.reason);
     }
     const redirectChain = [...response.redirectChain];
     for (const destination of redirectChain) {
-      let url: URL;
-      try {
-        url = new URL(destination);
-      } catch {
-        throw new Error("Evidence redirect destination is invalid");
-      }
       const redirectPolicy = validateLotteryEvidenceCaptureHttpsUrl(destination);
       if (redirectPolicy.valid === false) {
         throw new Error("Evidence redirect destination rejected: " + redirectPolicy.reason);
