@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { LotteryIssuerCatalogueEntry, LotteryStationCatalogueEntry } from "../contracts/LotteryIssuerStationContracts";
-import { resolveLotteryIssuer, resolveLotteryStation, validateLotteryIssuerRegistry, validateLotteryStationRegistry } from "./LotteryIssuerStationRegistry";
+import { resolveLotteryIssuer, resolveLotteryStation, validateLotteryIssuerRegistry, validateLotteryStationRegistry, validateLotteryIssuerStationEvidenceIntegrity } from "./LotteryIssuerStationRegistry";
+import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
 
 const evidence = [{ sourceId: "regulator", sourceRecordId: "notice-2026", contentHash: "sha256:" + "a".repeat(64) }];
 const issuer: LotteryIssuerCatalogueEntry = {
@@ -58,5 +59,55 @@ describe("lottery issuer and station registries", () => {
             { ...station, effectiveTo: "2026-12-31" },
             { ...station, effectiveFrom: "2027-01-01", effectiveTo: "2027-12-31" }
         ]).valid).toBe(true);
+    });
+});
+
+
+const sourceSnapshot: LotterySourceEvidenceRecord = {
+    schemaVersion: 1,
+    sourceId: "regulator",
+    sourceRecordId: "notice-2026",
+    sourceVersion: "1",
+    publisherId: "regulator-example",
+    authority: "regulator",
+    title: "Official catalogue notice",
+    sourceUrl: "https://regulator.example/notice.pdf",
+    contentHash: "sha256:" + "a".repeat(64),
+    retrievedAt: "2026-11-26T10:00:00+07:00",
+    mediaType: "application/pdf",
+    language: "vi"
+};
+
+describe("cross-registry evidence integrity", () => {
+    it("accepts issuer and station references to exact official evidence snapshots", () => {
+        const result = validateLotteryIssuerStationEvidenceIntegrity([issuer], [station], [sourceSnapshot]);
+        expect(result.valid).toBe(true);
+        if (result.valid) {
+            expect(result.value.issuers).toHaveLength(1);
+            expect(result.value.stations).toHaveLength(1);
+        }
+    });
+
+    it("rejects evidence references with no matching source snapshot", () => {
+        const result = validateLotteryIssuerStationEvidenceIntegrity([issuer], [station], []);
+        expect(result.valid).toBe(false);
+        if (!result.valid) expect(result.issues.some(issue => issue.code === "LOTTERY_CATALOGUE_EVIDENCE_SNAPSHOT_NOT_FOUND")).toBe(true);
+    });
+
+    it("rejects evidence references whose hash differs from the immutable snapshot", () => {
+        const result = validateLotteryIssuerStationEvidenceIntegrity(
+            [{ ...issuer, evidence: [{ ...evidence[0], contentHash: "sha256:" + "c".repeat(64) }] }],
+            [station],
+            [sourceSnapshot]
+        );
+        expect(result.valid).toBe(false);
+        if (!result.valid) expect(result.issues.some(issue => issue.code === "LOTTERY_CATALOGUE_EVIDENCE_HASH_MISMATCH")).toBe(true);
+    });
+
+    it("rejects secondary sources as catalogue evidence", () => {
+        const secondarySnapshot = { ...sourceSnapshot, authority: "secondary" as const };
+        const result = validateLotteryIssuerStationEvidenceIntegrity([issuer], [station], [secondarySnapshot]);
+        expect(result.valid).toBe(false);
+        if (!result.valid) expect(result.issues.some(issue => issue.code === "LOTTERY_CATALOGUE_SECONDARY_EVIDENCE_NOT_ALLOWED")).toBe(true);
     });
 });
