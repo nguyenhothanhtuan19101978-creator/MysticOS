@@ -3,6 +3,12 @@ import { validationFailure, validationSuccess, type ValidationIssue, type Valida
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 
+function isLocalDate(input: unknown): input is string {
+    if (typeof input !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(input)) return false;
+    const parsed = new Date(input + "T00:00:00.000Z");
+    return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input;
+}
+
 export function validateRegionalLotteryDefinition(value: unknown): ValidationResult<RegionalLotteryDefinition> {
     const issues: ValidationIssue[] = [];
     if (!value || typeof value !== "object" || Array.isArray(value)) {
@@ -35,11 +41,6 @@ export function validateRegionalLotteryDefinition(value: unknown): ValidationRes
         }
     }
 
-    const isLocalDate = (input: unknown): input is string => {
-        if (typeof input !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(input)) return false;
-        const parsed = new Date(input + "T00:00:00.000Z");
-        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input;
-    };
     if (!isLocalDate(definition.effectiveFrom)) {
         issues.push({
             code: "INVALID_REGIONAL_DEFINITION_EFFECTIVE_FROM",
@@ -99,17 +100,6 @@ export function validateRegionalLotteryDefinition(value: unknown): ValidationRes
                     severity: "error"
                 });
             }
-        }
-    }
-
-
-        if (typeof definition[field] !== "string" || !ID.test(definition[field] as string)) {
-            issues.push({
-                code: "INVALID_REGIONAL_LOTTERY_DEFINITION_ID",
-                path: field,
-                message: field + " must be a valid identifier.",
-                severity: "error"
-            });
         }
     }
 
