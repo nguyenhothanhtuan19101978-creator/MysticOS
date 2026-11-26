@@ -29,6 +29,8 @@ const draw: RegionalLotteryDraw = {
     schemaVersion: 1,
     drawId: "north-2026-11-26",
     lotteryTypeId: "traditional-vietnam",
+    issuerId: "issuer-example",
+    issuanceId: "north-series-2026",
     regionId: "north",
     definitionVersion: "1.0.0",
     drawDate: "2026-11-26",
@@ -46,6 +48,19 @@ describe("regional lottery domain contracts", () => {
         expect(validateRegionalLotteryDraw(draw, definition).valid).toBe(true);
         expect(validateRegionalLotteryDraw({ ...draw, regionId: "south" }, definition).valid).toBe(false);
         expect(validateRegionalLotteryDraw({ ...draw, results: draw.results.slice(0, 1) }, definition).valid).toBe(false);
+    });
+
+    it("rejects draws from another issuer or issuance", () => {
+        expect(validateRegionalLotteryDraw({ ...draw, issuerId: "another-issuer" }, definition).valid).toBe(false);
+        expect(validateRegionalLotteryDraw({ ...draw, issuanceId: "another-series" }, definition).valid).toBe(false);
+    });
+
+    it("rejects draw dates outside the selected definition's effective range", () => {
+        const result = validateRegionalLotteryDraw({ ...draw, drawDate: "2025-12-31" }, definition);
+        expect(result.valid).toBe(false);
+        if (!result.valid) {
+            expect(result.issues.some(issue => issue.code === "REGIONAL_DRAW_OUTSIDE_DEFINITION_EFFECTIVE_RANGE")).toBe(true);
+        }
     });
 
     it("rejects prize values whose digit length differs from the tier definition", () => {
