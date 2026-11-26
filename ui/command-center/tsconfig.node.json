@@ -23,7 +23,6 @@
     "vite.config.ts",
     "tools/founder-auth-server/**/*.ts",
     "tools/excel-csdl-server/**/*.ts",
-    "tools/zalo-auth-server/**/*.ts",
-    "tools/mystic-lottery-evidence-capture/**/*.ts"
+    "tools/zalo-auth-server/**/*.ts"
   ]
 }
