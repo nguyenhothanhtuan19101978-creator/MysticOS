@@ -184,9 +184,7 @@ export async function serializeXlsxWorkbook(
 
     // Ensure spreadsheet applications recalculate formulas after opening an
     // exported workbook, even when the imported file was saved in manual mode.
-    workbook.calcProperties.calcMode = "auto";
     workbook.calcProperties.fullCalcOnLoad = true;
-    workbook.calcProperties.forceFullCalc = true;
 
     const serialized = new Uint8Array(
         await workbook.xlsx.writeBuffer()
