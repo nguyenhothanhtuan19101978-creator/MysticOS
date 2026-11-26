@@ -1,6 +1,7 @@
 
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
+import { markXlsxForRecalculation } from "./ooxmlCellPatch";
 
 export interface XlsxPackageSafetyReport {
     safeForExcelJsRoundTrip: boolean;
@@ -187,9 +188,13 @@ export async function serializeXlsxWorkbook(
     workbook.calcProperties.fullCalcOnLoad = true;
     workbook.calcProperties.forceFullCalc = true;
 
-    return new Uint8Array(
+    const serialized = new Uint8Array(
         await workbook.xlsx.writeBuffer()
     );
+
+    // ExcelJS currently omits calcMode="auto" and forceFullCalc from its
+    // workbook.xml output, so enforce the OOXML calculation flags in the ZIP.
+    return markXlsxForRecalculation(serialized);
 }
 
 /**
