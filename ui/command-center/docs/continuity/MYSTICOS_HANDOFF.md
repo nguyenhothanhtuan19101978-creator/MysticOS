@@ -303,3 +303,10 @@ Preserve source provenance and draw order; never silently repair data. Prevent l
 - Skill descriptors remain documentation-only and map to AgentSkill `SUSPENDED`; none is falsely marked executable.
 - No local Machine 2 tests, lint, build, or TDD RED/GREEN execution has been performed. GitHub file/commit readback verifies repository contents only, not TypeScript correctness.
 - Remaining Phase 1 plan work: persistence/store design was explicitly deferred by the implementation boundary in the feature README and should not be added until local tests and backend/storage requirements are confirmed. The next action is to run focused Vitest, ESLint and build on Machine 2 after safely reconciling its working tree.
+
+
+### Correction — final Phase 1 remote checkpoint
+- Latest verified GitHub `main` head is `8f4a0e6e16e37d60fd4e090adc4cbbd8dbbbd74e` (2026-11-26).
+- The earlier line saying the skill catalog/tests were "being added in the following implementation commit" is historical; those files are now present in `c61598b2c6eb7a706f570a5240e835e5bd973a70`.
+- Dataset identity and root research exports were subsequently added in `8f4a0e6e16e37d60fd4e090adc4cbbd8dbbbd74e`.
+- Phase 1 is a partial implementation checkpoint, not a verified release: the IndexedDB persistence task from the original plan is deferred; no local TypeScript, Vitest, ESLint or production build was executed. Run these on the real Machine 2 checkout before proceeding to statistical calculation services.
