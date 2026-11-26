@@ -4,7 +4,7 @@ import { validationFailure, validationSuccess, type ValidationIssue, type Valida
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 const HASH = /^sha256:[a-f0-9]{64}$/;
-const MEDIA_TYPE = /^[\\w.+-]+\\/[\\w.+-]+$/;
+const MEDIA_TYPE = /^[\w.+-]+\/[\w.+-]+$/;
 
 function isHttpsUrl(value: unknown): value is string {
     if (typeof value !== "string") return false;
@@ -18,7 +18,7 @@ function isHttpsUrl(value: unknown): value is string {
 
 function isOffsetTimestamp(value: unknown): value is string {
     if (typeof value !== "string") return false;
-    const match = /^(\\d{4}-\\d{2}-\\d{2})T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?(Z|[+-](?:0\\d|1[0-4]):[0-5]\\d)$/.exec(value);
+    const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value);
     if (!match) return false;
     const date = new Date(match[1] + "T00:00:00.000Z");
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== match[1]) return false;
