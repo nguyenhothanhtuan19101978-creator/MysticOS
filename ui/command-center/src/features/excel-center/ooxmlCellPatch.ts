@@ -205,6 +205,35 @@ function markWorkbookForRecalculation(xml: string): string {
         xml.slice(insertionPoint);
 }
 
+/**
+ * Update only workbook calculation metadata while preserving all other
+ * package parts. Used when exporting an unchanged workbook as well as after
+ * ExcelJS serialization.
+ */
+export async function markXlsxForRecalculation(
+    sourceBytes: Uint8Array
+): Promise<Uint8Array> {
+    if (sourceBytes.length < 4 || sourceBytes[0] !== 0x50 || sourceBytes[1] !== 0x4b) {
+        throw new Error("The selected file is not a valid XLSX/ZIP workbook.");
+    }
+
+    const zip = await JSZip.loadAsync(sourceBytes);
+    const workbookEntry = zip.file("xl/workbook.xml");
+    if (!workbookEntry) throw new Error("The XLSX package is missing xl/workbook.xml.");
+
+    zip.file(
+        "xl/workbook.xml",
+        markWorkbookForRecalculation(await workbookEntry.async("string"))
+    );
+    await invalidateCalculationChain(zip);
+
+    return zip.generateAsync({
+        type: "uint8array",
+        compression: "DEFLATE",
+        compressionOptions: { level: 6 }
+    });
+}
+
 async function invalidateCalculationChain(zip: JSZip): Promise<void> {
     zip.remove("xl/calcChain.xml");
     const relationships = zip.file("xl/_rels/workbook.xml.rels");
@@ -306,7 +335,7 @@ export async function patchXlsxCellValues(
     if (sourceBytes.length < 4 || sourceBytes[0] !== 0x50 || sourceBytes[1] !== 0x4b) {
         throw new Error("The selected file is not a valid XLSX/ZIP workbook.");
     }
-    if (patches.length === 0) return sourceBytes;
+    if (patches.length === 0) return markXlsxForRecalculation(sourceBytes);
 
     const zip = await JSZip.loadAsync(sourceBytes);
     const paths = await worksheetPaths(zip);
