@@ -190,9 +190,10 @@ function markWorkbookForRecalculation(xml: string): string {
     const calcPr = /<calcPr\b([^>]*?)(?:\/>|>([\s\S]*?)<\/calcPr>)/i.exec(xml);
     if (calcPr) {
         const attributes = calcPr[1]
+            .replace(/\s+calcMode\s*=\s*(?:"[^"]*"|'[^']*')/i, "")
             .replace(/\s+fullCalcOnLoad\s*=\s*(?:"[^"]*"|'[^']*')/i, "")
             .replace(/\s+forceFullCalc\s*=\s*(?:"[^"]*"|'[^']*')/i, "");
-        const replacement = `<calcPr${attributes} fullCalcOnLoad="1" forceFullCalc="1"/>`;
+        const replacement = `<calcPr${attributes} calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>`;
         return xml.slice(0, calcPr.index) + replacement + xml.slice(calcPr.index + calcPr[0].length);
     }
 
@@ -200,7 +201,7 @@ function markWorkbookForRecalculation(xml: string): string {
     const insertionPoint = extensionList?.index ?? xml.lastIndexOf("</workbook>");
     if (insertionPoint < 0) throw new Error("Workbook XML has no closing workbook element.");
     return xml.slice(0, insertionPoint) +
-        '<calcPr fullCalcOnLoad="1" forceFullCalc="1"/>' +
+        '<calcPr calcMode="auto" fullCalcOnLoad="1" forceFullCalc="1"/>' +
         xml.slice(insertionPoint);
 }
 
