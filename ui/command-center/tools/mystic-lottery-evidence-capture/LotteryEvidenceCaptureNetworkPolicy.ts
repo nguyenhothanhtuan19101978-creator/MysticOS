@@ -123,7 +123,7 @@ export function validateLotteryEvidenceCaptureHttpsUrl(rawUrl: string): LotteryE
     return { valid: false, reason: "Only the standard HTTPS port 443 is allowed" };
   }
 
-  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const hostname = url.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
   if (
     hostname === "localhost" ||
     hostname.endsWith(".localhost") ||
