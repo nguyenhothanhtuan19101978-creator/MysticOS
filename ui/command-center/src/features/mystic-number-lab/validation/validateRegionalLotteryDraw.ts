@@ -93,6 +93,8 @@ export function validateRegionalLotteryDraw(
             }
             if (typeof result.value !== "string" || !/^\d+$/.test(result.value)) {
                 issues.push({ code: "INVALID_PRIZE_VALUE", path: path + ".value", message: "Prize value must be a non-empty digit string; leading zeroes must be preserved.", severity: "error" });
+            } else if (tier && result.value.length !== tier.digitLength) {
+                issues.push({ code: "PRIZE_VALUE_DIGIT_LENGTH_MISMATCH", path: path + ".value", message: tier.tierId + " requires exactly " + tier.digitLength + " digit(s), received " + result.value.length + ".", severity: "error" });
             }
         }
 
