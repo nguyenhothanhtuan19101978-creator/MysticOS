@@ -67,3 +67,11 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - This is a metadata contract and pure validator only. It does not perform HTTP requests, DNS resolution, private-address/SSRF checks, redirect enforcement, byte capture, digest recomputation, immutable storage or publisher authentication. Those controls must be implemented in a server-side worker before production ingestion is enabled.
 - The manifest validator checks metadata consistency, not whether the supplied SHA-256 matches the original response bytes. The worker must compute the digest directly from the exact bytes it stores, and an independent verification step must recompute it before evidence is accepted.
 - `validateLotteryEvidenceCapturePair` binds each successful manifest to its exact validated request: request/source/publisher/declared-authority/requested-URL identities must match, and the returned media type must have been explicitly allowed by the request.
+
+
+## Controlled evidence capture worker — first server-side slice
+- A Node.js worker orchestration core now lives in `tools/mystic-lottery-evidence-capture/`.
+- It validates the request, calls an injected transport with explicit byte/redirect/timeout limits, recomputes SHA-256 from the exact returned bytes, validates the request/manifest pair, writes through an injected immutable-store interface and appends an audit event.
+- Synthetic unit tests use in-memory fakes; they do not access external websites or claim any publisher is authentic.
+- The worker is not yet a runnable service: no live HTTP transport, DNS/IP pinning implementation, production object store, durable audit sink, route, scheduler or UI is connected. Those must be completed and security-tested before live capture is enabled.
+- Captured manifests remain `pending_review`. A stored object is not approved evidence and must not populate issuer/station catalogues until independent publisher and source review is complete.
