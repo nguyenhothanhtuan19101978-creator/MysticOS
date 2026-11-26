@@ -320,4 +320,25 @@ describe("Excel Center XLSX round-trip", () => {
         expect(result?.getCell("A3").value).toBe("Merged note");
     });
 
+
+    it("overrides manual calculation mode and requests full recalculation on XLSX export", async () => {
+        const source = new ExcelJS.Workbook();
+        source.calcProperties.calcMode = "manual";
+        const sheet = source.addWorksheet("Manual Calculation");
+        sheet.getCell("A1").value = 2;
+        sheet.getCell("B1").value = { formula: "A1*3", result: 6 };
+
+        const bytes = await serializeXlsxWorkbook(source);
+        const zip = await JSZip.loadAsync(bytes);
+        const workbookXml = await zip.file("xl/workbook.xml")!.async("string");
+
+        expect(workbookXml).toMatch(/<calcPr[^>]*calcMode="auto"/);
+        expect(workbookXml).toMatch(/<calcPr[^>]*fullCalcOnLoad="1"/);
+        expect(workbookXml).toMatch(/<calcPr[^>]*forceFullCalc="1"/);
+
+        const restored = await loadXlsxWorkbook(bytes);
+        expect(restored.getWorksheet("Manual Calculation")?.getCell("B1").value)
+            .toMatchObject({ formula: "A1*3", result: 6 });
+    });
+
 });
