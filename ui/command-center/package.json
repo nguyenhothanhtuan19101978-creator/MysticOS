@@ -83,7 +83,11 @@
     "mysticos:ops:routes:check": "node ./scripts/validate-production-api-route-inventory.mjs",
     "mysticos:ops:routes:source-check": "node ./scripts/validate-production-api-route-source-map.mjs",
     "mysticos:ops:routes:method-check": "node ./scripts/validate-production-api-method-contract.mjs",
-    "mysticos:ops:static-release-audit": "node ./scripts/audit-static-spa-release.mjs"
+    "mysticos:ops:static-release-audit": "node ./scripts/audit-static-spa-release.mjs",
+    "mysticos:doctor": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Doctor",
+    "mysticos:diagnose": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Diagnose",
+    "mysticos:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Health",
+    "mysticos:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Deploy"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
