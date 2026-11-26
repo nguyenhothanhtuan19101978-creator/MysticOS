@@ -20,6 +20,7 @@ $ExpectedCaddyLines = @(
 
 function Write-Check {
     param([string]$Status, [string]$Message)
+    $script:checkCount++
     $color = switch ($Status) {
         "PASS" { "Green" }
         "WARN" { "Yellow" }
@@ -67,6 +68,38 @@ if ($Action -eq "Deploy") {
     exit $code
 }
 
+if ($Action -eq "Health") {
+    Write-Host "MysticOS local service health (read-only)"
+    $healthFailures = 0
+    foreach ($port in @(5173, 5174)) {
+        $listeners = @(Get-PortSnapshot -Port $port | Where-Object { $_.State -eq "Listen" })
+        if ($listeners.Count -gt 0) {
+            Write-Check "PASS" ("TCP port " + $port + " is listening (PID " + $listeners[0].OwningProcess + ").")
+        }
+        else {
+            Write-Check "FAIL" ("Required local service port " + $port + " is not listening.")
+            $healthFailures++
+        }
+    }
+    $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
+    if ($curl) {
+        $httpStatus = & $curl.Source --silent --show-error --output NUL --write-out "%{http_code}" --connect-timeout 3 "https://localhost:5173/" 2>$null
+        if ($LASTEXITCODE -eq 0 -and $httpStatus -match "^[23][0-9][0-9]$") {
+            Write-Check "PASS" ("Trusted HTTPS reverse-proxy probe returned HTTP " + $httpStatus + ".")
+        }
+        else {
+            Write-Check "FAIL" "HTTPS reverse-proxy probe failed or returned an unexpected status."
+            $healthFailures++
+        }
+    }
+    else {
+        Write-Check "WARN" "curl.exe is unavailable; HTTPS probe was skipped."
+    }
+    Write-Host "Health checks do not start or stop services."
+    if ($healthFailures -gt 0) { exit 1 }
+    exit 0
+}
+
 if ($Action -eq "Diagnose") {
     Write-Host "MysticOS deployment diagnostics (read-only)"
     Write-Host ("Timestamp: " + (Get-Date).ToString("o"))
@@ -80,6 +113,11 @@ if ($Action -eq "Diagnose") {
             Write-Host "No TCP connection rows returned by Get-NetTCPConnection."
         }
         Invoke-NetstatSnapshot -Port $port
+        $netstat = Join-Path $env:SystemRoot "System32\\netstat.exe"
+        if (Test-Path -LiteralPath $netstat -PathType Leaf) {
+            Write-Host ("=== UDP PORT " + $port + " ===")
+            & $netstat -ano -p udp 2>$null | Where-Object { $_ -match (":" + $port + "\\s") } | ForEach-Object { Write-Host $_ }
+        }
     }
     Write-Host "=== CADDY PROCESSES ==="
     $caddy = @(Get-Process -Name caddy -ErrorAction SilentlyContinue)
@@ -95,6 +133,7 @@ if ($Action -eq "Diagnose") {
 
 $failures = 0
 $warnings = 0
+$script:checkCount = 0
 Write-Host "MysticOS Local Deployment Doctor (read-only)"
 
 if ($env:OS -ne "Windows_NT") {
@@ -152,6 +191,14 @@ else {
     }
 }
 
+if (Test-Path -LiteralPath (Join-Path $RepoRoot "node_modules") -PathType Container) {
+    Write-Check "PASS" "node_modules dependency directory is present."
+}
+else {
+    Write-Check "FAIL" "node_modules is missing; install the locked dependencies before deployment."
+    $failures++
+}
+
 if (Test-Path -LiteralPath $CaddyfilePath -PathType Leaf) {
     $actual = @(
         Get-Content -LiteralPath $CaddyfilePath |
@@ -197,9 +244,6 @@ foreach ($port in @(5173, 5174, 5176)) {
     }
 }
 
-Write-Host ("Summary: " + (8 - $failures - $warnings) + " checks passed, " + $warnings + " warning(s), " + $failures + " failure(s).")
-if ($Action -eq "Health") {
-    Write-Host "Health action reports current listeners only; it does not start or stop services."
-}
+Write-Host ("Summary: " + ($script:checkCount - $failures - $warnings) + " checks passed, " + $warnings + " warning(s), " + $failures + " failure(s).")
 if ($failures -gt 0) { exit 1 }
 exit 0
