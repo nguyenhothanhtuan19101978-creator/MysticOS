@@ -1,0 +1,67 @@
+import type { LotteryEvidenceCaptureRequest } from "../contracts/LotteryEvidenceCaptureContracts";
+import type { LotteryEvidenceCaptureManifest } from "../contracts/LotteryEvidenceCaptureManifestContracts";
+import { validationFailure, validationSuccess, type ValidationIssue, type ValidationResult } from "./ValidationIssue";
+import { validateLotteryEvidenceCaptureRequest } from "./validateLotteryEvidenceCapture";
+import { validateLotteryEvidenceCaptureManifest } from "./validateLotteryEvidenceCaptureManifest";
+
+export interface LotteryEvidenceCapturePair {
+    readonly request: LotteryEvidenceCaptureRequest;
+    readonly manifest: LotteryEvidenceCaptureManifest;
+}
+
+/** Ensures a capture receipt is bound to the exact validated request that authorized it. */
+export function validateLotteryEvidenceCapturePair(
+    requestValue: unknown,
+    manifestValue: unknown
+): ValidationResult<LotteryEvidenceCapturePair> {
+    const requestResult = validateLotteryEvidenceCaptureRequest(requestValue);
+    const manifestResult = validateLotteryEvidenceCaptureManifest(manifestValue);
+    const issues: ValidationIssue[] = [];
+
+    if (!requestResult.valid) {
+        issues.push(...requestResult.issues.map(issue => ({
+            ...issue,
+            path: "request." + issue.path
+        })));
+    }
+    if (!manifestResult.valid) {
+        issues.push(...manifestResult.issues.map(issue => ({
+            ...issue,
+            path: "manifest." + issue.path
+        })));
+    }
+    if (issues.length) return validationFailure(issues);
+
+    const request = requestResult.value;
+    const manifest = manifestResult.value;
+    const links: readonly [string, unknown, unknown][] = [
+        ["requestId", manifest.requestId, request.requestId],
+        ["sourceId", manifest.sourceId, request.sourceId],
+        ["publisherId", manifest.publisherId, request.publisherId],
+        ["declaredAuthority", manifest.declaredAuthority, request.authority],
+        ["requestedUrl", manifest.requestedUrl, request.sourceUrl]
+    ];
+
+    for (const [field, actual, expected] of links) {
+        if (actual !== expected) {
+            issues.push({
+                code: "LOTTERY_EVIDENCE_CAPTURE_REQUEST_MANIFEST_MISMATCH",
+                path: "manifest." + field,
+                message: "Capture manifest " + field + " must match the validated capture request.",
+                severity: "error"
+            });
+        }
+    }
+
+    if (!request.expectedMediaTypes.some(type => type.toLowerCase() === manifest.mediaType.toLowerCase())) {
+        issues.push({
+            code: "LOTTERY_EVIDENCE_CAPTURE_MEDIA_TYPE_NOT_EXPECTED",
+            path: "manifest.mediaType",
+            message: "Captured mediaType must be one of the media types authorized by the request.",
+            severity: "error"
+        });
+    }
+
+    if (issues.length) return validationFailure(issues);
+    return validationSuccess({ request, manifest });
+}
