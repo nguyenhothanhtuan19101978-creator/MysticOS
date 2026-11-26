@@ -30,6 +30,7 @@ describe("OOXML cell patch engine", () => {
         const second = workbook.addWorksheet("Summary");
         second.getCell("A1").value = { formula: "Input!B1*2", result: 20 };
 
+        workbook.calcProperties.calcMode = "manual";
         const originalBytes = new Uint8Array(await workbook.xlsx.writeBuffer());
         const originalZip = await JSZip.loadAsync(originalBytes);
         originalZip.file("customXml/opaque.bin", "preserve-this-package-part");
@@ -54,7 +55,7 @@ describe("OOXML cell patch engine", () => {
         expect(patchedInputXml).toMatch(/<dimension\b[^>]*ref="A1:C3"\/>/);
         expect(patchedInputXml).not.toContain("//>");
         const patchedWorkbookXml = await patchedZip.file("xl/workbook.xml")!.async("string");
-        expect(patchedWorkbookXml).toMatch(/<calcPr[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\/>/);
+        expect(patchedWorkbookXml).toMatch(/<calcPr[^>]*calcMode="auto"[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\/>/);
         expect(patchedZip.file("xl/calcChain.xml")).toBeNull();
 
         for (const [name, entry] of Object.entries(patchedZip.files)) {
