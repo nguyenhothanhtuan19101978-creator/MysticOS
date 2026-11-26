@@ -11,6 +11,8 @@ export type RegionalDrawStatus = "pending" | "validated" | "rejected";
 export interface LotteryPrizeTierDefinition {
     readonly tierId: string;
     readonly displayName: string;
+    /** Exact number of digits in every published result for this tier. */
+    readonly digitLength: number;
     readonly resultCount: number;
 }
 
