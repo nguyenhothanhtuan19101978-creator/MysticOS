@@ -1,0 +1,67 @@
+import type {
+    LotteryIssuerCatalogueEntry,
+    LotteryIssuerLookup,
+    LotteryStationCatalogueEntry,
+    LotteryStationLookup
+} from "../contracts/LotteryIssuerStationContracts";
+import { validationFailure, validationSuccess, type ValidationIssue, type ValidationResult } from "../validation/ValidationIssue";
+import { validateLotteryIssuerCatalogueEntry, validateLotteryStationCatalogueEntry } from "../validation/validateLotteryIssuerStation";
+
+function overlaps(a: { effectiveFrom: string; effectiveTo?: string }, b: { effectiveFrom: string; effectiveTo?: string }): boolean {
+    return a.effectiveFrom <= (b.effectiveTo ?? "9999-12-31") && b.effectiveFrom <= (a.effectiveTo ?? "9999-12-31");
+}
+
+export function validateLotteryIssuerRegistry(entries: unknown): ValidationResult<readonly LotteryIssuerCatalogueEntry[]> {
+    if (!Array.isArray(entries)) return validationFailure([{ code: "LOTTERY_ISSUER_REGISTRY_NOT_ARRAY", path: "$", message: "Issuer registry must be an array.", severity: "error" }]);
+    const issues: ValidationIssue[] = [];
+    const valid: LotteryIssuerCatalogueEntry[] = [];
+    entries.forEach((entry, index) => {
+        const result = validateLotteryIssuerCatalogueEntry(entry);
+        if (!result.valid) result.issues.forEach(issue => issues.push({ ...issue, path: "issuers[" + index + "]." + issue.path }));
+        else valid.push(result.value);
+    });
+    for (let i = 0; i < valid.length; i++) for (let j = i + 1; j < valid.length; j++) {
+        if (valid[i].issuerId === valid[j].issuerId && overlaps(valid[i], valid[j])) {
+            issues.push({ code: "OVERLAPPING_LOTTERY_ISSUER_EFFECTIVE_RANGES", path: "issuers[" + j + "]", message: "An issuer cannot have overlapping catalogue versions.", severity: "error" });
+        }
+    }
+    return issues.length ? validationFailure(issues) : validationSuccess(valid);
+}
+
+export function validateLotteryStationRegistry(entries: unknown): ValidationResult<readonly LotteryStationCatalogueEntry[]> {
+    if (!Array.isArray(entries)) return validationFailure([{ code: "LOTTERY_STATION_REGISTRY_NOT_ARRAY", path: "$", message: "Station registry must be an array.", severity: "error" }]);
+    const issues: ValidationIssue[] = [];
+    const valid: LotteryStationCatalogueEntry[] = [];
+    entries.forEach((entry, index) => {
+        const result = validateLotteryStationCatalogueEntry(entry);
+        if (!result.valid) result.issues.forEach(issue => issues.push({ ...issue, path: "stations[" + index + "]." + issue.path }));
+        else valid.push(result.value);
+    });
+    for (let i = 0; i < valid.length; i++) for (let j = i + 1; j < valid.length; j++) {
+        const left = valid[i], right = valid[j];
+        if (left.stationId === right.stationId && left.issuerId === right.issuerId && left.regionId === right.regionId && overlaps(left, right)) {
+            issues.push({ code: "OVERLAPPING_LOTTERY_STATION_EFFECTIVE_RANGES", path: "stations[" + j + "]", message: "A station identity cannot have overlapping effective catalogue versions.", severity: "error" });
+        }
+    }
+    return issues.length ? validationFailure(issues) : validationSuccess(valid);
+}
+
+export function resolveLotteryIssuer(entries: readonly LotteryIssuerCatalogueEntry[], lookup: LotteryIssuerLookup): ValidationResult<LotteryIssuerCatalogueEntry> {
+    const registry = validateLotteryIssuerRegistry(entries);
+    if (!registry.valid) return validationFailure(registry.issues);
+    const matches = registry.value.filter(entry => entry.issuerId === lookup.issuerId &&
+        (lookup.regionId === undefined || entry.regions.includes(lookup.regionId)) &&
+        entry.effectiveFrom <= lookup.drawDate && (entry.effectiveTo === undefined || lookup.drawDate <= entry.effectiveTo));
+    if (matches.length !== 1) return validationFailure([{ code: matches.length ? "AMBIGUOUS_LOTTERY_ISSUER" : "LOTTERY_ISSUER_NOT_FOUND", path: "$", message: matches.length ? "Issuer lookup matched more than one effective entry." : "No issuer is effective for the requested date and region.", severity: "error" }]);
+    return validationSuccess(matches[0]);
+}
+
+export function resolveLotteryStation(entries: readonly LotteryStationCatalogueEntry[], lookup: LotteryStationLookup): ValidationResult<LotteryStationCatalogueEntry> {
+    const registry = validateLotteryStationRegistry(entries);
+    if (!registry.valid) return validationFailure(registry.issues);
+    const matches = registry.value.filter(entry => entry.stationId === lookup.stationId && entry.issuerId === lookup.issuerId &&
+        entry.regionId === lookup.regionId && entry.effectiveFrom <= lookup.drawDate &&
+        (entry.effectiveTo === undefined || lookup.drawDate <= entry.effectiveTo));
+    if (matches.length !== 1) return validationFailure([{ code: matches.length ? "AMBIGUOUS_LOTTERY_STATION" : "LOTTERY_STATION_NOT_FOUND", path: "$", message: matches.length ? "Station lookup matched more than one effective entry." : "No station matches the issuer, region and draw date.", severity: "error" }]);
+    return validationSuccess(matches[0]);
+}
