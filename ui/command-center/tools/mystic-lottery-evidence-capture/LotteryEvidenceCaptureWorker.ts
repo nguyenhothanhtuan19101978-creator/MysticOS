@@ -78,7 +78,10 @@ export interface LotteryEvidenceCaptureWorkerResult {
 }
 
 export class LotteryEvidenceCaptureWorker {
-  constructor(private readonly options: LotteryEvidenceCaptureWorkerOptions) {
+  private readonly options: LotteryEvidenceCaptureWorkerOptions;
+
+  constructor(options: LotteryEvidenceCaptureWorkerOptions) {
+    this.options = options;
     if (!Number.isSafeInteger(options.maxResponseBytes) || options.maxResponseBytes < 1) {
       throw new Error("maxResponseBytes must be a positive safe integer");
     }
@@ -109,7 +112,7 @@ export class LotteryEvidenceCaptureWorker {
     if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
       throw new Error("Evidence source did not return a successful HTTP response");
     }
-    if (!(response.body instanceof Uint8Array) || response.body.byteLength < 1) {
+    if (!ArrayBuffer.isView(response.body) || response.body.BYTES_PER_ELEMENT !== 1 || response.body.byteLength < 1) {
       throw new Error("Evidence source returned an empty or invalid byte payload");
     }
     if (response.body.byteLength > this.options.maxResponseBytes) {
