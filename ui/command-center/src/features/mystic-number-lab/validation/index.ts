@@ -8,3 +8,4 @@ export * from "./validateLotterySourceEvidence";
 export * from "./validateLotteryIssuerStation";
 
 export * from "./validateLotteryEvidenceCapture";
+export * from "./validateLotteryEvidenceCaptureManifest";
