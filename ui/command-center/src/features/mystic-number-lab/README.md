@@ -20,7 +20,17 @@ Statistics-first research foundation for multiple lottery types and regions.
 - Regional draw validation checks exact lottery, issuer, issuance, region and definition-version identity; it also enforces the definition's effective date range, prize-tier cardinality, unique result identifiers and ordinals, source provenance and import timestamps.
 - `registry/RegionalLotteryDefinitionRegistry.ts` validates registry entries, rejects overlapping effective periods for the same issuer/issuance/region identity, and resolves exactly one definition for a requested draw date.
 - Two-digit projections are derived from original prize values without mutating source draws.
-- This foundation does not yet encode the official production schedules or prize-tier catalogues. Those must be researched and reviewed against authoritative sources before ingestion is enabled.
+- This foundation does not yet encode official production schedules or prize-tier catalogues. Those must be researched and reviewed against authoritative sources before ingestion is enabled.
+
+## Lottery source evidence
+- `LotterySourceEvidenceRecord` models a captured source snapshot independently from the lottery definition that cites it.
+- Each snapshot records publisher identity, authority class, source URL, exact-byte SHA-256, retrieval timestamp, optional publication timestamp, optional effective dates, media type and language.
+- Retrieval timestamps require an explicit timezone; content hashes use `sha256:` plus 64 lowercase hexadecimal characters.
+- `validateLotterySourceEvidence` rejects invalid metadata, non-HTTPS links, malformed hashes, timezone-naive timestamps and invalid effective-date ranges.
+- `registry/LotterySourceEvidenceRegistry.ts` rejects duplicate immutable snapshot identities and resolves an exact source snapshot, optionally requiring an exact content hash.
+- Evidence records are immutable snapshots: a changed source document must be captured as a new sourceRecordId rather than overwriting prior evidence.
+- Authority classes distinguish regulators, official issuers, official regional councils and secondary sources. Secondary sources must never silently substitute for official evidence.
+- The current registry is pure in-memory TypeScript. It does not fetch, archive, hash, or persist external documents; those responsibilities belong to a future controlled ingestion service.
 
 ## Validation
 A lottery definition is explicit and versioned by lottery type, issuer, issuance/series and region. Registry resolution uses the draw's local date and rejects missing, invalid or overlapping definitions. Existing generic draw validation requires an exact definition match, zoned ISO timestamps, exact draw cardinality, safe integer values, in-range numbers, duplicate-policy compliance and source provenance. Regional draw validation uses digit strings to preserve the exact published result. Validation returns structured issue codes and does not mutate source records.
