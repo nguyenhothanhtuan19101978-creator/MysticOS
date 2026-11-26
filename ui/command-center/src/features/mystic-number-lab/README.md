@@ -8,10 +8,19 @@ Statistics-first research foundation for multiple lottery types and regions.
 - Dataset identity computes a canonical SHA-256 fingerprint, sorts draw records chronologically and preserves the number order within each draw.
 - MN-01..MN-15 metadata is defined in `skills/` and adapts to MysticOS AgentSkill metadata.
 - Skill descriptors are documentation-only and deliberately map to `SUSPENDED` until executable implementations exist.
-- No UI, data provider, persistence, scheduler or production API is connected.
+- No production UI, data provider, persistence, scheduler or API is connected.
+
+## Regional lottery foundation
+- Regional result contracts cover the North, Central and South regions.
+- Definitions explicitly describe prize tiers, result cardinality, region and station policy.
+- Draws preserve published prize values as digit strings; leading zeroes are significant and must not be discarded.
+- Multi-station draws require a station identity.
+- Regional draw validation checks definition identity, local draw dates, prize-tier cardinality, unique result identifiers and ordinals, source provenance and import timestamps.
+- Two-digit projections are derived from original prize values without mutating source draws.
+- This foundation does not yet encode the official production schedules or prize-tier catalogues. Those must be researched and reviewed against authoritative sources before ingestion is enabled.
 
 ## Validation
-A lottery definition is explicit and versioned by lottery type and region. Draw validation requires an exact definition match, zoned ISO timestamps, exact draw cardinality, safe integer values, in-range numbers, duplicate-policy compliance and source provenance. Validation returns structured issue codes and does not mutate source records.
+A lottery definition is explicit and versioned by lottery type and region. Existing generic draw validation requires an exact definition match, zoned ISO timestamps, exact draw cardinality, safe integer values, in-range numbers, duplicate-policy compliance and source provenance. Regional draw validation uses digit strings to preserve the exact published result. Validation returns structured issue codes and does not mutate source records.
 
 Research requests must resolve to exactly one definition, identify a dataset version, include methods and use a date range that does not extend beyond `analysisAsOf`.
 
