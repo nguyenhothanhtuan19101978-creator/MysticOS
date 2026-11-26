@@ -316,11 +316,11 @@ if ($RunDev.IsPresent) {
             catch {
                 Write-Host "[DIAGNOSTIC] Get-NetTCPConnection query failed."
             }
-            $NetstatPath = Join-Path $env:SystemRoot "System32\\netstat.exe"
+            $NetstatPath = Join-Path $env:SystemRoot "System32\netstat.exe"
             if (Test-Path -LiteralPath $NetstatPath -PathType Leaf) {
                 Write-Host "[DIAGNOSTIC] netstat TCP rows for port 5173:"
                 & $NetstatPath -ano -p tcp 2>$null |
-                    Where-Object { $_ -match ":5173\\s" } |
+                    Where-Object { $_ -match ":5173\s" } |
                     ForEach-Object { Write-Host $_ }
             }
             if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
