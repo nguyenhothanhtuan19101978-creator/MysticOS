@@ -95,7 +95,7 @@ export interface AgentResult {
     readonly completedAt: string;
 }
 
-export interface ValidationResult {
+export interface DailyReportValidationResult {
     readonly passed: boolean;
     readonly policyVersion: string;
     readonly checks: readonly {
@@ -116,7 +116,7 @@ export interface DailyResearchReport {
     readonly datasetVersion: string;
     readonly datasetHash: string;
     readonly findings: readonly Finding[];
-    readonly validation: ValidationResult;
+    readonly validation: DailyReportValidationResult;
     readonly conclusion: ReportConclusion;
     readonly limitations: readonly string[];
 }
