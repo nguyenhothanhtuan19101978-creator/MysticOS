@@ -35,7 +35,10 @@ function stableJson(value: unknown): string {
 
 async function sha256(bytes: Uint8Array): Promise<string> {
     if (!globalThis.crypto?.subtle) throw new Error("Web Crypto SHA-256 is unavailable in this runtime.");
-    const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+    const buffer = new ArrayBuffer(bytes.byteLength);
+    new Uint8Array(buffer).set(bytes);
+
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", buffer);
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
