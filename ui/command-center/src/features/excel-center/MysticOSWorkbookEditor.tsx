@@ -575,18 +575,34 @@ function columnLabel(column: number): string {
     return label;
 }
 
-function assignRawCellValue(cell: ExcelJS.Cell, raw: string): void {
+function assignRawCellValue(cell: ExcelJS.Cell, raw: string): boolean {
     const value = raw.trim();
 
     if (value === "") {
         cell.value = null;
-    } else if (value.startsWith("=")) {
+        return false;
+    }
+
+    if (value.startsWith("=")) {
         cell.value = { formula: value.slice(1) };
-    } else if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) {
+
+        // Excel treats formulas in Text-formatted cells as literal text.
+        // Switch only Text cells to General; preserve other number formats.
+        if (cell.numFmt === "@") {
+            cell.numFmt = "General";
+            return true;
+        }
+
+        return false;
+    }
+
+    if (/^-?(?:\d+\.?\d*|\.\d+)$/.test(value)) {
         cell.value = Number(value);
     } else {
         cell.value = raw;
     }
+
+    return false;
 }
 
 /** Translate relative A1 references when a formula is copied to another cell. */
@@ -1485,7 +1501,16 @@ export function MysticOSWorkbookEditor({ onClose }: Props) {
 
         const cell = currentSheet.getCell(address);
         const before = cloneCellValue(cell.value);
-        assignRawCellValue(cell, raw);
+        const cellStyleChanged = assignRawCellValue(cell, raw);
+        const isFormulaEdit = raw.trim().startsWith("=");
+
+        if (cellStyleChanged || isFormulaEdit) {
+            // Formula edits use the complete ExcelJS serializer so the formula,
+            // cached result, and any adjusted cell style stay in sync.
+            cellPatchOnlyRef.current = false;
+            pendingCellPatchesRef.current.clear();
+        }
+
         if (cellPatchOnlyRef.current && sourceWorkbookBytesRef.current) {
             const value = cell.value;
             let patchValue: OoxmlCellValue | undefined;
@@ -2243,6 +2268,11 @@ function handleCellKeyDown(
         setError("");
 
         try {
+            // Refresh cached results for formulas supported by the local engine.
+            // Unsupported formulas retain their existing cached results and are
+            // still marked for recalculation by Excel when the file is opened.
+            recalculateWorkbookFormulas(current);
+
             // Preserve formulas and ask Excel-compatible spreadsheet apps
             // to recalculate the workbook when the exported file is opened.
             current.calcProperties.calcMode = "auto";
