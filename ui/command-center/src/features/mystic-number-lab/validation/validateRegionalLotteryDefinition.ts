@@ -24,7 +24,85 @@ export function validateRegionalLotteryDefinition(value: unknown): ValidationRes
         });
     }
 
-    for (const field of ["lotteryTypeId", "version"] as const) {
+    for (const field of ["lotteryTypeId", "issuerId", "issuanceId", "version"] as const) {
+        if (typeof definition[field] !== "string" || !ID.test(definition[field] as string)) {
+            issues.push({
+                code: "INVALID_REGIONAL_LOTTERY_DEFINITION_ID",
+                path: field,
+                message: field + " must be a valid identifier.",
+                severity: "error"
+            });
+        }
+    }
+
+    const isLocalDate = (input: unknown): input is string => {
+        if (typeof input !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(input)) return false;
+        const parsed = new Date(input + "T00:00:00.000Z");
+        return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === input;
+    };
+    if (!isLocalDate(definition.effectiveFrom)) {
+        issues.push({
+            code: "INVALID_REGIONAL_DEFINITION_EFFECTIVE_FROM",
+            path: "effectiveFrom",
+            message: "effectiveFrom must be a valid local date in YYYY-MM-DD form.",
+            severity: "error"
+        });
+    }
+    if (definition.effectiveTo !== undefined && !isLocalDate(definition.effectiveTo)) {
+        issues.push({
+            code: "INVALID_REGIONAL_DEFINITION_EFFECTIVE_TO",
+            path: "effectiveTo",
+            message: "effectiveTo must be a valid local date in YYYY-MM-DD form when provided.",
+            severity: "error"
+        });
+    }
+    if (isLocalDate(definition.effectiveFrom) && isLocalDate(definition.effectiveTo) &&
+        definition.effectiveTo < definition.effectiveFrom) {
+        issues.push({
+            code: "REGIONAL_DEFINITION_EFFECTIVE_RANGE_INVALID",
+            path: "effectiveTo",
+            message: "effectiveTo must not be earlier than effectiveFrom.",
+            severity: "error"
+        });
+    }
+
+    const definitionSource = definition.definitionSource;
+    if (!definitionSource || typeof definitionSource !== "object" || Array.isArray(definitionSource)) {
+        issues.push({
+            code: "MISSING_REGIONAL_DEFINITION_SOURCE",
+            path: "definitionSource",
+            message: "A source record and content hash are required for each regional definition.",
+            severity: "error"
+        });
+    } else {
+        const source = definitionSource as Record<string, unknown>;
+        for (const field of ["sourceId", "sourceRecordId", "sourceHash"] as const) {
+            if (typeof source[field] !== "string" || !String(source[field]).trim()) {
+                issues.push({
+                    code: "INVALID_REGIONAL_DEFINITION_SOURCE_FIELD",
+                    path: "definitionSource." + field,
+                    message: field + " must be a non-empty string.",
+                    severity: "error"
+                });
+            }
+        }
+        if (source.sourceUrl !== undefined) {
+            try {
+                if (typeof source.sourceUrl !== "string" || new URL(source.sourceUrl).protocol !== "https:") {
+                    throw new Error("Invalid source URL");
+                }
+            } catch {
+                issues.push({
+                    code: "INVALID_REGIONAL_DEFINITION_SOURCE_URL",
+                    path: "definitionSource.sourceUrl",
+                    message: "sourceUrl must be a valid HTTPS URL.",
+                    severity: "error"
+                });
+            }
+        }
+    }
+
+
         if (typeof definition[field] !== "string" || !ID.test(definition[field] as string)) {
             issues.push({
                 code: "INVALID_REGIONAL_LOTTERY_DEFINITION_ID",
