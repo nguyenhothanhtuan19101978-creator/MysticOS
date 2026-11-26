@@ -23,6 +23,7 @@
   },
   "include": [
     "tools/mystic-lottery-evidence-capture/**/*.ts",
-    "src/features/mystic-number-lab/**/*.ts"
+    "src/features/mystic-number-lab/**/*.ts",
+    "src/core/agent/skill/AgentSkill.ts"
   ]
 }
