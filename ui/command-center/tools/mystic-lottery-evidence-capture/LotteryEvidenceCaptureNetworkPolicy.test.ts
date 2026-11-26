@@ -66,6 +66,9 @@ describe("lottery evidence network policy", () => {
       "https://api.localhost/rules.pdf",
       "https://printer.local/rules.pdf",
       "https://service.internal/rules.pdf",
+      "https://localhost./rules.pdf",
+      "https://router.home.arpa/rules.pdf",
+      "https://example.test/rules.pdf",
       "https://127.0.0.1/rules.pdf",
       "https://[::1]/rules.pdf",
     ])("rejects unsafe destination URL %s", url => {
