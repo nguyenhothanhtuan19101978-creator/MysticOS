@@ -31,6 +31,18 @@ export function validateLotteryEvidenceCapturePair(
         })));
     }
     if (issues.length) return validationFailure(issues);
+    if (requestResult.valid === false) {
+        return validationFailure(requestResult.issues.map(issue => ({
+            ...issue,
+            path: "request." + issue.path
+        })));
+    }
+    if (manifestResult.valid === false) {
+        return validationFailure(manifestResult.issues.map(issue => ({
+            ...issue,
+            path: "manifest." + issue.path
+        })));
+    }
 
     const request = requestResult.value;
     const manifest = manifestResult.value;
