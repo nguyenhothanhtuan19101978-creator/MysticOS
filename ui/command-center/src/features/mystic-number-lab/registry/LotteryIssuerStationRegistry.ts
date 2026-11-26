@@ -11,6 +11,12 @@ function overlaps(a: { effectiveFrom: string; effectiveTo?: string }, b: { effec
     return a.effectiveFrom <= (b.effectiveTo ?? "9999-12-31") && b.effectiveFrom <= (a.effectiveTo ?? "9999-12-31");
 }
 
+function isLocalDate(value: string): boolean {
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    const date = new Date(value + "T00:00:00.000Z");
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 export function validateLotteryIssuerRegistry(entries: unknown): ValidationResult<readonly LotteryIssuerCatalogueEntry[]> {
     if (!Array.isArray(entries)) return validationFailure([{ code: "LOTTERY_ISSUER_REGISTRY_NOT_ARRAY", path: "$", message: "Issuer registry must be an array.", severity: "error" }]);
     const issues: ValidationIssue[] = [];
@@ -21,7 +27,9 @@ export function validateLotteryIssuerRegistry(entries: unknown): ValidationResul
         else valid.push(result.value);
     });
     for (let i = 0; i < valid.length; i++) for (let j = i + 1; j < valid.length; j++) {
-        if (valid[i].issuerId === valid[j].issuerId && overlaps(valid[i], valid[j])) {
+        if (valid[i].issuerId === valid[j].issuerId &&
+            valid[i].regions.some(region => valid[j].regions.includes(region)) &&
+            overlaps(valid[i], valid[j])) {
             issues.push({ code: "OVERLAPPING_LOTTERY_ISSUER_EFFECTIVE_RANGES", path: "issuers[" + j + "]", message: "An issuer cannot have overlapping catalogue versions.", severity: "error" });
         }
     }
@@ -49,6 +57,7 @@ export function validateLotteryStationRegistry(entries: unknown): ValidationResu
 export function resolveLotteryIssuer(entries: readonly LotteryIssuerCatalogueEntry[], lookup: LotteryIssuerLookup): ValidationResult<LotteryIssuerCatalogueEntry> {
     const registry = validateLotteryIssuerRegistry(entries);
     if (!registry.valid) return validationFailure(registry.issues);
+    if (!isLocalDate(lookup.drawDate)) return validationFailure([{ code: "INVALID_LOTTERY_ISSUER_LOOKUP_DATE", path: "drawDate", message: "drawDate must be a real YYYY-MM-DD local date.", severity: "error" }]);
     const matches = registry.value.filter(entry => entry.issuerId === lookup.issuerId &&
         (lookup.regionId === undefined || entry.regions.includes(lookup.regionId)) &&
         entry.effectiveFrom <= lookup.drawDate && (entry.effectiveTo === undefined || lookup.drawDate <= entry.effectiveTo));
@@ -59,6 +68,7 @@ export function resolveLotteryIssuer(entries: readonly LotteryIssuerCatalogueEnt
 export function resolveLotteryStation(entries: readonly LotteryStationCatalogueEntry[], lookup: LotteryStationLookup): ValidationResult<LotteryStationCatalogueEntry> {
     const registry = validateLotteryStationRegistry(entries);
     if (!registry.valid) return validationFailure(registry.issues);
+    if (!isLocalDate(lookup.drawDate)) return validationFailure([{ code: "INVALID_LOTTERY_STATION_LOOKUP_DATE", path: "drawDate", message: "drawDate must be a real YYYY-MM-DD local date.", severity: "error" }]);
     const matches = registry.value.filter(entry => entry.stationId === lookup.stationId && entry.issuerId === lookup.issuerId &&
         entry.regionId === lookup.regionId && entry.effectiveFrom <= lookup.drawDate &&
         (entry.effectiveTo === undefined || lookup.drawDate <= entry.effectiveTo));
