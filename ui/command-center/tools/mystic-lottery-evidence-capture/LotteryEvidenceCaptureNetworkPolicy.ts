@@ -79,7 +79,7 @@ function isBlockedIpv6(address: string): boolean {
   // Only global-unicast space 2000::/3 is eligible for outbound capture.
   if ((value >> 125n) !== 1n) return true;
 
-  // Exclude IETF special-purpose 2001::/23, 6to4 2002::/16 and documentation 3fff::/20.
+  // Exclude IETF special-purpose 2001::/23, documentation 2001:db8::/32, 6to4 2002::/16 and documentation 3fff::/20.
   const special2001 = BigInt("0x20010000000000000000000000000000");
   const special2001End = BigInt("0x20010200000000000000000000000000");
   const documentation2001 = BigInt("0x20010db8000000000000000000000000");
