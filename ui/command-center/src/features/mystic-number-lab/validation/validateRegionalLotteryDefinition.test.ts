@@ -5,8 +5,16 @@ import { validateRegionalLotteryDefinition } from "./validateRegionalLotteryDefi
 const definition: RegionalLotteryDefinition = {
     schemaVersion: 1,
     lotteryTypeId: "traditional-vietnam",
+    issuerId: "issuer-example",
+    issuanceId: "north-series-2026",
     regionId: "north",
     version: "1.0.0",
+    effectiveFrom: "2026-01-01",
+    definitionSource: {
+        sourceId: "official-issuer",
+        sourceRecordId: "regulation-2026",
+        sourceHash: "sha256:example"
+    },
     displayName: "Vietnam Traditional Lottery",
     timeZone: "Asia/Ho_Chi_Minh",
     stationPolicy: "single",
@@ -60,4 +68,48 @@ describe("regional lottery definition validation", () => {
             expect(result.issues.some(issue => issue.code === "EMPTY_REGIONAL_LOTTERY_PRIZE_TIERS")).toBe(true);
         }
     });
+
+    it("requires issuer, issuance, effective dates and source evidence", () => {
+        const { valid: _valid, ...unused } = validateRegionalLotteryDefinition({
+            ...definition,
+            issuerId: "",
+            issuanceId: "",
+            effectiveFrom: "2026-02-30",
+            effectiveTo: "2026-01-01",
+            definitionSource: { sourceId: "", sourceRecordId: "", sourceHash: "" }
+        });
+        void unused;
+        const result = validateRegionalLotteryDefinition({
+            ...definition,
+            issuerId: "",
+            issuanceId: "",
+            effectiveFrom: "2026-02-30",
+            effectiveTo: "2026-01-01",
+            definitionSource: { sourceId: "", sourceRecordId: "", sourceHash: "" }
+        });
+        expect(result.valid).toBe(false);
+        if (!result.valid) {
+            const codes = result.issues.map(issue => issue.code);
+            expect(codes).toContain("INVALID_REGIONAL_LOTTERY_DEFINITION_ID");
+            expect(codes).toContain("INVALID_REGIONAL_DEFINITION_EFFECTIVE_FROM");
+            expect(codes).toContain("REGIONAL_DEFINITION_EFFECTIVE_RANGE_INVALID");
+            expect(codes).toContain("INVALID_REGIONAL_DEFINITION_SOURCE_FIELD");
+        }
+    });
+
+    it("accepts a valid HTTPS source URL and rejects non-HTTPS evidence links", () => {
+        expect(validateRegionalLotteryDefinition({
+            ...definition,
+            definitionSource: { ...definition.definitionSource, sourceUrl: "https://issuer.example/rules.pdf" }
+        }).valid).toBe(true);
+        const result = validateRegionalLotteryDefinition({
+            ...definition,
+            definitionSource: { ...definition.definitionSource, sourceUrl: "http://issuer.example/rules.pdf" }
+        });
+        expect(result.valid).toBe(false);
+        if (!result.valid) {
+            expect(result.issues.some(issue => issue.code === "INVALID_REGIONAL_DEFINITION_SOURCE_URL")).toBe(true);
+        }
+    });
+
 });
