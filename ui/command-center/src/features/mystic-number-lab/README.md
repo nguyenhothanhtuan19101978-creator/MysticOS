@@ -12,7 +12,7 @@ Statistics-first research foundation for multiple lottery types and regions.
 
 ## Regional lottery foundation
 - Regional result contracts cover the North, Central and South regions.
-- Definitions explicitly describe prize tiers, result cardinality, region and station policy.
+- Definitions explicitly describe prize tiers, exact digit length, result cardinality, region and station policy.
 - Draws preserve published prize values as digit strings; leading zeroes are significant and must not be discarded.
 - Multi-station draws require a station identity.
 - Regional draw validation checks definition identity, local draw dates, prize-tier cardinality, unique result identifiers and ordinals, source provenance and import timestamps.
