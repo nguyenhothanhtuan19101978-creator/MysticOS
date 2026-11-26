@@ -277,8 +277,11 @@ if ($RunDev.IsPresent) {
             Stop-LocalAuth "Caddy could not be started by the unified dev command."
         }
 
+        # Caddy may take slightly longer than 10 seconds on first local
+        # startup while its internal CA/TLS storage is initialized. Keep the
+        # PID ownership check, but allow up to 30 seconds for the listener.
         $CaddyReady = $false
-        for ($Attempt = 0; $Attempt -lt 100; $Attempt++) {
+        for ($Attempt = 0; $Attempt -lt 300; $Attempt++) {
             if ($StartedCaddyProcess.HasExited) {
                 break
             }
@@ -326,7 +329,7 @@ if ($RunDev.IsPresent) {
             if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
                 Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
             }
-            Stop-LocalAuth "Caddy did not become ready on 127.0.0.1:5173 within 10 seconds. See DIAGNOSTIC lines above."
+            Stop-LocalAuth "Caddy did not become ready on 127.0.0.1:5173 within 30 seconds. See DIAGNOSTIC lines above."
         }
         Write-Host "[PASS] Unified dev command started Caddy on loopback port 5173."
     }
