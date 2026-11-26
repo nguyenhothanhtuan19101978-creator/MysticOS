@@ -69,6 +69,59 @@ function Get-LoopbackListener {
     return $ListenerRows
 }
 
+# Verify that the local TCP endpoint accepts a connection without depending on
+# transient TCP state labels reported by the Windows networking providers.
+function Test-LoopbackTcpConnection {
+    param(
+        [Parameter(Mandatory = $true)][int]$Port,
+        [int]$TimeoutMilliseconds = 500
+    )
+
+    $Client = New-Object System.Net.Sockets.TcpClient
+    $ConnectResult = $null
+    try {
+        $ConnectResult = $Client.BeginConnect([System.Net.IPAddress]::Parse("127.0.0.1"), $Port, $null, $null)
+        if (-not $ConnectResult.AsyncWaitHandle.WaitOne($TimeoutMilliseconds, $false)) {
+            return $false
+        }
+        $Client.EndConnect($ConnectResult)
+        return $Client.Connected
+    }
+    catch {
+        return $false
+    }
+    finally {
+        if ($ConnectResult -and $ConnectResult.AsyncWaitHandle) {
+            $ConnectResult.AsyncWaitHandle.Close()
+        }
+        $Client.Close()
+    }
+}
+
+# During Windows TCP state transitions, the owning process can briefly appear
+# with a blank, Closed, or FinWait state instead of Listen. Retain PID evidence
+# for the exact loopback endpoint before using the TCP probe as readiness proof.
+function Get-LoopbackProcessEndpoint {
+    param(
+        [Parameter(Mandatory = $true)][int]$Port,
+        [Parameter(Mandatory = $true)][int]$ProcessId
+    )
+
+    try {
+        return @(
+            Get-NetTCPConnection -LocalPort $Port -ErrorAction Stop |
+                Where-Object {
+                    $_.LocalAddress -eq "127.0.0.1" -and
+                    [int]$_.OwningProcess -eq $ProcessId
+                } |
+                Select-Object LocalAddress, LocalPort, State, OwningProcess
+        )
+    }
+    catch {
+        return @()
+    }
+}
+
 if ($env:NODE_ENV -eq "production" -or $env:MYSTICOS_ENVIRONMENT -eq "production") {
     Stop-LocalAuth "MysticOS local Auth check refuses to run in production."
 }
@@ -277,14 +330,15 @@ if ($RunDev.IsPresent) {
             Stop-LocalAuth "Caddy could not be started by the unified dev command."
         }
 
-        # Caddy may take slightly longer than 10 seconds on first local
-        # startup while its internal CA/TLS storage is initialized. Keep the
-        # PID ownership check, but allow up to 30 seconds for the listener.
+        # Caddy may take longer on first local startup while its internal
+        # CA/TLS storage is initialized. Keep the PID ownership check and allow
+        # up to 30 seconds for readiness.
         $CaddyReady = $false
         for ($Attempt = 0; $Attempt -lt 300; $Attempt++) {
             if ($StartedCaddyProcess.HasExited) {
                 break
             }
+
             $StartedListeners = Get-LoopbackListener -Port $CaddyPort
             if ($StartedListeners.Count -gt 0) {
                 if ([int]$StartedListeners[0].OwningProcess -ne [int]$StartedCaddyProcess.Id) {
@@ -294,6 +348,20 @@ if ($RunDev.IsPresent) {
                 $CaddyReady = $true
                 break
             }
+
+            # Windows can expose the Caddy-owned endpoint with transient TCP
+            # states (blank, Closed, or FinWait) even while TCP accepts connects.
+            # Only accept this fallback when the endpoint row belongs to the
+            # exact Caddy PID started above and the loopback TCP probe succeeds.
+            $StartedEndpointRows = @(
+                Get-LoopbackProcessEndpoint -Port $CaddyPort -ProcessId ([int]$StartedCaddyProcess.Id)
+            )
+            if ($StartedEndpointRows.Count -gt 0 -and (Test-LoopbackTcpConnection -Port $CaddyPort)) {
+                $CaddyReady = $true
+                Write-Host "[INFO] Caddy TCP endpoint accepted a loopback connection; transient Windows TCP state was bypassed after PID verification."
+                break
+            }
+
             Start-Sleep -Milliseconds 100
         }
 
