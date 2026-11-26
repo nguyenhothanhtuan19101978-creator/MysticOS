@@ -4,26 +4,25 @@ export type LotteryEvidenceNetworkPolicyResult =
   | { readonly valid: true }
   | { readonly valid: false; readonly reason: string };
 
-const IPV4_BLOCKED_RANGES: readonly [number, number, number][] = [
-  [0, 8, 0],
-  [10, 8, 0],
-  [100, 10, 64],
-  [127, 8, 0],
-  [169, 16, 254],
-  [172, 12, 16],
-  [192, 24, 0],
-  [192, 24, 2],
-  [192, 24, 88],
-  [192, 24, 168],
-  [192, 24, 18],
-  [192, 24, 31],
-  [198, 15, 18],
-  [198, 24, 51],
-  [203, 24, 0],
-  [224, 4, 0],
-  [240, 4, 0],
+const IPV4_BLOCKED_CIDRS: readonly [string, number][] = [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.0.2.0", 24],
+  ["192.88.99.0", 24],
+  ["192.168.0.0", 16],
+  ["192.18.0.0", 15],
+  ["198.18.0.0", 15],
+  ["198.51.100.0", 24],
+  ["203.0.113.0", 24],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+  ["255.255.255.255", 32],
 ];
-
 function ipv4ToNumber(address: string): number | null {
   const parts = address.split(".");
   if (parts.length !== 4) return null;
@@ -37,20 +36,14 @@ function ipv4ToNumber(address: string): number | null {
 }
 
 function isBlockedIpv4(address: string): boolean {
-  const parts = address.split(".").map(Number);
-  if (parts.length !== 4) return true;
-  const [a, b, c] = parts;
-  if (address === "255.255.255.255") return true;
+  const value = ipv4ToNumber(address);
+  if (value === null) return true;
 
-  return IPV4_BLOCKED_RANGES.some(([first, prefix, second]) => {
-    if (a !== first) return false;
-    if (prefix === 4 || prefix === 8) return true;
-    if (prefix === 10) return b >= 64 && b <= 127;
-    if (prefix === 12) return b >= 16 && b <= 31;
-    if (prefix === 15) return b === 18 || b === 19;
-    if (prefix === 16) return b === second;
-    if (prefix === 24) return b === second;
-    return false;
+  return IPV4_BLOCKED_CIDRS.some(([network, prefix]) => {
+    const base = ipv4ToNumber(network);
+    if (base === null) return true;
+    const shift = BigInt(32 - prefix);
+    return (BigInt(value) >> shift) === (BigInt(base) >> shift);
   });
 }
 
