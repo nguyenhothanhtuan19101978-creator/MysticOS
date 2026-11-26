@@ -22,3 +22,14 @@ The worker validates the returned URL/redirect metadata and byte count, but thos
 The immutable store must atomically create content-addressed objects without overwriting existing bytes. The audit sink must durably append capture events and expose no update/delete operation. If audit append fails after object storage succeeds, the object may remain as an unreferenced immutable object; a later reconciliation process must detect such orphans without deleting evidence automatically.
 
 The current tests use synthetic bytes and in-memory fakes only. They do not access the internet or assert any real lottery publisher identity.
+
+## Network policy primitives
+
+`LotteryEvidenceCaptureNetworkPolicy.ts` provides conservative, independently tested policy checks for outbound capture adapters:
+
+- rejects IPv4 private, loopback, link-local, carrier-grade NAT, documentation, benchmarking, multicast and reserved ranges;
+- permits only IPv6 global-unicast space, while excluding special-purpose, 6to4 and documentation ranges;
+- rejects IPv4-mapped IPv6, malformed addresses and DNS answer sets containing even one non-public address;
+- requires HTTPS, rejects URL credentials, local/internal hostnames and non-standard ports.
+
+These helpers are policy primitives, **not an HTTP transport**. A future adapter must call the URL check before DNS, validate the complete DNS answer set, pin a vetted address to the actual TLS connection while retaining hostname verification/SNI, and repeat the complete process for every redirect. It must also defend against DNS changes between validation and connection. The helper alone cannot enforce any of those connection-level guarantees.
