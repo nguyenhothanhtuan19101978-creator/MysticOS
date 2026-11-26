@@ -12,10 +12,11 @@ Statistics-first research foundation for multiple lottery types and regions.
 
 ## Regional lottery foundation
 - Regional result contracts cover the North, Central and South regions.
+- Definitions are scoped by issuer, issuance/series, version and inclusive effective dates; each carries source-record provenance and a content hash.
 - Definitions explicitly describe prize tiers, exact digit length, result cardinality, region and station policy.
 - Draws preserve published prize values as digit strings; leading zeroes are significant and must not be discarded.
 - Multi-station draws require a station identity.
-- Regional definition validation checks schema, identifiers, region, station policy, prize-tier uniqueness, digit lengths and result cardinalities.
+- Regional definition validation checks issuer and issuance identifiers, effective-date validity/range, HTTPS source links, source-record evidence, schema, region, station policy, prize-tier uniqueness, digit lengths and result cardinalities.
 - Regional draw validation checks definition identity, local draw dates, prize-tier cardinality, unique result identifiers and ordinals, source provenance and import timestamps.
 - Two-digit projections are derived from original prize values without mutating source draws.
 - This foundation does not yet encode the official production schedules or prize-tier catalogues. Those must be researched and reviewed against authoritative sources before ingestion is enabled.
