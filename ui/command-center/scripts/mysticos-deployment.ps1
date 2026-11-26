@@ -113,10 +113,10 @@ if ($Action -eq "Diagnose") {
             Write-Host "No TCP connection rows returned by Get-NetTCPConnection."
         }
         Invoke-NetstatSnapshot -Port $port
-        $netstat = Join-Path $env:SystemRoot "System32\\netstat.exe"
+        $netstat = Join-Path $env:SystemRoot "System32\netstat.exe"
         if (Test-Path -LiteralPath $netstat -PathType Leaf) {
             Write-Host ("=== UDP PORT " + $port + " ===")
-            & $netstat -ano -p udp 2>$null | Where-Object { $_ -match (":" + $port + "\\s") } | ForEach-Object { Write-Host $_ }
+            & $netstat -ano -p udp 2>$null | Where-Object { $_ -match (":" + $port + "\s") } | ForEach-Object { Write-Host $_ }
         }
     }
     Write-Host "=== CADDY PROCESSES ==="
