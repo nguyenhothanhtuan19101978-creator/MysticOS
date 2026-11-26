@@ -2,3 +2,4 @@ export * from "./contracts";
 export * from "./validation";
 export * from "./research";
 export * from "./skills/mysticNumberSkills";
+export * from "./registry/RegionalLotteryDefinitionRegistry";
