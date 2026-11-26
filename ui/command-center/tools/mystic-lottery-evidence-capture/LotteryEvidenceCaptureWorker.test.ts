@@ -93,6 +93,13 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect(harness.capture).not.toHaveBeenCalled();
   });
 
+  it("rejects private literal request destinations before invoking the transport", async () => {
+    const harness = createHarness();
+    await expect(harness.worker.capture({ ...request, sourceUrl: "https://127.0.0.1/private" }))
+      .rejects.toThrow("Evidence request destination rejected");
+    expect(harness.capture).not.toHaveBeenCalled();
+  });
+
   it("rejects responses that exceed the byte limit before storage", async () => {
     const harness = createHarness({ maxResponseBytes: 4 });
     await expect(harness.worker.capture(request)).rejects.toThrow("exceeded the configured byte limit");
@@ -115,7 +122,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
         redirectChain: ["http://127.0.0.1/private"],
       }),
     });
-    await expect(insecure.worker.capture(request)).rejects.toThrow("final URL must be HTTPS");
+    await expect(insecure.worker.capture(request)).rejects.toThrow("final URL rejected");
+
+    const unsafePort = createHarness({
+      transportResponse: response({
+        finalUrl: "https://lottery.example.vn/rules.pdf",
+        redirectChain: ["https://lottery.example.vn:8443/rules.pdf"],
+      }),
+    });
+    await expect(unsafePort.worker.capture(request)).rejects.toThrow("redirect destination rejected");
 
     const mismatch = createHarness({
       transportResponse: response({
