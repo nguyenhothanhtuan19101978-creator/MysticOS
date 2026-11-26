@@ -2275,9 +2275,7 @@ function handleCellKeyDown(
 
             // Preserve formulas and ask Excel-compatible spreadsheet apps
             // to recalculate the workbook when the exported file is opened.
-            current.calcProperties.calcMode = "auto";
             current.calcProperties.fullCalcOnLoad = true;
-            current.calcProperties.forceFullCalc = true;
 
             // Export must not wait for remote CSDL lookups. Those lookups are
             // optional enrichments and can stall indefinitely in embedded browsers.
