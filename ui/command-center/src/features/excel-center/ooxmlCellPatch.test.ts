@@ -89,6 +89,19 @@ describe("OOXML cell patch engine", () => {
         });
     });
 
+    it("marks an unchanged workbook for full recalculation when the patch list is empty", async () => {
+        const workbook = new ExcelJS.Workbook();
+        workbook.calcProperties.calcMode = "manual";
+        workbook.addWorksheet("Sheet1").getCell("A1").value = 1;
+        const source = new Uint8Array(await workbook.xlsx.writeBuffer());
+
+        const exported = await patchXlsxCellValues(source, []);
+        const zip = await JSZip.loadAsync(exported);
+        const workbookXml = await zip.file("xl/workbook.xml")!.async("string");
+
+        expect(workbookXml).toMatch(/<calcPr[^>]*calcMode="auto"[^>]*fullCalcOnLoad="1"[^>]*forceFullCalc="1"\/>/);
+    });
+
     it("refuses to patch one cell inside a shared formula group", async () => {
         const workbook = new ExcelJS.Workbook();
         const sheet = workbook.addWorksheet("Sheet1");
