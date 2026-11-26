@@ -6,8 +6,16 @@ import { projectTwoDigitResults } from "../research/projectTwoDigitResults";
 const definition: RegionalLotteryDefinition = {
     schemaVersion: 1,
     lotteryTypeId: "traditional-vietnam",
+    issuerId: "issuer-example",
+    issuanceId: "north-series-2026",
     regionId: "north",
     version: "1.0.0",
+    effectiveFrom: "2026-01-01",
+    definitionSource: {
+        sourceId: "official-issuer",
+        sourceRecordId: "regulation-2026",
+        sourceHash: "sha256:example"
+    },
     displayName: "Vietnam Traditional Lottery",
     timeZone: "Asia/Ho_Chi_Minh",
     stationPolicy: "single",
