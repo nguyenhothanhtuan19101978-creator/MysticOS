@@ -1,0 +1,74 @@
+export const MYSTIC_REGIONAL_LOTTERY_SCHEMA_VERSION = 1 as const;
+
+export type VietnameseLotteryRegion = "north" | "central" | "south";
+export type LotteryStationPolicy = "single" | "multiple";
+export type RegionalDrawStatus = "pending" | "validated" | "rejected";
+
+/**
+ * Regional draw results are stored as digit strings, never numbers.
+ * This preserves leading zeroes and the exact published prize value.
+ */
+export interface LotteryPrizeTierDefinition {
+    readonly tierId: string;
+    readonly displayName: string;
+    readonly resultCount: number;
+}
+
+export interface RegionalLotteryDefinition {
+    readonly schemaVersion: typeof MYSTIC_REGIONAL_LOTTERY_SCHEMA_VERSION;
+    readonly lotteryTypeId: string;
+    readonly regionId: VietnameseLotteryRegion;
+    readonly version: string;
+    readonly displayName: string;
+    readonly timeZone: "Asia/Ho_Chi_Minh";
+    readonly stationPolicy: LotteryStationPolicy;
+    readonly prizeTiers: readonly LotteryPrizeTierDefinition[];
+}
+
+export interface RegionalDrawSource {
+    readonly sourceId: string;
+    readonly sourceRecordId: string;
+    readonly sourceHash: string;
+    readonly sourceUrl?: string;
+}
+
+export interface LotteryPrizeResult {
+    readonly resultId: string;
+    readonly tierId: string;
+    /** One-based position within the prize tier. */
+    readonly ordinal: number;
+    /** Exact digit sequence as published, including leading zeroes. */
+    readonly value: string;
+}
+
+export interface RegionalLotteryDraw {
+    readonly schemaVersion: typeof MYSTIC_REGIONAL_LOTTERY_SCHEMA_VERSION;
+    readonly drawId: string;
+    readonly lotteryTypeId: string;
+    readonly regionId: VietnameseLotteryRegion;
+    readonly definitionVersion: string;
+    /** Local draw date in YYYY-MM-DD form. */
+    readonly drawDate: string;
+    /** Exact station identity for multi-station regional draws. */
+    readonly stationId?: string;
+    readonly results: readonly LotteryPrizeResult[];
+    readonly source: RegionalDrawSource;
+    readonly importedAt: string;
+    readonly status: RegionalDrawStatus;
+}
+
+export interface TwoDigitProjection {
+    readonly drawId: string;
+    readonly regionId: VietnameseLotteryRegion;
+    readonly drawDate: string;
+    readonly stationId?: string;
+    readonly resultId: string;
+    readonly tierId: string;
+    readonly ordinal: number;
+    /** Last two digits of the original prize value. */
+    readonly value: string;
+}
+
+export type LotteryPredictionTarget =
+    | { readonly kind: "full-prize"; readonly tierIds: readonly string[] }
+    | { readonly kind: "two-digit"; readonly scope: "all-prizes" | "selected-tiers"; readonly tierIds?: readonly string[] };
