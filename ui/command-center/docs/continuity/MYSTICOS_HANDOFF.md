@@ -1,260 +1,27 @@
-# MysticOS - Continuity Handoff
-
-## Purpose
-
-Resume work after moving to another machine without repeating completed work,
-losing local changes, or weakening approved architecture and evidence requirements.
-
-## Current continuity checkpoint — 2026-11-20
-
-### GitHub main and Machine 2 are at different commits
-
-- GitHub `main` was checked immediately before this documentation update at `89f093eb1e76dd0a849d795b2e58188296842356`. The documentation updates in this checkpoint are committed directly to `main`; see the resulting commit recorded after this section is refreshed.
-- Last owner-confirmed local Machine 2 state: branch `main`, HEAD `885e75bf5101c99c27789ea3f6ff6fc8acc85167` (`885e75bf5`). This is not the current GitHub `main` HEAD.
-- Do not assume Machine 2 contains the later GitHub commits. Before synchronizing, inspect the current local branch, HEAD, remote tracking state and complete working tree. Reconcile the divergence deliberately; do not reset, clean, stash, overwrite or discard local work.
-
-### Machine 2 working tree — preserve
-
-Last owner-reported status:
-
-```text
- M scripts/continuity-bootstrap.ps1
-?? ../../cloud/shared-notes-sync/node_modules/
-?? ../../cloud/shared-notes-sync/package-lock.json
-?? scripts/continuity-bootstrap.ps1.backup-20261120-045437
-?? tools/excel-encryption-server/package-lock.json
-```
-
-- Preserve the modified bootstrap script, the timestamped backup, both untracked package-lock files and the entire untracked `node_modules/` directory.
-- The bootstrap script contains a Windows PowerShell UTF-8 native-Git-output decoding fix using `[Console]::OutputEncoding` and `$OutputEncoding`; the owner confirmed `npm run continuity:bootstrap` then succeeded.
-- Never use `git add -A`, `git clean` or a force reset. Stage only explicitly authorized paths after reviewing their diffs.
-
-### Shared Notes verification checkpoint
-
-- Workstream: local device enrollment and durable pending-request workflow.
-- Machine 2 local `main` at `885e75bf5101c99c27789ea3f6ff6fc8acc85167`: 40.13 coordinator and 40.14 durable request repository are verified with 22/22 focused tests, native Chromium IndexedDB harness PASS, and production build exit code 0.
-- 40.14 browser evidence covers durable/idempotent prepare, exact retry after unknown outcome, atomic pending identity association, cancellation/terminal reconciliation and corrupt-record fail-closed behavior.
-- 40.15 HTTPS transport client is separately verified on Machine 1; it is not wired to UI and does not make live requests unless invoked.
-- 40.16 Hub proof verification foundation is implemented, but Machine 1 verification remains pending. Do not infer it is verified from Machine 2 results.
-
-### Immediate next actions
-
-1. Re-check GitHub `main` and the Machine 2 working tree before any synchronization. GitHub main was ahead of Machine 2 at the last check; preserve every local modification and untracked artifact while reconciling.
-2. Continue 40.16 verification on Machine 1 using the unit, D1 and production-build commands already recorded in the Shared Notes implementation plan. Record actual outputs; do not mark PASS prematurely.
-3. Keep the deployment boundary unchanged: no production trust anchor, live Hub enrollment route, endpoint activation, deployment, E2EE/DEK, Sync Agent or real-data synchronization.
-
-## Last confirmed Git checkpoint
-
-- Branch: `docs/council-field-manual`
-- Last confirmed commit: `16eef8be`
-- Commit message: `docs: preserve council learning decision records`
-- At that checkpoint, the working tree was clean and the branch was synchronized
-  with origin. This is historical evidence, not proof of the current machine state.
-
-## Completed work - do not repeat without a reason
-
-1. Removed CSS that hid the Reality canvas from browser screenshots.
-2. Added a Playwright test verifying that a controlled 2D canvas pixel survives
-   PNG capture. This does not prove the real application Reality/WebGL canvas
-   is correctly captured.
-3. Added the T1/T2/T3 tiered verification policy to
-   `docs/MYSTICOS_DEVELOPMENT_PROTOCOL.md`.
-4. Injected a test-only Reality Proof verifier into autonomous evidence runtime
-   tests. This does not establish production verification wiring.
-5. Classified verification/tooling paths and refreshed the technical-map snapshot.
-6. Added `scripts/verify-file.ps1` for targeted ESLint and Vitest verification.
-7. Preserved Council learning decision records in
-   `docs/constitution/decisions/founder-decisions.json`.
-
-## Next actions - in order
-
-### 1. Verify the new machine
-
-- Locate the actual repository root; do not assume the same drive or path.
-- Inspect `git status --short --branch` and `git log -5 --oneline`.
-- Confirm the branch and fetch `origin`; inspect status again.
-- Preserve local changes and untracked files. Never force-reset or clean the tree.
-
-### 2. Update the development protocol
-
-Update `docs/MYSTICOS_DEVELOPMENT_PROTOCOL.md` with an "Evidence-First & Git
-Hygiene" section covering:
-
-- Report PASS only when the corresponding verification actually ran and passed.
-- Distinguish targeted tests from full-system verification.
-- Inspect diffs and stage only intended files.
-- Confirm commit and push from actual Git output and remote tracking state.
-- Interpret PowerShell `NativeCommandError` from Git stderr in context.
-- Never delete or alter Founder decision records without authorization.
-
-Review the diff, commit this documentation change separately, then push it.
-
-### 3. Continue the Reality Evidence Contract investigation
-
-- Trace production construction and injection of the reality-proof verification
-  provider, including the communication bootstrap.
-- Verify runtime attestation uses trustworthy browser/session evidence rather
-  than producer-supplied Boolean flags alone.
-- Keep runtime attestation distinct from artifact integrity.
-- Investigate missing production configuration, including expected fingerprint
-  and target URL, without inventing trusted values.
-- Keep the authority gate fail-closed. Do not weaken conditions or use test
-  stubs as production proof.
-
-### 4. Verification discipline
-
-- T1: affected-file lint, direct tests, and diff inspection.
-- T2: scoped tests and build/type-check when warranted by the change.
-- T3: full verification and architecture scan at handoff/release or for
-  architectural, shared-contract, dependency, or build-pipeline changes.
-- Never claim system-wide PASS based only on narrow tests.
-
-## Git safety rules
-
-- Prefer one focused change per commit and push each part separately.
-- Never use `git reset --hard`, `git clean`, or blanket `git add -A`.
-- Do not overwrite an existing handoff file without inspecting it.
-- Preserve all Founder decision records and pending approval information.
-- Never claim a commit or push succeeded without confirming the result.
-
-## Resume phrase
-
-"Continue MysticOS from MYSTICOS_HANDOFF.md. First verify the current machine,
-repository, branch, remote state, and working tree."
-
-## Latest handoff checkpoint — 2026-10-12
-
-### Confirmed implementation state
-
-- Active branch: `feat/reality-evidence-contract`
-- Implementation commit: `9b050fb4`
-- Commit message: `feat: harden Reality Proof attestation and provider wiring`
-- The implementation commit was pushed to `origin`.
-- The older checkpoint recorded near the beginning of this handoff is historical; use the branch and commit above as the latest implementation checkpoint, then verify the actual machine state before continuing.
-
-### Verification actually observed
-
-- The pre-commit verification hook completed successfully.
-- `CouncilBicanhAutonomousEvidenceWorkLifecycle.test.ts`: 1 targeted test passed.
-- `CouncilAutonomousEvidenceDecisionBridge.test.ts`: 2 targeted tests passed.
-- These targeted results do not establish full-system verification or production runtime readiness.
-
-### Next actions
-
-1. Inspect `git status --short --branch` and `git log -5 --oneline` before further changes.
-2. Review `docs/architecture/REALITY_EVIDENCE_CONTRACT.md`, especially its implementation checkpoint and remaining production verification requirements.
-3. Trace production construction and injection of the Reality Proof verification provider, including the communication bootstrap.
-4. Verify trustworthy browser/session-bound runtime attestation and keep it distinct from artifact integrity.
-5. Confirm authoritative production target URL, expected fingerprint, and session/capture configuration. Do not invent trusted values; fail closed if required configuration or provider evidence is missing or invalid.
-6. Run appropriate T2/T3 verification before making any production-readiness claim.
-7. Inspect both documentation diffs and stage only the two intended Markdown files. Do not stage backup files or diagnostic artifacts.
-
-### Local files to preserve
-
-- `reality-proof-search.txt` — local, untracked diagnostic output.
-- `reality-provider-wiring.txt` — local, untracked diagnostic output.
-- Timestamped `.bak` copies of `REALITY_EVIDENCE_CONTRACT.md` and `MYSTICOS_HANDOFF.md` — safety backups; do not commit them.
-
-### Handoff rule
-
-The next session must verify the real repository, branch, remote tracking state, and working tree before acting. Never infer production readiness from the implementation commit or targeted tests alone.
-
-## Continuity Bootstrap - automated session recovery
-
-MysticOS must not rely on a model instance's hidden memory. Project continuity is
-maintained in version-controlled records and reloaded at the start of work.
-
-### Entry point
-
-From ui/command-center, run:
-
-    npm run continuity:bootstrap
-
-The script prints this handoff, the development protocol, the architecture index,
-the Reality Evidence Contract, current Git branch/status, recent commits, and
-configured remotes. It is read-only by default. To refresh remote-tracking data,
-explicitly run:
-
-    npm run continuity:bootstrap -- -Fetch
-
-Fetch contacts the configured origin but does not change the working tree.
-The script must never reset, clean, stage, commit, push, or edit handoff records.
-
-### Session-start requirements
-
-1. Read the existing handoff and development protocol before asking the Founder
-   to repeat known project context.
-2. Verify repository root, branch, HEAD, working-tree status, and remote state;
-   treat recorded commit IDs as historical until checked.
-3. Read architecture and evidence-contract documents relevant to the active task.
-4. Preserve untracked diagnostics, backups, pending changes, and Founder decisions.
-5. Continue from the first unresolved action supported by current evidence.
-
-### Session closeout
-
-Update this handoff with confirmed progress, exact commit/branch information,
-changes to preserve, tests actually run and their results, remaining risks, and
-the next concrete action. Inspect the diff and stage only intended files. Do not
-record unverified claims or report PASS without the corresponding evidence.
-
-### Automation boundary
-
-The PowerShell bootstrap automates repository-side context recovery; it cannot
-force a new ChatGPT conversation to execute itself. Root AGENTS.md supplies
-compatible coding-agent instructions but is not a universal ChatGPT startup hook.
 
 
-## Verification log — 2026-10-17 — Council Work production tests
+## Mystic Number Lab Advanced — 2026-11-26 design and execution checkpoint
 
-### Observed results
+### Founder decisions
+- Scope: multiple lottery types and multiple regions.
+- Backend: inspect repository/runtime before choosing; no premature Python service or production API.
+- Execution: direct commits to `main`; no feature branch and no pull request.
 
-- Full `npm test` attempt terminated with Node.js heap out-of-memory during Vitest collection/execution. This is a resource-exhaustion interruption, not a test-suite PASS or a confirmed assertion failure.
-- Installed Vitest rejected `--minWorkers=1` with `CACError: Unknown option`. Do not reuse that option with this installed version.
-- `npx vitest run --maxWorkers=1` exposed one intermittent failure in `CouncilWork.production.test.ts`: the production QueryBus evidence path returned `BLOCKED` where the test expected `COMPLETED`.
-- Isolated rerun of `npx vitest run src/core/council/work/__tests__/CouncilWork.production.test.ts -t "executes Council Work through production QueryBus"` passed. Output reported authoritative evidence booleans as true, `finalAssessment: "OBSERVED"`, runtime online, no runtime health errors/warnings, and clean E2E server shutdown.
-- Isolated rerun of `npx vitest run src/core/council/work/__tests__/CouncilWork.production.test.ts -t "executes INSPECT-REALITY"` passed. Output: 1 passed, 1 skipped; both E2E servers shut down cleanly.
+### Repository observations
+- Existing `src/core/agent/skill/AgentSkill.ts` defines skill metadata; `AgentSkillMarketplaceRegistry` is metadata discovery only, not execution/scheduling.
+- Existing Scheduler is minimal interval/command dispatch and is not activated for Number Lab.
+- Command Center has TypeScript/Vitest/ESLint/Vite scripts.
+- Production route inventory requires route-specific security review; Phase 1 adds no route.
+- Excel Center uses its own IndexedDB database; Number Lab must not reuse it.
 
-### Assessment
+### Approved Phase 1 boundary
+Feature-owned TypeScript contracts, pure draw/definition/request validators, MN-01..15 skill metadata adapter to existing AgentSkill, focused tests and documentation. No UI wiring, external data ingestion, Python dependencies, persistent store, production API, scheduler activation or prediction claims.
 
-Both production-path tests pass when isolated. The earlier `BLOCKED` result remains unexplained and may be intermittent; do not claim the cause is fixed. Full-suite verification remains incomplete because of heap exhaustion. Preserve fail-closed behavior and do not weaken the expected `BLOCKED` semantics for genuine evidence failures.
+### Statistical integrity
+Preserve provenance and source order; never silently repair data. Prevent leakage/lookahead, apply multiple-testing correction where relevant, use chronological validation and chance baselines, report uncertainty and limitations. `no_edge_detected` and `inconclusive` are valid outcomes.
+
+### Execution environment limitation
+This checkpoint was prepared through the connected GitHub repository API. It did not inspect or execute the user's local Machine 2 checkout at `T:\\MysticOS Máy 2\\ui\\command-center`. No local tests/build/lint have been run from that checkout. Do not report implementation or verification PASS on that basis.
 
 ### Next action
-
-Run the two production-path tests together in the same file (without `-t`) to check whether the earlier intermittent failure reproduces. If they pass, continue with scoped verification rather than immediately rerunning the memory-intensive full suite. Record actual output before changing implementation.
-
-
-### Follow-up verification — 2026-10-17
-
-- Ran `npx vitest run src/core/council/work/__tests__/CouncilWork.production.test.ts --maxWorkers=1` with both tests in the same run.
-- Result: `Test Files 1 passed (1)`; `Tests 2 passed (2)`; duration 28.24s.
-- Both the production QueryBus authoritative-evidence path and the `INSPECT-REALITY` continuation path passed together. E2E server shutdown completed.
-- The prior `BLOCKED` result did not reproduce in this combined run. Its cause remains undetermined; this is not proof that the intermittent behavior is fixed.
-- Full-suite verification is still incomplete because the earlier `npm test` attempt ran out of heap.
-
-### Next action
-
-Proceed with scoped verification of the relevant Council Work tests and inspect the current local Git state before any further changes. Do not immediately rerun the full suite or change fail-closed behavior based on the non-reproduced failure.
-
-## Technical Map self-reference fix — 2026-10-17
-
-### Root cause confirmed from source
-
-- `tools/technical-map/repository.ps1` included every `git status --short --untracked-files=all` entry when deriving `WorkingTreeState`.
-- Because `docs/architecture/TECHNICAL-MAP.md` is generated by the same pipeline, a dirty map caused the renderer to write `Repository: MODIFIED`; the next run observed the same map as dirty again. This is a self-reference loop.
-- Commit `b1bf9bd8f52a1337b5ce433efa5705e9602f7164` changes the repository snapshot to exclude only the exact generated map path from the state calculation. Other changed files remain visible; the raw status list remains available for diagnostics.
-- Commit `11bc62d310e127d8d7707f1d4cfe0ae908883ff3` adds an `audit-preview.ps1` regression guard that fails if the map appears in the calculated `ChangedFiles` list.
-- Both remote edits were read back from the branch and matched the submitted content. These are source-level confirmations only; the PowerShell audit has not yet been run in the user's local environment.
-
-### Verification still required
-
-From `ui/command-center`, run the preview audit and confirm:
-- `Technical Map self-reference` passes.
-- Regression Evidence row count and table structure pass.
-- Real Technical Map integrity passes (preview audit does not alter the real map).
-
-Do not overwrite or revert the user's existing local change to `docs/architecture/TECHNICAL-MAP.md`. After fetching the branch updates, inspect the generated preview and the map diff before deciding whether to regenerate/commit the map. The map's self-exclusion intentionally means its own uncommitted edit does not force the embedded repository state to `MODIFIED`; unrelated working-tree changes still do.
-
-### Evidence table note
-
-The renderer currently emits one row per post-baseline commit/file pair. Do not truncate evidence merely to shorten the document. If rows are still malformed or excessively wide after the self-reference fix, add a separately tested Markdown escaping/wrapping improvement while preserving all evidence.
-
+Review the design and plan documents. Then execute Phase 1 locally on Machine 2 after checking `git status --short --branch`, HEAD, remote state and preserving all untracked/modified files. Use TDD for each task and the repository's tiered verification policy. Keep commits focused on `main`; do not create a branch or PR.
