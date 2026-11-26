@@ -31,6 +31,8 @@ export function validateRegionalLotteryDraw(
 
     for (const [field, expected] of [
         ["lotteryTypeId", definition.lotteryTypeId],
+        ["issuerId", definition.issuerId],
+        ["issuanceId", definition.issuanceId],
         ["regionId", definition.regionId],
         ["definitionVersion", definition.version]
     ] as const) {
@@ -47,6 +49,9 @@ export function validateRegionalLotteryDraw(
 
     if (!isValidLocalDate(draw.drawDate)) {
         issues.push({ code: "INVALID_REGIONAL_DRAW_DATE", path: "drawDate", message: "drawDate must be a real local date in YYYY-MM-DD form.", severity: "error" });
+    } else if (draw.drawDate < definition.effectiveFrom ||
+        (definition.effectiveTo !== undefined && draw.drawDate > definition.effectiveTo)) {
+        issues.push({ code: "REGIONAL_DRAW_OUTSIDE_DEFINITION_EFFECTIVE_RANGE", path: "drawDate", message: "drawDate is outside the selected definition's effective date range.", severity: "error" });
     }
 
     if (definition.stationPolicy === "multiple" &&
