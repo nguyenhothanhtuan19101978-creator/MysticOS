@@ -45,6 +45,16 @@ describe("lottery source evidence validation", () => {
         if (!result.valid) expect(result.issues.map(issue => issue.code)).toContain("INVALID_LOTTERY_SOURCE_RETRIEVED_AT");
     });
 
+    it("rejects impossible calendar dates and out-of-range clock offsets", () => {
+        const impossibleDate = validateLotterySourceEvidence({ ...evidence, retrievedAt: "2026-02-30T10:00:00+07:00" });
+        expect(impossibleDate.valid).toBe(false);
+        if (!impossibleDate.valid) expect(impossibleDate.issues.map(issue => issue.code)).toContain("INVALID_LOTTERY_SOURCE_RETRIEVED_AT");
+
+        const impossibleOffset = validateLotterySourceEvidence({ ...evidence, retrievedAt: "2026-11-26T10:00:00+14:30" });
+        expect(impossibleOffset.valid).toBe(false);
+        if (!impossibleOffset.valid) expect(impossibleOffset.issues.map(issue => issue.code)).toContain("INVALID_LOTTERY_SOURCE_RETRIEVED_AT");
+    });
+
     it("rejects impossible and reversed effective dates", () => {
         const impossible = validateLotterySourceEvidence({ ...evidence, effectiveFrom: "2026-02-30" });
         expect(impossible.valid).toBe(false);
