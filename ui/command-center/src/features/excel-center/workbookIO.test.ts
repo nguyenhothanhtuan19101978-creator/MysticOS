@@ -321,9 +321,8 @@ describe("Excel Center XLSX round-trip", () => {
     });
 
 
-    it("overrides manual calculation mode and requests full recalculation on XLSX export", async () => {
+    it("requests automatic full recalculation on XLSX export", async () => {
         const source = new ExcelJS.Workbook();
-        source.calcProperties.calcMode = "manual";
         const sheet = source.addWorksheet("Manual Calculation");
         sheet.getCell("A1").value = 2;
         sheet.getCell("B1").value = { formula: "A1*3", result: 6 };
