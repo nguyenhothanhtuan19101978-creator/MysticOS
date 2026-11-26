@@ -70,15 +70,6 @@ describe("regional lottery definition validation", () => {
     });
 
     it("requires issuer, issuance, effective dates and source evidence", () => {
-        const { valid: _valid, ...unused } = validateRegionalLotteryDefinition({
-            ...definition,
-            issuerId: "",
-            issuanceId: "",
-            effectiveFrom: "2026-02-30",
-            effectiveTo: "2026-01-01",
-            definitionSource: { sourceId: "", sourceRecordId: "", sourceHash: "" }
-        });
-        void unused;
         const result = validateRegionalLotteryDefinition({
             ...definition,
             issuerId: "",
