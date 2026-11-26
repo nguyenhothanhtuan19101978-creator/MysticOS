@@ -31,6 +31,24 @@ describe("lottery issuer and station registries", () => {
         expect(stationResult.valid).toBe(false);
     });
 
+    it("rejects impossible lookup dates", () => {
+        const issuerResult = resolveLotteryIssuer([issuer], { issuerId: "issuer-a", drawDate: "2026-02-30" });
+        expect(issuerResult.valid).toBe(false);
+        if (!issuerResult.valid) expect(issuerResult.issues[0].code).toBe("INVALID_LOTTERY_ISSUER_LOOKUP_DATE");
+
+        const stationResult = resolveLotteryStation([station], {
+            stationId: "station-a", issuerId: "issuer-a", regionId: "central", drawDate: "2026-02-30"
+        });
+        expect(stationResult.valid).toBe(false);
+        if (!stationResult.valid) expect(stationResult.issues[0].code).toBe("INVALID_LOTTERY_STATION_LOOKUP_DATE");
+    });
+
+    it("allows one issuer to have separate non-overlapping region entries", () => {
+        const north = { ...issuer, regions: ["north"] as const };
+        const central = { ...issuer, regions: ["central"] as const };
+        expect(validateLotteryIssuerRegistry([north, central]).valid).toBe(true);
+    });
+
     it("allows adjacent non-overlapping catalogue periods", () => {
         expect(validateLotteryIssuerRegistry([
             issuer,
