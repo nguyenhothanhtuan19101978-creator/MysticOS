@@ -1,3 +1,5 @@
+import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
+import { validateLotterySourceEvidenceRegistry } from "./LotterySourceEvidenceRegistry";
 import type {
     LotteryIssuerCatalogueEntry,
     LotteryIssuerLookup,
@@ -74,4 +76,83 @@ export function resolveLotteryStation(entries: readonly LotteryStationCatalogueE
         (entry.effectiveTo === undefined || lookup.drawDate <= entry.effectiveTo));
     if (matches.length !== 1) return validationFailure([{ code: matches.length ? "AMBIGUOUS_LOTTERY_STATION" : "LOTTERY_STATION_NOT_FOUND", path: "$", message: matches.length ? "Station lookup matched more than one effective entry." : "No station matches the issuer, region and draw date.", severity: "error" }]);
     return validationSuccess(matches[0]);
+}
+
+
+export interface LotteryIssuerStationEvidenceIntegrity {
+    readonly issuers: readonly LotteryIssuerCatalogueEntry[];
+    readonly stations: readonly LotteryStationCatalogueEntry[];
+}
+
+/**
+ * Validates catalogue entries and proves every evidence reference resolves to
+ * one immutable source snapshot with the exact captured-byte hash.
+ * Secondary sources cannot establish issuer or station catalogue facts.
+ */
+export function validateLotteryIssuerStationEvidenceIntegrity(
+    issuers: unknown,
+    stations: unknown,
+    evidenceRecords: unknown
+): ValidationResult<LotteryIssuerStationEvidenceIntegrity> {
+    const issuerRegistry = validateLotteryIssuerRegistry(issuers);
+    const stationRegistry = validateLotteryStationRegistry(stations);
+    const evidenceRegistry = validateLotterySourceEvidenceRegistry(evidenceRecords);
+    const initialIssues: ValidationIssue[] = [];
+
+    if (!issuerRegistry.valid) initialIssues.push(...issuerRegistry.issues);
+    if (!stationRegistry.valid) initialIssues.push(...stationRegistry.issues);
+    if (!evidenceRegistry.valid) initialIssues.push(...evidenceRegistry.issues);
+    if (initialIssues.length) return validationFailure(initialIssues);
+
+    const issues: ValidationIssue[] = [];
+    const snapshots = new Map<string, LotterySourceEvidenceRecord>();
+    for (const record of evidenceRegistry.value) {
+        snapshots.set(record.sourceId + "::" + record.sourceRecordId, record);
+    }
+
+    const checkReferences = (
+        entries: readonly (LotteryIssuerCatalogueEntry | LotteryStationCatalogueEntry)[],
+        collectionPath: "issuers" | "stations"
+    ): void => {
+        entries.forEach((entry, entryIndex) => {
+            entry.evidence.forEach((reference, evidenceIndex) => {
+                const path = collectionPath + "[" + entryIndex + "].evidence[" + evidenceIndex + "]";
+                const snapshot = snapshots.get(reference.sourceId + "::" + reference.sourceRecordId);
+                if (!snapshot) {
+                    issues.push({
+                        code: "LOTTERY_CATALOGUE_EVIDENCE_SNAPSHOT_NOT_FOUND",
+                        path,
+                        message: "Catalogue evidence must resolve to an existing immutable source snapshot.",
+                        severity: "error"
+                    });
+                    return;
+                }
+                if (snapshot.contentHash !== reference.contentHash) {
+                    issues.push({
+                        code: "LOTTERY_CATALOGUE_EVIDENCE_HASH_MISMATCH",
+                        path: path + ".contentHash",
+                        message: "Catalogue evidence hash must exactly match the captured source snapshot.",
+                        severity: "error"
+                    });
+                }
+                if (snapshot.authority === "secondary") {
+                    issues.push({
+                        code: "LOTTERY_CATALOGUE_SECONDARY_EVIDENCE_NOT_ALLOWED",
+                        path,
+                        message: "Secondary sources cannot establish issuer or station catalogue facts.",
+                        severity: "error"
+                    });
+                }
+            });
+        });
+    };
+
+    checkReferences(issuerRegistry.value, "issuers");
+    checkReferences(stationRegistry.value, "stations");
+    if (issues.length) return validationFailure(issues);
+
+    return validationSuccess({
+        issuers: issuerRegistry.value,
+        stations: stationRegistry.value
+    });
 }
