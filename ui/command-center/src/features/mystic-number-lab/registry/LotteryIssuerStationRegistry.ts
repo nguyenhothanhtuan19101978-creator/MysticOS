@@ -104,6 +104,11 @@ export function validateLotteryIssuerStationEvidenceIntegrity(
     if (!evidenceRegistry.valid) initialIssues.push(...evidenceRegistry.issues);
     if (initialIssues.length) return validationFailure(initialIssues);
 
+    // Keep the discriminated-union narrowing explicit for TypeScript builds.
+    if (issuerRegistry.valid === false) return validationFailure(issuerRegistry.issues);
+    if (stationRegistry.valid === false) return validationFailure(stationRegistry.issues);
+    if (evidenceRegistry.valid === false) return validationFailure(evidenceRegistry.issues);
+
     const issues: ValidationIssue[] = [];
     const snapshots = new Map<string, LotterySourceEvidenceRecord>();
     for (const record of evidenceRegistry.value) {
