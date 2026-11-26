@@ -128,7 +128,12 @@ export function validateLotteryEvidenceCaptureHttpsUrl(rawUrl: string): LotteryE
     hostname === "localhost" ||
     hostname.endsWith(".localhost") ||
     hostname.endsWith(".local") ||
-    hostname.endsWith(".internal")
+    hostname.endsWith(".internal") ||
+    hostname.endsWith(".home.arpa") ||
+    hostname.endsWith(".test") ||
+    hostname.endsWith(".example") ||
+    hostname.endsWith(".invalid") ||
+    hostname.endsWith(".onion")
   ) {
     return { valid: false, reason: "Local and internal hostnames are not allowed" };
   }
