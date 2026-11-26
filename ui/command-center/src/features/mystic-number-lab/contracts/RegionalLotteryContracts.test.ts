@@ -12,8 +12,8 @@ const definition: RegionalLotteryDefinition = {
     timeZone: "Asia/Ho_Chi_Minh",
     stationPolicy: "single",
     prizeTiers: [
-        { tierId: "special", displayName: "Special", resultCount: 1 },
-        { tierId: "first", displayName: "First", resultCount: 1 }
+        { tierId: "special", displayName: "Special", digitLength: 6, resultCount: 1 },
+        { tierId: "first", displayName: "First", digitLength: 6, resultCount: 1 }
     ]
 };
 
@@ -38,6 +38,18 @@ describe("regional lottery domain contracts", () => {
         expect(validateRegionalLotteryDraw(draw, definition).valid).toBe(true);
         expect(validateRegionalLotteryDraw({ ...draw, regionId: "south" }, definition).valid).toBe(false);
         expect(validateRegionalLotteryDraw({ ...draw, results: draw.results.slice(0, 1) }, definition).valid).toBe(false);
+    });
+
+    it("rejects prize values whose digit length differs from the tier definition", () => {
+        const invalidDraw = {
+            ...draw,
+            results: [{ ...draw.results[0], value: "3821" }, draw.results[1]]
+        };
+        const result = validateRegionalLotteryDraw(invalidDraw, definition);
+        expect(result.valid).toBe(false);
+        if (!result.valid) {
+            expect(result.issues.some(issue => issue.code === "PRIZE_VALUE_DIGIT_LENGTH_MISMATCH")).toBe(true);
+        }
     });
 
     it("preserves the full prize value and projects its last two digits as strings", () => {
