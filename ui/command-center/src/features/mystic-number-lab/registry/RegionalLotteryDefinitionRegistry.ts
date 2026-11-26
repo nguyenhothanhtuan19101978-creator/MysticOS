@@ -60,7 +60,7 @@ export function validateRegionalLotteryDefinitionRegistry(
         }
     });
 
-    for ( (let i = 0; i < validDefinitions.length; i++) {
+    for (let i = 0; i < validDefinitions.length; i++) {
         for (let j = i + 1; j < validDefinitions.length; j++) {
             const left = validDefinitions[i];
             const right = validDefinitions[j];
