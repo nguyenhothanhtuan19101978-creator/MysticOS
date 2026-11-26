@@ -87,7 +87,7 @@ export function resolveRegionalLotteryDefinition(
     const registry = validateRegionalLotteryDefinitionRegistry(definitions);
     if (!registry.valid) return validationFailure(registry.issues);
 
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(lookup.drawDate) ||
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(lookup.drawDate) ||
         Number.isNaN(Date.parse(lookup.drawDate + "T00:00:00.000Z")) ||
         new Date(lookup.drawDate + "T00:00:00.000Z").toISOString().slice(0, 10) !== lookup.drawDate) {
         return validationFailure([{
