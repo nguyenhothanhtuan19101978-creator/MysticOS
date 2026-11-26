@@ -26,8 +26,15 @@ function Get-LoopbackListener {
     # Prefer the Windows networking cmdlet, but do not let CIM provider
     # inconsistencies hide a listener that netstat can independently verify.
     try {
+        # Query by port first, then filter the returned rows locally. This avoids
+        # relying on the CIM provider's combined LocalAddress/State filter.
         $Listeners = @(
-            Get-NetTCPConnection -LocalAddress "127.0.0.1" -LocalPort $Port -State Listen -ErrorAction Stop
+            Get-NetTCPConnection -LocalPort $Port -ErrorAction Stop |
+                Where-Object {
+                    $_.State.ToString() -eq "Listen" -and
+                    $_.LocalAddress -eq "127.0.0.1"
+                } |
+                Select-Object LocalAddress, LocalPort, State, OwningProcess
         )
         if ($Listeners.Count -gt 0) {
             return $Listeners
@@ -288,10 +295,38 @@ if ($RunDev.IsPresent) {
         }
 
         if (-not $CaddyReady) {
+            Write-Host "[DIAGNOSTIC] Caddy readiness failed; capturing listener state before cleanup." -ForegroundColor Yellow
+            Write-Host ("[DIAGNOSTIC] Started Caddy PID: " + $StartedCaddyProcess.Id)
+            Write-Host ("[DIAGNOSTIC] Process exited: " + $StartedCaddyProcess.HasExited)
+            if ($StartedCaddyProcess.HasExited) {
+                try { Write-Host ("[DIAGNOSTIC] Exit code: " + $StartedCaddyProcess.ExitCode) } catch {}
+            }
+            try {
+                $ObservedListeners = @(
+                    Get-NetTCPConnection -LocalPort $CaddyPort -ErrorAction Stop |
+                        Select-Object LocalAddress, LocalPort, State, OwningProcess
+                )
+                if ($ObservedListeners.Count -gt 0) {
+                    $ObservedListeners | Format-Table -AutoSize
+                }
+                else {
+                    Write-Host "[DIAGNOSTIC] Get-NetTCPConnection returned no rows for port 5173."
+                }
+            }
+            catch {
+                Write-Host "[DIAGNOSTIC] Get-NetTCPConnection query failed."
+            }
+            $NetstatPath = Join-Path $env:SystemRoot "System32\\netstat.exe"
+            if (Test-Path -LiteralPath $NetstatPath -PathType Leaf) {
+                Write-Host "[DIAGNOSTIC] netstat TCP rows for port 5173:"
+                & $NetstatPath -ano -p tcp 2>$null |
+                    Where-Object { $_ -match ":5173\\s" } |
+                    ForEach-Object { Write-Host $_ }
+            }
             if ($StartedCaddyProcess -and -not $StartedCaddyProcess.HasExited) {
                 Stop-Process -Id $StartedCaddyProcess.Id -Force -ErrorAction SilentlyContinue
             }
-            Stop-LocalAuth "Caddy did not become ready on 127.0.0.1:5173 within 10 seconds."
+            Stop-LocalAuth "Caddy did not become ready on 127.0.0.1:5173 within 10 seconds. See DIAGNOSTIC lines above."
         }
         Write-Host "[PASS] Unified dev command started Caddy on loopback port 5173."
     }
