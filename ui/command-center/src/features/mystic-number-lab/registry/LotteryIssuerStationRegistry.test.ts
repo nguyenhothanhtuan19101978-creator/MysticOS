@@ -51,11 +51,11 @@ describe("lottery issuer and station registries", () => {
 
     it("allows adjacent non-overlapping catalogue periods", () => {
         expect(validateLotteryIssuerRegistry([
-            issuer,
+            { ...issuer, effectiveTo: "2026-12-31" },
             { ...issuer, effectiveFrom: "2027-01-01", effectiveTo: "2027-12-31" }
         ]).valid).toBe(true);
         expect(validateLotteryStationRegistry([
-            station,
+            { ...station, effectiveTo: "2026-12-31" },
             { ...station, effectiveFrom: "2027-01-01", effectiveTo: "2027-12-31" }
         ]).valid).toBe(true);
     });
