@@ -9,7 +9,7 @@ import type {
 import ExcelJS from "exceljs";
 import { loadXlsxWorkbook, serializeXlsxWorkbook } from "./workbookIO";
 import { getExcelColor } from "./excelDisplayColor";
-import { patchXlsxCellValues, type OoxmlCellPatch, type OoxmlCellValue } from "./ooxmlCellPatch";
+import { markXlsxForRecalculation, patchXlsxCellValues, type OoxmlCellPatch, type OoxmlCellValue } from "./ooxmlCellPatch";
 import { recalculateWorkbookFormulas } from "./workbookFormulaEngine";
 import { lookupCsdlValue } from "./csdlLookupClient";
 import { decryptWorkbookBytes, encryptWorkbookBytes } from "./passwordProtectionClient";
@@ -2280,7 +2280,7 @@ function handleCellKeyDown(
             const cellPatches = [...pendingCellPatchesRef.current.values()];
             const buffer =
                 originalBytes && !dirty
-                    ? originalBytes
+                    ? await markXlsxForRecalculation(originalBytes)
                     : originalBytes && cellPatchOnlyRef.current && cellPatches.length > 0
                         ? await patchXlsxCellValues(originalBytes, cellPatches)
                         : await serializeXlsxWorkbook(
