@@ -30,7 +30,6 @@ describe("OOXML cell patch engine", () => {
         const second = workbook.addWorksheet("Summary");
         second.getCell("A1").value = { formula: "Input!B1*2", result: 20 };
 
-        workbook.calcProperties.calcMode = "manual";
         const originalBytes = new Uint8Array(await workbook.xlsx.writeBuffer());
         const originalZip = await JSZip.loadAsync(originalBytes);
         originalZip.file("customXml/opaque.bin", "preserve-this-package-part");
@@ -91,7 +90,6 @@ describe("OOXML cell patch engine", () => {
 
     it("marks an unchanged workbook for full recalculation when the patch list is empty", async () => {
         const workbook = new ExcelJS.Workbook();
-        workbook.calcProperties.calcMode = "manual";
         workbook.addWorksheet("Sheet1").getCell("A1").value = 1;
         const source = new Uint8Array(await workbook.xlsx.writeBuffer());
 
