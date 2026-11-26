@@ -63,6 +63,8 @@ export interface RegionalLotteryDraw {
     readonly schemaVersion: typeof MYSTIC_REGIONAL_LOTTERY_SCHEMA_VERSION;
     readonly drawId: string;
     readonly lotteryTypeId: string;
+    readonly issuerId: string;
+    readonly issuanceId: string;
     readonly regionId: VietnameseLotteryRegion;
     readonly definitionVersion: string;
     /** Local draw date in YYYY-MM-DD form. */
