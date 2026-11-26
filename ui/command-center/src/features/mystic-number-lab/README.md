@@ -42,3 +42,13 @@ Frequency is descriptive, not predictive evidence. Reports must state assumption
 
 ## Backend boundary
 The feature is currently transport-neutral TypeScript. Backend selection remains deferred until representative workloads are benchmarked and deployment/security requirements are reviewed. Do not add a production route or Python service as part of this foundation.
+
+## Issuer and station catalogue
+- `LotteryIssuerCatalogueEntry` models a legal issuer identity, supported regions and inclusive effective dates.
+- `LotteryStationCatalogueEntry` models a station under an exact issuer and region, with the Vietnam timezone and inclusive effective dates.
+- Every issuer and station entry must cite one or more immutable source evidence snapshots by source ID, record ID and SHA-256 content hash.
+- Validators reject malformed identities, unsupported regions, duplicate evidence references, missing evidence, invalid date ranges and unsupported station timezones.
+- Registries reject overlapping effective versions for the same issuer identity or station/issuer/region identity, while allowing adjacent effective periods.
+- Resolvers require exact issuer/station identity and draw date; they do not infer issuer or station names from region or weekday.
+- Catalogue fixtures in tests are synthetic examples only, not real-world issuer/station assertions. Production catalogue records must be populated only after official source evidence has been captured and reviewed.
+- The current implementation is in-memory and does not verify evidence references against persisted documents, discover official issuers, or ingest schedules. Cross-registry evidence integrity and controlled ingestion remain future work.
