@@ -1,9 +1,28 @@
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+
+function canonicalJson(value: unknown): string {
+  if (value === null || typeof value === "string" || typeof value === "boolean" || typeof value === "number") {
+    return JSON.stringify(value);
+  }
+  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>)
+      .filter(([, entry]) => entry !== undefined)
+      .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
+    return "{" + entries.map(([key, entry]) => JSON.stringify(key) + ":" + canonicalJson(entry)).join(",") + "}";
+  }
+  throw new Error("Unsupported test JSON value");
+}
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
 
 const directories: string[] = [];
 function createSink() {
@@ -290,6 +309,82 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       });
     } finally {
       migrated.close();
+    }
+  });
+
+  it("signs and verifies an independently retainable Merkle checkpoint", async () => {
+    const { sink } = createSink();
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    try {
+      await sink.append(event);
+      const checkpoint = sink.createCheckpoint(privateKey, "2026-11-27T10:00:00.000Z");
+      expect(checkpoint).toMatchObject({
+        schemaVersion: 1,
+        algorithm: "sha256-merkle-ed25519-v1",
+        sequence: 1,
+        headChainHash: expect.stringMatching(/^[a-f0-9]{64}$/),
+      });
+      expect(sink.verifyCheckpoint(checkpoint, publicKey)).toEqual({
+        valid: true,
+        signatureValid: true,
+        chainValid: true,
+        matches: true,
+        errors: [],
+      });
+    } finally {
+      sink.close();
+    }
+  });
+
+  it("detects a fully recomputed SQLite rewrite against an external signed checkpoint", async () => {
+    const { directory, sink } = createSink();
+    const databasePath = join(directory, "audit.sqlite");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    await sink.append(event);
+    const checkpoint = sink.createCheckpoint(privateKey, "2026-11-27T10:00:00.000Z");
+    sink.close();
+
+    const rewrittenEvent = {
+      ...event,
+      requestId: "request-rewritten",
+      manifest: { ...event.manifest, requestId: "request-rewritten" },
+    };
+    const rewrittenJson = canonicalJson(rewrittenEvent);
+    const rewrittenEventHash = sha256(rewrittenJson);
+    const previousChainHash = "0".repeat(64);
+    const rewrittenChainHash = sha256(canonicalJson({
+      domain: "mystic-lottery-evidence-audit-chain",
+      algorithmVersion: 1,
+      sequence: 1,
+      idempotencyKey: event.idempotencyKey,
+      eventHash: rewrittenEventHash,
+      previousChainHash,
+    }));
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      database.exec("DROP TRIGGER lottery_evidence_capture_audit_no_update");
+      database.exec("DROP TRIGGER lottery_evidence_capture_audit_chain_no_update");
+      database.prepare("UPDATE lottery_evidence_capture_audit_events SET event_json = ? WHERE idempotency_key = ?")
+        .run(rewrittenJson, event.idempotencyKey);
+      database.prepare("UPDATE lottery_evidence_capture_audit_chain SET event_hash = ?, chain_hash = ? WHERE idempotency_key = ?")
+        .run(rewrittenEventHash, rewrittenChainHash, event.idempotencyKey);
+    } finally {
+      database.close();
+    }
+
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    try {
+      expect(await reopened.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1 });
+      const verification = reopened.verifyCheckpoint(checkpoint, publicKey);
+      expect(verification.valid).toBe(false);
+      expect(verification.signatureValid).toBe(true);
+      expect(verification.chainValid).toBe(true);
+      expect(verification.matches).toBe(false);
+      expect(verification.errors).toContain("checkpoint_merkle_root_mismatch");
+      expect(verification.errors).toContain("checkpoint_head_hash_mismatch");
+    } finally {
+      reopened.close();
     }
   });
 
