@@ -212,6 +212,34 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     }
   });
 
+  it("backfills a legacy audit database once and verifies the migrated chain", async () => {
+    const { directory, sink } = createSink();
+    const databasePath = join(directory, "audit.sqlite");
+    await sink.append(event);
+    sink.close();
+
+    const legacyDatabase = new DatabaseSync(databasePath);
+    try {
+      legacyDatabase.exec("DROP TRIGGER lottery_evidence_capture_audit_chain_no_update");
+      legacyDatabase.exec("DROP TRIGGER lottery_evidence_capture_audit_chain_no_delete");
+      legacyDatabase.exec("DROP TABLE lottery_evidence_capture_audit_chain");
+    } finally {
+      legacyDatabase.close();
+    }
+
+    const migrated = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    try {
+      expect(await migrated.verifyChain()).toMatchObject({
+        valid: true,
+        verifiedEventCount: 1,
+        headSequence: 1,
+        errors: [],
+      });
+    } finally {
+      migrated.close();
+    }
+  });
+
   it("requires a persistent database path", () => {
     expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:"))
       .toThrow("requires a persistent SQLite path");
