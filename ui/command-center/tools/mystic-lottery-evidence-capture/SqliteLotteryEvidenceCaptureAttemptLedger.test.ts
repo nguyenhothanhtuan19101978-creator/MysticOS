@@ -208,6 +208,39 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     }
   });
 
+  it("recovers a committed stored attempt after the owning process exits abruptly", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const childScript = [
+      'const { DatabaseSync } = require("node:sqlite");',
+      'const db = new DatabaseSync(process.argv[1]);',
+      'const manifest = JSON.parse(process.argv[2]);',
+      'db.exec("BEGIN IMMEDIATE");',
+      'db.prepare("INSERT INTO lottery_evidence_capture_attempts (capture_attempt_id, request_id, request_fingerprint, status, revision, reserved_at, manifest_json, content_hash, storage_key, stored_at, lease_owner, lease_token, lease_expires_at) VALUES (?, ?, ?, \'stored\', 2, ?, ?, ?, ?, ?, ?, ?, ?)").run("attempt-001", "request-001", "sha256:" + "b".repeat(64), "2026-11-26T03:00:00.000Z", JSON.stringify(manifest), "sha256:" + "a".repeat(64), "sha256/aa/" + "a".repeat(64), "2026-11-26T03:00:10.000Z", "worker-that-will-crash", "lease-before-crash", "2026-11-26T03:01:00.000Z");',
+      'db.exec("COMMIT");',
+      'process.exit(0);',
+    ].join("\n");
+    const child = spawn(process.execPath, ["-e", childScript, f.databasePath, JSON.stringify(manifest)], { stdio: ["ignore", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    try {
+      const [code] = await once(child, "exit") as [number | null, NodeJS.Signals | null];
+      expect(code, stderr).toBe(0);
+      expect(await ledger.get("attempt-001")).toMatchObject({ status: "stored", revision: 2, manifest, contentHash, storageKey, leaseToken: "lease-before-crash" });
+      const takeover = await ledger.reserve(reservation({ reservedAt: "2026-11-26T03:02:00.000Z", leaseOwner: "recovery-worker", leaseToken: "recovery-lease", leaseExpiresAt: "2026-11-26T03:03:00.000Z" }));
+      expect(takeover.disposition).toBe("acquired");
+      expect(takeover.record).toMatchObject({ status: "stored", revision: 3, manifest, contentHash, storageKey, leaseToken: "recovery-lease" });
+      const audited = await ledger.markAudited({ captureAttemptId: "attempt-001", expectedRevision: 3, leaseToken: "recovery-lease", auditedAt: "2026-11-26T03:02:10.000Z" });
+      expect(audited.disposition).toBe("advanced");
+      expect(audited.record).toMatchObject({ status: "audited", revision: 4 });
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      ledger.close();
+      f.cleanup();
+    }
+  });
+
   it("rejects attempt-ID reuse with a different request fingerprint", async () => {
     const f = fixture();
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
