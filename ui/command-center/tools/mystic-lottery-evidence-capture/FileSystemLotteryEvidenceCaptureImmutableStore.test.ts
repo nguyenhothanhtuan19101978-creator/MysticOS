@@ -27,6 +27,8 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
     const result = await store.putIfAbsent({ key, bytes, contentHash });
     expect(result.storageKey).toBe(key);
     expect(await readFile(join(directory, ...key.split("/")))).toEqual(Buffer.from(bytes));
+    const objectStats = await (await import("node:fs/promises")).stat(join(directory, ...key.split("/")));
+    expect(objectStats.mode & 0o222).toBe(0);
   });
 
   it("treats an identical existing object as an idempotent retry", async () => {
