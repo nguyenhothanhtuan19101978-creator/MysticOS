@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import type { KeyObject } from "node:crypto";
+import {
+  createLotteryEvidenceCaptureAuditCheckpoint,
+  createLotteryEvidenceCaptureAuditMerkleRoot,
+  verifyLotteryEvidenceCaptureAuditCheckpointSignature,
+  type LotteryEvidenceCaptureAuditCheckpoint,
+} from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
 
 type LotteryEvidenceCaptureAuditEvent = Parameters<LotteryEvidenceCaptureAuditSink["append"]>[0];
@@ -82,6 +89,14 @@ function calculateChainHash(input: {
     eventHash: input.eventHash,
     previousChainHash: input.previousChainHash,
   }));
+}
+
+export interface LotteryEvidenceCaptureAuditCheckpointVerification {
+  readonly valid: boolean;
+  readonly signatureValid: boolean;
+  readonly chainValid: boolean;
+  readonly matches: boolean;
+  readonly errors: readonly string[];
 }
 
 export interface LotteryEvidenceCaptureAuditChainVerification {
@@ -340,6 +355,70 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       verifiedEventCount: rows.length,
       headSequence: rows.at(-1)?.sequence ?? 0,
       headHash: rows.at(-1)?.chain_hash ?? GENESIS_HASH,
+      errors,
+    };
+  }
+
+  /**
+   * Creates a signed Merkle checkpoint. The caller MUST retain the returned
+   * checkpoint outside this SQLite database (and protect the Ed25519 private key).
+   */
+  createCheckpoint(privateKey: KeyObject, issuedAt?: string): LotteryEvidenceCaptureAuditCheckpoint {
+    this.ensureOpen();
+    const verification = this.verifyChainSnapshot();
+    if (!verification.valid) {
+      throw new Error("Cannot checkpoint an invalid audit chain: " + verification.errors.join(", "));
+    }
+    const rows = this.database.prepare(
+      "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain ORDER BY sequence ASC",
+    ).all() as unknown as ChainRow[];
+    return createLotteryEvidenceCaptureAuditCheckpoint(rows, privateKey, issuedAt);
+  }
+
+  /**
+   * Verifies the checkpoint signature and compares its Merkle root with the
+   * corresponding local chain prefix. A valid signature is meaningful only if
+   * its checkpoint was retained independently of this database.
+   */
+  verifyCheckpoint(
+    checkpoint: LotteryEvidenceCaptureAuditCheckpoint,
+    publicKey: KeyObject,
+  ): LotteryEvidenceCaptureAuditCheckpointVerification {
+    this.ensureOpen();
+    const signatureValid = verifyLotteryEvidenceCaptureAuditCheckpointSignature(checkpoint, publicKey);
+    const chainState = this.verifyChainSnapshot();
+    const rows = this.database.prepare(
+      "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain ORDER BY sequence ASC",
+    ).all() as unknown as ChainRow[];
+    const sequence = Number.isSafeInteger(checkpoint?.sequence) && checkpoint.sequence >= 0
+      ? checkpoint.sequence
+      : -1;
+    const prefix = sequence < 0 ? [] : rows.filter(row => row.sequence <= sequence);
+    const sequencePresent = sequence >= 0 &&
+      prefix.length === sequence &&
+      (sequence === 0 || prefix.at(-1)?.sequence === sequence);
+    let rootMatches = false;
+    if (sequencePresent) {
+      try {
+        rootMatches = createLotteryEvidenceCaptureAuditMerkleRoot(prefix) === checkpoint.rootHash;
+      } catch {
+        rootMatches = false;
+      }
+    }
+    const expectedHead = sequence === 0 ? GENESIS_HASH : prefix.at(-1)?.chain_hash;
+    const headMatches = sequencePresent && expectedHead === checkpoint.headChainHash;
+    const matches = sequencePresent && rootMatches && headMatches;
+    const errors: string[] = [];
+    if (!signatureValid) errors.push("checkpoint_signature_invalid");
+    if (!chainState.valid) errors.push(...chainState.errors.map(error => "audit_chain_" + error));
+    if (!sequencePresent) errors.push("checkpoint_sequence_not_present");
+    if (sequencePresent && !rootMatches) errors.push("checkpoint_merkle_root_mismatch");
+    if (sequencePresent && !headMatches) errors.push("checkpoint_head_hash_mismatch");
+    return {
+      valid: errors.length === 0 && matches,
+      signatureValid,
+      chainValid: chainState.valid,
+      matches,
       errors,
     };
   }
