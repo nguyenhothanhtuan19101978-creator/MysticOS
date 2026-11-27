@@ -1,9 +1,10 @@
 import { EventEmitter } from "node:events";
+import type { IncomingMessage } from "node:http";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createServer, request as httpsRequest } from "node:https";
+import { createServer, request as httpsRequest, type RequestOptions } from "node:https";
 import { describe, expect, it, vi } from "vitest";
 
 import { requestLotteryEvidenceCapturePinnedHttpsHop } from "./LotteryEvidenceCaptureHttpsTransport.js";
@@ -192,7 +193,10 @@ async function withLocalTlsServer<T>(
       });
     });
 
-    const trustedRequest = ((options, callback) => httpsRequest({
+    const trustedRequest = ((
+      options: RequestOptions,
+      callback: (response: IncomingMessage) => void,
+    ) => httpsRequest({
       ...options,
       // Trust only this ephemeral test CA; normal production requests use Node's defaults.
       ca: readFileSync(certificatePath),
