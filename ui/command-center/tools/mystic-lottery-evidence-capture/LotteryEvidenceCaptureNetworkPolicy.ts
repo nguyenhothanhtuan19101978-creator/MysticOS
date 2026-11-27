@@ -72,6 +72,36 @@ function ipv6ToBigInt(address: string): bigint | null {
   return groups.reduce((result, group) => (result << 16n) | BigInt("0x" + group), 0n);
 }
 
+const IPV6_BLOCKED_CIDRS: readonly [string, number][] = [
+  // Non-global / reserved / translation ranges
+  ["::", 128],
+  ["::1", 128],
+  ["::ffff:0:0", 96],       // IPv4-mapped
+  ["64:ff9b::", 96],        // Well-known NAT64
+  ["64:ff9b:1::", 48],      // Local-use NAT64
+  ["100::", 64],            // Discard-only
+  ["100:0:0:1::", 64],      // Dummy IPv6 prefix
+
+  // IANA IPv6 special-purpose ranges within global-unicast space
+  ["2001::", 23],           // IETF protocol assignments (conservative deny)
+  ["2001:2::", 48],         // Benchmarking
+  ["2001:3::", 32],         // AMT
+  ["2001:4:112::", 48],     // AS112-v6
+  ["2001:10::", 28],        // Deprecated ORCHID
+  ["2001:20::", 28],        // ORCHIDv2
+  ["2001:30::", 28],        // Drone Remote ID DETs
+  ["2001:db8::", 32],       // Documentation
+  ["2002::", 16],           // 6to4 transition
+  ["2620:4f:8000::", 48],   // AS112 direct delegation
+  ["3fff::", 20],           // Documentation
+  ["5f00::", 16],           // SRv6 SIDs
+
+  // Scoped / non-global
+  ["fc00::", 7],            // Unique-local
+  ["fe80::", 10],           // Link-local
+  ["ff00::", 8],            // Multicast
+];
+
 function isBlockedIpv6(address: string): boolean {
   const value = ipv6ToBigInt(address);
   if (value === null) return true;
@@ -79,22 +109,12 @@ function isBlockedIpv6(address: string): boolean {
   // Only global-unicast space 2000::/3 is eligible for outbound capture.
   if ((value >> 125n) !== 1n) return true;
 
-  // Exclude IETF special-purpose 2001::/23, documentation 2001:db8::/32, 6to4 2002::/16 and documentation 3fff::/20.
-  const special2001 = BigInt("0x20010000000000000000000000000000");
-  const special2001End = BigInt("0x20010200000000000000000000000000");
-  const documentation2001 = BigInt("0x20010db8000000000000000000000000");
-  const documentation2001End = BigInt("0x20010db9000000000000000000000000");
-  const sixToFour = BigInt("0x20020000000000000000000000000000");
-  const sixToFourEnd = BigInt("0x20030000000000000000000000000000");
-  const documentation = BigInt("0x3fff0000000000000000000000000000");
-  const documentationEnd = BigInt("0x3fff1000000000000000000000000000");
-
-  return (
-    (value >= special2001 && value < special2001End) ||
-    (value >= documentation2001 && value < documentation2001End) ||
-    (value >= sixToFour && value < sixToFourEnd) ||
-    (value >= documentation && value < documentationEnd)
-  );
+  return IPV6_BLOCKED_CIDRS.some(([network, prefix]) => {
+    const base = ipv6ToBigInt(network);
+    if (base === null) return true;
+    const shift = BigInt(128 - prefix);
+    return (value >> shift) === (base >> shift);
+  });
 }
 
 /** Conservative address filter. All DNS answers must pass before any connection is attempted. */
