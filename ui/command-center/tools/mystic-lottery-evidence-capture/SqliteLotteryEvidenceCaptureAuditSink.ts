@@ -287,10 +287,14 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       else if (sha256(row.event_json) !== row.event_hash) errors.push("event_hash_mismatch_at_" + row.sequence);
       if (row.previous_chain_hash !== previousHash) errors.push("previous_hash_mismatch_at_" + row.sequence);
       if (row.algorithm_version !== CHAIN_ALGORITHM_VERSION) errors.push("unsupported_algorithm_at_" + row.sequence);
+      // Recalculate the chain from the payload's actual digest, not the stored
+      // event_hash. This makes payload tampering invalidate both the event digest
+      // and the chain hash at that position.
+      const verifiedEventHash = row.event_json === null ? row.event_hash : sha256(row.event_json);
       const calculated = calculateChainHash({
         sequence: row.sequence,
         idempotencyKey: row.idempotency_key,
-        eventHash: row.event_hash,
+        eventHash: verifiedEventHash,
         previousChainHash: row.previous_chain_hash,
         algorithmVersion: row.algorithm_version,
       });
