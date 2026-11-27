@@ -40,6 +40,29 @@ function canonicalJson(value: unknown): string {
   throw new Error("Audit event contains a non-JSON value");
 }
 
+function isConsistentAuditEvent(value: unknown, idempotencyKey: string, eventType: string | null): boolean {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const event = value as Record<string, unknown>;
+  const manifest = event.manifest;
+  if (!manifest || typeof manifest !== "object" || Array.isArray(manifest)) return false;
+  const details = manifest as Record<string, unknown>;
+  const contentHash = event.contentHash;
+  if (typeof contentHash !== "string") return false;
+  const digest = /^sha256:([a-f0-9]{64})$/.exec(contentHash)?.[1];
+  if (!digest) return false;
+  return event.idempotencyKey === idempotencyKey &&
+    event.eventType === eventType &&
+    event.eventType === "lottery.evidence_capture.stored" &&
+    event.captureId === idempotencyKey &&
+    event.captureId === details.captureId &&
+    event.requestId === details.requestId &&
+    event.sourceRecordId === details.sourceRecordId &&
+    event.sourceRecordId === "sha256-" + digest &&
+    details.contentHash === contentHash &&
+    event.storageKey === "sha256/" + digest.slice(0, 2) + "/" + digest &&
+    typeof event.occurredAt === "string" &&
+    Number.isFinite(Date.parse(event.occurredAt));
+}
 function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
@@ -269,12 +292,12 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
   private verifyChainSnapshot(): LotteryEvidenceCaptureAuditChainVerification {
     const rows = this.database.prepare(`
       SELECT c.sequence, c.idempotency_key, c.event_hash, c.previous_chain_hash,
-             c.chain_hash, c.algorithm_version, e.event_json
+             c.chain_hash, c.algorithm_version, e.event_type, e.event_json
       FROM lottery_evidence_capture_audit_chain c
       LEFT JOIN lottery_evidence_capture_audit_events e
         ON e.idempotency_key = c.idempotency_key
       ORDER BY c.sequence ASC
-    `).all() as unknown as Array<ChainRow & { event_json: string | null }>;
+    `).all() as unknown as Array<ChainRow & { event_type: string | null; event_json: string | null }>;
     const eventCount = (this.database.prepare(
       "SELECT COUNT(*) AS count FROM lottery_evidence_capture_audit_events",
     ).get() as { count: number }).count;
@@ -284,7 +307,16 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     for (const row of rows) {
       if (row.sequence !== expectedSequence) errors.push("sequence_gap_or_reordering_at_" + row.sequence);
       if (row.event_json === null) errors.push("chain_entry_missing_event_at_" + row.sequence);
-      else if (sha256(row.event_json) !== row.event_hash) errors.push("event_hash_mismatch_at_" + row.sequence);
+      else {
+        if (sha256(row.event_json) !== row.event_hash) errors.push("event_hash_mismatch_at_" + row.sequence);
+        try {
+          if (!isConsistentAuditEvent(JSON.parse(row.event_json) as unknown, row.idempotency_key, row.event_type)) {
+            errors.push("event_identity_mismatch_at_" + row.sequence);
+          }
+        } catch {
+          errors.push("invalid_event_json_at_" + row.sequence);
+        }
+      }
       if (row.previous_chain_hash !== previousHash) errors.push("previous_hash_mismatch_at_" + row.sequence);
       if (row.algorithm_version !== CHAIN_ALGORITHM_VERSION) errors.push("unsupported_algorithm_at_" + row.sequence);
       // Recalculate the chain from the payload's actual digest, not the stored
