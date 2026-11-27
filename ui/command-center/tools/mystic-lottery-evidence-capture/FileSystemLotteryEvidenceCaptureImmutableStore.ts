@@ -81,6 +81,9 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
     try {
       handle = await open(temporaryPath, "wx", 0o600);
       await handle.writeFile(bytes);
+      // Publish the object without write permission to reduce accidental mutation.
+      // The service account and object-root ACL remain the ultimate trust boundary.
+      await handle.chmod(0o400);
       await handle.sync();
       await handle.close();
       handle = undefined;
