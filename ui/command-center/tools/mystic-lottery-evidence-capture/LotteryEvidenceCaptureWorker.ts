@@ -48,8 +48,14 @@ export interface LotteryEvidenceCaptureImmutableStore {
 }
 
 export interface LotteryEvidenceCaptureAuditSink {
-  /** Must durably append; implementations must not offer update/delete operations. */
+  /**
+   * Must durably append once per idempotencyKey. Repeating the same key and
+   * identical event must return successfully without adding a duplicate;
+   * reusing the key with a different event must fail. Implementations must
+   * not offer update/delete operations.
+   */
   append(event: {
+    readonly idempotencyKey: string;
     readonly eventType: "lottery.evidence_capture.stored";
     readonly occurredAt: string;
     readonly requestId: string;
@@ -200,6 +206,7 @@ export class LotteryEvidenceCaptureWorker {
     }
 
     await this.options.audit.append({
+      idempotencyKey: captureId,
       eventType: "lottery.evidence_capture.stored",
       occurredAt: capturedAt,
       requestId: request.requestId,
