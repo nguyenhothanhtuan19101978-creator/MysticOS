@@ -289,6 +289,22 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     }
   });
 
+
+  it("lists attempt records in stable capture-attempt order for read-only reconciliation", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    try {
+      await ledger.reserve(reservation({ captureAttemptId: "attempt-z" }));
+      await ledger.reserve(reservation({ captureAttemptId: "attempt-a", requestId: "request-a" }));
+      const records = await ledger.listAll();
+      expect(records.map(record => record.captureAttemptId)).toEqual(["attempt-a", "attempt-z"]);
+      expect(records.every(record => record.status === "reserved")).toBe(true);
+    } finally {
+      ledger.close();
+      f.cleanup();
+    }
+  });
+
   it("rejects attempt-ID reuse with a different request fingerprint", async () => {
     const f = fixture();
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
