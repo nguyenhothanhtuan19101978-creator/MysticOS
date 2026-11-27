@@ -20,7 +20,7 @@ function canonicalJson(value: unknown): string {
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, entry]) => entry !== undefined)
-      .sort(([left], [right]) => left.localeCompare(right));
+      .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0);
     return "{" + entries.map(([key, entry]) => JSON.stringify(key) + ":" + canonicalJson(entry)).join(",") + "}";
   }
   throw new Error("Audit event contains a non-JSON value");
@@ -74,6 +74,18 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     if (!event.idempotencyKey.trim()) throw new Error("Audit idempotency key is required");
     if (event.eventType !== "lottery.evidence_capture.stored") {
       throw new Error("Unsupported evidence audit event type");
+    }
+    const digest = /^sha256:([a-f0-9]{64})$/.exec(event.contentHash)?.[1];
+    if (!digest ||
+        event.idempotencyKey !== event.captureId ||
+        event.manifest.captureId !== event.captureId ||
+        event.manifest.requestId !== event.requestId ||
+        event.manifest.sourceRecordId !== event.sourceRecordId ||
+        event.manifest.contentHash !== event.contentHash ||
+        event.sourceRecordId !== "sha256-" + digest ||
+        event.storageKey !== "sha256/" + digest.slice(0, 2) + "/" + digest ||
+        !Number.isFinite(Date.parse(event.occurredAt))) {
+      throw new Error("Evidence audit event identity or content address is inconsistent");
     }
     const serialized = canonicalJson(event);
     this.database.exec("BEGIN IMMEDIATE");
