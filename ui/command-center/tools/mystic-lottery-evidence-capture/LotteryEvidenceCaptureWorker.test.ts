@@ -1,5 +1,9 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type {
   LotteryEvidenceCaptureAttemptLedger,
@@ -249,6 +253,57 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect((await harness.ledger.get())?.status).toBe("audited");
   });
 
+  it("recovers a stored attempt through the real SQLite ledger without refetching after worker restart", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-recovery-"));
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
+    let clock = new Date("2026-11-26T03:00:00.000Z").getTime();
+    const now = () => { clock += 1_000; return new Date(clock); };
+    const transportCapture = vi.fn(async () => response());
+    const storePut = vi.fn(async (input: { key: string }) => ({ storageKey: input.key }));
+    const auditAppend = vi.fn()
+      .mockRejectedValueOnce(new Error("audit unavailable"))
+      .mockResolvedValueOnce(undefined);
+    const createWorker = (leaseOwner: string) => new LotteryEvidenceCaptureWorker({
+      transport: { capture: transportCapture },
+      store: { putIfAbsent: storePut },
+      audit: { append: auditAppend },
+      ledger,
+      maxResponseBytes: 1024,
+      timeoutMs: 5_000,
+      leaseOwner,
+      createLeaseToken: () => "lease-" + leaseOwner,
+      leaseDurationMs: 60_000,
+      workerVersion: "mystic-capture-worker-test-1",
+      policyVersion: "mystic-capture-policy-test-1",
+      now,
+    });
+    try {
+      const firstWorker = createWorker("worker-before-restart");
+      await expect(firstWorker.capture(request, "capture-sqlite-recovery")).rejects.toThrow("audit unavailable");
+      expect(await ledger.get("capture-sqlite-recovery")).toMatchObject({ status: "stored", revision: 2 });
+      expect(transportCapture).toHaveBeenCalledOnce();
+      expect(storePut).toHaveBeenCalledOnce();
+
+      // Simulate downtime longer than the persisted lease, then create a fresh worker instance.
+      clock += 61_000;
+      const restartedWorker = createWorker("worker-after-restart");
+      const recovered = await restartedWorker.capture(request, "capture-sqlite-recovery");
+
+      expect(recovered.manifest.captureId).toBe("capture-sqlite-recovery");
+      expect(transportCapture).toHaveBeenCalledOnce();
+      expect(storePut).toHaveBeenCalledOnce();
+      expect(auditAppend).toHaveBeenCalledTimes(2);
+      expect(auditAppend).toHaveBeenLastCalledWith(expect.objectContaining({
+        idempotencyKey: "capture-sqlite-recovery",
+        contentHash: recovered.manifest.contentHash,
+        storageKey: recovered.storageKey,
+      }));
+      expect(await ledger.get("capture-sqlite-recovery")).toMatchObject({ status: "audited", revision: 4 });
+    } finally {
+      ledger.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
   it("rejects a different request reusing the same attempt ID", async () => {
     const harness = createHarness();
     await harness.worker.capture(request, "capture-001");
