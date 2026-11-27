@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { link, lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
+import { link, lstat, mkdir, open, readFile, readdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { LotteryEvidenceCaptureImmutableStore } from "./LotteryEvidenceCaptureWorker.js";
 
@@ -101,6 +101,60 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
         if (!isNodeError(error, "ENOENT")) throw error;
       });
     }
+  }
+
+
+  /**
+   * Read-only inventory of published content-addressed objects.
+   * Unexpected entries, symlinks and malformed shards fail closed.
+   */
+  async listObjectKeys(): Promise<readonly string[]> {
+    let rootEntries;
+    try {
+      const rootStat = await lstat(this.rootDirectory);
+      if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+        throw new Error("Evidence object store root must be a real directory, not a symbolic link");
+      }
+      rootEntries = await readdir(this.rootDirectory, { withFileTypes: true });
+    } catch (error) {
+      if (isNodeError(error, "ENOENT")) return [];
+      throw error;
+    }
+
+    const unexpectedRootEntries = rootEntries.filter(entry => entry.name !== "sha256");
+    if (unexpectedRootEntries.length) {
+      throw new Error("Evidence object store contains an unexpected root entry");
+    }
+    if (!rootEntries.some(entry => entry.name === "sha256")) return [];
+
+    const hashDirectory = join(this.rootDirectory, "sha256");
+    const hashStat = await lstat(hashDirectory);
+    if (!hashStat.isDirectory() || hashStat.isSymbolicLink()) {
+      throw new Error("Evidence object hash directory must be a real directory, not a symbolic link");
+    }
+
+    const shards = await readdir(hashDirectory, { withFileTypes: true });
+    const keys: string[] = [];
+    for (const shard of shards) {
+      if (!/^[a-f0-9]{2}$/.test(shard.name) || !shard.isDirectory() || shard.isSymbolicLink()) {
+        throw new Error("Evidence object store contains an invalid or symbolic shard entry");
+      }
+      const shardPath = join(hashDirectory, shard.name);
+      const files = await readdir(shardPath, { withFileTypes: true });
+      for (const file of files) {
+        if (!/^[a-f0-9]{64}$/.test(file.name) || !file.isFile() || file.isSymbolicLink() ||
+            file.name.slice(0, 2) !== shard.name) {
+          throw new Error("Evidence object store contains an invalid or symbolic object entry");
+        }
+        const objectPath = join(shardPath, file.name);
+        const objectStat = await lstat(objectPath);
+        if (!objectStat.isFile() || objectStat.isSymbolicLink()) {
+          throw new Error("Evidence object entry is not a regular file");
+        }
+        keys.push("sha256/" + shard.name + "/" + file.name);
+      }
+    }
+    return keys.sort();
   }
 
   private async verifyExistingObject(targetPath: string, expectedBytes: Uint8Array, expectedDigest: string): Promise<void> {
