@@ -144,6 +144,8 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
     const redirectChain: string[] = [];
 
     for (let hop = 0; hop <= policy.maxRedirects; hop += 1) {
+      // Each hop resolves the current URL once, then the request adapter receives that
+      // exact immutable pin. The adapter must never perform a second hostname lookup.
       const destination = await resolveLotteryEvidenceCaptureDestination(
         currentUrl.toString(),
         this.dnsLookup,
@@ -173,58 +175,9 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
       } catch {
         throw new Error("Evidence redirect destination URL is invalid");
       }
-      // Validate HTTPS/hostname/port before the next iteration performs DNS.
-      const nextDestination = await resolveLotteryEvidenceCaptureDestination(
-        nextUrl.toString(),
-        this.dnsLookup,
-      );
-      // The next iteration resolves again by design only if URL is changed between hops;
-      // reuse this exact validated result to avoid DNS rebinding between validation and socket.
+      // The next loop validates URL policy before DNS and pins the next socket.
       redirectChain.push(nextUrl.toString());
       currentUrl = nextUrl;
-
-      const finalHop = await this.requestHop(currentUrl, nextDestination, policy);
-      if (isRedirect(finalHop.status)) {
-        // Continue from this already-issued hop, preserving the one-resolution/one-connection invariant.
-        if (!finalHop.location) {
-          throw new Error("Evidence redirect response is missing its Location header");
-        }
-        if (redirectChain.length >= policy.maxRedirects) {
-          throw new Error("Evidence source exceeded the redirect limit");
-        }
-        let followingUrl: URL;
-        try {
-          followingUrl = new URL(finalHop.location, currentUrl);
-        } catch {
-          throw new Error("Evidence redirect destination URL is invalid");
-        }
-        // Carry the redirect response forward without issuing a duplicate request.
-        let pendingUrl = followingUrl;
-        let pendingResult = finalHop;
-        while (isRedirect(pendingResult.status)) {
-          if (!pendingResult.location) throw new Error("Evidence redirect response is missing its Location header");
-          if (redirectChain.length >= policy.maxRedirects) throw new Error("Evidence source exceeded the redirect limit");
-          pendingUrl = new URL(pendingResult.location, currentUrl);
-          const pinned = await resolveLotteryEvidenceCaptureDestination(pendingUrl.toString(), this.dnsLookup);
-          redirectChain.push(pendingUrl.toString());
-          currentUrl = pendingUrl;
-          pendingResult = await this.requestHop(currentUrl, pinned, policy);
-        }
-        return {
-          status: pendingResult.status,
-          finalUrl: currentUrl.toString(),
-          redirectChain,
-          headers: pendingResult.headers,
-          body: pendingResult.body,
-        };
-      }
-      return {
-        status: finalHop.status,
-        finalUrl: currentUrl.toString(),
-        redirectChain,
-        headers: finalHop.headers,
-        body: finalHop.body,
-      };
     }
 
     throw new Error("Evidence source exceeded the redirect limit");
