@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -107,7 +108,93 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     }
   });
 
-  it("requires a persistent database path", () => {
+  it("builds and verifies a chronological hash chain across appended events", async () => {
+    const { sink } = createSink();
+    try {
+      await sink.append(event);
+      const secondDigest = "b".repeat(64);
+      const secondEvent = {
+        ...event,
+        idempotencyKey: "capture-audit-002",
+        requestId: "request-audit-002",
+        captureId: "capture-audit-002",
+        sourceRecordId: "sha256-" + secondDigest,
+        contentHash: "sha256:" + secondDigest,
+        storageKey: "sha256/bb/" + secondDigest,
+        occurredAt: "2026-11-26T03:01:00.000Z",
+        manifest: {
+          ...event.manifest,
+          captureId: "capture-audit-002",
+          requestId: "request-audit-002",
+          sourceRecordId: "sha256-" + secondDigest,
+          contentHash: "sha256:" + secondDigest,
+          capturedAt: "2026-11-26T03:01:00.000Z",
+        },
+      };
+      await sink.append(secondEvent);
+      expect(await sink.verifyChain()).toMatchObject({
+        valid: true,
+        verifiedEventCount: 2,
+        headSequence: 2,
+        errors: [],
+      });
+    } finally {
+      sink.close();
+    }
+  });
+
+  it("detects audit payload tampering against the chain", async () => {
+    const { directory, sink } = createSink();
+    const databasePath = join(directory, "audit.sqlite");
+    await sink.append(event);
+    sink.close();
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      database.exec("DROP TRIGGER lottery_evidence_capture_audit_no_update");
+      database.prepare("UPDATE lottery_evidence_capture_audit_events SET event_json = ? WHERE idempotency_key = ?")
+        .run(JSON.stringify({ ...event, requestId: "tampered" }), event.idempotencyKey);
+    } finally {
+      database.close();
+    }
+
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    try {
+      const verification = await reopened.verifyChain();
+      expect(verification.valid).toBe(false);
+      expect(verification.errors).toContain("event_hash_mismatch_at_1");
+      expect(verification.errors).toContain("chain_hash_mismatch_at_1");
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("detects missing chain entries and event-to-chain count mismatches", async () => {
+    const { directory, sink } = createSink();
+    const databasePath = join(directory, "audit.sqlite");
+    await sink.append(event);
+    sink.close();
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      database.exec("DROP TRIGGER lottery_evidence_capture_audit_chain_no_delete");
+      database.prepare("DELETE FROM lottery_evidence_capture_audit_chain WHERE idempotency_key = ?")
+        .run(event.idempotencyKey);
+    } finally {
+      database.close();
+    }
+
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    try {
+      const verification = await reopened.verifyChain();
+      expect(verification.valid).toBe(false);
+      expect(verification.errors).toContain("audit_event_chain_count_mismatch");
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("requires a persistent database path", () =>
     expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:"))
       .toThrow("requires a persistent SQLite path");
   });
