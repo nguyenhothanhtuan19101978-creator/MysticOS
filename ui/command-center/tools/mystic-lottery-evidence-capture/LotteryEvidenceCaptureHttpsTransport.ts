@@ -68,9 +68,26 @@ export function requestLotteryEvidenceCapturePinnedHttpsHop(
   return new Promise((resolve, reject) => {
     const pinnedLookup = ((
       _hostname: string,
-      _options: unknown,
-      callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void,
-    ) => callback(null, destination.pinnedAddress, destination.family)) as NonNullable<RequestOptions["lookup"]>;
+      options: unknown,
+      callback: (
+        error: NodeJS.ErrnoException | null,
+        address: string | Array<{ address: string; family: number }>,
+        family?: number,
+      ) => void,
+    ) => {
+      const pinnedAddress = {
+        address: destination.pinnedAddress,
+        family: destination.family,
+      };
+      // Node's multi-address connection path requests lookup({ all: true }) and
+      // requires an array result. Return the same single vetted pin in either shape.
+      if (typeof options === "object" && options !== null &&
+          "all" in options && options.all === true) {
+        callback(null, [pinnedAddress]);
+        return;
+      }
+      callback(null, pinnedAddress.address, pinnedAddress.family);
+    }) as unknown as NonNullable<RequestOptions["lookup"]>;
 
     const requestOptions: RequestOptions = {
       protocol: "https:",
