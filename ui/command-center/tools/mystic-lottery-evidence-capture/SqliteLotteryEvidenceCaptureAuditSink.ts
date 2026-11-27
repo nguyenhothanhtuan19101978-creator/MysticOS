@@ -112,9 +112,10 @@ export interface LotteryEvidenceCaptureAuditChainVerification {
  *
  * SQLite WAL + FULL synchronous commits, unique idempotency, and a chronological
  * hash chain committed atomically with each event. UPDATE and DELETE are rejected
- * by triggers. The chain detects mutation/reordering/removal, but an attacker
- * able to rewrite the entire DB can recompute it; independent checkpoints are
- * the next trust-boundary enhancement.
+ * by triggers. A privileged actor can still rewrite the entire DB and
+ * recompute the chain; independently retained signed Merkle checkpoints detect
+ * changes to previously checkpointed history, provided the signing key and
+ * checkpoint archive are controlled outside this database trust domain.
  */
 export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCaptureAuditSink {
   private readonly database: DatabaseSync;
