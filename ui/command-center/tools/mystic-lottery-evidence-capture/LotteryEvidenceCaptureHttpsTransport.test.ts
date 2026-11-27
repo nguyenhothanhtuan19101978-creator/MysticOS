@@ -61,6 +61,36 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     });
   });
 
+  it("rejects a DNS-rebinding redirect target before opening its socket", async () => {
+    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
+      .mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }]);
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
+      status: 302,
+      headers: { location: "https://issuer-two.example.vn/private" },
+      location: "https://issuer-two.example.vn/private",
+      body: new Uint8Array(),
+    }));
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, policy)).rejects.toThrow(/DNS policy rejected/i);
+    expect(dnsLookup).toHaveBeenCalledTimes(2);
+    expect(dnsLookup).toHaveBeenNthCalledWith(2, "issuer-two.example.vn");
+    // Only the first, public destination reaches the request adapter.
+    expect(requestHop).toHaveBeenCalledOnce();
+  });
+
+  it("rejects invalid limits before performing DNS or opening a request", async () => {
+    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>();
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn();
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, { ...policy, timeoutMs: 0 }))
+      .rejects.toThrow(/policy limits are invalid/i);
+    expect(dnsLookup).not.toHaveBeenCalled();
+    expect(requestHop).not.toHaveBeenCalled();
+  });
+
   it("rejects an unsafe redirect before performing DNS for its target", async () => {
     const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
       .mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
