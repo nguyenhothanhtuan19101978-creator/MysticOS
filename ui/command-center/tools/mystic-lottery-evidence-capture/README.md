@@ -17,6 +17,18 @@ A transport adapter is not interchangeable with an ordinary HTTP fetch. Before a
 
 The worker validates the returned URL/redirect metadata and byte count, but those checks cannot prove that the transport enforced DNS/IP policy. Therefore a live network transport and a runnable service are deliberately not included in this first slice.
 
+## DNS resolution primitive
+
+`LotteryEvidenceCaptureDnsResolver.ts` now provides an injectable DNS-resolution boundary:
+
+- validates HTTPS URL policy before performing DNS;
+- requests the complete A/AAAA answer set (not only the first record);
+- rejects the entire answer set if any address is non-public, malformed, or has mismatched family metadata;
+- returns an immutable destination containing the original TLS hostname, all validated answers, and a deterministic `pinnedAddress`;
+- handles public literal-IP destinations without a DNS lookup and normalizes resolver failures without leaking internal resolver details.
+
+This is still **not a production HTTP transport**. The eventual socket adapter must connect directly to `pinnedAddress` without resolving the hostname again, while using `tlsServername` for SNI and certificate hostname verification. It must repeat this resolution-and-validation boundary independently for every redirect. The DNS resolver tests use injected deterministic answers and do not access the network.
+
 ## Persistence contract
 
 The immutable store must atomically create content-addressed objects without overwriting existing bytes. The audit sink must durably append capture events and expose no update/delete operation. If audit append fails after object storage succeeds, the object may remain as an unreferenced immutable object; a later reconciliation process must detect such orphans without deleting evidence automatically.
