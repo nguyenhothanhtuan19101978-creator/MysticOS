@@ -1,8 +1,10 @@
 import { createHash } from "node:crypto";
+import { fork } from "node:child_process";
 import { describe, expect, it, vi } from "vitest";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type {
@@ -304,6 +306,74 @@ describe("LotteryEvidenceCaptureWorker", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+  it("recovers a stored attempt after the owning worker process is killed before audit", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-process-crash-"));
+    const databasePath = join(directory, "attempts.sqlite");
+    const fixturePath = fileURLToPath(new URL("./LotteryEvidenceCaptureWorker.process-fixture.ts", import.meta.url));
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(databasePath);
+    const startChild = (mode: "first" | "recover") => {
+      const child = fork(fixturePath, [mode, databasePath, directory], {
+        execArgv: ["--import", "tsx"],
+        stdio: ["ignore", "ignore", "pipe", "ipc"],
+      });
+      let stderr = "";
+      child.stderr?.setEncoding("utf8");
+      child.stderr?.on("data", chunk => { stderr += chunk; });
+      return { child, getStderr: () => stderr };
+    };
+
+    try {
+      const first = startChild("first");
+      const firstMessage = await new Promise<Record<string, unknown>>((resolve, reject) => {
+        first.child.once("message", message => resolve(message as Record<string, unknown>));
+        first.child.once("error", reject);
+        first.child.once("exit", (code, signal) => {
+          reject(new Error("First worker exited before the crash checkpoint (" + code + ", " + signal + "): " + first.getStderr()));
+        });
+      });
+      expect(firstMessage).toMatchObject({ type: "stored-before-audit", status: "stored" });
+      expect(await ledger.get("capture-process-recovery")).toMatchObject({
+        status: "stored",
+        revision: 2,
+        captureAttemptId: "capture-process-recovery",
+      });
+
+      first.child.kill("SIGKILL");
+      const [firstExitCode, firstExitSignal] = await once(first.child, "exit") as [number | null, NodeJS.Signals | null];
+      expect(firstExitCode).toBeNull();
+      expect(firstExitSignal).toBe("SIGKILL");
+
+      const recovery = startChild("recover");
+      const recoveryMessage = await new Promise<Record<string, unknown>>((resolve, reject) => {
+        recovery.child.once("message", message => resolve(message as Record<string, unknown>));
+        recovery.child.once("error", reject);
+        recovery.child.once("exit", (code, signal) => {
+          reject(new Error("Recovery worker exited before reporting completion (" + code + ", " + signal + "): " + recovery.getStderr()));
+        });
+      });
+      expect(recoveryMessage.type).toBe("completed");
+      const [recoveryExitCode] = await once(recovery.child, "exit") as [number | null, NodeJS.Signals | null];
+      expect(recoveryExitCode, recovery.getStderr()).toBe(0);
+
+      expect(await ledger.get("capture-process-recovery")).toMatchObject({ status: "audited", revision: 4 });
+      expect(readFileSync(join(directory, "transport.calls"), "utf8")).toBe("fetch\\n");
+      expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe("put\\n");
+      const auditEvent = JSON.parse(readFileSync(join(directory, "audit-event.json"), "utf8")) as {
+        idempotencyKey: string;
+        captureId: string;
+        contentHash: string;
+        storageKey: string;
+      };
+      expect(auditEvent.idempotencyKey).toBe("capture-process-recovery");
+      expect(auditEvent.captureId).toBe("capture-process-recovery");
+      expect(auditEvent.contentHash).toMatch(/^sha256:/);
+      expect(auditEvent.storageKey).toMatch(/^sha256\\//);
+    } finally {
+      ledger.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("rejects a different request reusing the same attempt ID", async () => {
     const harness = createHarness();
     await harness.worker.capture(request, "capture-001");
