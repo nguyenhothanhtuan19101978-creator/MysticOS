@@ -194,7 +194,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     }
   });
 
-  it("requires a persistent database path", () =>
+  it("requires a persistent database path", () => {
     expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:"))
       .toThrow("requires a persistent SQLite path");
   });
