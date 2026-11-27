@@ -25,11 +25,19 @@ export interface LotteryEvidenceCaptureReconciliationReport {
  * Presence is checked by canonical storage key; object bytes are not re-hashed.
  */
 export class LotteryEvidenceCaptureOrphanReconciler {
+  private readonly ledger: LotteryEvidenceCaptureReconciliationLedger;
+  private readonly store: LotteryEvidenceCaptureReconciliationObjectStore;
+  private readonly now: () => Date;
+
   constructor(
-    private readonly ledger: LotteryEvidenceCaptureReconciliationLedger,
-    private readonly store: LotteryEvidenceCaptureReconciliationObjectStore,
-    private readonly now: () => Date = () => new Date(),
-  ) {}
+    ledger: LotteryEvidenceCaptureReconciliationLedger,
+    store: LotteryEvidenceCaptureReconciliationObjectStore,
+    now: () => Date = () => new Date(),
+  ) {
+    this.ledger = ledger;
+    this.store = store;
+    this.now = now;
+  }
 
   async reconcile(): Promise<LotteryEvidenceCaptureReconciliationReport> {
     const scannedAt = this.now();
