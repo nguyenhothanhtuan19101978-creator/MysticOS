@@ -229,6 +229,9 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
           JSON.stringify(current.manifest) === JSON.stringify(input.manifest);
         return { disposition: identical ? "already_applied" : "conflict", record: current };
       }
+      if (input.manifest.requestId !== current.requestId) {
+        throw new Error("Stored manifest requestId must match the reserved request");
+      }
       if (current.status !== "reserved" || current.revision !== input.expectedRevision ||
           current.leaseToken !== input.leaseToken ||
           parseTimestamp(current.leaseExpiresAt, "leaseExpiresAt") <= parseTimestamp(input.storedAt, "storedAt")) {
