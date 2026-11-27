@@ -67,7 +67,11 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     const lookup = requestOptions?.lookup as (
       hostname: string,
       options: unknown,
-      callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void,
+      callback: (
+        error: NodeJS.ErrnoException | null,
+        address: string | Array<{ address: string; family: number }>,
+        family?: number,
+      ) => void,
     ) => void;
     const resolved = await new Promise<{ address: string; family: number }>((resolve, reject) => {
       lookup("issuer-one.example.vn", {}, (error, address, family) => {
@@ -76,6 +80,14 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       });
     });
     expect(resolved).toEqual({ address: "8.8.8.8", family: 4 });
+    const resolvedAll = await new Promise<Array<{ address: string; family: number }>>((resolve, reject) => {
+      lookup("issuer-one.example.vn", { all: true }, (error, address, family) => {
+        if (error) reject(error);
+        else if (Array.isArray(address)) resolve(address);
+        else resolve([{ address, family: family ?? 0 }]);
+      });
+    });
+    expect(resolvedAll).toEqual([{ address: "8.8.8.8", family: 4 }]);
     expect(result).toMatchObject({
       status: 200,
       body: new Uint8Array([1, 2, 3]),
