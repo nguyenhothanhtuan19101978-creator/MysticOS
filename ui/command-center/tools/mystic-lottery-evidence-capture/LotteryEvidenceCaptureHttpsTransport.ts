@@ -8,7 +8,6 @@ import {
 import type {
   LotteryEvidenceCaptureHttpResponse,
   LotteryEvidenceCaptureTransport,
-  LotteryEvidenceCaptureTransportPolicy,
 } from "./LotteryEvidenceCaptureWorker.js";
 
 export interface LotteryEvidenceCaptureHttpsHopResult {
