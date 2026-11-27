@@ -20,7 +20,7 @@ import type { CouncilWorkResult } from "./CouncilWorkContract";
 describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.1 — Council autonomous evidence continuation", () => {
   beforeAll(async () => {
     await startViteE2ERuntime();
-  });
+  }, 60_000);
 
   afterAll(async () => {
     await stopViteE2ERuntime();
