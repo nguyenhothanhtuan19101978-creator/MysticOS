@@ -291,6 +291,15 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
     return this.read(captureAttemptId);
   }
 
+
+  async listAll(): Promise<readonly LotteryEvidenceCaptureAttemptRecord[]> {
+    this.ensureOpen();
+    const rows = this.database.prepare(
+      "SELECT * FROM lottery_evidence_capture_attempts ORDER BY capture_attempt_id ASC",
+    ).all() as unknown as AttemptRow[];
+    return rows.map(parseRow);
+  }
+
   close(): void {
     if (this.closed) return;
     this.database.close();
