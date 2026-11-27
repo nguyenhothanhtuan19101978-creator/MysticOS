@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,6 +67,68 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     } finally {
       first.close();
       second.close();
+      f.cleanup();
+    }
+  });
+
+  it("serializes a competing claim held by an independent Node process", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const childScript = String.raw`
+      const { DatabaseSync } = require("node:sqlite");
+      const db = new DatabaseSync(process.argv[1]);
+      db.exec("BEGIN IMMEDIATE");
+      db.prepare(`
+        INSERT INTO lottery_evidence_capture_attempts (
+          capture_attempt_id, request_id, request_fingerprint, status, revision,
+          reserved_at, lease_owner, lease_token, lease_expires_at
+        ) VALUES (?, ?, ?, 'reserved', 1, ?, ?, ?, ?)
+      `).run(
+        "attempt-001",
+        "request-001",
+        "sha256:" + "b".repeat(64),
+        "2026-11-26T03:00:00.000Z",
+        "worker-process-a",
+        "lease-process-a",
+        "2026-11-26T03:01:00.000Z"
+      );
+      process.stdout.write("write-lock-held\\n");
+      setTimeout(() => {
+        db.exec("COMMIT");
+        db.close();
+      }, 150);
+    `;
+    const child = spawn(process.execPath, ["-e", childScript, f.databasePath], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", chunk => { stderr += chunk; });
+    try {
+      await new Promise<void>((resolve, reject) => {
+        let stdout = "";
+        child.stdout.setEncoding("utf8");
+        child.stdout.on("data", chunk => {
+          stdout += chunk;
+          if (stdout.includes("write-lock-held")) resolve();
+        });
+        child.once("error", reject);
+        child.once("exit", code => {
+          if (code !== 0) reject(new Error("SQLite lock-holder process exited " + code + ": " + stderr));
+        });
+      });
+
+      const competingClaim = await ledger.reserve(reservation({
+        reservedAt: "2026-11-26T03:00:01.000Z",
+        leaseOwner: "worker-process-b",
+        leaseToken: "lease-process-b",
+      }));
+      expect(competingClaim.disposition).toBe("in_progress");
+      expect(competingClaim.record.leaseOwner).toBe("worker-process-a");
+      await once(child, "exit");
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      ledger.close();
       f.cleanup();
     }
   });
