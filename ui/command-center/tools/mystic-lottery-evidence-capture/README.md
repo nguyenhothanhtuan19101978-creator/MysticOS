@@ -76,3 +76,17 @@ These helpers are policy primitives, **not an HTTP transport**. A future adapter
 - Repeating an identical transition is idempotent. Repeating a transition with different content hash, storage key, or manifest is a conflict.
 
 The ledger contract and deterministic fingerprint tests are implemented. The Worker audit interface now requires the sink to deduplicate by `idempotencyKey` and reject key reuse with a different event; this is an adapter contract, not proof that a concrete sink enforces it. A durable ledger adapter, crash-recovery worker integration, concrete idempotent audit-sink adapter, and orphan reconciliation reader are still absent. The current Worker still creates a fresh capture ID per invocation, so end-to-end retry idempotency is **not** provided. Production activation remains disabled until those pieces and their concurrency/failure behavior are implemented and verified.
+
+
+## SQLite attempt ledger (single-host durable adapter)
+
+`SqliteLotteryEvidenceCaptureAttemptLedger.ts` implements the attempt-ledger contract using Node's `node:sqlite`:
+
+- Requires a persistent database path; in-memory databases are rejected.
+- Enables WAL and a bounded SQLite busy timeout. Claim and transition operations run inside `BEGIN IMMEDIATE` transactions.
+- Atomically claims an absent attempt ID. A matching live lease returns `in_progress`; an expired lease can be reclaimed with a new lease token and incremented revision. A mismatched request fingerprint is always a conflict.
+- Every state-changing write checks the expected revision and lease token. This fences a stale worker after another worker reclaims the attempt.
+- Persists the complete manifest, content hash and storage key in the same transaction as the `reserved → stored` transition.
+- Supports lease renewal and the `stored → audited` transition. A stored attempt can be reclaimed after lease expiry so a future recovery worker can replay the audit without fetching the source again.
+
+**Deployment boundary:** this is a single-host SQLite adapter, not a distributed or multi-host lock service. All worker processes on one host must use the same persistent database file on storage with correct SQLite locking semantics. It is not yet wired into `LotteryEvidenceCaptureWorker`; no production capture route or scheduler is enabled. The adapter tests cover independent connections, concurrent claims, expired-lease takeover, stale-token fencing, and restart persistence. A concrete immutable store, idempotent audit sink, recovery orchestration, and deployment persistence validation remain separate requirements.
