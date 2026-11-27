@@ -146,6 +146,7 @@ function createHarness(overrides: {
   maxResponseBytes?: number;
   store?: LotteryEvidenceCaptureImmutableStore;
   audit?: LotteryEvidenceCaptureAuditSink;
+  transport?: LotteryEvidenceCaptureTransport;
 } = {}) {
   let clock = new Date("2026-11-26T03:00:00.000Z").getTime();
   const now = () => {
@@ -156,7 +157,7 @@ function createHarness(overrides: {
   const capture = vi.fn(async () => overrides.transportResponse ?? response());
   const putIfAbsent = vi.fn(async (input: { key: string }) => ({ storageKey: input.key }));
   const append = vi.fn(async () => undefined);
-  const transport: LotteryEvidenceCaptureTransport = { capture };
+  const transport: LotteryEvidenceCaptureTransport = overrides.transport ?? { capture };
   const store: LotteryEvidenceCaptureImmutableStore = overrides.store ?? { putIfAbsent };
   const audit: LotteryEvidenceCaptureAuditSink = overrides.audit ?? { append };
   const ledger = new MemoryAttemptLedger();
@@ -215,6 +216,21 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect(harness.capture).toHaveBeenCalledOnce();
     expect(harness.putIfAbsent).toHaveBeenCalledOnce();
     expect(harness.append).toHaveBeenCalledOnce();
+  });
+
+  it("rejects a duplicate invocation while another worker holds the live attempt lease", async () => {
+    let releaseResponse: ((value: LotteryEvidenceCaptureHttpResponse) => void) | undefined;
+    const transport: LotteryEvidenceCaptureTransport = {
+      capture: vi.fn(() => new Promise(resolve => { releaseResponse = resolve; })),
+    };
+    const harness = createHarness({ transport });
+    const first = harness.worker.capture(request, "capture-lease-live");
+    await Promise.resolve();
+    await expect(harness.worker.capture(request, "capture-lease-live"))
+      .rejects.toThrow("already in progress");
+    expect(releaseResponse).toBeTypeOf("function");
+    releaseResponse!(response());
+    await first;
   });
 
   it("replays audit from persisted stored state after a failed audit without refetching", async () => {
