@@ -79,6 +79,18 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     }
   });
 
+  it("rejects an event whose capture identity or content address is inconsistent", async () => {
+    const { sink } = createSink();
+    try {
+      await expect(sink.append({ ...event, captureId: "different-capture" }))
+        .rejects.toThrow("identity or content address is inconsistent");
+      await expect(sink.append({ ...event, storageKey: "sha256/bb/" + "a".repeat(64) }))
+        .rejects.toThrow("identity or content address is inconsistent");
+    } finally {
+      sink.close();
+    }
+  });
+
   it("survives sink close and reopen without losing the event", async () => {
     const { directory, sink } = createSink();
     const databasePath = join(directory, "audit.sqlite");
