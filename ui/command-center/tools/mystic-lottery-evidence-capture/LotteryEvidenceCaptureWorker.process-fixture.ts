@@ -41,23 +41,24 @@ async function run(): Promise<void> {
     transport: {
       capture: async () => {
         if (mode !== "first") throw new Error("Recovery process must not refetch the evidence source");
-        appendFileSync(marker("transport.calls"), "fetch\\n");
+        appendFileSync(marker("transport.calls"), "fetch\n");
         return response;
       },
     },
     store: {
       putIfAbsent: async input => {
         if (mode !== "first") throw new Error("Recovery process must not rewrite the evidence object");
-        appendFileSync(marker("store.calls"), "put\\n");
+        appendFileSync(marker("store.calls"), "put\n");
         return { storageKey: input.key };
       },
     },
     audit: {
       append: async event => {
         if (mode === "first") {
-          if (ledgerRecordStatus() !== "stored") throw new Error("Audit boundary reached before durable stored state");
+          const storedRecord = await ledger.get("capture-process-recovery");
+          if (storedRecord?.status !== "stored") throw new Error("Audit boundary reached before durable stored state");
           if (typeof process.send !== "function") throw new Error("IPC channel is required for crash coordination");
-          process.send({ type: "stored-before-audit", status: ledgerRecordStatus() });
+          process.send({ type: "stored-before-audit", status: storedRecord.status });
           await new Promise<void>(() => {});
           return;
         }
@@ -91,11 +92,6 @@ async function run(): Promise<void> {
   }
 }
 
-function ledgerRecordStatus(): string {
-  // The audit callback is reached only after markStored resolves; this marker
-  // is independently checked by the parent against the durable SQLite row.
-  return "stored";
-}
 
 run().catch(error => {
   if (typeof process.send === "function") {
