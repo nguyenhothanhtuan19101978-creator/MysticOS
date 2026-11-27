@@ -1,4 +1,9 @@
 import { EventEmitter } from "node:events";
+import { execFileSync, spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createServer, request as httpsRequest } from "node:https";
 import { describe, expect, it, vi } from "vitest";
 
 import { requestLotteryEvidenceCapturePinnedHttpsHop } from "./LotteryEvidenceCaptureHttpsTransport.js";
@@ -76,6 +81,38 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     });
   });
 
+  it.skipIf(!opensslAvailable)(
+    "completes a real TLS handshake using the pinned socket and trusted hostname certificate",
+    async () => withLocalTlsServer(async (port, trustedRequest) => {
+      const hostname = "issuer-one.example.vn";
+      const result = await requestLotteryEvidenceCapturePinnedHttpsHop(
+        new URL(`https://${hostname}:${port}/fixture.pdf`),
+        localTlsDestination(port, hostname),
+        { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 3000 },
+        trustedRequest,
+      );
+
+      expect(result).toMatchObject({
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+        body: new Uint8Array([7, 8, 9]),
+      });
+    }),
+  );
+
+  it.skipIf(!opensslAvailable)(
+    "rejects a trusted certificate whose SAN does not match the requested hostname",
+    async () => withLocalTlsServer(async (port, trustedRequest) => {
+      const hostname = "issuer-two.example.vn";
+      await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
+        new URL(`https://${hostname}:${port}/fixture.pdf`),
+        localTlsDestination(port, hostname),
+        { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 3000 },
+        trustedRequest,
+      )).rejects.toThrow(/hostname|altname|certificate/i);
+    }),
+  );
+
   it("aborts oversized streamed responses", async () => {
     const req = new EventEmitter() as EventEmitter & { end: () => void };
     const response = new EventEmitter() as EventEmitter & {
@@ -112,3 +149,71 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     expect(response.destroy).toHaveBeenCalledOnce();
   });
 });
+
+
+const opensslAvailable = spawnSync("openssl", ["version"], { stdio: "ignore" }).status === 0;
+
+async function withLocalTlsServer<T>(
+  run: (port: number, trustedRequest: typeof httpsRequest) => Promise<T>,
+): Promise<T> {
+  const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-tls-"));
+  const keyPath = join(directory, "server.key");
+  const certificatePath = join(directory, "server.crt");
+  let server: ReturnType<typeof createServer> | undefined;
+
+  try {
+    execFileSync("openssl", [
+      "req", "-x509", "-newkey", "rsa:2048", "-nodes",
+      "-keyout", keyPath, "-out", certificatePath, "-days", "2",
+      "-subj", "/CN=issuer-one.example.vn",
+      "-addext", "subjectAltName=DNS:issuer-one.example.vn",
+      "-addext", "basicConstraints=critical,CA:TRUE",
+      "-addext", "keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign",
+      "-addext", "extendedKeyUsage=serverAuth",
+    ], { stdio: "ignore" });
+
+    server = createServer({
+      key: readFileSync(keyPath),
+      cert: readFileSync(certificatePath),
+    }, (_request, response) => {
+      response.writeHead(200, {
+        "content-type": "application/pdf",
+        "content-length": "3",
+      });
+      response.end(Buffer.from([7, 8, 9]));
+    });
+
+    const port = await new Promise<number>((resolve, reject) => {
+      server?.once("error", reject);
+      server?.listen(0, "127.0.0.1", () => {
+        const address = server?.address();
+        if (address && typeof address !== "string") resolve(address.port);
+        else reject(new Error("Local TLS fixture did not bind to a TCP port"));
+      });
+    });
+
+    const trustedRequest = ((options, callback) => httpsRequest({
+      ...options,
+      // Trust only this ephemeral test CA; normal production requests use Node's defaults.
+      ca: readFileSync(certificatePath),
+    }, callback)) as typeof httpsRequest;
+
+    return await run(port, trustedRequest);
+  } finally {
+    if (server?.listening) {
+      await new Promise<void>(resolve => server?.close(() => resolve()));
+    }
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+function localTlsDestination(port: number, hostname: string): LotteryEvidenceCaptureResolvedDestination {
+  return {
+    hostname,
+    port,
+    addresses: [{ address: "127.0.0.1", family: 4 }],
+    pinnedAddress: "127.0.0.1",
+    family: 4,
+    tlsServername: hostname,
+  };
+}
