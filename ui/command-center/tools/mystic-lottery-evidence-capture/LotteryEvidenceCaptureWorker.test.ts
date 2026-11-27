@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
-import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
 import type {
   LotteryEvidenceCaptureAttemptLedger,
   LotteryEvidenceCaptureAttemptRecord,
@@ -221,7 +220,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
   it("rejects a duplicate invocation while another worker holds the live attempt lease", async () => {
     let releaseResponse: ((value: LotteryEvidenceCaptureHttpResponse) => void) | undefined;
     const transport: LotteryEvidenceCaptureTransport = {
-      capture: vi.fn(() => new Promise(resolve => { releaseResponse = resolve; })),
+      capture: () => new Promise<LotteryEvidenceCaptureHttpResponse>(resolve => { releaseResponse = resolve; }),
     };
     const harness = createHarness({ transport });
     const first = harness.worker.capture(request, "capture-lease-live");
