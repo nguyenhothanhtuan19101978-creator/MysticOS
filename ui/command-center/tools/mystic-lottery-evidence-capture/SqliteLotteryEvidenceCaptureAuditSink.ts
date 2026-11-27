@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
+import { createHash, type KeyObject } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import type { KeyObject } from "node:crypto";
 import {
   createLotteryEvidenceCaptureAuditCheckpoint,
   createLotteryEvidenceCaptureAuditMerkleRoot,
@@ -366,14 +365,22 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
    */
   createCheckpoint(privateKey: KeyObject, issuedAt?: string): LotteryEvidenceCaptureAuditCheckpoint {
     this.ensureOpen();
-    const verification = this.verifyChainSnapshot();
-    if (!verification.valid) {
-      throw new Error("Cannot checkpoint an invalid audit chain: " + verification.errors.join(", "));
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const verification = this.verifyChainSnapshot();
+      if (!verification.valid) {
+        throw new Error("Cannot checkpoint an invalid audit chain: " + verification.errors.join(", "));
+      }
+      const rows = this.database.prepare(
+        "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain ORDER BY sequence ASC",
+      ).all() as unknown as ChainRow[];
+      const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint(rows, privateKey, issuedAt);
+      this.database.exec("COMMIT");
+      return checkpoint;
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
     }
-    const rows = this.database.prepare(
-      "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain ORDER BY sequence ASC",
-    ).all() as unknown as ChainRow[];
-    return createLotteryEvidenceCaptureAuditCheckpoint(rows, privateKey, issuedAt);
   }
 
   /**
@@ -386,42 +393,50 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     publicKey: KeyObject,
   ): LotteryEvidenceCaptureAuditCheckpointVerification {
     this.ensureOpen();
-    const signatureValid = verifyLotteryEvidenceCaptureAuditCheckpointSignature(checkpoint, publicKey);
-    const chainState = this.verifyChainSnapshot();
-    const rows = this.database.prepare(
-      "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain ORDER BY sequence ASC",
-    ).all() as unknown as ChainRow[];
-    const sequence = Number.isSafeInteger(checkpoint?.sequence) && checkpoint.sequence >= 0
-      ? checkpoint.sequence
-      : -1;
-    const prefix = sequence < 0 ? [] : rows.filter(row => row.sequence <= sequence);
-    const sequencePresent = sequence >= 0 &&
-      prefix.length === sequence &&
-      (sequence === 0 || prefix.at(-1)?.sequence === sequence);
-    let rootMatches = false;
-    if (sequencePresent) {
-      try {
-        rootMatches = createLotteryEvidenceCaptureAuditMerkleRoot(prefix) === checkpoint.rootHash;
-      } catch {
-        rootMatches = false;
+    this.database.exec("BEGIN");
+    try {
+      const signatureValid = verifyLotteryEvidenceCaptureAuditCheckpointSignature(checkpoint, publicKey);
+      const chainState = this.verifyChainSnapshot();
+      const rows = this.database.prepare(
+        "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain ORDER BY sequence ASC",
+      ).all() as unknown as ChainRow[];
+      const sequence = Number.isSafeInteger(checkpoint?.sequence) && checkpoint.sequence >= 0
+        ? checkpoint.sequence
+        : -1;
+      const prefix = sequence < 0 ? [] : rows.filter(row => row.sequence <= sequence);
+      const sequencePresent = sequence >= 0 &&
+        prefix.length === sequence &&
+        (sequence === 0 || prefix.at(-1)?.sequence === sequence);
+      let rootMatches = false;
+      if (sequencePresent) {
+        try {
+          rootMatches = createLotteryEvidenceCaptureAuditMerkleRoot(prefix) === checkpoint.rootHash;
+        } catch {
+          rootMatches = false;
+        }
       }
+      const expectedHead = sequence === 0 ? GENESIS_HASH : prefix.at(-1)?.chain_hash;
+      const headMatches = sequencePresent && expectedHead === checkpoint.headChainHash;
+      const matches = sequencePresent && rootMatches && headMatches;
+      const errors: string[] = [];
+      if (!signatureValid) errors.push("checkpoint_signature_invalid");
+      if (!chainState.valid) errors.push(...chainState.errors.map(error => "audit_chain_" + error));
+      if (!sequencePresent) errors.push("checkpoint_sequence_not_present");
+      if (sequencePresent && !rootMatches) errors.push("checkpoint_merkle_root_mismatch");
+      if (sequencePresent && !headMatches) errors.push("checkpoint_head_hash_mismatch");
+      const result = {
+        valid: errors.length === 0 && matches,
+        signatureValid,
+        chainValid: chainState.valid,
+        matches,
+        errors,
+      };
+      this.database.exec("COMMIT");
+      return result;
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
     }
-    const expectedHead = sequence === 0 ? GENESIS_HASH : prefix.at(-1)?.chain_hash;
-    const headMatches = sequencePresent && expectedHead === checkpoint.headChainHash;
-    const matches = sequencePresent && rootMatches && headMatches;
-    const errors: string[] = [];
-    if (!signatureValid) errors.push("checkpoint_signature_invalid");
-    if (!chainState.valid) errors.push(...chainState.errors.map(error => "audit_chain_" + error));
-    if (!sequencePresent) errors.push("checkpoint_sequence_not_present");
-    if (sequencePresent && !rootMatches) errors.push("checkpoint_merkle_root_mismatch");
-    if (sequencePresent && !headMatches) errors.push("checkpoint_head_hash_mismatch");
-    return {
-      valid: errors.length === 0 && matches,
-      signatureValid,
-      chainValid: chainState.valid,
-      matches,
-      errors,
-    };
   }
 
   async verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification> {
