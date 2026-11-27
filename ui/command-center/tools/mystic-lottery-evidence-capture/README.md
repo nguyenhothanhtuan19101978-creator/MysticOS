@@ -58,3 +58,7 @@ The current tests use synthetic bytes and in-memory fakes only. They do not acce
 - requires HTTPS, rejects URL credentials, local/internal, reserved and onion hostnames (including trailing-dot localhost) and non-standard ports.
 
 These helpers are policy primitives, **not an HTTP transport**. A future adapter must call the URL check before DNS, validate the complete DNS answer set, pin a vetted address to the actual TLS connection while retaining hostname verification/SNI, and repeat the complete process for every redirect. It must also defend against DNS changes between validation and connection. The helper alone cannot enforce any of those connection-level guarantees.
+
+## HTTPS adapter socket contract tests
+
+`LotteryEvidenceCaptureHttpsAdapter.test.ts` exercises the production single-hop adapter at the Node HTTPS request boundary. It verifies that the request uses the original DNS hostname for TLS SNI and the HTTP Host header, that the injected lookup callback returns only the selected pinned address, that TLS verification is not disabled, and that oversized streamed bodies destroy the response and reject. The test uses a mocked Node HTTPS request boundary; it is not a real TLS handshake or live socket integration test. A controlled local TLS server test remains a separate prerequisite before production activation.
