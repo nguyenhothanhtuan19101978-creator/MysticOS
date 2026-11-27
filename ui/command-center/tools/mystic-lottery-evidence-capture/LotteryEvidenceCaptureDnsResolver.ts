@@ -25,7 +25,8 @@ export interface LotteryEvidenceCaptureResolvedDestination {
   readonly pinnedAddress: string;
   readonly family: 4 | 6;
   /** TLS servername must remain the original DNS hostname, not pinnedAddress. */
-  readonly tlsServername: string;
+  /** Undefined for IP literals: TLS SNI is for DNS names, while certificate checks still use the IP. */
+  readonly tlsServername?: string;
 }
 
 const systemDnsLookup: LotteryEvidenceCaptureDnsLookup = async hostname =>
@@ -92,6 +93,6 @@ export async function resolveLotteryEvidenceCaptureDestination(
     addresses: immutableAnswers,
     pinnedAddress: selected.address,
     family: selected.family as 4 | 6,
-    tlsServername: hostname,
+    ...(literalFamily === 0 ? { tlsServername: hostname } : {}),
   });
 }
