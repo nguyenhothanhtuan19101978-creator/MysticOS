@@ -9,7 +9,7 @@ This directory contains the first server-side orchestration layer for controlled
 - It validates the request/manifest pair before writing evidence.
 - It requires a durable attempt-ledger adapter, an immutable-store adapter and an append-only audit adapter to be injected.
 - Successful manifests remain `pending_review`; this worker does not approve publishers, issuer identities, stations or lottery definitions.
-- No HTTP route, scheduler, UI action, production network transport or production persistence adapter is registered.
+- No HTTP route, scheduler, UI action, production network transport or production service wiring is registered. Concrete local persistence adapters exist, but are not enabled by a running service.
 
 ## Security-critical transport contract
 
@@ -46,7 +46,7 @@ The production single-hop adapter is `requestLotteryEvidenceCapturePinnedHttpsHo
 
 The immutable store must atomically create content-addressed objects without overwriting existing bytes. The audit sink must durably append capture events and expose no update/delete operation. If audit append fails after object storage succeeds, the object may remain as an unreferenced immutable object; a later reconciliation process must detect such orphans without deleting evidence automatically.
 
-The worker and persistence-contract tests use synthetic bytes and in-memory fakes. The adapter's TLS integration tests open only a loopback socket; no test accesses the internet or asserts any real lottery publisher identity.
+The worker contract tests use synthetic bytes and in-memory fakes. Dedicated adapter tests exercise the concrete local persistence implementations, including one end-to-end worker test using the SQLite ledger, SQLite audit sink and filesystem object store together. The adapter's TLS integration tests open only a loopback socket; no test accesses the internet or asserts any real lottery publisher identity.
 
 ## Network policy primitives
 
@@ -78,7 +78,7 @@ These helpers are policy primitives, **not an HTTP transport**. A future adapter
 
 The worker renews its lease after the bounded network request and again before audit. `leaseDurationMs` must exceed the configured transport timeout. The lease token factory must produce a fresh, unpredictable token for every invocation; the lease owner identifies the worker instance, not the attempt.
 
-The audit sink must durably deduplicate by idempotency key and reject key reuse with a different event. This remains an adapter contract until a concrete sink is supplied and tested. If immutable storage succeeds but the ledger transition fails, an unreferenced content-addressed object may remain; reconciliation must detect such orphans without deleting evidence automatically.
+The audit sink must durably deduplicate by idempotency key and reject key reuse with a different event. `SqliteLotteryEvidenceCaptureAuditSink.ts` now provides a concrete single-host implementation. If immutable storage succeeds but the ledger transition fails, an unreferenced content-addressed object may remain; reconciliation must detect such orphans without deleting evidence automatically.
 
 ## SQLite attempt ledger (single-host durable adapter)
 
@@ -91,4 +91,23 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - Persists the complete manifest, content hash and storage key in the same transaction as the `reserved → stored` transition.
 - Supports lease renewal and the `stored → audited` transition. A stored attempt can be reclaimed after lease expiry so a future recovery worker can replay the audit without fetching the source again.
 
-**Deployment boundary:** this is a single-host SQLite adapter, not a distributed or multi-host lock service. All worker processes on one host must use the same persistent database file on storage with correct SQLite locking semantics. `LotteryEvidenceCaptureWorker` now uses the ledger for stable attempt identity, lease fencing, stored-state recovery, and idempotent audit replay. Adapter tests cover independent connections, an actual competing Node process holding a SQLite write lock, expired-lease takeover, stale-token fencing, and restart persistence. Worker recovery tests additionally start the real worker in a child Node process, wait until the SQLite row is durably `stored` and the audit callback is entered, kill that process, then start a fresh worker process. The recovery process must append the audit and reach `audited` without invoking transport or immutable storage again. This is a process-level crash test using synthetic fixtures, not a production storage or audit adapter. No production capture route or scheduler is enabled; a concrete immutable-store adapter, a durable idempotent audit-sink adapter, and deployment persistence validation remain separate requirements.
+**Deployment boundary:** this is a single-host SQLite adapter, not a distributed or multi-host lock service. All worker processes on one host must use the same persistent database file on storage with correct SQLite locking semantics. `LotteryEvidenceCaptureWorker` now uses the ledger for stable attempt identity, lease fencing, stored-state recovery, and idempotent audit replay. Adapter tests cover independent connections, an actual competing Node process holding a SQLite write lock, expired-lease takeover, stale-token fencing, and restart persistence. Worker recovery tests additionally start the real worker in a child Node process, wait until the SQLite row is durably `stored` and the audit callback is entered, kill that process, then start a fresh worker process. The recovery process must append the audit and reach `audited` without invoking transport or immutable storage again. This is a process-level crash test using synthetic fixtures.
+
+
+## Concrete local persistence adapters (single-host)
+
+`FileSystemLotteryEvidenceCaptureImmutableStore.ts` provides a content-addressed filesystem object store:
+
+- Accepts only canonical `sha256/xx/<64-hex-digest>` keys and verifies the declared digest against the exact supplied bytes.
+- Writes a unique temporary file in the destination shard, flushes the file, and publishes it with an atomic hard link that cannot overwrite an existing object.
+- Concurrent writers for identical bytes converge on the same object; an existing object is re-read and byte-compared. A conflicting object, symlinked root/hash/shard directory, traversal key or digest mismatch is rejected.
+- The configured root and its parent directories must be controlled by the service account. The target filesystem must support same-volume atomic hard links. Keep the object root on persistent local storage with appropriate backup, access-control and capacity policies.
+
+`SqliteLotteryEvidenceCaptureAuditSink.ts` provides a durable, append-only, idempotent audit store:
+
+- Uses a persistent SQLite database, WAL, `synchronous=FULL`, a bounded busy timeout and a unique idempotency key.
+- Canonicalizes event JSON so property insertion order does not affect retry equality. An identical retry succeeds without inserting another event; reuse of a key for different event content fails.
+- Database triggers reject UPDATE and DELETE operations on the audit table. The adapter exposes append and read operations, but no mutation API.
+- Like the attempt ledger, it is a single-host adapter. All writers must share the same persistent database file and SQLite-compatible local storage. Database-file access by privileged operators remains an infrastructure trust boundary.
+
+`LotteryEvidenceCapturePersistenceAdapters.integration.test.ts` exercises the real worker with the SQLite attempt ledger, filesystem object store and SQLite audit sink together. These adapters are concrete local implementations, not proof of deployment readiness: the service still needs secure configuration, backup/restore and retention procedures, access controls, monitoring, disk-capacity handling, reconciliation for orphaned objects, and deployment-specific crash/durability validation. No production route, scheduler or UI entry point is enabled.
