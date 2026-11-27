@@ -190,7 +190,8 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
       const current = this.read(input.captureAttemptId);
       if (!current) throw new Error("Evidence capture attempt does not exist");
       if (current.revision !== input.expectedRevision || current.leaseToken !== input.leaseToken ||
-          current.status === "audited" || parseTimestamp(current.leaseExpiresAt, "leaseExpiresAt") <= now) {
+          current.status === "audited" || parseTimestamp(current.leaseExpiresAt, "leaseExpiresAt") <= now ||
+          expiry <= parseTimestamp(current.leaseExpiresAt, "leaseExpiresAt")) {
         return { disposition: "conflict", record: current };
       }
       this.database.prepare(`
@@ -215,6 +216,10 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
   > {
     validateLotteryEvidenceCaptureAttemptStorage(input.contentHash, input.storageKey);
     parseTimestamp(input.storedAt, "storedAt");
+    if (input.manifest.contentHash !== input.contentHash ||
+        input.manifest.requestId.trim().length === 0 || input.manifest.captureId !== input.captureAttemptId) {
+      throw new Error("Stored manifest identity must match the attempt and content hash");
+    }
     return this.transaction(() => {
       const current = this.read(input.captureAttemptId);
       if (!current) throw new Error("Evidence capture attempt does not exist");
