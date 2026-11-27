@@ -143,7 +143,7 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
       const files = await readdir(shardPath, { withFileTypes: true });
       for (const file of files) {
         if (file.name.startsWith(".pending-")) {
-          if (!/^\\.pending-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(file.name) ||
+          if (!/^\.pending-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(file.name) ||
               !file.isFile() || file.isSymbolicLink()) {
             throw new Error("Evidence object store contains an invalid pending artifact");
           }
