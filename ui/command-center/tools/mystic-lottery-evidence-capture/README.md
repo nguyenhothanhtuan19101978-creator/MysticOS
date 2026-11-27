@@ -46,7 +46,7 @@ The production single-hop adapter is `requestLotteryEvidenceCapturePinnedHttpsHo
 
 The immutable store must atomically create content-addressed objects without overwriting existing bytes. The audit sink must durably append capture events and expose no update/delete operation. If audit append fails after object storage succeeds, the object may remain as an unreferenced immutable object; a later reconciliation process must detect such orphans without deleting evidence automatically.
 
-The current tests use synthetic bytes and in-memory fakes only. They do not access the internet or assert any real lottery publisher identity.
+The worker and persistence-contract tests use synthetic bytes and in-memory fakes. The adapter's TLS integration tests open only a loopback socket; no test accesses the internet or asserts any real lottery publisher identity.
 
 ## Network policy primitives
 
