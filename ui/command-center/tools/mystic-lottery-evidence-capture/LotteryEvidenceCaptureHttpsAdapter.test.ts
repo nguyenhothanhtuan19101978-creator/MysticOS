@@ -117,7 +117,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
 
   it.skipIf(!opensslAvailable)(
     "rejects a trusted certificate whose SAN does not match the requested hostname",
-    async () => withLocalTlsServer(async (port, trustedRequest) => {
+    async () => withLocalTlsServer(async (_port, trustedRequest) => {
       const hostname = "issuer-two.example.vn";
       await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
         new URL(`https://${hostname}/fixture.pdf`),
