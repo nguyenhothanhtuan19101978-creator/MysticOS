@@ -85,7 +85,8 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       lookup("issuer-one.example.vn", { all: true }, (error, address, family) => {
         if (error) reject(error);
         else if (Array.isArray(address)) resolve(address);
-        else resolve([{ address, family: family ?? 0 }]);
+        else if (typeof address === "string") resolve([{ address, family: family ?? 0 }]);
+        else reject(new Error("Expected a multi-address pinned lookup result"));
       });
     });
     expect(resolvedAll).toEqual([{ address: "8.8.8.8", family: 4 }]);
@@ -97,7 +98,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
 
   it.skipIf(!opensslAvailable)(
     "completes a real TLS handshake using the pinned socket and trusted hostname certificate",
-    async () => withLocalTlsServer(async (port, trustedRequest) => {
+    async () => withLocalTlsServer(async (_port, trustedRequest) => {
       const hostname = "issuer-one.example.vn";
       const result = await requestLotteryEvidenceCapturePinnedHttpsHop(
         new URL(`https://${hostname}/fixture.pdf`),
