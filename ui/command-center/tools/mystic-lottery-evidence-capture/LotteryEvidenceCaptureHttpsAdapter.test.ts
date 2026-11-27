@@ -2,7 +2,10 @@ import { EventEmitter } from "node:events";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const requestMock = vi.hoisted(() => vi.fn());
-vi.mock("node:https", () => ({ request: requestMock }));
+vi.mock("node:https", async importOriginal => {
+  const actual = await importOriginal<typeof import("node:https")>();
+  return { ...actual, request: requestMock };
+});
 
 import { requestLotteryEvidenceCapturePinnedHttpsHop } from "./LotteryEvidenceCaptureHttpsTransport.js";
 import type { LotteryEvidenceCaptureResolvedDestination } from "./LotteryEvidenceCaptureDnsResolver.js";
