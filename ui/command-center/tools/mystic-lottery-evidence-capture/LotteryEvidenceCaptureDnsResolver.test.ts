@@ -83,7 +83,7 @@ describe("lottery evidence DNS resolver", () => {
 
     expect(dnsLookup).not.toHaveBeenCalled();
     expect(destination.pinnedAddress).toBe("8.8.8.8");
-    expect(destination.tlsServername).toBe("8.8.8.8");
+    expect(destination.tlsServername).toBeUndefined();
   });
 
   it("rejects unsafe URLs before DNS", async () => {
