@@ -131,12 +131,15 @@ export class LotteryEvidenceCaptureWorker {
 
   private async renewLease(record: LotteryEvidenceCaptureAttemptRecord): Promise<LotteryEvidenceCaptureAttemptRecord> {
     const renewedAt = this.now();
+    const candidateExpiry = Date.parse(this.leaseExpiry(renewedAt));
+    const previousExpiry = Date.parse(record.leaseExpiresAt);
+    const leaseExpiresAt = new Date(Math.max(candidateExpiry, previousExpiry + 1)).toISOString();
     const renewed = await this.options.ledger.renewLease({
       captureAttemptId: record.captureAttemptId,
       expectedRevision: record.revision,
       leaseToken: record.leaseToken,
       renewedAt: renewedAt.toISOString(),
-      leaseExpiresAt: this.leaseExpiry(renewedAt),
+      leaseExpiresAt,
     });
     if (renewed.disposition !== "advanced") {
       throw new Error("Evidence capture attempt lease was lost before the next durable transition");
