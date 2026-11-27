@@ -29,6 +29,10 @@ export interface LotteryEvidenceCaptureAttemptRecord {
   readonly storageKey?: string;
   readonly storedAt?: string;
   readonly auditedAt?: string;
+  /** Current exclusive worker lease; rotated on every successful claim. */
+  readonly leaseOwner: string;
+  readonly leaseToken: string;
+  readonly leaseExpiresAt: string;
 }
 
 export type LotteryEvidenceCaptureAttemptReservation =
@@ -40,6 +44,9 @@ export type LotteryEvidenceCaptureAttemptReservation =
 /**
  * Required persistence guarantees:
  * - reserve is atomic on captureAttemptId and compares requestFingerprint;
+ * - reserved/stored records are exclusively leased; expired leases may be claimed
+ *   with a new token and revision, fencing out the previous worker;
+ * - stored records can be re-leased so audit can be replayed without refetching;
  * - a reused ID with a different requestFingerprint returns conflict;
  * - transitions are atomic compare-and-swap on revision and current status;
  * - markStored persists manifest, contentHash and storageKey in one atomic transition;
@@ -53,11 +60,15 @@ export interface LotteryEvidenceCaptureAttemptLedger {
     readonly requestId: string;
     readonly requestFingerprint: string;
     readonly reservedAt: string;
+    readonly leaseOwner: string;
+    readonly leaseToken: string;
+    readonly leaseExpiresAt: string;
   }): Promise<LotteryEvidenceCaptureAttemptReservation>;
 
   markStored(input: {
     readonly captureAttemptId: string;
     readonly expectedRevision: number;
+    readonly leaseToken: string;
     readonly contentHash: string;
     readonly storageKey: string;
     readonly manifest: LotteryEvidenceCaptureManifest;
@@ -70,9 +81,21 @@ export interface LotteryEvidenceCaptureAttemptLedger {
   markAudited(input: {
     readonly captureAttemptId: string;
     readonly expectedRevision: number;
+    readonly leaseToken: string;
     readonly auditedAt: string;
   }): Promise<
     | { readonly disposition: "advanced" | "already_applied"; readonly record: LotteryEvidenceCaptureAttemptRecord }
+    | { readonly disposition: "conflict"; readonly record: LotteryEvidenceCaptureAttemptRecord }
+  >;
+
+  renewLease(input: {
+    readonly captureAttemptId: string;
+    readonly expectedRevision: number;
+    readonly leaseToken: string;
+    readonly renewedAt: string;
+    readonly leaseExpiresAt: string;
+  }): Promise<
+    | { readonly disposition: "advanced"; readonly record: LotteryEvidenceCaptureAttemptRecord }
     | { readonly disposition: "conflict"; readonly record: LotteryEvidenceCaptureAttemptRecord }
   >;
 
