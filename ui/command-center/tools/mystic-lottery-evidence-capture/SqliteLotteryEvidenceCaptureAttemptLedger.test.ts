@@ -101,6 +101,7 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     const child = spawn(process.execPath, ["-e", childScript, f.databasePath], {
       stdio: ["ignore", "pipe", "pipe"],
     });
+    const childExit = once(child, "exit");
     let stderr = "";
     child.stderr.setEncoding("utf8");
     child.stderr.on("data", chunk => { stderr += chunk; });
@@ -125,7 +126,7 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
       }));
       expect(competingClaim.disposition).toBe("in_progress");
       expect(competingClaim.record.leaseOwner).toBe("worker-process-a");
-      await once(child, "exit");
+      await childExit;
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill();
       ledger.close();
