@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
 
@@ -6,7 +7,20 @@ type LotteryEvidenceCaptureAuditEvent = Parameters<LotteryEvidenceCaptureAuditSi
 interface AuditRow {
   idempotency_key: string;
   event_json: string;
+  appended_at: string;
 }
+
+interface ChainRow {
+  sequence: number;
+  idempotency_key: string;
+  event_hash: string;
+  previous_chain_hash: string;
+  chain_hash: string;
+  algorithm_version: number;
+}
+
+const CHAIN_ALGORITHM_VERSION = 1;
+const GENESIS_HASH = "0".repeat(64);
 
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value === "string" || typeof value === "boolean") {
@@ -26,12 +40,43 @@ function canonicalJson(value: unknown): string {
   throw new Error("Audit event contains a non-JSON value");
 }
 
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+function calculateChainHash(input: {
+  readonly sequence: number;
+  readonly idempotencyKey: string;
+  readonly eventHash: string;
+  readonly previousChainHash: string;
+  readonly algorithmVersion: number;
+}): string {
+  return sha256(canonicalJson({
+    domain: "mystic-lottery-evidence-audit-chain",
+    algorithmVersion: input.algorithmVersion,
+    sequence: input.sequence,
+    idempotencyKey: input.idempotencyKey,
+    eventHash: input.eventHash,
+    previousChainHash: input.previousChainHash,
+  }));
+}
+
+export interface LotteryEvidenceCaptureAuditChainVerification {
+  readonly valid: boolean;
+  readonly verifiedEventCount: number;
+  readonly headSequence: number;
+  readonly headHash: string;
+  readonly errors: readonly string[];
+}
+
 /**
  * Durable, append-only, single-host audit sink.
  *
- * Uses SQLite WAL + FULL synchronous commits and a unique idempotency key.
- * UPDATE and DELETE are rejected by database triggers. All writers for this
- * sink must share the same persistent database file on one host.
+ * SQLite WAL + FULL synchronous commits, unique idempotency, and a chronological
+ * hash chain committed atomically with each event. UPDATE and DELETE are rejected
+ * by triggers. The chain detects mutation/reordering/removal, but an attacker
+ * able to rewrite the entire DB can recompute it; independent checkpoints are
+ * the next trust-boundary enhancement.
  */
 export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCaptureAuditSink {
   private readonly database: DatabaseSync;
@@ -63,10 +108,73 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       BEFORE DELETE ON lottery_evidence_capture_audit_events
       BEGIN SELECT RAISE(ABORT, 'evidence audit events are append-only'); END
     `);
+    this.database.exec(`
+      CREATE TABLE IF NOT EXISTS lottery_evidence_capture_audit_chain (
+        sequence INTEGER PRIMARY KEY NOT NULL CHECK (sequence > 0),
+        idempotency_key TEXT NOT NULL UNIQUE,
+        event_hash TEXT NOT NULL,
+        previous_chain_hash TEXT NOT NULL,
+        chain_hash TEXT NOT NULL UNIQUE,
+        algorithm_version INTEGER NOT NULL,
+        FOREIGN KEY (idempotency_key) REFERENCES lottery_evidence_capture_audit_events(idempotency_key)
+      )
+    `);
+    this.database.exec(`
+      CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_audit_chain_no_update
+      BEFORE UPDATE ON lottery_evidence_capture_audit_chain
+      BEGIN SELECT RAISE(ABORT, 'evidence audit chain is append-only'); END
+    `);
+    this.database.exec(`
+      CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_audit_chain_no_delete
+      BEFORE DELETE ON lottery_evidence_capture_audit_chain
+      BEGIN SELECT RAISE(ABORT, 'evidence audit chain is append-only'); END
+    `);
+    this.backfillMissingChainRows();
   }
 
   private ensureOpen(): void {
     if (this.closed) throw new Error("Evidence capture audit sink is closed");
+  }
+
+  private backfillMissingChainRows(): void {
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const rows = this.database.prepare(
+        "SELECT idempotency_key, event_json, appended_at FROM lottery_evidence_capture_audit_events ORDER BY appended_at, idempotency_key",
+      ).all() as unknown as AuditRow[];
+      let previousHash = GENESIS_HASH;
+      let sequence = 0;
+      for (const row of rows) {
+        sequence += 1;
+        const existing = this.database.prepare(
+          "SELECT sequence, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain WHERE idempotency_key = ?",
+        ).get(row.idempotency_key) as unknown as ChainRow | undefined;
+        const eventHash = sha256(row.event_json);
+        const chainHash = calculateChainHash({
+          sequence,
+          idempotencyKey: row.idempotency_key,
+          eventHash,
+          previousChainHash: previousHash,
+          algorithmVersion: CHAIN_ALGORITHM_VERSION,
+        });
+        if (!existing) {
+          this.database.prepare(
+            "INSERT INTO lottery_evidence_capture_audit_chain (sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version) VALUES (?, ?, ?, ?, ?, ?)",
+          ).run(sequence, row.idempotency_key, eventHash, previousHash, chainHash, CHAIN_ALGORITHM_VERSION);
+        } else if (existing.sequence !== sequence || existing.event_hash !== eventHash ||
+            existing.previous_chain_hash !== previousHash || existing.chain_hash !== chainHash ||
+            existing.algorithm_version !== CHAIN_ALGORITHM_VERSION) {
+          // Existing chain state is preserved. Verification reports the tampering;
+          // migration must not silently repair or rewrite established hashes.
+          break;
+        }
+        previousHash = existing?.chain_hash ?? chainHash;
+      }
+      this.database.exec("COMMIT");
+    } catch (error) {
+      this.database.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   async append(event: LotteryEvidenceCaptureAuditEvent): Promise<void> {
@@ -88,21 +196,45 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       throw new Error("Evidence audit event identity or content address is inconsistent");
     }
     const serialized = canonicalJson(event);
+    const eventHash = sha256(serialized);
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const existing = this.database.prepare(
-        "SELECT idempotency_key, event_json FROM lottery_evidence_capture_audit_events WHERE idempotency_key = ?",
+        "SELECT idempotency_key, event_json, appended_at FROM lottery_evidence_capture_audit_events WHERE idempotency_key = ?",
       ).get(event.idempotencyKey) as unknown as AuditRow | undefined;
       if (existing) {
         if (existing.event_json !== serialized) {
           throw new Error("Audit idempotency key was reused with a different event");
         }
+        const chain = this.database.prepare(
+          "SELECT sequence, event_hash, previous_chain_hash, chain_hash, algorithm_version FROM lottery_evidence_capture_audit_chain WHERE idempotency_key = ?",
+        ).get(event.idempotencyKey) as unknown as ChainRow | undefined;
+        if (!chain || chain.event_hash !== eventHash) {
+          throw new Error("Audit event exists without a valid chain record");
+        }
         this.database.exec("COMMIT");
         return;
       }
+
       this.database.prepare(
         "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json) VALUES (?, ?, ?)",
       ).run(event.idempotencyKey, event.eventType, serialized);
+
+      const last = this.database.prepare(
+        "SELECT sequence, chain_hash FROM lottery_evidence_capture_audit_chain ORDER BY sequence DESC LIMIT 1",
+      ).get() as { sequence: number; chain_hash: string } | undefined;
+      const sequence = (last?.sequence ?? 0) + 1;
+      const previousChainHash = last?.chain_hash ?? GENESIS_HASH;
+      const chainHash = calculateChainHash({
+        sequence,
+        idempotencyKey: event.idempotencyKey,
+        eventHash,
+        previousChainHash,
+        algorithmVersion: CHAIN_ALGORITHM_VERSION,
+      });
+      this.database.prepare(
+        "INSERT INTO lottery_evidence_capture_audit_chain (sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version) VALUES (?, ?, ?, ?, ?, ?)",
+      ).run(sequence, event.idempotencyKey, eventHash, previousChainHash, chainHash, CHAIN_ALGORITHM_VERSION);
       this.database.exec("COMMIT");
     } catch (error) {
       this.database.exec("ROLLBACK");
@@ -116,6 +248,54 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       "SELECT event_json FROM lottery_evidence_capture_audit_events WHERE idempotency_key = ?",
     ).get(idempotencyKey) as { event_json: string } | undefined;
     return row ? JSON.parse(row.event_json) as LotteryEvidenceCaptureAuditEvent : null;
+  }
+
+  async verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification> {
+    this.ensureOpen();
+    const rows = this.database.prepare(`
+      SELECT c.sequence, c.idempotency_key, c.event_hash, c.previous_chain_hash,
+             c.chain_hash, c.algorithm_version, e.event_json
+      FROM lottery_evidence_capture_audit_chain c
+      LEFT JOIN lottery_evidence_capture_audit_events e
+        ON e.idempotency_key = c.idempotency_key
+      ORDER BY c.sequence ASC
+    `).all() as unknown as Array<ChainRow & { event_json: string | null }>;
+    const eventCount = (this.database.prepare(
+      "SELECT COUNT(*) AS count FROM lottery_evidence_capture_audit_events",
+    ).get() as { count: number }).count;
+    const errors: string[] = [];
+    let expectedSequence = 1;
+    let previousHash = GENESIS_HASH;
+    let verified = 0;
+    for (const row of rows) {
+      if (row.sequence !== expectedSequence) errors.push("sequence_gap_or_reordering_at_" + row.sequence);
+      if (row.event_json === null) errors.push("chain_entry_missing_event_at_" + row.sequence);
+      else {
+        const actualEventHash = sha256(row.event_json);
+        if (actualEventHash !== row.event_hash) errors.push("event_hash_mismatch_at_" + row.sequence);
+      }
+      if (row.previous_chain_hash !== previousHash) errors.push("previous_hash_mismatch_at_" + row.sequence);
+      if (row.algorithm_version !== CHAIN_ALGORITHM_VERSION) errors.push("unsupported_algorithm_at_" + row.sequence);
+      const calculated = calculateChainHash({
+        sequence: row.sequence,
+        idempotencyKey: row.idempotency_key,
+        eventHash: row.event_hash,
+        previousChainHash: row.previous_chain_hash,
+        algorithmVersion: row.algorithm_version,
+      });
+      if (calculated !== row.chain_hash) errors.push("chain_hash_mismatch_at_" + row.sequence);
+      previousHash = row.chain_hash;
+      expectedSequence += 1;
+      verified += 1;
+    }
+    if (eventCount !== rows.length) errors.push("audit_event_chain_count_mismatch");
+    return {
+      valid: errors.length === 0,
+      verifiedEventCount: verified,
+      headSequence: rows.at(-1)?.sequence ?? 0,
+      headHash: rows.at(-1)?.chain_hash ?? GENESIS_HASH,
+      errors,
+    };
   }
 
   close(): void {
