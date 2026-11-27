@@ -1,6 +1,5 @@
 import { request as httpsRequest, type RequestOptions } from "node:https";
 import type { IncomingHttpHeaders } from "node:http";
-import type { LookupFunction } from "node:dns";
 import {
   resolveLotteryEvidenceCaptureDestination,
   type LotteryEvidenceCaptureDnsLookup,
@@ -19,10 +18,16 @@ export interface LotteryEvidenceCaptureHttpsHopResult {
   readonly location?: string;
 }
 
+export interface LotteryEvidenceCaptureHttpsTransportPolicy {
+  readonly maxResponseBytes: number;
+  readonly maxRedirects: number;
+  readonly timeoutMs: number;
+}
+
 export type LotteryEvidenceCaptureHttpsHop = (
   url: URL,
   destination: LotteryEvidenceCaptureResolvedDestination,
-  policy: LotteryEvidenceCaptureTransportPolicy,
+  policy: LotteryEvidenceCaptureHttpsTransportPolicy,
 ) => Promise<LotteryEvidenceCaptureHttpsHopResult>;
 
 export interface LotteryEvidenceCaptureHttpsTransportOptions {
@@ -50,7 +55,7 @@ export const requestLotteryEvidenceCapturePinnedHttpsHop: LotteryEvidenceCapture
       _hostname: string,
       _options: unknown,
       callback: (error: NodeJS.ErrnoException | null, address: string, family: number) => void,
-    ) => callback(null, destination.pinnedAddress, destination.family)) as LookupFunction;
+    ) => callback(null, destination.pinnedAddress, destination.family)) as NonNullable<RequestOptions["lookup"]>;
 
     const requestOptions: RequestOptions = {
       protocol: "https:",
@@ -132,7 +137,7 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
 
   async capture(
     request: Parameters<LotteryEvidenceCaptureTransport["capture"]>[0],
-    policy: LotteryEvidenceCaptureTransportPolicy,
+    policy: LotteryEvidenceCaptureHttpsTransportPolicy,
   ): Promise<LotteryEvidenceCaptureHttpResponse> {
     if (!Number.isSafeInteger(policy.maxResponseBytes) || policy.maxResponseBytes < 1 ||
         !Number.isSafeInteger(policy.timeoutMs) || policy.timeoutMs < 1 ||
