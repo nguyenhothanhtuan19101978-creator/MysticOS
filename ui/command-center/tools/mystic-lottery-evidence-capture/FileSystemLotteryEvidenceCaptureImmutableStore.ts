@@ -35,14 +35,16 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
     readonly bytes: Uint8Array;
     readonly contentHash: string;
   }): Promise<{ readonly storageKey: string }> {
-    if (!(input.bytes instanceof Uint8Array) || input.bytes.byteLength < 1) {
-      throw new Error("Evidence object bytes must be a non-empty Uint8Array");
+    // ArrayBuffer.isView works across VM realms; instanceof Uint8Array does not.
+    if (!ArrayBuffer.isView(input.bytes) || input.bytes.BYTES_PER_ELEMENT !== 1 || input.bytes.byteLength < 1) {
+      throw new Error("Evidence object bytes must be a non-empty byte array");
     }
+    const bytes = Buffer.from(input.bytes);
     const match = CONTENT_KEY_PATTERN.exec(input.key);
     if (!match || match[1] !== match[2].slice(0, 2)) {
       throw new Error("Evidence object key must be a canonical SHA-256 content path");
     }
-    const digest = sha256(input.bytes);
+    const digest = sha256(bytes);
     if (input.contentHash !== "sha256:" + digest || match[2] !== digest) {
       throw new Error("Evidence object content hash does not match its bytes and key");
     }
@@ -68,7 +70,7 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
     }
 
     try {
-      await this.verifyExistingObject(targetPath, input.bytes, digest);
+      await this.verifyExistingObject(targetPath, bytes, digest);
       return { storageKey: input.key };
     } catch (error) {
       if (!isNodeError(error, "ENOENT")) throw error;
@@ -78,7 +80,7 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
     let handle: Awaited<ReturnType<typeof open>> | undefined;
     try {
       handle = await open(temporaryPath, "wx", 0o600);
-      await handle.writeFile(input.bytes);
+      await handle.writeFile(bytes);
       await handle.sync();
       await handle.close();
       handle = undefined;
