@@ -5,6 +5,11 @@ import { MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS } from "../../src/feature
 import { validateLotteryEvidenceCapturePair } from "../../src/features/mystic-number-lab/validation/validateLotteryEvidenceCapturePair.js";
 import { validateLotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/validation/validateLotteryEvidenceCapture.js";
 import { validateLotteryEvidenceCaptureHttpsUrl } from "./LotteryEvidenceCaptureNetworkPolicy.js";
+import {
+  fingerprintLotteryEvidenceCaptureRequest,
+  type LotteryEvidenceCaptureAttemptLedger,
+  type LotteryEvidenceCaptureAttemptRecord,
+} from "./LotteryEvidenceCaptureAttemptLedger.js";
 
 export interface LotteryEvidenceCaptureHttpResponse {
   readonly status: number;
@@ -71,11 +76,16 @@ export interface LotteryEvidenceCaptureWorkerOptions {
   readonly transport: LotteryEvidenceCaptureTransport;
   readonly store: LotteryEvidenceCaptureImmutableStore;
   readonly audit: LotteryEvidenceCaptureAuditSink;
+  readonly ledger: LotteryEvidenceCaptureAttemptLedger;
   readonly maxResponseBytes: number;
   readonly timeoutMs: number;
+  /** Stable identity for this worker process/instance, not for an attempt. */
+  readonly leaseOwner: string;
+  readonly createLeaseToken: () => string;
+  /** Must exceed timeoutMs so a bounded network request cannot outlive its initial lease. */
+  readonly leaseDurationMs: number;
   readonly workerVersion: string;
   readonly policyVersion: string;
-  readonly createCaptureId: () => string;
   readonly now: () => Date;
 }
 
@@ -95,6 +105,10 @@ export class LotteryEvidenceCaptureWorker {
     if (!Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 1) {
       throw new Error("timeoutMs must be a positive safe integer");
     }
+    if (!Number.isSafeInteger(options.leaseDurationMs) || options.leaseDurationMs <= options.timeoutMs) {
+      throw new Error("leaseDurationMs must be greater than timeoutMs");
+    }
+    if (!options.leaseOwner.trim()) throw new Error("leaseOwner is required");
     if (!/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(options.workerVersion)) {
       throw new Error("workerVersion must be a stable identifier");
     }
@@ -103,7 +117,34 @@ export class LotteryEvidenceCaptureWorker {
     }
   }
 
-  async capture(requestValue: unknown): Promise<LotteryEvidenceCaptureWorkerResult> {
+  private now(): Date {
+    const value = this.options.now();
+    if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
+      throw new Error("Worker clock returned an invalid date");
+    }
+    return value;
+  }
+
+  private leaseExpiry(from: Date): string {
+    return new Date(from.getTime() + this.options.leaseDurationMs).toISOString();
+  }
+
+  private async renewLease(record: LotteryEvidenceCaptureAttemptRecord): Promise<LotteryEvidenceCaptureAttemptRecord> {
+    const renewedAt = this.now();
+    const renewed = await this.options.ledger.renewLease({
+      captureAttemptId: record.captureAttemptId,
+      expectedRevision: record.revision,
+      leaseToken: record.leaseToken,
+      renewedAt: renewedAt.toISOString(),
+      leaseExpiresAt: this.leaseExpiry(renewedAt),
+    });
+    if (renewed.disposition !== "advanced") {
+      throw new Error("Evidence capture attempt lease was lost before the next durable transition");
+    }
+    return renewed.record;
+  }
+
+  async capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
     const requestResult = validateLotteryEvidenceCaptureRequest(requestValue);
     if (requestResult.valid === false) {
       throw new Error("Invalid evidence capture request: " + requestResult.issues.map(issue => issue.code).join(", "));
@@ -114,109 +155,165 @@ export class LotteryEvidenceCaptureWorker {
       throw new Error("Evidence request destination rejected: " + requestUrlPolicy.reason);
     }
 
-    const response = await this.options.transport.capture(request, {
-      maxResponseBytes: this.options.maxResponseBytes,
-      maxRedirects: MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS,
-      timeoutMs: this.options.timeoutMs,
+    const reservedAt = this.now();
+    const reservation = await this.options.ledger.reserve({
+      captureAttemptId,
+      requestId: request.requestId,
+      requestFingerprint: fingerprintLotteryEvidenceCaptureRequest(request),
+      reservedAt: reservedAt.toISOString(),
+      leaseOwner: this.options.leaseOwner,
+      leaseToken: this.options.createLeaseToken(),
+      leaseExpiresAt: this.leaseExpiry(reservedAt),
     });
 
-    if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
-      throw new Error("Evidence source did not return a successful HTTP response");
+    if (reservation.disposition === "conflict") {
+      throw new Error("Evidence capture attempt ID is already bound to a different request");
     }
-    if (!ArrayBuffer.isView(response.body) || response.body.BYTES_PER_ELEMENT !== 1 || response.body.byteLength < 1) {
-      throw new Error("Evidence source returned an empty or invalid byte payload");
+    if (reservation.disposition === "in_progress") {
+      throw new Error("Evidence capture attempt is already in progress under another live lease");
     }
-    if (response.body.byteLength > this.options.maxResponseBytes) {
-      throw new Error("Evidence response exceeded the configured byte limit");
-    }
-    if (!Array.isArray(response.redirectChain) ||
-        response.redirectChain.length > MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS) {
-      throw new Error("Evidence source exceeded the redirect limit");
-    }
-
-    const finalUrlPolicy = validateLotteryEvidenceCaptureHttpsUrl(response.finalUrl);
-    if (finalUrlPolicy.valid === false) {
-      throw new Error("Evidence response final URL rejected: " + finalUrlPolicy.reason);
-    }
-    const redirectChain = [...response.redirectChain];
-    for (const destination of redirectChain) {
-      const redirectPolicy = validateLotteryEvidenceCaptureHttpsUrl(destination);
-      if (redirectPolicy.valid === false) {
-        throw new Error("Evidence redirect destination rejected: " + redirectPolicy.reason);
+    if (reservation.disposition === "completed") {
+      const completed = reservation.record;
+      if (!completed.manifest || !completed.storageKey) {
+        throw new Error("Completed evidence capture attempt is missing its persisted manifest or storage key");
       }
-    }
-    const expectedFinalUrl = redirectChain.length ? redirectChain[redirectChain.length - 1] : request.sourceUrl;
-    if (response.finalUrl !== expectedFinalUrl) {
-      throw new Error("Evidence response final URL does not match its redirect chain");
+      return { manifest: completed.manifest, storageKey: completed.storageKey };
     }
 
-    const headers = new Map<string, string | undefined>();
-    for (const [key, value] of Object.entries(response.headers)) headers.set(key.toLowerCase(), value);
-    const mediaType = (headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    if (!mediaType || !request.expectedMediaTypes.some(value => value.toLowerCase() === mediaType)) {
-      throw new Error("Evidence response media type was not authorized by the request");
+    let record = reservation.record;
+    if (record.status === "reserved") {
+      const response = await this.options.transport.capture(request, {
+        maxResponseBytes: this.options.maxResponseBytes,
+        maxRedirects: MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS,
+        timeoutMs: this.options.timeoutMs,
+      });
+
+      if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
+        throw new Error("Evidence source did not return a successful HTTP response");
+      }
+      if (!ArrayBuffer.isView(response.body) || response.body.BYTES_PER_ELEMENT !== 1 || response.body.byteLength < 1) {
+        throw new Error("Evidence source returned an empty or invalid byte payload");
+      }
+      if (response.body.byteLength > this.options.maxResponseBytes) {
+        throw new Error("Evidence response exceeded the configured byte limit");
+      }
+      if (!Array.isArray(response.redirectChain) ||
+          response.redirectChain.length > MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS) {
+        throw new Error("Evidence source exceeded the redirect limit");
+      }
+
+      const finalUrlPolicy = validateLotteryEvidenceCaptureHttpsUrl(response.finalUrl);
+      if (finalUrlPolicy.valid === false) {
+        throw new Error("Evidence response final URL rejected: " + finalUrlPolicy.reason);
+      }
+      const redirectChain = [...response.redirectChain];
+      for (const destination of redirectChain) {
+        const redirectPolicy = validateLotteryEvidenceCaptureHttpsUrl(destination);
+        if (redirectPolicy.valid === false) {
+          throw new Error("Evidence redirect destination rejected: " + redirectPolicy.reason);
+        }
+      }
+      const expectedFinalUrl = redirectChain.length ? redirectChain[redirectChain.length - 1] : request.sourceUrl;
+      if (response.finalUrl !== expectedFinalUrl) {
+        throw new Error("Evidence response final URL does not match its redirect chain");
+      }
+
+      const headers = new Map<string, string | undefined>();
+      for (const [key, value] of Object.entries(response.headers)) headers.set(key.toLowerCase(), value);
+      const mediaType = (headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
+      if (!mediaType || !request.expectedMediaTypes.some(value => value.toLowerCase() === mediaType)) {
+        throw new Error("Evidence response media type was not authorized by the request");
+      }
+
+      const bytes = Uint8Array.from(response.body);
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      const contentHash = "sha256:" + digest;
+      const capturedAt = this.now().toISOString();
+      const sourceRecordId = "sha256-" + digest;
+      const etag = headers.get("etag");
+      const lastModified = headers.get("last-modified");
+      const manifest: LotteryEvidenceCaptureManifest = {
+        schemaVersion: 1,
+        captureId: captureAttemptId,
+        requestId: request.requestId,
+        sourceId: request.sourceId,
+        sourceRecordId,
+        publisherId: request.publisherId,
+        declaredAuthority: request.authority,
+        requestedUrl: request.sourceUrl,
+        finalUrl: response.finalUrl,
+        redirectChain,
+        capturedAt,
+        httpStatus: response.status,
+        mediaType,
+        contentLengthBytes: bytes.byteLength,
+        contentHash,
+        ...(etag ? { etag } : {}),
+        ...(lastModified ? { lastModified } : {}),
+        captureWorkerVersion: this.options.workerVersion,
+        capturePolicyVersion: this.options.policyVersion,
+        reviewStatus: "pending_review",
+      };
+
+      const pairResult = validateLotteryEvidenceCapturePair(request, manifest);
+      if (pairResult.valid === false) {
+        throw new Error("Generated capture manifest failed validation: " + pairResult.issues.map(issue => issue.code).join(", "));
+      }
+
+      record = await this.renewLease(record);
+      const expectedStorageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
+      const stored = await this.options.store.putIfAbsent({
+        key: expectedStorageKey,
+        bytes,
+        contentHash,
+      });
+      if (!stored || stored.storageKey !== expectedStorageKey) {
+        throw new Error("Immutable evidence store returned a storage key that does not match the content hash");
+      }
+
+      const storedTransition = await this.options.ledger.markStored({
+        captureAttemptId,
+        expectedRevision: record.revision,
+        leaseToken: record.leaseToken,
+        contentHash,
+        storageKey: stored.storageKey,
+        manifest,
+        storedAt: this.now().toISOString(),
+      });
+      if (storedTransition.disposition === "conflict" || storedTransition.record.status !== "stored") {
+        throw new Error("Evidence capture attempt could not persist its stored manifest");
+      }
+      record = storedTransition.record;
     }
 
-    const bytes = Uint8Array.from(response.body);
-    const digest = createHash("sha256").update(bytes).digest("hex");
-    const contentHash = "sha256:" + digest;
-    const capturedAt = this.options.now().toISOString();
-    const captureId = this.options.createCaptureId();
-    const sourceRecordId = "sha256-" + digest;
-    const etag = headers.get("etag");
-    const lastModified = headers.get("last-modified");
-
-    const manifest: LotteryEvidenceCaptureManifest = {
-      schemaVersion: 1,
-      captureId,
-      requestId: request.requestId,
-      sourceId: request.sourceId,
-      sourceRecordId,
-      publisherId: request.publisherId,
-      declaredAuthority: request.authority,
-      requestedUrl: request.sourceUrl,
-      finalUrl: response.finalUrl,
-      redirectChain,
-      capturedAt,
-      httpStatus: response.status,
-      mediaType,
-      contentLengthBytes: bytes.byteLength,
-      contentHash,
-      ...(etag ? { etag } : {}),
-      ...(lastModified ? { lastModified } : {}),
-      captureWorkerVersion: this.options.workerVersion,
-      capturePolicyVersion: this.options.policyVersion,
-      reviewStatus: "pending_review",
-    };
-
-    const pairResult = validateLotteryEvidenceCapturePair(request, manifest);
-    if (pairResult.valid === false) {
-      throw new Error("Generated capture manifest failed validation: " + pairResult.issues.map(issue => issue.code).join(", "));
+    if (record.status !== "stored" || !record.manifest || !record.contentHash || !record.storageKey) {
+      throw new Error("Stored evidence capture attempt is missing recovery data");
     }
 
-    const expectedStorageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
-    const stored = await this.options.store.putIfAbsent({
-      key: expectedStorageKey,
-      bytes,
-      contentHash,
-    });
-    const storageKey = stored && typeof stored.storageKey === "string" ? stored.storageKey : "";
-    if (!storageKey.trim()) {
-      throw new Error("Immutable evidence store returned an invalid storage key");
-    }
-
+    // Reclaimed 'stored' attempts take this path directly: no source refetch occurs.
+    record = await this.renewLease(record);
     await this.options.audit.append({
-      idempotencyKey: captureId,
+      idempotencyKey: captureAttemptId,
       eventType: "lottery.evidence_capture.stored",
-      occurredAt: capturedAt,
-      requestId: request.requestId,
-      captureId,
-      sourceRecordId,
-      contentHash,
-      storageKey,
-      manifest,
+      occurredAt: record.manifest.capturedAt,
+      requestId: record.requestId,
+      captureId: captureAttemptId,
+      sourceRecordId: record.manifest.sourceRecordId,
+      contentHash: record.contentHash,
+      storageKey: record.storageKey,
+      manifest: record.manifest,
     });
 
-    return { manifest, storageKey };
+    const auditedAt = this.now().toISOString();
+    const audited = await this.options.ledger.markAudited({
+      captureAttemptId,
+      expectedRevision: record.revision,
+      leaseToken: record.leaseToken,
+      auditedAt,
+    });
+    if (audited.disposition === "conflict" || audited.record.status !== "audited") {
+      throw new Error("Evidence capture audit was appended but the attempt could not be marked audited");
+    }
+    return { manifest: audited.record.manifest!, storageKey: audited.record.storageKey! };
   }
 }
