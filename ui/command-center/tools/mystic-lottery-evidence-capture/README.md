@@ -29,6 +29,19 @@ The worker validates the returned URL/redirect metadata and byte count, but thos
 
 This is still **not a production HTTP transport**. The eventual socket adapter must connect directly to `pinnedAddress` without resolving the hostname again, while using `tlsServername` for SNI and certificate hostname verification. It must repeat this resolution-and-validation boundary independently for every redirect. The DNS resolver tests use injected deterministic answers and do not access the network.
 
+## Pinned HTTPS transport adapter
+
+`LotteryEvidenceCaptureHttpsTransport.ts` adds an injectable HTTPS transport adapter:
+
+- resolves and validates the destination independently for each redirect hop;
+- passes the immutable pinned destination to a single-hop HTTPS request;
+- connects using a custom Node lookup callback that returns only the vetted IP, while retaining the original hostname for the HTTP Host header and TLS certificate identity/SNI;
+- leaves Node certificate verification enabled and never disables TLS verification;
+- follows redirects manually, rejects unsafe schemes/ports before resolving the next host, and enforces the configured redirect count;
+- uses a total request timeout via `AbortSignal.timeout`, requests identity encoding, rejects oversized declared bodies, and enforces the byte ceiling while streaming.
+
+The production single-hop adapter is `requestLotteryEvidenceCapturePinnedHttpsHop`. Tests inject DNS answers and a fake hop requester; they verify per-hop pin selection and redirect policy without opening internet connections. A real socket-level integration test against a controlled TLS fixture is still required before enabling this adapter in a production service. No route, scheduler, or production persistence adapter is registered.
+
 ## Persistence contract
 
 The immutable store must atomically create content-addressed objects without overwriting existing bytes. The audit sink must durably append capture events and expose no update/delete operation. If audit append fails after object storage succeeds, the object may remain as an unreferenced immutable object; a later reconciliation process must detect such orphans without deleting evidence automatically.
