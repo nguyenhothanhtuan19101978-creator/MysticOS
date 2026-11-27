@@ -1,0 +1,163 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
+import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+
+const digest = "a".repeat(64);
+const contentHash = "sha256:" + digest;
+const storageKey = "sha256/aa/" + digest;
+const manifest: LotteryEvidenceCaptureManifest = {
+  schemaVersion: 1,
+  captureId: "attempt-001",
+  requestId: "request-001",
+  sourceId: "source-001",
+  sourceRecordId: "sha256-" + digest,
+  publisherId: "publisher-001",
+  declaredAuthority: "official_issuer",
+  requestedUrl: "https://lottery.example.vn/rules.pdf",
+  finalUrl: "https://lottery.example.vn/rules.pdf",
+  redirectChain: [],
+  capturedAt: "2026-11-26T03:00:00.000Z",
+  httpStatus: 200,
+  mediaType: "application/pdf",
+  contentLengthBytes: 128,
+  contentHash,
+  captureWorkerVersion: "worker-1",
+  capturePolicyVersion: "policy-1",
+  reviewStatus: "pending_review",
+};
+
+function fixture() {
+  const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-ledger-"));
+  const databasePath = join(directory, "attempts.sqlite");
+  const cleanup = () => rmSync(directory, { recursive: true, force: true });
+  return { databasePath, cleanup };
+}
+
+function reservation(overrides: Record<string, unknown> = {}) {
+  return {
+    captureAttemptId: "attempt-001",
+    requestId: "request-001",
+    requestFingerprint: "sha256:" + "b".repeat(64),
+    reservedAt: "2026-11-26T03:00:00.000Z",
+    leaseOwner: "worker-a",
+    leaseToken: "lease-a",
+    leaseExpiresAt: "2026-11-26T03:01:00.000Z",
+    ...overrides,
+  };
+}
+
+describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
+  it("allows exactly one concurrent claimant across independent connections", async () => {
+    const f = fixture();
+    const first = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const second = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    try {
+      const results = await Promise.all([
+        first.reserve(reservation()),
+        second.reserve(reservation({ leaseOwner: "worker-b", leaseToken: "lease-b" })),
+      ]);
+      expect(results.filter(result => result.disposition === "acquired")).toHaveLength(1);
+      expect(results.filter(result => result.disposition === "in_progress")).toHaveLength(1);
+      expect(await first.get("attempt-001")).toMatchObject({ status: "reserved", revision: 1 });
+    } finally {
+      first.close();
+      second.close();
+      f.cleanup();
+    }
+  });
+
+  it("reclaims an expired lease and fences out the stale worker", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    try {
+      await ledger.reserve(reservation());
+      const reclaimed = await ledger.reserve(reservation({
+        reservedAt: "2026-11-26T03:02:00.000Z",
+        leaseOwner: "worker-b",
+        leaseToken: "lease-b",
+        leaseExpiresAt: "2026-11-26T03:03:00.000Z",
+      }));
+      expect(reclaimed.disposition).toBe("acquired");
+      expect(reclaimed.record.revision).toBe(2);
+      const staleWrite = await ledger.markStored({
+        captureAttemptId: "attempt-001",
+        expectedRevision: 1,
+        leaseToken: "lease-a",
+        contentHash,
+        storageKey,
+        manifest,
+        storedAt: "2026-11-26T03:02:10.000Z",
+      });
+      expect(staleWrite.disposition).toBe("conflict");
+      expect(staleWrite.record.status).toBe("reserved");
+    } finally {
+      ledger.close();
+      f.cleanup();
+    }
+  });
+
+  it("persists the full manifest atomically with stored state and permits audit completion", async () => {
+    const f = fixture();
+    const first = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    try {
+      await first.reserve(reservation());
+      const stored = await first.markStored({
+        captureAttemptId: "attempt-001",
+        expectedRevision: 1,
+        leaseToken: "lease-a",
+        contentHash,
+        storageKey,
+        manifest,
+        storedAt: "2026-11-26T03:00:10.000Z",
+      });
+      expect(stored.disposition).toBe("advanced");
+      first.close();
+
+      const restarted = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+      try {
+        expect(await restarted.get("attempt-001")).toMatchObject({
+          status: "stored",
+          revision: 2,
+          manifest,
+          contentHash,
+          storageKey,
+        });
+        const audited = await restarted.markAudited({
+          captureAttemptId: "attempt-001",
+          expectedRevision: 2,
+          leaseToken: "lease-a",
+          auditedAt: "2026-11-26T03:00:20.000Z",
+        });
+        expect(audited.disposition).toBe("advanced");
+        expect(audited.record).toMatchObject({ status: "audited", revision: 3 });
+      } finally {
+        restarted.close();
+      }
+    } finally {
+      // close() is idempotent, including after the simulated restart.
+      first.close();
+      f.cleanup();
+    }
+  });
+
+  it("rejects attempt-ID reuse with a different request fingerprint", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    try {
+      await ledger.reserve(reservation());
+      const conflict = await ledger.reserve(reservation({
+        requestFingerprint: "sha256:" + "c".repeat(64),
+        reservedAt: "2026-11-26T03:00:01.000Z",
+        leaseOwner: "worker-b",
+        leaseToken: "lease-b",
+      }));
+      expect(conflict.disposition).toBe("conflict");
+    } finally {
+      ledger.close();
+      f.cleanup();
+    }
+  });
+});
