@@ -72,8 +72,11 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     const { sink } = createSink();
     try {
       await sink.append(event);
-      await expect(sink.append({ ...event, requestId: "different-request" }))
-        .rejects.toThrow("Audit idempotency key was reused with a different event");
+      await expect(sink.append({
+        ...event,
+        requestId: "different-request",
+        manifest: { ...event.manifest, requestId: "different-request" },
+      })).rejects.toThrow("Audit idempotency key was reused with a different event");
     } finally {
       sink.close();
     }
