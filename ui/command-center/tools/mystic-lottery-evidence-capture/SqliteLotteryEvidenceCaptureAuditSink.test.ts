@@ -187,6 +187,32 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     }
   });
 
+  it("detects event payload identity mismatches with persisted SQLite metadata", async () => {
+    const { directory, sink } = createSink();
+    const databasePath = join(directory, "audit.sqlite");
+    await sink.append(event);
+    sink.close();
+
+    const database = new DatabaseSync(databasePath);
+    try {
+      database.exec("DROP TRIGGER lottery_evidence_capture_audit_no_update");
+      database.exec("PRAGMA ignore_check_constraints = ON");
+      database.prepare("UPDATE lottery_evidence_capture_audit_events SET event_type = ? WHERE idempotency_key = ?")
+        .run("lottery.evidence_capture.tampered", event.idempotencyKey);
+    } finally {
+      database.close();
+    }
+
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    try {
+      const verification = await reopened.verifyChain();
+      expect(verification.valid).toBe(false);
+      expect(verification.errors).toContain("event_identity_mismatch_at_1");
+    } finally {
+      reopened.close();
+    }
+  });
+
   it("detects missing chain entries and event-to-chain count mismatches", async () => {
     const { directory, sink } = createSink();
     const databasePath = join(directory, "audit.sqlite");
