@@ -211,6 +211,10 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     const eventHash = sha256(serialized);
     this.database.exec("BEGIN IMMEDIATE");
     try {
+      const chainState = this.verifyChainSnapshot();
+      if (!chainState.valid) {
+        throw new Error("Audit hash chain integrity check failed before append: " + chainState.errors.join(", "));
+      }
       const existing = this.database.prepare(
         "SELECT idempotency_key, event_json, appended_at FROM lottery_evidence_capture_audit_events WHERE idempotency_key = ?",
       ).get(event.idempotencyKey) as unknown as AuditRow | undefined;
@@ -262,8 +266,7 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     return row ? JSON.parse(row.event_json) as LotteryEvidenceCaptureAuditEvent : null;
   }
 
-  async verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification> {
-    this.ensureOpen();
+  private verifyChainSnapshot(): LotteryEvidenceCaptureAuditChainVerification {
     const rows = this.database.prepare(`
       SELECT c.sequence, c.idempotency_key, c.event_hash, c.previous_chain_hash,
              c.chain_hash, c.algorithm_version, e.event_json
@@ -278,14 +281,10 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     const errors: string[] = [];
     let expectedSequence = 1;
     let previousHash = GENESIS_HASH;
-    let verified = 0;
     for (const row of rows) {
       if (row.sequence !== expectedSequence) errors.push("sequence_gap_or_reordering_at_" + row.sequence);
       if (row.event_json === null) errors.push("chain_entry_missing_event_at_" + row.sequence);
-      else {
-        const actualEventHash = sha256(row.event_json);
-        if (actualEventHash !== row.event_hash) errors.push("event_hash_mismatch_at_" + row.sequence);
-      }
+      else if (sha256(row.event_json) !== row.event_hash) errors.push("event_hash_mismatch_at_" + row.sequence);
       if (row.previous_chain_hash !== previousHash) errors.push("previous_hash_mismatch_at_" + row.sequence);
       if (row.algorithm_version !== CHAIN_ALGORITHM_VERSION) errors.push("unsupported_algorithm_at_" + row.sequence);
       const calculated = calculateChainHash({
@@ -298,16 +297,20 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       if (calculated !== row.chain_hash) errors.push("chain_hash_mismatch_at_" + row.sequence);
       previousHash = row.chain_hash;
       expectedSequence += 1;
-      verified += 1;
     }
     if (eventCount !== rows.length) errors.push("audit_event_chain_count_mismatch");
     return {
       valid: errors.length === 0,
-      verifiedEventCount: verified,
+      verifiedEventCount: rows.length,
       headSequence: rows.at(-1)?.sequence ?? 0,
       headHash: rows.at(-1)?.chain_hash ?? GENESIS_HASH,
       errors,
     };
+  }
+
+  async verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification> {
+    this.ensureOpen();
+    return this.verifyChainSnapshot();
   }
 
   close(): void {
