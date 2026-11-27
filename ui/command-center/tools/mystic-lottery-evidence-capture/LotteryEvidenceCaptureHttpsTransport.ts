@@ -48,8 +48,24 @@ function normalizedHeaders(headers: IncomingHttpHeaders): Record<string, string 
  * while the custom lookup callback can return only the previously validated pinned IP.
  * Certificate verification remains Node's default; rejectUnauthorized is never disabled.
  */
-export const requestLotteryEvidenceCapturePinnedHttpsHop: LotteryEvidenceCaptureHttpsHop =
-  (url, destination, policy) => new Promise((resolve, reject) => {
+export function requestLotteryEvidenceCapturePinnedHttpsHop(
+  url: URL,
+  destination: LotteryEvidenceCaptureResolvedDestination,
+  policy: LotteryEvidenceCaptureHttpsTransportPolicy,
+): Promise<LotteryEvidenceCaptureHttpsHopResult>;
+export function requestLotteryEvidenceCapturePinnedHttpsHop(
+  url: URL,
+  destination: LotteryEvidenceCaptureResolvedDestination,
+  policy: LotteryEvidenceCaptureHttpsTransportPolicy,
+  requestImplementation: typeof httpsRequest,
+): Promise<LotteryEvidenceCaptureHttpsHopResult>;
+export function requestLotteryEvidenceCapturePinnedHttpsHop(
+  url: URL,
+  destination: LotteryEvidenceCaptureResolvedDestination,
+  policy: LotteryEvidenceCaptureHttpsTransportPolicy,
+  requestImplementation: typeof httpsRequest = httpsRequest,
+): Promise<LotteryEvidenceCaptureHttpsHopResult> {
+  return new Promise((resolve, reject) => {
     const pinnedLookup = ((
       _hostname: string,
       _options: unknown,
@@ -75,7 +91,7 @@ export const requestLotteryEvidenceCapturePinnedHttpsHop: LotteryEvidenceCapture
       signal: AbortSignal.timeout(policy.timeoutMs),
     };
 
-    const req = httpsRequest(requestOptions, response => {
+    const req = requestImplementation(requestOptions, response => {
       const headers = normalizedHeaders(response.headers);
       const location = headers.location;
       const chunks: Buffer[] = [];
@@ -120,6 +136,7 @@ export const requestLotteryEvidenceCapturePinnedHttpsHop: LotteryEvidenceCapture
     req.on("error", reject);
     req.end();
   });
+}
 
 function isRedirect(status: number): boolean {
   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
