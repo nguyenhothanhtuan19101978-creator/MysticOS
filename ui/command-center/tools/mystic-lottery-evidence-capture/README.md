@@ -64,14 +64,15 @@ These helpers are policy primitives, **not an HTTP transport**. A future adapter
 `LotteryEvidenceCaptureHttpsAdapter.test.ts` covers both the deterministic Node HTTPS request boundary and a real local socket. The mock-boundary tests verify the original DNS hostname for TLS SNI and the HTTP Host header, the pinned lookup result, default TLS verification settings, and rejection of oversized streamed bodies. The local integration tests start a loopback HTTPS server with an ephemeral certificate, inject trust for that certificate only into the test request, and exercise a real TLS handshake through the adapter's pinned lookup callback. They assert success for the matching SAN and rejection for a hostname mismatch. The local fixture is generated with the OpenSSL CLI; those two integration tests are skipped if OpenSSL is unavailable.
 
 
-## Capture-attempt idempotency contract (not yet wired into the worker)
+## Capture-attempt idempotency contract (ledger contract; Worker integration pending)
 
 `LotteryEvidenceCaptureAttemptLedger.ts` defines the persistence boundary for retry-safe capture attempts:
 
 - A caller supplies a stable `captureAttemptId` and reuses it only when retrying that same intentional capture. A deliberate recapture gets a new ID; `requestId` alone is not an attempt identity.
-- The ledger atomically reserves the attempt ID against a SHA-256 fingerprint of the canonical validated request. Reusing an ID with a different fingerprint is a conflict.
+- `fingerprintLotteryEvidenceCaptureRequest()` hashes a fixed-order serialization of the validated request fields. Caller object-property insertion order cannot change the fingerprint.
+- The ledger atomically reserves the attempt ID against that fingerprint. Reusing an ID with a different fingerprint is a conflict.
 - The only permitted state progression is `reserved → stored → audited`. Adapters must implement durable compare-and-swap using the record revision.
-- Repeating an identical transition is idempotent. Repeating a transition with different content hash/storage key is a conflict.
-- Storage metadata recorded by the ledger must use the content-addressed key derived from the exact SHA-256 digest.
+- `markStored` must atomically persist the content hash, content-addressed storage key, and complete manifest. This allows a later recovery worker to reproduce the audit event without refetching or rebuilding metadata from a changed response.
+- Repeating an identical transition is idempotent. Repeating a transition with different content hash, storage key, or manifest is a conflict.
 
-This commit adds the adapter contract and deterministic contract tests only. It does **not** add a durable ledger adapter, canonical request-fingerprint implementation, reconciliation reader, or Worker integration. The current Worker still creates a fresh capture ID per invocation and uses the existing append-only audit interface; therefore end-to-end retry idempotency is not yet provided. Production activation remains disabled until a durable adapter and its concurrency/failure behavior are verified.
+The ledger contract and deterministic fingerprint tests are implemented. A durable ledger adapter, crash-recovery worker integration, idempotent audit-sink adapter, and orphan reconciliation reader are still absent. The current Worker still creates a fresh capture ID per invocation, so end-to-end retry idempotency is **not** provided. Production activation remains disabled until those pieces and their concurrency/failure behavior are implemented and verified.
