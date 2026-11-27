@@ -78,12 +78,12 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
       const { DatabaseSync } = require("node:sqlite");
       const db = new DatabaseSync(process.argv[1]);
       db.exec("BEGIN IMMEDIATE");
-      db.prepare(`
-        INSERT INTO lottery_evidence_capture_attempts (
-          capture_attempt_id, request_id, request_fingerprint, status, revision,
-          reserved_at, lease_owner, lease_token, lease_expires_at
-        ) VALUES (?, ?, ?, 'reserved', 1, ?, ?, ?, ?)
-      `).run(
+      db.prepare(
+        "INSERT INTO lottery_evidence_capture_attempts (" +
+        "capture_attempt_id, request_id, request_fingerprint, status, revision, " +
+        "reserved_at, lease_owner, lease_token, lease_expires_at" +
+        ") VALUES (?, ?, ?, 'reserved', 1, ?, ?, ?, ?)"
+      ).run(
         "attempt-001",
         "request-001",
         "sha256:" + "b".repeat(64),
