@@ -48,6 +48,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
       body: bytes,
     }));
     let clock = Date.parse("2026-11-26T03:00:00.000Z");
+    let leaseTokenSequence = 0;
     const worker = new LotteryEvidenceCaptureWorker({
       transport: { capture: transportCapture },
       store,
@@ -56,7 +57,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
       maxResponseBytes: 1024,
       timeoutMs: 1000,
       leaseOwner: "worker-persistence-integration",
-      createLeaseToken: () => "fresh-lease-token-persistence-integration",
+      createLeaseToken: () => "fresh-lease-token-persistence-integration-" + (++leaseTokenSequence),
       leaseDurationMs: 5000,
       workerVersion: "mystic-capture-worker-integration-1",
       policyVersion: "mystic-capture-policy-integration-1",
@@ -81,7 +82,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
       });
       expect(await ledger.get("capture-persistence-adapters")).toMatchObject({
         status: "audited",
-        revision: 4,
+        revision: 3,
       });
       expect(transportCapture).toHaveBeenCalledOnce();
     } finally {
