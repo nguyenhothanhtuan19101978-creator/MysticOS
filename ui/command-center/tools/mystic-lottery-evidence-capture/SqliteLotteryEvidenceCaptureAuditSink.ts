@@ -108,6 +108,9 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       BEFORE DELETE ON lottery_evidence_capture_audit_events
       BEGIN SELECT RAISE(ABORT, 'evidence audit events are append-only'); END
     `);
+    const chainTableAlreadyExisted = Boolean(this.database.prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'lottery_evidence_capture_audit_chain'",
+    ).get());
     this.database.exec(`
       CREATE TABLE IF NOT EXISTS lottery_evidence_capture_audit_chain (
         sequence INTEGER PRIMARY KEY NOT NULL CHECK (sequence > 0),
@@ -129,14 +132,14 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       BEFORE DELETE ON lottery_evidence_capture_audit_chain
       BEGIN SELECT RAISE(ABORT, 'evidence audit chain is append-only'); END
     `);
-    this.backfillMissingChainRows();
+    this.backfillMissingChainRows(!chainTableAlreadyExisted);
   }
 
   private ensureOpen(): void {
     if (this.closed) throw new Error("Evidence capture audit sink is closed");
   }
 
-  private backfillMissingChainRows(): void {
+  private backfillMissingChainRows(allowLegacyBackfill: boolean): void {
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const chainCount = (this.database.prepare(
@@ -147,7 +150,7 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       ).all() as unknown as AuditRow[];
       // Backfill only a truly legacy empty chain. Never silently repair a
       // partially populated chain because that could conceal deleted evidence.
-      if (chainCount !== 0 || rows.length === 0) {
+      if (!allowLegacyBackfill || chainCount !== 0 || rows.length === 0) {
         this.database.exec("COMMIT");
         return;
       }
