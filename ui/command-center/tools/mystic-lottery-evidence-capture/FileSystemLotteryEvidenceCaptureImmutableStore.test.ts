@@ -47,6 +47,27 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
     expect(results).toEqual([{ storageKey: key }, { storageKey: key }, { storageKey: key }]);
   });
 
+
+  it("lists only published canonical objects without modifying them", async () => {
+    const { directory, store } = await createStore();
+    await store.putIfAbsent({ key, bytes, contentHash });
+    const before = await readFile(join(directory, ...key.split("/")));
+    await expect(store.listObjectKeys()).resolves.toEqual([key]);
+    expect(await readFile(join(directory, ...key.split("/")))).toEqual(before);
+  });
+
+  it("returns an empty inventory when the object root does not exist", async () => {
+    const directory = join(tmpdir(), "mystic-evidence-missing-" + Date.now());
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(directory);
+    await expect(store.listObjectKeys()).resolves.toEqual([]);
+  });
+
+  it("fails closed when the inventory contains an unexpected entry", async () => {
+    const { directory, store } = await createStore();
+    await mkdir(join(directory, "unexpected"));
+    await expect(store.listObjectKeys()).rejects.toThrow("unexpected root entry");
+  });
+
   it("rejects bytes whose digest does not match the declared key", async () => {
     const { store } = await createStore();
     await expect(store.putIfAbsent({
