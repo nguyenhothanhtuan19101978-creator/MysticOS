@@ -164,6 +164,54 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     }
   });
 
+  it("fences a stale worker from auditing a stored attempt after lease takeover", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    try {
+      await ledger.reserve(reservation());
+      const stored = await ledger.markStored({
+        captureAttemptId: "attempt-001",
+        expectedRevision: 1,
+        leaseToken: "lease-a",
+        contentHash,
+        storageKey,
+        manifest,
+        storedAt: "2026-11-26T03:00:10.000Z",
+      });
+      expect(stored.disposition).toBe("advanced");
+
+      const takeover = await ledger.reserve(reservation({
+        reservedAt: "2026-11-26T03:02:00.000Z",
+        leaseOwner: "worker-b",
+        leaseToken: "lease-b",
+        leaseExpiresAt: "2026-11-26T03:03:00.000Z",
+      }));
+      expect(takeover.disposition).toBe("acquired");
+      expect(takeover.record).toMatchObject({ status: "stored", revision: 3, leaseToken: "lease-b" });
+
+      const staleAudit = await ledger.markAudited({
+        captureAttemptId: "attempt-001",
+        expectedRevision: 2,
+        leaseToken: "lease-a",
+        auditedAt: "2026-11-26T03:02:10.000Z",
+      });
+      expect(staleAudit.disposition).toBe("conflict");
+      expect(staleAudit.record).toMatchObject({ status: "stored", revision: 3, leaseToken: "lease-b" });
+
+      const currentAudit = await ledger.markAudited({
+        captureAttemptId: "attempt-001",
+        expectedRevision: 3,
+        leaseToken: "lease-b",
+        auditedAt: "2026-11-26T03:02:20.000Z",
+      });
+      expect(currentAudit.disposition).toBe("advanced");
+      expect(currentAudit.record).toMatchObject({ status: "audited", revision: 4 });
+    } finally {
+      ledger.close();
+      f.cleanup();
+    }
+  });
+
   it("persists the full manifest atomically with stored state and permits audit completion", async () => {
     const f = fixture();
     const first = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
