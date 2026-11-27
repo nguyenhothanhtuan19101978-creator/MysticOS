@@ -64,6 +64,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       await sink.append(event);
       await sink.append({ ...event, manifest: { ...event.manifest, sourceId: "source-audit-001" } });
       expect(await sink.get(event.idempotencyKey)).toEqual(event);
+      expect(await sink.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1, headSequence: 1 });
     } finally {
       sink.close();
     }
@@ -164,6 +165,23 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       expect(verification.valid).toBe(false);
       expect(verification.errors).toContain("event_hash_mismatch_at_1");
       expect(verification.errors).toContain("chain_hash_mismatch_at_1");
+      const secondDigest = "b".repeat(64);
+      await expect(reopened.append({
+        ...event,
+        idempotencyKey: "capture-audit-002",
+        captureId: "capture-audit-002",
+        requestId: "request-audit-002",
+        sourceRecordId: "sha256-" + secondDigest,
+        contentHash: "sha256:" + secondDigest,
+        storageKey: "sha256/bb/" + secondDigest,
+        manifest: {
+          ...event.manifest,
+          captureId: "capture-audit-002",
+          requestId: "request-audit-002",
+          sourceRecordId: "sha256-" + secondDigest,
+          contentHash: "sha256:" + secondDigest,
+        },
+      })).rejects.toThrow("integrity check failed before append");
     } finally {
       reopened.close();
     }
