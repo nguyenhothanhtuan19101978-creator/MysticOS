@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type {
@@ -310,7 +309,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
   it("recovers a stored attempt after the owning worker process is killed before audit", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-worker-process-crash-"));
     const databasePath = join(directory, "attempts.sqlite");
-    const fixturePath = fileURLToPath(new URL("./LotteryEvidenceCaptureWorker.process-fixture.ts", import.meta.url));
+    const fixturePath = join(process.cwd(), "tools", "mystic-lottery-evidence-capture", "LotteryEvidenceCaptureWorker.process-fixture.ts");
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(databasePath);
     const startChild = (mode: "first" | "recover") => {
       const child = fork(fixturePath, [mode, databasePath, directory], {
