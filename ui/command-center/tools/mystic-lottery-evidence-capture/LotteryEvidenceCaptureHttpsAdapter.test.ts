@@ -76,7 +76,8 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     const resolved = await new Promise<{ address: string; family: number }>((resolve, reject) => {
       lookup("issuer-one.example.vn", {}, (error, address, family) => {
         if (error) reject(error);
-        else resolve({ address, family });
+        else if (typeof address === "string") resolve({ address, family: family ?? 0 });
+        else reject(new Error("Expected a single pinned lookup result"));
       });
     });
     expect(resolved).toEqual({ address: "8.8.8.8", family: 4 });
@@ -99,8 +100,8 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     async () => withLocalTlsServer(async (port, trustedRequest) => {
       const hostname = "issuer-one.example.vn";
       const result = await requestLotteryEvidenceCapturePinnedHttpsHop(
-        new URL(`https://${hostname}:${port}/fixture.pdf`),
-        localTlsDestination(port, hostname),
+        new URL(`https://${hostname}/fixture.pdf`),
+        localTlsDestination(hostname),
         { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 3000 },
         trustedRequest,
       );
@@ -118,8 +119,8 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     async () => withLocalTlsServer(async (port, trustedRequest) => {
       const hostname = "issuer-two.example.vn";
       await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
-        new URL(`https://${hostname}:${port}/fixture.pdf`),
-        localTlsDestination(port, hostname),
+        new URL(`https://${hostname}/fixture.pdf`),
+        localTlsDestination(hostname),
         { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 3000 },
         trustedRequest,
       )).rejects.toThrow(/hostname|altname|certificate/i);
@@ -212,6 +213,9 @@ async function withLocalTlsServer<T>(
       ...options,
       // Trust only this ephemeral test CA; normal production requests use Node's defaults.
       ca: readFileSync(certificatePath),
+      // The production adapter correctly fixes the HTTPS destination to port 443.
+      // Redirect only this test socket to the ephemeral loopback listener.
+      port,
     }, callback)) as typeof httpsRequest;
 
     return await run(port, trustedRequest);
@@ -223,10 +227,10 @@ async function withLocalTlsServer<T>(
   }
 }
 
-function localTlsDestination(port: number, hostname: string): LotteryEvidenceCaptureResolvedDestination {
+function localTlsDestination(hostname: string): LotteryEvidenceCaptureResolvedDestination {
   return {
     hostname,
-    port,
+    port: 443,
     addresses: [{ address: "127.0.0.1", family: 4 }],
     pinnedAddress: "127.0.0.1",
     family: 4,
