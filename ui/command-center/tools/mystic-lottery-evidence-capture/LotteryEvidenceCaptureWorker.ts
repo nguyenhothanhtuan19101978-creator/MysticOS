@@ -188,11 +188,16 @@ export class LotteryEvidenceCaptureWorker {
       throw new Error("Generated capture manifest failed validation: " + pairResult.issues.map(issue => issue.code).join(", "));
     }
 
+    const expectedStorageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
     const stored = await this.options.store.putIfAbsent({
-      key: "sha256/" + digest.slice(0, 2) + "/" + digest,
+      key: expectedStorageKey,
       bytes,
       contentHash,
     });
+    const storageKey = stored && typeof stored.storageKey === "string" ? stored.storageKey : "";
+    if (!storageKey.trim()) {
+      throw new Error("Immutable evidence store returned an invalid storage key");
+    }
 
     await this.options.audit.append({
       eventType: "lottery.evidence_capture.stored",
@@ -201,10 +206,10 @@ export class LotteryEvidenceCaptureWorker {
       captureId,
       sourceRecordId,
       contentHash,
-      storageKey: stored.storageKey,
+      storageKey,
       manifest,
     });
 
-    return { manifest, storageKey: stored.storageKey };
+    return { manifest, storageKey };
   }
 }
