@@ -111,3 +111,17 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - Like the attempt ledger, it is a single-host adapter. All writers must share the same persistent database file and SQLite-compatible local storage. Database-file access by privileged operators remains an infrastructure trust boundary.
 
 `LotteryEvidenceCapturePersistenceAdapters.integration.test.ts` exercises the real worker with the SQLite attempt ledger, filesystem object store and SQLite audit sink together. These adapters are concrete local implementations, not proof of deployment readiness: the service still needs secure configuration, backup/restore and retention procedures, access controls, monitoring, disk-capacity handling, reconciliation for orphaned objects, and deployment-specific crash/durability validation. No production route, scheduler or UI entry point is enabled.
+
+
+## Read-only orphan reconciliation
+
+`LotteryEvidenceCaptureOrphanReconciler.ts` compares a complete SQLite attempt inventory with the published filesystem object inventory:
+
+- Reports published content-addressed objects that are not referenced by any `stored` or `audited` attempt. This includes the expected crash window where an object was published but the ledger never reached `stored`.
+- Reports `stored`/`audited` ledger records whose referenced object key is absent.
+- Ignores `reserved` attempts as references because they have not durably committed an object key.
+- The filesystem inventory fails closed on unexpected root entries, malformed shard/object names and symbolic links.
+- Reconciliation is read-only: it does not delete, rewrite, quarantine, or repair evidence. It checks key presence only; it does not re-hash every object or establish byte integrity.
+- Run it against the same single-host persistent SQLite database and object root used by the worker. A live concurrent capture can make a point-in-time report temporarily show an object as orphaned between filesystem publication and the ledger's `stored` transition. Re-run after active workers settle before treating a finding as persistent.
+
+This is an inventory primitive, not an automatically scheduled production job. Findings require operator review and a separately authorized retention/recovery procedure.
