@@ -13,6 +13,9 @@ describe("lottery evidence network policy", () => {
       "203.1.2.3",
       "2606:4700:4700::1111",
       "2001:4860:4860::8888",
+      "2001:200::1",
+      "2001:400::1",
+      "2620:fe::fe",
     ])("accepts globally routable address %s", address => {
       expect(isPublicLotteryEvidenceCaptureIp(address)).toBe(true);
     });
