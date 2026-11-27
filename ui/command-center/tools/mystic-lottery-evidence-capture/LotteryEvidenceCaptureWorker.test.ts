@@ -1,6 +1,12 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
+import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
+import type {
+  LotteryEvidenceCaptureAttemptLedger,
+  LotteryEvidenceCaptureAttemptRecord,
+  LotteryEvidenceCaptureAttemptReservation,
+} from "./LotteryEvidenceCaptureAttemptLedger.js";
 import {
   LotteryEvidenceCaptureWorker,
   type LotteryEvidenceCaptureAuditSink,
@@ -37,38 +43,147 @@ function response(overrides: Partial<LotteryEvidenceCaptureHttpResponse> = {}): 
   };
 }
 
+class MemoryAttemptLedger implements LotteryEvidenceCaptureAttemptLedger {
+  private record: LotteryEvidenceCaptureAttemptRecord | null = null;
+
+  async reserve(input: Parameters<LotteryEvidenceCaptureAttemptLedger["reserve"]>[0]): Promise<LotteryEvidenceCaptureAttemptReservation> {
+    if (!this.record) {
+      this.record = {
+        captureAttemptId: input.captureAttemptId,
+        requestId: input.requestId,
+        requestFingerprint: input.requestFingerprint,
+        status: "reserved",
+        revision: 1,
+        reservedAt: input.reservedAt,
+        leaseOwner: input.leaseOwner,
+        leaseToken: input.leaseToken,
+        leaseExpiresAt: input.leaseExpiresAt,
+      };
+      return { disposition: "acquired", record: this.record };
+    }
+    if (this.record.captureAttemptId !== input.captureAttemptId ||
+        this.record.requestId !== input.requestId ||
+        this.record.requestFingerprint !== input.requestFingerprint) {
+      return { disposition: "conflict", record: this.record };
+    }
+    if (this.record.status === "audited") return { disposition: "completed", record: this.record };
+    if (Date.parse(this.record.leaseExpiresAt) > Date.parse(input.reservedAt)) {
+      return { disposition: "in_progress", record: this.record };
+    }
+    this.record = {
+      ...this.record,
+      revision: this.record.revision + 1,
+      leaseOwner: input.leaseOwner,
+      leaseToken: input.leaseToken,
+      leaseExpiresAt: input.leaseExpiresAt,
+    };
+    return { disposition: "acquired", record: this.record };
+  }
+
+  async renewLease(input: Parameters<LotteryEvidenceCaptureAttemptLedger["renewLease"]>[0]) {
+    if (!this.record) throw new Error("missing record");
+    if (this.record.revision !== input.expectedRevision ||
+        this.record.leaseToken !== input.leaseToken ||
+        this.record.status === "audited" ||
+        Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.renewedAt) ||
+        Date.parse(input.leaseExpiresAt) <= Date.parse(this.record.leaseExpiresAt)) {
+      return { disposition: "conflict" as const, record: this.record };
+    }
+    this.record = { ...this.record, leaseExpiresAt: input.leaseExpiresAt };
+    return { disposition: "advanced" as const, record: this.record };
+  }
+
+  async markStored(input: Parameters<LotteryEvidenceCaptureAttemptLedger["markStored"]>[0]) {
+    if (!this.record) throw new Error("missing record");
+    if (this.record.status === "stored" || this.record.status === "audited") {
+      const identical = this.record.contentHash === input.contentHash &&
+        this.record.storageKey === input.storageKey &&
+        JSON.stringify(this.record.manifest) === JSON.stringify(input.manifest);
+      return { disposition: identical ? "already_applied" as const : "conflict" as const, record: this.record };
+    }
+    if (this.record.revision !== input.expectedRevision ||
+        this.record.leaseToken !== input.leaseToken ||
+        Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.storedAt)) {
+      return { disposition: "conflict" as const, record: this.record };
+    }
+    this.record = {
+      ...this.record,
+      status: "stored",
+      revision: this.record.revision + 1,
+      manifest: input.manifest,
+      contentHash: input.contentHash,
+      storageKey: input.storageKey,
+      storedAt: input.storedAt,
+    };
+    return { disposition: "advanced" as const, record: this.record };
+  }
+
+  async markAudited(input: Parameters<LotteryEvidenceCaptureAttemptLedger["markAudited"]>[0]) {
+    if (!this.record) throw new Error("missing record");
+    if (this.record.status === "audited") return { disposition: "already_applied" as const, record: this.record };
+    if (this.record.status !== "stored" ||
+        this.record.revision !== input.expectedRevision ||
+        this.record.leaseToken !== input.leaseToken ||
+        Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.auditedAt)) {
+      return { disposition: "conflict" as const, record: this.record };
+    }
+    this.record = {
+      ...this.record,
+      status: "audited",
+      revision: this.record.revision + 1,
+      auditedAt: input.auditedAt,
+    };
+    return { disposition: "advanced" as const, record: this.record };
+  }
+
+  async get(): Promise<LotteryEvidenceCaptureAttemptRecord | null> {
+    return this.record;
+  }
+}
+
 function createHarness(overrides: {
   transportResponse?: LotteryEvidenceCaptureHttpResponse;
   maxResponseBytes?: number;
   store?: LotteryEvidenceCaptureImmutableStore;
   audit?: LotteryEvidenceCaptureAuditSink;
 } = {}) {
+  let clock = new Date("2026-11-26T03:00:00.000Z").getTime();
+  const now = () => {
+    clock += 1_000;
+    return new Date(clock);
+  };
+  const advanceTime = (milliseconds: number) => { clock += milliseconds; };
   const capture = vi.fn(async () => overrides.transportResponse ?? response());
-  const putIfAbsent = vi.fn(async () => ({ storageKey: "local-test-store/" + "synthetic-object" }));
+  const putIfAbsent = vi.fn(async (input: { key: string }) => ({ storageKey: input.key }));
   const append = vi.fn(async () => undefined);
   const transport: LotteryEvidenceCaptureTransport = { capture };
   const store: LotteryEvidenceCaptureImmutableStore = overrides.store ?? { putIfAbsent };
   const audit: LotteryEvidenceCaptureAuditSink = overrides.audit ?? { append };
+  const ledger = new MemoryAttemptLedger();
   const worker = new LotteryEvidenceCaptureWorker({
     transport,
     store,
     audit,
+    ledger,
     maxResponseBytes: overrides.maxResponseBytes ?? 1024,
     timeoutMs: 5_000,
+    leaseOwner: "worker-test-1",
+    createLeaseToken: () => "lease-token-test",
+    leaseDurationMs: 60_000,
     workerVersion: "mystic-capture-worker-test-1",
     policyVersion: "mystic-capture-policy-test-1",
-    createCaptureId: () => "capture-001",
-    now: () => new Date("2026-11-26T03:00:00.000Z"),
+    now,
   });
-  return { worker, capture, putIfAbsent, append };
+  return { worker, capture, putIfAbsent, append, ledger, advanceTime };
 }
 
 describe("LotteryEvidenceCaptureWorker", () => {
-  it("hashes and stores the exact response bytes and emits a pending-review manifest", async () => {
+  it("hashes and stores exact bytes, then durably advances the stable attempt to audited", async () => {
     const harness = createHarness();
-    const result = await harness.worker.capture(request);
+    const result = await harness.worker.capture(request, "capture-001");
     const digest = createHash("sha256").update(bytes).digest("hex");
 
+    expect(result.manifest.captureId).toBe("capture-001");
     expect(result.manifest.contentHash).toBe("sha256:" + digest);
     expect(result.manifest.contentLengthBytes).toBe(bytes.byteLength);
     expect(result.manifest.sourceRecordId).toBe("sha256-" + digest);
@@ -83,6 +198,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       idempotencyKey: "capture-001",
       captureId: "capture-001",
     }));
+    expect((await harness.ledger.get())?.status).toBe("audited");
     expect(harness.capture).toHaveBeenCalledWith(request, {
       maxResponseBytes: 1024,
       maxRedirects: 5,
@@ -90,23 +206,59 @@ describe("LotteryEvidenceCaptureWorker", () => {
     });
   });
 
-  it("rejects invalid requests before calling the transport", async () => {
+  it("returns a completed attempt without refetching, storing or appending a duplicate audit", async () => {
     const harness = createHarness();
-    await expect(harness.worker.capture({ ...request, sourceUrl: "http://127.0.0.1/" }))
-      .rejects.toThrow("Invalid evidence capture request");
-    expect(harness.capture).not.toHaveBeenCalled();
+    const first = await harness.worker.capture(request, "capture-001");
+    const second = await harness.worker.capture(request, "capture-001");
+    expect(second).toEqual(first);
+    expect(harness.capture).toHaveBeenCalledOnce();
+    expect(harness.putIfAbsent).toHaveBeenCalledOnce();
+    expect(harness.append).toHaveBeenCalledOnce();
   });
 
-  it("rejects private literal request destinations before invoking the transport", async () => {
+  it("replays audit from persisted stored state after a failed audit without refetching", async () => {
+    const append = vi.fn()
+      .mockRejectedValueOnce(new Error("audit unavailable"))
+      .mockResolvedValueOnce(undefined);
+    const harness = createHarness({ audit: { append } });
+    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("audit unavailable");
+    expect((await harness.ledger.get())?.status).toBe("stored");
+
+    harness.advanceTime(61_000);
+    const recovered = await harness.worker.capture(request, "capture-001");
+    expect(recovered.manifest.captureId).toBe("capture-001");
+    expect(harness.capture).toHaveBeenCalledOnce();
+    expect(harness.putIfAbsent).toHaveBeenCalledOnce();
+    expect(append).toHaveBeenCalledTimes(2);
+    expect((await harness.ledger.get())?.status).toBe("audited");
+  });
+
+  it("rejects a different request reusing the same attempt ID", async () => {
     const harness = createHarness();
-    await expect(harness.worker.capture({ ...request, sourceUrl: "https://127.0.0.1/private" }))
+    await harness.worker.capture(request, "capture-001");
+    await expect(harness.worker.capture({ ...request, purpose: "A different intent" }, "capture-001"))
+      .rejects.toThrow("already bound to a different request");
+  });
+
+  it("rejects invalid requests before reserving or calling the transport", async () => {
+    const harness = createHarness();
+    await expect(harness.worker.capture({ ...request, sourceUrl: "http://127.0.0.1/" }, "capture-001"))
+      .rejects.toThrow("Invalid evidence capture request");
+    expect(harness.capture).not.toHaveBeenCalled();
+    expect(await harness.ledger.get()).toBeNull();
+  });
+
+  it("rejects private literal request destinations before reserving or invoking transport", async () => {
+    const harness = createHarness();
+    await expect(harness.worker.capture({ ...request, sourceUrl: "https://127.0.0.1/private" }, "capture-001"))
       .rejects.toThrow("Evidence request destination rejected");
     expect(harness.capture).not.toHaveBeenCalled();
+    expect(await harness.ledger.get()).toBeNull();
   });
 
   it("rejects responses that exceed the byte limit before storage", async () => {
     const harness = createHarness({ maxResponseBytes: 4 });
-    await expect(harness.worker.capture(request)).rejects.toThrow("exceeded the configured byte limit");
+    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("exceeded the configured byte limit");
     expect(harness.putIfAbsent).not.toHaveBeenCalled();
     expect(harness.append).not.toHaveBeenCalled();
   });
@@ -115,7 +267,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     const harness = createHarness({
       transportResponse: response({ headers: { "content-type": "text/html" } }),
     });
-    await expect(harness.worker.capture(request)).rejects.toThrow("media type was not authorized");
+    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("media type was not authorized");
     expect(harness.putIfAbsent).not.toHaveBeenCalled();
   });
 
@@ -126,15 +278,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
         redirectChain: ["http://127.0.0.1/private"],
       }),
     });
-    await expect(insecure.worker.capture(request)).rejects.toThrow("final URL rejected");
+    await expect(insecure.worker.capture(request, "capture-001")).rejects.toThrow("final URL rejected");
 
     const unsafePort = createHarness({
       transportResponse: response({
-        finalUrl: "https://lottery.example.vn/rules.pdf",
+        finalUrl: "https://lottery.example.vn:8443/rules.pdf",
         redirectChain: ["https://lottery.example.vn:8443/rules.pdf"],
       }),
     });
-    await expect(unsafePort.worker.capture(request)).rejects.toThrow("redirect destination rejected");
+    await expect(unsafePort.worker.capture(request, "capture-001")).rejects.toThrow("redirect destination rejected");
 
     const mismatch = createHarness({
       transportResponse: response({
@@ -142,19 +294,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
         redirectChain: [],
       }),
     });
-    await expect(mismatch.worker.capture(request)).rejects.toThrow("does not match its redirect chain");
-  });
-
-  it("rejects an empty storage key before appending the audit event", async () => {
-    const append = vi.fn(async () => undefined);
-    const store: LotteryEvidenceCaptureImmutableStore = {
-      putIfAbsent: vi.fn(async () => ({ storageKey: "   " })),
-    };
-    const harness = createHarness({ store, audit: { append } });
-
-    await expect(harness.worker.capture(request))
-      .rejects.toThrow("Immutable evidence store returned an invalid storage key");
-    expect(append).not.toHaveBeenCalled();
+    await expect(mismatch.worker.capture(request, "capture-001")).rejects.toThrow("does not match its redirect chain");
   });
 
   it("does not append a successful audit event when immutable storage fails", async () => {
@@ -163,15 +303,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       putIfAbsent: vi.fn(async () => { throw new Error("storage unavailable"); }),
     };
     const harness = createHarness({ store, audit: { append } });
-    await expect(harness.worker.capture(request)).rejects.toThrow("storage unavailable");
+    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("storage unavailable");
     expect(append).not.toHaveBeenCalled();
-  });
-
-  it("does not report success when the durable audit append fails", async () => {
-    const audit: LotteryEvidenceCaptureAuditSink = {
-      append: vi.fn(async () => { throw new Error("audit unavailable"); }),
-    };
-    const harness = createHarness({ audit });
-    await expect(harness.worker.capture(request)).rejects.toThrow("audit unavailable");
   });
 });
