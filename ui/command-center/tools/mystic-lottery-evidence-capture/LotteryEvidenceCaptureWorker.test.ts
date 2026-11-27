@@ -141,6 +141,18 @@ describe("LotteryEvidenceCaptureWorker", () => {
     await expect(mismatch.worker.capture(request)).rejects.toThrow("does not match its redirect chain");
   });
 
+  it("rejects an empty storage key before appending the audit event", async () => {
+    const append = vi.fn(async () => undefined);
+    const store: LotteryEvidenceCaptureImmutableStore = {
+      putIfAbsent: vi.fn(async () => ({ storageKey: "   " })),
+    };
+    const harness = createHarness({ store, audit: { append } });
+
+    await expect(harness.worker.capture(request))
+      .rejects.toThrow("Immutable evidence store returned an invalid storage key");
+    expect(append).not.toHaveBeenCalled();
+  });
+
   it("does not append a successful audit event when immutable storage fails", async () => {
     const append = vi.fn(async () => undefined);
     const store: LotteryEvidenceCaptureImmutableStore = {
