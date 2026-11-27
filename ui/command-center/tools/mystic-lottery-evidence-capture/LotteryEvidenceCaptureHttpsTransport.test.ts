@@ -1,0 +1,114 @@
+import { describe, expect, it, vi } from "vitest";
+import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
+import {
+  LotteryEvidenceCaptureHttpsTransport,
+  type LotteryEvidenceCaptureHttpsHop,
+} from "./LotteryEvidenceCaptureHttpsTransport.js";
+import type { LotteryEvidenceCaptureDnsLookup } from "./LotteryEvidenceCaptureDnsResolver.js";
+
+const request: LotteryEvidenceCaptureRequest = {
+  schemaVersion: 1,
+  requestId: "request-transport-001",
+  sourceId: "source-transport-001",
+  publisherId: "publisher-transport-001",
+  authority: "official_issuer",
+  sourceUrl: "https://issuer-one.example.vn/rules.pdf",
+  requestedBy: "operator-001",
+  requestedAt: "2026-11-27T00:00:00+07:00",
+  purpose: "Synthetic HTTPS transport tests",
+  targetType: "issuer",
+  targetId: "issuer-001",
+  expectedMediaTypes: ["application/pdf"],
+};
+
+const policy = { maxResponseBytes: 1024, maxRedirects: 5 as const, timeoutMs: 5_000 };
+
+describe("LotteryEvidenceCaptureHttpsTransport", () => {
+  it("resolves and pins each redirect destination independently", async () => {
+    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
+      .mockResolvedValueOnce([{ address: "1.1.1.1", family: 4 }]);
+    const seenPins: string[] = [];
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async (url, destination) => {
+      seenPins.push(destination.pinnedAddress);
+      if (url.hostname === "issuer-one.example.vn") {
+        return {
+          status: 302,
+          headers: { location: "https://issuer-two.example.vn/final.pdf" },
+          location: "https://issuer-two.example.vn/final.pdf",
+          body: new Uint8Array(),
+        };
+      }
+      return {
+        status: 200,
+        headers: { "content-type": "application/pdf" },
+        body: new Uint8Array([1, 2, 3]),
+      };
+    });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    const result = await transport.capture(request, policy);
+
+    expect(dnsLookup).toHaveBeenCalledTimes(2);
+    expect(dnsLookup).toHaveBeenNthCalledWith(1, "issuer-one.example.vn");
+    expect(dnsLookup).toHaveBeenNthCalledWith(2, "issuer-two.example.vn");
+    expect(seenPins).toEqual(["8.8.8.8", "1.1.1.1"]);
+    expect(result).toMatchObject({
+      status: 200,
+      finalUrl: "https://issuer-two.example.vn/final.pdf",
+      redirectChain: ["https://issuer-two.example.vn/final.pdf"],
+      body: new Uint8Array([1, 2, 3]),
+    });
+  });
+
+  it("rejects an unsafe redirect before performing DNS for its target", async () => {
+    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
+      status: 302,
+      headers: { location: "http://127.0.0.1/private" },
+      location: "http://127.0.0.1/private",
+      body: new Uint8Array(),
+    }));
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, policy)).rejects.toThrow(/destination rejected/i);
+    expect(dnsLookup).toHaveBeenCalledOnce();
+    expect(requestHop).toHaveBeenCalledOnce();
+  });
+
+  it("rejects redirects beyond the configured hop limit", async () => {
+    const dnsLookup: LotteryEvidenceCaptureDnsLookup = async () => [
+      { address: "8.8.8.8", family: 4 },
+    ];
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async url => ({
+      status: 302,
+      headers: { location: url.hostname === "issuer-one.example.vn"
+        ? "https://issuer-two.example.vn/a"
+        : "https://issuer-three.example.vn/b" },
+      location: url.hostname === "issuer-one.example.vn"
+        ? "https://issuer-two.example.vn/a"
+        : "https://issuer-three.example.vn/b",
+      body: new Uint8Array(),
+    }));
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, { ...policy, maxRedirects: 1 }))
+      .rejects.toThrow(/redirect limit/);
+    expect(requestHop).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects redirect responses without a Location header", async () => {
+    const dnsLookup: LotteryEvidenceCaptureDnsLookup = async () => [
+      { address: "8.8.8.8", family: 4 },
+    ];
+    const requestHop: LotteryEvidenceCaptureHttpsHop = async () => ({
+      status: 301,
+      headers: {},
+      body: new Uint8Array(),
+    });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, policy)).rejects.toThrow(/missing its Location/);
+  });
+});
