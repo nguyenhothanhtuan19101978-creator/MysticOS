@@ -64,19 +64,21 @@ These helpers are policy primitives, **not an HTTP transport**. A future adapter
 `LotteryEvidenceCaptureHttpsAdapter.test.ts` covers both the deterministic Node HTTPS request boundary and a real local socket. The mock-boundary tests verify the original DNS hostname for TLS SNI and the HTTP Host header, the pinned lookup result, default TLS verification settings, and rejection of oversized streamed bodies. The local integration tests start a loopback HTTPS server with an ephemeral certificate, inject trust for that certificate only into the test request, and exercise a real TLS handshake through the adapter's pinned lookup callback. They assert success for the matching SAN and rejection for a hostname mismatch. The local fixture is generated with the OpenSSL CLI; those two integration tests are skipped if OpenSSL is unavailable.
 
 
-## Capture-attempt idempotency contract (ledger contract; Worker integration pending)
+## Capture-attempt idempotency and crash recovery
 
-`LotteryEvidenceCaptureAttemptLedger.ts` defines the persistence boundary for retry-safe capture attempts:
+`LotteryEvidenceCaptureWorker.ts` now requires a durable attempt ledger and a caller-supplied stable `captureAttemptId`:
 
-- A caller supplies a stable `captureAttemptId` and reuses it only when retrying that same intentional capture. A deliberate recapture gets a new ID; `requestId` alone is not an attempt identity.
-- `fingerprintLotteryEvidenceCaptureRequest()` hashes a fixed-order serialization of the validated request fields. Caller object-property insertion order cannot change the fingerprint.
-- The ledger atomically reserves the attempt ID against that fingerprint. Reusing an ID with a different fingerprint is a conflict.
-- The only permitted state progression is `reserved → stored → audited`. Adapters must implement durable compare-and-swap using the record revision.
-- `markStored` must atomically persist the content hash, content-addressed storage key, and complete manifest. This allows a later recovery worker to reproduce the audit event without refetching or rebuilding metadata from a changed response.
-- Repeating an identical transition is idempotent. Repeating a transition with different content hash, storage key, or manifest is a conflict.
+- The caller reuses the same attempt ID only for retries of the same intentional capture. A deliberate recapture requires a new ID.
+- The worker fingerprints the validated request using a fixed-order serialization. Reusing an attempt ID for a different request is rejected before network access.
+- The worker atomically reserves the attempt with a lease. A live lease prevents a second worker from running the same attempt; an expired lease can be reclaimed with a new token, fencing the previous worker from ledger transitions.
+- The attempt ID is also the manifest `captureId` and audit `idempotencyKey`, so retries retain one stable identity.
+- The worker persists the complete manifest, content hash and content-addressed storage key in the `reserved → stored` transition before appending audit.
+- If a process stops after storage but before audit completion, a later lease owner reads the persisted manifest and replays the idempotent audit append without refetching the source or rewriting the evidence object.
+- Once the ledger is `audited`, a retry returns the persisted result without network, storage or duplicate audit work.
 
-The ledger contract and deterministic fingerprint tests are implemented. The Worker audit interface now requires the sink to deduplicate by `idempotencyKey` and reject key reuse with a different event; this is an adapter contract, not proof that a concrete sink enforces it. A durable ledger adapter, crash-recovery worker integration, concrete idempotent audit-sink adapter, and orphan reconciliation reader are still absent. The current Worker still creates a fresh capture ID per invocation, so end-to-end retry idempotency is **not** provided. Production activation remains disabled until those pieces and their concurrency/failure behavior are implemented and verified.
+The worker renews its lease after the bounded network request and again before audit. `leaseDurationMs` must exceed the configured transport timeout. The lease token factory must produce a fresh, unpredictable token for every invocation; the lease owner identifies the worker instance, not the attempt.
 
+The audit sink must durably deduplicate by idempotency key and reject key reuse with a different event. This remains an adapter contract until a concrete sink is supplied and tested. If immutable storage succeeds but the ledger transition fails, an unreferenced content-addressed object may remain; reconciliation must detect such orphans without deleting evidence automatically.
 
 ## SQLite attempt ledger (single-host durable adapter)
 
