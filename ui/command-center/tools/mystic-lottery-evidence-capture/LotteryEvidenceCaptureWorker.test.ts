@@ -283,7 +283,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
 
     const unsafePort = createHarness({
       transportResponse: response({
-        finalUrl: "https://lottery.example.vn:8443/rules.pdf",
+        finalUrl: request.sourceUrl,
         redirectChain: ["https://lottery.example.vn:8443/rules.pdf"],
       }),
     });
