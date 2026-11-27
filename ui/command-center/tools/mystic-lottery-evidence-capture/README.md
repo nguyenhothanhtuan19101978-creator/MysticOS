@@ -7,7 +7,7 @@ This directory contains the first server-side orchestration layer for controlled
 - The worker validates a capture request before invoking an injected transport.
 - It accepts exact response entity bytes, enforces a second byte-size check, computes SHA-256 itself, and derives a content-addressed object key.
 - It validates the request/manifest pair before writing evidence.
-- It requires an immutable-store adapter and an append-only audit adapter to be injected.
+- It requires a durable attempt-ledger adapter, an immutable-store adapter and an append-only audit adapter to be injected.
 - Successful manifests remain `pending_review`; this worker does not approve publishers, issuer identities, stations or lottery definitions.
 - No HTTP route, scheduler, UI action, production network transport or production persistence adapter is registered.
 
