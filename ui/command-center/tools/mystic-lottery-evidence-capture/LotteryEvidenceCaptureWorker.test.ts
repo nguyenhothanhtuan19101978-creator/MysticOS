@@ -79,6 +79,10 @@ describe("LotteryEvidenceCaptureWorker", () => {
       bytes: expect.any(Uint8Array),
     }));
     expect(harness.append).toHaveBeenCalledOnce();
+    expect(harness.append).toHaveBeenCalledWith(expect.objectContaining({
+      idempotencyKey: "capture-001",
+      captureId: "capture-001",
+    }));
     expect(harness.capture).toHaveBeenCalledWith(request, {
       maxResponseBytes: 1024,
       maxRedirects: 5,
