@@ -53,7 +53,13 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
       throw new Error("Evidence object store root must be a real directory, not a symbolic link");
     }
 
-    const targetPath = join(this.rootDirectory, "sha256", digest.slice(0, 2), digest);
+    const hashDirectory = join(this.rootDirectory, "sha256");
+    await mkdir(hashDirectory, { recursive: true });
+    const hashDirectoryStat = await lstat(hashDirectory);
+    if (!hashDirectoryStat.isDirectory() || hashDirectoryStat.isSymbolicLink()) {
+      throw new Error("Evidence object hash directory must be a real directory, not a symbolic link");
+    }
+    const targetPath = join(hashDirectory, digest.slice(0, 2), digest);
     const targetDirectory = dirname(targetPath);
     await mkdir(targetDirectory, { recursive: true });
     const directoryStat = await lstat(targetDirectory);
@@ -93,13 +99,7 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
   }
 
   private async verifyExistingObject(targetPath: string, expectedBytes: Uint8Array, expectedDigest: string): Promise<void> {
-    let info;
-    try {
-      info = await lstat(targetPath);
-    } catch (error) {
-      if (isNodeError(error, "ENOENT")) throw error;
-      throw error;
-    }
+    const info = await lstat(targetPath);
     if (!info.isFile() || info.isSymbolicLink()) {
       throw new Error("Existing evidence object is not a regular immutable file");
     }
