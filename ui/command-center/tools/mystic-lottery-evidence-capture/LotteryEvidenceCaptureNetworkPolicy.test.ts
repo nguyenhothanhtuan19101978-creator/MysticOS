@@ -60,7 +60,7 @@ describe("lottery evidence network policy", () => {
       "2620:4f:8000::1",
       "5f00::1",
       "2001:db8:ffff::1",
-      "3fff:ffff::1",
+      "3fff:0fff:ffff::1",
       "2002:0808:0808::1",
       "not-an-ip",
     ])("rejects non-public, special-use or malformed address %s", address => {
