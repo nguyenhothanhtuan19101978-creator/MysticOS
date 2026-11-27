@@ -62,6 +62,14 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
     await expect(store.listObjectKeys()).resolves.toEqual([]);
   });
 
+  it("does not count an unpublished crash-left temporary file as a published object", async () => {
+    const { directory, store } = await createStore();
+    const shard = join(directory, "sha256", digest.slice(0, 2));
+    await mkdir(shard, { recursive: true });
+    await writeFile(join(shard, ".pending-123e4567-e89b-42d3-a456-426614174000"), "partial");
+    await expect(store.listObjectKeys()).resolves.toEqual([]);
+  });
+
   it("fails closed when the inventory contains an unexpected entry", async () => {
     const { directory, store } = await createStore();
     await mkdir(join(directory, "unexpected"));
