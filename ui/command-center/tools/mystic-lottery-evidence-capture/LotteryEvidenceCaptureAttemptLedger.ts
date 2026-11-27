@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
+import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
+
 /**
  * Durable idempotency contract for one intentional evidence-capture attempt.
  *
@@ -13,12 +17,14 @@ export type LotteryEvidenceCaptureAttemptStatus = "reserved" | "stored" | "audit
 export interface LotteryEvidenceCaptureAttemptRecord {
   readonly captureAttemptId: string;
   readonly requestId: string;
-  /** SHA-256 over a canonical serialization of the validated request. */
+  /** SHA-256 over canonicalValidatedLotteryEvidenceCaptureRequest(). */
   readonly requestFingerprint: string;
   readonly status: LotteryEvidenceCaptureAttemptStatus;
   /** Monotonically increasing CAS version, starting at zero. */
   readonly revision: number;
   readonly reservedAt: string;
+  /** Persisted atomically with stored status so audit can be replayed after a crash. */
+  readonly manifest?: LotteryEvidenceCaptureManifest;
   readonly contentHash?: string;
   readonly storageKey?: string;
   readonly storedAt?: string;
@@ -36,6 +42,7 @@ export type LotteryEvidenceCaptureAttemptReservation =
  * - reserve is atomic on captureAttemptId and compares requestFingerprint;
  * - a reused ID with a different requestFingerprint returns conflict;
  * - transitions are atomic compare-and-swap on revision and current status;
+ * - markStored persists manifest, contentHash and storageKey in one atomic transition;
  * - duplicate identical transitions are idempotent and return the existing record;
  * - duplicate transitions with different payloads return conflict;
  * - records are durable and cannot be deleted or moved to an earlier status.
@@ -53,6 +60,7 @@ export interface LotteryEvidenceCaptureAttemptLedger {
     readonly expectedRevision: number;
     readonly contentHash: string;
     readonly storageKey: string;
+    readonly manifest: LotteryEvidenceCaptureManifest;
     readonly storedAt: string;
   }): Promise<
     | { readonly disposition: "advanced" | "already_applied"; readonly record: LotteryEvidenceCaptureAttemptRecord }
@@ -74,6 +82,38 @@ export interface LotteryEvidenceCaptureAttemptLedger {
 const ATTEMPT_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 const SHA256 = /^sha256:[a-f0-9]{64}$/;
 const STORAGE_KEY = /^sha256\/[a-f0-9]{2}\/[a-f0-9]{64}$/;
+
+/**
+ * Serializes validated request fields in a fixed order. Do not replace this
+ * with JSON.stringify(request) because property insertion order from callers
+ * must not change the idempotency fingerprint.
+ */
+export function canonicalValidatedLotteryEvidenceCaptureRequest(
+  request: LotteryEvidenceCaptureRequest,
+): string {
+  return JSON.stringify({
+    schemaVersion: request.schemaVersion,
+    requestId: request.requestId,
+    sourceId: request.sourceId,
+    publisherId: request.publisherId,
+    authority: request.authority,
+    sourceUrl: request.sourceUrl,
+    requestedBy: request.requestedBy,
+    requestedAt: request.requestedAt,
+    purpose: request.purpose,
+    targetType: request.targetType,
+    targetId: request.targetId,
+    expectedMediaTypes: [...request.expectedMediaTypes],
+  });
+}
+
+export function fingerprintLotteryEvidenceCaptureRequest(
+  request: LotteryEvidenceCaptureRequest,
+): string {
+  return "sha256:" + createHash("sha256")
+    .update(canonicalValidatedLotteryEvidenceCaptureRequest(request), "utf8")
+    .digest("hex");
+}
 
 /** Shared validation for values passed to any durable ledger adapter. */
 export function validateLotteryEvidenceCaptureAttemptIdentity(input: {
