@@ -1,0 +1,71 @@
+import { createHash } from "node:crypto";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
+
+const directories: string[] = [];
+async function createStore() {
+  const directory = await mkdtemp(join(tmpdir(), "mystic-evidence-objects-"));
+  directories.push(directory);
+  return { directory, store: new FileSystemLotteryEvidenceCaptureImmutableStore(directory) };
+}
+
+const bytes = new TextEncoder().encode("%PDF-1.7 immutable fixture");
+const digest = createHash("sha256").update(bytes).digest("hex");
+const key = "sha256/" + digest.slice(0, 2) + "/" + digest;
+const contentHash = "sha256:" + digest;
+
+afterEach(async () => {
+  for (const directory of directories.splice(0)) await rm(directory, { recursive: true, force: true });
+});
+
+describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
+  it("writes exact bytes at the content-addressed key", async () => {
+    const { directory, store } = await createStore();
+    const result = await store.putIfAbsent({ key, bytes, contentHash });
+    expect(result.storageKey).toBe(key);
+    expect(await readFile(join(directory, ...key.split("/")))).toEqual(Buffer.from(bytes));
+  });
+
+  it("treats an identical existing object as an idempotent retry", async () => {
+    const { store } = await createStore();
+    await store.putIfAbsent({ key, bytes, contentHash });
+    await expect(store.putIfAbsent({ key, bytes: Uint8Array.from(bytes), contentHash })).resolves.toEqual({ storageKey: key });
+  });
+
+  it("atomically handles concurrent writers for the same content", async () => {
+    const { store } = await createStore();
+    const results = await Promise.all([
+      store.putIfAbsent({ key, bytes, contentHash }),
+      store.putIfAbsent({ key, bytes, contentHash }),
+      store.putIfAbsent({ key, bytes, contentHash }),
+    ]);
+    expect(results).toEqual([{ storageKey: key }, { storageKey: key }, { storageKey: key }]);
+  });
+
+  it("rejects bytes whose digest does not match the declared key", async () => {
+    const { store } = await createStore();
+    await expect(store.putIfAbsent({
+      key,
+      bytes: new TextEncoder().encode("different bytes"),
+      contentHash,
+    })).rejects.toThrow("does not match its bytes and key");
+  });
+
+  it("rejects non-canonical or traversal object keys", async () => {
+    const { store } = await createStore();
+    await expect(store.putIfAbsent({ key: "../outside", bytes, contentHash }))
+      .rejects.toThrow("canonical SHA-256 content path");
+  });
+
+  it("rejects a pre-existing object whose bytes conflict with the content address", async () => {
+    const { directory, store } = await createStore();
+    const target = join(directory, ...key.split("/"));
+    await mkdir(join(directory, "sha256", digest.slice(0, 2)), { recursive: true });
+    await writeFile(target, "tampered");
+    await expect(store.putIfAbsent({ key, bytes, contentHash }))
+      .rejects.toThrow("Existing evidence object bytes conflict");
+  });
+});
