@@ -1,18 +1,10 @@
 import { EventEmitter } from "node:events";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const requestMock = vi.hoisted(() => vi.fn());
-vi.mock("node:https", async importOriginal => {
-  const actual = await importOriginal<typeof import("node:https")>();
-  return { ...actual, request: requestMock };
-});
+import { describe, expect, it, vi } from "vitest";
 
 import { requestLotteryEvidenceCapturePinnedHttpsHop } from "./LotteryEvidenceCaptureHttpsTransport.js";
 import type { LotteryEvidenceCaptureResolvedDestination } from "./LotteryEvidenceCaptureDnsResolver.js";
 
 describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
-  beforeEach(() => requestMock.mockReset());
-
   it("pins the socket lookup while preserving the original TLS and HTTP hostname", async () => {
     let requestOptions: Record<string, unknown> | undefined;
     const req = new EventEmitter() as EventEmitter & { end: () => void };
@@ -25,7 +17,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     response.headers = { "content-type": "application/pdf", "content-length": "3" };
     response.destroy = vi.fn();
 
-    requestMock.mockImplementation((options: Record<string, unknown>, callback: (value: typeof response) => void) => {
+    const requestMock = vi.fn((options: Record<string, unknown>, callback: (value: typeof response) => void) => {
       requestOptions = options;
       req.end = () => {
         callback(response);
@@ -48,6 +40,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       new URL("https://issuer-one.example.vn/rules.pdf?version=1"),
       destination,
       { maxResponseBytes: 1024, maxRedirects: 2, timeoutMs: 1000 },
+      requestMock as never,
     );
 
     expect(requestOptions).toMatchObject({
@@ -93,7 +86,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     response.statusCode = 200;
     response.headers = {};
     response.destroy = vi.fn();
-    requestMock.mockImplementation((_options: unknown, callback: (value: typeof response) => void) => {
+    const requestMock = vi.fn((_options: unknown, callback: (value: typeof response) => void) => {
       req.end = () => {
         callback(response);
         response.emit("data", Buffer.alloc(5));
@@ -114,6 +107,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       new URL("https://issuer-one.example.vn/large"),
       destination,
       { maxResponseBytes: 4, maxRedirects: 0, timeoutMs: 1000 },
+      requestMock as never,
     )).rejects.toThrow(/streaming byte limit/i);
     expect(response.destroy).toHaveBeenCalledOnce();
   });
