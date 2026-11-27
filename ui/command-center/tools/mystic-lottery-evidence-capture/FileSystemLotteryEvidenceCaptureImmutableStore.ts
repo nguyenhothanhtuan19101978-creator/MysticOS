@@ -1,0 +1,111 @@
+import { createHash, randomUUID } from "node:crypto";
+import { link, lstat, mkdir, open, readFile, unlink } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import type { LotteryEvidenceCaptureImmutableStore } from "./LotteryEvidenceCaptureWorker.js";
+
+const CONTENT_KEY_PATTERN = /^sha256\/([a-f0-9]{2})\/([a-f0-9]{64})$/;
+
+function sha256(bytes: Uint8Array): string {
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+function isNodeError(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null && "code" in error &&
+    (error as NodeJS.ErrnoException).code === code;
+}
+
+/**
+ * Content-addressed immutable store for a single host's persistent filesystem.
+ *
+ * Objects are written to a unique same-directory temporary file, fsynced, and
+ * atomically published with a hard link (which never replaces an existing key).
+ * The configured root and its parent directories must be controlled by the
+ * service account; the target filesystem must support atomic hard links.
+ */
+export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEvidenceCaptureImmutableStore {
+  private readonly rootDirectory: string;
+
+  constructor(rootDirectory: string) {
+    if (!rootDirectory.trim()) throw new Error("Evidence object store root directory is required");
+    this.rootDirectory = resolve(rootDirectory);
+  }
+
+  async putIfAbsent(input: {
+    readonly key: string;
+    readonly bytes: Uint8Array;
+    readonly contentHash: string;
+  }): Promise<{ readonly storageKey: string }> {
+    if (!(input.bytes instanceof Uint8Array) || input.bytes.byteLength < 1) {
+      throw new Error("Evidence object bytes must be a non-empty Uint8Array");
+    }
+    const match = CONTENT_KEY_PATTERN.exec(input.key);
+    if (!match || match[1] !== match[2].slice(0, 2)) {
+      throw new Error("Evidence object key must be a canonical SHA-256 content path");
+    }
+    const digest = sha256(input.bytes);
+    if (input.contentHash !== "sha256:" + digest || match[2] !== digest) {
+      throw new Error("Evidence object content hash does not match its bytes and key");
+    }
+
+    await mkdir(this.rootDirectory, { recursive: true });
+    const rootStat = await lstat(this.rootDirectory);
+    if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+      throw new Error("Evidence object store root must be a real directory, not a symbolic link");
+    }
+
+    const targetPath = join(this.rootDirectory, "sha256", digest.slice(0, 2), digest);
+    const targetDirectory = dirname(targetPath);
+    await mkdir(targetDirectory, { recursive: true });
+    const directoryStat = await lstat(targetDirectory);
+    if (!directoryStat.isDirectory() || directoryStat.isSymbolicLink()) {
+      throw new Error("Evidence object shard path must be a real directory, not a symbolic link");
+    }
+
+    try {
+      await this.verifyExistingObject(targetPath, input.bytes, digest);
+      return { storageKey: input.key };
+    } catch (error) {
+      if (!isNodeError(error, "ENOENT")) throw error;
+    }
+
+    const temporaryPath = join(targetDirectory, ".pending-" + randomUUID());
+    let handle: Awaited<ReturnType<typeof open>> | undefined;
+    try {
+      handle = await open(temporaryPath, "wx", 0o600);
+      await handle.writeFile(input.bytes);
+      await handle.sync();
+      await handle.close();
+      handle = undefined;
+
+      try {
+        await link(temporaryPath, targetPath);
+      } catch (error) {
+        if (!isNodeError(error, "EEXIST")) throw error;
+        await this.verifyExistingObject(targetPath, input.bytes, digest);
+      }
+      return { storageKey: input.key };
+    } finally {
+      if (handle) await handle.close().catch(() => undefined);
+      await unlink(temporaryPath).catch(error => {
+        if (!isNodeError(error, "ENOENT")) throw error;
+      });
+    }
+  }
+
+  private async verifyExistingObject(targetPath: string, expectedBytes: Uint8Array, expectedDigest: string): Promise<void> {
+    let info;
+    try {
+      info = await lstat(targetPath);
+    } catch (error) {
+      if (isNodeError(error, "ENOENT")) throw error;
+      throw error;
+    }
+    if (!info.isFile() || info.isSymbolicLink()) {
+      throw new Error("Existing evidence object is not a regular immutable file");
+    }
+    const existing = await readFile(targetPath);
+    if (sha256(existing) !== expectedDigest || !existing.equals(Buffer.from(expectedBytes))) {
+      throw new Error("Existing evidence object bytes conflict with the requested content hash");
+    }
+  }
+}
