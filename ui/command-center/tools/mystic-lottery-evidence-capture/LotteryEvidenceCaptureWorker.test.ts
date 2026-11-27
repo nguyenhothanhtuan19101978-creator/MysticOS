@@ -160,6 +160,7 @@ function createHarness(overrides: {
   const store: LotteryEvidenceCaptureImmutableStore = overrides.store ?? { putIfAbsent };
   const audit: LotteryEvidenceCaptureAuditSink = overrides.audit ?? { append };
   const ledger = new MemoryAttemptLedger();
+  let leaseTokenSequence = 0;
   const worker = new LotteryEvidenceCaptureWorker({
     transport,
     store,
@@ -168,7 +169,7 @@ function createHarness(overrides: {
     maxResponseBytes: overrides.maxResponseBytes ?? 1024,
     timeoutMs: 5_000,
     leaseOwner: "worker-test-1",
-    createLeaseToken: () => "lease-token-test",
+    createLeaseToken: () => "lease-token-test-" + (++leaseTokenSequence),
     leaseDurationMs: 60_000,
     workerVersion: "mystic-capture-worker-test-1",
     policyVersion: "mystic-capture-policy-test-1",
