@@ -120,7 +120,7 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
   private read(captureAttemptId: string): LotteryEvidenceCaptureAttemptRecord | null {
     const row = this.database.prepare(
       "SELECT * FROM lottery_evidence_capture_attempts WHERE capture_attempt_id = ?",
-    ).get(captureAttemptId) as AttemptRow | undefined;
+    ).get(captureAttemptId) as unknown as AttemptRow | undefined;
     return row ? parseRow(row) : null;
   }
 
