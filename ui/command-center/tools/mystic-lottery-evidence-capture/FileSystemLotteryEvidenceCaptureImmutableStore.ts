@@ -142,6 +142,15 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
       const shardPath = join(hashDirectory, shard.name);
       const files = await readdir(shardPath, { withFileTypes: true });
       for (const file of files) {
+        if (file.name.startsWith(".pending-")) {
+          if (!/^\\.pending-[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(file.name) ||
+              !file.isFile() || file.isSymbolicLink()) {
+            throw new Error("Evidence object store contains an invalid pending artifact");
+          }
+          // A crash before atomic publication can leave a temporary file.
+          // It is not a published content-addressed object and is never deleted here.
+          continue;
+        }
         if (!/^[a-f0-9]{64}$/.test(file.name) || !file.isFile() || file.isSymbolicLink() ||
             file.name.slice(0, 2) !== shard.name) {
           throw new Error("Evidence object store contains an invalid or symbolic object entry");
