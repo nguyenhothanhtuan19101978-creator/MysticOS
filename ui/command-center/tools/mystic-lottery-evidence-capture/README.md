@@ -125,3 +125,17 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - Run it against the same single-host persistent SQLite database and object root used by the worker. A live concurrent capture can make a point-in-time report temporarily show an object as orphaned between filesystem publication and the ledger's `stored` transition. Re-run after active workers settle before treating a finding as persistent.
 
 This is an inventory primitive, not an automatically scheduled production job. Findings require operator review and a separately authorized retention/recovery procedure.
+
+## Chronological audit hash chain (integrity layer v2 — initial implementation)
+
+The SQLite audit sink now commits each audit event and its chronological chain record in the same `BEGIN IMMEDIATE` transaction:
+
+- Each canonical audit event is SHA-256 hashed.
+- Chain records contain a monotonic sequence, idempotency key, event hash, previous chain hash, chain hash, and algorithm version.
+- The chain uses a fixed all-zero genesis hash and domain-separated canonical JSON for its hash inputs.
+- Chain rows have append-only UPDATE/DELETE triggers. Audit rows and chain rows are committed atomically.
+- `verifyChain()` checks event hashes, chain links, sequence continuity, supported algorithm version, and audit-event/chain-record count consistency.
+- Existing databases that predate the chain table receive a deterministic one-time backfill ordered by persisted append timestamp then idempotency key. If a chain table already exists, startup does not silently repair missing or mismatched chain entries.
+- Idempotent retries do not create another chain sequence.
+
+**Limitations and next integrity step:** a hash chain stored only in the same SQLite trust domain can be recomputed by a privileged actor who rewrites the database. Verification detects ordinary payload mutation, deletion, reordering and chain inconsistency, but it cannot prove authenticity against an administrator who can rewrite all rows and hashes. The next step is a Merkle checkpoint with an independently retained/signed checkpoint root and a verification/export contract. This implementation is not production-activated and must pass the dedicated tests and full build on the development machine before further layers are added.
