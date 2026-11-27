@@ -120,7 +120,7 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - Reports published content-addressed objects that are not referenced by any `stored` or `audited` attempt. This includes the expected crash window where an object was published but the ledger never reached `stored`.
 - Reports `stored`/`audited` ledger records whose referenced object key is absent.
 - Ignores `reserved` attempts as references because they have not durably committed an object key.
-- The filesystem inventory fails closed on unexpected root entries, malformed shard/object names and symbolic links.
+- The filesystem inventory fails closed on unexpected root entries, malformed shard/object names and symbolic links. Crash-left `.pending-<uuid>` temporary files are excluded from the published-object inventory and are never deleted by the scan.
 - Reconciliation is read-only: it does not delete, rewrite, quarantine, or repair evidence. It checks key presence only; it does not re-hash every object or establish byte integrity.
 - Run it against the same single-host persistent SQLite database and object root used by the worker. A live concurrent capture can make a point-in-time report temporarily show an object as orphaned between filesystem publication and the ledger's `stored` transition. Re-run after active workers settle before treating a finding as persistent.
 
