@@ -139,9 +139,18 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
   private backfillMissingChainRows(): void {
     this.database.exec("BEGIN IMMEDIATE");
     try {
+      const chainCount = (this.database.prepare(
+        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_audit_chain",
+      ).get() as { count: number }).count;
       const rows = this.database.prepare(
         "SELECT idempotency_key, event_json, appended_at FROM lottery_evidence_capture_audit_events ORDER BY appended_at, idempotency_key",
       ).all() as unknown as AuditRow[];
+      // Backfill only a truly legacy empty chain. Never silently repair a
+      // partially populated chain because that could conceal deleted evidence.
+      if (chainCount !== 0 || rows.length === 0) {
+        this.database.exec("COMMIT");
+        return;
+      }
       let previousHash = GENESIS_HASH;
       let sequence = 0;
       for (const row of rows) {
