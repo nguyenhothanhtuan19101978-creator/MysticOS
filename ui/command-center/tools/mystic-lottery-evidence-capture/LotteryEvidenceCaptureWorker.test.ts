@@ -357,8 +357,8 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(recoveryExitCode, recovery.getStderr()).toBe(0);
 
       expect(await ledger.get("capture-process-recovery")).toMatchObject({ status: "audited", revision: 4 });
-      expect(readFileSync(join(directory, "transport.calls"), "utf8")).toBe("fetch\\n");
-      expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe("put\\n");
+      expect(readFileSync(join(directory, "transport.calls"), "utf8")).toBe("fetch\n");
+      expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe("put\n");
       const auditEvent = JSON.parse(readFileSync(join(directory, "audit-event.json"), "utf8")) as {
         idempotencyKey: string;
         captureId: string;
@@ -368,7 +368,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(auditEvent.idempotencyKey).toBe("capture-process-recovery");
       expect(auditEvent.captureId).toBe("capture-process-recovery");
       expect(auditEvent.contentHash).toMatch(/^sha256:/);
-      expect(auditEvent.storageKey).toMatch(/^sha256\\//);
+      expect(auditEvent.storageKey).toMatch(/^sha256\//);
     } finally {
       ledger.close();
       rmSync(directory, { recursive: true, force: true });
