@@ -163,3 +163,57 @@ Do not create empty placeholders. If a concern can be expressed cleanly with exi
 ## Environment synchronization gate
 
 At plan creation, GitHub `main` is `398928bde166dfaf1cdf78b7c28bfad6f6f5d0c1`; the last reported Machine 2 HEAD was `465c683d6748b117b3ea01acdb3ac2c3bd07b4bc`. GitHub is 10 commits ahead and 0 behind that checkpoint. The owner must fast-forward/synchronize Machine 2 and re-check the working tree before implementing P2. Preserve the existing modified `scripts/continuity-bootstrap.ps1` and all untracked/local data; do not overwrite or clean them.
+
+
+## Task 0 audit decisions — 2026-11-29
+
+The current contracts, validators, tests and README were inspected on GitHub main after Machine 2 fast-forward synchronization. These decisions close the denominator and scope ambiguities before service implementation.
+
+### Domain-specific observation units
+
+**Generic DrawRecord**
+- Primary frequency unit: one validated draw. Report both (a) draw-presence count, counting a value at most once per draw, and (b) raw occurrence count, counting every position/appearance.
+- The denominator for draw-presence rate is eligible validated draw count. The denominator for raw occurrence rate is eligible number of positions, not draw count.
+- If duplicates are allowed, raw occurrence count may exceed draw-presence count. Never conflate these metrics.
+- `orderMatters` does not change unordered frequency; position-specific frequency is a distinct metric and is not part of the first frequency service.
+
+**RegionalLotteryDraw**
+- Primary occurrence unit: one validated `LotteryPrizeResult` row. Preserve `resultId`, `tierId`, `ordinal`, original digit string, draw ID/date and station.
+- Also report distinct-draw presence separately where meaningful; multiple prize results with the same projected value in one draw count as multiple result occurrences but one draw containing that value.
+- A two-digit projection is a result-row observation. It must not discard issuer, issuance, definition version or source provenance in the analytical grouping/context, even though the existing `TwoDigitProjection` DTO currently omits some of those fields. P2 should use the source draw plus result identity or add a separate enriched analysis envelope; do not silently change the existing projection contract without tests and review.
+- Keep exact digit strings. Never parse regional prize values or two-digit values as numbers.
+
+### Scope and aggregation
+
+- Generic analysis key: lotteryTypeId + regionId + definitionVersion + dataset identity.
+- Regional analysis key: lotteryTypeId + issuerId + issuanceId + regionId + definitionVersion + dataset identity.
+- Station and prize tier are additional dimensions. Default behavior isolates a station and tier when they are present in the selected analysis scope.
+- Cross-station, cross-tier, cross-issuer, cross-issuance, cross-region or cross-definition aggregation is rejected unless a future method explicitly declares and tests the aggregation policy. A region-wide multi-station aggregate is never implicit.
+- Dataset validation and metric services reject pending/rejected records. Existing validators establish structural validity but accept a valid record with status pending or rejected; analytical eligibility must separately require `status === "validated"`.
+
+### Time, gaps and streaks
+
+- Generic draws use their explicit offset-aware `drawAt` instants and are ordered by parsed instant. If two distinct records have the same instant and the metric requires sequence order, reject as ambiguous unless an explicit sequence key is supplied.
+- Regional draws use local `drawDate` and `Asia/Ho_Chi_Minh`; they do not contain an intraday draw timestamp. Interval/streak analysis is therefore defined over an ordered sequence of eligible draw observations, not elapsed hours/minutes.
+- For regional sequence analysis, isolate station streams. Two distinct draws for the same station on the same local date are ambiguous and must be rejected unless an explicit, evidence-backed sequence key is provided. Different stations on the same date are independent streams, not ordered relative to each other.
+- A missing calendar date is not a missed draw. No absence is inferred from an empty date unless a separately verified official draw calendar is later supplied.
+- Interval output must name its unit (draw-index gap or calendar-day gap); do not mix units. Calendar-day gaps are only meaningful for regional date observations and still do not imply a draw occurred on every intervening date.
+- Streaks count consecutive observed eligible trials in one stream. Missing or invalid observations break/interrupt the sequence; they are never silently treated as misses.
+
+### Probability-model boundary
+
+- Generic number-draw probability requires explicit sample-space size, draw count and replacement/selection mechanism. For a uniform sample without replacement, inclusion probability is k/N; for independent uniform draws with replacement, probability of at least one occurrence is 1-(1-1/N)^k. These are distinct events and must have distinct method identifiers.
+- Regional two-digit 1/100 is available only as an explicitly selected uniform 100-outcome marginal model. It is not inferred from historical frequencies or from the fact that values are represented by two digits.
+- Independence between prize-result rows, tiers, stations or draws is not presumed. Any formula requiring independence must declare it; unsupported joint/within-draw probability requests are rejected.
+- Expected frequency is computed only after the trial unit and model event are aligned. For a per-trial event with probability p over n declared trials, E[X]=np.
+
+### Task 0 exit status
+
+- [x] Separate generic and regional domain paths confirmed.
+- [x] Frequency denominators and duplicate semantics defined.
+- [x] Issuer/issuance/station/tier scoping and aggregation defaults defined.
+- [x] Validated-status eligibility requirement defined.
+- [x] Generic timestamp ordering and regional date/station ambiguity policy defined.
+- [x] Missing calendar dates are not interpreted as missed draws.
+- [x] Explicit probability assumptions and two-digit baseline boundary defined.
+- [ ] Add dedicated P2 fixture tests for these rules before implementing metric calculations.
