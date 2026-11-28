@@ -1,9 +1,15 @@
-[CmdletBinding()]
+﻿[CmdletBinding()]
 param(
     [switch]$Fetch
 )
 
 $ErrorActionPreference = 'Stop'
+
+# Ensure native Git output is decoded correctly on Windows PowerShell.
+$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = $utf8NoBom
+$OutputEncoding = $utf8NoBom
+
 $projectRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
 function Invoke-GitRead {
