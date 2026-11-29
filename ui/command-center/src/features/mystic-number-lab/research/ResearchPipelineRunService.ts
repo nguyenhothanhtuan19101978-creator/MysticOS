@@ -27,6 +27,7 @@ export type ResearchPipelineRunInput = Omit<
 export interface ResearchPipelineRunServiceOptions {
     readonly now?: () => Date;
     readonly createSnapshotId?: (runId: string, stage: string) => string;
+    readonly onRunUpdate?: (run: ExperimentRunRecord) => void | Promise<void>;
 }
 
 export interface ResearchPipelineRunExecution {
@@ -62,13 +63,14 @@ export class ResearchPipelineRunService {
         }
         if (queued.runId.trim().length === 0) throw new Error("runId is required.");
 
+        await this.options.onRunUpdate?.(queued);
         const now = this.options.now ?? (() => new Date());
         const snapshotId = this.options.createSnapshotId ??
             ((runId: string, stage: string) => `${runId}:${stage}`);
         const startedAt = now().toISOString();
         const snapshots: ExperimentSnapshot[] = [];
         const artifacts: ExperimentArtifactReference[] = [];
-        let running = validateExperimentRunRecord({
+        const running = validateExperimentRunRecord({
             ...queued,
             status: "running",
             startedAt,
@@ -167,6 +169,7 @@ export class ResearchPipelineRunService {
         };
 
         try {
+            await this.options.onRunUpdate?.(running);
             const pipeline = await ResearchPipelineOrchestrator.run(dataset, instrumented);
             const completedAt = now().toISOString();
             const run = validateExperimentRunRecord({
@@ -176,6 +179,7 @@ export class ResearchPipelineRunService {
                 completedAt,
                 artifacts
             });
+            await this.options.onRunUpdate?.(run);
             return {
                 run,
                 pipeline,
@@ -190,11 +194,18 @@ export class ResearchPipelineRunService {
                 completedAt,
                 artifacts
             });
+            let message = error instanceof Error ? error.message : String(error);
+            try {
+                await this.options.onRunUpdate?.(failedRun);
+            } catch (persistenceError) {
+                message += `; failed to publish terminal run state: ${persistenceError instanceof Error
+                    ? persistenceError.message : String(persistenceError)}`;
+            }
             return {
                 run: failedRun,
                 pipeline: null,
                 snapshots: Object.freeze([...snapshots]),
-                error: error instanceof Error ? error.message : String(error)
+                error: message
             };
         }
     }
