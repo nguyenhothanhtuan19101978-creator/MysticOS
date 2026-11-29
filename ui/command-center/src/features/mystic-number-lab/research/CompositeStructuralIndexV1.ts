@@ -235,7 +235,7 @@ export function calculateCompositeStructuralIndexV1(
             0.5 * (graphComponent.normalizedValue as number)
         : null;
 
-    const limitations = [...BASE_LIMITATIONS];
+    const limitations: string[] = [...BASE_LIMITATIONS];
     if (!bothPresent) {
         limitations.push("CSI score is deferred because a required component is missing; no component is imputed or replaced with zero.");
     } else if (!bothNormalizable) {
