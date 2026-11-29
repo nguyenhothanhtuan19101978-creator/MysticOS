@@ -1,0 +1,201 @@
+import {
+    validateExperimentRunRecord,
+    type ExperimentArtifactReference,
+    type ExperimentRunRecord
+} from "./ExperimentRunContracts";
+import {
+    hashExperimentSnapshotPayload,
+    type ExperimentSnapshot,
+    type ExperimentSnapshotStore
+} from "./ImmutableSnapshotStore";
+import {
+    ResearchPipelineOrchestrator,
+    type ResearchPipelineAdapters,
+    type ResearchPipelineDataset,
+    type ResearchPipelineResult,
+    type P3MeasurementBundle,
+    type ValidationStageEvidence
+} from "./ResearchPipelineOrchestrator";
+
+export type ResearchPipelineRunInput = Omit<
+    ExperimentRunRecord,
+    "status" | "startedAt" | "completedAt" | "artifacts"
+> & {
+    readonly status: "queued";
+};
+
+export interface ResearchPipelineRunServiceOptions {
+    readonly now?: () => Date;
+    readonly createSnapshotId?: (runId: string, stage: string) => string;
+}
+
+export interface ResearchPipelineRunExecution {
+    readonly run: ExperimentRunRecord;
+    readonly pipeline: ResearchPipelineResult | null;
+    readonly snapshots: readonly ExperimentSnapshot[];
+    readonly error: string | null;
+}
+
+/**
+ * Bridges the P3/P4 orchestrator to the P5 run contract and append-only
+ * snapshot store. It records only outputs that an adapter actually returns.
+ * Artifact hashes identify canonical snapshot payloads, not external files.
+ */
+export class ResearchPipelineRunService {
+    constructor(
+        private readonly snapshotStore: ExperimentSnapshotStore,
+        private readonly options: ResearchPipelineRunServiceOptions = {}
+    ) {}
+
+    async execute(
+        input: ResearchPipelineRunInput,
+        dataset: ResearchPipelineDataset,
+        adapters: ResearchPipelineAdapters
+    ): Promise<ResearchPipelineRunExecution> {
+        const queued = validateExperimentRunRecord({
+            ...input,
+            status: "queued",
+            artifacts: []
+        });
+        if (queued.dataset.contentHash.toLowerCase() !== dataset.contentHash.toLowerCase()) {
+            throw new Error("Experiment run dataset hash does not match the pipeline dataset.");
+        }
+        if (queued.runId.trim().length === 0) throw new Error("runId is required.");
+
+        const now = this.options.now ?? (() => new Date());
+        const snapshotId = this.options.createSnapshotId ??
+            ((runId: string, stage: string) => `${runId}:${stage}`);
+        const startedAt = now().toISOString();
+        const snapshots: ExperimentSnapshot[] = [];
+        const artifacts: ExperimentArtifactReference[] = [];
+        let running = validateExperimentRunRecord({
+            ...queued,
+            status: "running",
+            startedAt,
+            artifacts: []
+        });
+
+        const capture = async (
+            stage: string,
+            artifactStage: ExperimentArtifactReference["stage"],
+            methodId: string,
+            methodVersion: string,
+            payload: unknown
+        ): Promise<void> => {
+            const contentHash = await hashExperimentSnapshotPayload(payload);
+            const snapshot: ExperimentSnapshot = {
+                snapshotId: snapshotId(queued.runId, stage),
+                runId: queued.runId,
+                createdAt: now().toISOString(),
+                contentHash,
+                payload
+            };
+            await this.snapshotStore.append(snapshot);
+            snapshots.push(snapshot);
+            artifacts.push({
+                artifactId: snapshot.snapshotId,
+                stage: artifactStage,
+                methodId,
+                methodVersion,
+                contentHash,
+                mediaType: "application/json"
+            });
+        };
+
+        const p3Method = queued.configuration.methods[0];
+        const p4Method = queued.configuration.nullModels[0]
+            ? {
+                methodId: queued.configuration.nullModels[0].modelId,
+                methodVersion: queued.configuration.nullModels[0].modelVersion
+            }
+            : p3Method;
+
+        const instrumented: ResearchPipelineAdapters = {
+            buildContext: adapters.buildContext,
+            runP3Measurements: async (source, context) => {
+                const measurements: P3MeasurementBundle =
+                    await adapters.runP3Measurements(source, context);
+                await capture("p3-measurement", "p3_measurement",
+                    p3Method.methodId, p3Method.methodVersion, {
+                        stage: "p3_measurement",
+                        datasetId: source.datasetId,
+                        datasetContentHash: source.contentHash,
+                        measurements
+                    });
+                return measurements;
+            },
+            runNullValidation: async (source, context, measurements) => {
+                const evidence: ValidationStageEvidence =
+                    await adapters.runNullValidation(source, context, measurements);
+                await capture("p4-null-validation", "p4_validation",
+                    p4Method.methodId, p4Method.methodVersion, {
+                        stage: "null_validation",
+                        datasetId: source.datasetId,
+                        datasetContentHash: source.contentHash,
+                        evidence
+                    });
+                return evidence;
+            },
+            runWalkForwardValidation: async (source, context, measurements, nullEvidence) => {
+                const evidence: ValidationStageEvidence =
+                    await adapters.runWalkForwardValidation(source, context, measurements, nullEvidence);
+                await capture("p4-walk-forward", "p4_validation",
+                    p4Method.methodId, p4Method.methodVersion, {
+                        stage: "walk_forward_validation",
+                        datasetId: source.datasetId,
+                        datasetContentHash: source.contentHash,
+                        evidence
+                    });
+                return evidence;
+            },
+            runConformalValidation: async (
+                source, context, measurements, nullEvidence, walkForwardEvidence
+            ) => {
+                const evidence: ValidationStageEvidence =
+                    await adapters.runConformalValidation(
+                        source, context, measurements, nullEvidence, walkForwardEvidence
+                    );
+                await capture("p4-conformal", "p4_validation",
+                    p4Method.methodId, p4Method.methodVersion, {
+                        stage: "conformal_validation",
+                        datasetId: source.datasetId,
+                        datasetContentHash: source.contentHash,
+                        evidence
+                    });
+                return evidence;
+            }
+        };
+
+        try {
+            const pipeline = await ResearchPipelineOrchestrator.run(dataset, instrumented);
+            const completedAt = now().toISOString();
+            const run = validateExperimentRunRecord({
+                ...running,
+                status: pipeline.status === "completed" ? "completed" :
+                    pipeline.status === "partial" || pipeline.status === "blocked" ? "partial" : "failed",
+                completedAt,
+                artifacts
+            });
+            return {
+                run,
+                pipeline,
+                snapshots: Object.freeze([...snapshots]),
+                error: null
+            };
+        } catch (error) {
+            const completedAt = now().toISOString();
+            const failedRun = validateExperimentRunRecord({
+                ...running,
+                status: "failed",
+                completedAt,
+                artifacts
+            });
+            return {
+                run: failedRun,
+                pipeline: null,
+                snapshots: Object.freeze([...snapshots]),
+                error: error instanceof Error ? error.message : String(error)
+            };
+        }
+    }
+}
