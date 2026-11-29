@@ -11,5 +11,6 @@ export * from "./StructuralResearchContext";
 export * from "./TirV0";
 export * from "./SymbolicEntropy";
 export * from "./CooccurrenceGraph";
+export * from "./TemporalTransitionGraph";
 export * from "./CompositeStructuralIndexV1";
 export * from "./HypothesisEvolutionEngine";
