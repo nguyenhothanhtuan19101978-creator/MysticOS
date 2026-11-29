@@ -188,7 +188,7 @@ describe("OccurrenceStreaks", () => {
             ]);
             expect(result.longestPresenceStreak).toBe(1);
             expect(result.longestAbsenceStreak).toBe(1);
-            expect(result.currentStreak).toBeNull();
+            expect(result.currentStreak).toMatchObject({ state: "absent", startIndex: 2, endIndex: 2, length: 1 });
         });
 
         it("does not turn missing calendar dates into absent trials", () => {
@@ -321,7 +321,7 @@ describe("OccurrenceStreaks", () => {
                 { state: "present", startIndex: 0, endIndex: 0, length: 1, segmentIndex: 0 },
                 { state: "present", startIndex: 1, endIndex: 1, length: 1, segmentIndex: 1 }
             ]);
-            expect(result.currentStreak).toBeNull();
+            expect(result.currentStreak).toMatchObject({ state: "present", startIndex: 1, endIndex: 1, length: 1 });
         });
 
         it("does not infer absence from missing local calendar dates", () => {
