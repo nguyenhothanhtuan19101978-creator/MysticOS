@@ -219,7 +219,7 @@ export function validateGenericResearchEligibility(
 
     assertUniqueDrawIds(validated);
     for (let index = 1; index < validated.length; index += 1) {
-        if (validated[index].drawAt <= validated[index - 1].drawAt) {
+        if (Date.parse(validated[index].drawAt) <= Date.parse(validated[index - 1].drawAt)) {
             throw new Error("Research eligibility requires an explicit strictly ascending drawAt order; duplicate or ambiguous chronology is not allowed.");
         }
     }
