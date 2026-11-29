@@ -65,8 +65,8 @@ export interface ExperimentRunRecord {
     readonly experimentId: string;
     readonly status: "queued" | "running" | "completed" | "partial" | "failed";
     readonly createdAt: string;
-    readonly startedAt: string;
-    readonly completedAt: string;
+    readonly startedAt?: string;
+    readonly completedAt?: string;
     readonly dataset: ExperimentDatasetReference;
     readonly codeVersion: ExperimentCodeVersion;
     readonly runtime: ExperimentRuntime;
@@ -144,9 +144,33 @@ export function validateExperimentRunRecord(input: unknown): ExperimentRunRecord
     }
 
     const createdAt = requireTimestamp(input.createdAt, "createdAt");
-    const startedAt = requireTimestamp(input.startedAt, "startedAt");
-    const completedAt = requireTimestamp(input.completedAt, "completedAt");
-    if (startedAt < createdAt || completedAt < startedAt) {
+    const hasStartedAt = input.startedAt !== undefined;
+    const hasCompletedAt = input.completedAt !== undefined;
+    const startedAt = hasStartedAt
+        ? requireTimestamp(input.startedAt, "startedAt")
+        : undefined;
+    const completedAt = hasCompletedAt
+        ? requireTimestamp(input.completedAt, "completedAt")
+        : undefined;
+    const status = input.status;
+
+    if (status === "queued" && (hasStartedAt || hasCompletedAt)) {
+        throw new Error("queued runs must not have startedAt or completedAt timestamps.");
+    }
+    if (status === "running" && (!hasStartedAt || hasCompletedAt)) {
+        throw new Error("running runs require startedAt and must not have completedAt.");
+    }
+    if ((status === "completed" || status === "partial") && (!hasStartedAt || !hasCompletedAt)) {
+        throw new Error("completed and partial runs require startedAt and completedAt timestamps.");
+    }
+    if (status === "failed" && !hasCompletedAt) {
+        throw new Error("failed runs require completedAt as the terminal timestamp.");
+    }
+    if (startedAt !== undefined && startedAt < createdAt) {
+        throw new Error("Experiment run startedAt must not precede createdAt.");
+    }
+    if (completedAt !== undefined &&
+        (completedAt < createdAt || (startedAt !== undefined && completedAt < startedAt))) {
         throw new Error("Experiment run timestamps have invalid chronology.");
     }
 
