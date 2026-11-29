@@ -88,7 +88,7 @@ export interface CompositeStructuralIndexV1Result {
 }
 
 const BASE_LIMITATIONS = [
-    "CSI v1 is a provisional descriptive composite of exactly two predeclared components; it is not a probability, forecast, causal explanation, fairness verdict, or betting signal.",
+    "CSI v1 is a provisional descriptive composite of exactly two predeclared components; it is not a prediction, probability, forecast, causal explanation, fairness verdict, or betting signal.",
     "Equal component weights are a fixed P3 design choice, not empirically calibrated or optimized.",
     "Symbolic entropy is an uncorrected empirical plug-in estimate and may have finite-sample bias.",
     "Graph clustering is unweighted local topology averaged across the declared node universe, including isolated nodes.",
