@@ -8,8 +8,8 @@ import type {
 import type {
     GenericResearchDatasetIdentity,
     RegionalResearchDatasetIdentity,
-    GenericResearchScope,
-    RegionalResearchScope,
+    GenericEligibilityScope,
+    RegionalEligibilityScope,
     ResearchSymbolEncoding,
     ResearchObservationOrdering
 } from "../validation/ResearchEligibility";
@@ -35,7 +35,7 @@ interface StructuralResearchContextBase {
 
 export interface GenericStructuralResearchContext extends StructuralResearchContextBase {
     readonly domain: "generic";
-    readonly scope: GenericResearchScope;
+    readonly scope: GenericEligibilityScope;
     readonly symbolEncoding: ResearchSymbolEncoding & { readonly domain: "generic" };
     readonly observationOrdering: ResearchObservationOrdering & { readonly domain: "generic" };
     readonly datasetIdentity: GenericResearchDatasetIdentity;
@@ -43,7 +43,7 @@ export interface GenericStructuralResearchContext extends StructuralResearchCont
 
 export interface RegionalStructuralResearchContext extends StructuralResearchContextBase {
     readonly domain: "regional";
-    readonly scope: RegionalResearchScope;
+    readonly scope: RegionalEligibilityScope;
     readonly symbolEncoding: ResearchSymbolEncoding & { readonly domain: "regional" };
     readonly observationOrdering: ResearchObservationOrdering & { readonly domain: "regional" };
     readonly datasetIdentity: RegionalResearchDatasetIdentity;
@@ -120,7 +120,7 @@ function cloneCompleteness(value: ResearchCompleteness): ResearchCompleteness {
 
 function requireGenericIdentity(
     identity: GenericResearchDatasetIdentity | undefined,
-    scope: GenericResearchScope,
+    scope: GenericEligibilityScope,
     eligibleDrawCount: number
 ): GenericResearchDatasetIdentity {
     if (!identity) throw new Error("A dataset identity is required for reproducible structural research.");
@@ -138,7 +138,7 @@ function requireGenericIdentity(
 
 function requireRegionalIdentity(
     identity: RegionalResearchDatasetIdentity | undefined,
-    scope: RegionalResearchScope,
+    scope: RegionalEligibilityScope,
     eligibleDrawCount: number
 ): RegionalResearchDatasetIdentity {
     if (!identity) throw new Error("A dataset identity is required for reproducible structural research.");
