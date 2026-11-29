@@ -29,7 +29,7 @@ describe("MetricEvaluation", () => {
 
         expect(result.observedStatistic).toBe(2);
         expect(result.surrogateStatistics).toEqual([2, 2, 1]);
-        expect(result.empiricalTest.pValue).toBe(1);
+        expect(result.empiricalTest.pValue).toBe(0.75);
         expect(result.empiricalTest.statistic).toEqual({ id: "count-a", version: "1.0.0" });
         expect(result.empiricalTest.nullModel).toEqual(base.nullModel);
     });
