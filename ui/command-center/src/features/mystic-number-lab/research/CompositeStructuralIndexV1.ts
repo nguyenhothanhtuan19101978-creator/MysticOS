@@ -114,7 +114,7 @@ function assertProvenance(
         throw new Error(componentName + " dataset identity does not match the research context.");
     }
     const expectedScopeId = context.domain === "generic"
-        ? ["generic", context.scope.lotteryTypeId, context.scope.regionId, context.scope.definitionVersion].join(":")
+        ? ["generic", context.scope.lotteryTypeId, context.scope.regionId, "v" + context.scope.definitionVersion].join(":")
         : [
             "regional",
             context.scope.lotteryTypeId,
