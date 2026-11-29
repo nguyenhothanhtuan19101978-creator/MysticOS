@@ -309,3 +309,114 @@ export function generateBlockPermutationSurrogates(
         limitations: [...DEPENDENT_LIMITATIONS]
     };
 }
+
+
+export interface StationaryBootstrapInput extends DependentSurrogateInput {
+    /** Expected geometric block length; restart probability is 1 / L. */
+    readonly expectedBlockLength: number;
+}
+
+export interface StationaryBootstrapBoundaryMetadata {
+    readonly mode: "circular-wrap";
+    readonly wrapAroundSeamHandling: "block-starts-wrap-to-series-origin";
+    readonly finalBlockHandling: "truncated-to-exact-observation-count";
+}
+
+export interface StationaryBootstrapResult {
+    readonly model: NullModelIdentity;
+    readonly seed: string;
+    readonly algorithm: "stationary-geometric-blocks-circular-xorshift32-v1";
+    readonly replicates: string[][];
+    readonly expectedBlockLength: number;
+    /** Actual sampled lengths per replicate; final block may be truncated. */
+    readonly actualBlockLengths: number[][];
+    readonly blockCount: number[];
+    readonly boundary: StationaryBootstrapBoundaryMetadata;
+    readonly preservedProperties: readonly string[];
+    readonly disruptedProperties: readonly string[];
+    readonly assumptions: readonly string[];
+    readonly limitations: readonly string[];
+}
+
+/**
+ * Politis–Romano-style stationary bootstrap for categorical sequences.
+ * Blocks start at uniformly sampled circular positions and have geometric
+ * lengths with mean expectedBlockLength. Each output is truncated to N.
+ * This is a sampler, not a declaration that the resampling scheme is a valid
+ * null for a particular hypothesis; callers must justify that use.
+ */
+export function generateStationaryBootstrapSurrogates(
+    input: StationaryBootstrapInput
+): StationaryBootstrapResult {
+    validateDependentInput(input);
+    const { observations, expectedBlockLength } = input;
+    if (!Number.isFinite(expectedBlockLength) ||
+        expectedBlockLength < 1 ||
+        expectedBlockLength > observations.length) {
+        throw new Error("expectedBlockLength must be finite and between 1 and the series length.");
+    }
+
+    const random = createXorshift32(seedToUint32(input.seed));
+    const length = observations.length;
+    const restartProbability = 1 / expectedBlockLength;
+    const actualBlockLengths: number[][] = [];
+    const blockCount: number[] = [];
+
+    const replicates = Array.from({ length: input.replicates }, () => {
+        const sample: string[] = [];
+        const lengths: number[] = [];
+        while (sample.length < length) {
+            const start = Math.floor(random() * length);
+            const remaining = length - sample.length;
+            let blockLength = 1;
+            while (blockLength < remaining && random() >= restartProbability) {
+                blockLength += 1;
+            }
+            const actualLength = Math.min(blockLength, remaining);
+            for (let index = 0; index < actualLength; index += 1) {
+                sample.push(observations[(start + index) % length]);
+            }
+            lengths.push(actualLength);
+        }
+        actualBlockLengths.push(lengths);
+        blockCount.push(lengths.length);
+        return sample;
+    });
+
+    return {
+        model: { id: "stationary-bootstrap", version: "1.0.0" },
+        seed: input.seed,
+        algorithm: "stationary-geometric-blocks-circular-xorshift32-v1",
+        replicates,
+        expectedBlockLength,
+        actualBlockLengths,
+        blockCount,
+        boundary: {
+            mode: "circular-wrap",
+            wrapAroundSeamHandling: "block-starts-wrap-to-series-origin",
+            finalBlockHandling: "truncated-to-exact-observation-count"
+        },
+        preservedProperties: [
+            "observation-count",
+            "within-block-order",
+            "observed-categorical-support"
+        ],
+        disruptedProperties: [
+            "original-observation-positions",
+            "global-sequence-order",
+            "dependence-beyond-resampled-blocks"
+        ],
+        assumptions: [
+            "The series is sufficiently stationary for this resampling scheme under the declared rationale.",
+            "Expected block length is specified by the caller and is not automatically estimated.",
+            "Circular block starts are admissible under the caller's resampling assumptions."
+        ],
+        limitations: [
+            "Bootstrap resampling does not automatically define a valid null hypothesis test; the caller must justify the scheme for the hypothesis.",
+            "The sampler does not establish stationarity or dependence structure; the caller must justify the declaration.",
+            "Geometric block lengths are random and may be truncated at the output length.",
+            "Categorical marginal counts are not generally preserved exactly.",
+            "The deterministic generator is for reproducible research simulation, not cryptographic use."
+        ]
+    };
+}
