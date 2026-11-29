@@ -4,7 +4,6 @@ import {
     type ResearchPipelineAdapters,
     type ResearchPipelineDataset,
     type ResearchPipelineContext,
-    type P3MeasurementBundle,
     type ValidationStageEvidence
 } from "./ResearchPipelineOrchestrator";
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
@@ -166,6 +165,6 @@ describe("ResearchPipelineOrchestrator", () => {
         await expect(
             ResearchPipelineOrchestrator.run(dataset(), invalidAdapters)
         ).rejects.toThrow(/dataset identity/i);
-        expect(calls).toEqual(["p3"]);
+        expect(calls).toEqual([]);
     });
 });
