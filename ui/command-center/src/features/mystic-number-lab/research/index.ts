@@ -7,3 +7,4 @@ export * from "./ProbabilityBaseline";
 export * from "./ExpectedFrequency";
 export * from "./DeterministicSimulation";
 export * from "./DescriptiveResearchReport";
+export * from "./StructuralResearchContext";
