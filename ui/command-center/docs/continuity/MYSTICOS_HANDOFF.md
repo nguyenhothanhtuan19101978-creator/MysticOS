@@ -386,3 +386,76 @@ Repository: `T:\MysticOs Máy 2\ui\command-center`; branch `main`.
 - UI, Scheduler, API/provider, persistence, Python service, Excel Center and Founder Auth remain excluded.
 - Before implementation, synchronize Machine 2 and inspect its actual branch, HEAD, remote and working tree; preserve untracked/local files. Obtain confirmation of the implementation scope after that check.
 - No local tests, lint or build were run for this documentation-only planning step.
+
+
+## Mystic Number Lab Phase 3 — 2026-11-29 structural research architecture revision
+
+### Founder authorization and status
+
+- Founder explicitly approved updating the existing Phase 3 Design and Implementation Plan to incorporate the Structural Anomaly & Dynamical Systems Research architecture.
+- This is a documentation-only planning revision. No P3 source code, tests, lint, build, dependency changes, UI, Scheduler, API/provider, persistence, Excel Center or Founder Auth work was performed or authorized by this approval.
+- The previous P3 design/plan remain the historical starting point; the revised documents below supersede their scope descriptions where they differ.
+
+### Revised documents on GitHub main
+
+- Revised design: `docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md`
+  - Commit: `5d7a72a67f9903368333fa2105a7435d6a7906d9`
+- Revised implementation plan: `docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-3.md`
+  - Commit: `ba84966027417062484e26dced86eca84d5de115`
+
+### Approved research architecture
+
+1. **Information Structure — Multiscale Symbolic Entropy**
+   - Shannon, block and conditional entropy over explicit categorical alphabets and predeclared draw-based scales/windows.
+   - Do not feed 00–99 labels to continuous Sample Entropy/MSE as numeric amplitudes.
+   - Do not assume white-noise entropy is scale-invariant; report finite-sample estimator bias and use a matched null model only in P4.
+   - No uncalibrated 2-sigma regime classification in P3.
+
+2. **Network Structure — Co-occurrence and Temporal Transition Graphs**
+   - Keep same-draw undirected co-occurrence graphs separate from directed transitions between adjacent eligible draws.
+   - Define draw-level distinct-symbol semantics, edge weighting, denominator, chronology and missingness explicitly.
+   - Candidate graph metrics include degree/strength, clustering, connected components and betweenness with documented conventions.
+   - Louvain/Leiden community detection is conditional on a deterministic, auditable implementation; otherwise defer rather than introduce an unsuitable dependency.
+   - P4 null models must preserve the relevant draw cardinalities/symbol margins or temporal properties for the stated hypothesis.
+
+3. **Nonlinear Dynamics — Delay Embedding / Takens**
+   - Exploratory only; requires a predeclared meaningful numerical feature series.
+   - Never cast categorical labels 00–99 to scalar Euclidean coordinates.
+   - Explicit delay, embedding dimension, feature scaling, contiguous segments and sample sufficiency.
+   - No claim of strange attractor, deterministic chaos or prediction from an attractive plot.
+
+4. **Retained inferential branch**
+   - Original exact one-sample binomial and Beta–Binomial methods remain separate and retain explicit IID assumptions, validated draw-level trial semantics, reference-tested numerical kernel and neutral reporting.
+   - Structural discovery is not validated by the binomial branch.
+
+### Revised P3/P4 boundary
+
+- P3 measures and reports structural properties, provenance, assumptions, limitations and proposed null-model constraints. Structural reports are marked descriptive or exploratory, not statistically validated.
+- P4, requiring separate scope approval, owns matched permutation/surrogate testing, empirical null calibration, multiplicity correction across all explored scales/windows/metrics/features, chronological walk-forward, leakage controls, parameter freezing, stability and replication.
+- Unrestricted permutation is permitted only when exchangeability is defensible. Time-series shuffling is not a universal null; the randomization must preserve exactly the properties conditioned on by the hypothesis.
+- For B valid surrogates and a predeclared upper-tail statistic, the plan specifies empirical p-value `(1 + count(T_b >= T_obs)) / (B + 1)`, with B, Monte Carlo uncertainty and minimum resolution reported. 1,000 surrogates gives approximately 0.001 minimum resolution, not guaranteed power.
+- No prediction, number ranking, betting advice or improved-odds claim.
+
+### Revised implementation plan
+
+The plan is test-first and now sequences:
+0. Contract/source/fixture audit.
+1. Shared structural contracts and validation.
+2. Symbolic entropy.
+3. Same-draw co-occurrence graph.
+4. Temporal transition graph.
+5. Community-detection feasibility gate.
+6. Bounded delay embedding.
+7. Numerical special-function kernel for retained inference.
+8. Retained draw-level Bernoulli inference.
+9. Separate structural and inferential report envelopes.
+10. Focused verification and handoff.
+
+Modules may be narrowed/deferred if estimator validity, null assumptions, feature representation, deterministic graph behavior or numerical convergence cannot be demonstrated. No placeholders or unreviewed approximations.
+
+### Next action and implementation gate
+
+- Verify the three revised documents by fetching them from GitHub `main` and checking the resulting content/SHAs.
+- Then inspect Machine 2's actual branch, HEAD, remotes and working tree before asking for synchronization; preserve local and untracked work.
+- Do not start P3 implementation until the Founder explicitly approves the implementation scope after the Machine 2 state is inspected.
+- No P3 tests, ESLint or build were run for this documentation-only revision.
