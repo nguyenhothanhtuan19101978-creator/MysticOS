@@ -104,6 +104,12 @@ function entropyFromCounts(counts: Readonly<Record<string, number>>, total: numb
     return entropy === 0 ? 0 : entropy;
 }
 
+function encodeSymbolTuple(symbols: readonly string[]): string {
+    return symbols.every(symbol => symbol.length === 1)
+        ? symbols.join("")
+        : JSON.stringify(symbols);
+}
+
 function increment(counts: Record<string, number>, key: string): void {
     counts[key] = (counts[key] ?? 0) + 1;
 }
@@ -142,7 +148,7 @@ export function calculateBlockEntropy(input: BlockEntropyInput): BlockEntropyRes
     const counts: Record<string, number> = {};
     let blockCount = 0;
     for (let start = 0; start + input.blockLength <= input.symbols.length; start += step) {
-        const key = input.symbols.slice(start, start + input.blockLength).join("");
+        const key = encodeSymbolTuple(input.symbols.slice(start, start + input.blockLength));
         increment(counts, key);
         blockCount += 1;
     }
@@ -182,7 +188,7 @@ export function calculateConditionalEntropy(input: ConditionalEntropyInput): Con
     const contextNextCounts = new Map<string, Map<string, number>>();
     const contextCounts: Record<string, number> = {};
     for (let index = input.historyLength; index < input.symbols.length; index += 1) {
-        const context = input.symbols.slice(index - input.historyLength, index).join("");
+        const context = encodeSymbolTuple(input.symbols.slice(index - input.historyLength, index));
         const next = input.symbols[index];
         let nextCounts = contextNextCounts.get(context);
         if (!nextCounts) {
