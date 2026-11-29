@@ -79,7 +79,6 @@ function summarizeStreaks(observations: readonly OrderedObservation[]): {
     const runs: OccurrenceStreakRun[] = [];
     let current: OccurrenceStreakRun | null = null;
     let segmentIndex = 0;
-    let endedWithIneligibleRecord = false;
 
     const finishRun = (): void => {
         if (current) runs.push(current);
@@ -109,7 +108,6 @@ function summarizeStreaks(observations: readonly OrderedObservation[]): {
                 length: current.length + 1
             };
         }
-        endedWithIneligibleRecord = false;
     });
 
     finishRun();
