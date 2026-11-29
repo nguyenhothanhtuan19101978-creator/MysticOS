@@ -291,3 +291,14 @@ Founder-approved architecture extension (2026-11-29). The **Composite Structural
 - Null-model validity, multiple-testing control, data leakage, uncertainty, temporal stability and independent replication are mandatory before any candidate can reach replicated.
 - The CSI/HEE contracts must keep generic and regional domains separate and preserve exact symbol strings such as "07".
 - No implementation, persistence, scheduler, provider/API or UI scope is implied by this design amendment. Each phase's implementation is subject to its own explicit approval.
+## 8. MSDA integration — shared multi-source acquisition
+
+Mystic Number Lab consumes a shared MysticOS capability named **MysticOS Multi-Source Data Acquisition (MSDA)**. Its detailed architecture is defined in `docs/superpowers/specs/2026-11-29-mysticos-multi-source-data-acquisition-design.md`.
+
+P3 reuses the existing `LotterySourceEvidenceRecord`, capture request/manifest, evidence validators and registries. These are evidence primitives, not a live ingestion pipeline: the capture manifest remains `pending_review`; its declared authority is not publisher authentication; and the current validators do not fetch or persist bytes, verify a digest against a vault, enforce runtime SSRF/DNS/IP policy or parse result payloads.
+
+P3 may define and consume evidence-linked dataset/report metadata, but it does not activate network connectors, crawling, persistent raw storage, Scheduler jobs, production routes or UI. Any captured or parsed candidate remains ineligible until the applicable review and domain validation policy explicitly permits `validated`.
+
+Across P3–P6, preserve exact raw evidence, source lineage/dependency groups, parser version and source-location pointers; keep conflicts explicit; distinguish independent corroboration from mirrors/republication; and never synthesize missing draws. MSDA source-quality checks remain distinct from CSI measurement, P4 statistical falsification and HEE lifecycle gates.
+
+Phase ownership is specified in the MSDA design: P3 contracts/consumption boundary; P4 source-quality and conflict diagnostics alongside but separate from statistical testing; P5 approved connector/storage/registry/orchestration operations; P6 approved evidence and source-health views. P5/P6 runtime work requires separate approval.
