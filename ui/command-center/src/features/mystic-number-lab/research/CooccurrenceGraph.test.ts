@@ -27,8 +27,8 @@ describe("CooccurrenceGraph", () => {
         ]);
         expect(result.eligibleDrawCount).toBe(3);
         expect(result.edgeWeightDenominator).toBe(3);
-        expect(result.nodes.find(node => node.symbol === "D")).toEqual({
-            symbol: "D", degree: 0, strength: 0
+        expect(result.nodes.find(node => node.symbol === "D")).toMatchObject({
+            symbol: "D", degree: 0, strength: 0, localClusteringCoefficient: 0
         });
     });
 
@@ -67,7 +67,7 @@ describe("CooccurrenceGraph", () => {
             scopeId: "generic:all"
         });
 
-        expect(result.nodes).toEqual([
+        expect(result.nodes.map(({ symbol, degree, strength }) => ({ symbol, degree, strength }))).toEqual([
             { symbol: "A", degree: 2, strength: 2 },
             { symbol: "B", degree: 2, strength: 2 },
             { symbol: "C", degree: 3, strength: 4 },
@@ -96,7 +96,7 @@ describe("CooccurrenceGraph", () => {
         expect(result.nodes.find(node => node.symbol === "A")?.localClusteringCoefficient).toBe(1);
         expect(result.nodes.find(node => node.symbol === "C")?.localClusteringCoefficient).toBeCloseTo(1 / 3, 10);
         expect(result.nodes.find(node => node.symbol === "D")?.localClusteringCoefficient).toBe(0);
-        expect(result.averageLocalClusteringCoefficient).toBeCloseTo(1 / 3, 10);
+        expect(result.averageLocalClusteringCoefficient).toBeCloseTo(7 / 12, 10);
     });
 
     it("returns an explicit edgeless graph with isolated nodes", () => {
