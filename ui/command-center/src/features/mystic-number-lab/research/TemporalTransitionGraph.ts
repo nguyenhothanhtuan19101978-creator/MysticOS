@@ -82,8 +82,8 @@ export function buildTemporalTransitionGraph(
     const { draws, nodeUniverse, scopeId } = input;
     assertNonBlank(scopeId, "scopeId");
 
-    if (!Array.isArray(draws) || draws.length < 2) {
-        throw new Error("At least two validated draws are required to define adjacent transitions.");
+    if (!Array.isArray(draws)) {
+        throw new Error("Draws must be supplied as an array.");
     }
     if (!Array.isArray(nodeUniverse) || nodeUniverse.length === 0) {
         throw new Error("The declared node universe must contain at least one symbol.");
@@ -127,6 +127,10 @@ export function buildTemporalTransitionGraph(
             throw new Error("Draws must be supplied in strictly ascending chronological order.");
         }
         timestamps.push(timestamp);
+    }
+
+    if (draws.length < 2) {
+        throw new Error("At least two validated draws are required to define adjacent transitions.");
     }
 
     const sortedSymbols = [...universe].sort();
