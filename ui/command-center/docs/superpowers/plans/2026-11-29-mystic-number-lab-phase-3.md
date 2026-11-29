@@ -1,15 +1,21 @@
 # Mystic Number Lab — Phase 3 Implementation Plan
 
 Date: 2026-11-29  
-Status: Founder-authorized planning; implementation not started  
+Status: Founder-approved revised planning; implementation not started  
 Design: `docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md`  
 Predecessor: `docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-2.md`
 
 ## Goal
 
-Implement a small, auditable inferential-statistics layer for one predeclared Bernoulli event per validated draw, including an exact one-sample binomial test, Clopper–Pearson interval, Beta–Binomial posterior summaries and typed inferential reports.
+Implement a reproducible structural-research layer for categorical lottery observations, alongside the separately scoped original P3 inferential branch:
 
-The output describes uncertainty conditional on explicit models and data. It does not predict winning numbers or establish a betting edge.
+1. Information Structure — multiscale symbolic entropy.
+2. Network Structure — same-draw co-occurrence and temporal transition graph construction/metrics.
+3. Nonlinear Dynamics — carefully bounded, exploratory delay embedding only where the feature representation and sample support it.
+4. Retained inference — exact one-sample binomial and Beta–Binomial methods for one predeclared draw-level event under explicit IID assumptions.
+5. Typed reports that preserve provenance and distinguish descriptive measurements from P4-tested evidence.
+
+P3 does not implement the P4 falsification arena. It does not claim that a measured structure predicts future results, proves unfairness or creates a betting edge.
 
 ## Repository and delivery constraints
 
@@ -18,126 +24,203 @@ The output describes uncertainty conditional on explicit models and data. It doe
 - Preserve unrelated working-tree changes and untracked files. Never blanket-stage, clean or destructive-reset.
 - Do not change UI, App composition, Scheduler, production routes, providers, persistence, Excel Center, Founder Auth or unrelated features.
 - Reuse P2 contracts, validators, dataset identity and research services. Do not duplicate P2 calculations.
-- Keep generic `DrawRecord` and regional `RegionalLotteryDraw` entry points and identity types distinct.
-- Only validated records may enter inference. P3 entry points reject a supplied pending/rejected record rather than silently filtering it.
-- One draw is one Bernoulli trial. Multiple regional result rows/tiers within one draw are collapsed to one event-presence outcome; they are never independent trials.
-- Preserve exact regional digit strings, including leading zeroes.
+- Keep generic `DrawRecord` and regional `RegionalLotteryDraw` entry points, identity types and reports distinct.
+- Only records with `status === "validated"` may enter P3; reject pending/rejected/malformed supplied records rather than silently filtering.
+- One validated draw is one observation for draw-level inference. Regional result rows within one draw are not independent trials.
+- Preserve exact regional digit strings, including leading zeroes. Never interpret 00–99 labels as continuous numeric coordinates.
+- Missing calendar dates are not failed draws. Never synthesize missing observations.
+- All estimators, encodings, windows, null assumptions and algorithms must be explicit and versioned.
 - Record only verification actually run with observed exit status.
 
 ## Planned file layout
 
-All source and tests remain under `src/features/mystic-number-lab/research/`.
+All source and tests remain under `src/features/mystic-number-lab/research/`. Adjust names only after inspecting existing exports and avoiding duplicate concepts.
 
-- `SpecialFunctions.ts` / `SpecialFunctions.test.ts` — tested log-gamma, log-beta, regularized incomplete beta and inverse beta quantile primitives.
-- `BinomialInference.ts` / `BinomialInference.test.ts` — generic and regional draw-level event extraction, exact binomial test and Clopper–Pearson interval.
+- `SpecialFunctions.ts` / `SpecialFunctions.test.ts` — tested log-gamma, log-beta, regularized incomplete beta and inverse beta quantile primitives required by retained inference.
+- `SymbolicEntropy.ts` / `SymbolicEntropy.test.ts` — Shannon, block and conditional entropy plus bounded multiscale symbolic profiles.
+- `CooccurrenceGraph.ts` / `CooccurrenceGraph.test.ts` — same-draw undirected weighted graph construction and explicitly defined graph metrics.
+- `TemporalTransitionGraph.ts` / `TemporalTransitionGraph.test.ts` — directed transitions between adjacent eligible draw observations.
+- `DelayEmbedding.ts` / `DelayEmbedding.test.ts` — delay-vector construction for predeclared numerical feature series only; no scalar embedding of categorical labels.
+- `BinomialInference.ts` / `BinomialInference.test.ts` — generic/regional draw-level event extraction, exact binomial test and Clopper–Pearson interval.
 - `BayesianBinomial.ts` / `BayesianBinomial.test.ts` — Beta–Binomial posterior summaries, threshold probability and explicit prior sensitivity.
-- `InferentialResearchReport.ts` / `InferentialResearchReport.test.ts` — separate generic/regional report contracts and validated constructors.
+- `StructuralResearchReport.ts` / `StructuralResearchReport.test.ts` — typed structural measurement report contracts.
+- `InferentialResearchReport.ts` / `InferentialResearchReport.test.ts` — separate generic/regional inferential report contracts.
 - Update `research/index.ts` only after each public API is implemented and tested.
 
-If the special-function kernel cannot meet reference accuracy and convergence requirements, stop and narrow/defer affected methods. Do not create empty placeholders or substitute an unreviewed approximation.
+Community detection (Louvain/Leiden) is conditional, not a guaranteed deliverable. Implement it only if an auditable deterministic implementation can be delivered without adding an unsuitable runtime dependency. Otherwise explicitly defer it and ship tested graph construction/basic metrics first. Do not create placeholders.
 
 ## Tasks (test-first)
 
-### Task 0 — Contract and fixture audit
+### Task 0 — Contract, source and fixture audit
 
-- Re-read P2 contracts, validators, dataset identity, frequency/interval/streak services and their tests.
-- Define a generic fixture with validated draws, a predeclared numeric event, chronology and source provenance.
-- Define a regional fixture with multiple result rows and tiers, an exact leading-zero value (for example `"07"`), one station, issuer/issuance identity and source provenance.
-- Include negative fixtures for pending/rejected records, mixed definitions, issuer/issuance/region mismatch, duplicate draw IDs, duplicate/ambiguous chronology, missing station, unknown tier, invalid digit string and empty sample.
-- Specify that multiple matching regional rows in one draw yield one success and one trial.
-- Specify the caller's explicit IID/independence acknowledgement and the completeness limitation.
-- Confirm whether existing validation APIs can be reused without changing their semantics.
-- Exit: tests or this plan state exact denominators, event semantics, hypothesis conventions and supported boundaries before implementation.
+- Re-read P2 contracts, validators, dataset identity, descriptive statistics, interval/streak services, deterministic simulation, research reports and tests.
+- Confirm the actual shape and semantics of generic and regional draw records, station/tier selection, draw chronology and source provenance.
+- Define fixtures for:
+  - generic validated draw sequences with stable order and exact event definitions;
+  - regional one-station/tier sequences with multiple result rows and a leading-zero symbol such as `"07"`;
+  - draw-level symbol sets containing repeated values and multiple co-occurring values;
+  - temporal sequences with explicit chronology and calendar gaps;
+  - categorical sequences with deliberately small alphabets for known entropy values;
+  - numerical feature series for delay embedding, including missing segments and insufficient-length cases.
+- Include negative fixtures for pending/rejected records, mixed definitions, identity mismatch, duplicate draw IDs, ambiguous chronology, missing station, unknown tier, invalid symbols and empty samples.
+- Specify denominator, alphabet, event and missingness semantics before implementation.
+- Exit: no ambiguity remains about one draw as observation, graph edge meaning, entropy estimator, feature encoding or report provenance.
 
-### Task 1 — Numerical special-function kernel
+### Task 1 — Shared structural contracts and validation
 
-- Write reference-value tests before implementation for log-gamma/log-beta, regularized incomplete beta and inverse beta quantile.
+- Add minimal typed contracts for measurement scope, symbol encoding, observation ordering, window boundaries, method identity/version, validation policy and completeness limitations.
+- Keep generic and regional scopes distinct; do not use a union that erases domain identity.
+- Ensure exact symbol strings and selected station/tier metadata survive unchanged.
+- Require an explicit ordered eligible sequence for temporal methods; reject duplicate/ambiguous ordering.
+- Preserve missing-date metadata without inventing draws.
+- Report dataset identity/hash together with validation-policy version and eligible counts; dataset hash alone does not encode validation status.
+- Tests: immutability, scope mismatch, identity mismatch, exact leading zeroes, missingness and rejected statuses.
+
+### Task 2 — Information Structure: symbolic entropy
+
+- Implement empirical Shannon entropy for an explicitly declared finite alphabet and observation unit.
+- Implement block entropy for a caller-selected bounded block length `k`; define overlapping/non-overlapping blocks and boundary handling.
+- Implement conditional entropy `H(X_t | X_{t-1}, ..., X_{t-k})` for a caller-selected bounded history length.
+- Implement a multiscale profile over a finite, explicit set of windows/scales measured primarily in eligible draw observations.
+- Define unseen-symbol handling, alphabet source, window inclusion, minimum sample requirements and exact denominators.
+- Return raw counts, estimator/method versions, scale/window metadata and limitations; do not emit a universal "white-noise entropy" target.
+- Do not label a raw entropy decrease a compression anomaly or apply a hand-picked 2-sigma regime threshold in P3.
+- If finite-sample bias correction is included, give it a separate method ID and independent reference tests. Otherwise disclose uncorrected-estimator bias, especially for large `k`.
+- Tests: known distributions, deterministic sequences, uniform categorical sequences, block/conditional hand calculations, boundaries, unseen symbols, small samples, window boundaries, invalid `k`, finite outputs and immutability.
+- Exit: independent reference examples pass and the output is explicitly descriptive, not a significance test.
+
+### Task 3 — Network Structure: same-draw co-occurrence graph
+
+- Construct a draw–symbol incidence representation from distinct symbols present in each validated draw.
+- Construct an undirected weighted co-occurrence graph: one edge per distinct symbol pair per draw; edge weight counts eligible draws containing that pair.
+- Exclude self-loops in the initial binary co-occurrence graph. Repeated instances of one symbol in one draw do not duplicate co-presence.
+- Define isolated-node inclusion, node universe, edge-weight denominator and selected station/tier scope.
+- Implement only metrics with explicit mathematical conventions and tests, initially degree/strength, connected components and a carefully defined weighted/unweighted clustering or betweenness metric as feasible.
+- For betweenness, define edge distance conversion (e.g. inverse positive weight), disconnected handling and normalization. Do not call centrality causal influence.
+- Tests: hand-computed small graphs, repeated symbol in one draw, duplicate matching regional rows, isolated nodes, no-edge graph, disconnected graph, weight ties, scope mismatch and deterministic output.
+- Exit: graph and metric values match independent hand calculations.
+
+### Task 4 — Network Structure: temporal transition graph
+
+- Build a directed weighted graph over adjacent eligible draw observations in the explicit supplied chronology.
+- Before coding, choose and document one transition rule. Preferred initial rule: all cross-pairs from the distinct symbol set in draw `t` to the distinct symbol set in the next eligible draw, with edge weight and normalization that disclose the cross-product construction.
+- Do not interpret each cross-pair as an independent observation. Report number of adjacent draw pairs and per-pair contribution semantics.
+- Do not bridge invalid/missing records or ambiguous chronology. Calendar gaps remain metadata and do not create synthetic transitions.
+- Tests: known two-/three-draw sequences, repeated values, empty symbol sets, chronology ties, calendar gaps, station/tier isolation, edge weights and deterministic output.
+- Exit: a reviewer can reconstruct every edge from the declared draw sequence.
+
+### Task 5 — Community detection decision gate
+
+- First evaluate whether a deterministic, auditable Louvain or Leiden implementation can be used within current dependency constraints.
+- If implemented, version algorithm and objective, specify resolution, seed/tie handling, stopping rule, disconnected-node behavior and deterministic restart policy.
+- Test known small graphs, repeatability, resolution sensitivity and community connectivity where the chosen algorithm promises it.
+- Treat Louvain and Leiden as distinct algorithms; never silently substitute one for the other.
+- Report modularity/objective and algorithm metadata. Community IDs are arbitrary labels.
+- If reliable implementation is not feasible, document the deferral and export no placeholder API.
+- Exit: implemented algorithm is reproducible and its limitations are explicit, or deferral is documented.
+
+### Task 6 — Nonlinear Dynamics: bounded delay embedding
+
+- Accept only a predeclared numerical feature series with a documented semantic definition. Do not accept raw categorical labels or cast `00`–`99` to scalar distances.
+- Construct `y_t = (x_t, x_{t-τ}, ..., x_{t-(m-1)τ})` for explicit positive integer delay `τ` and dimension `m`.
+- Define feature scaling, missingness/contiguous-segment handling, minimum sample count and maximum output size.
+- Do not automatically search `τ`/`m` for the most attractive historical geometry.
+- Implement descriptive embedding construction only; do not claim a strange attractor, deterministic chaos, nonlinear dependence or prediction.
+- If no defensible feature representation or adequate sample exists, fail closed with a typed unsupported/insufficient-data result.
+- Tests: exact hand-built vectors, segment boundaries, missing observations, invalid `τ,m`, insufficient length, categorical-input rejection, finite values, output bounds and immutability.
+- Exit: deterministic feature-to-vector mapping is fully specified; geometric inference remains deferred to P4.
+
+### Task 7 — Numerical special-function kernel for retained inference
+
+- Write independent reference-value tests before implementation for log-gamma/log-beta, regularized incomplete beta and inverse beta quantile.
 - Include boundary identities, symmetry, monotonicity, extreme-but-supported parameters, convergence failure and finite output.
-- Document the chosen approximation/continued-fraction algorithm, stopping tolerance, maximum iterations and supported input domain in source comments.
-- Use deterministic algorithms only; no clock, network, random source or mutable global state.
-- Reject invalid domains and non-convergence explicitly.
+- Document algorithm, stopping tolerance, maximum iterations and supported domain in source comments.
+- Use deterministic algorithms only; reject invalid domains and non-convergence explicitly.
 - Do not silently use a normal approximation or return NaN/Infinity.
-- Exit: all primitive tests meet documented absolute/relative tolerances against independent reference values.
+- Exit: all primitive tests meet documented absolute/relative tolerances against independent reference values. If not, defer affected inferential methods.
 
-### Task 2 — Draw-level Bernoulli event extraction
+### Task 8 — Retained draw-level Bernoulli inference
 
-- Add explicit generic and regional entry points.
-- Generic: one validated `DrawRecord` is one trial; the declared event is whether the specified value/event occurs in that draw.
-- Regional: one validated `RegionalLotteryDraw` for one selected station is one trial; the event is whether the exact selected digit string occurs in at least one row of the explicitly selected tiers.
-- Require explicit station scope for multi-station definitions and explicit non-empty tier scope for regional data.
-- Reject any supplied record not status validated, invalid record, mixed scope, duplicate draw ID, ambiguous generic same-instant order or ambiguous regional same-station same-date order.
-- Do not infer missing draws from calendar gaps. Do not count rows as independent trials.
-- Return immutable summary metadata: domain, event definition, observation unit, trial count, success count and failure count.
-- Tests: all-success/all-failure, mixed sample, duplicate regional matching rows, exact leading zeroes, scope mismatch, nonvalidated records, chronology ambiguity, immutability and empty input.
+- Add explicit generic and regional event-extraction entry points.
+- Generic: one validated `DrawRecord` is one trial; event definition is explicit.
+- Regional: one validated `RegionalLotteryDraw` for one selected station is one trial; exact selected digit string occurs in at least one row of explicitly selected tiers.
+- Require explicit station and non-empty tier scope where applicable.
+- Reject supplied nonvalidated records, mixed scope, duplicate draw IDs and ambiguous chronology.
+- Require stable hypothesis ID, pre-registration/reference ID, explicit null probability, alternative, alpha and caller IID/independence acknowledgement with rationale.
+- Implement the declared exact binomial tails: inclusive upper/lower tails and two-sided twice the smaller inclusive tail, capped at 1.
+- Implement central equal-tailed Clopper–Pearson intervals and effect `pHat - p0`.
+- Retain explicit Beta prior/posterior summaries, posterior moments, central credible interval, optional explicit parameter-threshold probability and caller-supplied prior sensitivity.
+- Tests: exact reference p-values/intervals, all-success/all-failure, boundary null probabilities, alternative direction, conjugate identities, known quantiles, leading zeroes, duplicate regional rows, invalid inputs and numerical limits.
+- This branch is not a validation method for entropy/graph/embedding discoveries and is unsuitable when IID assumptions are not defensible.
 
-### Task 3 — Exact binomial test and confidence interval
+### Task 9 — Structural and inferential report envelopes
 
-- Accept only the draw-level summary and explicit hypothesis metadata; do not accept arbitrary counts without event/scope provenance.
-- Require stable hypothesis ID, pre-registration/reference ID, null probability (p_0), alternative, alpha and explicit IID/independence acknowledgement with rationale.
-- Implement the declared exact one-sample binomial test:
-  - `greater`: inclusive upper tail;
-  - `less`: inclusive lower tail;
-  - `two-sided`: twice the smaller inclusive tail, capped at 1.
-- Implement the central equal-tailed Clopper–Pearson interval at confidence level (1-alpha).
-- Report raw unadjusted p-value, `pHat`, `pHat - p0`, interval, test convention and multiplicity status `not-adjusted`.
-- Tests: reference p-values for small n, boundaries p0=0/1, x=0/n, symmetric cases, alpha boundaries, tail direction, exact confidence interval references, numerical stability and invalid inputs.
-- No automatic scan over values or hypotheses. No multiple-testing correction in P3.
-
-### Task 4 — Beta–Binomial Bayesian inference
-
-- Require the same draw-level event summary and explicit prior parameters (a>0), (b>0), prior identity and rationale.
-- Compute posterior parameters (a+x) and (b+n-x), posterior mean and variance, and a central equal-tailed credible interval at an explicit credibility level.
-- If requested, compute (P(p>tmid data)) for an explicit threshold (tin[0,1]); label it as a probability about the model parameter.
-- Add prior-sensitivity support for a finite, caller-supplied list of named prior pairs; evaluate each independently against the same fixed dataset.
-- Do not fit priors from observed data, select a preferred prior or generate future-number recommendations.
-- Tests: conjugate update identities, zero/all successes, posterior moments, known quantiles, threshold boundaries, multiple-prior sensitivity, invalid priors, immutability and numerical boundaries.
-
-### Task 5 — Inferential diagnostics and report envelope
-
-- Add a separate inferential report contract; do not change the P2 descriptive envelope.
-- Keep generic and regional dataset identity/scope separate.
-- Include hypothesis/pre-registration IDs, event definition, dataset version/hash, method/model versions, validation policy version, observation unit, trial/success/failure counts, null model, alternative, alpha, raw p-value, effect size, confidence interval, prior/posterior metadata when applicable, assumptions, limitations and numerical convergence metadata.
-- Include explicit `multiplicityStatus: "not-adjusted"` and a warning that P3 performs no multiple-testing correction.
-- Use neutral conclusions such as `null_not_rejected`, `null_rejected_unadjusted` and `inconclusive_under_declared_model`; do not use predictive-edge language.
-- Tests: valid generic/regional reports, identity/scope mismatch, metadata omissions, inconsistent counts, unsupported method/version, missing assumptions/limitations and preservation of exact digit strings.
+- Add structural reports separate from P2 descriptive reports and from P3 inferential reports.
+- Structural report includes schema/domain, dataset identity/hash, explicit scope, validation-policy version, eligibility and completeness, module/method IDs and versions, feature/symbol encoding, parameters, observation unit, window boundaries, missingness, raw counts, metrics, estimator limitations, P4 null-model proposal/conditioning constraints and research stage.
+- Mark P3 structural measurements as `descriptive_measurement` or `exploratory`; do not mark them P4 validated.
+- Include `not-tested-in-P3` when no null test was run.
+- Inferential report retains hypothesis/pre-registration IDs, null model, alternative, alpha, raw unadjusted p-value, effect size, interval, prior/posterior metadata, numerical metadata and `multiplicityStatus: "not-adjusted"`.
+- Keep generic and regional report types distinct. Preserve exact regional digit strings.
 - Export only completed, tested APIs through `research/index.ts`.
+- Tests: valid generic/regional reports, identity/scope mismatch, missing metadata, inconsistent counts, unsupported method/version, omitted assumptions/limitations and neutral conclusion language.
 
-### Task 6 — Verification and handoff
+### Task 10 — Verification and handoff
 
 - Run focused Mystic Number Lab Vitest tests.
 - Run ESLint on `src/features/mystic-number-lab`.
 - Run `npm run build`.
-- Run `git diff --check`; inspect the complete diff and verify only intended P3 files and documentation changed.
-- Record exact commands, exit codes, test counts, numerical tolerances, build warnings and deferred methods in the continuity handoff.
-- Stage only intended P3 paths and documentation after local owner confirms the working tree and intended paths; never use `git add -A`.
+- Run `git diff --check`; inspect the complete diff and verify only intended P3 research files and approved documentation changed.
+- Record exact commands, exit codes, test counts, numerical tolerances, build warnings, implemented/deferred modules and known limitations in the continuity handoff.
+- Stage only intended P3 paths and documentation after the local owner confirms the working tree and intended paths; never use `git add -A`.
 - Commit directly to `main` only after the local owner confirms the working tree and intended paths.
+
+## P4 — Falsification and validation plan (not part of P3 implementation)
+
+P4 must be separately scoped and approved. Its design should include:
+
+- A pre-registered hypothesis family, primary statistic, direction, windows, scales, graph metrics, feature encoding and parameters.
+- A null model matched to the question. Unrestricted permutation is allowed only under defensible exchangeability. Consider block permutation, circular shifts, margin-preserving bipartite draw–symbol randomization, transition-preserving or transition-disrupting surrogates, and feature-appropriate nonlinear surrogate methods only when their assumptions match the null.
+- For co-occurrence graphs, state which draw cardinalities and symbol frequencies are preserved. For temporal graphs, state which marginal and temporal properties are preserved/disrupted. For delay embedding, state the surrogate's preserved linear/autocorrelation properties and target nonlinear structure.
+- Validate randomization-chain mixing/convergence where applicable. A null generator that does not sample the declared null invalidates the test.
+- For `B` valid surrogates and a predeclared upper-tail statistic, calculate `(1 + count(T_b >= T_obs)) / (B + 1)`; define other tails before execution. Report B, Monte Carlo uncertainty and minimum p-value resolution. 1,000 surrogates yields only about 0.001 minimum resolution.
+- Correct multiplicity across all tested symbols, windows, scales, metrics, embeddings, features and hypotheses; preserve a trial registry including negative/exploratory attempts.
+- Run chronological walk-forward evaluation without future leakage. Fit transformations, thresholds and parameter choices using training data only.
+- Freeze parameters for untouched future segments, report stability/sensitivity and require replication before promoting a discovery.
+- Treat inconclusive and failed results as first-class outcomes.
+
+P4 randomization procedures are not interchangeable. Arbitrarily shuffling a time series can destroy serial structure and test the wrong hypothesis.
 
 ## Acceptance criteria
 
-- [ ] One validated draw equals one Bernoulli trial; regional result rows are never treated as independent trials.
-- [ ] Generic and regional scope/identity remain distinct and exact.
-- [ ] Pending/rejected records and malformed or mixed-scope datasets are rejected.
-- [ ] Regional station/tier selection is explicit; leading-zero values remain strings.
-- [ ] IID/independence, event definition, null model and hypothesis are explicit caller inputs.
-- [ ] Exact binomial tail convention and Clopper–Pearson interval are documented and reference-tested.
-- [ ] Beta–Binomial prior/posterior calculations and credible intervals are reference-tested.
-- [ ] Numerical primitives have documented domains, tolerances, iteration limits and fail-closed convergence behavior.
-- [ ] Raw p-values are labeled unadjusted; no multiple-testing or exploratory scan is performed.
-- [ ] Results include dataset provenance, method/model versions, sample sizes, assumptions and limitations.
-- [ ] Inputs remain immutable and all outputs are finite and within mathematical bounds.
+- [ ] P2 contracts/services are reused without changing their semantics.
+- [ ] Generic and regional identity/scope remain distinct; exact leading-zero strings are preserved.
+- [ ] Only validated records enter P3; pending/rejected/malformed inputs fail closed.
+- [ ] One draw is one observation for Bernoulli inference; regional rows are not independent trials.
+- [ ] Symbolic entropy specifies alphabet, estimator, block/history length, scale, window, denominator and finite-sample limitations.
+- [ ] No scale-invariant white-noise entropy assumption or uncalibrated 2-sigma regime rule is used.
+- [ ] Same-draw co-occurrence and temporal transition graphs are separate, deterministic and hand-reference-tested.
+- [ ] Graph metrics define normalization, weights, disconnected behavior and edge semantics.
+- [ ] Community detection is reproducible/versioned or explicitly deferred.
+- [ ] Delay embedding rejects arbitrary categorical scalar encoding and remains exploratory.
+- [ ] Retained binomial/Beta–Binomial inference preserves explicit IID assumptions and numerical reference tests.
+- [ ] Structural reports distinguish descriptive/exploratory measurements from P4-tested evidence.
+- [ ] No unsupported anomaly, chaos, fairness or prediction claim is emitted.
 - [ ] Focused tests, feature lint and production build pass with observed exit code 0.
 - [ ] No UI, Scheduler, API/provider, persistence, Python runtime, Excel Center, Founder Auth or unrelated changes.
 
 ## Explicitly deferred
 
-- Multiple-testing correction, scan/selection-aware inference, walk-forward validation, leakage and overfitting controls (P4).
-- Serial-dependence/stationarity testing and drift diagnostics (P4/P5).
-- Dirichlet-multinomial, hierarchical, clustered, multilevel and time-varying models.
-- Cross-station, cross-tier or cross-issuer pooling.
-- Storage, experiment registry, orchestration, UI and daily pipeline (P5/P6).
+- Permutation/surrogate significance testing and empirical null calibration (P4).
+- Walk-forward, leakage/overfitting controls, stability certification and replication (P4).
+- Multiple-testing correction and exploratory scan/selection-aware inference (P4).
+- Automated regime classification or 2-sigma anomaly threshold (requires P4 calibration).
+- Community detection if no suitable deterministic implementation is available in P3.
+- Advanced recurrence analysis, Lyapunov exponents, fractal dimensions, attractor reconstruction claims and chaos classification.
+- Hierarchical, clustered, multilevel, time-varying or cross-station pooled models.
+- Storage, experiment registry, orchestration, UI and daily pipeline.
 - API/provider ingestion, live source capture, Python service and production routes.
 - Prediction, ranking, betting advice or claims of improved odds.
 
 ## Implementation gate
 
-This document and the Phase 3 design are planning artifacts only. No P3 source implementation is authorized by their creation. Before implementation, the owner must synchronize Machine 2, inspect `git status --short --branch`, HEAD and remotes, preserve all local/untracked work, and confirm the intended implementation scope. If numerical reference tests expose accuracy or convergence gaps, revise the design or defer the affected method before proceeding.
+This document and the revised Phase 3 design are planning artifacts only. No P3 source implementation is authorized by their creation. Before implementation, the owner must synchronize Machine 2, inspect `git status --short --branch`, HEAD and remotes, preserve all local/untracked work, and explicitly confirm the implementation scope. The implementation may be split into smaller approved increments. If estimator validity, null-model assumptions, representation, numerical accuracy or convergence cannot be established, defer the affected method rather than shipping a weak approximation.
