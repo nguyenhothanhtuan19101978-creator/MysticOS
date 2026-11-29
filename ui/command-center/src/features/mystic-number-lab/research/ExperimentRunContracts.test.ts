@@ -94,26 +94,16 @@ describe("P5.0 ExperimentRunContracts", () => {
     });
 
     it("validates timestamps according to the run lifecycle", () => {
-        const queued = {
-            ...validRun,
-            status: "queued" as const,
-            startedAt: undefined,
-            completedAt: undefined
-        };
+        const { startedAt: _queuedStartedAt, completedAt: _queuedCompletedAt, ...queuedBase } = validRun;
+        const queued = { ...queuedBase, status: "queued" as const };
         expect(validateExperimentRunRecord(queued).status).toBe("queued");
 
-        const running = {
-            ...validRun,
-            status: "running" as const,
-            completedAt: undefined
-        };
+        const { completedAt: _runningCompletedAt, ...runningBase } = validRun;
+        const running = { ...runningBase, status: "running" as const };
         expect(validateExperimentRunRecord(running).status).toBe("running");
 
-        const failedBeforeStart = {
-            ...validRun,
-            status: "failed" as const,
-            startedAt: undefined
-        };
+        const { startedAt: _failedStartedAt, ...failedBase } = validRun;
+        const failedBeforeStart = { ...failedBase, status: "failed" as const };
         expect(validateExperimentRunRecord(failedBeforeStart).status).toBe("failed");
 
         expect(() => validateExperimentRunRecord({
