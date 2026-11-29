@@ -7,14 +7,14 @@ import { validateRegionalLotteryDraw } from "./validateRegionalLotteryDraw";
 
 export const P3_RESEARCH_VALIDATION_POLICY_VERSION = "p3-validated-only-v1" as const;
 
-export interface GenericResearchScope {
+export interface GenericEligibilityScope {
     readonly domain: "generic";
     readonly lotteryTypeId: string;
     readonly regionId: string;
     readonly definitionVersion: string;
 }
 
-export interface RegionalResearchScope {
+export interface RegionalEligibilityScope {
     readonly domain: "regional";
     readonly lotteryTypeId: string;
     readonly issuerId: string;
@@ -25,7 +25,7 @@ export interface RegionalResearchScope {
     readonly tierIds: readonly string[];
 }
 
-export type ResearchMeasurementScope = GenericResearchScope | RegionalResearchScope;
+export type ResearchMeasurementScope = GenericEligibilityScope | RegionalEligibilityScope;
 
 export type ResearchSymbolEncoding =
     | { readonly domain: "generic"; readonly kind: "integer-number"; readonly minimum: number; readonly maximum: number }
@@ -81,7 +81,7 @@ export interface RegionalResearchDatasetIdentity {
 
 export interface GenericResearchEligibilityResult {
     readonly eligibleDraws: readonly DrawRecord[];
-    readonly scope: GenericResearchScope;
+    readonly scope: GenericEligibilityScope;
     readonly symbolEncoding: ResearchSymbolEncoding & { readonly domain: "generic" };
     readonly observationOrdering: ResearchObservationOrdering & { readonly domain: "generic" };
     readonly policyVersion: typeof P3_RESEARCH_VALIDATION_POLICY_VERSION;
@@ -93,7 +93,7 @@ export interface GenericResearchEligibilityResult {
 
 export interface RegionalResearchEligibilityResult {
     readonly eligibleDraws: readonly RegionalLotteryDraw[];
-    readonly scope: RegionalResearchScope;
+    readonly scope: RegionalEligibilityScope;
     readonly symbolEncoding: ResearchSymbolEncoding & { readonly domain: "regional" };
     readonly observationOrdering: ResearchObservationOrdering & { readonly domain: "regional" };
     readonly policyVersion: typeof P3_RESEARCH_VALIDATION_POLICY_VERSION;
@@ -148,7 +148,7 @@ function calendarDateGaps(dates: readonly string[]): ResearchCompleteness["calen
 
 function assertDatasetIdentity(
     identity: GenericResearchDatasetIdentity | undefined,
-    scope: GenericResearchScope,
+    scope: GenericEligibilityScope,
     drawCount: number
 ): void {
     if (!identity) return;
@@ -164,7 +164,7 @@ function assertDatasetIdentity(
 
 function assertRegionalDatasetIdentity(
     identity: RegionalResearchDatasetIdentity | undefined,
-    scope: RegionalResearchScope,
+    scope: RegionalEligibilityScope,
     drawCount: number
 ): void {
     if (!identity) return;
@@ -197,7 +197,7 @@ export function validateGenericResearchEligibility(
             definitionResult.issues.map(issue => issue.code).join(", "));
     }
 
-    const scope: GenericResearchScope = {
+    const scope: GenericEligibilityScope = {
         domain: "generic",
         lotteryTypeId: input.definition.lotteryTypeId,
         regionId: input.definition.regionId,
@@ -287,7 +287,7 @@ export function validateRegionalResearchEligibility(
         throw new Error("Regional research eligibility rejects unknown prize tier scope.");
     }
 
-    const scope: RegionalResearchScope = {
+    const scope: RegionalEligibilityScope = {
         domain: "regional",
         lotteryTypeId: input.definition.lotteryTypeId,
         issuerId: input.definition.issuerId,
