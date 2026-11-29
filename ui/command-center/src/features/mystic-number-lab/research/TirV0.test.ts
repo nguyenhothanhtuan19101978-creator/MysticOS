@@ -143,7 +143,7 @@ describe("TirV0", () => {
                 featureEncoding: {
                     encodingId: "two-digit-labels",
                     encodingVersion: "1.0.0",
-                    coordinateSystem: "categorical" as "numeric-euclidean"
+                    coordinateSystem: "categorical" as "numeric-euclidean" | "categorical"
                 }
             }
         }))).toThrow(/numeric|Euclidean|feature encoding/i);
