@@ -12,3 +12,4 @@ export * from "./TirV0";
 export * from "./SymbolicEntropy";
 export * from "./CooccurrenceGraph";
 export * from "./CompositeStructuralIndexV1";
+export * from "./HypothesisEvolutionEngine";
