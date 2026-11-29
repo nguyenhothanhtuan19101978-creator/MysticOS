@@ -130,3 +130,153 @@ export function generateIidCategoricalPermutationSurrogates(
         limitations: [...LIMITATIONS]
     };
 }
+
+export interface DependenceDeclaration {
+    readonly declared: boolean;
+    readonly rationale: string;
+}
+
+export interface DependentSurrogateInput {
+    readonly observations: readonly string[];
+    readonly replicates: number;
+    readonly seed: string;
+    readonly dependence: DependenceDeclaration;
+}
+
+export interface CircularShiftResult {
+    readonly model: NullModelIdentity;
+    readonly seed: string;
+    readonly algorithm: "circular-offset-xorshift32-v1";
+    readonly replicates: string[][];
+    readonly preservedProperties: readonly string[];
+    readonly disruptedProperties: readonly string[];
+    readonly assumptions: readonly string[];
+    readonly limitations: readonly string[];
+}
+
+export interface BlockPermutationInput extends DependentSurrogateInput {
+    readonly blockLength: number;
+}
+
+export interface BlockPermutationResult {
+    readonly model: NullModelIdentity;
+    readonly seed: string;
+    readonly algorithm: "fisher-yates-blocks-xorshift32-v1";
+    readonly replicates: string[][];
+    readonly blockLength: number;
+    readonly preservedProperties: readonly string[];
+    readonly disruptedProperties: readonly string[];
+    readonly assumptions: readonly string[];
+    readonly limitations: readonly string[];
+}
+
+const DEPENDENT_LIMITATIONS = [
+    "The sampler does not establish stationarity, dependence structure or block exchangeability; the caller must justify the declaration.",
+    "Circular shifts change the absolute time origin and retain only the observed sequence's cyclic ordering.",
+    "Block permutation assumes blocks of the specified length are exchangeable; it does not preserve dependence across block boundaries.",
+    "These deterministic generators are for reproducible research simulation, not cryptographic use."
+] as const;
+
+function validateDependentInput(input: DependentSurrogateInput): void {
+    if (!input || !Array.isArray(input.observations) || input.observations.length < 2) {
+        throw new Error("At least two observations are required.");
+    }
+    input.observations.forEach(value => {
+        if (typeof value !== "string" || value.trim().length === 0) {
+            throw new Error("Every observation must be a non-empty categorical string.");
+        }
+    });
+    if (!Number.isSafeInteger(input.replicates) || input.replicates < 1 || input.replicates > 100_000) {
+        throw new Error("replicates must be a positive safe integer no greater than 100000.");
+    }
+    if (typeof input.seed !== "string" || input.seed.trim().length === 0) {
+        throw new Error("A non-empty seed is required.");
+    }
+    if (!input.dependence || input.dependence.declared !== true) {
+        throw new Error("An explicit dependence/exchangeability declaration is required.");
+    }
+    if (typeof input.dependence.rationale !== "string" || input.dependence.rationale.trim().length === 0) {
+        throw new Error("A dependence rationale is required.");
+    }
+}
+
+/** Circular rotation preserves cyclic order, not stationarity; suitability is caller-justified. */
+export function generateCircularShiftSurrogates(
+    input: DependentSurrogateInput
+): CircularShiftResult {
+    validateDependentInput(input);
+
+    const random = createXorshift32(seedToUint32(input.seed));
+    const length = input.observations.length;
+    const replicates = Array.from({ length: input.replicates }, () => {
+        const offset = 1 + Math.floor(random() * (length - 1));
+        return [
+            ...input.observations.slice(offset),
+            ...input.observations.slice(0, offset)
+        ];
+    });
+
+    return {
+        model: { id: "circular-shift", version: "1.0.0" },
+        seed: input.seed,
+        algorithm: "circular-offset-xorshift32-v1",
+        replicates,
+        preservedProperties: [
+            "observation-count",
+            "categorical-marginal-counts",
+            "cyclic-observation-order"
+        ],
+        disruptedProperties: ["absolute-time-origin", "original-linear-boundaries"],
+        assumptions: [
+            "The sequence can reasonably be treated as circular for the tested null.",
+            "A non-zero circular offset is admissible under the declared null."
+        ],
+        limitations: [...DEPENDENT_LIMITATIONS]
+    };
+}
+
+/** Permutes equal-length contiguous blocks; partial final blocks are rejected. */
+export function generateBlockPermutationSurrogates(
+    input: BlockPermutationInput
+): BlockPermutationResult {
+    validateDependentInput(input);
+
+    const { blockLength, observations } = input;
+    if (!Number.isSafeInteger(blockLength) ||
+        blockLength < 2 ||
+        blockLength >= observations.length ||
+        observations.length % blockLength !== 0) {
+        throw new Error("blockLength must be a safe integer >= 2, smaller than the series, and divide its length exactly.");
+    }
+
+    const blocks = Array.from(
+        { length: observations.length / blockLength },
+        (_, index) => observations.slice(index * blockLength, (index + 1) * blockLength)
+    );
+    const random = createXorshift32(seedToUint32(input.seed));
+    const replicates = Array.from(
+        { length: input.replicates },
+        () => shuffledCopy(blocks, random).flat()
+    );
+
+    return {
+        model: { id: "block-permutation", version: "1.0.0" },
+        seed: input.seed,
+        algorithm: "fisher-yates-blocks-xorshift32-v1",
+        replicates,
+        blockLength,
+        preservedProperties: [
+            "observation-count",
+            "categorical-marginal-counts",
+            "within-block-order",
+            "block-composition"
+        ],
+        disruptedProperties: ["between-block-order", "original-block-positions"],
+        assumptions: [
+            "Contiguous blocks of the declared length are exchangeable under the tested null.",
+            "Within-block order is meaningful and must be preserved.",
+            "The observation count must be exactly divisible by blockLength."
+        ],
+        limitations: [...DEPENDENT_LIMITATIONS]
+    };
+}
