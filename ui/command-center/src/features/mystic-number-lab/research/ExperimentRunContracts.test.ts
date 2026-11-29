@@ -6,7 +6,8 @@ import {
 } from "./ExperimentRunContracts";
 import {
     InMemoryExperimentSnapshotStore,
-    type ExperimentSnapshot
+    type ExperimentSnapshot,
+    hashExperimentSnapshotPayload
 } from "./ImmutableSnapshotStore";
 
 const datasetHash = "sha256:" + "a".repeat(64);
@@ -198,38 +199,73 @@ describe("P5.0 ExperimentRunContracts", () => {
 });
 
 describe("P5.0 ImmutableSnapshotStore", () => {
-    const snapshot: ExperimentSnapshot = {
-        snapshotId: "snapshot-run-001",
-        runId: validRun.runId,
-        createdAt: "2026-11-29T03:00:11.000Z",
-        contentHash: artifactHash,
-        payload: { runId: validRun.runId, result: { score: 0.42 } }
-    };
+    async function createSnapshot(
+        overrides: Partial<ExperimentSnapshot> = {}
+    ): Promise<ExperimentSnapshot> {
+        const payload = overrides.payload ?? { runId: validRun.runId, result: { score: 0.42 } };
+        return {
+            snapshotId: overrides.snapshotId ?? "snapshot-run-001",
+            runId: overrides.runId ?? validRun.runId,
+            createdAt: overrides.createdAt ?? "2026-11-29T03:00:11.000Z",
+            contentHash: overrides.contentHash ?? await hashExperimentSnapshotPayload(payload),
+            payload
+        };
+    }
 
     it("appends a snapshot and retrieves a detached immutable copy", async () => {
         const store = new InMemoryExperimentSnapshotStore();
+        const snapshot = await createSnapshot();
         await store.append(snapshot);
         const stored = await store.get(snapshot.snapshotId);
         expect(stored).toEqual(snapshot);
         expect(stored).not.toBe(snapshot);
         expect(stored?.payload).not.toBe(snapshot.payload);
+        expect(Object.isFrozen(stored?.payload)).toBe(true);
+    });
+
+    it("rejects a payload whose canonical SHA-256 does not match contentHash", async () => {
+        const store = new InMemoryExperimentSnapshotStore();
+        const snapshot = await createSnapshot();
+        await expect(store.append({
+            ...snapshot,
+            payload: { runId: validRun.runId, result: { score: 0.99 } }
+        })).rejects.toThrow(/hash.*does not match|does not match.*payload/i);
+        expect(await store.get(snapshot.snapshotId)).toBeUndefined();
     });
 
     it("rejects overwriting an existing snapshot identity", async () => {
         const store = new InMemoryExperimentSnapshotStore();
+        const snapshot = await createSnapshot();
         await store.append(snapshot);
-        await expect(store.append({
-            ...snapshot,
-            payload: { runId: validRun.runId, result: { score: 0.99 } }
-        })).rejects.toThrow(/duplicate|immutable|append-only/i);
+        const replacementPayload = { runId: validRun.runId, result: { score: 0.99 } };
+        await expect(store.append(await createSnapshot({
+            payload: replacementPayload,
+            contentHash: await hashExperimentSnapshotPayload(replacementPayload)
+        }))).rejects.toThrow(/duplicate|immutable|append-only/i);
         expect((await store.get(snapshot.snapshotId))?.payload).toEqual(snapshot.payload);
     });
 
-    it("rejects invalid hashes and returns snapshots in append order", async () => {
+    it("detects payload corruption when reading stored snapshots", async () => {
         const store = new InMemoryExperimentSnapshotStore();
-        await expect(store.append({ ...snapshot, contentHash: "invalid" })).rejects.toThrow(/hash/i);
+        const snapshot = await createSnapshot();
         await store.append(snapshot);
-        await store.append({ ...snapshot, snapshotId: "snapshot-run-002", contentHash: lockHash });
+        const internal = store as unknown as {
+            snapshots: Map<string, ExperimentSnapshot>;
+        };
+        internal.snapshots.set(snapshot.snapshotId, {
+            ...snapshot,
+            payload: { runId: validRun.runId, result: { score: 0.99 } }
+        });
+        await expect(store.get(snapshot.snapshotId)).rejects.toThrow(/hash.*does not match/i);
+        await expect(store.listByRun(validRun.runId)).rejects.toThrow(/hash.*does not match/i);
+    });
+
+    it("rejects malformed hashes and returns valid snapshots in append order", async () => {
+        const store = new InMemoryExperimentSnapshotStore();
+        const first = await createSnapshot();
+        await expect(store.append({ ...first, contentHash: "invalid" })).rejects.toThrow(/hash/i);
+        await store.append(first);
+        await store.append(await createSnapshot({ snapshotId: "snapshot-run-002" }));
         expect((await store.listByRun(validRun.runId)).map(item => item.snapshotId)).toEqual([
             "snapshot-run-001",
             "snapshot-run-002"
