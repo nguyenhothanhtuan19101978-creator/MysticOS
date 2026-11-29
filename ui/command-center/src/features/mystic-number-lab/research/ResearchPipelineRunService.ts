@@ -103,12 +103,12 @@ export class ResearchPipelineRunService {
         };
 
         const p3Method = queued.configuration.methods[0];
-        const p4Method = queued.configuration.nullModels[0]
-            ? {
-                methodId: queued.configuration.nullModels[0].modelId,
-                methodVersion: queued.configuration.nullModels[0].modelVersion
-            }
+        const nullModel = queued.configuration.nullModels[0];
+        const nullValidationMethod = nullModel
+            ? { methodId: nullModel.modelId, methodVersion: nullModel.modelVersion }
             : p3Method;
+        const walkForwardMethod = queued.configuration.methods[1] ?? p3Method;
+        const conformalMethod = queued.configuration.methods[2] ?? p3Method;
 
         const instrumented: ResearchPipelineAdapters = {
             buildContext: adapters.buildContext,
@@ -128,7 +128,7 @@ export class ResearchPipelineRunService {
                 const evidence: ValidationStageEvidence =
                     await adapters.runNullValidation(source, context, measurements);
                 await capture("p4-null-validation", "p4_validation",
-                    p4Method.methodId, p4Method.methodVersion, {
+                    nullValidationMethod.methodId, nullValidationMethod.methodVersion, {
                         stage: "null_validation",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
@@ -140,7 +140,7 @@ export class ResearchPipelineRunService {
                 const evidence: ValidationStageEvidence =
                     await adapters.runWalkForwardValidation(source, context, measurements, nullEvidence);
                 await capture("p4-walk-forward", "p4_validation",
-                    p4Method.methodId, p4Method.methodVersion, {
+                    walkForwardMethod.methodId, walkForwardMethod.methodVersion, {
                         stage: "walk_forward_validation",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
@@ -156,7 +156,7 @@ export class ResearchPipelineRunService {
                         source, context, measurements, nullEvidence, walkForwardEvidence
                     );
                 await capture("p4-conformal", "p4_validation",
-                    p4Method.methodId, p4Method.methodVersion, {
+                    conformalMethod.methodId, conformalMethod.methodVersion, {
                         stage: "conformal_validation",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
