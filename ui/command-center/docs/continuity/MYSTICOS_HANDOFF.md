@@ -310,3 +310,37 @@ Preserve source provenance and draw order; never silently repair data. Prevent l
 - The earlier line saying the skill catalog/tests were "being added in the following implementation commit" is historical; those files are now present in `c61598b2c6eb7a706f570a5240e835e5bd973a70`.
 - Dataset identity and root research exports were subsequently added in `8f4a0e6e16e37d60fd4e090adc4cbbd8dbbbd74e`.
 - Phase 1 is a partial implementation checkpoint, not a verified release: the IndexedDB persistence task from the original plan is deferred; no local TypeScript, Vitest, ESLint or production build was executed. Run these on the real Machine 2 checkout before proceeding to statistical calculation services.
+
+## Mystic Number Lab Phase 2 — 2026-11-29 verification checkpoint
+
+### Completed implementation
+
+- Phase 2 Tasks 1–7 are implemented on GitHub `main`: descriptive statistics, occurrence intervals, occurrence streaks, explicit probability baselines, expected frequency, deterministic categorical simulation, and typed descriptive research result envelopes.
+- The Task 7 envelope keeps generic and regional domains distinct; validates dataset identity/scope and metric metadata; requires a station for multi-station regional definitions; validates selected tiers; and preserves exact digit strings such as `"07"`.
+- Phase 2 boundaries remain in force: no UI, Scheduler, API/provider ingestion, persistence, Excel Center, Founder Auth, or unrelated runtime changes. No history-derived probability, prediction, p-value, confidence interval, Bayesian posterior, or edge claim is introduced.
+- Task 7 lint fix: commit `0dc3625a20c6096632059ed9b00d7d5a96385138` removes one unused type import from `DescriptiveResearchReport.ts`.
+
+### Machine 2 verification — owner-reported, 2026-11-29
+
+Repository: `T:\MysticOs Máy 2\ui\command-center`; branch `main`.
+
+- Latest observed HEAD: `0dc3625a2` (`fix: remove unused research report type import`).
+- `git status --short`: empty; working tree clean.
+- `git diff --check`: exit code 0.
+- `npx vitest run src/features/mystic-number-lab`: exit code 0; 21 test files passed, 183 tests passed (27.56s).
+- `npx eslint src/features/mystic-number-lab`: exit code 0; no reported lint errors or warnings.
+- `npm run build`: exit code 0; TypeScript project build and Vite production build succeeded (1195 modules transformed; Vite reported built in 984ms).
+- Build emitted the existing Vite chunk-size warning: some minified chunks exceed 500 kB; largest shown was approximately 944 kB. This is a warning, not a build failure, and bundle splitting was not expanded into Phase 2 scope.
+- The final combined PowerShell verification explicitly printed: Vitest 0, ESLint 0, Build 0, Diff check 0.
+- Earlier full Mystic Number Lab test run also reported 21 files / 183 tests passed.
+
+### Diff and scope review
+
+- Reviewed Task 7 diff from post-Task-6 baseline `69cc3e02d` to `main`: 3 files changed, 412 insertions, 0 deletions. Files are `research/DescriptiveResearchReport.test.ts`, `research/DescriptiveResearchReport.ts`, and `research/index.ts`.
+- No UI, Scheduler, API/provider, persistence, Excel Center, Founder Auth, or unrelated feature files were changed in that Task 7 diff.
+- The Machine 2 working tree was clean after synchronization and verification. No additional local staging or commit was performed during verification.
+
+### Next action
+
+- Phase 2 implementation and scoped verification are complete. Before beginning a new phase, review its own design/plan and obtain scope approval; do not infer authorization for UI, orchestration, persistence, API/provider integration, or predictive/edge claims from this Phase 2 completion.
+
