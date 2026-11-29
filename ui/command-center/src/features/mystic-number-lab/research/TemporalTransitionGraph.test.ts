@@ -28,8 +28,8 @@ describe("TemporalTransitionGraph", () => {
 
         expect(result.edges).toEqual([
             { source: "A", target: "B", weight: 1, normalizedWeight: 1 / 6 },
-            { source: "A", target: "C", weight: 1, normalizedWeight: 1 / 5 },
-            { source: "B", target: "A", weight: 1, normalizedWeight: 1 / 5 },
+            { source: "A", target: "C", weight: 1, normalizedWeight: 1 / 6 },
+            { source: "B", target: "A", weight: 1, normalizedWeight: 1 / 6 },
             { source: "B", target: "B", weight: 1, normalizedWeight: 1 / 6 },
             { source: "B", target: "C", weight: 1, normalizedWeight: 1 / 6 },
             { source: "C", target: "A", weight: 1, normalizedWeight: 1 / 6 }
