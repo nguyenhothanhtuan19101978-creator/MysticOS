@@ -27,15 +27,16 @@ describe("TemporalTransitionGraph", () => {
         });
 
         expect(result.edges).toEqual([
-            { source: "A", target: "B", weight: 1, normalizedWeight: 1 / 5 },
+            { source: "A", target: "B", weight: 1, normalizedWeight: 1 / 6 },
             { source: "A", target: "C", weight: 1, normalizedWeight: 1 / 5 },
             { source: "B", target: "A", weight: 1, normalizedWeight: 1 / 5 },
-            { source: "B", target: "B", weight: 1, normalizedWeight: 1 / 5 },
-            { source: "C", target: "A", weight: 1, normalizedWeight: 1 / 5 }
+            { source: "B", target: "B", weight: 1, normalizedWeight: 1 / 6 },
+            { source: "B", target: "C", weight: 1, normalizedWeight: 1 / 6 },
+            { source: "C", target: "A", weight: 1, normalizedWeight: 1 / 6 }
         ]);
         expect(result.adjacentDrawPairCount).toBe(2);
-        expect(result.totalCrossPairContributions).toBe(5);
-        expect(result.edgeWeightDenominator).toBe(5);
+        expect(result.totalCrossPairContributions).toBe(6);
+        expect(result.edgeWeightDenominator).toBe(6);
     });
 
     it("deduplicates symbols within each draw before creating cross-pairs", () => {
@@ -129,7 +130,7 @@ describe("TemporalTransitionGraph", () => {
         expect(result.nodes).toEqual([
             { symbol: "A", inDegree: 0, outDegree: 1, inStrength: 0, outStrength: 1 },
             { symbol: "B", inDegree: 0, outDegree: 1, inStrength: 0, outStrength: 1 },
-            { symbol: "C", inDegree: 2, outDegree: 1, inStrength: 2, outStrength: 1 },
+            { symbol: "C", inDegree: 3, outDegree: 2, inStrength: 3, outStrength: 2 },
             { symbol: "D", inDegree: 1, outDegree: 0, inStrength: 1, outStrength: 0 },
             { symbol: "E", inDegree: 0, outDegree: 0, inStrength: 0, outStrength: 0 }
         ]);
