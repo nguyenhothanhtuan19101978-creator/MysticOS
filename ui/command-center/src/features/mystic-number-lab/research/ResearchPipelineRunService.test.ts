@@ -127,6 +127,23 @@ describe("ResearchPipelineRunService", () => {
         }
     });
 
+    it("publishes queued, running and terminal run records to the injected persistence adapter", async () => {
+        const published: string[] = [];
+        let tick = 0;
+        const lifecycleService = new ResearchPipelineRunService(
+            new InMemoryExperimentSnapshotStore(),
+            {
+                now: () => new Date(Date.parse("2026-11-29T03:00:01.000Z") + tick++ * 1000),
+                onRunUpdate: run => { published.push(run.status); }
+            }
+        );
+
+        const result = await lifecycleService.execute(runInput(), dataset(), adapters());
+
+        expect(result.run.status).toBe("completed");
+        expect(published).toEqual(["queued", "running", "completed"]);
+    });
+
     it("marks a failed validation gate as partial and captures only reached stages", async () => {
         const result = await service().execute(
             runInput(), dataset(), adapters({ nullPass: false })
