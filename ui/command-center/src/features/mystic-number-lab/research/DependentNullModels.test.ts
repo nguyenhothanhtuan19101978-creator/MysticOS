@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
     generateBlockPermutationSurrogates,
-    generateCircularShiftSurrogates
+    generateCircularShiftSurrogates,
+    generateStationaryBootstrapSurrogates
 } from "./NullModels";
 
 const observations = ["07", "12", "07", "34", "12", "07", "56", "34"];
@@ -182,4 +183,103 @@ describe("NullModels dependent-sequence surrogates", () => {
             })).toThrow(/replicates/i);
         });
     });
+
+
+    describe("generateStationaryBootstrapSurrogates", () => {
+        it("returns a versioned stationary-bootstrap model with block metadata", () => {
+            const result = generateStationaryBootstrapSurrogates({
+                ...base,
+                expectedBlockLength: 3
+            });
+
+            expect(result.model).toEqual({
+                id: "stationary-bootstrap",
+                version: "1.0.0"
+            });
+            expect(result.replicates).toHaveLength(base.replicates);
+            expect(result.expectedBlockLength).toBe(3);
+            expect(result.seed).toBe(base.seed);
+            expect(result.algorithm).toBe("stationary-geometric-blocks-circular-xorshift32-v1");
+            expect(result.boundary.mode).toBe("circular-wrap");
+            expect(result.actualBlockLengths).toHaveLength(base.replicates);
+            expect(result.blockCount).toHaveLength(base.replicates);
+            result.actualBlockLengths.forEach((lengths, index) => {
+                expect(lengths.length).toBe(result.blockCount[index]);
+                expect(lengths.every(length => Number.isSafeInteger(length) && length >= 1)).toBe(true);
+                expect(lengths.reduce((sum, length) => sum + length, 0)).toBe(observations.length);
+            });
+        });
+
+        it("produces exactly N observations without requiring divisibility", () => {
+            const result = generateStationaryBootstrapSurrogates({
+                ...base,
+                observations: observations.slice(0, 7),
+                expectedBlockLength: 3
+            });
+
+            expect(result.replicates.every(sample => sample.length === 7)).toBe(true);
+            expect(result.actualBlockLengths.every(lengths =>
+                lengths.reduce((sum, length) => sum + length, 0) === 7
+            )).toBe(true);
+        });
+
+        it("is deterministic for the same seed and does not mutate input", () => {
+            const input = { ...base, expectedBlockLength: 3 };
+            const original = [...observations];
+
+            expect(generateStationaryBootstrapSurrogates(input).replicates)
+                .toEqual(generateStationaryBootstrapSurrogates(input).replicates);
+            expect(generateStationaryBootstrapSurrogates(input).actualBlockLengths)
+                .toEqual(generateStationaryBootstrapSurrogates(input).actualBlockLengths);
+            expect(observations).toEqual(original);
+        });
+
+        it("preserves values from the observed series and reports resampling properties", () => {
+            const result = generateStationaryBootstrapSurrogates({
+                ...base,
+                expectedBlockLength: 3
+            });
+
+            for (const surrogate of result.replicates) {
+                expect(surrogate).toHaveLength(observations.length);
+                expect(surrogate.every(value => observations.includes(value))).toBe(true);
+            }
+            expect(result.preservedProperties).toContain("observation-count");
+            expect(result.preservedProperties).toContain("within-block-order");
+            expect(result.disruptedProperties).toContain("original-observation-positions");
+        });
+
+        it("requires an explicit dependence rationale", () => {
+            expect(() => generateStationaryBootstrapSurrogates({
+                ...base,
+                expectedBlockLength: 3,
+                dependence: { declared: false, rationale: "No justification." }
+            })).toThrow(/declaration/i);
+            expect(() => generateStationaryBootstrapSurrogates({
+                ...base,
+                expectedBlockLength: 3,
+                dependence: { declared: true, rationale: " " }
+            })).toThrow(/rationale/i);
+        });
+
+        it("rejects invalid expected block lengths and input sizes", () => {
+            for (const expectedBlockLength of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+                expect(() => generateStationaryBootstrapSurrogates({
+                    ...base,
+                    expectedBlockLength
+                })).toThrow(/expectedBlockLength/i);
+            }
+            expect(() => generateStationaryBootstrapSurrogates({
+                ...base,
+                observations: ["x"],
+                expectedBlockLength: 3
+            })).toThrow(/at least two/i);
+            expect(() => generateStationaryBootstrapSurrogates({
+                ...base,
+                replicates: 0,
+                expectedBlockLength: 3
+            })).toThrow(/replicates/i);
+        });
+    });
+
 });
