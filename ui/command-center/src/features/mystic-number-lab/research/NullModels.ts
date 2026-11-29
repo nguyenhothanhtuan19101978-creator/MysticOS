@@ -143,11 +143,28 @@ export interface DependentSurrogateInput {
     readonly dependence: DependenceDeclaration;
 }
 
+export interface CircularShiftReplicateMetadata {
+    readonly offset: number;
+    /** Zero-based index of the left observation at the artificial wrap-around seam. */
+    readonly seamAfterIndex: number;
+}
+
+export interface CircularShiftBoundaryMetadata {
+    readonly mode: "circular-wrap";
+    readonly wrapAroundSeamCount: 1;
+    /** The sampler cannot know whether a downstream metric is seam-sensitive. */
+    readonly seamSensitivity: "metric-dependent";
+    /** Seam exclusion or seam-aware evaluation must be performed by the metric adapter. */
+    readonly seamHandling: "not-applied-by-sampler";
+}
+
 export interface CircularShiftResult {
     readonly model: NullModelIdentity;
     readonly seed: string;
     readonly algorithm: "circular-offset-xorshift32-v1";
     readonly replicates: string[][];
+    readonly replicateMetadata: CircularShiftReplicateMetadata[];
+    readonly boundary: CircularShiftBoundaryMetadata;
     readonly preservedProperties: readonly string[];
     readonly disruptedProperties: readonly string[];
     readonly assumptions: readonly string[];
@@ -208,8 +225,13 @@ export function generateCircularShiftSurrogates(
 
     const random = createXorshift32(seedToUint32(input.seed));
     const length = input.observations.length;
+    const replicateMetadata: CircularShiftReplicateMetadata[] = [];
     const replicates = Array.from({ length: input.replicates }, () => {
         const offset = 1 + Math.floor(random() * (length - 1));
+        replicateMetadata.push({
+            offset,
+            seamAfterIndex: length - offset - 1
+        });
         return [
             ...input.observations.slice(offset),
             ...input.observations.slice(0, offset)
@@ -221,6 +243,13 @@ export function generateCircularShiftSurrogates(
         seed: input.seed,
         algorithm: "circular-offset-xorshift32-v1",
         replicates,
+        replicateMetadata,
+        boundary: {
+            mode: "circular-wrap",
+            wrapAroundSeamCount: 1,
+            seamSensitivity: "metric-dependent",
+            seamHandling: "not-applied-by-sampler"
+        },
         preservedProperties: [
             "observation-count",
             "categorical-marginal-counts",
