@@ -142,7 +142,10 @@ describe("StructuralResearchContext", () => {
     });
 
     it("requires a dataset identity so every structural measurement is reproducible", () => {
-        const { datasetIdentity: _identity, ...withoutIdentity } = genericEligibility;
+        const withoutIdentity = {
+            ...genericEligibility,
+            datasetIdentity: undefined
+        };
         expect(() => createGenericStructuralResearchContext({
             eligibility: withoutIdentity as GenericResearchEligibilityResult,
             method,
