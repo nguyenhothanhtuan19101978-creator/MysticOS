@@ -344,3 +344,45 @@ Repository: `T:\MysticOs Máy 2\ui\command-center`; branch `main`.
 
 - Phase 2 implementation and scoped verification are complete. Before beginning a new phase, review its own design/plan and obtain scope approval; do not infer authorization for UI, orchestration, persistence, API/provider integration, or predictive/edge claims from this Phase 2 completion.
 
+## Mystic Number Lab Phase 3 — 2026-11-29 design and planning checkpoint
+
+### Founder authorization and status
+
+- Founder confirmed the next step: survey the completed Phase 2 foundation and prepare Phase 3 Design + Implementation Plan.
+- This checkpoint records planning only. No Phase 3 runtime/source implementation, dependency change, UI wiring, API, persistence or Scheduler work is authorized by these documentation commits.
+- Planning baseline before the two documents: GitHub `main` at `576e690895aafd92ef406e91bf5a1b4980995a7a`.
+
+### New planning documents
+
+- Design: `docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md`
+  - Commit: `1189d4c60ea367e0d86a0feb6a433cb9144ef89c`
+- Implementation plan: `docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-3.md`
+  - Commit: `fbf5639f1327635f99c2bce63700b240739c867f`
+
+### Core P3 design decisions
+
+- Inferential unit is one validated draw-level Bernoulli trial. For regional draws, multiple matching prize-result rows/tiers within one draw collapse to one success; they are never counted as independent trials.
+- Generic and regional data paths remain distinct. Regional analysis requires explicit station and tier scope and preserves exact digit strings such as `"07"`.
+- P3 rejects supplied pending/rejected records instead of silently filtering them, requires exact scope and unambiguous draw identity/chronology, and requires explicit caller acknowledgement/rationale for IID/independence.
+- Initial frequentist method: predeclared one-sample exact binomial test with explicit null probability, alternative and alpha; central equal-tailed Clopper–Pearson interval; effect size `pHat - p0`.
+- Two-sided exact-test convention is fixed in the design as twice the smaller inclusive tail, capped at one. P-values remain raw/unadjusted; multiple-testing correction and exploratory scans are P4.
+- Initial Bayesian method: explicit Beta prior and Beta–Binomial posterior, posterior moments, central equal-tailed credible interval, optional explicit parameter-threshold probability, and caller-supplied prior sensitivity.
+- Numerical kernel must be reference-tested, tolerance-bounded and fail closed on non-convergence. No new runtime dependency; no silent normal approximation.
+- P3 does not prove independence, data completeness, fairness or predictive edge. No future-number or betting recommendations.
+
+### Planned task sequence
+
+0. Contract/fixture audit.
+1. Numerical special-function kernel.
+2. Generic/regional draw-level Bernoulli event extraction.
+3. Exact binomial test and Clopper–Pearson interval.
+4. Beta–Binomial Bayesian inference and prior sensitivity.
+5. Typed inferential report envelope and exports.
+6. Focused tests, feature lint, build, diff review and handoff.
+
+### Boundaries and next action
+
+- P4 retains multiple-testing correction, scan/selection-aware inference, walk-forward validation, leakage and overfitting controls.
+- UI, Scheduler, API/provider, persistence, Python service, Excel Center and Founder Auth remain excluded.
+- Before implementation, synchronize Machine 2 and inspect its actual branch, HEAD, remote and working tree; preserve untracked/local files. Obtain confirmation of the implementation scope after that check.
+- No local tests, lint or build were run for this documentation-only planning step.
