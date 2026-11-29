@@ -1,8 +1,8 @@
 import type {
     GenericResearchDatasetIdentity,
-    GenericResearchScope,
+    GenericEligibilityScope,
     RegionalResearchDatasetIdentity,
-    RegionalResearchScope
+    RegionalEligibilityScope
 } from "../validation/ResearchEligibility";
 import type {
     GenericStructuralResearchContext,
@@ -102,7 +102,7 @@ export type TirDominantLens = TirLensId;
 
 export interface TirV0Provenance {
     readonly domain: "generic" | "regional";
-    readonly scope: GenericResearchScope | RegionalResearchScope;
+    readonly scope: GenericEligibilityScope | RegionalEligibilityScope;
     readonly datasetIdentity: GenericResearchDatasetIdentity | RegionalResearchDatasetIdentity;
     readonly validationPolicyVersion: string;
     readonly window: TirStructuralResearchContext["window"];
