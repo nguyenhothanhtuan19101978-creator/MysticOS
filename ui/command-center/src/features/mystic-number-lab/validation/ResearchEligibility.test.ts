@@ -29,7 +29,7 @@ function genericDraw(
         lotteryTypeId: genericDefinition.lotteryTypeId,
         regionId: genericDefinition.regionId,
         definitionVersion: genericDefinition.version,
-        drawAt: "2026-11-01T18:00:00+07:00",
+        drawAt: (drawId === "g-2" ? "2026-11-02" : "2026-11-01") + "T18:00:00+07:00",
         numbers: [7, 8, 9],
         source: { sourceId: "official", sourceRecordId: drawId, sourceHash: "sha256:" + drawId },
         importedAt: "2026-11-01T19:00:00+07:00",
