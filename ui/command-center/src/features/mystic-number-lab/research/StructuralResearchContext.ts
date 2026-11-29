@@ -150,11 +150,15 @@ function requireRegionalIdentity(
         identity.regionId !== scope.regionId ||
         identity.definitionVersion !== scope.definitionVersion ||
         identity.stationId !== scope.stationId ||
+        !Array.isArray(identity.tierIds) ||
+        [...identity.tierIds].sort().length !== [...scope.tierIds].sort().length ||
+        [...identity.tierIds].sort().some((tierId, index) => tierId !== [...scope.tierIds].sort()[index]) ||
+        !Number.isSafeInteger(identity.resultCount) || identity.resultCount < 1 ||
         identity.drawCount !== eligibleDrawCount ||
         !/^sha256:[a-f0-9]{64}$/i.test(identity.contentHash)) {
         throw new Error("Regional dataset identity does not match the eligibility scope or draw count.");
     }
-    return { ...identity };
+    return { ...identity, tierIds: [...identity.tierIds] };
 }
 
 /** Build an immutable-by-copy context for generic validated draw measurements. */

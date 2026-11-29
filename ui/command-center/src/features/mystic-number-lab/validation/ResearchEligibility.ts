@@ -75,7 +75,11 @@ export interface RegionalResearchDatasetIdentity {
     readonly regionId: RegionalLotteryDefinition["regionId"];
     readonly definitionVersion: string;
     readonly stationId: string;
+    /** Canonically sorted explicit analysis tier scope. */
+    readonly tierIds: readonly string[];
     readonly drawCount: number;
+    /** Number of validated prize-result rows represented by the identity. */
+    readonly resultCount: number;
     readonly contentHash: string;
 }
 
@@ -165,9 +169,12 @@ function assertDatasetIdentity(
 function assertRegionalDatasetIdentity(
     identity: RegionalResearchDatasetIdentity | undefined,
     scope: RegionalEligibilityScope,
-    drawCount: number
+    drawCount: number,
+    resultCount: number
 ): void {
     if (!identity) return;
+    const identityTiers = Array.isArray(identity.tierIds) ? [...identity.tierIds].sort() : [];
+    const scopeTiers = [...scope.tierIds].sort();
     if (!identity.datasetVersion.trim() ||
         identity.lotteryTypeId !== scope.lotteryTypeId ||
         identity.issuerId !== scope.issuerId ||
@@ -175,7 +182,10 @@ function assertRegionalDatasetIdentity(
         identity.regionId !== scope.regionId ||
         identity.definitionVersion !== scope.definitionVersion ||
         identity.stationId !== scope.stationId ||
+        identityTiers.length !== scopeTiers.length ||
+        identityTiers.some((tierId, index) => tierId !== scopeTiers[index]) ||
         identity.drawCount !== drawCount ||
+        !Number.isSafeInteger(identity.resultCount) || identity.resultCount !== resultCount ||
         !/^sha256:[a-f0-9]{64}$/i.test(identity.contentHash)) {
         throw new Error("Research dataset identity does not match the validated regional dataset scope, count or SHA-256 format.");
     }
@@ -321,7 +331,8 @@ export function validateRegionalResearchEligibility(
         }
     }
 
-    assertRegionalDatasetIdentity(input.datasetIdentity, scope, validated.length);
+    const resultCount = validated.reduce((total, draw) => total + draw.results.length, 0);
+    assertRegionalDatasetIdentity(input.datasetIdentity, scope, validated.length, resultCount);
     const dates = validated.map(draw => draw.drawDate);
     const gaps = calendarDateGaps(dates);
 

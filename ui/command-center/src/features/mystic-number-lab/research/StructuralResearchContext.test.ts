@@ -79,7 +79,9 @@ const regionalEligibility: RegionalResearchEligibilityResult = {
         regionId: "south",
         definitionVersion: "2.0.0",
         stationId: "station-a",
+        tierIds: ["special"],
         drawCount: 2,
+        resultCount: 4,
         contentHash: "sha256:" + "b".repeat(64)
     },
     suppliedDrawCount: 2,
@@ -203,6 +205,44 @@ describe("StructuralResearchContext", () => {
         expect(context.completeness.calendarDateGaps[0]).not.toBe(originalGaps[0]);
         expect(genericEligibility.scope).toBe(originalScope);
         expect(genericEligibility.completeness.calendarDateGaps).toBe(originalGaps);
+    });
+
+    it("rejects a regional identity whose selected tiers differ from the eligibility scope", () => {
+        const mismatched = {
+            ...regionalEligibility,
+            datasetIdentity: {
+                ...regionalEligibility.datasetIdentity!,
+                tierIds: ["first"]
+            }
+        } as RegionalResearchEligibilityResult;
+
+        expect(() => createRegionalStructuralResearchContext({
+            eligibility: mismatched,
+            method,
+            window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 2 },
+            observationUnit: "eligible-draw",
+            researchStage: "exploratory"
+        })).toThrow(/identity|scope/i);
+    });
+
+    it("accepts equivalent tier sets regardless of identity ordering", () => {
+        const reordered = {
+            ...regionalEligibility,
+            scope: { ...regionalEligibility.scope, tierIds: ["special", "first"] },
+            datasetIdentity: {
+                ...regionalEligibility.datasetIdentity!,
+                tierIds: ["first", "special"],
+                resultCount: 4
+            }
+        } as RegionalResearchEligibilityResult;
+
+        expect(() => createRegionalStructuralResearchContext({
+            eligibility: reordered,
+            method,
+            window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 2 },
+            observationUnit: "eligible-draw",
+            researchStage: "exploratory"
+        })).not.toThrow();
     });
 
     it("keeps regional identity and scope validation distinct", () => {
