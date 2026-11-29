@@ -224,3 +224,61 @@ P4 randomization procedures are not interchangeable. Arbitrarily shuffling a tim
 ## Implementation gate
 
 This document and the revised Phase 3 design are planning artifacts only. No P3 source implementation is authorized by their creation. Before implementation, the owner must synchronize Machine 2, inspect `git status --short --branch`, HEAD and remotes, preserve all local/untracked work, and explicitly confirm the implementation scope. The implementation may be split into smaller approved increments. If estimator validity, null-model assumptions, representation, numerical accuracy or convergence cannot be established, defer the affected method rather than shipping a weak approximation.
+
+
+## Core cross-phase deliverables — CSI and HEE (Founder-approved 2026-11-29)
+
+CSI and HEE are first-class deliverables, not optional add-ons. Their contracts and measurement foundations are implemented within P3; their statistical validation belongs to P4; registry/drift operations belong to P5; evidence presentation belongs to P6. This plan section supplements the P3 tasks below without authorizing P4–P6 implementation.
+
+### P3 work items to add to the task sequence
+
+**CSI — Composite Structural Index v1**
+- Add typed, versioned CSI specification and result contracts. Keep generic and regional domain types distinct.
+- CSI v1 combines only predeclared symbolic-entropy and graph-topology components. Keep delay-embedding outputs separate and exploratory until a later version is explicitly designed and validated.
+- Specify component method IDs/versions, scope, window/scale, transformations, directionality, normalization reference, weights, aggregation formula, missing-component policy and limitations.
+- Preserve full component vector and provenance. Every composite must be reproducible from those inputs and configuration.
+- Implement a provisional descriptive CSI only if the aggregation and weights are fixed before inspecting evaluation outcomes. Do not optimize weights on historical separation, hard-code thresholds or describe P3 CSI as calibrated anomaly evidence.
+- If normalization, dependence handling or missing-component semantics are not defensible, return component measurements and a typed deferred/unavailable CSI result; never substitute zero or invent a scalar.
+- Tests: deterministic reproducibility, version/config mismatch, scope and identity mismatch, missing component, exact component preservation, invalid weights/normalization, finite output and no silent imputation.
+
+**HEE — Hypothesis Evolution Engine foundations**
+- Add typed hypothesis/candidate specification, preregistration metadata, evidence references, lifecycle state and append-only falsification-ledger contracts.
+- Lifecycle: proposed → measurement_ready → null_tested → walk_forward_tested → replicated → promoted; side/terminal states: rejected, inconclusive, blocked, superseded.
+- Require stable hypothesis ID/version, rationale, primary statistic/direction, CSI/component inputs, exact dataset/scope/windows, parameters, null-model proposal, stopping rule, multiplicity family and predeclared acceptance/falsification criteria.
+- Define transition guards and evidence requirements. No skipped gates; negative, failed and inconclusive attempts remain recorded.
+- P3 may register proposed hypotheses and attach descriptive measurement evidence only. It cannot mark null-tested, walk-forward-tested, replicated or promoted.
+- Do not implement autonomous candidate optimization or automatic promotion. Human approval is mandatory for promotion after all P4 gates and independent replication.
+- Tests: valid/invalid lifecycle transitions, missing evidence, immutable versioning, duplicate IDs, domain/scope mismatch, append-only ledger behavior and prohibited automatic promotion.
+
+**P3 report integration**
+- Link CSI specification/results and HEE hypothesis/evidence references from structural reports without collapsing the underlying measurements into one opaque conclusion.
+- Clearly distinguish descriptive/provisional CSI from P4-calibrated evidence.
+- Keep all P3 additions within pure TypeScript contracts/services/tests/reports. No persistence, UI, Scheduler, provider/API or daily pipeline.
+
+### P4 — Statistical Validation (separate approval required)
+- Calibrate entropy and graph components against hypothesis-matched null/surrogate distributions; validate null-generator assumptions and Monte Carlo uncertainty.
+- Evaluate component dependence/covariance, duplicated evidence, normalization, aggregation and predeclared CSI weight sensitivity. Compare CSI against each component and suitable baselines.
+- Generate null distributions for CSI itself; report empirical p-values, simulation count, Monte Carlo uncertainty and minimum attainable resolution.
+- Apply multiplicity correction across every attempted hypothesis, symbol, scale, window, graph metric, feature and CSI configuration; retain the complete trial history.
+- Execute chronological walk-forward with transformations/tuning inside training segments, frozen evaluation parameters, untouched temporal holdouts and independent replication.
+- HEE records gate-by-gate outcomes and evidence references. Promotion eligibility requires all preregistered gates; final promotion is human-approved. A high CSI or low p-value alone never passes a candidate.
+- Negative, inconclusive, blocked and rejected outcomes remain first-class ledger entries.
+
+### P5 — Experiment Registry & Drift Radar (separate approval required)
+- Persist immutable CSI specification/version, component snapshots, calibration/null reference versions, windowed CSI values and drift/stability diagnostics.
+- Persist HEE hypothesis versions, preregistration, experiment runs, dataset identity/hash, scope, parameters/windows, null-model version, seed, algorithm versions, Git commit, all outcomes and lifecycle transitions.
+- Track CSI component drift, composite drift, stability decay and hypothesis status changes across walk-forward slices.
+- Define access control, retention, auditability and research-data isolation before enabling persistence.
+
+### P6 — Evidence Command Center (separate UI/operations approval required)
+- Show CSI trajectory and component decomposition alongside real-versus-null distributions, uncertainty, calibration and version status.
+- Show HEE lifecycle, preregistration, falsification ledger, gate evidence, replication and drift alerts.
+- Make rejected, blocked and inconclusive states visible; do not frame values as hot/cold numbers, rankings or guaranteed signals.
+- Any daily pipeline must be safe, observable and validation-first; no live automation is implied by this plan.
+
+### Cross-phase non-negotiable gates
+- CSI is a structural measurement/index, never a probability or prediction.
+- HEE is an evidence-governance engine, never an autonomous optimizer.
+- No candidate promotion from in-sample fit, high CSI, unadjusted p-value or a single passing window.
+- Preserve exact symbols such as "07", generic/regional separation, source provenance and validated-record eligibility.
+- P4, P5 and P6 each require their own explicit implementation authorization. The current approval updates planning documents only; it does not authorize source implementation.
