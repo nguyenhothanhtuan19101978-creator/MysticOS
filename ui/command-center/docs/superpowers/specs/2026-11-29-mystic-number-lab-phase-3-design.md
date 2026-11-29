@@ -302,3 +302,46 @@ P3 may define and consume evidence-linked dataset/report metadata, but it does n
 Across P3–P6, preserve exact raw evidence, source lineage/dependency groups, parser version and source-location pointers; keep conflicts explicit; distinguish independent corroboration from mirrors/republication; and never synthesize missing draws. MSDA source-quality checks remain distinct from CSI measurement, P4 statistical falsification and HEE lifecycle gates.
 
 Phase ownership is specified in the MSDA design: P3 contracts/consumption boundary; P4 source-quality and conflict diagnostics alongside but separate from statistical testing; P5 approved connector/storage/registry/orchestration operations; P6 approved evidence and source-health views. P5/P6 runtime work requires separate approval.
+
+ 
+## 9. Topological-Information Resonance (TIR v0) — independent research track
+
+### Status and architectural placement
+
+TIR v0 is an approved, named research track for testing whether information, network and dynamical measurements show jointly elevated standardized deviations under a declared reference process. It is **not part of CSI v1** and is not evidence of a real anomaly until the P4 validation gates are passed.
+
+- CSI v1 remains limited to its predeclared symbolic-entropy and graph-topology components, with explicit component provenance and configuration.
+- Delay Embedding remains a separate exploratory measurement. TIR may consume a delay-embedding diagnostic as a third lens, but this does not add Delay Embedding to CSI v1.
+- TIR is a separate composite research statistic with its own schema/method version, null-model specification, eligibility conditions and validation history. It must not be conflated with CSI or silently used as a CSI weight/threshold.
+- P3 scope is limited to pure TypeScript contracts, typed inputs/outputs, deterministic validation and descriptive plumbing. No calibrated threshold, anomaly classification, significance claim or production alert is authorized by this design.
+- P4 owns empirical null calibration, dependence analysis, multiplicity, threshold sensitivity, walk-forward evaluation and replication. P4 implementation requires its own approval.
+
+### Three measurement lenses
+
+A TIR v0 candidate may combine three predeclared, same-window measurements:
+
+1. **Information lens:** a versioned symbolic-entropy statistic, with direction defined so a positive standardized score means lower entropy/more concentration than the declared null expectation.
+2. **Network lens:** one fixed, versioned graph statistic (for example, a precisely defined clustering coefficient or modularity measure), with direction defined so positive means stronger predeclared cohesion than the null expectation. These graph statistics are not interchangeable.
+3. **Dynamics lens:** a versioned delay-embedding dispersion/volume statistic over a justified numerical feature representation, with direction defined so positive means greater concentration than the declared null expectation. Arbitrary categorical labels such as 00–99 must not be treated as Euclidean scalar coordinates.
+
+All three inputs must refer to the same dataset identity, eligibility policy, scope, observation window and compatible evaluation origin. Their method IDs/versions, transformations, sample counts, feature encodings and null-model IDs/versions must be retained. Missing or invalid lenses block the composite; no zero-fill, imputation or partial three-lens score is allowed.
+
+### Candidate standardization and gated aggregation
+
+For each lens, a candidate standardized score may be represented as Z_i = (direction-adjusted observed statistic - null mean) / null standard deviation. The direction convention must be explicit and versioned. A zero, non-finite or inadequately estimated null standard deviation makes that lens unscorable; it must not be silently replaced with zero or an arbitrary epsilon.
+
+A gated geometric aggregation may be studied: TIR = (Z_info × Z_net × Z_dyn)^(1/3) only when every lens exceeds a predeclared positive gate; otherwise the candidate score is zero/not activated according to the versioned contract.
+
+This formula is a research candidate, not a validated statistic. The gate value (including the illustrative 0.5 in the initial proposal) is not a universal threshold and must not be selected by inspecting evaluation outcomes. P4 must evaluate calibration, finite-null uncertainty, score behavior under dependence, sensitivity to gate choices and alternatives to the geometric aggregation. The three lenses are not assumed independent; multiplying their Z-scores does not itself establish stronger evidence.
+
+### Output semantics and interpretation limits
+
+- dominantLens means only the largest direction-adjusted lens score under the declared configuration. It does not identify a cause or causal driver.
+- A single-lens extreme flag (the initial proposal calls this penalizedNoise) is a descriptive diagnostic only. It does not prove the excursion is noise, and the implementation must not label it as a verified noise classification.
+- Until P4 validation, use neutral states such as descriptive_only, not_scored, candidate_resonance and inconclusive; do not emit a validated Structural Resonance Event classification.
+- TIR is not a probability, forecast, fairness assessment, mechanism diagnosis or betting signal.
+- Preserve failed, unavailable, inconclusive and negative results as evidence; never suppress them because the gated score is zero.
+
+### P3 contract requirements
+
+Define versioned pure TypeScript contracts for lens identity and direction, standardized-score provenance, same-window/dataset compatibility, gate/aggregation configuration, unavailable-lens reasons, descriptive output and limitations. Validate finite values and explicit configuration; reject mismatched dataset/window/scope/method provenance and invalid null-scale metadata. Do not implement null generation, calibration, automatic threshold fitting or inferential claims in P3.
