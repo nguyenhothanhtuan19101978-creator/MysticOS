@@ -214,6 +214,14 @@ describe("P5.0 ImmutableSnapshotStore", () => {
         expect(Object.isFrozen(stored?.payload)).toBe(true);
     });
 
+    it("hashes object keys canonically while preserving array order", async () => {
+        const first = await hashExperimentSnapshotPayload({ b: 2, a: 1, sequence: [1, 2] });
+        const reorderedKeys = await hashExperimentSnapshotPayload({ sequence: [1, 2], a: 1, b: 2 });
+        const reorderedArray = await hashExperimentSnapshotPayload({ a: 1, b: 2, sequence: [2, 1] });
+        expect(first).toBe(reorderedKeys);
+        expect(first).not.toBe(reorderedArray);
+    });
+
     it("rejects a payload whose canonical SHA-256 does not match contentHash", async () => {
         const store = new InMemoryExperimentSnapshotStore();
         const snapshot = await createSnapshot();
