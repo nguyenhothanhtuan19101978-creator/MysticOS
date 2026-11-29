@@ -282,3 +282,28 @@ CSI and HEE are first-class deliverables, not optional add-ons. Their contracts 
 - No candidate promotion from in-sample fit, high CSI, unadjusted p-value or a single passing window.
 - Preserve exact symbols such as "07", generic/regional separation, source provenance and validated-record eligibility.
 - P4, P5 and P6 each require their own explicit implementation authorization. The current approval updates planning documents only; it does not authorize source implementation.
+## MSDA integration — cross-phase acquisition boundary
+
+Architecture reference: `docs/superpowers/specs/2026-11-29-mysticos-multi-source-data-acquisition-design.md`.
+
+This is a shared platform architecture, not permission to expand P3 into a crawler or ingestion service.
+
+### P3 plan adjustments
+
+- Task 0 audit must include the existing source evidence, capture request/manifest contracts, validators, evidence registries and issuer/station evidence integrity path.
+- Task 1 shared contracts must preserve source evidence references, source coverage/completeness limitations and versioned validation-policy context where available. Do not duplicate existing v1 source/capture contracts.
+- Structural and inferential reports must distinguish dataset identity from source snapshot identity and carry evidence/provenance references where available.
+- A capture manifest with `reviewStatus: "pending_review"` is not an eligible research observation. Existing source-authority metadata is declared authority, not authenticated publisher identity.
+- P3 must not implement live connectors, web crawling, raw-evidence persistence, background workers, Scheduler jobs, production API routes or acquisition UI.
+- Continue P3 test-first from the current ResearchEligibility checkpoint. Keep generic and regional eligibility paths distinct and fail closed.
+
+### Cross-phase work allocation
+
+- **P3:** contracts and safe consumption boundary; provenance/evidence references; no live acquisition.
+- **P4:** source coverage/freshness/conflict diagnostics and source-dependence analysis as dataset-quality metadata. These do not replace matched null/surrogate testing, multiplicity correction or walk-forward validation.
+- **P5:** only after separate approval, Source/Connector Registries, approved adapters, immutable evidence storage, parser pipeline, identity resolution, conflict adjudication, dataset assembly, durable audit and controlled scheduling. Each production boundary requires security review.
+- **P6:** only after separate approval, source health, freshness, coverage, conflict/review queues and end-to-end evidence drill-through UI. Keep operational quality separate from CSI/HEE findings.
+
+Do not count mirrored/republished URLs as independent sources. Do not majority-vote conflicting copies. Preserve every snapshot/candidate, exact bytes/hash, parser version and source location; unresolved material conflicts block confirmatory dataset publication. Missing calendar dates are metadata, never synthesized draws.
+
+This MSDA architecture update does not authorize P4, P5 or P6 implementation, nor P3 live acquisition, persistence, Scheduler, API or UI work.
