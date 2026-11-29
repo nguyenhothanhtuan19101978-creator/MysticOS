@@ -1,7 +1,7 @@
 # Mystic Number Lab — Phase 3 Design
 
 Date: 2026-11-29  
-Status: Founder-approved revised research design; implementation not started  
+Status: Founder-approved revised research design with CSI/HEE core architecture; implementation not started  
 Parent design: `docs/superpowers/specs/2026-11-26-mystic-number-lab-advanced-design.md`  
 Predecessor: Phase 2 descriptive and probability-baseline services  
 Revision: Structural Anomaly & Dynamical Systems Research architecture
@@ -243,3 +243,51 @@ P3 is acceptable only when:
 - no prohibited UI, Scheduler, API/provider, persistence, Python runtime, Excel Center, Founder Auth or unrelated changes occur.
 
 The implementation plan may split or defer a module if its estimator, null assumptions, representation or numerical behavior cannot be validated. A smaller defensible implementation is preferable to a broad but scientifically weak one.
+
+
+## 12. Core cross-phase architecture — CSI and HEE
+
+Founder-approved architecture extension (2026-11-29). The **Composite Structural Index (CSI)** and **Hypothesis Evolution Engine (HEE)** are first-class, core Mystic Number Lab capabilities across P3–P6. They are not optional utilities or dashboard-only features. This section governs the earlier phase-boundary descriptions where they overlap.
+
+### 12.1 Composite Structural Index (CSI)
+
+**Purpose:** produce a traceable, composite measurement of structural tension from independently defined information-theoretic and graph-topological measurements. CSI is a measurement/index, not a probability, forecast, causal explanation, fairness verdict or betting signal.
+
+- **CSI v1 core lenses:** (1) symbolic information structure, sourced from predeclared Shannon/block/conditional entropy measurements; and (2) network topology, sourced from predeclared same-draw co-occurrence and/or temporal-transition graph measurements. The exact included metrics, graph family, direction of interpretation and aggregation rule must be versioned. Delay-embedding/nonlinear-dynamics measurements remain a separately reported exploratory lens in the initial version; they may enter a later CSI version only after an explicit design revision and validation. They must not be silently mixed into CSI v1.
+- Preserve the component vector and provenance alongside every composite value. Never discard the entropy and graph components behind one score.
+- A CSI specification must declare: component method IDs/versions; input dataset identity and scope; windows/scales; transformations and directionality; normalization reference; weights; missing-component policy; aggregation formula; parameter/version ID; and limitations.
+- P3 may define the typed contract, calculate eligible component measurements and expose a clearly labeled **descriptive/provisional CSI** only when its formula, weights and transformations were predeclared. P3 must not call it a calibrated anomaly score or choose weights by maximizing historical separation.
+- P4 calibrates component scales against hypothesis-matched null/surrogate distributions, evaluates component dependence and double-counting, tests sensitivity to weights and aggregation, and validates the composite on untouched chronological windows. Null-standardized components may be used only when the corresponding null generator is valid and its Monte Carlo uncertainty is reported.
+- Do not assume entropy and graph metrics are independent. A composite must disclose covariance/dependence, prevent duplicated evidence from being counted twice, and compare the composite against its components and suitable baselines. If a defensible normalization/aggregation cannot be established, report the component vector and defer the composite rather than fabricate a scalar.
+- No universal weights, thresholds, "2 sigma" cutoffs or regime labels are hard-coded. All thresholds are hypothesis-specific, preregistered and calibrated in P4.
+- A missing or unsupported lens is explicit (not_available/deferred); it is never silently imputed or treated as zero.
+
+### 12.2 Hypothesis Evolution Engine (HEE)
+
+**Purpose:** manage the auditable lifecycle of research hypotheses and candidate formulas, including failed and inconclusive attempts. HEE is a controlled evidence workflow, not an autonomous formula optimizer and not a prediction engine.
+
+- Every candidate has a stable hypothesis ID and immutable/versioned specification: rationale, primary statistic, CSI/component inputs, domain/scope, dataset identity, windows, parameters, direction, null model, stopping rule, multiplicity family, acceptance/falsification criteria and preregistration timestamp/version.
+- Candidate lifecycle: proposed → measurement_ready → null_tested → walk_forward_tested → replicated → promoted; terminal/side outcomes include rejected, inconclusive, blocked and superseded. Transitions require evidence references and explicit gate criteria. Skipped stages are prohibited.
+- HEE may calculate eligibility/status from registered evidence, but **must not automatically promote** a candidate solely because it has a low p-value, high CSI, favorable historical fit or a passing single window. Promotion requires all predeclared P4 gates, untouched temporal evidence, multiplicity handling, stability and independent replication; final promotion is an explicit human-approved decision.
+- Failed, negative, blocked and inconclusive attempts remain in the ledger. No deletion or selective omission of unfavorable trials from the evidence history.
+- Candidate selection and validation data must be separated. Exploratory discovery data cannot be reused as independent confirmatory evidence. Walk-forward transformations and tuning occur only inside each training segment.
+- HEE scoring is evidence-based and transparent: report gate-by-gate status, effect direction/magnitude, uncertainty, null-model validity, adjusted multiplicity status, walk-forward stability, replication and unresolved limitations. Do not collapse this into an opaque "formula quality" score.
+- HEE does not assert that a surviving formula predicts future lottery outcomes or improves odds. no_edge_detected, inconclusive, rejected and blocked are valid outcomes.
+
+### 12.3 Responsibilities across P3–P6
+
+| Phase | CSI responsibility | HEE responsibility | Deliverable boundary |
+|---|---|---|---|
+| **P3 — Measurement Lab** | Define/version CSI schema, component vector, predeclared transformations/weights and provisional descriptive calculation; retain entropy, graph and nonlinear measurements separately. | Define hypothesis/candidate contracts, preregistration metadata, lifecycle states, evidence-reference types and append-only falsification-ledger semantics. Register proposed hypotheses; no promotion. | Pure TypeScript measurement/contracts/tests/reports. No inferential validation, persistence, UI or autonomous execution. |
+| **P4 — Statistical Validation** | Build matched null distributions for components and composite; assess calibration, dependence/double-counting, weight sensitivity, uncertainty and out-of-sample stability. | Execute null/surrogate tests, multiplicity correction, chronological walk-forward, falsification and replication gates; emit auditable evidence and gate status. Human approval required for promotion. | Statistical validation and evidence contracts. P4 requires its own implementation approval; no automatic claim of prediction. |
+| **P5 — Experiment Registry & Drift Radar** | Store immutable CSI specification/version, component snapshots, calibrated references, windowed CSI history and drift/stability diagnostics. | Persist hypothesis versions, experiment runs, seeds, null-model versions, Git commit, preregistration, all outcomes and lifecycle transitions; track stability decay and status changes. | Separate research registry/storage design and drift monitoring, with explicit retention/access controls; separate approval before persistence/orchestration. |
+| **P6 — Evidence Command Center** | Present CSI trend, component decomposition, real-vs-null distributions, uncertainty and calibration status. | Present candidate lifecycle, falsification ledger, gate evidence, replication and drift alerts; show blocked/inconclusive/rejected states prominently and neutrally. | Evidence-focused UI and safe daily pipeline only after separate UI/operational approval; no hot/cold framing, number ranking or misleading predictive claims. |
+
+### 12.4 Cross-phase acceptance rules
+
+- CSI and HEE must each have stable IDs, explicit schema/method versions, deterministic behavior where applicable and focused tests.
+- Every CSI value must be reproducible from its stored component measurements and exact configuration.
+- Every HEE transition must be traceable to immutable evidence and a named gate; no transition may be inferred from a single metric.
+- Null-model validity, multiple-testing control, data leakage, uncertainty, temporal stability and independent replication are mandatory before any candidate can reach replicated.
+- The CSI/HEE contracts must keep generic and regional domains separate and preserve exact symbol strings such as "07".
+- No implementation, persistence, scheduler, provider/API or UI scope is implied by this design amendment. Each phase's implementation is subject to its own explicit approval.
