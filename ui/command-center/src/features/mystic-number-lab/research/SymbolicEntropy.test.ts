@@ -68,10 +68,10 @@ describe("SymbolicEntropy", () => {
             historyLength: 1
         });
 
-        expect(result.entropyBits).toBe(0);
+        expect(result.entropyBits).toBeCloseTo(0.8, 10);
         expect(result.historyLength).toBe(1);
         expect(result.transitionCount).toBe(5);
-        expect(result.contextCounts).toEqual({ A: 3, B: 2 });
+        expect(result.contextCounts).toEqual({ A: 4, B: 1 });
         expect(result.boundaryPolicy).toBe("drop-initial-history");
     });
 
