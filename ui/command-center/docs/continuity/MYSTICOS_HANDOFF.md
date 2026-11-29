@@ -459,3 +459,45 @@ Modules may be narrowed/deferred if estimator validity, null assumptions, featur
 - Then inspect Machine 2's actual branch, HEAD, remotes and working tree before asking for synchronization; preserve local and untracked work.
 - Do not start P3 implementation until the Founder explicitly approves the implementation scope after the Machine 2 state is inspected.
 - No P3 tests, ESLint or build were run for this documentation-only revision.
+
+
+## Mystic Number Lab — CSI and HEE core architecture approval — 2026-11-29
+
+### Founder decision and scope
+
+- Founder explicitly approved making **Composite Structural Index (CSI)** and **Hypothesis Evolution Engine (HEE)** two core, cross-phase capabilities in the P3–P6 architecture.
+- This authorization covered documentation/design/plan updates only. It did not authorize P3 source implementation or P4/P5/P6 implementation, persistence, UI, Scheduler, provider/API or daily automation.
+- Updated documents are on GitHub `main`:
+  - P3 design: `docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md`
+  - P3 implementation plan: `docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-3.md`
+
+### CSI — Composite Structural Index
+
+- CSI is a first-class, versioned structural measurement combining predeclared symbolic-entropy and graph-topology components in v1.
+- Preserve component vectors, method versions, scope, windows, transformations, normalization reference, weights, aggregation and limitations; every CSI value must be reproducible from its configuration and components.
+- Delay embedding remains a separate exploratory lens in CSI v1; it cannot be silently folded into the composite.
+- P3 may define contracts and a provisional descriptive CSI only with predeclared defensible aggregation. No historical weight optimization, universal threshold, silent imputation or claim of calibrated anomaly.
+- P4 must test matched null distributions, component dependence/double-counting, normalization, weight sensitivity, uncertainty and out-of-sample stability. If the composite cannot be justified, report components and defer the scalar index.
+
+### HEE — Hypothesis Evolution Engine
+
+- HEE is a first-class, auditable evidence lifecycle for hypotheses/candidate formulas, including immutable versions and an append-only falsification ledger.
+- Lifecycle: proposed → measurement_ready → null_tested → walk_forward_tested → replicated → promoted; side/terminal states include rejected, inconclusive, blocked and superseded.
+- Every transition requires named gate criteria and evidence references; skipped stages are prohibited.
+- HEE may summarize gate status but must not autonomously optimize or promote candidates. Promotion requires all preregistered P4 gates, multiplicity handling, untouched temporal evidence, stability, independent replication and explicit human approval.
+- Negative, failed, blocked and inconclusive attempts remain in the ledger.
+
+### Phase ownership
+
+- **P3 Measurement Lab:** CSI schema/component contracts and provisional descriptive calculation; HEE hypothesis/preregistration/lifecycle/evidence-reference contracts and proposed hypotheses. No inferential validation or persistence.
+- **P4 Statistical Validation:** matched null/surrogate testing for components and CSI, multiplicity correction, walk-forward, stability, replication and HEE gate evidence. Human-approved promotion only.
+- **P5 Experiment Registry & Drift Radar:** immutable CSI/HEE experiment records, dataset/config/seed/null-model/Git provenance, component/composite drift and stability decay. Requires separate persistence approval.
+- **P6 Evidence Command Center:** CSI decomposition and real-vs-null evidence; HEE lifecycle/falsification/replication/drift views. Requires separate UI/operations approval; no hot/cold framing or number ranking.
+
+### Scientific and safety constraints
+
+- CSI is not a probability, forecast, causal explanation, fairness verdict or betting signal.
+- HEE is not an autonomous formula optimizer or prediction engine.
+- High CSI, low p-value, historical fit or one passing window is never sufficient for promotion.
+- Keep generic/regional domains distinct, preserve exact digit strings such as `"07"`, enforce validated-record eligibility, prevent leakage and retain all negative evidence.
+- No P3 source code, tests, lint or build were run as part of this documentation update.
