@@ -161,8 +161,10 @@ describe("ResearchEligibility", () => {
             expect(result.eligibleDraws[0].results[0].value).toBe("07");
             expect(result).toMatchObject({
                 policyVersion: "p3-validated-only-v1",
-                stationId: "station-a",
-                tierIds: ["special"],
+                scope: {
+                    stationId: "station-a",
+                    tierIds: ["special"]
+                },
                 suppliedDrawCount: 1,
                 eligibleDrawCount: 1
             });
