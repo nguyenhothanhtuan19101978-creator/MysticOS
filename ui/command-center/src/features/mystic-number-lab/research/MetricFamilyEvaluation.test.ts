@@ -56,7 +56,7 @@ describe("MetricFamilyEvaluation", () => {
         expect(result.familySize).toBe(2);
         expect(result.results.map(item => item.testId)).toEqual(["test-a", "test-b"]);
         expect(result.results.map(item => item.evaluation.empiricalTest.pValue)).toEqual([0.5, 0.25]);
-        expect(result.results.map(item => item.adjustment.adjustedPValue)).toEqual([1, 0.5]);
+        expect(result.results.map(item => item.adjustment.adjustedPValue)).toEqual([0.5, 0.5]);
         expect(result.results.map(item => item.adjustment.rejectNull)).toEqual([false, false]);
         expect(result.results[0].evaluation.metric).toEqual({ id: "metric-a", version: "1.0.0" });
         expect(result.results[1].evaluation.nullModel).toEqual(nullModel);
