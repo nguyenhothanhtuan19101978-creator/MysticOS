@@ -56,7 +56,21 @@ function immutableCopy(snapshot: ExperimentSnapshot): ExperimentSnapshot {
     return deepFreeze(JSON.parse(JSON.stringify(canonical)) as ExperimentSnapshot);
 }
 
-function validateSnapshot(snapshot: ExperimentSnapshot): void {
+/** Hash the canonical JSON representation of a snapshot payload. */
+export async function hashExperimentSnapshotPayload(payload: unknown): Promise<string> {
+    const canonicalPayload = canonicalize(payload);
+    const bytes = new TextEncoder().encode(JSON.stringify(canonicalPayload));
+    if (!globalThis.crypto?.subtle) {
+        throw new Error("Web Crypto SHA-256 is unavailable in this runtime.");
+    }
+    const ownedBytes = new Uint8Array(bytes.byteLength);
+    ownedBytes.set(bytes);
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", ownedBytes.buffer);
+    const hex = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    return `sha256:${hex}`;
+}
+
+async function validateSnapshot(snapshot: ExperimentSnapshot): Promise<void> {
     if (!isRecord(snapshot)) throw new Error("Snapshot must be an object.");
     for (const field of ["snapshotId", "runId"] as const) {
         if (typeof snapshot[field] !== "string" || snapshot[field].trim().length === 0) {
@@ -71,7 +85,15 @@ function validateSnapshot(snapshot: ExperimentSnapshot): void {
     if (typeof snapshot.contentHash !== "string" || !SHA256_PATTERN.test(snapshot.contentHash)) {
         throw new Error("Snapshot content hash must be a SHA-256 hash.");
     }
-    canonicalize(snapshot.payload);
+    const expectedHash = await hashExperimentSnapshotPayload(snapshot.payload);
+    if (snapshot.contentHash.toLowerCase() !== expectedHash) {
+        throw new Error("Snapshot content hash does not match its canonical payload.");
+    }
+}
+
+async function verifyStoredSnapshot(snapshot: ExperimentSnapshot): Promise<ExperimentSnapshot> {
+    await validateSnapshot(snapshot);
+    return immutableCopy(snapshot);
 }
 
 /**
@@ -83,7 +105,7 @@ export class InMemoryExperimentSnapshotStore implements ExperimentSnapshotStore 
     private readonly appendOrder: string[] = [];
 
     async append(snapshot: ExperimentSnapshot): Promise<void> {
-        validateSnapshot(snapshot);
+        await validateSnapshot(snapshot);
         if (this.snapshots.has(snapshot.snapshotId)) {
             throw new Error("Duplicate snapshot identity: snapshots are append-only and immutable.");
         }
@@ -95,14 +117,14 @@ export class InMemoryExperimentSnapshotStore implements ExperimentSnapshotStore 
 
     async get(snapshotId: string): Promise<ExperimentSnapshot | undefined> {
         const stored = this.snapshots.get(snapshotId);
-        return stored ? immutableCopy(stored) : undefined;
+        return stored ? verifyStoredSnapshot(stored) : undefined;
     }
 
     async listByRun(runId: string): Promise<readonly ExperimentSnapshot[]> {
         const result: ExperimentSnapshot[] = [];
         for (const snapshotId of this.appendOrder) {
             const snapshot = this.snapshots.get(snapshotId);
-            if (snapshot?.runId === runId) result.push(immutableCopy(snapshot));
+            if (snapshot?.runId === runId) result.push(await verifyStoredSnapshot(snapshot));
         }
         return Object.freeze(result);
     }
