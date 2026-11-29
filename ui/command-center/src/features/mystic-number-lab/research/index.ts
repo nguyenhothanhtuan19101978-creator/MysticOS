@@ -18,3 +18,4 @@ export * from "./StatisticalValidation";
 export * from "./NullModels";
 export * from "./MetricEvaluation";
 export * from "./MetricFamilyEvaluation";
+export * from "./WalkForwardEvaluation";
