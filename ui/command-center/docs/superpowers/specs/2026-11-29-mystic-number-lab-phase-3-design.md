@@ -1,177 +1,245 @@
 # Mystic Number Lab — Phase 3 Design
 
 Date: 2026-11-29  
-Status: Founder-authorized design proposal; implementation not started  
+Status: Founder-approved revised research design; implementation not started  
 Parent design: `docs/superpowers/specs/2026-11-26-mystic-number-lab-advanced-design.md`  
-Predecessor: Phase 2 descriptive and probability-baseline services
+Predecessor: Phase 2 descriptive and probability-baseline services  
+Revision: Structural Anomaly & Dynamical Systems Research architecture
 
-## 1. Purpose
+## 1. Purpose and scientific boundary
 
-Phase 3 adds narrowly scoped, reproducible inferential and Bayesian methods to the existing TypeScript research layer. It answers questions about uncertainty under an explicitly declared statistical model. It does not predict winning numbers, establish a betting edge, or show that a lottery mechanism is fair or unfair merely because a sample departs from a baseline.
+Phase 3 establishes a reproducible research layer for measuring information structure, within-draw co-occurrence, temporal transitions and exploratory dynamical structure. It retains the separately scoped frequentist and Bayesian inference methods from the original P3 design.
 
-The implementation remains pure TypeScript, deterministic, transport-neutral and testable with the existing Vitest toolchain. No runtime dependency is added.
+The research objective is not to guess a winning number. It is to ask whether a precisely defined dataset exhibits a measurable structure that differs from an explicitly specified reference process, and to report uncertainty and limitations without claiming predictive value.
+
+Three statements must remain distinct:
+
+1. **Observed structure:** a metric, graph property or embedding statistic has a measured value.
+2. **Statistical anomaly:** the value is unusual under a suitable, predeclared null model and a valid test.
+3. **Replicable/predictive structure:** the finding survives prospective, out-of-sample validation and replication.
+
+P3 primarily defines and measures structure. P4 is the falsification and validation arena for permutation/surrogate testing, walk-forward evaluation, multiplicity control and stability. A visual cluster, entropy drop, low-dimensional embedding or unadjusted p-value is not by itself evidence of a predictive edge, mechanism defect, unfairness or improved odds.
+
+Implementation remains pure TypeScript, deterministic where possible, transport-neutral and testable with the existing Vitest toolchain. No runtime dependency is added.
 
 ## 2. Confirmed repository foundation
 
-The following P2 services are the starting point and must be reused rather than reimplemented:
+Reuse rather than reimplement:
 
 - `DescriptiveStatistics.ts`: generic draw-presence/occurrence counts and regional result-row counts, with distinct denominators.
 - `OccurrenceIntervals.ts` and `OccurrenceStreaks.ts`: draw-level occurrence semantics, chronology and station/tier isolation.
 - `ProbabilityBaseline.ts`: explicit versioned probability assumptions; uniform 00–99 is never implicit.
-- `ExpectedFrequency.ts`: expected count for a one-trial probability and a declared observation unit.
+- `ExpectedFrequency.ts`: expected count for a one-trial probability and declared observation unit.
 - `DeterministicSimulation.ts`: explicit seeded categorical simulation; simulation is not inferential evidence.
 - `DatasetIdentity.ts`, `projectTwoDigitResults.ts`, and `DescriptiveResearchReport.ts`: dataset provenance, exact digit projections and domain-specific research envelopes.
-- Existing generic and regional validators: structural validity and definition identity. They permit structurally valid pending/rejected records, so P3 must enforce inferential eligibility itself.
+- Existing generic and regional validators: structural validity and definition identity. They permit structurally valid pending/rejected records, so each P3 entry point enforces eligibility itself.
 
-Generic `DrawRecord` and regional `RegionalLotteryDraw` remain separate domains. Regional prize values remain exact digit strings, including leading zeroes.
+Generic `DrawRecord` and regional `RegionalLotteryDraw` remain separate domains. Regional prize values remain exact digit strings, including leading zeroes. The existing dataset hash does not encode validation status; each P3 report must therefore declare validation-policy version, eligibility policy and eligible counts in addition to dataset identity/hash.
 
-## 3. Scope and observation model
+## 3. Domain and observation semantics
 
-### 3.1 Supported first model: Bernoulli event per draw
+### 3.1 Eligibility
 
-P3 initially supports inference for one binary event over a declared sequence of eligible draw observations:
+Every record supplied to a P3 analysis must pass the existing domain validator, have `status === "validated"`, match the selected lottery/region/definition and (regional) issuer/issuance, and belong to the explicit station/tier scope. P3 fails closed on any supplied pending/rejected or malformed record; it does not silently filter records.
 
-- One validated generic draw is one trial. The event is whether the selected number/event occurs in that draw.
-- One validated regional draw for one explicitly selected station is one trial. The event is whether the exact selected value occurs in at least one result row among the explicitly selected tier IDs.
-- Multiple matching prize rows or tiers within one regional draw still produce one success, not multiple independent trials.
-- A multi-station definition requires an explicit station ID. No cross-station pooling is implicit.
-- A missing calendar date is not a failed trial. Only supplied, validated draw observations enter the sample.
-- Duplicate draw IDs, ambiguous same-instant generic observations, and ambiguous same-station same-date regional observations are rejected.
+The caller constructs the exact eligible analysis dataset and reports source coverage/completeness limitations. A missing calendar date is not an absent draw and must not be synthesized as a failure or zero-valued observation.
 
-This draw-level Bernoulli model is intentionally narrower than the P2 raw regional result-row frequency metric. P3 must not treat prize rows from one draw as independent trials.
+### 3.2 Generic and regional domains
 
-### 3.2 Eligibility and completeness
+- Generic and regional APIs, identity types, event encodings and report scopes remain distinct.
+- A regional analysis requiring station scope must name one station. No cross-station pooling is implicit.
+- Regional selected tiers must be explicit where the method uses tier-level results.
+- Preserve exact digit strings such as `"07"`; never parse labels into numbers when doing so would erase identity or leading zeroes.
 
-Every record supplied to an inferential calculation must:
+### 3.3 Draw-level event and result-row semantics
 
-1. pass the existing domain validator for the exact selected definition;
-2. have `status === "validated"`;
-3. match the selected lottery, region, definition version and (regional) issuer/issuance;
-4. belong to the explicitly declared station/tier scope;
-5. have a unique draw identity and an unambiguous sequence where ordering is needed.
+For the original Bernoulli inference branch, one validated draw is one trial. For a regional event, matching rows/tiers in the same draw collapse to one event-presence success. They are not independent trials.
 
-Unlike descriptive P2 methods that can exclude pending/rejected records while describing the eligible count, P3 entry points fail closed if any supplied record is not validated. This prevents silent sample selection. A caller must construct and identify the exact validated analysis dataset before calling inference.
+For graph construction, a draw is a hyperedge-like observation containing a set of distinct values present in the draw. Repeated copies of the same value within one draw do not create duplicate nodes or inflate binary co-presence. If multiplicity is scientifically relevant, it requires a separately named and versioned weighted-count model; it is not silently mixed into the binary graph.
 
-The service cannot prove that an external source has supplied every official draw. Dataset completeness, capture coverage and missing-record bias remain explicit caller/research limitations and must be reported.
+For temporal graphs, an edge links values/features from one eligible draw observation to the next eligible draw observation in the explicitly ordered supplied sequence. Calendar gaps are retained as metadata; they do not imply unobserved intervening draws.
 
-### 3.3 Independence is an explicit assumption, not a discovered fact
+## 4. P3 research architecture
 
-The initial binomial methods require independent, identically distributed Bernoulli trials with a stable event definition and event probability under the null model. The caller must explicitly attest to this model assumption and provide its rationale. The service validates the declaration but cannot prove independence from the observations.
+Three independent measurement modules share provenance, validation and report conventions. They must not be collapsed into one opaque anomaly score.
 
-No inference is supported for within-draw prize-row independence, cross-station independence, clustered observations, changing event definitions, or unmodeled time-varying probabilities. Such requests are rejected or deferred.
+### 4.1 Information Structure — Multiscale Symbolic Entropy
 
-## 4. Inferential methods
+**Question:** how dispersed, repetitive or history-dependent is the symbolic outcome sequence at predeclared observation scales?
 
-### 4.1 Predeclared one-sample exact binomial test
+The data are categorical symbols, not continuous amplitudes. Do not feed labels `00`–`99` directly into continuous Sample Entropy/MSE as if numeric distance between labels had physical meaning.
 
-The caller supplies:
+Initial P3 measurements:
 
-- a stable hypothesis ID and pre-registration/reference ID;
-- exact event definition and scope;
-- null event probability (p_0), explicitly selected from a supported model or externally reviewed model declaration;
-- alternative: `two-sided`, `greater`, or `less`;
-- significance level (alpha);
-- validated success and failure counts derived from the draw-level event sequence.
+- **Shannon entropy:** empirical marginal uncertainty over an explicitly defined symbol alphabet and observation unit.
+- **Block entropy:** empirical entropy of length-`k` symbol blocks for explicitly selected `k`.
+- **Conditional entropy:** empirical uncertainty of the next symbol conditional on a predeclared finite history, such as `H(X_t | X_{t-1}, ..., X_{t-k})`.
+- **Multiscale symbolic profile:** the above measurements over a finite, predeclared set of scales/windows. Scales are expressed primarily in eligible draw observations, not arbitrary calendar-day labels. Calendar windows are allowed only when the draw schedule and data coverage make their meaning explicit.
 
-For (n) independent Bernoulli trials and (x) successes, the observed rate is (hat p=x/n). P3 reports the exact binomial test p-value, raw (unadjusted) p-value, (hat p-p_0), and an exact Clopper–Pearson confidence interval for (p).
+The implementation must specify alphabet construction, treatment of symbols not observed in the estimation window, block overlap, history length, window boundaries and minimum sample requirements. It must report raw counts and denominators alongside entropy values.
 
-The two-sided p-value is defined as twice the smaller inclusive null tail, capped at one. The one-sided alternatives use the corresponding inclusive upper or lower tail. This definition is part of the method ID/version and must be covered by reference-value tests; it must not be silently changed to a different two-sided convention.
+Finite-sample bias is material, especially for block and conditional entropy as the number of possible words grows exponentially with `k`. P3 must not label a raw entropy decrease as a compression anomaly or compare it with a universal white-noise constant. Any bias correction must be named/versioned and reference-tested; otherwise report the uncorrected estimator with a clear limitation and defer inferential interpretation.
 
-The confidence interval is a central equal-tailed Clopper–Pearson interval. For confidence level (1-alpha), its endpoints are the appropriate beta-distribution quantiles, with exact boundary handling for (x=0) and (x=n).
+A white-noise categorical process does not have a scale-invariant entropy profile under every coarse-graining scheme. Therefore the null expectation must be generated from the exact declared categorical sampling model and the same estimator, window, alphabet, missingness and sample size—not from the assumption that entropy is constant at all scales.
 
-P3 does not automatically search for unusual values or generate a hypothesis family. The caller must provide one predeclared primary event/hypothesis for each test. P-values are unadjusted. Multiple-testing correction, discovery scans and selection-aware inference are P4 scope; P3 results must prominently state that no multiplicity correction has been applied.
+P3 outputs a descriptive profile and uncertainty/estimator metadata. Formal anomaly significance, calibrated thresholds (including any proposed `2 sigma` rule), and regime classification require P4 null calibration and out-of-sample validation. The label "white noise" is prohibited unless the tested null process and diagnostics justify that precise statement; otherwise use neutral terms such as `consistent_with_declared_null` or `structure_measurement_unclassified`.
 
-A p-value is not the probability that the null hypothesis is true, not the probability of a future number, and not proof of a mechanism defect.
+### 4.2 Network Structure — Co-occurrence and Temporal Transition Graphs
 
-### 4.2 Effect size and uncertainty
+**Question:** do values co-occur within the same draw, or transition between adjacent eligible draws, in a way that differs from an appropriate reference process?
 
-The initial effect-size measure is the absolute difference (hat p-p_0), reported with its sign and scale. The confidence interval describes the underlying event probability (p), not a guarantee about future outcomes.
+Two graph families are separate and have separate method IDs, schemas and null models.
 
-No odds ratio, relative-risk claim, practical-significance threshold or betting recommendation is included in the first release.
+#### A. Same-draw co-occurrence graph
 
-## 5. Bayesian method
+- Nodes represent exact symbols in a declared alphabet (for a selected regional two-digit domain, this may be the explicitly declared 00–99 alphabet).
+- Each draw is represented as a set of distinct symbols present within its explicit station/tier scope.
+- An undirected edge joins two distinct symbols if they co-occur in at least one draw.
+- Edge weight is the number of eligible draws in which the pair co-occurs. The denominator and draw-level multiplicity rule are reported.
+- Self-loops are excluded from the binary co-occurrence graph. Repeated occurrences within one draw do not multiply an edge weight.
 
-### 5.1 Beta–Binomial conjugate model
+Candidate metrics include node degree/strength, weighted clustering, connected components, betweenness centrality and community partitions. Each metric must define normalization, disconnected-graph handling, weight/distance conversion and tie behavior. Betweenness must not interpret a high score as causal influence.
 
-P3 supports a single Bernoulli event with an explicit Beta prior:
+#### B. Temporal transition graph
 
-- Prior: (p sim operatorname{Beta}(a,b)), where (a>0), (b>0).
-- Observations: (x) successes and (n-x) failures from the same eligible draw-level Bernoulli sequence.
-- Posterior: (p mid data sim operatorname{Beta}(a+x,b+n-x)).
+- Nodes represent exact symbols or explicitly defined per-draw states.
+- A directed weighted edge records a transition from a symbol/state in one eligible draw to a symbol/state in the next eligible draw in the declared sequence.
+- The implementation must define whether a draw contributes all cross-products between its symbol set and the next draw's symbol set, or a different predeclared transition rule. The first supported rule, if chosen, must report its combinatorial weighting and must not be described as one independent transition per edge.
+- No transition is invented across missing records or ambiguous chronology. The selected sequence and any calendar gaps are reported.
 
-The result reports the prior parameters, posterior parameters, posterior mean, posterior variance, and a central equal-tailed credible interval at an explicitly selected credibility level. If a posterior threshold probability is requested, the threshold must be supplied explicitly and the output must label it as (P(p>tmid data)), a probability about the model parameter—not a probability that a particular future lottery outcome will occur.
+#### Community detection and reproducibility
 
-Prior assumptions and their source/rationale are mandatory metadata. P3 does not choose a prior based on the observed data.
+Louvain and Leiden are candidate community algorithms, not evidence by themselves. If implemented, each algorithm must have a named/versioned implementation, explicit resolution parameter, deterministic seed/tie policy, objective function and convergence limit. Report modularity/objective value and stability across the declared deterministic restarts or seeds. Community labels are arbitrary identifiers, not semantic number groups.
 
-### 5.2 Prior sensitivity
+Prefer Leiden as a candidate when connectivity guarantees are required; retain Louvain only as a separately identified comparator if its behavior is tested. Do not silently switch algorithms. If a reliable, auditable implementation cannot be supplied without an unsuitable dependency or excessive scope, P3 should ship graph construction and basic metrics first and defer community detection.
 
-A sensitivity request may evaluate a caller-supplied finite list of explicit prior parameter pairs against the same fixed dataset and event. Every prior is reported independently with its identity and posterior summary. The service does not choose a winning prior or hide sensitivity differences.
+A high betweenness score, modularity maximum or visually dense cluster is not automatically anomalous. Graph metrics are descriptive in P3; comparison with degree-/margin-preserving null graphs and statistical claims belong to P4.
 
-No automatic empirical-Bayes prior fitting, hierarchical model, station pooling, Dirichlet-multinomial model, Bayesian model selection or future-outcome recommendation is included in the first P3 release.
+#### Graph null-model requirements
 
-## 6. Numerical implementation strategy
+The null model must preserve the features required by the question. For same-draw co-occurrence, a candidate bipartite draw–symbol randomization should preserve each draw's number of distinct symbols and each symbol's observed draw frequency when those margins are the intended conditioning constraints. For transition graphs, a candidate surrogate must preserve relevant symbol frequencies and draw-level cardinalities while disrupting the temporal pairing being tested. These are candidate designs, not universal defaults: each P4 hypothesis must state what is held fixed and what is randomized.
 
-No numerical package is currently installed for this feature. P3 must not add a dependency merely to shorten implementation.
+Unrestricted edge shuffling that destroys draw sizes or symbol frequencies is not an acceptable default comparison. P4 must document whether its randomization chain mixes adequately and whether the chosen null actually represents the scientific null hypothesis.
 
-The proposed pure numerical kernel consists of:
+### 4.3 Nonlinear Dynamics — Delay Embedding / Takens Exploration
 
-- a tested log-gamma implementation over the supported finite positive domain;
-- log-beta and stable log-probability helpers;
-- a regularized incomplete beta implementation using a documented continued-fraction algorithm with explicit iteration/convergence limits;
-- inverse regularized-beta quantiles using a bounded monotone solver with explicit absolute/relative tolerances;
-- stable binomial tail calculations using log probabilities and log-sum-exp or incomplete-beta identities.
+**Question:** do predeclared features of the observed sequence exhibit repeatable geometric structure beyond what suitable stochastic surrogates produce?
 
-Every numerical primitive must have independent unit tests against published/reference values, symmetry identities, monotonicity, boundary cases and finite-range checks. Non-convergence, underflow that prevents a defensible result, or unsupported parameter ranges must return a clear error; never silently switch to a normal approximation or emit NaN/Infinity.
+Takens-style delay embedding is exploratory in P3. It does not establish a strange attractor merely because a scatter plot appears clustered or bounded.
 
-The implementation plan may narrow supported sample/parameter limits based on tests. If the kernel cannot meet the documented error tolerances reliably in TypeScript, defer the affected method rather than shipping a weak approximation.
+Categorical labels such as `00`–`99` have no natural Euclidean metric. They must never be embedded as scalar integers and interpreted geometrically without a separately justified encoding. Candidate inputs are predeclared feature series or vectors with defined semantics, such as one-hot symbol indicators, per-draw summary features or graph-derived features. High-dimensional one-hot representations and short datasets may be unsuitable; the implementation must fail closed or defer when sample size and geometry do not support the method.
 
-## 7. Diagnostics and interpretation
+For a scalar feature series, a delay vector may be defined as:
+`y_t = (x_t, x_{t-τ}, ..., x_{t-(m-1)τ})`.
+The delay `τ`, embedding dimension `m`, feature scaling, missing-observation policy and eligible contiguous segments must be explicit and versioned. Do not bridge missing draw observations as if they were adjacent.
 
-P3 diagnostics are deliberately limited to model/input readiness:
+P3 may implement bounded embedding construction and descriptive geometric summaries only if there is a clear, testable feature contract. Candidate diagnostics include false-nearest-neighbor sensitivity, recurrence summaries or geometric dispersion, but each needs a defined estimator and limitations. No automatic search over `τ` and `m` may select the most attractive historical shape.
 
-- validated-record and scope checks;
-- unique draw and chronology checks;
-- one-trial-per-draw event construction;
-- explicit independence/IID assumption acknowledgement;
-- sample size and success/failure counts;
-- prior sensitivity disclosure where requested;
-- numerical convergence and boundary status;
-- unadjusted p-value and no-multiplicity-correction warning.
+P4 must compare observed diagnostics with suitable surrogate sequences that preserve the relevant marginal distribution and, depending on the null, selected linear/autocorrelation properties while disrupting the nonlinear structure under test. The surrogate method must match the null hypothesis; there is no universal surrogate. Sensitivity to `τ`, `m`, feature choice and window must be reported. A low-dimensional embedding is not proof of deterministic chaos or predictive structure.
 
-These checks do not prove independence, source completeness, equiprobability, stationarity or fairness. P3 must not label a sample as predictive, hot, cold, due, exploitable or advantageous.
+If no defensible feature representation or adequate sample exists, report the method as `deferred_insufficient_representation_or_data`; do not manufacture a phase portrait from arbitrary numeric labels.
 
-Serial-dependence testing, stationarity diagnostics, walk-forward validation, leakage detection, overfitting controls, multiple-testing correction and drift monitoring remain P4/P5 scope unless separately approved.
+## 5. Retained inferential branch
 
-## 8. Result contracts and provenance
+The original P3 inferential methods remain a distinct branch and are not used as a shortcut to validate entropy/graph/embedding discoveries.
 
-P3 adds a separate typed inferential report contract rather than changing the existing descriptive report semantics. The report must include:
+### 5.1 Exact one-sample binomial inference
 
-- schema version and domain (`generic` or `regional`);
-- exact dataset identity/version/hash and explicit generic or regional scope;
-- event/hypothesis ID, pre-registration/reference ID and event definition;
-- method ID/version, null model ID/version and alternative;
-- observation unit (`validated-draw`), trial count, success count and failure count;
-- validation policy version and eligibility declaration;
-- alpha/confidence level, raw unadjusted p-value, effect size and interval for frequentist results;
-- prior identity/rationale/parameters, posterior parameters and credibility level for Bayesian results;
-- assumptions, numerical method/tolerance metadata, limitations and explicit multiplicity status.
+For one predeclared binary event per validated draw, retain the exact one-sample binomial test with explicit null probability, alternative (`two-sided`, `greater`, `less`) and alpha; report raw unadjusted p-value, effect `pHat - p0` and central equal-tailed Clopper–Pearson interval.
 
-Generic and regional identity/scope types remain distinct. Exact regional digit strings are preserved in event definitions and report metadata. Do not retrofit the P2 descriptive envelope or change the existing dataset identity format as an incidental part of P3.
+The two-sided convention remains twice the smaller inclusive null tail, capped at one. This convention is versioned and reference-tested. The caller must explicitly attest to IID Bernoulli assumptions and give a rationale. This branch is unsuitable when the event sequence exhibits dependence or changing probabilities; structural measurements do not automatically repair that mismatch.
 
-The report must say that the inference is conditional on the declared model and supplied dataset. It must not use `evidence_found` to imply predictive edge. Appropriate conclusions are limited to neutral descriptions such as `inconclusive_under_declared_model`, `null_not_rejected`, or `null_rejected_unadjusted`; the exact enum and wording are finalized in the implementation plan.
+### 5.2 Beta–Binomial Bayesian inference
+
+Retain explicit Beta(a,b) prior, Beta(a+x,b+n-x) posterior, posterior mean/variance, central equal-tailed credible interval, optional explicit `P(p > threshold | data)`, and caller-supplied prior sensitivity. Prior source/rationale is mandatory. A parameter-threshold probability is not a probability of a particular future lottery result.
+
+### 5.3 Numerical kernel
+
+No new runtime dependency. Any log-gamma/log-beta, regularized incomplete beta, inverse beta quantile and binomial-tail implementation must have documented supported domains, convergence limits and tolerances, independent reference-value tests and fail-closed behavior. No silent normal approximation, NaN or Infinity. Defer a method if numerical reliability cannot be demonstrated.
+
+## 6. P3/P4 boundary and three-stage survival protocol
+
+### P3 — Hypothesis and measurement
+
+- Define one primary measurement/hypothesis, scope, feature encoding, window/scale, estimator, parameters and method version before inspecting evaluation outcomes.
+- Record the null model intended for P4, its conditioning constraints and the statistic to be tested.
+- Produce descriptive measurements, raw counts, uncertainty where defined, provenance, assumptions and limitations.
+- Keep exploratory analyses explicitly labeled; they cannot be retroactively called confirmatory.
+- Do not make a regime decision from a hand-picked threshold or a raw `2 sigma` heuristic.
+
+### P4 — Falsification, null testing and walk-forward
+
+- Choose a randomization/surrogate procedure that matches the hypothesis and its exchangeability/conditioning assumptions.
+- Possible procedures include unrestricted permutation only when exchangeability is defensible, block permutation for suitable local dependence structures, circular shifts for a suitable stationary sequence, bipartite margin-preserving randomization for co-occurrence, and feature-appropriate surrogate generation for nonlinear dynamics. These procedures are not interchangeable.
+- For an upper-tail statistic with `B` valid surrogates, use the finite-simulation empirical p-value `(1 + count(T_b >= T_obs)) / (B + 1)`; define the tail/direction before running the test. Report `B`, Monte Carlo uncertainty and the minimum attainable p-value. 1,000 surrogates gives minimum resolution about 0.001, not guaranteed power or adequate resolution for every threshold.
+- Correct multiplicity across all tried values, windows, scales, graph metrics, embeddings, features and hypotheses. Preserve a trial registry so failed and exploratory attempts are not hidden. A correction method must match the dependence and inferential goal.
+- Run chronological walk-forward evaluation using only information available at each origin. Keep feature construction, thresholds and parameter selection inside the training segment; never tune against the held-out future.
+- Compare against baselines and null models on identical windows and sample sizes.
+
+### P4 — Stability and replication
+
+- Freeze parameters before the evaluation period; do not retune at every window.
+- Evaluate on future untouched segments and predeclared window shifts.
+- Report effect direction/magnitude, uncertainty, failure rate and sensitivity to reasonable predeclared perturbations.
+- Require independent temporal replication before elevating a discovery to a stable finding.
+- Record negative and inconclusive results as first-class outcomes.
+
+### Randomization validity warning
+
+Permutation tests rely on exchangeability or a justified conditional randomization scheme. Arbitrarily shuffling a time series destroys serial structure and can answer the wrong question. The null model must state exactly which properties are preserved and which are broken. A result is invalid if the randomization scheme does not generate data under the declared null.
+
+## 7. Common report and provenance contracts
+
+Add typed research report contracts separate from P2 descriptive and original P3 inferential reports where appropriate. Do not create one untyped catch-all envelope.
+
+Every structural measurement report must include:
+
+- schema version, domain and exact generic/regional dataset identity, version and content hash;
+- explicit station/tier/symbol scope and source coverage/completeness declaration;
+- validation-policy version, eligibility rule and eligible observation counts;
+- module ID/version, estimator/algorithm ID/version, parameters and feature/symbol encoding;
+- observation unit, ordered window boundaries, missingness and denominator semantics;
+- raw counts and measured statistics, plus uncertainty/estimator metadata where supported;
+- P4 null-model proposal/ID and conditioning constraints, or explicit `not-tested-in-P3`;
+- assumptions, limitations, convergence status and neutral interpretation;
+- explicit research stage: `descriptive_measurement`, `exploratory`, `confirmatory_pending_p4`, or `validated_out_of_sample` (the final value may only be assigned by P4 evidence).
+
+The original inferential report continues to include hypothesis/pre-registration IDs, null model, alternative, alpha, raw unadjusted p-value, effect size, interval, prior/posterior metadata, numerical metadata and `multiplicityStatus: "not-adjusted"`.
+
+Do not retrofit P2 report semantics or change existing dataset identity formats incidentally. Dataset hash alone does not prove validation status or source completeness.
+
+## 8. Diagnostics and interpretation rules
+
+Diagnostics may establish input readiness, representation validity, sample sufficiency against a predeclared rule, numerical convergence and reproducibility. They cannot prove source completeness, independence, fairness, stationarity, deterministic chaos or future predictability.
+
+Prohibited interpretations include "hot", "cold", "due", "guaranteed", "predictive edge", "exploitable" or "improved odds" unless a separately approved research program provides valid prospective evidence—and even then claims must be narrowly worded. A regime filter may only be described as a measurement-based classification after its P4 threshold and false-positive behavior have been validated.
 
 ## 9. Explicit exclusions
 
-P3 does not include:
-
-- UI, charts, dashboard wiring or user-facing workflows;
-- Scheduler, daily pipeline, autonomous agents or orchestration;
-- API routes, provider ingestion, live scraping, Python service or persistence;
-- Excel Center or Founder Auth changes;
-- multiple-testing correction, exploratory scan correction, walk-forward validation, data leakage or overfitting controls (P4);
-- hierarchical/multilevel or clustered models, cross-station pooling, time-varying probability models;
-- prediction, number ranking, betting or claims of improved odds.
+- UI, charts, dashboards, App composition or user-facing workflows.
+- Scheduler, daily pipeline, autonomous agents or orchestration.
+- API routes, provider ingestion, live scraping, Python service or persistence.
+- Excel Center, Founder Auth or unrelated feature changes.
+- P4 significance claims for structural metrics, permutation/surrogate execution, multiple-testing correction, walk-forward validation, leakage/overfitting controls and stability certification.
+- Automatic exploratory scans, automatic parameter tuning or selection of favorable historical windows.
+- Unjustified cross-station, cross-tier or cross-issuer pooling.
+- Prediction, number ranking, betting advice or claims of improved odds.
 
 ## 10. Acceptance principles
 
-P3 is acceptable only when every inferential result is mathematically defined, explicitly scoped, tied to a validated draw-level dataset, reproducible, numerically guarded, accompanied by assumptions and limitations, and independently tested against reference values. If a method's numerical accuracy or observation assumptions cannot be established, it is deferred.
+P3 is acceptable only when:
+
+- every measurement has an explicit domain, observation unit, encoding, denominator, window and method version;
+- generic and regional paths remain distinct and exact regional digit strings are preserved;
+- only validated records enter calculations and ambiguous chronology/missing observations are handled explicitly;
+- symbolic entropy estimators document finite-sample limitations and do not assume scale-invariant white-noise entropy;
+- same-draw co-occurrence and temporal transition graphs are separate, reproducible constructions;
+- graph metrics define their normalization and graph conventions; community algorithms are deterministic/versioned or deferred;
+- delay embedding never treats categorical labels as Euclidean scalars and is clearly exploratory;
+- retained binomial/Beta–Binomial methods preserve their explicit assumptions and numerical reference tests;
+- structural reports distinguish descriptive measurements from P4-tested evidence;
+- no unsupported anomaly, chaos, fairness or prediction claim is emitted;
+- focused tests, feature lint and production build pass with observed exit code 0 for implementation work;
+- no prohibited UI, Scheduler, API/provider, persistence, Python runtime, Excel Center, Founder Auth or unrelated changes occur.
+
+The implementation plan may split or defer a module if its estimator, null assumptions, representation or numerical behavior cannot be validated. A smaller defensible implementation is preferable to a broad but scientifically weak one.
