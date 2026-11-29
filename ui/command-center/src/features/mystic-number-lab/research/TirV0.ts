@@ -425,7 +425,7 @@ export function evaluateTirV0(input: TirV0EvaluationInput): TirV0Result {
         compositeScore,
         gatePassed,
         dominantLens,
-        singleLensExcursion: passingCount === 1,
+        singleLensExcursion: passingCount === LENS_IDS.length - 1,
         unavailableLenses: [],
         provenance: createResultProvenance(baseline),
         configuration,
