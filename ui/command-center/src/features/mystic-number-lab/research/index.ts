@@ -20,3 +20,4 @@ export * from "./MetricEvaluation";
 export * from "./MetricFamilyEvaluation";
 export * from "./WalkForwardEvaluation";
 export * from "./ConditionalMonteCarloRollout";
+export * from "./ConformalPrediction";
