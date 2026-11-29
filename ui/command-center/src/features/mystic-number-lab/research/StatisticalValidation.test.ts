@@ -156,7 +156,7 @@ describe("StatisticalValidation", () => {
                 0.05333333333333334,
                 0.2
             ]);
-            expect(result.every(item => !item.rejectNull)).toBe(true);
+            expect(result.map(item => item.rejectNull)).toEqual([true, false, false, false]);
         });
 
         it("handles tied p-values deterministically", () => {
