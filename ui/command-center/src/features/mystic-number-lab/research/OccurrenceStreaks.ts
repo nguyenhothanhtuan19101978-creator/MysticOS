@@ -125,7 +125,7 @@ function summarizeStreaks(observations: readonly OrderedObservation[]): {
         runs,
         longestPresenceStreak,
         longestAbsenceStreak,
-        currentStreak: endedWithIneligibleRecord || runs.length === 0 ? null : runs[runs.length - 1]
+        currentStreak: runs.length === 0 ? null : runs[runs.length - 1]
     };
 }
 
