@@ -39,11 +39,13 @@ describe("NullModels dependent-sequence surrogates", () => {
 
             for (const surrogate of result.replicates) {
                 expect([...surrogate].sort()).toEqual([...observations].sort());
-                const offset = observations.indexOf(surrogate[0]);
-                expect(surrogate).toEqual([
-                    ...observations.slice(offset),
-                    ...observations.slice(0, offset)
-                ]);
+                const isNonZeroRotation = Array.from(
+                    { length: observations.length - 1 },
+                    (_, index) => index + 1
+                ).some(offset => surrogate.every(
+                    (value, index) => value === observations[(offset + index) % observations.length]
+                ));
+                expect(isNonZeroRotation).toBe(true);
             }
         });
 
