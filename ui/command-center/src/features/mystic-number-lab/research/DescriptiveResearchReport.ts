@@ -1,5 +1,4 @@
 import type { DatasetIdentity } from "./DatasetIdentity";
-import type { LotteryDefinition } from "../contracts/MysticNumberLabContracts";
 import type { RegionalLotteryDefinition, VietnameseLotteryRegion } from "../contracts/RegionalLotteryContracts";
 
 export interface RegionalDatasetIdentity {
