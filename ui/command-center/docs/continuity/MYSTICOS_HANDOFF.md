@@ -545,3 +545,34 @@ Modules may be narrowed/deferred if estimator validity, null assumptions, featur
 - Continue P3 from the ResearchEligibility checkpoint. The latest owner-reported local run had 11/12 focused tests pass; the one failure was an assertion expecting regional `stationId`/`tierIds` at the top level rather than under `result.scope`. The test assertion was corrected on GitHub main in commit `afa9760eb598b71a85d7c2685a9b744c8b370436`.
 - Machine 2 successfully fast-forwarded from `cf01492e6` to `afa9760eb`; the corrected focused test has not yet been rerun.
 - Next local action: run `npx vitest run src/features/mystic-number-lab/validation/ResearchEligibility.test.ts` after confirming the checkout is at the latest main commit.
+
+ 
+## Mystic Number Lab — TIR v0 architecture decision — 2026-11-29
+
+### Founder decision
+
+- Founder approved **Topological-Information Resonance (TIR v0)** as an independent MysticOS structural-research track.
+- TIR is not part of CSI v1. CSI v1 remains the predeclared Symbolic Entropy + Graph Topology composite. Delay Embedding remains a separate exploratory lens and may be evaluated as TIR's third lens without being folded into CSI v1.
+- P3 authorization is limited to pure TypeScript contracts, typed inputs/outputs, validation and descriptive plumbing. This does not authorize P4 statistical validation, persistence, UI, Scheduler, live acquisition or provider/API work.
+
+### TIR v0 boundaries
+
+- Candidate lenses: direction-adjusted symbolic entropy Z-score, one fixed/versioned graph-topology Z-score, and a delay-embedding dispersion/convergence Z-score based on a defensible feature representation.
+- All lenses must share dataset identity, eligibility policy, scope and window; method IDs/versions, null-model provenance and transformations must be retained.
+- Missing lenses, mismatched provenance, non-finite values or zero/invalid null standard deviation fail closed. No imputation or partial three-lens composite.
+- The gated geometric mean and illustrative 0.5 gate are research candidates, not validated thresholds. No historical threshold fitting.
+- dominantLens is descriptive, not causal. A single-lens excursion flag does not prove noise.
+- P4 must assess null calibration, cross-lens dependence/double-counting, threshold sensitivity, multiplicity, walk-forward stability and independent replication before any validated resonance claim.
+- TIR is not a probability, forecast, fairness verdict, mechanism diagnosis or betting signal.
+
+### Documents to synchronize
+
+- P3 design: docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md
+- P3 implementation plan: docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-3.md
+
+### Current Machine 2 verification checkpoint
+
+- Owner-reported full Mystic Number Lab tests: 23 files, 204 tests passed.
+- Owner-reported npx eslint src/features/mystic-number-lab: exit 0, no errors or warnings after fixing the unused _identity test variable.
+- The fix was committed as e4d1fa22a1b8e6ff2f0f2429ca03016359cc0892; Machine 2 fast-forwarded to that commit.
+- Next implementation work remains within the approved P3 scope. Add TIR contracts test-first only after synchronizing the documentation update and confirming local Git state. P4 validation requires separate approval.
