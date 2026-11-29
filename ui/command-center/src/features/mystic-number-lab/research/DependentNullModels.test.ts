@@ -32,6 +32,18 @@ describe("NullModels dependent-sequence surrogates", () => {
             expect(result.algorithm).toBe("circular-offset-xorshift32-v1");
             expect(result.preservedProperties).toContain("cyclic-observation-order");
             expect(result.disruptedProperties).toContain("absolute-time-origin");
+            expect(result.boundary).toEqual({
+                mode: "circular-wrap",
+                wrapAroundSeamCount: 1,
+                seamSensitivity: "metric-dependent",
+                seamHandling: "not-applied-by-sampler"
+            });
+            expect(result.replicateMetadata).toHaveLength(base.replicates);
+            for (const metadata of result.replicateMetadata) {
+                expect(metadata.offset).toBeGreaterThan(0);
+                expect(metadata.offset).toBeLessThan(observations.length);
+                expect(metadata.seamAfterIndex).toBe(observations.length - metadata.offset - 1);
+            }
         });
 
         it("preserves every observation and the exact cyclic order under rotation", () => {
