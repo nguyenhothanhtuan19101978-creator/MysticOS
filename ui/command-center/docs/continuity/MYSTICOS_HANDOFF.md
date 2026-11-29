@@ -501,3 +501,47 @@ Modules may be narrowed/deferred if estimator validity, null assumptions, featur
 - High CSI, low p-value, historical fit or one passing window is never sufficient for promotion.
 - Keep generic/regional domains distinct, preserve exact digit strings such as `"07"`, enforce validated-record eligibility, prevent leakage and retain all negative evidence.
 - No P3 source code, tests, lint or build were run as part of this documentation update.
+## MysticOS Multi-Source Data Acquisition (MSDA) — architecture approval — 2026-11-29
+
+### Founder decision
+
+- Founder approved the proposal to make **MysticOS Multi-Source Data Acquisition (MSDA)** a shared architecture capability for Mystic Number Lab and future MysticOS modules.
+- Approval covers the architecture specification and integration into P3–P6 planning only. It does not authorize live connectors/crawling, raw-evidence persistence, production API routes, Scheduler/background workers, UI, or implementation of P4/P5/P6.
+
+### Documents committed directly to GitHub main
+
+- MSDA design: `docs/superpowers/specs/2026-11-29-mysticos-multi-source-data-acquisition-design.md`
+  - Commit: `5ad9c08aa263493b5486650bb619a1cbff8cad5f`
+- P3 design integration: `docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md`
+  - Commit: `28bd850cbc8d6487272c6d483fe4e0fcd0e40938`
+- P3 implementation-plan integration: `docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-3.md`
+  - Commit: `c552afd6a717737c00f27f241cfef335089ef582`
+
+### Existing foundation audited
+
+- Reuse `LotterySourceEvidenceRecord`, `LotteryEvidenceCaptureRequest`, `LotteryEvidenceCaptureManifest`, their validators, source evidence registry and issuer/station evidence-integrity checks.
+- Existing capture manifests remain `pending_review`. Declared authority is not authenticated publisher identity.
+- Existing validators do not fetch/persist bytes, verify a digest against stored raw bytes, enforce runtime SSRF/DNS/IP restrictions or parse lottery-result payloads. Do not claim these capabilities already exist.
+- Do not duplicate or weaken the current v1 evidence contracts. Future acquisition contracts must be versioned and added only when implementation is separately approved.
+
+### MSDA invariants
+
+- Preserve immutable exact source bytes/files and hash before parsing.
+- Every parsed candidate links to source snapshot/hash, parser version and source location.
+- Distinguish independent evidence from mirrors/syndication/republication.
+- Keep field-level conflicts and correction/supersession history; no majority vote or silent overwrite.
+- Keep generic and regional domains distinct; preserve leading zeroes; never synthesize missing draws.
+- Only explicitly reviewed and domain-validated records may become `validated`.
+
+### Phase ownership
+
+- P3: contracts/provenance and safe consumption boundary; no live acquisition, persistence, Scheduler, API or UI.
+- P4: source quality/conflict/freshness diagnostics as metadata, separate from statistical falsification.
+- P5: approved connectors, storage, parsing, reconciliation, durable registry and scheduling only after separate security/implementation approval.
+- P6: approved evidence/source-health UI and drill-through only after separate UI/operations approval.
+
+### Immediate next action
+
+- Continue P3 from the ResearchEligibility checkpoint. The latest owner-reported local run had 11/12 focused tests pass; the one failure was an assertion expecting regional `stationId`/`tierIds` at the top level rather than under `result.scope`. The test assertion was corrected on GitHub main in commit `afa9760eb598b71a85d7c2685a9b744c8b370436`.
+- Machine 2 successfully fast-forwarded from `cf01492e6` to `afa9760eb`; the corrected focused test has not yet been rerun.
+- Next local action: run `npx vitest run src/features/mystic-number-lab/validation/ResearchEligibility.test.ts` after confirming the checkout is at the latest main commit.
