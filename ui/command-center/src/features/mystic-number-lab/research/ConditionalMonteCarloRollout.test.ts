@@ -95,8 +95,10 @@ describe("ConditionalMonteCarloRollout", () => {
         expect(transition).toHaveBeenCalledTimes(6);
         expect(transition.mock.calls[0][0]).toEqual({ position: 0 });
         expect(transition.mock.calls[0][2]).toBe(0);
-        expect(transition.mock.calls[3][0]).toEqual({ position: 0 });
-        expect(transition.mock.calls[3][2]).toBe(0);
+        expect(transition.mock.calls[2][0]).toEqual({ position: 0 });
+        expect(transition.mock.calls[2][2]).toBe(0);
+        expect(transition.mock.calls[3][0]).toEqual({ position: 1 });
+        expect(transition.mock.calls[3][2]).toBe(1);
     });
 
     it("rejects invalid seeds, horizons, iteration counts, and conditioning metadata before simulation", () => {
