@@ -9,3 +9,4 @@ export * from "./DeterministicSimulation";
 export * from "./DescriptiveResearchReport";
 export * from "./StructuralResearchContext";
 export * from "./TirV0";
+export * from "./SymbolicEntropy";
