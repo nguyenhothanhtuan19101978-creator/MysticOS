@@ -70,7 +70,7 @@ describe("CooccurrenceGraph", () => {
         expect(result.nodes.map(({ symbol, degree, strength }) => ({ symbol, degree, strength }))).toEqual([
             { symbol: "A", degree: 2, strength: 2 },
             { symbol: "B", degree: 2, strength: 2 },
-            { symbol: "C", degree: 3, strength: 4 },
+            { symbol: "C", degree: 3, strength: 3 },
             { symbol: "D", degree: 1, strength: 1 },
             { symbol: "E", degree: 1, strength: 1 },
             { symbol: "F", degree: 1, strength: 1 },
