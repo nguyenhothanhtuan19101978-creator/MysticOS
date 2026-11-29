@@ -10,3 +10,4 @@ export * from "./validateLotteryIssuerStation";
 export * from "./validateLotteryEvidenceCapture";
 export * from "./validateLotteryEvidenceCaptureManifest";
 export * from "./validateLotteryEvidenceCapturePair";
+export * from "./ResearchEligibility";
