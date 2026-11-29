@@ -303,7 +303,7 @@ describe("OccurrenceIntervals", () => {
                 tierIds: ["special"],
                 draws: [
                     regionalDraw("draw-1", "2026-11-01", "station-a", ["07", "12"]),
-                    regionalDraw("draw-2", "2026-11-02", "station-a", ["7", "12"])
+                    regionalDraw("draw-2", "2026-11-02", "station-a", ["70", "12"])
                 ],
                 value: "07",
                 intervalUnit: "draw-index"
