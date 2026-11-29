@@ -92,6 +92,44 @@ describe("P5.0 ExperimentRunContracts", () => {
         });
     });
 
+    it("validates timestamps according to the run lifecycle", () => {
+        const queued = {
+            ...validRun,
+            status: "queued" as const,
+            startedAt: undefined,
+            completedAt: undefined
+        };
+        expect(validateExperimentRunRecord(queued).status).toBe("queued");
+
+        const running = {
+            ...validRun,
+            status: "running" as const,
+            completedAt: undefined
+        };
+        expect(validateExperimentRunRecord(running).status).toBe("running");
+
+        const failedBeforeStart = {
+            ...validRun,
+            status: "failed" as const,
+            startedAt: undefined
+        };
+        expect(validateExperimentRunRecord(failedBeforeStart).status).toBe("failed");
+
+        expect(() => validateExperimentRunRecord({
+            ...queued,
+            startedAt: validRun.startedAt
+        })).toThrow(/queued.*must not have/i);
+        expect(() => validateExperimentRunRecord({
+            ...running,
+            completedAt: validRun.completedAt
+        })).toThrow(/running.*must not have/i);
+        expect(() => validateExperimentRunRecord({
+            ...validRun,
+            status: "completed",
+            completedAt: undefined
+        })).toThrow(/completed.*require/i);
+    });
+
     it("rejects a dataset hash or artifact hash that is not SHA-256", () => {
         expect(() => validateExperimentRunRecord({
             ...validRun,
