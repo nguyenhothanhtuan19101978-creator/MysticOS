@@ -307,3 +307,31 @@ This is a shared platform architecture, not permission to expand P3 into a crawl
 Do not count mirrored/republished URLs as independent sources. Do not majority-vote conflicting copies. Preserve every snapshot/candidate, exact bytes/hash, parser version and source location; unresolved material conflicts block confirmatory dataset publication. Missing calendar dates are metadata, never synthesized draws.
 
 This MSDA architecture update does not authorize P4, P5 or P6 implementation, nor P3 live acquisition, persistence, Scheduler, API or UI work.
+
+ 
+## TIR v0 — independent research-track addition
+
+TIR (Topological-Information Resonance) is approved as a separate research track, not a CSI v1 component. CSI v1 remains the predeclared entropy + graph composite; Delay Embedding remains independent. TIR may later test joint behavior across information, network and dynamical lenses without changing CSI v1.
+
+### P3 plan addition
+
+Add a test-first contract task after shared structural research contracts and before report integration:
+
+1. Define versioned lens IDs/method versions, direction conventions, dataset identity/scope/window compatibility and standardized-score provenance.
+2. Define typed gate/aggregation configuration, including explicit gate value/version and limitations; do not treat the illustrative 0.5 gate as a default scientific threshold.
+3. Define fail-closed states for missing lenses, non-finite values, zero/invalid null scale, incompatible provenance and insufficient metadata. No imputation or partial three-lens score.
+4. Define descriptive-only output semantics, dominant-lens meaning and single-lens excursion flags without calling them causal explanations or verified noise classifications.
+5. Add focused tests for compatibility, invalid numbers, missing lenses, zero null standard deviation, direction handling, metadata preservation and immutable inputs.
+6. Do not implement null generation, empirical calibration, threshold optimization, significance testing or validated resonance classification in P3.
+
+The initial geometric gate is a candidate formula only: all three direction-adjusted Z-scores must pass a predeclared positive gate before geometric aggregation. P3 records the configuration and contract; it does not validate the formula or select a gate from historical results.
+
+### P4 validation requirements (future phase; separate approval)
+
+- Validate each lens against a hypothesis-matched null and compatible windows/sample sizes.
+- Measure cross-lens dependence and duplicated information; compare TIR against individual lenses and simpler baselines.
+- Evaluate null calibration, Monte Carlo uncertainty, gate sensitivity, aggregation alternatives and multiplicity across attempted configurations/windows/features.
+- Freeze configuration before chronological walk-forward and untouched temporal evaluation; require independent replication before any validated resonance claim.
+- Keep unavailable, negative, inconclusive and failed outcomes in the evidence ledger.
+
+TIR does not alter CSI v1, HEE promotion gates, MSDA boundaries or the existing P3/P4 phase boundary. No P4 implementation is authorized by this planning addition.
