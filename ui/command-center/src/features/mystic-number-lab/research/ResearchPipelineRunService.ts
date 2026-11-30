@@ -115,7 +115,7 @@ export class ResearchPipelineRunService {
                 if (writeFence === undefined) {
                     await this.snapshotStore.append(snapshot);
                 } else {
-                    await this.snapshotStore.append(snapshot, writeFence);
+                    await this.snapshotStore.append(snapshot, writeFence as ExperimentSnapshotWriteFence);
                 }
             } catch (appendError) {
                 // A retry may encounter the immutable snapshot written by an
