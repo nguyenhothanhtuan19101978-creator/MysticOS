@@ -87,6 +87,16 @@ async function main(): Promise<void> {
                 token: "browser-worker-two"
             });
             if (competing.kind !== "busy") throw new Error("A competing tab acquired an active run lease.");
+            const requestConflict = await secondWorker.claim({
+                run: queued,
+                requestHash: "sha256:" + "d".repeat(64),
+                now: "2026-11-30T00:00:02.500Z",
+                leaseMilliseconds: 60_000,
+                token: "browser-conflicting-worker"
+            });
+            if (requestConflict.kind !== "conflict") {
+                throw new Error("Durable run store accepted a reused run ID with a different request hash.");
+            }
 
             const running = validateExperimentRunRecord({
                 ...queued,
@@ -295,6 +305,7 @@ async function main(): Promise<void> {
                 runId: queued.runId,
                 terminalStatus: replay.run.status,
                 competingWorker: competing.kind,
+                requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
                 staleWorkerSnapshotRejected,
