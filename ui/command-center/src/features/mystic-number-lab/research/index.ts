@@ -28,3 +28,4 @@ export * from "./ImmutableSnapshotStore";
 export * from "./ResearchPipelineOrchestrator";
 export * from "./ExperimentRunStore";
 export * from "./ResearchPipelineRunCoordinator";
+export * from "./IndexedDbExperimentPersistence";
