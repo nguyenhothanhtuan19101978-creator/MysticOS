@@ -150,5 +150,21 @@ describe("P5 snapshot retention policy", () => {
             archive,
             approval: { ...approval, archiveContentHash: "sha256:" + "f".repeat(64) }
         })).rejects.toThrow(/approval/i);
+        const runningRun: ExperimentRunRecord = {
+            ...run,
+            status: "running",
+            completedAt: undefined
+        };
+        const runningArchive = await createSnapshotArchive({
+            archiveId: "archive-running",
+            exportedAt: "2026-11-30T10:02:00.000Z",
+            run: runningRun,
+            snapshots: await snapshots()
+        });
+        await expect(authorizeSnapshotArchiveRelease({
+            policy: DEFAULT_SNAPSHOT_RETENTION_POLICY,
+            archive: runningArchive,
+            approval: { ...approval, archiveContentHash: runningArchive.contentHash }
+        })).rejects.toThrow(/terminal runs/i);
     });
 });
