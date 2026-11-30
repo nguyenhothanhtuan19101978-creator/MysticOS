@@ -86,6 +86,10 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 
 ### P5.8.3 implementation progress
 
+- Máy 2 verification update: deterministic provenance + consensus dataset targeted tests passed (2 files / 14 tests); TypeScript/Vite production build succeeded with 1,195 modules and a non-fatal >500 kB chunk warning. Detailed evidence and adapter-reference compatibility review are recorded in `research/RESEARCH_RUN_PERSISTENCE.md`.
+- Reviewed the supplied HMM/Null Model adapter design. It is not yet safe to copy directly: current consensus datasets expose tier-keyed categorical results rather than a numeric `series`, HMM fit requires explicit initial parameters, and existing null samplers use XorShift32 internally rather than the proposed Mulberry32 callback. Production adapters must make the observation projection, initialization and actual PRNG algorithm explicit and versioned.
+
+
 - Added `createConsensusResearchDataset` as the deterministic, immutable boundary from a completed `CrossSourceConsensusGate` batch into the research pipeline dataset contract.
 - The builder hashes the complete consensus batch (including quarantined records and source provenance), checks summary reconciliation and composite draw identity uniqueness, and preserves the orchestrator's fail-closed handling of pending/disputed draws.
 - Added focused unit coverage and exported the builder from the research barrel.
