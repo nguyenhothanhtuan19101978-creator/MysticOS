@@ -11,6 +11,14 @@ function createRuntime(): MysticNumberLabResearchRuntime {
     return createMysticNumberLabResearchRuntime();
 }
 
+function stubSha256(): void {
+    vi.stubGlobal("crypto", {
+        subtle: {
+            digest: vi.fn(async () => new Uint8Array(32).buffer)
+        }
+    } as unknown as Crypto);
+}
+
 afterEach(() => {
     vi.unstubAllGlobals();
     indexedDBOpen.mockReset();
@@ -35,6 +43,7 @@ describe("MysticNumberLabResearchRuntime", () => {
     });
 
     it("does not close while execute is in flight, including during async manifest hashing", async () => {
+        stubSha256();
         const runtime = createRuntime();
         const adapters = [
             { adapterId: "buildContext", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
@@ -43,7 +52,7 @@ describe("MysticNumberLabResearchRuntime", () => {
             { adapterId: "runWalkForwardValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
             { adapterId: "runConformalValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" }
         ];
-        const adapterManifestHash = await hashExperimentSnapshotPayload(adapters);
+        const adapterManifestHash = "sha256:" + "0".repeat(64);
         const execution = runtime.execute({
             configuration: { pipelineVersion: "p5.8.2", adapters, adapterManifestHash }
         } as never, {} as never, {} as never);
@@ -65,6 +74,7 @@ describe("MysticNumberLabResearchRuntime", () => {
     });
 
     it("rejects an adapter manifest whose content hash does not match", async () => {
+        stubSha256();
         const runtime = createRuntime();
         const adapters = [
             { adapterId: "buildContext", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
