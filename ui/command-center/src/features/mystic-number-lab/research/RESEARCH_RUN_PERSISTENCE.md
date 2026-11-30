@@ -766,3 +766,13 @@ This section records the contract established by code-path review. A
 deterministic browser concurrency regression for the read/transition window
 is still pending; do not treat this documentation change as evidence that
 such a race test has passed.
+
+## P5 snapshot retention policy foundation
+
+`research/SnapshotRetentionPolicy.ts` defines the versioned `mnl-snapshot-retention-v1` policy. The default is `retain-forever`: automatic deletion is disabled, and original evidence is not eligible for release without both a verified archive bundle and an explicit approval bound to the exact run and archive content hash.
+
+`createSnapshotArchive()` builds a deterministic `mystic-number-lab-run-archive-v1` bundle containing the validated run, its snapshots sorted by `(createdAt, snapshotId)`, each snapshot's verified payload hash, and an archive-level SHA-256 hash. Terminal archives must preserve the exact artifact-to-snapshot bijection. `verifySnapshotArchive()` rechecks the archive hash, every snapshot payload hash, run identity, and terminal evidence mapping. Release authorization is limited to terminal runs.
+
+Important boundary: this increment creates and verifies an in-memory archive object and validates a release-approval record. It does **not** write to an independent archive destination, authenticate the approver, delete originals, or prove that an archive has been durably stored outside the current browser profile. The owning application must provide those controls before any future destructive release workflow. No deletion API has been added.
+
+Quota monitoring, browser storage estimates/warnings, export destination adapters, signed/authenticated approval records, and a crash-safe two-phase archive/release protocol remain future work. Until those exist, the safe operational action is to retain the original run and snapshots indefinitely.
