@@ -1169,13 +1169,13 @@ async function main(): Promise<void> {
             try {
                 await orphanRunStore.get(orphanQueued.runId);
             } catch (error) {
-                orphanGetRejected = String(error).includes("one-to-one match");
+                orphanGetRejected = String(error).includes("Terminal run history");
             }
             let orphanHistoryRejected = false;
             try {
-                await snapshots.listRuns();
+                await orphanPersistence.listRuns();
             } catch (error) {
-                orphanHistoryRejected = String(error).includes("one-to-one match");
+                orphanHistoryRejected = String(error).includes("Terminal run history");
             }
             orphanRunStore.close();
             orphanPersistence.close();
