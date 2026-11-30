@@ -84,11 +84,12 @@ function runInput(): ResearchPipelineRunInput {
 function adapters(options: {
     failWalkForward?: boolean;
     waitForRelease?: Promise<void>;
+    p3Score?: number;
 } = {}): ResearchPipelineAdapters {
     return {
         buildContext: async () => ({ datasetIdentity: { contentHash: hash } }),
         runP3Measurements: async () => ({
-            csi: { score: 0.4 },
+            csi: { score: options.p3Score ?? 0.4 },
             tir: { status: "descriptive_only" },
             hmm: { stateCount: 2 }
         }),
@@ -236,13 +237,14 @@ describe("ResearchPipelineRunCoordinator", () => {
                 hmm: { stateCount: 2 }
             }
         };
-        await snapshotStore.append({
+        const committedP3Snapshot = {
             snapshotId: `${input.runId}:p3-measurement`,
             runId: input.runId,
             createdAt: "2026-11-29T03:00:01.000Z",
             contentHash: await hashExperimentSnapshotPayload(p3Payload),
             payload: p3Payload
-        });
+        };
+        await snapshotStore.append(committedP3Snapshot);
         let token = 0;
         const resumedCoordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
             now: () => new Date("2026-11-29T03:00:03.000Z"),
@@ -255,6 +257,62 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(recovered.run.startedAt).toBe(running.startedAt);
         expect(recovered.snapshots).toHaveLength(4);
         expect(await snapshotStore.listByRun(input.runId)).toHaveLength(4);
+        const resumedP3Snapshot = await snapshotStore.get(committedP3Snapshot.snapshotId);
+        expect(resumedP3Snapshot).toEqual(committedP3Snapshot);
+        expect(recovered.snapshots[0]?.contentHash).toBe(committedP3Snapshot.contentHash);
+        expect(recovered.run.artifacts[0]?.contentHash).toBe(committedP3Snapshot.contentHash);
+    });
+
+    it("fails closed when a resumed worker recomputes a different committed stage payload", async () => {
+        const runStore = new InMemoryExperimentRunStore();
+        const snapshotStore = new InMemoryExperimentSnapshotStore();
+        const input = runInput();
+        const queued = validateExperimentRunRecord({ ...input, status: "queued", artifacts: [] });
+        const running = validateExperimentRunRecord({
+            ...queued,
+            status: "running",
+            startedAt: "2026-11-29T03:00:00.000Z"
+        });
+        await runStore.claim({
+            run: running,
+            requestHash: await hashExperimentSnapshotPayload(queued),
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 1_000,
+            token: "worker-before-crash"
+        });
+        const committedPayload = {
+            stage: "p3_measurement",
+            datasetId: "dataset-1",
+            datasetContentHash: hash,
+            measurements: {
+                csi: { score: 0.4 },
+                tir: { status: "descriptive_only" },
+                hmm: { stateCount: 2 }
+            }
+        };
+        const committedSnapshot = {
+            snapshotId: `${input.runId}:p3-measurement`,
+            runId: input.runId,
+            createdAt: "2026-11-29T03:00:01.000Z",
+            contentHash: await hashExperimentSnapshotPayload(committedPayload),
+            payload: committedPayload
+        };
+        await snapshotStore.append(committedSnapshot);
+        const coordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date("2026-11-29T03:00:03.000Z"),
+            leaseMilliseconds: 60_000,
+            createLeaseToken: () => "replacement-worker"
+        });
+
+        const recovered = await coordinator.execute(
+            input, dataset(), adapters({ p3Score: 0.41 })
+        );
+
+        expect(recovered.run.status).toBe("failed");
+        expect(recovered.error).toMatch(/immutable|different|snapshot/i);
+        expect(recovered.snapshots).toHaveLength(0);
+        expect(await snapshotStore.get(committedSnapshot.snapshotId)).toEqual(committedSnapshot);
+        expect(await snapshotStore.listByRun(input.runId)).toHaveLength(1);
     });
 
     it("returns failed attempts as terminal records instead of reopening the same runId", async () => {
