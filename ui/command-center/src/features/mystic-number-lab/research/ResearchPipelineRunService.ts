@@ -6,7 +6,8 @@ import {
 import {
     hashExperimentSnapshotPayload,
     type ExperimentSnapshot,
-    type ExperimentSnapshotStore
+    type ExperimentSnapshotStore,
+    type ExperimentSnapshotWriteFence
 } from "./ImmutableSnapshotStore";
 import {
     ResearchPipelineOrchestrator,
@@ -28,7 +29,8 @@ export interface ResearchPipelineRunServiceOptions {
     readonly now?: () => Date;
     readonly createSnapshotId?: (runId: string, stage: string) => string;
     readonly onRunUpdate?: (run: ExperimentRunRecord) => void | Promise<void>;
-    readonly beforeSnapshot?: () => void | Promise<void>;
+    readonly beforeSnapshot?: () => ExperimentSnapshotWriteFence | void |
+        Promise<ExperimentSnapshotWriteFence | void>;
     readonly initialRun?: ExperimentRunRecord;
 }
 
@@ -94,7 +96,7 @@ export class ResearchPipelineRunService {
             methodVersion: string,
             payload: unknown
         ): Promise<void> => {
-            await this.options.beforeSnapshot?.();
+            const writeFence = await this.options.beforeSnapshot?.();
             const contentHash = await hashExperimentSnapshotPayload(payload);
             const snapshot: ExperimentSnapshot = {
                 snapshotId: snapshotId(queued.runId, stage),
@@ -104,7 +106,7 @@ export class ResearchPipelineRunService {
                 payload
             };
             try {
-                await this.snapshotStore.append(snapshot);
+                await this.snapshotStore.append(snapshot, writeFence ?? undefined);
             } catch (appendError) {
                 // A retry may encounter the immutable snapshot written by an
                 // earlier attempt. Accept only an exact payload-hash match.
