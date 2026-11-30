@@ -490,6 +490,42 @@ describe("ResearchPipelineRunService", () => {
         expect(downstreamCalls).toEqual([]);
     });
 
+    it("rejects mismatched P4 provenance before persisting that validation stage", async () => {
+        const store = new InMemoryExperimentSnapshotStore();
+        const downstreamCalls: string[] = [];
+        const mismatchedAdapters: ResearchPipelineAdapters = {
+            ...adapters(),
+            runNullValidation: async (_source, researchContext) => ({
+                ...validationEvidence(true, researchContext),
+                provenance: {
+                    ...validationEvidence(true, researchContext).provenance,
+                    scopeId: "wrong-p4-scope"
+                }
+            }),
+            runWalkForwardValidation: async (_source, researchContext) => {
+                downstreamCalls.push("walk-forward");
+                return validationEvidence(true, researchContext);
+            },
+            runConformalValidation: async (_source, researchContext) => {
+                downstreamCalls.push("conformal");
+                return validationEvidence(true, researchContext);
+            }
+        };
+
+        const result = await service(store).execute(runInput(), dataset(), mismatchedAdapters);
+
+        expect(result.run.status).toBe("failed");
+        expect(result.error).toMatch(/Null validation provenance does not match/i);
+        expect(result.run.artifacts).toHaveLength(1);
+        expect(result.snapshots.map(snapshot => snapshot.snapshotId)).toEqual([
+            "run-p5-5-001:p3-measurement"
+        ]);
+        expect((await store.listByRun(runInput().runId)).map(snapshot => snapshot.snapshotId)).toEqual([
+            "run-p5-5-001:p3-measurement"
+        ]);
+        expect(downstreamCalls).toEqual([]);
+    });
+
     it("fails closed when a P3 HMM measurement has an invalid parameter-set hash", async () => {
         const malformedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
