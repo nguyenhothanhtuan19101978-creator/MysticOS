@@ -35,6 +35,7 @@ export class MysticNumberLabResearchRuntime {
     private readonly runs: IndexedDbExperimentRunStore;
     private readonly coordinator: ResearchPipelineRunCoordinator;
     private closed = false;
+    private activeExecutions = 0;
 
     constructor(options: MysticNumberLabResearchRuntimeOptions = {}) {
         this.snapshots = new IndexedDbExperimentPersistence(options.persistence);
@@ -52,7 +53,12 @@ export class MysticNumberLabResearchRuntime {
         adapters: ResearchPipelineAdapters
     ): Promise<ResearchPipelineRunExecution> {
         this.assertOpen();
-        return this.coordinator.execute(input, dataset, adapters);
+        this.activeExecutions += 1;
+        try {
+            return await this.coordinator.execute(input, dataset, adapters);
+        } finally {
+            this.activeExecutions -= 1;
+        }
     }
 
     async getRun(runId: string): Promise<ExperimentRunRecord | undefined> {
@@ -60,9 +66,9 @@ export class MysticNumberLabResearchRuntime {
         return this.runs.get(runId);
     }
 
-    async listRuns(): Promise<readonly ExperimentRunRecord[]> {
+    async listRuns(options: { readonly limit?: number; readonly offset?: number } = {}): Promise<readonly ExperimentRunRecord[]> {
         this.assertOpen();
-        return this.snapshots.listRuns();
+        return this.snapshots.listRuns(options);
     }
 
     async listSnapshots(runId: string): Promise<readonly ExperimentSnapshot[]> {
@@ -72,6 +78,11 @@ export class MysticNumberLabResearchRuntime {
 
     close(): void {
         if (this.closed) return;
+        if (this.activeExecutions > 0) {
+            throw new Error(
+                `Cannot close Mystic Number Lab research runtime while ${this.activeExecutions} execution(s) are active. Wait for completion, then close.`
+            );
+        }
         this.closed = true;
         this.runs.close();
         this.snapshots.close();
