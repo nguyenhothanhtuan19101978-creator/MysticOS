@@ -182,9 +182,9 @@ export class ResearchPipelineRunService {
 
         const instrumented: ResearchPipelineAdapters = {
             buildContext: adapters.buildContext,
-            runP3Measurements: async (source, context, tierSeries) => {
+            runP3Measurements: async ({ dataset: source, context, tierSeries }) => {
                 const measurements: P3MeasurementBundle =
-                    await adapters.runP3Measurements(source, context, tierSeries);
+                    await adapters.runP3Measurements({ dataset: source, context, tierSeries });
                 await capture("p3-measurement", "p3_measurement",
                     p3Method.methodId, p3Method.methodVersion, "runP3Measurements", {
                         stage: "p3_measurement",
