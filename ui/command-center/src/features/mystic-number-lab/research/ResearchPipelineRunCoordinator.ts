@@ -53,11 +53,19 @@ function defaultLeaseToken(): string {
  * Durable multi-worker safety depends on a transactional ExperimentRunStore.
  */
 export class ResearchPipelineRunCoordinator {
+    private readonly runStore: ExperimentRunStore;
+    private readonly snapshotStore: ExperimentSnapshotStore;
+    private readonly options: ResearchPipelineRunCoordinatorOptions;
+
     constructor(
-        private readonly runStore: ExperimentRunStore,
-        private readonly snapshotStore: ExperimentSnapshotStore,
-        private readonly options: ResearchPipelineRunCoordinatorOptions = {}
-    ) {}
+        runStore: ExperimentRunStore,
+        snapshotStore: ExperimentSnapshotStore,
+        options: ResearchPipelineRunCoordinatorOptions = {}
+    ) {
+        this.runStore = runStore;
+        this.snapshotStore = snapshotStore;
+        this.options = options;
+    }
 
     async execute(
         input: ResearchPipelineRunInput,
