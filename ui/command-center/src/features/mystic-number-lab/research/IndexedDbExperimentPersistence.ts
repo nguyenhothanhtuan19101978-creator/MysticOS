@@ -32,6 +32,18 @@ export interface IndexedDbExperimentPersistenceOptions {
     readonly beforeAppendCommit?: () => void;
 }
 
+/** Exclusive position in newest-first run history, ordered by createdAt then runId. */
+export interface ExperimentRunHistoryCursor {
+    readonly createdAt: string;
+    readonly runId: string;
+}
+
+/** One bounded run-history page and the exclusive cursor for the next page. */
+export interface ExperimentRunHistoryPage {
+    readonly runs: readonly ExperimentRunRecord[];
+    readonly nextCursor: ExperimentRunHistoryCursor | null;
+}
+
 const DEFAULT_DATABASE = "mysticos-mystic-number-lab-research";
 const DEFAULT_VERSION = 2;
 const RUNS_STORE = "experiment-runs";
@@ -545,6 +557,78 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             return run;
         }));
         return Object.freeze(runs);
+    }
+
+    /**
+     * Read a bounded newest-first history page using the compound index key.
+     * Unlike offset pagination, later pages remain anchored after the last
+     * returned (createdAt, runId) pair when newer runs are inserted.
+     */
+    async listRunsPage(options: {
+        readonly limit?: number;
+        readonly after?: ExperimentRunHistoryCursor;
+    } = {}): Promise<ExperimentRunHistoryPage> {
+        const limit = options.limit ?? 50;
+        const after = options.after;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) {
+            throw new Error("Run history cursor pagination requires limit 1..500.");
+        }
+        if (after !== undefined &&
+            (!after || typeof after.createdAt !== "string" ||
+                !Number.isFinite(Date.parse(after.createdAt)) ||
+                new Date(Date.parse(after.createdAt)).toISOString() !== after.createdAt ||
+                typeof after.runId !== "string" || !after.runId.trim())) {
+            throw new Error("Run history cursor requires a canonical createdAt timestamp and non-empty runId.");
+        }
+
+        const database = await this.open();
+        const transaction = database.transaction(RUNS_STORE, "readonly");
+        const done = transactionDone(transaction);
+        const page: unknown[] = [];
+        const range = after
+            ? IDBKeyRange.upperBound([after.createdAt, after.runId], true)
+            : null;
+        await new Promise<void>((resolve, reject) => {
+            const request = transaction.objectStore(RUNS_STORE)
+                .index("byCreatedAtAndRunId").openCursor(range, "prev");
+            request.onerror = () => reject(request.error ?? new Error("Unable to read run history cursor page."));
+            request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor || page.length >= limit + 1) {
+                    resolve();
+                    return;
+                }
+                page.push(cursor.value);
+                cursor.continue();
+            };
+        });
+        await done;
+
+        const hasMore = page.length > limit;
+        const selected = page.slice(0, limit);
+        // As with offset reads, fingerprint and terminal snapshot integrity
+        // are verified for every returned record before exposing the page.
+        const runs = await Promise.all(selected.map(async value => {
+            if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
+            const run = validateExperimentRunRecord(value.run);
+            const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
+            if (expectedRequestHash !== value.requestHash.toLowerCase()) {
+                throw new Error("Persisted experiment run request fingerprint mismatch.");
+            }
+            if (isTerminalRun(run)) {
+                const snapshots = await this.listByRun(run.runId);
+                await verifyTerminalRunArtifactSnapshotBijection(run, snapshots);
+            }
+            return run;
+        }));
+        const last = runs[runs.length - 1];
+        const nextCursor = hasMore && last
+            ? Object.freeze({ createdAt: last.createdAt, runId: last.runId })
+            : null;
+        return Object.freeze({
+            runs: Object.freeze(runs),
+            nextCursor
+        });
     }
 
     async append(snapshot: ExperimentSnapshot, fence?: ExperimentSnapshotWriteFence): Promise<void> {
