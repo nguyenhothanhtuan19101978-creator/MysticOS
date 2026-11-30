@@ -144,6 +144,41 @@ function validateTransition(previous: ExperimentRunRecord, next: ExperimentRunRe
     }
 }
 
+async function verifyTerminalRunArtifactSnapshotBijection(
+    run: ExperimentRunRecord,
+    snapshots: readonly ExperimentSnapshot[]
+): Promise<void> {
+    if (snapshots.length !== run.artifacts.length) {
+        throw new Error("Terminal run history artifact references do not match persisted snapshots.");
+    }
+    const snapshotsById = new Map<string, ExperimentSnapshot>();
+    for (const snapshot of snapshots) {
+        if (snapshot.runId !== run.runId || snapshotsById.has(snapshot.snapshotId)) {
+            throw new Error("Terminal run history contains an invalid or duplicate snapshot.");
+        }
+        snapshotsById.set(snapshot.snapshotId, snapshot);
+    }
+    const artifactIds = new Set<string>();
+    for (const artifact of run.artifacts) {
+        if (artifactIds.has(artifact.artifactId)) {
+            throw new Error("Terminal run history contains duplicate artifact references.");
+        }
+        artifactIds.add(artifact.artifactId);
+        const snapshot = snapshotsById.get(artifact.artifactId);
+        if (!snapshot || snapshot.contentHash.toLowerCase() !== artifact.contentHash.toLowerCase()) {
+            throw new Error("Terminal run history artifact reference does not match its snapshot.");
+        }
+    }
+    if (artifactIds.size !== snapshotsById.size ||
+        [...snapshotsById.keys()].some(snapshotId => !artifactIds.has(snapshotId))) {
+        throw new Error("Terminal run history artifact references are not a one-to-one match with snapshots.");
+    }
+}
+
+function isTerminalRun(run: ExperimentRunRecord): boolean {
+    return run.status === "completed" || run.status === "partial" || run.status === "failed";
+}
+
 export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
     private readonly factory: IDBFactory;
     private readonly databaseName: string;
@@ -427,6 +462,10 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         if (expectedRequestHash !== value.requestHash) {
             throw new Error("Persisted experiment run request fingerprint mismatch.");
         }
+        if (isTerminalRun(run)) {
+            const snapshots = await this.listByRun(run.runId);
+            await verifyTerminalRunArtifactSnapshotBijection(run, snapshots);
+        }
         return run;
     }
 
@@ -466,6 +505,10 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
             if (expectedRequestHash !== value.requestHash) {
                 throw new Error("Persisted experiment run request fingerprint mismatch.");
+            }
+            if (isTerminalRun(run)) {
+                const snapshots = await this.listByRun(run.runId);
+                await verifyTerminalRunArtifactSnapshotBijection(run, snapshots);
             }
             return run;
         }));
