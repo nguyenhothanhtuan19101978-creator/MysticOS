@@ -869,6 +869,65 @@ async function main(): Promise<void> {
                 throw new Error("Runtime run history did not reject a corrupted request fingerprint.");
             }
 
+            // A matching requestHash must not let a modified persisted run
+            // identity pass through the claim busy/terminal fast paths.
+            const identityDatabaseName = input.databaseName + "-corrupt-identity";
+            const identityRunStore = new IndexedDbExperimentRunStore({
+                databaseName: identityDatabaseName
+            });
+            const identityQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-corrupt-identity-009",
+                experimentId: "browser-corrupt-identity"
+            });
+            const identityRequestHash = await hashExperimentSnapshotPayload(identityQueued);
+            await identityRunStore.claim({
+                run: identityQueued,
+                requestHash: identityRequestHash,
+                now: "2026-11-30T00:04:10.000Z",
+                leaseMilliseconds: 60_000,
+                token: "identity-integrity-worker"
+            });
+            const identityDb = await new Promise(function (resolve, reject) {
+                const request = indexedDB.open(identityDatabaseName, 2);
+                request.onsuccess = function () { resolve(request.result); };
+                request.onerror = function () { reject(request.error); };
+            });
+            await new Promise(function (resolve, reject) {
+                const transaction = identityDb.transaction("experiment-runs", "readwrite");
+                const store = transaction.objectStore("experiment-runs");
+                const request = store.get(identityQueued.runId);
+                request.onsuccess = function () {
+                    const record = request.result;
+                    store.put({
+                        ...record,
+                        run: {
+                            ...record.run,
+                            dataset: { ...record.run.dataset, regionId: "tampered-region" }
+                        }
+                    });
+                };
+                transaction.oncomplete = resolve;
+                transaction.onerror = function () { reject(transaction.error); };
+            });
+            identityDb.close();
+            let corruptIdentityRejected = false;
+            try {
+                await identityRunStore.claim({
+                    run: identityQueued,
+                    requestHash: identityRequestHash,
+                    now: "2026-11-30T00:04:10.001Z",
+                    leaseMilliseconds: 60_000,
+                    token: "identity-integrity-replay"
+                });
+            } catch (error) {
+                corruptIdentityRejected = String(error).includes("identity does not match");
+            }
+            identityRunStore.close();
+            if (!corruptIdentityRejected) {
+                throw new Error("Durable claim accepted a persisted run whose immutable identity was modified.");
+            }
+
             const upgradeDatabaseName = input.databaseName + "-versionchange";
             const upgradeRuntime = createMysticNumberLabResearchRuntime({
                 persistence: { databaseName: upgradeDatabaseName }
@@ -899,6 +958,7 @@ async function main(): Promise<void> {
                     lazySnapshots.length === 0,
                 closedRuntimeRejected,
                 corruptFingerprintRejected,
+                corruptIdentityRejected,
                 versionchangeUpgradeSucceeded,
                 snapshotCount: artifacts.length,
                 canonicalHmmRestored,
