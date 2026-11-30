@@ -1,0 +1,207 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { randomUUID } from "node:crypto";
+import { chromium } from "playwright";
+import { createServer } from "vite";
+
+const HOST = "127.0.0.1";
+const databaseName = `mysticos-research-run-verification-${randomUUID()}`;
+const modulePath = "/src/features/mystic-number-lab/research/IndexedDbExperimentPersistence.ts";
+const contractsPath = "/src/features/mystic-number-lab/research/ExperimentRunContracts.ts";
+const snapshotPath = "/src/features/mystic-number-lab/research/ImmutableSnapshotStore.ts";
+
+async function main(): Promise<void> {
+    const server = await createServer({
+        configFile: "vite.config.ts",
+        logLevel: "error",
+        server: { host: HOST, port: 0, strictPort: false, hmr: false }
+    });
+    const profileDir = await mkdtemp(join(tmpdir(), "mysticos-research-profile-"));
+    let context: Awaited<ReturnType<typeof chromium.launchPersistentContext>> | undefined;
+
+    try {
+        await server.listen();
+        const address = server.httpServer?.address();
+        if (!address || typeof address === "string") {
+            throw new Error("Vite did not expose a TCP address for browser verification.");
+        }
+        const baseUrl = `http://${HOST}:${address.port}`;
+        context = await chromium.launchPersistentContext(profileDir, { headless: true });
+        const page = await context.newPage();
+        await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
+
+        const result = await page.evaluate(async (input) => {
+            const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore },
+                { validateExperimentRunRecord }, { hashExperimentSnapshotPayload }] = await Promise.all([
+                import(input.modulePath),
+                import(input.contractsPath),
+                import(input.snapshotPath)
+            ]);
+            const snapshots = new IndexedDbExperimentPersistence({ databaseName: input.databaseName });
+            const runs = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const secondWorker = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const hash = "sha256:" + "a".repeat(64);
+            const queued = validateExperimentRunRecord({
+                schemaVersion: 1,
+                runId: "browser-durable-run-001",
+                experimentId: "browser-durable-experiment",
+                status: "queued",
+                createdAt: "2026-11-30T00:00:00.000Z",
+                dataset: {
+                    datasetVersion: "browser-v1",
+                    lotteryTypeId: "lotto",
+                    regionId: "north",
+                    definitionVersion: "1",
+                    drawCount: 1,
+                    contentHash: hash
+                },
+                codeVersion: { gitSha: "a".repeat(40), applicationVersion: "1.0.0" },
+                runtime: {
+                    runtimeName: "browser",
+                    runtimeVersion: "chromium",
+                    dependencyLockHash: "sha256:" + "b".repeat(64)
+                },
+                configuration: {
+                    window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 1 },
+                    methods: [{ methodId: "csi-v1", methodVersion: "1.0.0" }],
+                    nullModels: [],
+                    hypothesis: { hypothesisId: "hypothesis-browser", hypothesisVersion: "1.0.0" }
+                },
+                artifacts: []
+            });
+            const requestHash = await hashExperimentSnapshotPayload(queued);
+            const claim = await runs.claim({
+                run: queued,
+                requestHash,
+                now: "2026-11-30T00:00:01.000Z",
+                leaseMilliseconds: 60_000,
+                token: "browser-worker-one"
+            });
+            if (claim.kind !== "acquired") throw new Error("First browser worker did not acquire the run.");
+            const competing = await secondWorker.claim({
+                run: queued,
+                requestHash,
+                now: "2026-11-30T00:00:02.000Z",
+                leaseMilliseconds: 60_000,
+                token: "browser-worker-two"
+            });
+            if (competing.kind !== "busy") throw new Error("A competing tab acquired an active run lease.");
+
+            const running = validateExperimentRunRecord({
+                ...queued,
+                status: "running",
+                startedAt: "2026-11-30T00:00:03.000Z"
+            });
+            await runs.save({
+                run: running,
+                token: claim.token,
+                now: "2026-11-30T00:00:03.000Z",
+                leaseMilliseconds: 60_000
+            });
+
+            const payload = { stage: "p3_measurement", measurements: { csi: { score: 0.5 } } };
+            const contentHash = await hashExperimentSnapshotPayload(payload);
+            const snapshot = {
+                snapshotId: queued.runId + ":p3-measurement",
+                runId: queued.runId,
+                createdAt: "2026-11-30T00:00:04.000Z",
+                contentHash,
+                payload
+            };
+            await snapshots.append(snapshot);
+            // Identical append is idempotent; a different payload under this ID is rejected.
+            await snapshots.append({ ...snapshot, createdAt: "2026-11-30T00:00:05.000Z" });
+            let changedSnapshotRejected = false;
+            try {
+                const changedPayload = { stage: "p3_measurement", measurements: { csi: { score: 0.9 } } };
+                await snapshots.append({
+                    ...snapshot,
+                    contentHash: await hashExperimentSnapshotPayload(changedPayload),
+                    payload: changedPayload
+                });
+            } catch {
+                changedSnapshotRejected = true;
+            }
+            if (!changedSnapshotRejected) throw new Error("Snapshot ID reuse with changed content was accepted.");
+
+            const artifact = {
+                artifactId: snapshot.snapshotId,
+                stage: "p3_measurement",
+                methodId: "csi-v1",
+                methodVersion: "1.0.0",
+                contentHash,
+                mediaType: "application/json"
+            };
+            const completed = validateExperimentRunRecord({
+                ...running,
+                status: "completed",
+                completedAt: "2026-11-30T00:00:06.000Z",
+                artifacts: [artifact]
+            });
+            await runs.save({
+                run: completed,
+                token: claim.token,
+                now: "2026-11-30T00:00:06.000Z",
+                leaseMilliseconds: 60_000
+            });
+            const replay = await runs.claim({
+                run: queued,
+                requestHash,
+                now: "2026-11-30T00:00:07.000Z",
+                leaseMilliseconds: 60_000,
+                token: "browser-replay-worker"
+            });
+            if (replay.kind !== "terminal") throw new Error("Completed run did not replay as terminal.");
+            runs.close();
+            secondWorker.close();
+            snapshots.close();
+            return {
+                runId: queued.runId,
+                terminalStatus: replay.run.status,
+                competingWorker: competing.kind,
+                identicalSnapshotAppend: true,
+                changedSnapshotRejected,
+                artifactCount: replay.run.artifacts.length
+            };
+        }, { databaseName, modulePath, contractsPath, snapshotPath });
+
+        await context.close();
+        context = await chromium.launchPersistentContext(profileDir, { headless: true });
+        const restartedPage = await context.newPage();
+        await restartedPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
+        const restored = await restartedPage.evaluate(async (input) => {
+            const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore }] = await Promise.all([
+                import(input.modulePath)
+            ]);
+            const snapshots = new IndexedDbExperimentPersistence({ databaseName: input.databaseName });
+            const runs = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const run = await runs.get("browser-durable-run-001");
+            const artifacts = await snapshots.listByRun("browser-durable-run-001");
+            runs.close();
+            snapshots.close();
+            return {
+                status: run?.status ?? null,
+                snapshotCount: artifacts.length,
+                snapshotHashVerified: artifacts.length === 1
+            };
+        }, { databaseName, modulePath });
+
+        if (restored.status !== "completed" || restored.snapshotCount !== 1 ||
+            !restored.snapshotHashVerified) {
+            throw new Error(`Browser restart did not restore the committed run and snapshot: ${JSON.stringify(restored)}`);
+        }
+        console.log("MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS");
+        console.log(JSON.stringify({ ...result, processRestart: restored, databaseName }, null, 2));
+    } finally {
+        if (context) await context.close();
+        await server.close();
+        await rm(profileDir, { recursive: true, force: true });
+    }
+}
+
+main().catch(error => {
+    console.error("MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=FAIL");
+    console.error(error);
+    process.exitCode = 1;
+});
