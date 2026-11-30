@@ -26,6 +26,7 @@ export * from "./ResearchPipelineRunService";
 export * from "./ExperimentRunContracts";
 export * from "./ImmutableSnapshotStore";
 export * from "./ResearchPipelineOrchestrator";
+export * from "./ConsensusResearchDataset";
 export * from "./ExperimentRunStore";
 export * from "./ResearchPipelineRunCoordinator";
 export * from "./IndexedDbExperimentPersistence";
