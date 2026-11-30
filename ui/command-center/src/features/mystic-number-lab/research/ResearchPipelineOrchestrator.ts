@@ -1,7 +1,9 @@
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
 import {
+    getP3ResearchScopeId,
     validateP3MeasurementAdapterBundle,
     type P3MeasurementAdapter,
+    type P3MeasurementProvenance,
     type P3MeasurementAdapterBundle,
     type P3MeasurementContext
 } from "./P3MeasurementAdapterContract";
@@ -19,6 +21,8 @@ export type P3MeasurementBundle = P3MeasurementAdapterBundle;
 export interface ValidationStageEvidence {
     readonly passed: boolean;
     readonly artifact: unknown;
+    /** Dataset, research scope and observation window validated by this stage. */
+    readonly provenance: P3MeasurementProvenance;
     readonly limitations?: readonly string[];
 }
 
@@ -103,9 +107,22 @@ function isCleanConsensus(dataset: ResearchPipelineDataset): boolean {
         summary.disputedDrawCount === 0;
 }
 
-function validateEvidence(evidence: ValidationStageEvidence, stage: string): void {
+function validateEvidence(
+    evidence: ValidationStageEvidence,
+    stage: string,
+    context: ResearchPipelineContext
+): void {
     if (!evidence || typeof evidence !== "object" || typeof evidence.passed !== "boolean") {
         throw new Error(stage + " adapter must return explicit pass/fail evidence.");
+    }
+    const provenance = evidence.provenance;
+    if (!provenance ||
+        provenance.datasetContentHash !== context.datasetIdentity.contentHash ||
+        provenance.scopeId !== getP3ResearchScopeId(context) ||
+        provenance.window?.unit !== context.window.unit ||
+        provenance.window?.startInclusive !== context.window.startInclusive ||
+        provenance.window?.endExclusive !== context.window.endExclusive) {
+        throw new Error(stage + " provenance does not match the validated dataset, research scope and observation window.");
     }
 }
 
@@ -156,7 +173,7 @@ export class ResearchPipelineOrchestrator {
         });
 
         const nullEvidence = await adapters.runNullValidation(dataset, context, measurements);
-        validateEvidence(nullEvidence, "Null validation");
+        validateEvidence(nullEvidence, "Null validation", context);
         if (!nullEvidence.passed) {
             return {
                 datasetId: dataset.datasetId,
@@ -173,7 +190,7 @@ export class ResearchPipelineOrchestrator {
         const walkForwardEvidence = await adapters.runWalkForwardValidation(
             dataset, context, measurements, nullEvidence
         );
-        validateEvidence(walkForwardEvidence, "Walk-forward validation");
+        validateEvidence(walkForwardEvidence, "Walk-forward validation", context);
         if (!walkForwardEvidence.passed) {
             return {
                 datasetId: dataset.datasetId,
@@ -190,7 +207,7 @@ export class ResearchPipelineOrchestrator {
         const conformalEvidence = await adapters.runConformalValidation(
             dataset, context, measurements, nullEvidence, walkForwardEvidence
         );
-        validateEvidence(conformalEvidence, "Conformal validation");
+        validateEvidence(conformalEvidence, "Conformal validation", context);
         if (!conformalEvidence.passed) {
             return {
                 datasetId: dataset.datasetId,
