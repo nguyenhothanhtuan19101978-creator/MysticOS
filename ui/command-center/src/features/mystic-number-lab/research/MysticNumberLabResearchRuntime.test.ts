@@ -1,0 +1,67 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+    createMysticNumberLabResearchRuntime,
+    type MysticNumberLabResearchRuntime
+} from "./MysticNumberLabResearchRuntime";
+
+const indexedDBOpen = vi.fn();
+
+function createRuntime(): MysticNumberLabResearchRuntime {
+    vi.stubGlobal("indexedDB", { open: indexedDBOpen } as unknown as IDBFactory);
+    return createMysticNumberLabResearchRuntime();
+}
+
+afterEach(() => {
+    vi.unstubAllGlobals();
+    indexedDBOpen.mockReset();
+});
+
+describe("MysticNumberLabResearchRuntime", () => {
+    it("constructs without opening IndexedDB until an operation is requested", () => {
+        const runtime = createRuntime();
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+    });
+
+    it("fails fast for every public read API after close", async () => {
+        const runtime = createRuntime();
+        runtime.close();
+
+        await expect(runtime.getRun("run-closed")).rejects.toThrow("runtime is closed");
+        await expect(runtime.listRuns()).rejects.toThrow("runtime is closed");
+        await expect(runtime.listSnapshots("run-closed")).rejects.toThrow("runtime is closed");
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+    });
+
+    it("requires pipeline version and adapter provenance before opening durable storage", async () => {
+        const runtime = createRuntime();
+        await expect(runtime.execute(
+            { configuration: {} } as never,
+            {} as never,
+            {} as never
+        )).rejects.toThrow(/pipelineVersion.*adapter provenance/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+    });
+
+    it("rejects an adapter manifest whose content hash does not match", async () => {
+        const runtime = createRuntime();
+        const adapters = [
+            { adapterId: "buildContext", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runP3Measurements", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runNullValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runConformalValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" }
+        ];
+        await expect(runtime.execute({
+            configuration: {
+                pipelineVersion: "p5.8.2",
+                adapterManifestHash: "sha256:" + "f".repeat(64),
+                adapters
+            }
+        } as never, {} as never, {} as never)).rejects.toThrow(/manifest hash does not match/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+    });
+});
