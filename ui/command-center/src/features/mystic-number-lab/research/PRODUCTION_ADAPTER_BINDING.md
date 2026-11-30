@@ -93,3 +93,42 @@ P5.8.4 is complete only when:
 
 This document does not claim any of those implementation or verification
 criteria have passed.
+
+## P5.8.4 implementation checkpoint — consensus regional context bridge
+
+Implementation is now present in `ConsensusRegionalResearchContext.ts` and
+exported from the research barrel.
+
+The bridge requires all of the following as explicit inputs:
+- a `ResearchPipelineDataset` created by the consensus dataset builder;
+- a validated, versioned `RegionalLotteryDefinition`;
+- a versioned configuration naming `datasetVersion`, station, tier IDs,
+  method identity, observation unit, research stage and eligible-draw window;
+- the exact supported observation projection
+  `consensus-two-digit-tier-results-v1`.
+
+Before producing a context, it recomputes the complete dataset digest, checks
+summary reconciliation and rejects any pending/disputed draw, validates the
+regional definition and effective dates, verifies per-draw consensus hashes
+and source agreement metadata, verifies each selected tier's projected
+result count and two-digit categorical values, and rejects duplicate or
+ambiguous station chronology. It returns the regional context, a frozen
+canonical configuration, configuration/definition/context hashes, and
+per-draw consensus evidence references.
+
+Important contract limitation: `ConsensusDrawRecord` does not contain
+lottery type, issuer, issuance, region, definition version, original source
+record IDs, per-source raw hashes, or import timestamps. The bridge therefore
+does not manufacture `RegionalLotteryDraw` objects or invent these missing
+fields. Lottery/issuer/issuance/region/definition identity comes only from the
+explicit validated definition; station and tier selection come only from the
+explicit configuration. The context is tied to the complete consensus batch
+hash even though its analysis scope selects one station and explicit tiers.
+The observation values remain the consensus gate's two-digit projection;
+original full prize strings are not reconstructed.
+
+Current implementation status: code, focused test file and research barrel
+export are committed. **Máy 2 targeted tests and production build are pending**.
+Do not claim P5.8.4 complete until local verification succeeds and any issues
+are resolved. This bridge is not yet wired into a production five-adapter
+registry or an application-owned run workflow.
