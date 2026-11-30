@@ -29,6 +29,7 @@ export interface ResearchPipelineRunServiceOptions {
     readonly createSnapshotId?: (runId: string, stage: string) => string;
     readonly onRunUpdate?: (run: ExperimentRunRecord) => void | Promise<void>;
     readonly beforeSnapshot?: () => void | Promise<void>;
+    readonly initialRun?: ExperimentRunRecord;
 }
 
 export interface ResearchPipelineRunExecution {
@@ -64,14 +65,22 @@ export class ResearchPipelineRunService {
         }
         if (queued.runId.trim().length === 0) throw new Error("runId is required.");
 
-        await this.options.onRunUpdate?.(queued);
+        const initialRun = this.options.initialRun
+            ? validateExperimentRunRecord(this.options.initialRun)
+            : queued;
+        if (initialRun.runId !== queued.runId ||
+            (initialRun.status !== "queued" && initialRun.status !== "running")) {
+            throw new Error("Only the matching queued or interrupted running record can be resumed.");
+        }
+        const resumingRunning = initialRun.status === "running";
+        if (!resumingRunning) await this.options.onRunUpdate?.(queued);
         const now = this.options.now ?? (() => new Date());
         const snapshotId = this.options.createSnapshotId ??
             ((runId: string, stage: string) => `${runId}:${stage}`);
-        const startedAt = now().toISOString();
+        const startedAt = initialRun.startedAt ?? now().toISOString();
         const snapshots: ExperimentSnapshot[] = [];
         const artifacts: ExperimentArtifactReference[] = [];
-        const running = validateExperimentRunRecord({
+        const running = resumingRunning ? initialRun : validateExperimentRunRecord({
             ...queued,
             status: "running",
             startedAt,
@@ -183,7 +192,7 @@ export class ResearchPipelineRunService {
         };
 
         try {
-            await this.options.onRunUpdate?.(running);
+            if (!resumingRunning) await this.options.onRunUpdate?.(running);
             const pipeline = await ResearchPipelineOrchestrator.run(dataset, instrumented);
             const completedAt = now().toISOString();
             const run = validateExperimentRunRecord({
