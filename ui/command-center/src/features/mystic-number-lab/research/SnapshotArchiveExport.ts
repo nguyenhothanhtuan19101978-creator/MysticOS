@@ -1,4 +1,3 @@
-import { saveFile, type SaveFileResult } from "../../../core/files/UniversalFileSave";
 import {
     verifySnapshotArchive,
     type SnapshotArchive
@@ -7,7 +6,23 @@ import {
 export const SNAPSHOT_ARCHIVE_EXPORT_MIME_TYPE = "application/vnd.mysticos.mnl-run-archive+json";
 export const SNAPSHOT_ARCHIVE_EXPORT_EXTENSION = ".mnl-archive.json";
 
-export interface SnapshotArchiveExportResult extends SaveFileResult {
+export interface SnapshotArchiveSaveRequest {
+    readonly blob: Blob;
+    readonly fileName: string;
+    readonly mimeType: string;
+    readonly description: string;
+}
+
+export interface SnapshotArchiveSaveResult {
+    readonly method: "picker" | "download";
+    readonly fileName: string;
+}
+
+export type SnapshotArchiveSave = (
+    request: SnapshotArchiveSaveRequest
+) => Promise<SnapshotArchiveSaveResult>;
+
+export interface SnapshotArchiveExportResult extends SnapshotArchiveSaveResult {
     readonly archiveId: string;
     readonly runId: string;
     readonly contentHash: string;
@@ -50,13 +65,22 @@ export async function verifySnapshotArchiveExport(input: Blob | ArrayBuffer | st
 }
 
 /**
- * Save a verified archive through MysticOS' shared browser file-save boundary.
- * A successful save reports browser acceptance, not independent read-back or
+ * Save a verified archive through an application-provided file-save boundary.
+ * A successful save reports host acceptance, not independent read-back or
  * proof that the user retained the file; callers must not release source data.
+ *
+ * The application layer can pass MysticOS' UniversalFileSave.saveFile here
+ * without coupling this research module to the application TypeScript project.
  */
-export async function exportVerifiedSnapshotArchive(input: unknown): Promise<SnapshotArchiveExportResult> {
+export async function exportVerifiedSnapshotArchive(
+    input: unknown,
+    save: SnapshotArchiveSave
+): Promise<SnapshotArchiveExportResult> {
+    if (typeof save !== "function") {
+        throw new Error("A file-save adapter is required to export a snapshot archive.");
+    }
     const { archive, blob, fileName } = await serializeVerifiedSnapshotArchive(input);
-    const saveResult = await saveFile({
+    const saveResult = await save({
         blob,
         fileName,
         mimeType: SNAPSHOT_ARCHIVE_EXPORT_MIME_TYPE,
