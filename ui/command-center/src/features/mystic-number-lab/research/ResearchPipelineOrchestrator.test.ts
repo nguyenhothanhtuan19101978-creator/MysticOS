@@ -7,8 +7,9 @@ import {
     type ValidationStageEvidence
 } from "./ResearchPipelineOrchestrator";
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
+import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
 
-const hash = "sha256:" + "a".repeat(64);
+const hash = TEST_DATASET_HASH;
 
 function consensus(overrides: Partial<ConsensusBatchResult> = {}): ConsensusBatchResult {
     return {
@@ -47,9 +48,7 @@ function dataset(result = consensus()): ResearchPipelineDataset {
 }
 
 function context(): ResearchPipelineContext {
-    return {
-        datasetIdentity: { contentHash: hash }
-    };
+    return createP3TestContext(hash);
 }
 
 function evidence(passed: boolean): ValidationStageEvidence {
@@ -65,9 +64,9 @@ function adapters(
             calls.push("context");
             return context();
         },
-        runP3Measurements: async () => {
+        runP3Measurements: async (source, researchContext, tierSeries) => {
             calls.push("p3");
-            return { csi: { score: 0.4 }, tir: { status: "descriptive_only" }, hmm: { stateCount: 2 } };
+            return createP3TestBundle(source, researchContext, tierSeries);
         },
         runNullValidation: async () => {
             calls.push("null");
@@ -92,11 +91,12 @@ describe("ResearchPipelineOrchestrator", () => {
         expect(calls).toEqual(["context", "p3", "null", "walk-forward", "conformal"]);
         expect(result.status).toBe("completed");
         expect(result.evidenceLevel).toBe("conformal_validated");
-        expect(result.measurements).toEqual({
-            csi: { score: 0.4 },
-            tir: { status: "descriptive_only" },
-            hmm: { stateCount: 2 }
+        expect(result.measurements?.csi).toMatchObject({
+            methodId: "composite-structural-index-v1",
+            status: "provisional",
+            score: 0.4
         });
+        expect(result.measurements?.hmm).toHaveLength(2);
     });
 
     it("fails closed and invokes no research stage when any draw is quarantined", async () => {
