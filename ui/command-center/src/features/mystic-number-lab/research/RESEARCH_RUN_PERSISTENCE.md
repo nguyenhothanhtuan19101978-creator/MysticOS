@@ -463,3 +463,14 @@ The earlier Máy 2 log showed one failing tier-date test and a TypeScript unused
 function error. The correction and new Categorical HMM code are committed,
 but this revision is pending local verification until the commands above
 complete successfully on Máy 2. No GitHub Actions were run.
+
+## Máy 2 verification update — tier series and categorical HMM
+
+On 2026-11-30, the user supplied the following local output from Máy 2 after updating the date-validation fix and categorical HMM implementation:
+
+- Vitest 4.1.10: `ConsensusTierSeries.test.ts` — 6 tests passed; `CategoricalHMM.test.ts` — 4 tests passed.
+- Targeted suite: **2 test files passed, 10 tests passed**.
+- `npm run build`: TypeScript project build completed and Vite production build completed successfully; **1,195 modules transformed** and Vite reported `built in 969ms`.
+- Vite emitted the non-fatal chunk-size advisory for bundles larger than 500 kB. PowerShell surfaced the stderr warning through its `NativeCommandError` wrapper, but the Vite success line confirms that the production build completed.
+
+This local evidence verifies the tier-series date/order validation and the categorical HMM inference/decoding foundation at the reported revision. It does not verify trained HMM fitting, production HMM/Null Model adapters, coordinator integration of deterministic pipeline hashes, per-stage provenance snapshots, or full runtime integration. No GitHub Actions were run.
