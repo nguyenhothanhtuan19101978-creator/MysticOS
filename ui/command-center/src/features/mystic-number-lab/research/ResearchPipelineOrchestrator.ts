@@ -107,11 +107,11 @@ function isCleanConsensus(dataset: ResearchPipelineDataset): boolean {
         summary.disputedDrawCount === 0;
 }
 
-function validateEvidence(
+export function validateValidationStageEvidence(
     evidence: ValidationStageEvidence,
     stage: string,
     context: ResearchPipelineContext
-): void {
+): ValidationStageEvidence {
     if (!evidence || typeof evidence !== "object" || typeof evidence.passed !== "boolean") {
         throw new Error(stage + " adapter must return explicit pass/fail evidence.");
     }
@@ -124,6 +124,7 @@ function validateEvidence(
         provenance.window?.endExclusive !== context.window.endExclusive) {
         throw new Error(stage + " provenance does not match the validated dataset, research scope and observation window.");
     }
+    return evidence;
 }
 
 export class ResearchPipelineOrchestrator {
@@ -173,7 +174,7 @@ export class ResearchPipelineOrchestrator {
         });
 
         const nullEvidence = await adapters.runNullValidation(dataset, context, measurements);
-        validateEvidence(nullEvidence, "Null validation", context);
+        validateValidationStageEvidence(nullEvidence, "Null validation", context);
         if (!nullEvidence.passed) {
             return {
                 datasetId: dataset.datasetId,
@@ -190,7 +191,7 @@ export class ResearchPipelineOrchestrator {
         const walkForwardEvidence = await adapters.runWalkForwardValidation(
             dataset, context, measurements, nullEvidence
         );
-        validateEvidence(walkForwardEvidence, "Walk-forward validation", context);
+        validateValidationStageEvidence(walkForwardEvidence, "Walk-forward validation", context);
         if (!walkForwardEvidence.passed) {
             return {
                 datasetId: dataset.datasetId,
@@ -207,7 +208,7 @@ export class ResearchPipelineOrchestrator {
         const conformalEvidence = await adapters.runConformalValidation(
             dataset, context, measurements, nullEvidence, walkForwardEvidence
         );
-        validateEvidence(conformalEvidence, "Conformal validation", context);
+        validateValidationStageEvidence(conformalEvidence, "Conformal validation", context);
         if (!conformalEvidence.passed) {
             return {
                 datasetId: dataset.datasetId,
