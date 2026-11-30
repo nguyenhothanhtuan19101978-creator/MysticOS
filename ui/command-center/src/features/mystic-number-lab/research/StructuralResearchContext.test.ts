@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { DrawRecord } from "../contracts/MysticNumberLabContracts";
+import type { RegionalLotteryDraw } from "../contracts/RegionalLotteryContracts";
 import type {
     GenericResearchEligibilityResult,
     RegionalResearchEligibilityResult
@@ -8,8 +10,46 @@ import {
     createRegionalStructuralResearchContext
 } from "./StructuralResearchContext";
 
+function genericDraw(index: number): DrawRecord {
+    const drawId = "generic-" + index;
+    return {
+        schemaVersion: 1,
+        drawId,
+        lotteryTypeId: "generic-test",
+        regionId: "region-a",
+        definitionVersion: "1.0.0",
+        drawAt: "2026-11-0" + index + "T18:00:00+07:00",
+        numbers: [7, 8, 9],
+        source: { sourceId: "official", sourceRecordId: drawId, sourceHash: "sha256:" + drawId },
+        importedAt: "2026-11-30T19:00:00+07:00",
+        status: "validated"
+    };
+}
+
+function regionalDraw(index: number): RegionalLotteryDraw {
+    const drawId = "regional-" + index;
+    return {
+        schemaVersion: 1,
+        drawId,
+        lotteryTypeId: "regional-test",
+        issuerId: "issuer-a",
+        issuanceId: "series-a",
+        regionId: "south",
+        definitionVersion: "2.0.0",
+        drawDate: "2026-11-0" + index,
+        stationId: "station-a",
+        results: [
+            { resultId: drawId + "-special", tierId: "special", ordinal: 1, value: "07" },
+            { resultId: drawId + "-first", tierId: "first", ordinal: 1, value: "12" }
+        ],
+        source: { sourceId: "official", sourceRecordId: drawId, sourceHash: "sha256:" + drawId },
+        importedAt: "2026-11-30T19:00:00+07:00",
+        status: "validated"
+    };
+}
+
 const genericEligibility: GenericResearchEligibilityResult = {
-    eligibleDraws: [],
+    eligibleDraws: [genericDraw(1), genericDraw(2), genericDraw(3)],
     scope: {
         domain: "generic",
         lotteryTypeId: "generic-test",
@@ -48,7 +88,7 @@ const genericEligibility: GenericResearchEligibilityResult = {
 };
 
 const regionalEligibility: RegionalResearchEligibilityResult = {
-    eligibleDraws: [],
+    eligibleDraws: [regionalDraw(1), regionalDraw(2)],
     scope: {
         domain: "regional",
         lotteryTypeId: "regional-test",
@@ -141,6 +181,50 @@ describe("StructuralResearchContext", () => {
             kind: "exact-digit-string",
             preservesLeadingZeroes: true
         });
+    });
+
+
+    it("rejects eligibility metadata when the supplied and eligible draw counts disagree with actual records", () => {
+        const mismatched = {
+            ...genericEligibility,
+            eligibleDraws: genericEligibility.eligibleDraws.slice(0, 2)
+        } as GenericResearchEligibilityResult;
+
+        expect(() => createGenericStructuralResearchContext({
+            eligibility: mismatched,
+            method,
+            window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 1 },
+            observationUnit: "eligible-draw",
+            researchStage: "descriptive_measurement"
+        })).toThrow(/completeness|draw counts/i);
+    });
+
+    it("rejects unsupported research stages at runtime", () => {
+        expect(() => createGenericStructuralResearchContext({
+            eligibility: genericEligibility,
+            method,
+            window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 1 },
+            observationUnit: "eligible-draw",
+            researchStage: "unregistered_stage" as never
+        })).toThrow(/researchStage/i);
+    });
+
+    it("rejects a regional result count that differs from the actual prize rows", () => {
+        const mismatched = {
+            ...regionalEligibility,
+            datasetIdentity: {
+                ...regionalEligibility.datasetIdentity!,
+                resultCount: 3
+            }
+        } as RegionalResearchEligibilityResult;
+
+        expect(() => createRegionalStructuralResearchContext({
+            eligibility: mismatched,
+            method,
+            window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 2 },
+            observationUnit: "eligible-draw",
+            researchStage: "exploratory"
+        })).toThrow(/resultCount|result rows/i);
     });
 
     it("requires a dataset identity so every structural measurement is reproducible", () => {
