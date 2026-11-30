@@ -1111,6 +1111,75 @@ async function main(): Promise<void> {
                 throw new Error("Durable claim accepted a persisted run whose immutable identity was modified.");
             }
 
+            // Terminal history reads must reject orphan snapshots even when
+            // the run record itself has no artifact references.
+            const orphanRunStore = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const orphanQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-terminal-history-orphan-010",
+                experimentId: "browser-terminal-history-orphan"
+            });
+            const orphanRequestHash = await hashExperimentSnapshotPayload(orphanQueued);
+            const orphanClaim = await orphanRunStore.claim({
+                run: orphanQueued,
+                requestHash: orphanRequestHash,
+                now: "2026-11-30T00:04:20.000Z",
+                leaseMilliseconds: 60_000,
+                token: "history-orphan-worker"
+            });
+            if (orphanClaim.kind !== "acquired") throw new Error("History orphan run did not acquire its lease.");
+            const orphanRunning = validateExperimentRunRecord({
+                ...orphanQueued,
+                status: "running",
+                startedAt: "2026-11-30T00:04:20.001Z"
+            });
+            await orphanRunStore.save({
+                run: orphanRunning,
+                token: orphanClaim.token,
+                now: "2026-11-30T00:04:20.001Z",
+                leaseMilliseconds: 60_000
+            });
+            const orphanPayload = { stage: "history-orphan-probe", evidence: true };
+            await snapshots.append({
+                snapshotId: orphanQueued.runId + ":orphan",
+                runId: orphanQueued.runId,
+                createdAt: "2026-11-30T00:04:20.002Z",
+                contentHash: await hashExperimentSnapshotPayload(orphanPayload),
+                payload: orphanPayload
+            }, {
+                runId: orphanQueued.runId,
+                leaseToken: orphanClaim.token,
+                now: "2026-11-30T00:04:20.002Z"
+            });
+            const orphanTerminal = validateExperimentRunRecord({
+                ...orphanRunning,
+                status: "completed",
+                completedAt: "2026-11-30T00:04:20.003Z",
+                artifacts: []
+            });
+            await orphanRunStore.save({
+                run: orphanTerminal,
+                token: orphanClaim.token,
+                now: "2026-11-30T00:04:20.003Z",
+                leaseMilliseconds: 60_000
+            });
+            let orphanGetRejected = false;
+            try {
+                await orphanRunStore.get(orphanQueued.runId);
+            } catch (error) {
+                orphanGetRejected = String(error).includes("one-to-one match");
+            }
+            let orphanHistoryRejected = false;
+            try {
+                await snapshots.listRuns();
+            } catch (error) {
+                orphanHistoryRejected = String(error).includes("one-to-one match");
+            }
+            orphanRunStore.close();
+            if (!orphanGetRejected || !orphanHistoryRejected) {
+                throw new Error("Terminal getRun/listRuns accepted a history record with an orphan snapshot.");
+            }
+
             const upgradeDatabaseName = input.databaseName + "-versionchange";
             const upgradeRuntime = createMysticNumberLabResearchRuntime({
                 persistence: { databaseName: upgradeDatabaseName }
@@ -1142,6 +1211,8 @@ async function main(): Promise<void> {
                 closedRuntimeRejected,
                 corruptFingerprintRejected,
                 corruptIdentityRejected,
+                orphanGetRejected,
+                orphanHistoryRejected,
                 versionchangeUpgradeSucceeded,
                 snapshotCount: artifacts.length,
                 canonicalHmmRestored,
@@ -1158,6 +1229,7 @@ async function main(): Promise<void> {
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
+            !restored.orphanGetRejected || !restored.orphanHistoryRejected ||
             !result.corruptArtifactPayloadRejected || !result.idempotentAppendCorruptionRejected || !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
