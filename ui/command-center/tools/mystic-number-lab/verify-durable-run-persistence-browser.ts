@@ -10,6 +10,7 @@ const databaseName = `mysticos-research-run-verification-${randomUUID()}`;
 const modulePath = "/src/features/mystic-number-lab/research/IndexedDbExperimentPersistence.ts";
 const contractsPath = "/src/features/mystic-number-lab/research/ExperimentRunContracts.ts";
 const snapshotPath = "/src/features/mystic-number-lab/research/ImmutableSnapshotStore.ts";
+const runtimePath = "/src/features/mystic-number-lab/research/MysticNumberLabResearchRuntime.ts";
 
 async function main(): Promise<void> {
     const server = await createServer({
@@ -416,8 +417,20 @@ async function main(): Promise<void> {
             );
             runs.close();
             snapshots.close();
+            const { createMysticNumberLabResearchRuntime } = await import(input.runtimePath);
+            const runtime = createMysticNumberLabResearchRuntime({
+                persistence: { databaseName: input.databaseName }
+            });
+            const runHistory = await runtime.listRuns();
+            const historyRun = await runtime.getRun("browser-durable-run-001");
+            const historySnapshots = await runtime.listSnapshots("browser-durable-run-001");
+            runtime.close();
             return {
                 status: run?.status ?? null,
+                runHistoryCount: runHistory.length,
+                historyContainsCompletedRun: historyRun?.status === "completed" &&
+                    runHistory.some(item => item.runId === "browser-durable-run-001"),
+                runtimeSnapshotCount: historySnapshots.length,
                 snapshotCount: artifacts.length,
                 snapshotHashVerified: artifacts.length === 1,
                 recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
@@ -425,9 +438,11 @@ async function main(): Promise<void> {
                 recoveredBeforeSnapshotLease: beforeSnapshotClaim.kind,
                 beforeSnapshotCount: beforeSnapshotRecords.length
             };
-        }, { databaseName, modulePath, contractsPath, snapshotPath });
+        }, { databaseName, modulePath, contractsPath, snapshotPath, runtimePath });
 
         if (restored.status !== "completed" || restored.snapshotCount !== 1 ||
+            restored.runHistoryCount < 3 || !restored.historyContainsCompletedRun ||
+            restored.runtimeSnapshotCount !== 1 ||
             !restored.snapshotHashVerified || restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
             restored.beforeSnapshotCount !== 0) {
