@@ -11,7 +11,12 @@ import {
     type ResearchPipelineDataset
 } from "./ResearchPipelineOrchestrator";
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
-import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
+import {
+    createP3TestBundle,
+    createP3TestContext,
+    TEST_DATASET_HASH,
+    TEST_HMM_PARAMETER_HASH
+} from "./ResearchPipelineTestFixtures";
 
 const hash = TEST_DATASET_HASH;
 
@@ -335,7 +340,7 @@ describe("ResearchPipelineRunService", () => {
         };
         expect(payload.measurements.hmm).toHaveLength(2);
         expect(payload.measurements.hmm.every(item =>
-            item.parameterSetHash === hash &&
+            item.parameterSetHash === TEST_HMM_PARAMETER_HASH &&
             item.inference.algorithm === CATEGORICAL_HMM_ALGORITHM
         )).toBe(true);
     });
