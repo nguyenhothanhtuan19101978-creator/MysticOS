@@ -321,6 +321,9 @@ async function main(): Promise<void> {
                 leaseToken: afterSnapshotClaim.token,
                 now: "2026-11-30T00:02:03.100Z"
             });
+            const recoveredAfterSnapshotRecords = await snapshots.listByRun(
+                "browser-interrupted-after-snapshot-002"
+            );
 
             const beforeSnapshotClaim = await reclaim(
                 "browser-interrupted-before-snapshot-003",
@@ -340,7 +343,7 @@ async function main(): Promise<void> {
                 snapshotCount: artifacts.length,
                 snapshotHashVerified: artifacts.length === 1,
                 recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
-                recoveredSnapshotCount: (await Promise.resolve([committedSnapshot])).length,
+                recoveredSnapshotCount: recoveredAfterSnapshotRecords.length,
                 recoveredBeforeSnapshotLease: beforeSnapshotClaim.kind,
                 beforeSnapshotCount: beforeSnapshotRecords.length
             };
