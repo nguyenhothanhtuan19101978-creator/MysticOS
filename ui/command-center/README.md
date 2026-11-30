@@ -94,3 +94,5 @@ The lease contract treats `now === leaseExpiresAt` as expired. Per-run `lastObse
 
 
 **P5 artifact payload integrity verification pending:** the durable run-save boundary now recomputes persisted artifact payload hashes before allowing a run state transition, then rereads and compares each verified snapshot inside the write transaction. The browser harness corrupts a stored payload while preserving the contentHash and expects `corruptArtifactPayloadRejected: true`, with run state unchanged. Máy 2 verification is pending; first harness run exposed a scope bug fixed in `1257e3da`. No GitHub Actions were run.
+
+**P5 idempotent snapshot replay integrity verification pending:** durable append now verifies an existing snapshot payload before a replay can advance the lease watermark and compares the stored record again inside the write transaction. The browser harness includes a corrupted-existing-snapshot retry and expects `idempotentAppendCorruptionRejected: true`. Máy 2 verification pending. No GitHub Actions were run.
