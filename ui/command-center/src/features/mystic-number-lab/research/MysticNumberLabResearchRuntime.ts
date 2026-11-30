@@ -1,0 +1,92 @@
+import {
+    IndexedDbExperimentPersistence,
+    IndexedDbExperimentRunStore,
+    type IndexedDbExperimentPersistenceOptions
+} from "./IndexedDbExperimentPersistence";
+import {
+    ResearchPipelineRunCoordinator,
+    type ResearchPipelineRunCoordinatorOptions
+} from "./ResearchPipelineRunCoordinator";
+import type { ExperimentRunRecord } from "./ExperimentRunContracts";
+import type { ExperimentSnapshot } from "./ImmutableSnapshotStore";
+import type {
+    ResearchPipelineRunExecution,
+    ResearchPipelineRunInput
+} from "./ResearchPipelineRunService";
+import type {
+    ResearchPipelineAdapters,
+    ResearchPipelineDataset
+} from "./ResearchPipelineOrchestrator";
+
+export interface MysticNumberLabResearchRuntimeOptions {
+    readonly persistence?: IndexedDbExperimentPersistenceOptions;
+    readonly coordinator?: ResearchPipelineRunCoordinatorOptions;
+}
+
+/**
+ * Explicit browser execution boundary for Mystic Number Lab research runs.
+ *
+ * Construction is side-effect free: IndexedDB is opened lazily by the first
+ * operation. The host application owns this runtime's lifecycle and must call
+ * close() when its owning session is permanently torn down.
+ */
+export class MysticNumberLabResearchRuntime {
+    private readonly snapshots: IndexedDbExperimentPersistence;
+    private readonly runs: IndexedDbExperimentRunStore;
+    private readonly coordinator: ResearchPipelineRunCoordinator;
+    private closed = false;
+
+    constructor(options: MysticNumberLabResearchRuntimeOptions = {}) {
+        this.snapshots = new IndexedDbExperimentPersistence(options.persistence);
+        this.runs = new IndexedDbExperimentRunStore(options.persistence);
+        this.coordinator = new ResearchPipelineRunCoordinator(
+            this.runs,
+            this.snapshots,
+            options.coordinator
+        );
+    }
+
+    async execute(
+        input: ResearchPipelineRunInput,
+        dataset: ResearchPipelineDataset,
+        adapters: ResearchPipelineAdapters
+    ): Promise<ResearchPipelineRunExecution> {
+        this.assertOpen();
+        return this.coordinator.execute(input, dataset, adapters);
+    }
+
+    async getRun(runId: string): Promise<ExperimentRunRecord | undefined> {
+        this.assertOpen();
+        return this.runs.get(runId);
+    }
+
+    async listRuns(): Promise<readonly ExperimentRunRecord[]> {
+        this.assertOpen();
+        return this.snapshots.listRuns();
+    }
+
+    async listSnapshots(runId: string): Promise<readonly ExperimentSnapshot[]> {
+        this.assertOpen();
+        return this.snapshots.listByRun(runId);
+    }
+
+    close(): void {
+        if (this.closed) return;
+        this.closed = true;
+        this.runs.close();
+        this.snapshots.close();
+    }
+
+    private assertOpen(): void {
+        if (this.closed) {
+            throw new Error("Mystic Number Lab research runtime is closed.");
+        }
+    }
+}
+
+/** Create an isolated runtime; callers explicitly own and close its lifecycle. */
+export function createMysticNumberLabResearchRuntime(
+    options: MysticNumberLabResearchRuntimeOptions = {}
+): MysticNumberLabResearchRuntime {
+    return new MysticNumberLabResearchRuntime(options);
+}
