@@ -103,7 +103,6 @@ export class ResearchPipelineRunService {
                 contentHash,
                 payload
             };
-            let persistedSnapshot = snapshot;
             try {
                 await this.snapshotStore.append(snapshot);
             } catch (appendError) {
@@ -114,7 +113,11 @@ export class ResearchPipelineRunService {
                     existing.contentHash.toLowerCase() !== contentHash) {
                     throw appendError;
                 }
-                persistedSnapshot = existing;
+            }
+            const persistedSnapshot = await this.snapshotStore.get(snapshot.snapshotId);
+            if (!persistedSnapshot || persistedSnapshot.runId !== snapshot.runId ||
+                persistedSnapshot.contentHash.toLowerCase() !== contentHash) {
+                throw new Error("Persisted snapshot could not be verified after append.");
             }
             snapshots.push(persistedSnapshot);
             artifacts.push({
