@@ -32,6 +32,9 @@ async function main(): Promise<void> {
         const baseUrl = `http://${HOST}:${address.port}`;
         context = await chromium.launchPersistentContext(profileDir, { headless: true });
         const page = await context.newPage();
+        await page.addInitScript({
+            content: "globalThis.__name = function(target, value) { Object.defineProperty(target, 'name', { value, configurable: true }); return target; };"
+        });
         await page.goto(baseUrl, { waitUntil: "domcontentloaded" });
 
         const result = await page.evaluate(async (input) => {
@@ -711,6 +714,9 @@ async function main(): Promise<void> {
         await context.close();
         context = await chromium.launchPersistentContext(profileDir, { headless: true });
         const restartedPage = await context.newPage();
+        await restartedPage.addInitScript({
+            content: "globalThis.__name = function(target, value) { Object.defineProperty(target, 'name', { value, configurable: true }); return target; };"
+        });
         await restartedPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
         const restored = await restartedPage.evaluate(async (input) => {
             const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore },
