@@ -64,6 +64,10 @@ export interface ConsensusRegionalResearchContextBinding {
     readonly consensusEvidence: readonly ConsensusDrawEvidenceReference[];
 }
 
+function compareStableString(left: string, right: string): number {
+    return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function assertNonBlank(value: unknown, field: string): asserts value is string {
     if (typeof value !== "string" || value.trim().length === 0) {
         throw new Error(field + " must be a non-empty string.");
@@ -294,7 +298,8 @@ export async function createConsensusRegionalResearchContext(
         record.sourceId === definition.definitionSource.sourceId &&
         record.sourceRecordId === definition.definitionSource.sourceRecordId
     );
-    if (!definitionSource || definitionSource.contentHash !== definition.definitionSource.sourceHash) {
+    if (!definitionSource || definitionSource.contentHash !== definition.definitionSource.sourceHash ||
+        definitionSource.authority === "secondary") {
         throw new Error("Regional definition source must resolve to the exact immutable source evidence hash.");
     }
     const validatedDraws = validateConsensusBatch(input.dataset);
@@ -434,9 +439,15 @@ export async function createConsensusRegionalResearchContext(
     const configurationHash = await hashExperimentSnapshotPayload(configuration);
     const definitionHash = await hashExperimentSnapshotPayload(definition);
     const catalogueHash = await hashExperimentSnapshotPayload({
-        issuerCatalogue: catalogueIntegrity.value.issuers,
-        stationCatalogue: catalogueIntegrity.value.stations,
-        sourceEvidenceRecords: input.sourceEvidenceRecords
+        issuerCatalogue: [...catalogueIntegrity.value.issuers].sort((left, right) =>
+            compareStableString(left.issuerId + "::" + left.effectiveFrom, right.issuerId + "::" + right.effectiveFrom)),
+        stationCatalogue: [...catalogueIntegrity.value.stations].sort((left, right) =>
+            compareStableString(
+                left.stationId + "::" + left.issuerId + "::" + left.regionId + "::" + left.effectiveFrom,
+                right.stationId + "::" + right.issuerId + "::" + right.regionId + "::" + right.effectiveFrom
+            )),
+        sourceEvidenceRecords: [...input.sourceEvidenceRecords].sort((left, right) =>
+            compareStableString(left.sourceId + "::" + left.sourceRecordId, right.sourceId + "::" + right.sourceRecordId))
     });
     const contextHash = await hashExperimentSnapshotPayload(context);
     return deepFreeze({
