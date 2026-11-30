@@ -299,6 +299,33 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         }
         const requestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
         const database = await this.open();
+
+        // Verify artifact payload hashes outside the read/write transaction:
+        // WebCrypto awaits can let IndexedDB auto-commit an otherwise idle
+        // transaction. Re-read and byte-compare the verified records inside
+        // the write transaction so the check is still race-safe.
+        const artifactSnapshotValues = new Map<string, ExperimentSnapshot>();
+        if (run.artifacts.length > 0) {
+            const preflight = database.transaction(SNAPSHOTS_STORE, "readonly");
+            const preflightDone = transactionDone(preflight);
+            const preflightStore = preflight.objectStore(SNAPSHOTS_STORE);
+            const preflightValues = await Promise.all(run.artifacts.map(artifact =>
+                requestResult(preflightStore.get(artifact.artifactId))
+            ));
+            await preflightDone;
+            for (let index = 0; index < run.artifacts.length; index += 1) {
+                const artifact = run.artifacts[index]!;
+                const snapshotValue = preflightValues[index];
+                if (!snapshotValue) throw new Error(`Artifact snapshot "${artifact.artifactId}" is missing.`);
+                const verified = await verifySnapshot(snapshotValue);
+                if (verified.snapshotId !== artifact.artifactId ||
+                    verified.runId !== run.runId || verified.contentHash !== artifact.contentHash) {
+                    throw new Error(`Artifact snapshot "${artifact.artifactId}" does not match its run reference.`);
+                }
+                artifactSnapshotValues.set(artifact.artifactId, verified);
+            }
+        }
+
         const transaction = database.transaction([RUNS_STORE, SNAPSHOTS_STORE], "readwrite");
         const done = transactionDone(transaction);
         const runs = transaction.objectStore(RUNS_STORE);
@@ -318,11 +345,12 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             validateTransition(stored.run, run);
             const artifactChecks = run.artifacts.map(async artifact => {
                 const snapshotValue = await requestResult(snapshots.get(artifact.artifactId));
-                if (!snapshotValue) throw new Error(`Artifact snapshot "${artifact.artifactId}" is missing.`);
-                const snapshot = snapshotValue as Partial<ExperimentSnapshot>;
-                if (snapshot.snapshotId !== artifact.artifactId ||
-                    snapshot.runId !== run.runId || snapshot.contentHash !== artifact.contentHash) {
-                    throw new Error(`Artifact snapshot "${artifact.artifactId}" does not match its run reference.`);
+                const verified = artifactSnapshotValues.get(artifact.artifactId);
+                if (!snapshotValue || !verified ||
+                    JSON.stringify(snapshotValue) !== JSON.stringify(verified) ||
+                    snapshotValue.snapshotId !== artifact.artifactId ||
+                    snapshotValue.runId !== run.runId || snapshotValue.contentHash !== artifact.contentHash) {
+                    throw new Error(`Artifact snapshot "${artifact.artifactId}" changed or does not match its run reference.`);
                 }
             });
             await Promise.all(artifactChecks);
