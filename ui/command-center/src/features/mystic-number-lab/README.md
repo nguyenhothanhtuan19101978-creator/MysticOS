@@ -160,4 +160,4 @@ The durable browser harness now seeds an expired lease, then races two independe
 
 - P5 idempotent snapshot replay integrity: append preflight now verifies an existing snapshot's payload hash before the write transaction and rechecks the record against the verified copy before advancing the lease watermark. Corruption or check/use changes fail closed; the browser harness expects `idempotentAppendCorruptionRejected: true`. Máy 2 verification pending. Details: `research/RESEARCH_RUN_PERSISTENCE.md`. No GitHub Actions were run.
 
-- P5 terminal recovery artifact/snapshot bijection: terminal replay integrity now rejects duplicate artifact IDs and orphan snapshots, requiring a one-to-one mapping after count, identity, hash, and payload checks. Máy 2 verification pending. No GitHub Actions were run.
+- P5 terminal recovery artifact/snapshot bijection: terminal replay integrity now rejects duplicate artifact IDs and orphan snapshots, requiring a one-to-one mapping after count, identity, hash, and payload checks. Coordinator regression injects duplicate reference with unchanged snapshot set and expects rejection. Máy 2 verification pending. No GitHub Actions were run.
