@@ -392,9 +392,11 @@ describe("ResearchPipelineRunService", () => {
             item.parameterSetHash === TEST_HMM_PARAMETER_HASH &&
             item.inference.algorithm === CATEGORICAL_HMM_ALGORITHM &&
             item.provenance.datasetContentHash === hash &&
-            item.provenance.scopeId === expectedScopeId &&
-            JSON.stringify(item.provenance.window) === JSON.stringify(expectedContext.window)
+            item.provenance.scopeId === expectedScopeId
         )).toBe(true);
+        for (const item of payload.measurements.hmm) {
+            expect(item.provenance.window).toEqual(expectedContext.window);
+        }
     });
 
     it("changes the P3 content hash when a typed descriptive measurement changes", async () => {
