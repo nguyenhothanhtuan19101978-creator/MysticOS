@@ -5,7 +5,7 @@ import {
     type P3MeasurementAdapterBundle,
     type P3MeasurementContext
 } from "./P3MeasurementAdapterContract";
-import { buildConsensusTierSeries, type ConsensusTierSeries } from "./ConsensusTierSeries";
+import { buildConsensusTierSeries } from "./ConsensusTierSeries";
 
 export interface ResearchPipelineDataset {
     readonly datasetId: string;
