@@ -105,6 +105,13 @@ describe("buildConsensusTierSeries", () => {
         expect(() => buildConsensusTierSeries(input)).toThrow(/ambiguous chronological order/i);
     });
 
+    it("rejects impossible calendar dates instead of sorting malformed timestamps", () => {
+        const input = dataset([
+            draw({ drawId: "d-01", drawDate: "2026-02-30", results: { "tier-1": ["01"] } })
+        ]);
+        expect(() => buildConsensusTierSeries(input)).toThrow(/validated, provenance-hashed draw/i);
+    });
+
     it("rejects inconsistent tier sets and malformed categorical values", () => {
         const inconsistent = dataset([
             draw({ drawId: "d-01", drawDate: "2026-11-01", results: { "tier-1": ["01"], "tier-2": ["02"] } }),
