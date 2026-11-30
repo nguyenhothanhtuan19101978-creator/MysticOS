@@ -86,7 +86,7 @@ describe("ConditionalMonteCarloRollout", () => {
     });
 
     it("passes the current simulated state, horizon index, and deterministic random source to transitions", () => {
-        const transition = vi.fn((state: ToyState) => ({ position: state.position + 1 }));
+        const transition = vi.fn((state: ToyState, _random: () => number, _horizonStep: number) => ({ position: state.position + 1 }));
         runConditionalMonteCarloRollout(makeInput({
             horizon: 2,
             iterationCount: 3,
