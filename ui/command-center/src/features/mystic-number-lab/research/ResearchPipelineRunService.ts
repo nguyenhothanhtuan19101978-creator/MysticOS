@@ -28,6 +28,7 @@ export interface ResearchPipelineRunServiceOptions {
     readonly now?: () => Date;
     readonly createSnapshotId?: (runId: string, stage: string) => string;
     readonly onRunUpdate?: (run: ExperimentRunRecord) => void | Promise<void>;
+    readonly beforeSnapshot?: () => void | Promise<void>;
 }
 
 export interface ResearchPipelineRunExecution {
@@ -84,6 +85,7 @@ export class ResearchPipelineRunService {
             methodVersion: string,
             payload: unknown
         ): Promise<void> => {
+            await this.options.beforeSnapshot?.();
             const contentHash = await hashExperimentSnapshotPayload(payload);
             const snapshot: ExperimentSnapshot = {
                 snapshotId: snapshotId(queued.runId, stage),
