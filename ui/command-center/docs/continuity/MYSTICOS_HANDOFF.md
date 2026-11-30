@@ -639,3 +639,61 @@ No GitHub Actions were run or requested for this checkpoint.
 ### Resume phrase
 
 "Continue Mystic Number Lab P5 from the 2026-11-30 checkpoint in MYSTICOS_HANDOFF.md. First inspect the new machine's repository root, branch, HEAD, origin/main and working tree without discarding anything. The 36 focused tests and production build passed on Máy 2; the durable browser harness failed on a lease-fenced append and needs stage/run diagnostics before its next targeted rerun."
+
+
+## Machine handoff checkpoint — 2026-11-30 — P5 snapshot retention on Máy 1
+
+### Repository and verified revision
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Work is deployed directly on `main`; do not create a feature branch.
+- Máy 1 path: `D:\\MysticOs-Máy 1\\ui\\command-center`.
+- User pulled `origin/main` by fast-forward from `f7b03d46` to `6c5e7184`.
+- Verified commit: `6c5e7184def48b039ca7c6af09b86bc718c3a338` — `test(mystic-number-lab): bind archive fixture to snapshot payload hash`.
+- The user did not provide the final `git status`, `HEAD`, or `origin/main` comparison after the build. Do not infer the working tree is clean; inspect it on the next machine.
+
+### Máy 1 verification — owner-provided output
+
+- Vitest **4.1.10**.
+- `SnapshotRetentionPolicy.test.ts`: **1 file / 4 tests passed**:
+  - defaults to indefinite retention and rejects unsafe policy variants;
+  - creates and verifies a content-hashed archive preserving terminal evidence;
+  - rejects archive payload corruption and terminal evidence omissions;
+  - requires explicit approval bound to the verified archive and exact run.
+- `npm run build`: TypeScript and Vite production build completed successfully; 1,195 modules transformed; `built in 2.28s`.
+- Vite's >500 kB chunk-size advisory is non-fatal.
+- No full research-suite result or GitHub Actions result was supplied or run for this checkpoint.
+
+### P5 retention policy boundary
+
+- Default policy remains `retain-forever`; automatic deletion is disabled.
+- Archive creation currently produces an in-memory deterministic archive bundle with per-snapshot payload hashes and archive-level SHA-256.
+- Verification checks archive integrity, run identity, terminal artifact/snapshot bijection and payload hashes.
+- Release authorization is only a validated approval record bound to the exact terminal run and archive hash.
+- This is not yet independent durable archive storage; approver authentication, quota monitoring, external archive destination, and crash-safe two-phase release are not implemented.
+- No deletion API exists. Preserve original snapshots indefinitely; do not implement deletion until all independent archive, approval, quota and crash-recovery controls are complete.
+
+### Safe switch to the next machine
+
+Before any pull or checkout on the next machine, inspect from `ui/command-center`:
+
+```powershell
+git status --short --branch
+git rev-parse HEAD
+git rev-parse origin/main
+git log -5 --oneline
+git remote -v
+npm ls vitest
+```
+
+Review local modifications/untracked files and divergence before synchronizing. Fast-forward only when safe; preserve all local work. Never use `git reset --hard`, `git clean`, blanket staging, or discard local changes.
+
+Known Máy 1 Vitest invocation when needed:
+
+```powershell
+.\\node_modules\\.bin\\vitest.cmd run ...
+```
+
+### Resume instruction
+
+Continue Mystic Number Lab at **P5 snapshot retention policy foundation**, not P3. First inspect the next machine's repository root, branch, HEAD, `origin/main`, recent commits, remotes and working tree without discarding anything. The focused retention test (4/4) and production build passed on Máy 1 at `6c5e7184`. Keep indefinite retention and non-destructive behavior. The next engineering step must be designed around independent durable archive storage and authenticated approval; do not add deletion prematurely.
