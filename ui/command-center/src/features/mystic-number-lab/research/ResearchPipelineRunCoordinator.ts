@@ -16,7 +16,10 @@ import {
     type ResearchPipelineRunInput,
     type ResearchPipelineRunServiceOptions
 } from "./ResearchPipelineRunService";
-import { verifyDeterministicPipelineProvenance } from "./DeterministicResearch";
+import {
+    REQUIRED_PIPELINE_ADAPTER_ROLES,
+    verifyDeterministicPipelineProvenance
+} from "./DeterministicResearch";
 import type {
     ResearchPipelineAdapters,
     ResearchPipelineDataset
@@ -89,6 +92,14 @@ export class ResearchPipelineRunCoordinator {
                 datasetConsensusHash: dataset.contentHash,
                 provenance: deterministicProvenance
             });
+            const roles = new Set(deterministicProvenance.adapters.map(adapter => adapter.roleId));
+            const adapterIds = new Set(deterministicProvenance.adapters.map(adapter => adapter.adapterId));
+            if (REQUIRED_PIPELINE_ADAPTER_ROLES.some(role => !roles.has(role)) ||
+                roles.size !== REQUIRED_PIPELINE_ADAPTER_ROLES.length ||
+                REQUIRED_PIPELINE_ADAPTER_ROLES.some(role => !adapterIds.has(role)) ||
+                adapterIds.size !== REQUIRED_PIPELINE_ADAPTER_ROLES.length) {
+                throw new Error("Deterministic provenance must bind each of the five pipeline adapter roles exactly once.");
+            }
         }
         // Keep the role-keyed pipeline hash explicit in the reservation fingerprint.
         // The full queued record is also hashed, so changing any provenance detail conflicts.
