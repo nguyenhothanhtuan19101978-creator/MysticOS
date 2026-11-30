@@ -474,3 +474,12 @@ On 2026-11-30, the user supplied the following local output from Máy 2 after up
 - Vite emitted the non-fatal chunk-size advisory for bundles larger than 500 kB. PowerShell surfaced the stderr warning through its `NativeCommandError` wrapper, but the Vite success line confirms that the production build completed.
 
 This local evidence verifies the tier-series date/order validation and the categorical HMM inference/decoding foundation at the reported revision. It does not verify trained HMM fitting, production HMM/Null Model adapters, coordinator integration of deterministic pipeline hashes, per-stage provenance snapshots, or full runtime integration. No GitHub Actions were run.
+
+
+## Categorical HMM V2 — structural-zero correctness
+
+A correctness review found that Viterbi's previous probability floor converted exact zero transition/emission probabilities into tiny positive probabilities. That could allow a path that the supplied model explicitly assigns probability zero. The Viterbi implementation now maps zero directly to negative infinity in log space and rejects an observation sequence when every hidden-state path is impossible. Forward-backward already rejects a zero-probability observation prefix when its normalization scale is zero.
+
+The algorithm identifier is bumped to `categorical-hmm-forward-viterbi-v2` because path semantics changed. A regression test covers a two-symbol sequence whose only apparent route would require a zero-probability transition. The fix and test are committed, but local verification of this follow-up revision is pending. This does not add parameter estimation, priors, Baum-Welch training or production adapter wiring. No GitHub Actions were run.
+
+Re-run on Máy 2 from `ui/command-center`: `npm ls vitest`, then ` .\node_modules\.bin\vitest.cmd run src/features/mystic-number-lab/research/CategoricalHMM.test.ts src/features/mystic-number-lab/research/ConsensusTierSeries.test.ts`, then `npm run build`.
