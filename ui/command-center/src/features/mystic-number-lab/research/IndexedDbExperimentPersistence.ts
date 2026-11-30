@@ -313,7 +313,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         await done;
     }
 
-    async get(runId: string): Promise<ExperimentRunRecord | undefined> {
+    async getRun(runId: string): Promise<ExperimentRunRecord | undefined> {
         const database = await this.open();
         const transaction = database.transaction(RUNS_STORE, "readonly");
         const done = transactionDone(transaction);
@@ -341,10 +341,6 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         }
         store.add(verified);
         await done;
-    }
-
-    async getSnapshot(snapshotId: string): Promise<ExperimentSnapshot | undefined> {
-        return this.get(snapshotId);
     }
 
     async get(snapshotId: string): Promise<ExperimentSnapshot | undefined> {
