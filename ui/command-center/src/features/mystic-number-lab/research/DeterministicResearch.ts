@@ -293,6 +293,8 @@ export async function createDeterministicPipelineProvenance(input: {
 
     const roles = new Set<string>();
     const adapterIds = new Set<string>();
+    const roleStreamKeys = new Set<string>();
+    const derivedSeeds = new Set<number>();
     const adapterVersionHashes: Record<string, string> = Object.create(null) as Record<string, string>;
     const adapters: AdapterProvenance[] = [];
     for (const candidate of input.adapters) {
@@ -305,8 +307,16 @@ export async function createDeterministicPipelineProvenance(input: {
         if (adapterIds.has(candidate.adapterId)) {
             throw new Error("Duplicate deterministic adapter adapterId is not allowed: " + candidate.adapterId);
         }
+        if (roleStreamKeys.has(candidate.seedSpec.roleStreamKey)) {
+            throw new Error("Deterministic adapter role stream keys must be unique.");
+        }
+        if (derivedSeeds.has(candidate.seedSpec.derivedSeedUint32)) {
+            throw new Error("Deterministic adapter derived seeds must be unique within a pipeline.");
+        }
         roles.add(candidate.roleId);
         adapterIds.add(candidate.adapterId);
+        roleStreamKeys.add(candidate.seedSpec.roleStreamKey);
+        derivedSeeds.add(candidate.seedSpec.derivedSeedUint32);
         const provenance = await createAdapterProvenance(candidate);
         adapterVersionHashes[provenance.roleId] = await computeAdapterVersionHash(provenance);
         adapters.push(provenance as AdapterProvenance);
