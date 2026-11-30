@@ -45,7 +45,8 @@ interface StoredRun {
 }
 
 function validateRunTransition(previous: ExperimentRunRecord, next: ExperimentRunRecord): void {
-    const sameIdentity = previous.runId === next.runId &&
+    const sameIdentity = previous.schemaVersion === next.schemaVersion &&
+        previous.runId === next.runId &&
         previous.experimentId === next.experimentId &&
         previous.createdAt === next.createdAt &&
         JSON.stringify(previous.dataset) === JSON.stringify(next.dataset) &&
