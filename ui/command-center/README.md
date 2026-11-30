@@ -73,3 +73,14 @@ export default defineConfig([
 ])
 
 ```
+## Mystic Number Lab durable run verification
+
+From this directory, run the focused lease/run tests and durable browser harness:
+
+```powershell
+.\node_modules\.bin\vitest.cmd run src/features/mystic-number-lab/research/ResearchPipelineRunCoordinator.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunService.test.ts
+npm run build
+npm run test:mystic-number-lab:durable-browser
+```
+
+The lease contract treats `now === leaseExpiresAt` as expired. Per-run `lastObservedAt` watermarks reject lease operations whose supplied canonical UTC timestamp moves backwards relative to the latest committed observation. This is a regression guard, not a trusted cross-host clock; see `src/features/mystic-number-lab/research/RESEARCH_RUN_PERSISTENCE.md` for its limits and legacy-row recovery behavior.
