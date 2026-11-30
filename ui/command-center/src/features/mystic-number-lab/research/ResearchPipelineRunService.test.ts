@@ -213,7 +213,7 @@ describe("ResearchPipelineRunService", () => {
     it("retains the expected artifact reference when append commits but acknowledgement/readback fails", async () => {
         const backing = new InMemoryExperimentSnapshotStore();
         const interruptedStore: ExperimentSnapshotStore = {
-            append: async (snapshot, fence) => {
+            append: async snapshot => {
                 await backing.append(snapshot);
                 throw new Error("simulated lost append acknowledgement");
             },
