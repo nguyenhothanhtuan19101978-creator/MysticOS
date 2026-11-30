@@ -331,6 +331,26 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         return run;
     }
 
+    async listRuns(): Promise<readonly ExperimentRunRecord[]> {
+        const database = await this.open();
+        const transaction = database.transaction(RUNS_STORE, "readonly");
+        const done = transactionDone(transaction);
+        const values = await requestResult(transaction.objectStore(RUNS_STORE).getAll());
+        await done;
+        const runs = await Promise.all((values as unknown[]).map(async value => {
+            if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
+            const run = validateExperimentRunRecord(value.run);
+            const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
+            if (expectedRequestHash !== value.requestHash) {
+                throw new Error("Persisted experiment run request fingerprint mismatch.");
+            }
+            return run;
+        }));
+        return Object.freeze(runs.sort((left, right) =>
+            right.createdAt.localeCompare(left.createdAt) || left.runId.localeCompare(right.runId)
+        ));
+    }
+
     async append(snapshot: ExperimentSnapshot, fence?: ExperimentSnapshotWriteFence): Promise<void> {
         const verified = await verifySnapshot(snapshot);
         const timestamp = fence ? Date.parse(fence.now) : Number.NaN;
