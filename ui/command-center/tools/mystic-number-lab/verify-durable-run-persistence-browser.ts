@@ -112,6 +112,73 @@ async function main(): Promise<void> {
             raceWorkerA.close();
             raceWorkerB.close();
 
+            // Two independent workers race to take over an expired lease.
+            // The previous owner must be fenced as soon as one replacement wins.
+            const takeoverQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-concurrent-expired-takeover-005",
+                experimentId: "browser-concurrent-expired-takeover"
+            });
+            const takeoverRequestHash = await hashExperimentSnapshotPayload(takeoverQueued);
+            const expiredOwner = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const takeoverWorkerA = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const takeoverWorkerB = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const expiredClaim = await expiredOwner.claim({
+                run: takeoverQueued,
+                requestHash: takeoverRequestHash,
+                now: "2026-11-30T00:00:10.000Z",
+                leaseMilliseconds: 1_000,
+                token: "expired-original-owner"
+            });
+            if (expiredClaim.kind !== "acquired") {
+                throw new Error("Initial owner did not acquire the takeover-race run.");
+            }
+            const [takeoverClaimA, takeoverClaimB] = await Promise.all([
+                takeoverWorkerA.claim({
+                    run: takeoverQueued,
+                    requestHash: takeoverRequestHash,
+                    now: "2026-11-30T00:00:11.001Z",
+                    leaseMilliseconds: 60_000,
+                    token: "takeover-worker-a"
+                }),
+                takeoverWorkerB.claim({
+                    run: takeoverQueued,
+                    requestHash: takeoverRequestHash,
+                    now: "2026-11-30T00:00:11.001Z",
+                    leaseMilliseconds: 60_000,
+                    token: "takeover-worker-b"
+                })
+            ]);
+            const takeoverKinds = [takeoverClaimA.kind, takeoverClaimB.kind].sort();
+            if (takeoverKinds[0] !== "acquired" || takeoverKinds[1] !== "busy") {
+                throw new Error("Concurrent expired-lease takeover did not produce exactly one acquired lease and one busy worker.");
+            }
+            let staleTakeoverRenewRejected = false;
+            try {
+                await expiredOwner.renew({
+                    runId: takeoverQueued.runId,
+                    token: expiredClaim.token,
+                    now: "2026-11-30T00:00:11.002Z",
+                    leaseMilliseconds: 60_000
+                });
+            } catch {
+                staleTakeoverRenewRejected = true;
+            }
+            if (!staleTakeoverRenewRejected) {
+                throw new Error("Expired original owner renewed its lease after a replacement worker took over.");
+            }
+            const winningTakeover = takeoverClaimA.kind === "acquired" ? takeoverClaimA : takeoverClaimB;
+            const winningStore = takeoverClaimA.kind === "acquired" ? takeoverWorkerA : takeoverWorkerB;
+            await winningStore.renew({
+                runId: takeoverQueued.runId,
+                token: winningTakeover.token,
+                now: "2026-11-30T00:00:11.003Z",
+                leaseMilliseconds: 60_000
+            });
+            expiredOwner.close();
+            takeoverWorkerA.close();
+            takeoverWorkerB.close();
+
             const claim = await runs.claim({
                 run: queued,
                 requestHash,
@@ -397,6 +464,8 @@ async function main(): Promise<void> {
                 terminalStatus: replay.run.status,
                 competingWorker: competing.kind,
                 concurrentInitialClaims: raceKinds,
+                concurrentExpiredTakeovers: takeoverKinds,
+                staleTakeoverRenewRejected,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
