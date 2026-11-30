@@ -506,3 +506,29 @@ On 2026-11-30, the user supplied the following local output from Máy 2 at the s
 - Vite emitted a non-fatal chunk-size advisory for bundles larger than 500 kB. PowerShell surfaced the stderr warning through its `NativeCommandError` wrapper; the explicit Vite success line confirms the build completed.
 
 This verifies the deterministic provenance helper guard, categorical HMM V2 inference/decoding foundation, tier-isolated categorical series and production build at the reported revision. It does not verify trained HMM parameter estimation, production HMM/Null Model adapters, coordinator integration of `computePipelineRequestHash`, per-stage provenance snapshots or full application-owned runtime integration. No GitHub Actions were run.
+
+## Deterministic pipeline provenance integration — P5.8.3
+
+The deterministic provenance helpers are now connected to the run lifecycle rather than remaining standalone primitives.
+
+- `ExperimentRunConfiguration.deterministicProvenance` stores the consensus dataset hash, immutable per-adapter provenance records and the role-keyed `pipelineRequestHash`.
+- `createDeterministicPipelineProvenance` validates each adapter record, derives its adapter-version hash, rejects duplicate roles and computes the pipeline request hash from pipeline version, consensus dataset identity and sorted role-keyed adapter hashes.
+- `verifyDeterministicPipelineProvenance` recomputes the adapter and pipeline hashes. A stored request hash is never accepted without recomputation.
+- The production `MysticNumberLabResearchRuntime` requires both the existing five-entry adapter manifest and deterministic provenance. It checks the five exact pipeline roles (`buildContext`, `runP3Measurements`, `runNullValidation`, `runWalkForwardValidation`, `runConformalValidation`), matches adapter identities, and verifies that every record references the dataset supplied to the run before calling the coordinator.
+- The coordinator verifies deterministic provenance again at its boundary. Its reservation fingerprint includes the verified `pipelineRequestHash` explicitly together with the complete canonical queued run record. Therefore a changed dataset, pipeline version, algorithm/version, implementation/config hash, root seed, role stream, PRNG or sample count changes replay identity and causes a reused `runId` to conflict. Legacy coordinator callers without deterministic provenance retain the prior canonical queued-record fingerprint.
+- Each captured P3/P4 stage snapshot now includes the pipeline request hash and the exact adapter provenance record for that stage role. The `buildContext` adapter remains represented in the immutable run-level provenance envelope; it does not produce a separate artifact snapshot because it has no stage output artifact.
+- Contract validation checks the provenance envelope's shape, SHA-256 fields, unique adapter/role identities, PRNG identifier, seed bounds, and dataset binding. Runtime verification performs the cryptographic recomputation.
+
+This integration does not implement production adapters, choose HMM hidden-state count or priors, initialize categorical HMM parameters, or select a Baum-Welch/training policy. It also does not claim that the adapter implementation/configuration hashes supplied by a caller are automatically derived from executable source; the production adapter registry must provide trustworthy stable digests and configuration descriptors.
+
+### Verification required on Máy 2
+
+The integration and its new tests are committed on `main`, but have not yet been run locally. Run the targeted suite and production build below; do not infer success from the GitHub commit:
+
+```powershell
+npm ls vitest
+.\node_modules\.bin\vitest.cmd run src/features/mystic-number-lab/research/DeterministicResearch.test.ts src/features/mystic-number-lab/research/ExperimentRunContracts.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunCoordinator.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunService.test.ts src/features/mystic-number-lab/research/MysticNumberLabResearchRuntime.test.ts
+npm run build
+```
+
+No GitHub Actions were run.
