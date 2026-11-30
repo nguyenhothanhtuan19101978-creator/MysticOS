@@ -1,0 +1,138 @@
+import { describe, expect, it } from "vitest";
+import {
+    canonicalizeResearchValue,
+    computeAdapterVersionHash,
+    computePipelineRequestHash,
+    createAdapterProvenance,
+    createDeterministicPrng,
+    createDeterministicSeedSpec,
+    deriveRoleSeedUint32,
+    deriveSurrogateSeedSpec
+} from "./DeterministicResearch";
+
+const hashA = "sha256:" + "a".repeat(64);
+const hashB = "sha256:" + "b".repeat(64);
+
+describe("deterministic research provenance", () => {
+    it("derives stable, role-isolated 32-bit seeds", () => {
+        const hmm = deriveRoleSeedUint32("experiment-seed", "role:hmm");
+        const nullModel = deriveRoleSeedUint32("experiment-seed", "role:null_model");
+
+        expect(hmm).toBe(deriveRoleSeedUint32("experiment-seed", "role:hmm"));
+        expect(hmm).not.toBe(nullModel);
+        expect(hmm).toBeGreaterThanOrEqual(0);
+        expect(hmm).toBeLessThanOrEqual(0xffff_ffff);
+    });
+
+    it("creates deterministic independent surrogate sub-streams", () => {
+        const first = deriveSurrogateSeedSpec("root-001", 0);
+        const second = deriveSurrogateSeedSpec("root-001", 1);
+        expect(first.derivedSeedUint32).toBe(deriveRoleSeedUint32(
+            "root-001", "role:null_model:surrogate:0"
+        ));
+        expect(first.derivedSeedUint32).not.toBe(second.derivedSeedUint32);
+    });
+
+    it("produces reproducible Mulberry32 and SFC32 sequences", () => {
+        for (const algorithm of ["mulberry32", "sfc32"] as const) {
+            const spec = createDeterministicSeedSpec({
+                rootSeed: "same-root",
+                roleStreamKey: "role:hmm",
+                prngAlgorithm: algorithm
+            });
+            const first = createDeterministicPrng(spec);
+            const second = createDeterministicPrng(spec);
+            expect(Array.from({ length: 8 }, first)).toEqual(
+                Array.from({ length: 8 }, second)
+            );
+        }
+    });
+
+    it("canonicalizes keys and removes undefined object properties", () => {
+        expect(canonicalizeResearchValue({
+            z: 1,
+            omitted: undefined,
+            a: { y: true, x: 2 }
+        })).toEqual({ a: { x: 2, y: true }, z: 1 });
+    });
+
+    it("rejects non-finite numbers, undefined array entries and cycles", () => {
+        expect(() => canonicalizeResearchValue({ value: Number.NaN })).toThrow(/NaN or Infinity/);
+        expect(() => canonicalizeResearchValue([undefined])).toThrow(/must not be undefined/);
+        const circular: Record<string, unknown> = {};
+        circular.self = circular;
+        expect(() => canonicalizeResearchValue(circular)).toThrow(/circular references/);
+    });
+
+    it("changes adapter version hash when algorithm, config or seed provenance changes", async () => {
+        const base = {
+            adapterId: "mystic.adapter.hmm",
+            algorithmId: "gaussian_hmm_baum_welch",
+            algorithmVersion: "1.0.0",
+            implementationHash: hashA,
+            configHash: hashB,
+            seedSpec: createDeterministicSeedSpec({
+                rootSeed: "root-001",
+                roleStreamKey: "role:hmm"
+            })
+        };
+        const original = await computeAdapterVersionHash(base);
+        expect(await computeAdapterVersionHash({ ...base, algorithmVersion: "1.0.1" })).not.toBe(original);
+        expect(await computeAdapterVersionHash({ ...base, configHash: hashA })).not.toBe(original);
+        expect(await computeAdapterVersionHash({
+            ...base,
+            seedSpec: createDeterministicSeedSpec({
+                rootSeed: "root-002",
+                roleStreamKey: "role:hmm"
+            })
+        })).not.toBe(original);
+    });
+
+    it("hashes the whole pipeline with dataset identity and role-keyed adapter hashes", async () => {
+        const input = {
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hashA,
+            adapterVersionHashes: {
+                hmm: hashB,
+                null_model: hashA
+            }
+        };
+        const original = await computePipelineRequestHash(input);
+        expect(await computePipelineRequestHash({
+            ...input,
+            datasetConsensusHash: hashB
+        })).not.toBe(original);
+        expect(await computePipelineRequestHash({
+            ...input,
+            adapterVersionHashes: { ...input.adapterVersionHashes, hmm: hashA }
+        })).not.toBe(original);
+        expect(await computePipelineRequestHash({
+            ...input,
+            adapterVersionHashes: { null_model: hashA, hmm: hashB }
+        })).toBe(original);
+    });
+
+    it("creates detached immutable provenance and verifies its derived seed", async () => {
+        const provenance = await createAdapterProvenance({
+            adapterId: "mystic.adapter.null_model",
+            roleId: "runNullValidation",
+            algorithmId: "block_bootstrap_null",
+            algorithmVersion: "1.0.0",
+            implementationHash: hashA,
+            datasetConsensusHash: hashB,
+            configHash: hashA,
+            seedSpec: createDeterministicSeedSpec({
+                rootSeed: "root-001",
+                roleStreamKey: "role:null_model",
+                sampleCount: 1000
+            })
+        });
+        expect(Object.isFrozen(provenance)).toBe(true);
+        expect(Object.isFrozen(provenance.seedSpec)).toBe(true);
+        expect(provenance.seedSpec.sampleCount).toBe(1000);
+        await expect(createAdapterProvenance({
+            ...provenance,
+            seedSpec: { ...provenance.seedSpec, derivedSeedUint32: 0 }
+        })).rejects.toThrow(/does not match/);
+    });
+});
