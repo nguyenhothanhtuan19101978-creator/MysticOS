@@ -5,6 +5,8 @@ import {
     RunIdempotencyConflictError
 } from "./ResearchPipelineRunCoordinator";
 import { InMemoryExperimentRunStore } from "./ExperimentRunStore";
+import { hashExperimentSnapshotPayload } from "./ImmutableSnapshotStore";
+import { validateExperimentRunRecord } from "./ExperimentRunContracts";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import type { ResearchPipelineRunInput } from "./ResearchPipelineRunService";
 import type {
@@ -143,7 +145,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             .rejects.toBeInstanceOf(RunIdempotencyConflictError);
     });
 
-    it("retries a failed run while reusing matching stage snapshots without duplicates", async () => {
+    it("keeps failed attempts terminal and retries with a new runId", async () => {
         const { coordinator, snapshotStore } = makeCoordinator();
         const first = await coordinator.execute(
             runInput(), dataset(), adapters({ failWalkForward: true })
@@ -151,11 +153,73 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(first.run.status).toBe("failed");
         expect(first.snapshots).toHaveLength(2);
 
-        const retried = await coordinator.execute(runInput(), dataset(), adapters());
+        const retryInput = { ...runInput(), runId: "run-p5-6-001-retry-2" };
+        const retried = await coordinator.execute(retryInput, dataset(), adapters());
         expect(retried.run.status).toBe("completed");
-        expect(retried.run.artifacts).toHaveLength(4);
+        expect(retried.run.runId).not.toBe(first.run.runId);
         expect(retried.snapshots).toHaveLength(4);
+        expect(await snapshotStore.listByRun(first.run.runId)).toHaveLength(2);
         expect(await snapshotStore.listByRun(retried.run.runId)).toHaveLength(4);
+    });
+
+    it("resumes an expired running lease and reuses a stage snapshot committed before interruption", async () => {
+        const runStore = new InMemoryExperimentRunStore();
+        const snapshotStore = new InMemoryExperimentSnapshotStore();
+        const input = runInput();
+        const queued = validateExperimentRunRecord({ ...input, status: "queued", artifacts: [] });
+        const running = validateExperimentRunRecord({
+            ...queued,
+            status: "running",
+            startedAt: "2026-11-29T03:00:00.000Z"
+        });
+        const requestHash = await hashExperimentSnapshotPayload(queued);
+        await runStore.claim({
+            run: running,
+            requestHash,
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 1_000,
+            token: "worker-before-crash"
+        });
+        const p3Payload = {
+            stage: "p3_measurement",
+            datasetId: "dataset-1",
+            datasetContentHash: hash,
+            measurements: {
+                csi: { score: 0.4 },
+                tir: { status: "descriptive_only" },
+                hmm: { stateCount: 2 }
+            }
+        };
+        await snapshotStore.append({
+            snapshotId: `${input.runId}:p3-measurement`,
+            runId: input.runId,
+            createdAt: "2026-11-29T03:00:01.000Z",
+            contentHash: await hashExperimentSnapshotPayload(p3Payload),
+            payload: p3Payload
+        });
+        let token = 0;
+        const resumedCoordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date("2026-11-29T03:00:03.000Z"),
+            leaseMilliseconds: 60_000,
+            createLeaseToken: () => `recovery-worker-${++token}`
+        });
+
+        const recovered = await resumedCoordinator.execute(input, dataset(), adapters());
+        expect(recovered.run.status).toBe("completed");
+        expect(recovered.run.startedAt).toBe(running.startedAt);
+        expect(recovered.snapshots).toHaveLength(4);
+        expect(await snapshotStore.listByRun(input.runId)).toHaveLength(4);
+    });
+
+    it("returns failed attempts as terminal records instead of reopening the same runId", async () => {
+        const { coordinator } = makeCoordinator();
+        const failed = await coordinator.execute(
+            runInput(), dataset(), adapters({ failWalkForward: true })
+        );
+        const replay = await coordinator.execute(runInput(), dataset(), adapters());
+        expect(failed.run.status).toBe("failed");
+        expect(replay.run).toEqual(failed.run);
+        expect(replay.pipeline).toBeNull();
     });
 
     it("rejects a concurrent execution while another worker owns the lease", async () => {
