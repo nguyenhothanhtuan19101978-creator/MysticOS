@@ -7,6 +7,7 @@ import {
     createAdapterProvenance,
     createDeterministicPrng,
     createDeterministicSeedSpec,
+    verifyDeterministicPipelineProvenance,
     deriveRoleSeedUint32,
     deriveSurrogateSeedSpec
 } from "./DeterministicResearch";
