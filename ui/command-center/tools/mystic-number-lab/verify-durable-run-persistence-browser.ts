@@ -37,7 +37,7 @@ async function main(): Promise<void> {
         const result = await page.evaluate(async (input) => {
             const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore },
                 { validateExperimentRunRecord }, { hashExperimentSnapshotPayload },
-                { canonicalizeCategoricalHMMResearchSnapshot }, { CATEGORICAL_HMM_ALGORITHM }] = await Promise.all([
+                { canonicalizeP3MeasurementSnapshotPayload }, { CATEGORICAL_HMM_ALGORITHM }] = await Promise.all([
                 import(input.modulePath),
                 import(input.contractsPath),
                 import(input.snapshotPath),
@@ -123,7 +123,7 @@ async function main(): Promise<void> {
                 values[9] = 1 - first - second;
                 return values;
             };
-            const canonicalHmm = canonicalizeCategoricalHMMResearchSnapshot({
+            const rawHmm = {
                 algorithm: CATEGORICAL_HMM_ALGORITHM,
                 evaluationId: "durable-canonical-hmm",
                 version: "1.0.0",
@@ -139,11 +139,11 @@ async function main(): Promise<void> {
                 posteriorProbabilities: [[0.7, 0.3], [0.2, 0.8]],
                 statePath: [0, 1],
                 adapterNote: "persist-me"
-            });
-            const payload = {
-                stage: "p3_measurement",
-                measurements: { csi: { score: 0.5 }, hmm: canonicalHmm }
             };
+            const payload = canonicalizeP3MeasurementSnapshotPayload({
+                stage: "p3_measurement",
+                measurements: { csi: { score: 0.5 }, hmm: rawHmm }
+            });
             const contentHash = await hashExperimentSnapshotPayload(payload);
             const snapshot = {
                 snapshotId: queued.runId + ":p3-measurement",
