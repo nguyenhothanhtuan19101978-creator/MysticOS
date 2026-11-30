@@ -73,3 +73,31 @@ terminal replay, and recovery after interruption both before and after a
 snapshot commit. It closes and relaunches Chromium to verify persisted run and
 snapshot recovery. This command is a local browser verification only; it does
 not run through GitHub Actions.
+
+## Local verification record
+
+Verified on the Windows development machine (Node.js 24 / npm 11, Vitest
+4.1.10) after the durable fencing and browser-harness fixes:
+
+- Vitest: 4 files passed, 36 tests passed:
+  - `ResearchPipelineRunCoordinator.test.ts` — 8
+  - `ConditionalMonteCarloRollout.test.ts` — 10
+  - `ResearchPipelineRunService.test.ts` — 5
+  - `ExperimentRunContracts.test.ts` — 13
+- Production build: TypeScript project build and Vite production build
+  completed successfully (1,195 modules transformed). Vite emitted a
+  non-fatal chunk-size advisory for bundles larger than 500 kB.
+- Durable browser harness: `MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS`.
+
+The browser run reported successful competing-worker exclusion
+(`busy`), request-hash conflict detection (`conflict`), identical snapshot
+idempotency, changed-payload rejection, stale-worker snapshot/renewal/state
+write rejection, expired-lease rejection, missing-fence rejection, and
+mismatched-run rejection. Restart recovery restored the completed run and
+verified its snapshot hash. Recovery checks also reacquired leases after
+interruption both after a snapshot commit (one snapshot retained) and before
+a snapshot commit (zero snapshots present).
+
+These are local verification results supplied from the development machine;
+they are not GitHub Actions results. Re-run the commands after subsequent
+changes before treating this record as current for a later revision.
