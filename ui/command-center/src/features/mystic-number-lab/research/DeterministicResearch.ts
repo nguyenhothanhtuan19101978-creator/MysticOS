@@ -260,6 +260,14 @@ function deepFreeze<T>(value: T): T {
     return value;
 }
 
+export const REQUIRED_PIPELINE_ADAPTER_ROLES = Object.freeze([
+    "buildContext",
+    "runP3Measurements",
+    "runNullValidation",
+    "runWalkForwardValidation",
+    "runConformalValidation"
+] as const);
+
 export interface DeterministicPipelineProvenance {
     readonly datasetConsensusHash: string;
     readonly adapters: readonly AdapterProvenance[];
@@ -284,7 +292,7 @@ export async function createDeterministicPipelineProvenance(input: {
     }
 
     const roles = new Set<string>();
-    const adapterVersionHashes: Record<string, string> = {};
+    const adapterVersionHashes: Record<string, string> = Object.create(null) as Record<string, string>;
     const adapters: AdapterProvenance[] = [];
     for (const candidate of input.adapters) {
         if (candidate.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
@@ -299,7 +307,7 @@ export async function createDeterministicPipelineProvenance(input: {
         adapters.push(provenance as AdapterProvenance);
     }
 
-    adapters.sort((left, right) => left.roleId.localeCompare(right.roleId));
+    adapters.sort((left, right) => left.roleId < right.roleId ? -1 : left.roleId > right.roleId ? 1 : 0);
     const pipelineRequestHash = await computePipelineRequestHash({
         pipelineVersion: input.pipelineVersion,
         datasetConsensusHash: input.datasetConsensusHash,
