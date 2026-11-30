@@ -533,3 +533,17 @@ npm run build
 ```
 
 No GitHub Actions were run.
+## Canonical categorical HMM state ordering and snapshot projection — P5.8.3
+
+The new `CategoricalHMMCanonicalization.ts` defines the versioned snapshot contract `categorical-hmm-state-canonicalization-v1`. It is deliberately separate from `CategoricalHMM.ts` inference and any future fitting routine.
+
+Canonicalization details:
+
+1. Validate the HMM dimensions and normalized probability rows. Build descriptor keys from fixed-point emission probabilities, Shannon entropy, and initial-state probability. Expected-symbol value is used only when the caller supplies an explicit finite `symbolValues` mapping; categorical tokens 00–99 are not implicitly interpreted as numeric measurements.
+2. For states tied on the descriptor keys, enumerate the remaining permutations and choose the lexicographically smallest complete permuted transition/inference representation. This includes the transition matrix, optional filtered/posterior sequences and optional Viterbi path. The deterministic search is bounded at 1,000,000 candidates and throws rather than using an input-index fallback if the budget is exceeded.
+3. Apply `sigma[newState] = oldState` to the initial vector, both transition-matrix axes and emission rows; apply it to every filtered/posterior row; map old Viterbi labels through `inverseSigma`. Emission-symbol columns and observation order remain unchanged.
+4. Quantize only the detached snapshot representation using largest-remainder allocation over 10^10 integer units. Each probability vector/row sums to exactly 10^10 units before conversion back to decimal numbers. The fitting/inference inputs are not rounded or mutated.
+
+Important hash boundary: hash the canonicalization version plus canonical parameters and canonical inference outputs. Do not hash the diagnostic `sigma` or `inverseSigma` arrays: for a fully symmetric model there can be more than one equivalent index map even though the canonical payload is identical. This contract canonicalizes permutation-equivalent supplied models; it does not promise identical hashes for genuinely different EM solutions or nondeterministic floating-point reductions. The one-million-candidate bound is an explicit fail-closed limitation for large unresolved tie groups.
+
+Focused tests cover permutation-invariant SHA-256 payloads, transition-structure tie resolution, opt-in ordinal symbol semantics, normalized fixed-point rows and invalid inputs. **Pending local Máy 2 execution** at this commit; no GitHub Actions were run.
