@@ -138,8 +138,8 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         this.factory = factory;
         this.databaseName = options.databaseName ?? DEFAULT_DATABASE;
         this.version = options.version ?? DEFAULT_VERSION;
-        if (!Number.isSafeInteger(this.version) || this.version < 1) {
-            throw new Error("IndexedDB experiment persistence version must be a positive integer.");
+        if (!Number.isSafeInteger(this.version) || this.version < DEFAULT_VERSION) {
+            throw new Error(`IndexedDB experiment persistence version must be at least schema version ${DEFAULT_VERSION}.`);
         }
     }
 
