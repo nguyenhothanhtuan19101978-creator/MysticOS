@@ -211,3 +211,19 @@ runtime/browser tests. Those changes are committed on `main`, but they have
 not yet been locally executed in the current revision. Re-run the corrected
 commands below and provide the output before marking this hardening pass
 verified. Do not treat the earlier P5.8.1 logs as verification of these changes.
+
+### Máy 2 verification update
+
+On 2026-11-30, the user ran the P5.8.2 targeted suite: **4 test files,
+32 tests passed**. The production TypeScript/Vite build also completed
+successfully (1,195 modules transformed); Vite emitted its non-fatal
+large-chunk warning.
+
+The durable browser harness initially failed in its restart/corruption fixture.
+The fixture spread a completed run and explicitly assigned `startedAt` and
+`completedAt` to `undefined`; canonical record validation correctly rejects
+undefined object properties. The fixture now omits those optional timestamp
+keys using object destructuring before changing the status to `queued`
+(commit `86b77a5c02b15a5f27c9cbbaa5c411ce17e7de11`). The browser harness
+must be rerun against this fix. P5.8.2 remains **pending browser verification**;
+the failed harness run is not a persistence/runtime failure result.
