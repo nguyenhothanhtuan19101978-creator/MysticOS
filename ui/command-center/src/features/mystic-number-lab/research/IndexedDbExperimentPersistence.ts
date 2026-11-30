@@ -269,7 +269,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         if (existingValue === undefined) {
             const stored: StoredRun = {
                 runId: run.runId,
-                requestHash: input.requestHash,
+                requestHash: input.requestHash.toLowerCase(),
                 run,
                 leaseToken: input.token,
                 leaseExpiresAt: timestamp + input.leaseMilliseconds,
