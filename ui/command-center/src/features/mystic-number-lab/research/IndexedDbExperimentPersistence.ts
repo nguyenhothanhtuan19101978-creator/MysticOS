@@ -321,7 +321,12 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         await done;
         if (value === undefined) return undefined;
         if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
-        return validateExperimentRunRecord(value.run);
+        const run = validateExperimentRunRecord(value.run);
+        const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
+        if (expectedRequestHash !== value.requestHash) {
+            throw new Error("Persisted experiment run request fingerprint mismatch.");
+        }
+        return run;
     }
 
     async append(snapshot: ExperimentSnapshot): Promise<void> {
