@@ -116,13 +116,6 @@ async function main(): Promise<void> {
                 leaseMilliseconds: 60_000
             });
 
-            const emissionRow = (first: number, second: number) => {
-                const values = new Array<number>(100).fill(0);
-                values[7] = first;
-                values[8] = second;
-                values[9] = 1 - first - second;
-                return values;
-            };
             const rawHmm = {
                 algorithm: CATEGORICAL_HMM_ALGORITHM,
                 evaluationId: "durable-canonical-hmm",
@@ -133,7 +126,13 @@ async function main(): Promise<void> {
                 parameters: {
                     initialProbabilities: [0.7, 0.3],
                     transitionMatrix: [[0.8, 0.2], [0.1, 0.9]],
-                    emissionMatrix: [emissionRow(0.8, 0.1), emissionRow(0.1, 0.8)]
+                    emissionMatrix: [0, 1].map(state => {
+                        const values = new Array<number>(100).fill(0);
+                        values[7] = state === 0 ? 0.8 : 0.1;
+                        values[8] = state === 0 ? 0.1 : 0.8;
+                        values[9] = 0.1;
+                        return values;
+                    })
                 },
                 filteredProbabilities: [[0.8, 0.2], [0.3, 0.7]],
                 posteriorProbabilities: [[0.7, 0.3], [0.2, 0.8]],
