@@ -9,7 +9,10 @@ import {
 } from "./ResearchPipelineRunCoordinator";
 import type { ExperimentRunRecord } from "./ExperimentRunContracts";
 import { hashExperimentSnapshotPayload, type ExperimentSnapshot } from "./ImmutableSnapshotStore";
-import { verifyDeterministicPipelineProvenance } from "./DeterministicResearch";
+import {
+    REQUIRED_PIPELINE_ADAPTER_ROLES,
+    verifyDeterministicPipelineProvenance
+} from "./DeterministicResearch";
 import type {
     ResearchPipelineRunExecution,
     ResearchPipelineRunInput
@@ -68,13 +71,7 @@ export class MysticNumberLabResearchRuntime {
             if (verifiedManifestHash !== adapterManifestHash.toLowerCase()) {
                 throw new Error("Adapter provenance manifest hash does not match the experiment run request.");
             }
-            const requiredAdapters = [
-                "buildContext",
-                "runP3Measurements",
-                "runNullValidation",
-                "runWalkForwardValidation",
-                "runConformalValidation"
-            ];
+            const requiredAdapters = REQUIRED_PIPELINE_ADAPTER_ROLES;
             const suppliedAdapters = new Set(adapterManifest.map(adapter => adapter.adapterId));
             if (requiredAdapters.some(adapterId => !suppliedAdapters.has(adapterId)) ||
                 suppliedAdapters.size !== requiredAdapters.length) {
@@ -94,6 +91,14 @@ export class MysticNumberLabResearchRuntime {
             if (requiredAdapters.some(adapterId => !deterministicAdapterIds.has(adapterId)) ||
                 deterministicAdapterIds.size !== requiredAdapters.length) {
                 throw new Error("Deterministic provenance adapter identities must match the five pipeline adapter manifest entries.");
+            }
+            const manifestById = new Map(adapterManifest.map(adapter => [adapter.adapterId, adapter]));
+            for (const provenance of verifiedDeterministicProvenance.adapters) {
+                const manifestEntry = manifestById.get(provenance.adapterId);
+                if (!manifestEntry ||
+                    manifestEntry.implementationHash.toLowerCase() !== provenance.implementationHash.toLowerCase()) {
+                    throw new Error("Deterministic provenance implementation hash must match the adapter manifest for " + provenance.adapterId + ".");
+                }
             }
             return await this.coordinator.execute(input, dataset, adapters);
         } finally {
