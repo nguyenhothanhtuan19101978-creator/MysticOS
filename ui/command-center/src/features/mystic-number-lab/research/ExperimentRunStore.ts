@@ -2,6 +2,7 @@ import {
     validateExperimentRunRecord,
     type ExperimentRunRecord
 } from "./ExperimentRunContracts";
+import { assertNondecreasingLeaseTime, parseCanonicalLeaseTimestamp } from "./LeaseClock";
 
 export type ExperimentRunClaim =
     | { readonly kind: "acquired"; readonly token: string; readonly run: ExperimentRunRecord }
@@ -42,6 +43,7 @@ interface StoredRun {
     run: ExperimentRunRecord;
     leaseToken: string | null;
     leaseExpiresAt: number;
+    lastObservedAt: number;
 }
 
 function validateRunTransition(previous: ExperimentRunRecord, next: ExperimentRunRecord): void {
@@ -88,7 +90,7 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
         readonly token: string;
     }): Promise<ExperimentRunClaim> {
         const run = validateExperimentRunRecord(input.run);
-        const now = Date.parse(input.now);
+        const now = parseCanonicalLeaseTimestamp(input.now);
         if (!/^sha256:[a-f0-9]{64}$/i.test(input.requestHash) ||
             !Number.isFinite(now) || !Number.isSafeInteger(input.leaseMilliseconds) ||
             input.leaseMilliseconds <= 0 || !input.token.trim()) {
@@ -101,7 +103,8 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
                 requestHash: input.requestHash,
                 run,
                 leaseToken: input.token,
-                leaseExpiresAt: now + input.leaseMilliseconds
+                leaseExpiresAt: now + input.leaseMilliseconds,
+                lastObservedAt: now
             });
             return { kind: "acquired", token: input.token, run };
         }
@@ -112,12 +115,15 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
             existing.run.status === "failed") {
             return { kind: "terminal", run: existing.run };
         }
+        assertNondecreasingLeaseTime(now, existing.lastObservedAt);
         if (existing.leaseToken && existing.leaseExpiresAt > now) {
+            existing.lastObservedAt = now;
             return { kind: "busy", run: existing.run };
         }
 
         existing.leaseToken = input.token;
         existing.leaseExpiresAt = now + input.leaseMilliseconds;
+        existing.lastObservedAt = now;
         return { kind: "acquired", token: input.token, run: existing.run };
     }
 
@@ -129,11 +135,12 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
     }): Promise<void> {
         const run = validateExperimentRunRecord(input.run);
         const stored = this.records.get(run.runId);
-        const now = Date.parse(input.now);
+        const now = parseCanonicalLeaseTimestamp(input.now);
         if (!stored || stored.leaseToken !== input.token ||
-            !Number.isFinite(now) || stored.leaseExpiresAt <= now) {
+            stored.leaseExpiresAt <= now) {
             throw new Error("Run lease was lost or expired; stale worker cannot update this run.");
         }
+        assertNondecreasingLeaseTime(now, stored.lastObservedAt);
         if (!Number.isSafeInteger(input.leaseMilliseconds) || input.leaseMilliseconds <= 0) {
             throw new Error("Run update requires a positive lease.");
         }
@@ -143,8 +150,11 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
             stored.leaseToken = null;
             stored.leaseExpiresAt = 0;
         } else {
-            stored.leaseExpiresAt = now + input.leaseMilliseconds;
+            assertNondecreasingLeaseTime(now, stored.lastObservedAt);
+        stored.leaseExpiresAt = now + input.leaseMilliseconds;
+        stored.lastObservedAt = now;
         }
+        stored.lastObservedAt = now;
     }
 
     async renew(input: {
@@ -154,9 +164,9 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
         readonly leaseMilliseconds: number;
     }): Promise<void> {
         const stored = this.records.get(input.runId);
-        const now = Date.parse(input.now);
+        const now = parseCanonicalLeaseTimestamp(input.now);
         if (!stored || stored.leaseToken !== input.token ||
-            !Number.isFinite(now) || stored.leaseExpiresAt <= now ||
+            stored.leaseExpiresAt <= now ||
             !Number.isSafeInteger(input.leaseMilliseconds) || input.leaseMilliseconds <= 0) {
             throw new Error("Run lease expired or was lost; stale worker cannot continue.");
         }
