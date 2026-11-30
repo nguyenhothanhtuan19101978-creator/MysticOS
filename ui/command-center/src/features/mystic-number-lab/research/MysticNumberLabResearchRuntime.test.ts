@@ -75,6 +75,16 @@ describe("MysticNumberLabResearchRuntime", () => {
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
 
+    it("rejects malformed cursor pagination before opening IndexedDB", async () => {
+        const runtime = createRuntime();
+        await expect(runtime.listRunsPage({
+            after: { createdAt: "not-a-canonical-timestamp", runId: "cursor-run" }
+        })).rejects.toThrow(/canonical createdAt timestamp/i);
+        await expect(runtime.listRunsPage({ limit: 0 })).rejects.toThrow(/limit 1..500/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+    });
+
     it("does not close while execute is in flight, including during async manifest hashing", async () => {
         stubSha256();
         const runtime = createRuntime();
