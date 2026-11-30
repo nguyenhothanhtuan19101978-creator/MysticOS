@@ -150,10 +150,10 @@ describe("P5 snapshot retention policy", () => {
             archive,
             approval: { ...approval, archiveContentHash: "sha256:" + "f".repeat(64) }
         })).rejects.toThrow(/approval/i);
+        const { completedAt: _completedAt, ...runWithoutCompletion } = run;
         const runningRun: ExperimentRunRecord = {
-            ...run,
-            status: "running",
-            completedAt: undefined
+            ...runWithoutCompletion,
+            status: "running"
         };
         const runningArchive = await createSnapshotArchive({
             archiveId: "archive-running",
