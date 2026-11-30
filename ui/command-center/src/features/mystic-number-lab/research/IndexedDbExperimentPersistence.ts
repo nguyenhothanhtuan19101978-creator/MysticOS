@@ -28,6 +28,8 @@ export interface IndexedDbExperimentPersistenceOptions {
     readonly databaseName?: string;
     readonly version?: number;
     readonly indexedDBFactory?: IDBFactory;
+    /** Deterministic fault-injection seam for verifying IndexedDB transaction rollback. */
+    readonly beforeAppendCommit?: () => void;
 }
 
 const DEFAULT_DATABASE = "mysticos-mystic-number-lab-research";
@@ -135,6 +137,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
     private readonly factory: IDBFactory;
     private readonly databaseName: string;
     private readonly version: number;
+    private readonly beforeAppendCommit?: () => void;
     private databasePromise: Promise<IDBDatabase> | undefined;
 
     constructor(options: IndexedDbExperimentPersistenceOptions = {}) {
@@ -143,6 +146,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         this.factory = factory;
         this.databaseName = options.databaseName ?? DEFAULT_DATABASE;
         this.version = options.version ?? DEFAULT_VERSION;
+        this.beforeAppendCommit = options.beforeAppendCommit;
         if (!Number.isSafeInteger(this.version) || this.version < DEFAULT_VERSION) {
             throw new Error(`IndexedDB experiment persistence version must be at least schema version ${DEFAULT_VERSION}.`);
         }
@@ -458,6 +462,10 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
 
             snapshots.add(verified);
             runs.put({ ...runValue, lastObservedAt: timestamp });
+            // Both writes are pending in the same transaction. A synchronous
+            // failure here must abort both, never leave a snapshot without its
+            // corresponding committed lease watermark.
+            this.beforeAppendCommit?.();
             await done;
         } catch (error) {
             try { transaction.abort(); } catch { /* transaction may already be inactive */ }
