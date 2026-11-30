@@ -86,6 +86,17 @@ function isStoredRun(value: unknown): value is StoredRun {
     }
 }
 
+function stableSerialize(value: unknown): string {
+    if (Array.isArray(value)) return `[${value.map(stableSerialize).join(",")}]`;
+    if (value && typeof value === "object") {
+        const record = value as Record<string, unknown>;
+        return `{${Object.keys(record).sort().map(key =>
+            `${JSON.stringify(key)}:${stableSerialize(record[key])}`
+        ).join(",")}}`;
+    }
+    return JSON.stringify(value);
+}
+
 async function verifySnapshot(value: unknown): Promise<ExperimentSnapshot> {
     if (!value || typeof value !== "object") throw new Error("Malformed persisted experiment snapshot.");
     const snapshot = value as ExperimentSnapshot;
@@ -500,7 +511,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             const existingValue = await requestResult(snapshots.get(verified.snapshotId));
             if (existingValue !== undefined) {
                 if (!preflightExisting ||
-                    JSON.stringify(existingValue) !== JSON.stringify(preflightExisting)) {
+                    stableSerialize(existingValue) !== stableSerialize(preflightExisting)) {
                     throw new Error("Existing snapshot changed during idempotent append verification.");
                 }
                 runs.put({ ...runValue, lastObservedAt: timestamp });
