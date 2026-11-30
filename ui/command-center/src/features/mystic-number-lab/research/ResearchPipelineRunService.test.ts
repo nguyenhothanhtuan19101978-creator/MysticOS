@@ -84,6 +84,18 @@ function runInput(): ResearchPipelineRunInput {
     };
 }
 
+function validationEvidence(passed: boolean, researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext) {
+    return {
+        passed,
+        artifact: { passed },
+        provenance: {
+            datasetContentHash: researchContext.datasetIdentity.contentHash,
+            scopeId: getP3ResearchScopeId(researchContext),
+            window: researchContext.window
+        }
+    };
+}
+
 function adapters(options: {
     nullPass?: boolean;
     failWalkForward?: boolean;
@@ -92,15 +104,18 @@ function adapters(options: {
         buildContext: async () => createP3TestContext(hash),
         runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
             createP3TestBundle(source, researchContext, tierSeries),
-        runNullValidation: async () => ({
-            passed: options.nullPass ?? true,
+        runNullValidation: async (_source, researchContext) => ({
+            ...validationEvidence(options.nullPass ?? true, researchContext),
             artifact: { pValue: 0.12 }
         }),
-        runWalkForwardValidation: async () => {
+        runWalkForwardValidation: async (_source, researchContext) => {
             if (options.failWalkForward) throw new Error("walk-forward adapter failed");
-            return { passed: true, artifact: { folds: 4 } };
+            return { ...validationEvidence(true, researchContext), artifact: { folds: 4 } };
         },
-        runConformalValidation: async () => ({ passed: true, artifact: { coverage: 0.91 } })
+        runConformalValidation: async (_source, researchContext) => ({
+            ...validationEvidence(true, researchContext),
+            artifact: { coverage: 0.91 }
+        })
     };
 }
 
@@ -451,17 +466,17 @@ describe("ResearchPipelineRunService", () => {
                         : measurement)
                 };
             },
-            runNullValidation: async () => {
+            runNullValidation: async (_source, researchContext) => {
                 downstreamCalls.push("null");
-                return { passed: true, artifact: {} };
+                return validationEvidence(true, researchContext);
             },
-            runWalkForwardValidation: async () => {
+            runWalkForwardValidation: async (_source, researchContext) => {
                 downstreamCalls.push("walk-forward");
-                return { passed: true, artifact: {} };
+                return validationEvidence(true, researchContext);
             },
-            runConformalValidation: async () => {
+            runConformalValidation: async (_source, researchContext) => {
                 downstreamCalls.push("conformal");
-                return { passed: true, artifact: {} };
+                return validationEvidence(true, researchContext);
             }
         };
 
