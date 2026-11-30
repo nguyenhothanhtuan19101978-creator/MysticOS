@@ -72,8 +72,11 @@ competing IndexedDB connection lease exclusion, idempotent snapshot append,
 changed-payload rejection, stale-worker snapshot fencing after lease takeover,
 terminal replay, and recovery after interruption both before and after a
 snapshot commit. It closes and relaunches Chromium to verify persisted run and
-snapshot recovery. This command is a local browser verification only; it does
-not run through GitHub Actions.
+snapshot recovery. Runtime-specific checks cover lazy reads before execution,
+bounded history paging, use-after-close rejection, corrupted request-fingerprint
+rejection, and successful schema upgrade after existing runtime connections
+receive `versionchange`. This command is a local browser verification only; it
+does not run through GitHub Actions.
 
 ## Local verification record
 
