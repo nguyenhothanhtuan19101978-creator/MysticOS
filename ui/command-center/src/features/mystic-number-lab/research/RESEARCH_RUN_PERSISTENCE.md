@@ -130,10 +130,21 @@ research.close();
 ```
 
 The runtime exposes `execute`, `getRun`, `listRuns`, and `listSnapshots`.
-Run history is sorted newest-first and each record's canonical request
-fingerprint is revalidated when read. The runtime is explicitly owned by its
-caller; it is not a global singleton and must not be closed while an execution
-is still in progress.
+`listRuns({ limit, offset })` uses the compound IndexedDB index to read a
+newest-first page (default 50, maximum 500); only records in that page have
+their canonical request fingerprint recomputed and verified. This avoids
+hashing the entire history on every render. The schema-v2 upgrade adds the
+run-history index.
+
+The runtime is explicitly owned by its caller; it is not a global singleton.
+`close()` is idempotent but fails fast while an execution is active and leaves
+the runtime open; wait for the execution promise to settle, then call `close()`
+again. It never cuts off an active run. If a tab receives IndexedDB
+`versionchange`, its connection closes so another tab can migrate. If an
+upgrade is `blocked`, the open attempt rejects; if it later completes, the
+late-arriving connection is immediately closed. Multiple runtime instances
+and tabs share the same origin/database; transactional claims and lease
+fencing, not singleton ownership, provide cross-tab exclusion.
 
 This is an execution/persistence integration boundary, not yet an application
 boot or screen integration. Repository reconnaissance found no existing
