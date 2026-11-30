@@ -272,24 +272,84 @@ async function main(): Promise<void> {
         const restartedPage = await context.newPage();
         await restartedPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
         const restored = await restartedPage.evaluate(async (input) => {
-            const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore }] = await Promise.all([
-                import(input.modulePath)
+            const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore },
+                { validateExperimentRunRecord }, { hashExperimentSnapshotPayload }] = await Promise.all([
+                import(input.modulePath),
+                import(input.contractsPath),
+                import(input.snapshotPath)
             ]);
             const snapshots = new IndexedDbExperimentPersistence({ databaseName: input.databaseName });
             const runs = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
             const run = await runs.get("browser-durable-run-001");
             const artifacts = await snapshots.listByRun("browser-durable-run-001");
+
+            async function reclaim(runId: string, now: string, token: string) {
+                const persisted = await runs.get(runId);
+                if (!persisted) throw new Error(`Interrupted run "${runId}" was not restored.`);
+                const { startedAt: _startedAt, completedAt: _completedAt, ...identity } = persisted;
+                const queued = validateExperimentRunRecord({
+                    ...identity,
+                    status: "queued",
+                    artifacts: []
+                });
+                return runs.claim({
+                    run: queued,
+                    requestHash: await hashExperimentRun(queued),
+                    now,
+                    leaseMilliseconds: 60_000,
+                    token
+                });
+            }
+            async function hashExperimentRun(value: unknown) {
+                return hashExperimentSnapshotPayload(value);
+            }
+
+            const afterSnapshotClaim = await reclaim(
+                "browser-interrupted-after-snapshot-002",
+                "2026-11-30T00:02:03.000Z",
+                "interrupted-worker-three"
+            );
+            if (afterSnapshotClaim.kind !== "acquired") {
+                throw new Error("Run interrupted after snapshot was not recoverable after restart.");
+            }
+            const committedSnapshot = await snapshots.get(
+                "browser-interrupted-after-snapshot-002:p3-measurement"
+            );
+            if (!committedSnapshot) throw new Error("Snapshot committed before crash was not restored.");
+            await snapshots.append(committedSnapshot, {
+                runId: committedSnapshot.runId,
+                leaseToken: afterSnapshotClaim.token,
+                now: "2026-11-30T00:02:03.100Z"
+            });
+
+            const beforeSnapshotClaim = await reclaim(
+                "browser-interrupted-before-snapshot-003",
+                "2026-11-30T00:03:02.000Z",
+                "before-snapshot-worker-two"
+            );
+            if (beforeSnapshotClaim.kind !== "acquired") {
+                throw new Error("Run interrupted before snapshot was not recoverable after restart.");
+            }
+            const beforeSnapshotRecords = await snapshots.listByRun(
+                "browser-interrupted-before-snapshot-003"
+            );
             runs.close();
             snapshots.close();
             return {
                 status: run?.status ?? null,
                 snapshotCount: artifacts.length,
-                snapshotHashVerified: artifacts.length === 1
+                snapshotHashVerified: artifacts.length === 1,
+                recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
+                recoveredSnapshotCount: (await Promise.resolve([committedSnapshot])).length,
+                recoveredBeforeSnapshotLease: beforeSnapshotClaim.kind,
+                beforeSnapshotCount: beforeSnapshotRecords.length
             };
-        }, { databaseName, modulePath });
+        }, { databaseName, modulePath, contractsPath, snapshotPath });
 
         if (restored.status !== "completed" || restored.snapshotCount !== 1 ||
-            !restored.snapshotHashVerified) {
+            !restored.snapshotHashVerified || restored.recoveredAfterSnapshotLease !== "acquired" ||
+            restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
+            restored.beforeSnapshotCount !== 0) {
             throw new Error(`Browser restart did not restore the committed run and snapshot: ${JSON.stringify(restored)}`);
         }
         console.log("MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS");
