@@ -92,7 +92,17 @@ export class ResearchPipelineRunService {
                 contentHash,
                 payload
             };
-            await this.snapshotStore.append(snapshot);
+            try {
+                await this.snapshotStore.append(snapshot);
+            } catch (appendError) {
+                // A retry may encounter the immutable snapshot written by an
+                // earlier attempt. Accept only an exact payload-hash match.
+                const existing = await this.snapshotStore.get(snapshot.snapshotId);
+                if (!existing || existing.runId !== snapshot.runId ||
+                    existing.contentHash.toLowerCase() !== contentHash) {
+                    throw appendError;
+                }
+            }
             snapshots.push(snapshot);
             artifacts.push({
                 artifactId: snapshot.snapshotId,
