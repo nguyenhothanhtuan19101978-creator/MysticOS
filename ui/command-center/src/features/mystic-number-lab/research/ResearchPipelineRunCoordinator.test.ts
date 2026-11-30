@@ -1,0 +1,187 @@
+import { describe, expect, it } from "vitest";
+import {
+    ResearchPipelineRunCoordinator,
+    RunAlreadyInProgressError,
+    RunIdempotencyConflictError
+} from "./ResearchPipelineRunCoordinator";
+import { InMemoryExperimentRunStore } from "./ExperimentRunStore";
+import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import type { ResearchPipelineRunInput } from "./ResearchPipelineRunService";
+import type {
+    ResearchPipelineAdapters,
+    ResearchPipelineDataset
+} from "./ResearchPipelineOrchestrator";
+import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
+
+const hash = "sha256:" + "a".repeat(64);
+
+function dataset(): ResearchPipelineDataset {
+    const consensus: ConsensusBatchResult = {
+        validatedDraws: [{
+            drawId: "draw-1",
+            stationId: "station-1",
+            drawDate: "2026-11-29",
+            status: "validated",
+            validatedAt: "2026-11-29T04:00:00.000Z",
+            results: { special: ["07"], first: ["00", "12"] },
+            provenance: {
+                totalSnapshotsCompared: 2,
+                independentOriginsCount: 2,
+                agreeingSourceIds: ["source-a", "source-b"],
+                agreeingUpstreamOrigins: ["origin-a", "origin-b"],
+                consensusHash: hash
+            }
+        }],
+        quarantinedDraws: [],
+        summary: {
+            evaluatedDrawCount: 1,
+            validatedDrawCount: 1,
+            pendingDrawCount: 0,
+            disputedDrawCount: 0
+        }
+    };
+    return { datasetId: "dataset-1", contentHash: hash, consensus };
+}
+
+function runInput(): ResearchPipelineRunInput {
+    return {
+        schemaVersion: 1,
+        runId: "run-p5-6-001",
+        experimentId: "experiment-p5-6",
+        status: "queued",
+        createdAt: "2026-11-29T03:00:00.000Z",
+        dataset: {
+            datasetVersion: "dataset-v1",
+            lotteryTypeId: "lotto",
+            regionId: "north",
+            definitionVersion: "1",
+            drawCount: 20,
+            contentHash: hash
+        },
+        codeVersion: { gitSha: "a".repeat(40), applicationVersion: "1.0.0" },
+        runtime: {
+            runtimeName: "node",
+            runtimeVersion: "24.18.0",
+            dependencyLockHash: "sha256:" + "c".repeat(64)
+        },
+        configuration: {
+            window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 20 },
+            methods: [{ methodId: "csi-v1", methodVersion: "1.0.0" }],
+            nullModels: [{
+                modelId: "block-permutation",
+                modelVersion: "1.0.0",
+                seed: 1729,
+                parameters: { blockLength: 3 }
+            }],
+            hypothesis: { hypothesisId: "hypothesis-1", hypothesisVersion: "1.0.0" }
+        }
+    };
+}
+
+function adapters(options: {
+    failWalkForward?: boolean;
+    waitForRelease?: Promise<void>;
+} = {}): ResearchPipelineAdapters {
+    return {
+        buildContext: async () => ({ datasetIdentity: { contentHash: hash } }),
+        runP3Measurements: async () => ({
+            csi: { score: 0.4 },
+            tir: { status: "descriptive_only" },
+            hmm: { stateCount: 2 }
+        }),
+        runNullValidation: async () => ({ passed: true, artifact: { pValue: 0.12 } }),
+        runWalkForwardValidation: async () => {
+            if (options.waitForRelease) await options.waitForRelease;
+            if (options.failWalkForward) throw new Error("walk-forward adapter failed");
+            return { passed: true, artifact: { folds: 4 } };
+        },
+        runConformalValidation: async () => ({ passed: true, artifact: { coverage: 0.91 } })
+    };
+}
+
+function makeCoordinator(
+    runStore = new InMemoryExperimentRunStore(),
+    snapshotStore = new InMemoryExperimentSnapshotStore()
+) {
+    let tick = 0;
+    let token = 0;
+    const coordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+        now: () => new Date(Date.parse("2026-11-29T03:00:01.000Z") + tick++ * 1000),
+        leaseMilliseconds: 60_000,
+        createLeaseToken: () => `lease-${++token}`
+    });
+    return { coordinator, runStore, snapshotStore };
+}
+
+describe("ResearchPipelineRunCoordinator", () => {
+    it("returns the persisted terminal result on an identical replay without rerunning adapters", async () => {
+        const { coordinator, snapshotStore } = makeCoordinator();
+        const first = await coordinator.execute(runInput(), dataset(), adapters());
+        const replay = await coordinator.execute(runInput(), dataset(), adapters({
+            failWalkForward: true
+        }));
+
+        expect(first.run.status).toBe("completed");
+        expect(replay.run).toEqual(first.run);
+        expect(replay.pipeline).toBeNull();
+        expect(replay.snapshots).toHaveLength(4);
+        expect(await snapshotStore.listByRun(first.run.runId)).toHaveLength(4);
+    });
+
+    it("rejects reuse of a runId for a different canonical request", async () => {
+        const { coordinator } = makeCoordinator();
+        await coordinator.execute(runInput(), dataset(), adapters());
+        const changed = {
+            ...runInput(),
+            configuration: {
+                ...runInput().configuration,
+                hypothesis: { hypothesisId: "different-hypothesis", hypothesisVersion: "1.0.0" }
+            }
+        };
+
+        await expect(coordinator.execute(changed, dataset(), adapters()))
+            .rejects.toBeInstanceOf(RunIdempotencyConflictError);
+    });
+
+    it("retries a failed run while reusing matching stage snapshots without duplicates", async () => {
+        const { coordinator, snapshotStore } = makeCoordinator();
+        const first = await coordinator.execute(
+            runInput(), dataset(), adapters({ failWalkForward: true })
+        );
+        expect(first.run.status).toBe("failed");
+        expect(first.snapshots).toHaveLength(2);
+
+        const retried = await coordinator.execute(runInput(), dataset(), adapters());
+        expect(retried.run.status).toBe("completed");
+        expect(retried.run.artifacts).toHaveLength(4);
+        expect(retried.snapshots).toHaveLength(4);
+        expect(await snapshotStore.listByRun(retried.run.runId)).toHaveLength(4);
+    });
+
+    it("rejects a concurrent execution while another worker owns the lease", async () => {
+        const { coordinator } = makeCoordinator();
+        let release!: () => void;
+        const waitForRelease = new Promise<void>(resolve => { release = resolve; });
+        const firstExecution = coordinator.execute(
+            runInput(), dataset(), adapters({ waitForRelease })
+        );
+
+        await Promise.resolve();
+        await Promise.resolve();
+        await expect(coordinator.execute(runInput(), dataset(), adapters()))
+            .rejects.toBeInstanceOf(RunAlreadyInProgressError);
+
+        release();
+        const completed = await firstExecution;
+        expect(completed.run.status).toBe("completed");
+    });
+
+    it("rejects mismatched dataset identity before reserving a run", async () => {
+        const { coordinator, runStore } = makeCoordinator();
+        await expect(coordinator.execute(runInput(), {
+            ...dataset(),
+            contentHash: "sha256:" + "b".repeat(64)
+        }, adapters())).rejects.toThrow(/dataset hash does not match/i);
+        expect(await runStore.get(runInput().runId)).toBeUndefined();
+    });
+});
