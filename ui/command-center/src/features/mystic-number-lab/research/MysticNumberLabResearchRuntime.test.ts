@@ -70,6 +70,7 @@ describe("MysticNumberLabResearchRuntime", () => {
 
         await expect(runtime.getRun("run-closed")).rejects.toThrow("runtime is closed");
         await expect(runtime.listRuns()).rejects.toThrow("runtime is closed");
+        await expect(runtime.listRunsPage()).rejects.toThrow("runtime is closed");
         await expect(runtime.listSnapshots("run-closed")).rejects.toThrow("runtime is closed");
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
