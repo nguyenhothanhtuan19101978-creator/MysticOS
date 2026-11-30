@@ -358,31 +358,23 @@ async function main(): Promise<void> {
             const run = await runs.get("browser-durable-run-001");
             const artifacts = await snapshots.listByRun("browser-durable-run-001");
 
-            const reclaim = async (runId: string, now: string, token: string) => {
-                const persisted = await runs.get(runId);
-                if (!persisted) throw new Error(`Interrupted run "${runId}" was not restored.`);
-                const identity = { ...persisted };
-                delete identity.startedAt;
-                delete identity.completedAt;
-                const queued = validateExperimentRunRecord({
-                    ...identity,
-                    status: "queued",
-                    artifacts: []
-                });
-                return runs.claim({
-                    run: queued,
-                    requestHash: await hashExperimentSnapshotPayload(queued),
-                    now,
-                    leaseMilliseconds: 60_000,
-                    token
-                });
-            };
-
-            const afterSnapshotClaim = await reclaim(
-                "browser-interrupted-after-snapshot-002",
-                "2026-11-30T00:02:03.000Z",
-                "interrupted-worker-three"
-            );
+            const afterSnapshotPersisted = await runs.get("browser-interrupted-after-snapshot-002");
+            if (!afterSnapshotPersisted) throw new Error("Interrupted run after snapshot was not restored.");
+            const afterSnapshotIdentity = { ...afterSnapshotPersisted };
+            delete afterSnapshotIdentity.startedAt;
+            delete afterSnapshotIdentity.completedAt;
+            const afterSnapshotQueued = validateExperimentRunRecord({
+                ...afterSnapshotIdentity,
+                status: "queued",
+                artifacts: []
+            });
+            const afterSnapshotClaim = await runs.claim({
+                run: afterSnapshotQueued,
+                requestHash: await hashExperimentSnapshotPayload(afterSnapshotQueued),
+                now: "2026-11-30T00:02:03.000Z",
+                leaseMilliseconds: 60_000,
+                token: "interrupted-worker-three"
+            });
             if (afterSnapshotClaim.kind !== "acquired") {
                 throw new Error("Run interrupted after snapshot was not recoverable after restart.");
             }
@@ -399,11 +391,23 @@ async function main(): Promise<void> {
                 "browser-interrupted-after-snapshot-002"
             );
 
-            const beforeSnapshotClaim = await reclaim(
-                "browser-interrupted-before-snapshot-003",
-                "2026-11-30T00:03:02.000Z",
-                "before-snapshot-worker-two"
-            );
+            const beforeSnapshotPersisted = await runs.get("browser-interrupted-before-snapshot-003");
+            if (!beforeSnapshotPersisted) throw new Error("Interrupted run before snapshot was not restored.");
+            const beforeSnapshotIdentity = { ...beforeSnapshotPersisted };
+            delete beforeSnapshotIdentity.startedAt;
+            delete beforeSnapshotIdentity.completedAt;
+            const beforeSnapshotQueued = validateExperimentRunRecord({
+                ...beforeSnapshotIdentity,
+                status: "queued",
+                artifacts: []
+            });
+            const beforeSnapshotClaim = await runs.claim({
+                run: beforeSnapshotQueued,
+                requestHash: await hashExperimentSnapshotPayload(beforeSnapshotQueued),
+                now: "2026-11-30T00:03:02.000Z",
+                leaseMilliseconds: 60_000,
+                token: "before-snapshot-worker-two"
+            });
             if (beforeSnapshotClaim.kind !== "acquired") {
                 throw new Error("Run interrupted before snapshot was not recoverable after restart.");
             }
