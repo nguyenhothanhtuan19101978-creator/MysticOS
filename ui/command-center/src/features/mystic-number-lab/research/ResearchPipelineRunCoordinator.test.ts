@@ -18,6 +18,7 @@ import type {
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
 import { buildConsensusTierSeries } from "./ConsensusTierSeries";
 import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
+import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 
 const hash = TEST_DATASET_HASH;
 
@@ -84,6 +85,22 @@ function runInput(): ResearchPipelineRunInput {
     };
 }
 
+function validationEvidence(
+    passed: boolean,
+    researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext,
+    artifact: unknown
+) {
+    return {
+        passed,
+        artifact,
+        provenance: {
+            datasetContentHash: researchContext.datasetIdentity.contentHash,
+            scopeId: getP3ResearchScopeId(researchContext),
+            window: researchContext.window
+        }
+    };
+}
+
 function adapters(options: {
     failWalkForward?: boolean;
     waitForRelease?: Promise<void>;
@@ -100,13 +117,15 @@ function adapters(options: {
                 source, researchContext, tierSeries, options.p3Score ?? 0.4
             );
         },
-        runNullValidation: async () => ({ passed: true, artifact: { pValue: 0.12 } }),
-        runWalkForwardValidation: async () => {
+        runNullValidation: async (_source, researchContext) =>
+            validationEvidence(true, researchContext, { pValue: 0.12 }),
+        runWalkForwardValidation: async (_source, researchContext) => {
             if (options.waitForRelease) await options.waitForRelease;
             if (options.failWalkForward) throw new Error("walk-forward adapter failed");
-            return { passed: true, artifact: { folds: 4 } };
+            return validationEvidence(true, researchContext, { folds: 4 });
         },
-        runConformalValidation: async () => ({ passed: true, artifact: { coverage: 0.91 } })
+        runConformalValidation: async (_source, researchContext) =>
+            validationEvidence(true, researchContext, { coverage: 0.91 })
     };
 }
 
