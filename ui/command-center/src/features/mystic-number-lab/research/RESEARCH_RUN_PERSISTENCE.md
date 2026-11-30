@@ -26,9 +26,12 @@ snapshots.close();
 
 The IndexedDB run claim is serialized by a read/write transaction. A run ID is
 bound to a canonical request fingerprint. An active lease blocks a competing
-worker; an expired lease can be reclaimed, and the lease token fences writes
-from the previous owner. Snapshot IDs are append-only: an identical retry is
-a no-op, while a different payload under the same ID is rejected.
+worker; an expired lease can be reclaimed. Lifecycle updates, lease renewal,
+and snapshot appends validate the run ID, lease token, and unexpired lease.
+Snapshot append checks the run lease and writes the snapshot in one transaction
+spanning both object stores, so a worker that lost its lease cannot append after
+a takeover. Snapshot IDs are append-only: an identical retry under a valid
+current lease is a no-op, while a different payload under the same ID is rejected.
 
 When a worker restarts after a process interruption, the coordinator resumes
 an expired `running` record using its original `startedAt`. It replays stages
@@ -64,7 +67,9 @@ npm run test:mystic-number-lab:durable-browser
 ```
 
 The Playwright harness uses a persistent Chromium profile and verifies
-competing IndexedDB connection lease exclusion, idempotent snapshot append, changed-payload
-rejection, terminal replay, and restoration after the Chromium process exits
-and restarts. This command is a local browser verification only; it does not
-run through GitHub Actions.
+competing IndexedDB connection lease exclusion, idempotent snapshot append,
+changed-payload rejection, stale-worker snapshot fencing after lease takeover,
+terminal replay, and recovery after interruption both before and after a
+snapshot commit. It closes and relaunches Chromium to verify persisted run and
+snapshot recovery. This command is a local browser verification only; it does
+not run through GitHub Actions.
