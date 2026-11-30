@@ -94,6 +94,7 @@ export class ResearchPipelineRunCoordinator {
         const service = new ResearchPipelineRunService(this.snapshotStore, {
             ...this.options.serviceOptions,
             now,
+            initialRun: claim.run,
             onRunUpdate: async (run: ExperimentRunRecord) => {
                 await this.runStore.save({
                     run,
