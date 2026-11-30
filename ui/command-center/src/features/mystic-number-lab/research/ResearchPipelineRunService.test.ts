@@ -387,10 +387,9 @@ describe("ResearchPipelineRunService", () => {
         const repeated = await runWith(0.4);
         const changedMeasurement = await runWith(0.41);
         expect(repeated).toBe(baseline);
-        expect(changedParameter).not.toBe(baseline);
-        expect(changedMetadata).not.toBe(baseline);
+        expect(changedMeasurement).not.toBe(baseline);
     });
-    it("fails closed when a P3 adapter declares categorical HMM but omits canonical parameters", async () => {
+    it("fails closed when a P3 HMM measurement has an invalid parameter-set hash", async () => {
         const malformedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
             runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
