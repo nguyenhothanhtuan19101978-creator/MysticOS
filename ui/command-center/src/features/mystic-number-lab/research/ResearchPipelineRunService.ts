@@ -94,6 +94,7 @@ export class ResearchPipelineRunService {
                 contentHash,
                 payload
             };
+            let persistedSnapshot = snapshot;
             try {
                 await this.snapshotStore.append(snapshot);
             } catch (appendError) {
@@ -104,8 +105,9 @@ export class ResearchPipelineRunService {
                     existing.contentHash.toLowerCase() !== contentHash) {
                     throw appendError;
                 }
+                persistedSnapshot = existing;
             }
-            snapshots.push(snapshot);
+            snapshots.push(persistedSnapshot);
             artifacts.push({
                 artifactId: snapshot.snapshotId,
                 stage: artifactStage,
