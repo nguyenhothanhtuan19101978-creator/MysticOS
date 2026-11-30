@@ -640,3 +640,32 @@ Durable terminal run reads now enforce artifact/snapshot one-to-one integrity on
 `ResearchPipelineRunService.capture()` now registers the expected artifact reference as soon as the immutable snapshot record has been constructed, before calling `append()` or performing the post-append readback. This covers the ambiguous-commit case: IndexedDB may commit an append while the caller loses the acknowledgement, or a later readback may fail. If the service then attempts to publish a failed terminal run, the durable `save()` boundary verifies every referenced snapshot payload and identity before committing. A matching committed snapshot permits a consistent terminal record; a missing, mismatched, or corrupted snapshot causes the terminal update to fail closed, leaving the persisted run nonterminal and eligible for lease-based recovery rather than publishing a terminal run with an orphan snapshot.
 
 A focused service regression simulates `append()` committing to the backing store and then throwing a lost-acknowledgement error, followed by a failed readback. It asserts that the failed run update still carries the artifact ID and content hash matching the committed snapshot. **Máy 2 verification pending** for the focused Coordinator/Service/Runtime Vitest suites, TypeScript/Vite production build, and durable-browser harness. No GitHub Actions were run.
+
+
+## P5 append-only artifact ordering and latest Máy 2 checkpoint — 2026-11-30
+
+### Append-only artifact ordering
+
+The in-memory reference store and durable IndexedDB run store now enforce positional append-only history. Every previously persisted artifact must remain byte-equivalent at its original array index; adding new artifacts is allowed only after the existing prefix. Reordering `[A, B]` to `[B, A]`, even if both references remain present, is rejected with:
+`Persisted experiment artifacts are append-only and must retain their original order.`
+
+- `ExperimentRunStore.validateTransition()` enforces the invariant in the in-memory store.
+- `IndexedDbExperimentPersistence.validateTransition()` enforces the same invariant at the durable write boundary.
+- The coordinator unit regression rejects reordering followed by an append.
+- The durable browser harness includes an isolated IndexedDB regression intended to expose `artifactOrderReorderingRejected: true`.
+
+### Máy 2 verification — 2026-11-30
+
+Owner-provided output from `T:\MysticOs Máy 2\ui\command-center`:
+
+- Vitest 4.1.10.
+- Coordinator, Service and Runtime focused suites: **3 files / 36 tests passed** (19 + 10 + 7). This includes the in-memory artifact-order regression.
+- `npm run build`: TypeScript and Vite production build completed; 1,195 modules transformed; `built in 937ms`. The >500 kB chunk advisory is non-fatal.
+- `npm run test:mystic-number-lab:durable-browser`: **FAIL**. Playwright evaluation rejected an IndexedDB snapshot append with `Run lease expired or was lost; stale worker cannot persist a snapshot.` The stack points to `IndexedDbExperimentPersistence.append()` (reported source line 482) and the harness callback, but does not identify the fixture/run stage.
+- Since the harness terminated before its result summary, `artifactOrderReorderingRejected` remains **unverified** on this revision. Do not report durable browser PASS.
+
+### Next diagnostic step
+
+Add fixture-specific context around browser-harness append calls so a failure reports the logical stage, run ID, lease token identity (do not print secrets; a boolean/token label is sufficient), and supplied logical timestamp. Preserve the original error as the cause and do not relax lease validation. Then rerun only the durable browser command. The 36 unit tests and build need not be repeated unless production source code changes.
+
+No GitHub Actions were run. This browser failure must not overwrite or invalidate the earlier PASS evidence for earlier revisions; keep revision-specific evidence separate.
