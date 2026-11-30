@@ -278,3 +278,68 @@ export function canonicalizeCategoricalHMM(
         })
     });
 }
+
+
+import { CATEGORICAL_HMM_ALGORITHM } from "./CategoricalHMM";
+
+function isSnapshotRecord(value: unknown): value is Record<string, unknown> {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+/**
+ * Canonicalizes the explicitly versioned Categorical HMM representation emitted
+ * by a P3 adapter. Opaque/legacy HMM values are preserved; declaring this
+ * algorithm opts the adapter into the strict canonical snapshot contract.
+ */
+export function canonicalizeCategoricalHMMResearchSnapshot(value: unknown): unknown {
+    if (!isSnapshotRecord(value) || value.algorithm !== CATEGORICAL_HMM_ALGORITHM) return value;
+
+    const canonical = canonicalizeCategoricalHMM({
+        parameters: value.parameters as CategoricalHMMParameters,
+        filteredProbabilities: value.filteredProbabilities as readonly (readonly number[])[] | undefined,
+        posteriorProbabilities: value.posteriorProbabilities as readonly (readonly number[])[] | undefined,
+        statePath: value.statePath as readonly number[] | undefined
+    });
+    const metadata = Object.fromEntries(Object.entries(value).filter(([key]) =>
+        ![
+            "parameters",
+            "filteredProbabilities",
+            "posteriorProbabilities",
+            "statePath",
+            "canonicalizationVersion",
+            "sigma",
+            "inverseSigma"
+        ].includes(key)
+    ));
+
+    return Object.freeze({
+        ...metadata,
+        canonicalizationVersion: canonical.canonicalizationVersion,
+        parameters: canonical.parameters,
+        ...(canonical.filteredProbabilities === undefined ? {} : {
+            filteredProbabilities: canonical.filteredProbabilities
+        }),
+        ...(canonical.posteriorProbabilities === undefined ? {} : {
+            posteriorProbabilities: canonical.posteriorProbabilities
+        }),
+        ...(canonical.statePath === undefined ? {} : { statePath: canonical.statePath })
+    });
+}
+
+/**
+ * Snapshot-boundary projection for the P3 measurement envelope. Only the
+ * explicitly versioned categorical-HMM result is transformed; other P3
+ * measurements and opaque HMM adapters retain their existing representation.
+ */
+export function canonicalizeP3MeasurementSnapshotPayload(payload: unknown): unknown {
+    if (!isSnapshotRecord(payload) || !isSnapshotRecord(payload.measurements)) return payload;
+    const hmm = payload.measurements.hmm;
+    if (!isSnapshotRecord(hmm) || hmm.algorithm !== CATEGORICAL_HMM_ALGORITHM) return payload;
+    return {
+        ...payload,
+        measurements: {
+            ...payload.measurements,
+            hmm: canonicalizeCategoricalHMMResearchSnapshot(hmm)
+        }
+    };
+}
