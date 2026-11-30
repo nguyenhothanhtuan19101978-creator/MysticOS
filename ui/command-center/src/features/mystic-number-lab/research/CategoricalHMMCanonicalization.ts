@@ -249,11 +249,15 @@ export function canonicalizeCategoricalHMM(
     const sigma = bestSigma!;
     const inverseSigma = new Array<number>(stateCount);
     sigma.forEach((oldState, newState) => { inverseSigma[oldState] = newState; });
-    const canonicalParameters: CategoricalHMMParameters = {
-        initialProbabilities: fromUnits(sigma.map(oldState => piUnits[oldState])),
-        transitionMatrix: permuteMatrix(transitionUnits, sigma).map(fromUnits),
-        emissionMatrix: permuteRows(emissionUnits, sigma).map(fromUnits)
-    };
+    const canonicalParameters: CategoricalHMMParameters = Object.freeze({
+        initialProbabilities: Object.freeze(fromUnits(sigma.map(oldState => piUnits[oldState]))),
+        transitionMatrix: Object.freeze(
+            permuteMatrix(transitionUnits, sigma).map(row => Object.freeze(fromUnits(row)))
+        ),
+        emissionMatrix: Object.freeze(
+            permuteRows(emissionUnits, sigma).map(row => Object.freeze(fromUnits(row)))
+        )
+    });
     const canonicalizeInference = (matrix: readonly (readonly number[])[] | undefined) =>
         matrix?.map(row => fromUnits(quantizeDistribution(
             sigma.map(oldState => row[oldState]), "Inference probability row"
