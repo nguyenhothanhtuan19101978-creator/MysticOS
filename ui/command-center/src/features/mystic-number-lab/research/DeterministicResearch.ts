@@ -132,6 +132,12 @@ export function createSfc32(seedUint32: number): () => number {
 }
 
 export function createDeterministicPrng(seedSpec: Pick<DeterministicSeedSpec, "derivedSeedUint32" | "prngAlgorithm">): () => number {
+    if (!seedSpec || typeof seedSpec !== "object") {
+        throw new Error("A deterministic PRNG seed specification is required.");
+    }
+    if (seedSpec.prngAlgorithm !== "mulberry32" && seedSpec.prngAlgorithm !== "sfc32") {
+        throw new Error("Unsupported deterministic PRNG algorithm.");
+    }
     return seedSpec.prngAlgorithm === "mulberry32"
         ? createMulberry32(seedSpec.derivedSeedUint32)
         : createSfc32(seedSpec.derivedSeedUint32);
