@@ -217,6 +217,30 @@ async function main(): Promise<void> {
                 token: "interrupted-worker-two"
             });
             if (takeover.kind !== "acquired") throw new Error("Replacement worker could not reclaim expired run.");
+            let staleRenewRejected = false;
+            try {
+                await runs.renew({
+                    runId: interruptedQueued.runId,
+                    token: interruptedClaim.token,
+                    now: "2026-11-30T00:01:02.050Z",
+                    leaseMilliseconds: 60_000
+                });
+            } catch {
+                staleRenewRejected = true;
+            }
+            if (!staleRenewRejected) throw new Error("A stale worker renewed a lease after takeover.");
+            let staleStateWriteRejected = false;
+            try {
+                await runs.save({
+                    run: interruptedRunning,
+                    token: interruptedClaim.token,
+                    now: "2026-11-30T00:01:02.060Z",
+                    leaseMilliseconds: 60_000
+                });
+            } catch {
+                staleStateWriteRejected = true;
+            }
+            if (!staleStateWriteRejected) throw new Error("A stale worker updated run state after takeover.");
             const interruptedPayload = { stage: "p3_measurement", measurements: { csi: { score: 0.33 } } };
             const interruptedSnapshot = {
                 snapshotId: interruptedQueued.runId + ":p3-measurement",
@@ -309,6 +333,8 @@ async function main(): Promise<void> {
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
                 staleWorkerSnapshotRejected,
+                staleRenewRejected,
+                staleStateWriteRejected,
                 expiredLeaseRejected,
                 missingFenceRejected,
                 mismatchedRunIdRejected,
