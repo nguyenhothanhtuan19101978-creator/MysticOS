@@ -302,8 +302,8 @@ describe("ResearchPipelineRunService", () => {
         };
         expect(payload.measurements.hmm.canonicalizationVersion).toBe("categorical-hmm-state-canonicalization-v1");
         expect(payload.measurements.hmm.adapterNote).toBe("preserved");
-        expect(Object.hasOwn(payload.measurements.hmm, "sigma")).toBe(false);
-        expect(Object.hasOwn(payload.measurements.hmm, "inverseSigma")).toBe(false);
+        expect(Object.prototype.hasOwnProperty.call(payload.measurements.hmm, "sigma")).toBe(false);
+        expect(Object.prototype.hasOwnProperty.call(payload.measurements.hmm, "inverseSigma")).toBe(false);
     });
 
     it("fails closed when a P3 adapter declares categorical HMM but omits canonical parameters", async () => {
