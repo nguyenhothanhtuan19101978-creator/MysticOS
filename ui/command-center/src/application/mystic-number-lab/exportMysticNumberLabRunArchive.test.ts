@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ExperimentRunRecord } from "../../features/mystic-number-lab/research/ExperimentRunContracts";
 import { hashExperimentSnapshotPayload, type ExperimentSnapshot } from "../../features/mystic-number-lab/research/ImmutableSnapshotStore";
-import type { SnapshotArchiveSave } from "../../features/mystic-number-lab/research/SnapshotArchiveExport";
+import type { SnapshotArchiveSave, SnapshotArchiveSaveResult } from "../../features/mystic-number-lab/research/SnapshotArchiveExport";
 import {
     exportMysticNumberLabRunArchive,
     type MysticNumberLabArchiveRuntimePort
@@ -74,7 +74,7 @@ async function createRuntimeFixture(): Promise<{
 describe("Mystic Number Lab application archive export", () => {
     it("loads a terminal run and its snapshots, verifies the archive, and saves it", async () => {
         const { runtime } = await createRuntimeFixture();
-        const save: SnapshotArchiveSave = vi.fn(async () => ({
+        const save: SnapshotArchiveSave = vi.fn(async (): Promise<SnapshotArchiveSaveResult> => ({
             method: "download",
             fileName: "application-export.mnl-archive.json"
         }));
