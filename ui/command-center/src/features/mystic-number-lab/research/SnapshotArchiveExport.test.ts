@@ -91,20 +91,25 @@ describe("P5 verified snapshot archive export", () => {
 
     it("does not call the save boundary for an invalid archive", async () => {
         const archive = await makeArchive();
-        await expect(serializeVerifiedSnapshotArchive({
+        const save = vi.fn().mockResolvedValue({ method: "download" as const, fileName: "unused.json" });
+        await expect(exportVerifiedSnapshotArchive({
             ...archive,
             contentHash: "sha256:" + "f".repeat(64)
-        })).rejects.toThrow(/hash verification/i);
+        }, save)).rejects.toThrow(/hash verification/i);
+        expect(save).not.toHaveBeenCalled();
     });
 
     it("reports save acceptance without claiming independent read-back", async () => {
         const archive = await makeArchive();
-        const saveModule = await import("../../../core/files/UniversalFileSave");
-        const saveSpy = vi.spyOn(saveModule, "saveFile").mockResolvedValue({
-            method: "download", fileName: "test.mnl-archive.json"
+        const save = vi.fn().mockResolvedValue({
+            method: "download" as const, fileName: "test.mnl-archive.json"
         });
-        const result = await exportVerifiedSnapshotArchive(archive);
-        expect(saveSpy).toHaveBeenCalledOnce();
+        const result = await exportVerifiedSnapshotArchive(archive, save);
+        expect(save).toHaveBeenCalledOnce();
+        expect(save).toHaveBeenCalledWith(expect.objectContaining({
+            mimeType: expect.stringContaining("application/vnd.mysticos"),
+            description: "Mystic Number Lab verified run archive"
+        }));
         expect(result).toMatchObject({
             archiveId: archive.archiveId,
             runId,
