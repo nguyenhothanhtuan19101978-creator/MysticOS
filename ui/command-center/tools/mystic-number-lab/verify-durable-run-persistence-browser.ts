@@ -652,6 +652,82 @@ async function main(): Promise<void> {
             // Regression: run-save must reject a snapshot whose payload
             // was tampered after append even if its stored contentHash and
             // artifact reference still agree.
+            const idempotentTamperDatabaseName = input.databaseName + "-idempotent-append-corrupt";
+            const idempotentTamperRuns = new IndexedDbExperimentRunStore({ databaseName: idempotentTamperDatabaseName });
+            const idempotentTamperSnapshots = new IndexedDbExperimentPersistence({ databaseName: idempotentTamperDatabaseName });
+            const idempotentTamperQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-idempotent-append-corrupt-011",
+                experimentId: "browser-idempotent-append-corrupt"
+            });
+            const idempotentTamperHash = await hashExperimentSnapshotPayload(idempotentTamperQueued);
+            const idempotentTamperClaim = await idempotentTamperRuns.claim({
+                run: idempotentTamperQueued,
+                requestHash: idempotentTamperHash,
+                now: "2026-11-30T00:06:00.000Z",
+                leaseMilliseconds: 60_000,
+                token: "idempotent-append-worker"
+            });
+            if (idempotentTamperClaim.kind !== "acquired") throw new Error("Idempotent-append regression claim failed.");
+            const idempotentTamperRunning = validateExperimentRunRecord({
+                ...idempotentTamperQueued,
+                status: "running",
+                startedAt: "2026-11-30T00:06:00.001Z"
+            });
+            await idempotentTamperRuns.save({
+                run: idempotentTamperRunning,
+                token: idempotentTamperClaim.token,
+                now: "2026-11-30T00:06:00.001Z",
+                leaseMilliseconds: 60_000
+            });
+            const idempotentTamperSnapshot = {
+                ...snapshot,
+                snapshotId: idempotentTamperQueued.runId + ":probe",
+                runId: idempotentTamperQueued.runId,
+                createdAt: "2026-11-30T00:06:00.002Z"
+            };
+            const idempotentTamperContentHash = await hashExperimentSnapshotPayload(idempotentTamperSnapshot.payload);
+            const idempotentTamperVerified = { ...idempotentTamperSnapshot, contentHash: idempotentTamperContentHash };
+            await idempotentTamperSnapshots.append(idempotentTamperVerified, {
+                runId: idempotentTamperQueued.runId,
+                leaseToken: idempotentTamperClaim.token,
+                now: "2026-11-30T00:06:00.002Z"
+            });
+            const idempotentTamperDb = await new Promise(function (resolve, reject) {
+                const request = indexedDB.open(idempotentTamperDatabaseName, 2);
+                request.onsuccess = function () { resolve(request.result); };
+                request.onerror = function () { reject(request.error); };
+            });
+            await new Promise(function (resolve, reject) {
+                const transaction = idempotentTamperDb.transaction("experiment-snapshots", "readwrite");
+                const store = transaction.objectStore("experiment-snapshots");
+                const request = store.get(idempotentTamperVerified.snapshotId);
+                request.onsuccess = function () {
+                    const record = request.result;
+                    store.put({ ...record, payload: { ...record.payload, tamper: "same-hash-field" } });
+                };
+                transaction.oncomplete = resolve;
+                transaction.onerror = function () { reject(transaction.error); };
+            });
+            idempotentTamperDb.close();
+            let idempotentAppendCorruptionRejected = false;
+            try {
+                await idempotentTamperSnapshots.append(idempotentTamperVerified, {
+                    runId: idempotentTamperQueued.runId,
+                    leaseToken: idempotentTamperClaim.token,
+                    now: "2026-11-30T00:06:00.003Z"
+                });
+            } catch (error) {
+                idempotentAppendCorruptionRejected = String(error).includes("snapshot hash mismatch");
+            }
+            const idempotentTamperRunAfter = await idempotentTamperRuns.get(idempotentTamperQueued.runId);
+            if (!idempotentAppendCorruptionRejected ||
+                idempotentTamperRunAfter?.status !== "running") {
+                throw new Error("Idempotent append accepted a corrupted existing snapshot.");
+            }
+            idempotentTamperRuns.close();
+            idempotentTamperSnapshots.close();
+
             const corruptArtifactDatabaseName = input.databaseName + "-artifact-payload-corrupt";
             const corruptArtifactRuns = new IndexedDbExperimentRunStore({
                 databaseName: corruptArtifactDatabaseName
