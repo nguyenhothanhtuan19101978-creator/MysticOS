@@ -100,7 +100,7 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
         const existing = this.records.get(run.runId);
         if (!existing) {
             this.records.set(run.runId, {
-                requestHash: input.requestHash,
+                requestHash: input.requestHash.toLowerCase(),
                 run,
                 leaseToken: input.token,
                 leaseExpiresAt: now + input.leaseMilliseconds,
@@ -108,7 +108,7 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
             });
             return { kind: "acquired", token: input.token, run };
         }
-        if (existing.requestHash !== input.requestHash) {
+        if (existing.requestHash.toLowerCase() !== input.requestHash.toLowerCase()) {
             return { kind: "conflict", run: existing.run };
         }
         if (existing.run.status === "completed" || existing.run.status === "partial" ||
