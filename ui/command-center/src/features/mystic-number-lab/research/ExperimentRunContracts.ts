@@ -1,3 +1,5 @@
+import type { DeterministicPipelineProvenance } from "./DeterministicResearch";
+
 export interface ExperimentDatasetReference {
     readonly datasetVersion: string;
     readonly lotteryTypeId: string;
@@ -58,6 +60,8 @@ export interface ExperimentRunConfiguration {
     /** Content hash of the complete versioned adapter manifest. */
     readonly adapterManifestHash?: string;
     readonly adapters?: readonly ExperimentAdapterProvenance[];
+    /** Full deterministic adapter identity and role-keyed pipeline request hash. */
+    readonly deterministicProvenance?: DeterministicPipelineProvenance;
 }
 
 export type ExperimentArtifactStage = "p3_measurement" | "p4_validation";
@@ -269,6 +273,62 @@ export function validateExperimentRunRecord(input: unknown): ExperimentRunRecord
                 throw new Error("Duplicate adapter provenance identity is not allowed.");
             }
             adapterIds.add(String(adapter.adapterId));
+        }
+    }
+
+    if (configuration.deterministicProvenance !== undefined) {
+        const provenance = configuration.deterministicProvenance;
+        if (!isRecord(provenance)) {
+            throw new Error("configuration.deterministicProvenance must be an object.");
+        }
+        requireHash(provenance.datasetConsensusHash, "deterministic provenance dataset consensus hash");
+        if (String(provenance.datasetConsensusHash).toLowerCase() !== String(dataset.contentHash).toLowerCase()) {
+            throw new Error("Deterministic provenance dataset hash must match the run dataset.");
+        }
+        requireHash(provenance.pipelineRequestHash, "deterministic pipeline request hash");
+        if (!Array.isArray(provenance.adapters) || provenance.adapters.length === 0) {
+            throw new Error("Deterministic provenance must contain adapter records.");
+        }
+        const roles = new Set<string>();
+        const deterministicAdapterIds = new Set<string>();
+        for (const [index, adapter] of provenance.adapters.entries()) {
+            if (!isRecord(adapter)) {
+                throw new Error(`deterministicProvenance.adapters[${index}] must be an object.`);
+            }
+            for (const field of ["adapterId", "roleId", "algorithmId", "algorithmVersion"] as const) {
+                requireNonBlank(adapter[field], `deterministicProvenance.adapters[${index}].${field}`);
+            }
+            for (const field of ["implementationHash", "configHash", "datasetConsensusHash"] as const) {
+                requireHash(adapter[field], `deterministicProvenance.adapters[${index}].${field}`);
+            }
+            if (String(adapter.datasetConsensusHash).toLowerCase() !== String(dataset.contentHash).toLowerCase()) {
+                throw new Error(`deterministicProvenance.adapters[${index}] references a different dataset hash.`);
+            }
+            if (roles.has(String(adapter.roleId)) || deterministicAdapterIds.has(String(adapter.adapterId))) {
+                throw new Error("Duplicate deterministic adapter role or identity is not allowed.");
+            }
+            roles.add(String(adapter.roleId));
+            deterministicAdapterIds.add(String(adapter.adapterId));
+            if (!isRecord(adapter.seedSpec)) {
+                throw new Error(`deterministicProvenance.adapters[${index}].seedSpec is required.`);
+            }
+            const seed = adapter.seedSpec;
+            requireNonBlank(seed.rootSeed, `deterministicProvenance.adapters[${index}].seedSpec.rootSeed`);
+            requireNonBlank(seed.roleStreamKey, `deterministicProvenance.adapters[${index}].seedSpec.roleStreamKey`);
+            if (!Number.isSafeInteger(seed.derivedSeedUint32) ||
+                Number(seed.derivedSeedUint32) < 0 || Number(seed.derivedSeedUint32) > 0xffff_ffff) {
+                throw new Error("Deterministic provenance derivedSeedUint32 must be an unsigned 32-bit integer.");
+            }
+            if (seed.prngAlgorithm !== "mulberry32" && seed.prngAlgorithm !== "sfc32") {
+                throw new Error("Deterministic provenance PRNG algorithm is unsupported.");
+            }
+            if (seed.sampleCount !== undefined &&
+                (!Number.isSafeInteger(seed.sampleCount) || Number(seed.sampleCount) < 1)) {
+                throw new Error("Deterministic provenance sampleCount must be a positive safe integer.");
+            }
+        }
+        if (configuration.pipelineVersion === undefined) {
+            throw new Error("Deterministic provenance requires configuration.pipelineVersion.");
         }
     }
 
