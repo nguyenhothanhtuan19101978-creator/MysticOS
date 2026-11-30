@@ -97,7 +97,7 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - The builder hashes the complete consensus batch (including quarantined records and source provenance), checks summary reconciliation and composite draw identity uniqueness, and preserves the orchestrator's fail-closed handling of pending/disputed draws.
 - Added focused unit coverage and exported the builder from the research barrel.
 
-- Added deterministic provenance primitives: role/sub-surrogate seed derivation, Mulberry32/SFC32 PRNGs, canonical SHA-256 hashing, adapter-version hashes, pipeline request hashes and immutable `AdapterProvenance`; focused tests include a `Math.random` prohibition guard. These primitives are not yet wired into production adapters or coordinator request identity.
+- Added deterministic provenance primitives: role/sub-surrogate seed derivation, Mulberry32/SFC32 PRNGs, canonical SHA-256 hashing, adapter-version hashes, pipeline request hashes and immutable `AdapterProvenance`; focused tests include a `Math.random` prohibition guard. The PRNG factory now rejects unknown algorithm identifiers instead of silently falling back to SFC32. These primitives are not yet wired into production adapters or coordinator request identity; local verification of this follow-up guard is pending.
 - This is an integration foundation, not completion of the five production adapters. Production adapter mapping, P4 evidence configuration and an application-owned lifecycle remain unimplemented and must be based on verified domain inputs rather than defaults or synthetic fixtures.
 ## Tier-isolated categorical HMM — P5.8.3
 - Confirmed observation semantics: one chronological sequence per station and prize tier; never merge tiers or stations.
