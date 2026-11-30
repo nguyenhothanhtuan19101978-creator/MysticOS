@@ -136,3 +136,5 @@ The first browser-harness attempt reached Playwright evaluation but failed becau
 ## P5 resume and worker-takeover integrity
 
 Coordinator regressions now pin the immutable P3 snapshot across an expired-lease recovery: the recovered run must reuse the exact committed snapshot payload and content hash, and its artifact reference must retain that hash. A second regression deliberately changes the recomputed P3 output after takeover and requires the run to fail closed while the original committed snapshot remains byte-for-byte unchanged. These tests cover resume idempotency and changed-output rejection at the coordinator/service boundary. **Local Máy 2 verification pending.**
+
+A further coordinator race regression pauses the original worker inside P3 computation until its lease expires, lets a replacement worker take over and complete all stages, then releases the stale computation. The stale worker must fail its lease-fenced pre-snapshot renewal and cannot append snapshots or overwrite the completed run record. **Local Máy 2 verification pending.**
