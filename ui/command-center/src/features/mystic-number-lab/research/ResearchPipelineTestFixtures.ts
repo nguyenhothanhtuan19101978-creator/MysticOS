@@ -3,6 +3,7 @@ import type { ConsensusTierSeries } from "./ConsensusTierSeries";
 import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 
 export const TEST_DATASET_HASH = "sha256:" + "a".repeat(64);
+export const TEST_HMM_PARAMETER_HASH = "sha256:" + "b".repeat(64);
 
 export function createP3TestContext(contentHash = TEST_DATASET_HASH): ResearchPipelineContext {
     return {
@@ -88,7 +89,7 @@ export function createP3TestBundle(
                 parameterSource: "externally-specified" as const,
                 parameterSetId: "test-hmm-" + index,
                 parameterSetVersion: "1.0.0",
-                parameterSetHash: dataset.contentHash,
+                parameterSetHash: TEST_HMM_PARAMETER_HASH,
                 provenance: {
                     datasetContentHash: dataset.contentHash,
                     scopeId,
