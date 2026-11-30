@@ -64,7 +64,7 @@ export class MysticNumberLabResearchRuntime {
             const { pipelineVersion, adapterManifestHash, adapters: adapterManifest, deterministicProvenance } = input.configuration;
             if (!pipelineVersion?.trim() || !adapterManifestHash || !adapterManifest?.length || !deterministicProvenance) {
                 throw new Error(
-                    "Production research runs require pipelineVersion, a complete adapter manifest, and deterministic per-role provenance."
+                    "Production research runs require pipelineVersion, a complete adapter provenance manifest, and deterministic per-role provenance."
                 );
             }
             const verifiedManifestHash = await hashExperimentSnapshotPayload(adapterManifest);
