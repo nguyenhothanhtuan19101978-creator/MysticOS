@@ -28,6 +28,12 @@ export interface ExperimentRunStore {
         readonly now: string;
         readonly leaseMilliseconds: number;
     }): Promise<void>;
+    renew(input: {
+        readonly runId: string;
+        readonly token: string;
+        readonly now: string;
+        readonly leaseMilliseconds: number;
+    }): Promise<void>;
     get(runId: string): Promise<ExperimentRunRecord | undefined>;
 }
 
@@ -108,6 +114,22 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
         } else {
             stored.leaseExpiresAt = now + input.leaseMilliseconds;
         }
+    }
+
+    async renew(input: {
+        readonly runId: string;
+        readonly token: string;
+        readonly now: string;
+        readonly leaseMilliseconds: number;
+    }): Promise<void> {
+        const stored = this.records.get(input.runId);
+        const now = Date.parse(input.now);
+        if (!stored || stored.leaseToken !== input.token ||
+            !Number.isFinite(now) || stored.leaseExpiresAt <= now ||
+            !Number.isSafeInteger(input.leaseMilliseconds) || input.leaseMilliseconds <= 0) {
+            throw new Error("Run lease expired or was lost; stale worker cannot continue.");
+        }
+        stored.leaseExpiresAt = now + input.leaseMilliseconds;
     }
 
     async get(runId: string): Promise<ExperimentRunRecord | undefined> {
