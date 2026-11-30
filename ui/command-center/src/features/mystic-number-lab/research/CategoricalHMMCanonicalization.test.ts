@@ -6,7 +6,7 @@ import {
 import { sha256CanonicalResearchValue } from "./DeterministicResearch";
 import type { CategoricalHMMParameters } from "./CategoricalHMM";
 
-const row = (entries: readonly [number, number, number]): number[] => {
+const row = (entries: readonly (readonly [number, number])[]): number[] => {
     const values = new Array<number>(100).fill(0);
     entries.forEach(([symbol, probability]) => { values[symbol] = probability; });
     return values;
