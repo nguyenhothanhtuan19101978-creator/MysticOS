@@ -273,3 +273,33 @@ disputed draws is blocked. This builder does not yet constitute the five
 production adapters and does not wire a source-ingestion lifecycle or
 application runtime. Those remain separate integration steps; no fabricated
 draw data or test adapter is promoted to production.
+
+## Deterministic adapter provenance foundation (P5.8.3)
+
+`DeterministicResearch.ts` introduces the shared primitives for production
+adapter identity and replay protection:
+
+- `DeterministicSeedSpec` binds a root experiment seed to a role-specific
+  stream key, derived uint32 seed, named PRNG algorithm and optional sample
+  count. FNV-1a is used only for deterministic seed derivation, not as a
+  cryptographic integrity primitive.
+- Mulberry32 and SFC32 are provided as reproducible simulation PRNGs. Each
+  role and each null surrogate can receive an independently derived stream;
+  no mutable PRNG instance is shared across adapters.
+- Canonical research hashing sorts object keys, omits undefined object
+  properties, rejects undefined array entries, non-finite numbers, cycles and
+  non-plain objects, then computes SHA-256.
+- `computeAdapterVersionHash` binds adapter ID, algorithm ID/version,
+  implementation hash, configuration hash and seed specification.
+- `computePipelineRequestHash` binds pipeline version, consensus dataset
+  hash and role-keyed adapter version hashes.
+- `createAdapterProvenance` validates required digests and the seed derivation,
+  then returns detached, recursively frozen provenance.
+
+These are reusable primitives only. The existing coordinator still hashes
+its canonical queued run record and the current runtime manifest remains the
+existing five-entry adapter manifest. Wiring the new pipeline hash into the
+coordinator, persisting per-stage adapter provenance in snapshot payloads,
+and building actual HMM/Null Model adapters are subsequent integration work.
+No timestamp or lease token is included in the new adapter version hash
+descriptor or pipeline request hash input.
