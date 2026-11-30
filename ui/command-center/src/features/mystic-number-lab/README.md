@@ -99,3 +99,9 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 
 - Added deterministic provenance primitives: role/sub-surrogate seed derivation, Mulberry32/SFC32 PRNGs, canonical SHA-256 hashing, adapter-version hashes, pipeline request hashes and immutable `AdapterProvenance`; focused tests include a `Math.random` prohibition guard. These primitives are not yet wired into production adapters or coordinator request identity.
 - This is an integration foundation, not completion of the five production adapters. Production adapter mapping, P4 evidence configuration and an application-owned lifecycle remain unimplemented and must be based on verified domain inputs rather than defaults or synthetic fixtures.
+## Tier-isolated categorical HMM — P5.8.3
+- Confirmed observation semantics: one chronological sequence per station and prize tier; never merge tiers or stations.
+- Two-digit results are categorical symbols 00–99. Leading zeroes are preserved and values are never coerced to numeric measurements.
+- `research/CategoricalHMM.ts` provides versioned forward-backward inference and deterministic Viterbi decoding using explicit caller-supplied initial, transition and 100-symbol emission distributions.
+- Hidden-state count, initialization, priors and Baum-Welch training policy are intentionally not guessed. The current code is an inference/decoding foundation, not a fitted production adapter.
+- Local Máy 2 verification is pending for the date-validation fix and Categorical HMM tests; see `research/RESEARCH_RUN_PERSISTENCE.md`.
