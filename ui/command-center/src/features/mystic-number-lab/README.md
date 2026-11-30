@@ -148,3 +148,8 @@ Terminal replay now verifies the persisted run record against its immutable snap
 ## P5 concurrent initial durable claim race
 
 The browser persistence harness now opens two independent `IndexedDbExperimentRunStore` connections and races their first `claim` calls for the same previously unseen `runId` and request fingerprint. The invariant is exactly one `acquired` lease and one `busy` result; two acquisitions or two initial records are a failure. This exercises the cross-connection IndexedDB transaction boundary rather than sequential contention. **Local Máy 2 verification pending.**
+
+
+### Concurrent expired-lease takeover
+
+The durable browser harness now seeds an expired lease, then races two independent IndexedDB connections to take it over. Exactly one replacement must acquire the lease and the other must receive `busy`. The former owner is then required to fail lease renewal, while the winning replacement must successfully renew its new lease. This verifies single-winner takeover and immediate fencing of the previous owner across independent connections. **Máy 2 verification pending.** No GitHub Actions were run.
