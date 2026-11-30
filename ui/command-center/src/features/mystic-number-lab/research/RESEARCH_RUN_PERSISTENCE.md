@@ -202,3 +202,12 @@ npm ls vitest
 npm run build
 npm run test:mystic-number-lab:durable-browser
 ```
+
+## Verification status after P5.8.2 hardening
+
+The earlier local verification record above predates the schema-v2 history
+index, runtime close guard, adapter provenance requirement, and expanded
+runtime/browser tests. Those changes are committed on `main`, but they have
+not yet been locally executed in the current revision. Re-run the corrected
+commands below and provide the output before marking this hardening pass
+verified. Do not treat the earlier P5.8.1 logs as verification of these changes.
