@@ -170,6 +170,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             if ((await runStore.get(runInput().runId))?.status === "running") break;
             await new Promise(resolve => setTimeout(resolve, 0));
         }
+        expect((await runStore.get(runInput().runId))?.status).toBe("running");
         await expect(coordinator.execute(runInput(), dataset(), adapters()))
             .rejects.toBeInstanceOf(RunAlreadyInProgressError);
 
