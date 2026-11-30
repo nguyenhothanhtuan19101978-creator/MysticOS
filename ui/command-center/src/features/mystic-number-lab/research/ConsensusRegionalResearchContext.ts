@@ -1,7 +1,10 @@
 import type { RegionalLotteryDefinition } from "../contracts/RegionalLotteryContracts";
+import type { LotteryIssuerCatalogueEntry, LotteryStationCatalogueEntry } from "../contracts/LotteryIssuerStationContracts";
+import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
 import type { ConsensusDrawRecord } from "../ingestion/CrossSourceConsensusGate";
 import type { ResearchMethodIdentity, ResearchWindowBoundary } from "../validation/ResearchEligibility";
 import { validateRegionalLotteryDefinition } from "../validation/validateRegionalLotteryDefinition";
+import { resolveLotteryIssuer, resolveLotteryStation, validateLotteryIssuerStationEvidenceIntegrity } from "../registry/LotteryIssuerStationRegistry";
 import type { StructuralResearchStage, RegionalStructuralResearchContext } from "./StructuralResearchContext";
 import { hashExperimentSnapshotPayload } from "./ImmutableSnapshotStore";
 import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
@@ -33,6 +36,9 @@ export interface ConsensusRegionalResearchContextInput {
     /** Independently reviewed, versioned definition; never inferred from consensus records. */
     readonly definition: RegionalLotteryDefinition;
     readonly configuration: ConsensusRegionalResearchConfiguration;
+    readonly issuerCatalogue: readonly LotteryIssuerCatalogueEntry[];
+    readonly stationCatalogue: readonly LotteryStationCatalogueEntry[];
+    readonly sourceEvidenceRecords: readonly LotterySourceEvidenceRecord[];
 }
 
 export interface ConsensusDrawEvidenceReference {
@@ -52,6 +58,7 @@ export interface ConsensusRegionalResearchContextBinding {
     readonly configuration: ConsensusRegionalResearchConfiguration;
     readonly configurationHash: string;
     readonly definitionHash: string;
+    readonly catalogueHash: string;
     readonly contextHash: string;
     /** Traceability references for the exact station-scoped consensus records. */
     readonly consensusEvidence: readonly ConsensusDrawEvidenceReference[];
@@ -274,6 +281,22 @@ export async function createConsensusRegionalResearchContext(
             definitionResult.issues.map(issue => issue.code).join(", "));
     }
     const definition = definitionResult.value;
+    const catalogueIntegrity = validateLotteryIssuerStationEvidenceIntegrity(
+        input.issuerCatalogue,
+        input.stationCatalogue,
+        input.sourceEvidenceRecords
+    );
+    if (!catalogueIntegrity.valid) {
+        throw new Error("Issuer/station catalogue evidence integrity failed: " +
+            catalogueIntegrity.issues.map(issue => issue.code).join(", "));
+    }
+    const definitionSource = input.sourceEvidenceRecords.find(record =>
+        record.sourceId === definition.definitionSource.sourceId &&
+        record.sourceRecordId === definition.definitionSource.sourceRecordId
+    );
+    if (!definitionSource || definitionSource.contentHash !== definition.definitionSource.sourceHash) {
+        throw new Error("Regional definition source must resolve to the exact immutable source evidence hash.");
+    }
     const validatedDraws = validateConsensusBatch(input.dataset);
 
     const verifiedDatasetHash = await hashExperimentSnapshotPayload({
@@ -318,6 +341,28 @@ export async function createConsensusRegionalResearchContext(
         seenDates.add(draw.drawDate);
         previousDate = draw.drawDate;
 
+        const issuerResolution = resolveLotteryIssuer(catalogueIntegrity.value.issuers, {
+            issuerId: definition.issuerId,
+            regionId: definition.regionId,
+            drawDate: draw.drawDate
+        });
+        if (!issuerResolution.valid) {
+            throw new Error("Issuer catalogue resolution failed for draw " + draw.drawId + ": " +
+                issuerResolution.issues.map(issue => issue.code).join(", "));
+        }
+        const stationResolution = resolveLotteryStation(catalogueIntegrity.value.stations, {
+            stationId: configuration.stationId,
+            issuerId: definition.issuerId,
+            regionId: definition.regionId,
+            drawDate: draw.drawDate
+        });
+        if (!stationResolution.valid) {
+            throw new Error("Station catalogue resolution failed for draw " + draw.drawId + ": " +
+                stationResolution.issues.map(issue => issue.code).join(", "));
+        }
+        if (stationResolution.value.timeZone !== definition.timeZone) {
+            throw new Error("Resolved station timezone does not match the regional lottery definition.");
+        }
         const evidence = validateConsensusDraw(draw, definition, configuration.tierIds);
         consensusEvidence.push(evidence);
         resultCount += Object.values(evidence.selectedTierResultCounts)
@@ -388,12 +433,18 @@ export async function createConsensusRegionalResearchContext(
 
     const configurationHash = await hashExperimentSnapshotPayload(configuration);
     const definitionHash = await hashExperimentSnapshotPayload(definition);
+    const catalogueHash = await hashExperimentSnapshotPayload({
+        issuerCatalogue: catalogueIntegrity.value.issuers,
+        stationCatalogue: catalogueIntegrity.value.stations,
+        sourceEvidenceRecords: input.sourceEvidenceRecords
+    });
     const contextHash = await hashExperimentSnapshotPayload(context);
     return deepFreeze({
         context,
         configuration,
         configurationHash,
         definitionHash,
+        catalogueHash,
         contextHash,
         consensusEvidence
     });
