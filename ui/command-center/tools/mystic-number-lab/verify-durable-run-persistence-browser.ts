@@ -358,7 +358,7 @@ async function main(): Promise<void> {
             const run = await runs.get("browser-durable-run-001");
             const artifacts = await snapshots.listByRun("browser-durable-run-001");
 
-            async function reclaim(runId: string, now: string, token: string) {
+            const reclaim = async (runId: string, now: string, token: string) => {
                 const persisted = await runs.get(runId);
                 if (!persisted) throw new Error(`Interrupted run "${runId}" was not restored.`);
                 const identity = { ...persisted };
@@ -376,7 +376,7 @@ async function main(): Promise<void> {
                     leaseMilliseconds: 60_000,
                     token
                 });
-            }
+            };
 
             const afterSnapshotClaim = await reclaim(
                 "browser-interrupted-after-snapshot-002",
