@@ -375,3 +375,41 @@ typed observation projection and method configuration. No synthetic
 `series`, silent numeric conversion, fake implementation hash, or injected
 test engine may be represented as a production adapter. The supplied code is
 treated as a design reference, not as verified repository code.
+
+## Tier-isolated chronological observation streams — P5.8.3
+
+The observation projection decision is now explicit: use the validated result
+sequence in chronological draw order, without combining different tiers.
+
+`buildConsensusTierSeries(dataset)` creates one categorical stream for each
+`(stationId, tierId)` pair:
+
+- Validated draws are ordered by ISO `drawDate` ascending.
+- Within a draw, each tier's result array is preserved in its existing order;
+  values remain two-character strings, including leading zeroes.
+- Each observation retains `drawId`, `drawDate`, global sequence index and
+  within-draw position so an output can be traced back to consensus evidence.
+- Different tiers and different stations are never concatenated.
+- A batch containing any pending/disputed draw is rejected before series
+  construction; the dataset SHA-256 identity is required.
+- If the source contract contains multiple draws for the same station on the
+  same date, the builder rejects the series because date-only precision cannot
+  establish their intra-day order. It does not invent an order from draw IDs.
+- Every validated draw must expose the same tier IDs and valid two-digit
+  categorical values.
+
+Important method boundary: the output is categorical. The existing
+`fitGaussianHMM` accepts finite numeric observations and Gaussian emissions;
+converting strings such as `"07"` to numbers would impose an ordinal/metric
+interpretation not established by the consensus schema. Therefore this
+series builder does not silently coerce observations for Gaussian HMM. A
+categorical HMM or a separately justified, versioned numeric encoding is
+required before HMM production fitting. Existing Null Model categorical
+samplers can consume the tier-specific `values` array, subject to an explicit
+exchangeability/dependence declaration and honest recording of their actual
+XorShift32 algorithm.
+
+The builder and its tests are implementation code but have not yet been run
+locally at the time of this documentation update. The previous 14-test /
+production-build verification applies to the earlier deterministic provenance
+and consensus dataset commits only.
