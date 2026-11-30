@@ -37,3 +37,4 @@ export * from "./ResearchPipelineRunCoordinator";
 export * from "./IndexedDbExperimentPersistence";
 export * from "./MysticNumberLabResearchRuntime";
 export * from "./SnapshotRetentionPolicy";
+export * from "./SnapshotArchiveExport";
