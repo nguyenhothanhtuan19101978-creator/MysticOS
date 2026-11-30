@@ -447,11 +447,14 @@ async function main(): Promise<void> {
             const corruptRunStore = new IndexedDbExperimentRunStore({
                 databaseName: corruptDatabaseName
             });
+            const {
+                startedAt: _completedRunStartedAt,
+                completedAt: _completedRunCompletedAt,
+                ...corruptRunIdentity
+            } = run;
             const corruptQueued = validateExperimentRunRecord({
-                ...run,
+                ...corruptRunIdentity,
                 status: "queued",
-                startedAt: undefined,
-                completedAt: undefined,
                 artifacts: []
             });
             await corruptRunStore.claim({
