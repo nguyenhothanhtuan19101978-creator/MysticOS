@@ -94,7 +94,16 @@ function validateCommon(
     requireNonEmptyText(method.methodId, "method.methodId");
     requireNonEmptyText(method.methodVersion, "method.methodVersion");
     requireNonEmptyText(observationUnit, "observationUnit");
-    requireNonEmptyText(researchStage, "researchStage");
+    const allowedStages: readonly string[] = [
+        "descriptive_measurement",
+        "exploratory",
+        "null_testing",
+        "walk_forward_testing",
+        "replication"
+    ];
+    if (!allowedStages.includes(researchStage)) {
+        throw new Error("researchStage is not a supported structural research stage.");
+    }
     requireNonEmptyText(validationPolicyVersion, "validationPolicyVersion");
     if (!Number.isSafeInteger(eligibleDrawCount) || eligibleDrawCount < 1) {
         throw new Error("eligibleDrawCount must be a positive safe integer.");
@@ -102,13 +111,27 @@ function validateCommon(
     validateWindow(window, eligibleDrawCount);
 }
 
-function cloneCompleteness(value: ResearchCompleteness): ResearchCompleteness {
+function cloneCompleteness(
+    value: ResearchCompleteness,
+    suppliedDrawCount: number,
+    eligibleDrawCount: number,
+    actualEligibleDrawCount: number
+): ResearchCompleteness {
     if (!value ||
-        !Number.isSafeInteger(value.suppliedDrawCount) ||
-        !Number.isSafeInteger(value.eligibleDrawCount) ||
+        !Number.isSafeInteger(value.suppliedDrawCount) || value.suppliedDrawCount < 1 ||
+        !Number.isSafeInteger(value.eligibleDrawCount) || value.eligibleDrawCount < 1 ||
         !Array.isArray(value.calendarDateGaps) ||
-        !Array.isArray(value.limitations)) {
-        throw new Error("Research completeness metadata is invalid.");
+        !Array.isArray(value.limitations) ||
+        value.suppliedDrawCount !== suppliedDrawCount ||
+        value.eligibleDrawCount !== eligibleDrawCount ||
+        suppliedDrawCount !== eligibleDrawCount ||
+        eligibleDrawCount !== actualEligibleDrawCount ||
+        value.calendarDateGaps.some(gap =>
+            !gap || typeof gap.after !== "string" || typeof gap.before !== "string" ||
+            !Number.isSafeInteger(gap.missingCalendarDays) || gap.missingCalendarDays < 1
+        ) ||
+        value.limitations.some(limitation => typeof limitation !== "string" || !limitation.trim())) {
+        throw new Error("Research completeness metadata does not match the supplied and eligible draw counts.");
     }
     return {
         suppliedDrawCount: value.suppliedDrawCount,
@@ -179,7 +202,15 @@ export function createGenericStructuralResearchContext(
         eligibility.policyVersion,
         eligibility.eligibleDrawCount
     );
-    const completeness = cloneCompleteness(eligibility.completeness);
+    if (!Array.isArray(eligibility.eligibleDraws)) {
+        throw new Error("Generic eligibility must include its complete eligible draw sequence.");
+    }
+    const completeness = cloneCompleteness(
+        eligibility.completeness,
+        eligibility.suppliedDrawCount,
+        eligibility.eligibleDrawCount,
+        eligibility.eligibleDraws.length
+    );
     const datasetIdentity = requireGenericIdentity(
         eligibility.datasetIdentity, eligibility.scope, eligibility.eligibleDrawCount
     );
@@ -220,10 +251,27 @@ export function createRegionalStructuralResearchContext(
         eligibility.policyVersion,
         eligibility.eligibleDrawCount
     );
-    const completeness = cloneCompleteness(eligibility.completeness);
+    if (!Array.isArray(eligibility.eligibleDraws)) {
+        throw new Error("Regional eligibility must include its complete eligible draw sequence.");
+    }
+    const completeness = cloneCompleteness(
+        eligibility.completeness,
+        eligibility.suppliedDrawCount,
+        eligibility.eligibleDrawCount,
+        eligibility.eligibleDraws.length
+    );
+    const actualResultCount = eligibility.eligibleDraws.reduce((total, draw) => {
+        if (!draw || !Array.isArray(draw.results)) {
+            throw new Error("Regional eligible draws must include their prize result rows.");
+        }
+        return total + draw.results.length;
+    }, 0);
     const datasetIdentity = requireRegionalIdentity(
         eligibility.datasetIdentity, eligibility.scope, eligibility.eligibleDrawCount
     );
+    if (datasetIdentity.resultCount !== actualResultCount) {
+        throw new Error("Regional dataset identity resultCount does not match eligible draw result rows.");
+    }
 
     return {
         schemaVersion: 1,
