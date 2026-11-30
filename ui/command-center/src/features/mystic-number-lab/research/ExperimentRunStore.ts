@@ -66,10 +66,11 @@ function validateRunTransition(previous: ExperimentRunRecord, next: ExperimentRu
     if (previous.startedAt && next.startedAt !== previous.startedAt) {
         throw new Error("Experiment run startedAt is immutable once assigned.");
     }
-    for (const prior of previous.artifacts) {
-        const retained = next.artifacts.find(item => item.artifactId === prior.artifactId);
+    for (let index = 0; index < previous.artifacts.length; index += 1) {
+        const prior = previous.artifacts[index]!;
+        const retained = next.artifacts[index];
         if (!retained || JSON.stringify(retained) !== JSON.stringify(prior)) {
-            throw new Error("Persisted experiment artifacts are append-only.");
+            throw new Error("Persisted experiment artifacts are append-only and must retain their original order.");
         }
     }
 }
