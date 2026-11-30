@@ -101,3 +101,46 @@ a snapshot commit (zero snapshots present).
 These are local verification results supplied from the development machine;
 they are not GitHub Actions results. Re-run the commands after subsequent
 changes before treating this record as current for a later revision.
+
+## Explicit execution runtime and run history (P5.8 foundation)
+
+`MysticNumberLabResearchRuntime` is the feature-owned execution entry point.
+It composes the IndexedDB run store, snapshot store, and
+`ResearchPipelineRunCoordinator` without opening the database at module import
+or runtime construction time.
+
+```ts
+import {
+  createMysticNumberLabResearchRuntime
+} from "./research";
+
+const research = createMysticNumberLabResearchRuntime();
+
+// Supply a validated queued run, consensus-validated dataset and the
+// versioned P3/P4 adapters from the owning application workflow.
+const execution = await research.execute(runInput, dataset, adapters);
+
+// Durable run history and evidence retrieval:
+const history = await research.listRuns();
+const run = await research.getRun(runInput.runId);
+const snapshots = await research.listSnapshots(runInput.runId);
+
+// On permanent owner teardown:
+research.close();
+```
+
+The runtime exposes `execute`, `getRun`, `listRuns`, and `listSnapshots`.
+Run history is sorted newest-first and each record's canonical request
+fingerprint is revalidated when read. The runtime is explicitly owned by its
+caller; it is not a global singleton and must not be closed while an execution
+is still in progress.
+
+This is an execution/persistence integration boundary, not yet an application
+boot or screen integration. Repository reconnaissance found no existing
+Mystic Number Lab production execution consumer or approved run-history screen,
+and the research orchestrator requires concrete, versioned P3/P4 adapters plus
+a consensus-validated dataset. Therefore the runtime is exported for the
+future owning workflow rather than being started automatically from the
+application composition root or being given invented adapters/UI. This keeps
+boot side effects absent and preserves the original design constraint against
+activating an unapproved route or scheduler.
