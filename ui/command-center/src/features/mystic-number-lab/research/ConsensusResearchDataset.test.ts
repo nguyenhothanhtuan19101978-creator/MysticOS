@@ -43,8 +43,14 @@ describe("createConsensusResearchDataset", () => {
 
     it("changes the dataset hash when consensus evidence changes", async () => {
         const original = batch();
-        const changed = batch();
-        changed.validatedDraws[0].provenance.consensusHash = "sha256:" + "b".repeat(64);
+        const source = batch();
+        const changed: ConsensusBatchResult = {
+            ...source,
+            validatedDraws: source.validatedDraws.map(draw => ({
+                ...draw,
+                provenance: { ...draw.provenance, consensusHash: "sha256:" + "b".repeat(64) }
+            }))
+        };
 
         const first = await createConsensusResearchDataset("dataset-001", original);
         const second = await createConsensusResearchDataset("dataset-001", changed);
