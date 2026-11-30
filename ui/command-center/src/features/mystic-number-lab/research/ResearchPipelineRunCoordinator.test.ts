@@ -159,15 +159,17 @@ describe("ResearchPipelineRunCoordinator", () => {
     });
 
     it("rejects a concurrent execution while another worker owns the lease", async () => {
-        const { coordinator } = makeCoordinator();
+        const { coordinator, runStore } = makeCoordinator();
         let release!: () => void;
         const waitForRelease = new Promise<void>(resolve => { release = resolve; });
         const firstExecution = coordinator.execute(
             runInput(), dataset(), adapters({ waitForRelease })
         );
 
-        await Promise.resolve();
-        await Promise.resolve();
+        for (let attempt = 0; attempt < 100; attempt += 1) {
+            if ((await runStore.get(runInput().runId))?.status === "running") break;
+            await new Promise(resolve => setTimeout(resolve, 0));
+        }
         await expect(coordinator.execute(runInput(), dataset(), adapters()))
             .rejects.toBeInstanceOf(RunAlreadyInProgressError);
 
