@@ -72,6 +72,7 @@ function fixture() {
         parameterSource: "externally-specified",
         parameterSetId: "hmm-parameters-a",
         parameterSetVersion: "1.0.0",
+        parameterSetHash: hash,
         provenance: { datasetContentHash: hash, scopeId, window },
         inference: {
             evaluationId: "eval-a",
