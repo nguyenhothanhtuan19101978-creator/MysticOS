@@ -84,6 +84,7 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - Production execution requires a consensus-bearing dataset, concrete P3/P4 adapters, a pipeline version and a complete, content-hashed adapter provenance manifest.
 - The current repository exposes the adapter interface and algorithm modules, but the production adapter implementations/registry and an owning application workflow have not yet been established. Test adapters are fixtures only and must not be promoted as production implementations.
 - Do not enable automatic execution or invent adapters, dataset records, issuer catalogues or UI routes. The next implementation slice must map existing research algorithms to the five adapter roles, define deterministic inputs/outputs and provenance, and verify that the dataset is derived from the approved consensus gate before connecting an application owner.
+- The role-by-role implementation map, blockers, acceptance criteria and staged order are documented in [`research/PRODUCTION_ADAPTER_BINDING.md`](./research/PRODUCTION_ADAPTER_BINDING.md).
 
 ### P5.8.3 implementation progress
 
