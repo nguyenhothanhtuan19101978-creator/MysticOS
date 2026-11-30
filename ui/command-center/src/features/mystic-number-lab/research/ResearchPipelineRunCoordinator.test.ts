@@ -145,6 +145,51 @@ describe("ResearchPipelineRunCoordinator", () => {
             .rejects.toBeInstanceOf(RunIdempotencyConflictError);
     });
 
+    it("binds adapter implementation provenance and pipeline version into run idempotency", async () => {
+        const { coordinator } = makeCoordinator();
+        const adapterManifest = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ].map(adapterId => ({
+            adapterId,
+            adapterVersion: "1.0.0",
+            implementationHash: "sha256:" + "d".repeat(64),
+            sourceRevision: "git:revision-a"
+        }));
+        const initialManifestHash = await hashExperimentSnapshotPayload(adapterManifest);
+        const initial = {
+            ...runInput(),
+            configuration: {
+                ...runInput().configuration,
+                pipelineVersion: "p5.8.2",
+                adapters: adapterManifest,
+                adapterManifestHash: initialManifestHash
+            }
+        };
+        await coordinator.execute(initial, dataset(), adapters());
+
+        const changedManifest = adapterManifest.map(adapter =>
+            adapter.adapterId === "runP3Measurements"
+                ? { ...adapter, adapterVersion: "2.0.0", sourceRevision: "git:revision-b" }
+                : adapter
+        );
+        const changedManifestHash = await hashExperimentSnapshotPayload(changedManifest);
+        const changed = {
+            ...initial,
+            configuration: {
+                ...initial.configuration,
+                pipelineVersion: "p5.8.3",
+                adapters: changedManifest,
+                adapterManifestHash: changedManifestHash
+            }
+        };
+        await expect(coordinator.execute(changed, dataset(), adapters()))
+            .rejects.toBeInstanceOf(RunIdempotencyConflictError);
+    });
+
     it("keeps failed attempts terminal and retries with a new runId", async () => {
         const { coordinator, snapshotStore } = makeCoordinator();
         const first = await coordinator.execute(
