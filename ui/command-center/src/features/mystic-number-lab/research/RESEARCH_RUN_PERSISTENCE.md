@@ -191,7 +191,7 @@ line so shell continuation characters cannot corrupt file paths:
 
 ```powershell
 npm ls vitest
-.\\node_modules\\.bin\\vitest.cmd run src/features/mystic-number-lab/research/MysticNumberLabResearchRuntime.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunCoordinator.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunService.test.ts src/features/mystic-number-lab/research/ExperimentRunContracts.test.ts
+.\node_modules\.bin\vitest.cmd run src/features/mystic-number-lab/research/MysticNumberLabResearchRuntime.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunCoordinator.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunService.test.ts src/features/mystic-number-lab/research/ExperimentRunContracts.test.ts
 npm run build
 npm run test:mystic-number-lab:durable-browser
 ```
