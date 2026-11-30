@@ -135,6 +135,20 @@ export class ResearchPipelineRunService {
                 contentHash,
                 payload: snapshotPayload
             };
+            // Register the expected artifact before any persistence/readback
+            // operation that can fail after the immutable append has committed.
+            // The durable run store verifies the reference against the actual
+            // snapshot before accepting a terminal transition; if no matching
+            // snapshot exists, the run remains recoverable instead of terminal
+            // with an orphan snapshot.
+            artifacts.push({
+                artifactId: snapshot.snapshotId,
+                stage: artifactStage,
+                methodId,
+                methodVersion,
+                contentHash,
+                mediaType: "application/json"
+            });
             try {
                 if (writeFence === undefined) {
                     await this.snapshotStore.append(snapshot);
@@ -156,14 +170,6 @@ export class ResearchPipelineRunService {
                 throw new Error("Persisted snapshot could not be verified after append.");
             }
             snapshots.push(persistedSnapshot);
-            artifacts.push({
-                artifactId: snapshot.snapshotId,
-                stage: artifactStage,
-                methodId,
-                methodVersion,
-                contentHash,
-                mediaType: "application/json"
-            });
         };
 
         const p3Method = queued.configuration.methods[0];
