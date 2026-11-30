@@ -333,6 +333,10 @@ export async function createConsensusRegionalResearchContext(
     let resultCount = 0;
     let previousDate: string | undefined;
     for (const draw of scopedDraws) {
+        // Validate the draw's date against the selected definition before
+        // evaluating station-level ordering constraints. An out-of-definition
+        // date must not be masked by a duplicate-date error.
+        const evidence = validateConsensusDraw(draw, definition, configuration.tierIds);
         if (seenDrawIds.has(draw.drawId)) {
             throw new Error("Selected station scope contains duplicate consensus draw IDs.");
         }
@@ -368,7 +372,6 @@ export async function createConsensusRegionalResearchContext(
         if (stationResolution.value.timeZone !== definition.timeZone) {
             throw new Error("Resolved station timezone does not match the regional lottery definition.");
         }
-        const evidence = validateConsensusDraw(draw, definition, configuration.tierIds);
         consensusEvidence.push(evidence);
         resultCount += Object.values(evidence.selectedTierResultCounts)
             .reduce((total, count) => total + count, 0);
