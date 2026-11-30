@@ -1430,6 +1430,182 @@ async function main(): Promise<void> {
                 throw new Error("Terminal getRun/listRuns accepted a history record with an orphan snapshot.");
             }
 
+            // Deterministically hold history fingerprint verification after the
+            // readonly run-row transaction has completed. A separate writer
+            // commits the terminal transition before verification is released;
+            // the page must still return the running row it already read.
+            const pointInTimeDatabaseName = input.databaseName + "-history-point-in-time";
+            const pointInTimeRuntime = createMysticNumberLabResearchRuntime({
+                persistence: { databaseName: pointInTimeDatabaseName }
+            });
+            const pointInTimeWriter = new IndexedDbExperimentRunStore({
+                databaseName: pointInTimeDatabaseName
+            });
+            const pointInTimeQueued = validateExperimentRunRecord({
+                ...historyQueued,
+                runId: "browser-history-point-in-time",
+                experimentId: "browser-history-point-in-time",
+                createdAt: "2201-01-01T00:00:00.000Z",
+                status: "queued",
+                artifacts: []
+            });
+            const pointInTimeClaim = await pointInTimeWriter.claim({
+                run: pointInTimeQueued,
+                requestHash: await hashExperimentSnapshotPayload(pointInTimeQueued),
+                now: "2201-01-01T00:00:00.001Z",
+                leaseMilliseconds: 60_000,
+                token: "history-point-in-time-worker"
+            });
+            if (pointInTimeClaim.kind !== "acquired") {
+                throw new Error("Point-in-time history fixture did not acquire its lease.");
+            }
+            const pointInTimeRunning = validateExperimentRunRecord({
+                ...pointInTimeQueued,
+                status: "running",
+                startedAt: "2201-01-01T00:00:00.002Z"
+            });
+            await pointInTimeWriter.save({
+                run: pointInTimeRunning,
+                token: pointInTimeClaim.token,
+                now: "2201-01-01T00:00:00.002Z",
+                leaseMilliseconds: 60_000
+            });
+            const subtle = globalThis.crypto.subtle;
+            const originalDigest = subtle.digest.bind(subtle);
+            let releaseHistoryDigest!: () => void;
+            let signalHistoryDigest!: () => void;
+            const historyDigestStarted = new Promise<void>(resolve => {
+                signalHistoryDigest = resolve;
+            });
+            const historyDigestGate = new Promise<void>(resolve => {
+                releaseHistoryDigest = resolve;
+            });
+            let gatedFirstDigest = false;
+            Object.defineProperty(subtle, "digest", {
+                configurable: true,
+                value: async (algorithm: AlgorithmIdentifier, data: BufferSource) => {
+                    if (!gatedFirstDigest) {
+                        gatedFirstDigest = true;
+                        signalHistoryDigest();
+                        await historyDigestGate;
+                    }
+                    return originalDigest(algorithm, data);
+                }
+            });
+            let pointInTimePage: Awaited<ReturnType<typeof pointInTimeRuntime.listRunsPage>>;
+            try {
+                const pagePromise = pointInTimeRuntime.listRunsPage({ limit: 1 });
+                await historyDigestStarted;
+                const pointInTimeCompleted = validateExperimentRunRecord({
+                    ...pointInTimeRunning,
+                    status: "completed",
+                    completedAt: "2201-01-01T00:00:00.003Z",
+                    artifacts: []
+                });
+                await pointInTimeWriter.save({
+                    run: pointInTimeCompleted,
+                    token: pointInTimeClaim.token,
+                    now: "2201-01-01T00:00:00.003Z",
+                    leaseMilliseconds: 60_000
+                });
+                releaseHistoryDigest();
+                pointInTimePage = await pagePromise;
+            } finally {
+                releaseHistoryDigest();
+                delete (subtle as SubtleCrypto & { digest?: SubtleCrypto["digest"] }).digest;
+            }
+            const pointInTimeStored = await pointInTimeRuntime.getRun(pointInTimeQueued.runId);
+            const historyPagePointInTimeStable =
+                pointInTimePage!.runs[0]?.runId === pointInTimeQueued.runId &&
+                pointInTimePage!.runs[0]?.status === "running" &&
+                pointInTimeStored?.status === "completed";
+            pointInTimeWriter.close();
+            pointInTimeRuntime.close();
+            if (!historyPagePointInTimeStable) {
+                throw new Error("History page did not preserve the run status observed by its readonly transaction.");
+            }
+
+            // Race an append against a terminal transition. IndexedDB serializes
+            // their overlapping read/write transactions: either the append
+            // commits and terminalization rejects the orphan snapshot, or the
+            // terminal row commits and the append is fenced out. Both succeeding
+            // would expose an impossible half-old/half-new terminal history.
+            const terminalRaceDatabaseName = input.databaseName + "-terminal-snapshot-race";
+            const terminalRacePersistence = new IndexedDbExperimentPersistence({
+                databaseName: terminalRaceDatabaseName
+            });
+            const terminalRaceStore = new IndexedDbExperimentRunStore({
+                databaseName: terminalRaceDatabaseName
+            });
+            const terminalRaceQueued = validateExperimentRunRecord({
+                ...historyQueued,
+                runId: "browser-terminal-snapshot-race",
+                experimentId: "browser-terminal-snapshot-race",
+                createdAt: "2301-01-01T00:00:00.000Z",
+                status: "queued",
+                artifacts: []
+            });
+            const terminalRaceClaim = await terminalRaceStore.claim({
+                run: terminalRaceQueued,
+                requestHash: await hashExperimentSnapshotPayload(terminalRaceQueued),
+                now: "2301-01-01T00:00:00.001Z",
+                leaseMilliseconds: 60_000,
+                token: "terminal-snapshot-race-worker"
+            });
+            if (terminalRaceClaim.kind !== "acquired") {
+                throw new Error("Terminal/snapshot race fixture did not acquire its lease.");
+            }
+            const terminalRaceRunning = validateExperimentRunRecord({
+                ...terminalRaceQueued,
+                status: "running",
+                startedAt: "2301-01-01T00:00:00.002Z"
+            });
+            await terminalRaceStore.save({
+                run: terminalRaceRunning,
+                token: terminalRaceClaim.token,
+                now: "2301-01-01T00:00:00.002Z",
+                leaseMilliseconds: 60_000
+            });
+            const terminalRacePayload = { stage: "terminal-snapshot-race", evidence: true };
+            const terminalRaceSnapshot = {
+                snapshotId: terminalRaceQueued.runId + ":race",
+                runId: terminalRaceQueued.runId,
+                createdAt: "2301-01-01T00:00:00.003Z",
+                contentHash: await hashExperimentSnapshotPayload(terminalRacePayload),
+                payload: terminalRacePayload
+            };
+            const terminalRaceCompleted = validateExperimentRunRecord({
+                ...terminalRaceRunning,
+                status: "completed",
+                completedAt: "2301-01-01T00:00:00.003Z",
+                artifacts: []
+            });
+            const terminalRaceResults = await Promise.allSettled([
+                terminalRacePersistence.append(terminalRaceSnapshot, {
+                    runId: terminalRaceQueued.runId,
+                    leaseToken: terminalRaceClaim.token,
+                    now: "2301-01-01T00:00:00.003Z"
+                }),
+                terminalRaceStore.save({
+                    run: terminalRaceCompleted,
+                    token: terminalRaceClaim.token,
+                    now: "2301-01-01T00:00:00.003Z",
+                    leaseMilliseconds: 60_000
+                })
+            ]);
+            const terminalRaceStored = await terminalRaceStore.get(terminalRaceQueued.runId);
+            const terminalRaceSnapshots = await terminalRacePersistence.listByRun(terminalRaceQueued.runId);
+            const terminalSnapshotRaceAtomic =
+                terminalRaceResults.filter(result => result.status === "fulfilled").length === 1 &&
+                (terminalRaceStored?.status === "completed"
+                    ? terminalRaceSnapshots.length === 0
+                    : terminalRaceStored?.status === "running" && terminalRaceSnapshots.length === 1);
+            terminalRaceStore.close();
+            terminalRacePersistence.close();
+            if (!terminalSnapshotRaceAtomic) {
+                throw new Error("Concurrent terminal transition and snapshot append exposed an inconsistent run/snapshot pair.");
+            }
+
             const upgradeDatabaseName = input.databaseName + "-versionchange";
             const upgradeRuntime = createMysticNumberLabResearchRuntime({
                 persistence: { databaseName: upgradeDatabaseName }
@@ -1454,6 +1630,8 @@ async function main(): Promise<void> {
                 runHistoryCount: runHistory.length,
                 firstHistoryPageCount: firstHistoryPage.length,
                 cursorPaginationStable,
+                historyPagePointInTimeStable,
+                terminalSnapshotRaceAtomic,
                 cursorFirstRunId: cursorFirstPage.runs[0]?.runId ?? null,
                 cursorSecondRunId: cursorSecondPage.runs[0]?.runId ?? null,
                 historyContainsCompletedRun: historyRun?.status === "completed" &&
@@ -1481,6 +1659,7 @@ async function main(): Promise<void> {
         if (restored.status !== "completed" || restored.snapshotCount !== 1 ||
             restored.runHistoryCount < 3 || restored.firstHistoryPageCount !== 1 ||
             !restored.cursorPaginationStable ||
+            !restored.historyPagePointInTimeStable || !restored.terminalSnapshotRaceAtomic ||
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
