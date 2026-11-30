@@ -28,6 +28,7 @@ export * from "./ExperimentRunContracts";
 export * from "./ImmutableSnapshotStore";
 export * from "./ResearchPipelineOrchestrator";
 export * from "./ConsensusResearchDataset";
+export * from "./ConsensusRegionalResearchContext";
 export * from "./ConsensusTierSeries";
 export * from "./CategoricalHMM";
 export * from "./CategoricalHMMCanonicalization";
