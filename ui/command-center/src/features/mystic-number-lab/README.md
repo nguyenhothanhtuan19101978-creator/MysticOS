@@ -75,3 +75,11 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - Synthetic unit tests use in-memory fakes; they do not access external websites or claim any publisher is authentic.
 - The worker is not yet a runnable service: no live HTTP transport, DNS/IP pinning implementation, production object store, durable audit sink, route, scheduler or UI is connected. Those must be completed and security-tested before live capture is enabled.
 - Captured manifests remain `pending_review`. A stored object is not approved evidence and must not populate issuer/station catalogues until independent publisher and source review is complete.
+
+## Current P5 research runtime status
+
+- P5.8.2 durable browser run persistence and runtime lifecycle hardening is locally verified on Máy 2. The verification record, exact browser assertions and remaining integration boundary are documented in `research/RESEARCH_RUN_PERSISTENCE.md`.
+- The runtime composes durable IndexedDB run/snapshot stores, the run coordinator and the P3/P4 orchestration contract. It is explicitly created and closed by its owner; it is not automatically started at application boot.
+- Production execution requires a consensus-bearing dataset, concrete P3/P4 adapters, a pipeline version and a complete, content-hashed adapter provenance manifest.
+- The current repository exposes the adapter interface and algorithm modules, but the production adapter implementations/registry and an owning application workflow have not yet been established. Test adapters are fixtures only and must not be promoted as production implementations.
+- Do not enable automatic execution or invent adapters, dataset records, issuer catalogues or UI routes. The next implementation slice must map existing research algorithms to the five adapter roles, define deterministic inputs/outputs and provenance, and verify that the dataset is derived from the approved consensus gate before connecting an application owner.
