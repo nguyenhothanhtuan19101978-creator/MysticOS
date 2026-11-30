@@ -736,7 +736,7 @@ async function main(): Promise<void> {
                 databaseName: corruptArtifactDatabaseName
             });
             const corruptArtifactQueued = validateExperimentRunRecord({
-                ...queued,
+                ...idempotentTamperQueued,
                 runId: "browser-artifact-payload-corrupt-010",
                 experimentId: "browser-artifact-payload-corrupt"
             });
