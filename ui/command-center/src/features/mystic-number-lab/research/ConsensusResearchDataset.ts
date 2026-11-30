@@ -59,19 +59,25 @@ export async function createConsensusResearchDataset(
     const seenDrawIds = new Set<string>();
     for (const draw of validatedDraws) {
         assertNonBlank(draw.drawId, "validatedDraw.drawId");
+        assertNonBlank(draw.stationId, "validatedDraw.stationId");
+        assertNonBlank(draw.drawDate, "validatedDraw.drawDate");
         if (draw.status !== "validated" || !SHA256_PATTERN.test(draw.provenance?.consensusHash ?? "")) {
             throw new Error("Every validated consensus draw must include validated status and a SHA-256 consensus hash.");
         }
-        if (seenDrawIds.has(draw.drawId)) throw new Error("Consensus batch contains duplicate draw IDs.");
-        seenDrawIds.add(draw.drawId);
+        const identity = JSON.stringify([draw.drawId, draw.stationId, draw.drawDate]);
+        if (seenDrawIds.has(identity)) throw new Error("Consensus batch contains duplicate draw identities.");
+        seenDrawIds.add(identity);
     }
     for (const draw of quarantinedDraws) {
         assertNonBlank(draw.drawId, "quarantinedDraw.drawId");
+        assertNonBlank(draw.stationId, "quarantinedDraw.stationId");
+        assertNonBlank(draw.drawDate, "quarantinedDraw.drawDate");
         if (draw.status !== "pending" && draw.status !== "disputed") {
             throw new Error("Quarantined consensus draw must be pending or disputed.");
         }
-        if (seenDrawIds.has(draw.drawId)) throw new Error("Consensus batch contains duplicate draw IDs.");
-        seenDrawIds.add(draw.drawId);
+        const identity = JSON.stringify([draw.drawId, draw.stationId, draw.drawDate]);
+        if (seenDrawIds.has(identity)) throw new Error("Consensus batch contains duplicate draw identities.");
+        seenDrawIds.add(identity);
     }
 
     const canonicalConsensus = structuredClone(consensus);
