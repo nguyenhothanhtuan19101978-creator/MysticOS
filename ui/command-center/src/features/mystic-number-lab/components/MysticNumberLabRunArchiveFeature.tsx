@@ -15,7 +15,7 @@ const TERMINAL_STATUSES = new Set(["completed", "partial", "failed"]);
 const launcherStyle = {
     position: "fixed" as const,
     left: 24,
-    bottom: 24,
+    bottom: 88,
     zIndex: 50,
     pointerEvents: "auto" as const,
     border: "1px solid rgba(148, 163, 184, 0.45)",
@@ -32,7 +32,7 @@ const launcherStyle = {
 const panelStyle = {
     position: "fixed" as const,
     left: 24,
-    bottom: 76,
+    bottom: 140,
     zIndex: 50,
     width: "min(520px, calc(100vw - 48px))",
     maxHeight: "min(68vh, 620px)",
