@@ -153,15 +153,21 @@ late-arriving connection is immediately closed. Multiple runtime instances
 and tabs share the same origin/database; transactional claims and lease
 fencing, not singleton ownership, provide cross-tab exclusion.
 
-This is an execution/persistence integration boundary, not yet an application
-boot or screen integration. Repository reconnaissance found no existing
-Mystic Number Lab production execution consumer or approved run-history screen,
-and the research orchestrator requires concrete, versioned P3/P4 adapters plus
-a consensus-validated dataset. Therefore the runtime is exported for the
-future owning workflow rather than being started automatically from the
-application composition root or being given invented adapters/UI. This keeps
-boot side effects absent and preserves the original design constraint against
-activating an unapproved route or scheduler.
+The runtime is not automatically started from application bootstrap and
+does not create or execute research runs by itself. P5-R1 adds an explicit,
+read-only run-history and archive-export surface mounted in
+`SpatialTempleShellSurface`. While mounted, that feature owns one runtime
+instance, reads at most the 50 newest runs, and closes the runtime when its
+pending read/export operations have settled and the feature is unmounted.
+Only `completed`, `partial`, and `failed` runs can be exported.
+
+This surface is not a production execution workflow: it does not construct
+consensus-validated datasets, supply the five versioned P3/P4 adapters, start
+runs, or schedule work. Those remain responsibilities of a future approved
+workflow. Archive save acceptance is not independent read-back, and the
+original run/snapshot records are never deleted or released by this surface.
+This keeps application boot free of IndexedDB side effects and preserves
+`retain-forever` as the default retention policy.
 
 ## Production pipeline and adapter provenance (P5.8.2)
 
