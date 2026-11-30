@@ -99,6 +99,23 @@ describe("ResearchPipelineOrchestrator", () => {
         expect(result.measurements?.hmm).toHaveLength(2);
     });
 
+    it("validates the typed P3 bundle before allowing downstream validation stages", async () => {
+        const calls: string[] = [];
+        const invalidAdapters: ResearchPipelineAdapters = {
+            ...adapters(calls),
+            runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
+                calls.push("p3");
+                const valid = createP3TestBundle(source, researchContext, tierSeries);
+                return { ...valid, hmm: valid.hmm.slice(1) };
+            }
+        };
+
+        await expect(
+            ResearchPipelineOrchestrator.run(dataset(), invalidAdapters)
+        ).rejects.toThrow(/exactly one result for every supplied station\/tier/i);
+        expect(calls).toEqual(["context", "p3"]);
+    });
+
     it("fails closed and invokes no research stage when any draw is quarantined", async () => {
         const calls: string[] = [];
         const result = await ResearchPipelineOrchestrator.run(
