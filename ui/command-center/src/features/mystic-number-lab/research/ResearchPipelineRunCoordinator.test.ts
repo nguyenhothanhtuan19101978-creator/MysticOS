@@ -178,6 +178,38 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(completed.run.status).toBe("completed");
     });
 
+    it("fences an expired worker after a new lease owner takes over", async () => {
+        const store = new InMemoryExperimentRunStore();
+        const run = {
+            ...runInput(),
+            artifacts: []
+        } as const;
+        const first = await store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 1_000,
+            token: "worker-one"
+        });
+        expect(first.kind).toBe("acquired");
+
+        const second = await store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T03:00:02.000Z",
+            leaseMilliseconds: 1_000,
+            token: "worker-two"
+        });
+        expect(second.kind).toBe("acquired");
+
+        await expect(store.renew({
+            runId: run.runId,
+            token: "worker-one",
+            now: "2026-11-29T03:00:02.100Z",
+            leaseMilliseconds: 1_000
+        })).rejects.toThrow(/lease expired or was lost/i);
+    });
+
     it("rejects mismatched dataset identity before reserving a run", async () => {
         const { coordinator, runStore } = makeCoordinator();
         await expect(coordinator.execute(runInput(), {
