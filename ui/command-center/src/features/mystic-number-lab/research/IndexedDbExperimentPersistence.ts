@@ -243,6 +243,14 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             await done;
             return { kind: "conflict", run: existing.run };
         }
+        // A matching stored fingerprint must still describe the immutable
+        // identity supplied by this claimant. Do this before busy/terminal
+        // returns so a tampered run record cannot bypass getRun/listRuns checks.
+        if (JSON.stringify(requestIdentity(existing.run)) !== JSON.stringify(requestIdentity(run))) {
+            transaction.abort();
+            await done.catch(() => undefined);
+            throw new Error("Persisted experiment run identity does not match its reserved request.");
+        }
         if (existing.run.status === "completed" || existing.run.status === "partial" ||
             existing.run.status === "failed") {
             await done;
