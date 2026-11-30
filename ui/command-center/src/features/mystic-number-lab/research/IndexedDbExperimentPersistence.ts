@@ -5,7 +5,8 @@ import {
 import {
     hashExperimentSnapshotPayload,
     type ExperimentSnapshot,
-    type ExperimentSnapshotStore
+    type ExperimentSnapshotStore,
+    type ExperimentSnapshotWriteFence
 } from "./ImmutableSnapshotStore";
 import {
     type ExperimentRunClaim,
@@ -330,23 +331,45 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         return run;
     }
 
-    async append(snapshot: ExperimentSnapshot): Promise<void> {
+    async append(snapshot: ExperimentSnapshot, fence?: ExperimentSnapshotWriteFence): Promise<void> {
         const verified = await verifySnapshot(snapshot);
-        const database = await this.open();
-        const transaction = database.transaction(SNAPSHOTS_STORE, "readwrite");
-        const done = transactionDone(transaction);
-        const store = transaction.objectStore(SNAPSHOTS_STORE);
-        const existingValue = await requestResult(store.get(verified.snapshotId));
-        if (existingValue !== undefined) {
-            await done;
-            const existing = await verifySnapshot(existingValue);
-            if (existing.runId !== verified.runId || existing.contentHash !== verified.contentHash) {
-                throw new Error("Snapshot identity is already bound to different immutable content.");
-            }
-            return;
+        const timestamp = fence ? Date.parse(fence.now) : Number.NaN;
+        if (!fence || fence.runId !== verified.runId || !fence.leaseToken.trim() ||
+            !Number.isFinite(timestamp)) {
+            throw new Error("Durable snapshot append requires a matching run ID and lease fence.");
         }
-        store.add(verified);
-        await done;
+
+        const database = await this.open();
+        const transaction = database.transaction([RUNS_STORE, SNAPSHOTS_STORE], "readwrite");
+        const done = transactionDone(transaction);
+        const runs = transaction.objectStore(RUNS_STORE);
+        const snapshots = transaction.objectStore(SNAPSHOTS_STORE);
+        try {
+            // The run lease and immutable snapshot are checked in one read/write
+            // transaction, so a takeover cannot race a stale worker's append.
+            const runValue = await requestResult(runs.get(verified.runId));
+            if (!isStoredRun(runValue) || runValue.run.status !== "running" ||
+                runValue.leaseToken !== fence.leaseToken || runValue.leaseExpiresAt <= timestamp) {
+                throw new Error("Run lease expired or was lost; stale worker cannot persist a snapshot.");
+            }
+
+            const existingValue = await requestResult(snapshots.get(verified.snapshotId));
+            if (existingValue !== undefined) {
+                await done;
+                const existing = await verifySnapshot(existingValue);
+                if (existing.runId !== verified.runId || existing.contentHash !== verified.contentHash) {
+                    throw new Error("Snapshot identity is already bound to different immutable content.");
+                }
+                return;
+            }
+
+            snapshots.add(verified);
+            await done;
+        } catch (error) {
+            try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+            await done.catch(() => undefined);
+            throw error;
+        }
     }
 
     async get(snapshotId: string): Promise<ExperimentSnapshot | undefined> {
