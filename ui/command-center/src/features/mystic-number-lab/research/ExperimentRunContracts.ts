@@ -41,11 +41,23 @@ export interface ExperimentHypothesisReference {
     readonly hypothesisVersion: string;
 }
 
+export interface ExperimentAdapterProvenance {
+    readonly adapterId: string;
+    readonly adapterVersion: string;
+    readonly implementationHash: string;
+    readonly sourceRevision: string;
+}
+
 export interface ExperimentRunConfiguration {
     readonly window: ExperimentWindow;
     readonly methods: readonly ExperimentMethodVersion[];
     readonly nullModels: readonly ExperimentNullModel[];
     readonly hypothesis: ExperimentHypothesisReference;
+    /** Required by the production runtime; optional for legacy contract fixtures. */
+    readonly pipelineVersion?: string;
+    /** Content hash of the complete versioned adapter manifest. */
+    readonly adapterManifestHash?: string;
+    readonly adapters?: readonly ExperimentAdapterProvenance[];
 }
 
 export type ExperimentArtifactStage = "p3_measurement" | "p4_validation";
@@ -235,6 +247,30 @@ export function validateExperimentRunRecord(input: unknown): ExperimentRunRecord
     if (!isRecord(configuration.hypothesis)) throw new Error("configuration.hypothesis is required.");
     requireNonBlank(configuration.hypothesis.hypothesisId, "configuration.hypothesis.hypothesisId");
     requireNonBlank(configuration.hypothesis.hypothesisVersion, "configuration.hypothesis.hypothesisVersion");
+
+    if (configuration.pipelineVersion !== undefined) {
+        requireNonBlank(configuration.pipelineVersion, "configuration.pipelineVersion");
+    }
+    if (configuration.adapterManifestHash !== undefined) {
+        requireHash(configuration.adapterManifestHash, "configuration.adapterManifestHash");
+    }
+    if (configuration.adapters !== undefined) {
+        if (!Array.isArray(configuration.adapters) || configuration.adapters.length === 0) {
+            throw new Error("configuration.adapters must contain versioned adapter provenance.");
+        }
+        const adapterIds = new Set<string>();
+        for (const [index, adapter] of configuration.adapters.entries()) {
+            if (!isRecord(adapter)) throw new Error(`configuration.adapters[${index}] must be an object.`);
+            requireNonBlank(adapter.adapterId, `configuration.adapters[${index}].adapterId`);
+            requireNonBlank(adapter.adapterVersion, `configuration.adapters[${index}].adapterVersion`);
+            requireHash(adapter.implementationHash, `configuration.adapters[${index}].implementationHash`);
+            requireNonBlank(adapter.sourceRevision, `configuration.adapters[${index}].sourceRevision`);
+            if (adapterIds.has(String(adapter.adapterId))) {
+                throw new Error("Duplicate adapter provenance identity is not allowed.");
+            }
+            adapterIds.add(String(adapter.adapterId));
+        }
+    }
 
     if (!Array.isArray(input.artifacts)) throw new Error("artifacts must be an array.");
     const artifactIds = new Set<string>();
