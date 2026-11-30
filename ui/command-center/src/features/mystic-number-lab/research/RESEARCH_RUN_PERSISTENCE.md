@@ -296,6 +296,8 @@ adapter identity and replay protection:
 - `createAdapterProvenance` validates required digests and the seed derivation,
   then returns detached, recursively frozen provenance.
 
+The `createDeterministicPrng` factory also validates its runtime algorithm identifier. Unknown values are rejected rather than implicitly selecting SFC32; this prevents a malformed provenance label from silently executing a different PRNG. A focused regression test covers both an unsupported identifier and a missing seed specification. This guard is committed, with Máy 2 verification pending.
+
 These are reusable primitives only. The existing coordinator still hashes
 its canonical queued run record and the current runtime manifest remains the
 existing five-entry adapter manifest. Wiring the new pipeline hash into the
