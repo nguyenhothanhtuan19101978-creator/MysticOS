@@ -128,4 +128,32 @@ describe("MysticNumberLabResearchRuntime", () => {
         expect(indexedDBOpen).not.toHaveBeenCalled();
         runtime.close();
     });
+    it("rejects a deterministic pipeline request hash that no longer matches its adapter provenance", async () => {
+        stubSha256();
+        const runtime = createRuntime();
+        const deterministic = await deterministicProvenance();
+        const adapters = [
+            { adapterId: "buildContext", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runP3Measurements", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runNullValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runConformalValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" }
+        ];
+        const tampered = {
+            ...deterministic,
+            pipelineRequestHash: "sha256:" + "f".repeat(64)
+        };
+        await expect(runtime.execute({
+            configuration: {
+                pipelineVersion: "p5.8.3",
+                adapterManifestHash: "sha256:" + "0".repeat(64),
+                adapters,
+                deterministicProvenance: tampered
+            }
+        } as never, { contentHash: datasetHash } as never, {} as never))
+            .rejects.toThrow(/pipeline request hash does not match/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+    });
+
 });
