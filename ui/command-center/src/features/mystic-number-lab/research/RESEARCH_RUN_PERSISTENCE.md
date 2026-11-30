@@ -298,13 +298,14 @@ adapter identity and replay protection:
 
 The `createDeterministicPrng` factory also validates its runtime algorithm identifier. Unknown values are rejected rather than implicitly selecting SFC32; this prevents a malformed provenance label from silently executing a different PRNG. A focused regression test covers both an unsupported identifier and a missing seed specification. This guard is committed, with Máy 2 verification pending.
 
-These are reusable primitives only. The existing coordinator still hashes
-its canonical queued run record and the current runtime manifest remains the
-existing five-entry adapter manifest. Wiring the new pipeline hash into the
-coordinator, persisting per-stage adapter provenance in snapshot payloads,
-and building actual HMM/Null Model adapters are subsequent integration work.
-No timestamp or lease token is included in the new adapter version hash
-descriptor or pipeline request hash input.
+At the time these primitives were first introduced, they were not yet
+connected to run identity. The subsequent P5.8.3 deterministic pipeline
+provenance integration is documented below: the runtime now verifies the
+role-keyed pipeline hash, the coordinator includes it in replay identity, and
+stage snapshots retain the matching adapter provenance. Production HMM/Null
+Model adapter implementations remain separate work. No timestamp or lease
+token is included in the adapter version hash descriptor or pipeline request
+hash input.
 
 ## Máy 2 verification update — deterministic dataset foundation
 
