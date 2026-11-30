@@ -97,7 +97,8 @@ export class ResearchPipelineRunCoordinator {
             if (REQUIRED_PIPELINE_ADAPTER_ROLES.some(role => !roles.has(role)) ||
                 roles.size !== REQUIRED_PIPELINE_ADAPTER_ROLES.length ||
                 REQUIRED_PIPELINE_ADAPTER_ROLES.some(role => !adapterIds.has(role)) ||
-                adapterIds.size !== REQUIRED_PIPELINE_ADAPTER_ROLES.length) {
+                adapterIds.size !== REQUIRED_PIPELINE_ADAPTER_ROLES.length ||
+                deterministicProvenance.adapters.some(adapter => adapter.adapterId !== adapter.roleId)) {
                 throw new Error("Deterministic provenance must bind each of the five pipeline adapter roles exactly once.");
             }
         }
