@@ -1,0 +1,95 @@
+# Mystic Number Lab — Production Adapter Binding
+
+Baseline: `main` after archive launcher layout commit `739e7ef59f3ef4382810ef3f72a0585eb3d79459`.
+
+Status: implementation-readiness design; no production adapter or statistical policy is declared approved by this document.
+
+## Purpose
+
+Map the existing P3/P4 research modules to the five roles required by
+`ResearchPipelineAdapters`. The runtime and persistence path already require
+all five roles, a complete adapter manifest, dataset-bound deterministic
+provenance and durable snapshots. The remaining gap is the production binding:
+the repository has algorithms and test fixtures, but no production adapter
+registry or application-owned workflow.
+
+## Adapter role map
+
+| Required role | Existing building blocks | Missing production decision / integration |
+| --- | --- | --- |
+| `buildContext` | `createGenericStructuralResearchContext`, `createRegionalStructuralResearchContext`, research eligibility validators, `createConsensusResearchDataset`, `buildConsensusTierSeries` | A typed bridge from the exact consensus batch and an explicitly supplied, versioned lottery/issuer/region/station/tier scope into eligibility records. Do not infer scope, draw ordering, issuer identity, station identity or observation semantics from incomplete metadata. |
+| `runP3Measurements` | Shannon entropy, co-occurrence graph, CSI v1, TIR v0 contract, categorical HMM forward/backward and Viterbi, P3 measurement validator | Bind entropy/graph inputs to one declared `(stationId, tierId)` stream and exact window; preserve leading zeroes. HMM currently accepts caller-supplied parameters and the P3 contract explicitly labels them `externally-specified`; there is no fitting/initialization policy or approved parameter registry. P3 TIR must remain `not_scored`; null-standardized TIR belongs to validation, not descriptive P3. |
+| `runNullValidation` | IID permutation, circular shift, block permutation, empirical null test and Holm/BH multiplicity correction | Predeclare the statistic, null model, assumptions, surrogate count, alternative, test family, correction method and alpha. IID exchangeability and dependent-sequence nulls are not interchangeable. Existing samplers execute XorShift32; provenance must report that actual algorithm rather than label it Mulberry32/SFC32. |
+| `runWalkForwardValidation` | Generic expanding/rolling chronological evaluator | Define the prediction target, forecast horizon, fitting procedure, scoring rule, initial training size, test window, step size and pass/fail criterion. The generic callback engine does not choose these scientific semantics. |
+| `runConformalValidation` | Split conformal calibration, prediction sets/intervals and empirical coverage diagnostics | Define candidate universe, nonconformity score, calibration/evaluation partition, alpha and exchangeability stance. Time-series dependence must not be presented with a formal marginal coverage claim unless its assumptions are justified. |
+
+## Non-negotiable boundaries
+
+1. A test fixture, synthetic consensus draw, hard-coded probability matrix or
+   placeholder statistic is never a production adapter or production run.
+2. The consensus dataset hash must come from
+   `createConsensusResearchDataset` and cover the complete consensus batch,
+   including quarantined records, provenance and summary. Any pending/disputed
+   draw keeps the orchestrator fail-closed.
+3. Tier observations remain categorical two-character tokens. No numeric
+   coercion, tier concatenation or station concatenation is allowed.
+4. Each adapter role must have a unique, versioned implementation identity,
+   actual SHA-256 implementation digest, source revision and configuration
+   descriptor. The deterministic provenance PRNG/seed record must describe
+   the generator actually executed by that adapter.
+5. Every stage artifact must identify dataset hash, research scope, window,
+   method/version, assumptions, limitations and deterministic provenance.
+6. A null test may fail; walk-forward may fail; conformal calibration may be
+   insufficient. These are valid partial/failed research outcomes, not reasons
+   to weaken gates or manufacture a completed run.
+7. No auto-run UI, scheduler, archive deletion or retention release is included
+   in adapter implementation.
+
+## Recommended implementation order
+
+### P5.8.4 — Method configuration and context bridge
+
+Create typed, immutable, versioned configuration for the intended research
+scope and method choices. Build and test the consensus-to-eligibility context
+bridge first. It must preserve the exact consensus draw identity, date,
+station, tier and source provenance, and reject fields that cannot be mapped
+without inference.
+
+### P5.8.5 — P3 adapter registry
+
+Bind the already-implemented descriptive algorithms behind a production
+`P3MeasurementAdapter`. Require an explicitly registered categorical HMM
+parameter set for every included station/tier stream; until one is supplied,
+fail closed rather than train with undocumented defaults. Keep TIR unscored at
+P3. Produce the exact P3 bundle accepted by
+`validateP3MeasurementAdapterBundle`.
+
+### P5.8.6 — P4 validation adapters
+
+Implement null, walk-forward and conformal adapters only after their method
+configuration is explicit and preregistered. Each adapter must return
+provenance-bearing evidence and an inspectable artifact; each must have tests
+for both passing and non-passing outcomes.
+
+### P5.8.7 — Production registry and end-to-end run
+
+Register the five implementations with source-derived implementation hashes
+and role-specific deterministic provenance. Add an integration test that
+constructs a dataset from a real, already-approved consensus batch, executes
+the production registry through `MysticNumberLabResearchRuntime`, and verifies
+the terminal artifact/snapshot bijection and hashes. Only then consider an
+explicit user-initiated run workflow.
+
+## Exit criteria for the first slice
+
+P5.8.4 is complete only when:
+- scope/method configuration is immutable, versioned and validated;
+- consensus-to-context mapping is deterministic and rejects ambiguous or
+  missing identity/ordering metadata;
+- generic and regional scopes are tested independently;
+- no draw, tier, issuer or station is inferred or fabricated;
+- targeted Vitest and production build pass on Máy 2 and the user supplies the
+  actual output.
+
+This document does not claim any of those implementation or verification
+criteria have passed.
