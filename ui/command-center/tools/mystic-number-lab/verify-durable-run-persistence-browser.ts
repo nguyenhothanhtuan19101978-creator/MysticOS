@@ -1117,7 +1117,7 @@ async function main(): Promise<void> {
             const orphanPersistence = new IndexedDbExperimentPersistence({ databaseName: orphanDatabaseName });
             const orphanRunStore = new IndexedDbExperimentRunStore({ databaseName: orphanDatabaseName });
             const orphanQueued = validateExperimentRunRecord({
-                ...queued,
+                ...corruptQueued,
                 runId: "browser-terminal-history-orphan-010",
                 experimentId: "browser-terminal-history-orphan"
             });
