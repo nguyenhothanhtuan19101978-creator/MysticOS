@@ -1,0 +1,371 @@
+import {
+    validateExperimentRunRecord,
+    type ExperimentRunRecord
+} from "./ExperimentRunContracts";
+import {
+    hashExperimentSnapshotPayload,
+    type ExperimentSnapshot,
+    type ExperimentSnapshotStore
+} from "./ImmutableSnapshotStore";
+import {
+    type ExperimentRunClaim,
+    type ExperimentRunStore
+} from "./ExperimentRunStore";
+
+interface StoredRun {
+    readonly runId: string;
+    readonly requestHash: string;
+    readonly run: ExperimentRunRecord;
+    readonly leaseToken: string | null;
+    readonly leaseExpiresAt: number;
+}
+
+export interface IndexedDbExperimentPersistenceOptions {
+    readonly databaseName?: string;
+    readonly version?: number;
+    readonly indexedDBFactory?: IDBFactory;
+}
+
+const DEFAULT_DATABASE = "mysticos-mystic-number-lab-research";
+const DEFAULT_VERSION = 1;
+const RUNS_STORE = "experiment-runs";
+const SNAPSHOTS_STORE = "experiment-snapshots";
+
+function requestResult<T>(request: IDBRequest<T>): Promise<T> {
+    return new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error ?? new Error("Experiment persistence request failed."));
+    });
+}
+
+function transactionDone(transaction: IDBTransaction): Promise<void> {
+    return new Promise((resolve, reject) => {
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => reject(transaction.error ?? new Error("Experiment persistence transaction aborted."));
+        transaction.onerror = () => reject(transaction.error ?? new Error("Experiment persistence transaction failed."));
+    });
+}
+
+function requestIdentity(run: ExperimentRunRecord): ExperimentRunRecord {
+    return {
+        ...run,
+        status: "queued",
+        startedAt: undefined,
+        completedAt: undefined,
+        artifacts: []
+    };
+}
+
+function isStoredRun(value: unknown): value is StoredRun {
+    if (!value || typeof value !== "object") return false;
+    const record = value as Record<string, unknown>;
+    if (typeof record.runId !== "string" || typeof record.requestHash !== "string" ||
+        !/^sha256:[a-f0-9]{64}$/i.test(record.requestHash) ||
+        (record.leaseToken !== null && typeof record.leaseToken !== "string") ||
+        typeof record.leaseExpiresAt !== "number" || !Number.isFinite(record.leaseExpiresAt)) {
+        return false;
+    }
+    try {
+        const run = validateExperimentRunRecord(record.run);
+        return run.runId === record.runId;
+    } catch {
+        return false;
+    }
+}
+
+async function verifySnapshot(value: unknown): Promise<ExperimentSnapshot> {
+    if (!value || typeof value !== "object") throw new Error("Malformed persisted experiment snapshot.");
+    const snapshot = value as ExperimentSnapshot;
+    if (typeof snapshot.snapshotId !== "string" || !snapshot.snapshotId.trim() ||
+        typeof snapshot.runId !== "string" || !snapshot.runId.trim() ||
+        typeof snapshot.createdAt !== "string" ||
+        !Number.isFinite(Date.parse(snapshot.createdAt)) ||
+        new Date(Date.parse(snapshot.createdAt)).toISOString() !== snapshot.createdAt ||
+        typeof snapshot.contentHash !== "string" ||
+        !/^sha256:[a-f0-9]{64}$/i.test(snapshot.contentHash)) {
+        throw new Error("Malformed persisted experiment snapshot metadata.");
+    }
+    const expected = await hashExperimentSnapshotPayload(snapshot.payload);
+    if (snapshot.contentHash.toLowerCase() !== expected) {
+        throw new Error("Persisted experiment snapshot hash mismatch.");
+    }
+    return Object.freeze(JSON.parse(JSON.stringify(snapshot)) as ExperimentSnapshot);
+}
+
+function validateTransition(previous: ExperimentRunRecord, next: ExperimentRunRecord): void {
+    const sameIdentity = previous.runId === next.runId &&
+        previous.experimentId === next.experimentId &&
+        previous.createdAt === next.createdAt &&
+        JSON.stringify(previous.dataset) === JSON.stringify(next.dataset) &&
+        JSON.stringify(previous.codeVersion) === JSON.stringify(next.codeVersion) &&
+        JSON.stringify(previous.runtime) === JSON.stringify(next.runtime) &&
+        JSON.stringify(previous.configuration) === JSON.stringify(next.configuration);
+    if (!sameIdentity) throw new Error("Experiment run immutable identity cannot change.");
+    const allowed = previous.status === "queued"
+        ? next.status === "queued" || next.status === "running"
+        : previous.status === "running"
+            ? next.status === "running" || next.status === "completed" ||
+              next.status === "partial" || next.status === "failed"
+            : false;
+    if (!allowed) throw new Error("Invalid or backwards experiment run lifecycle transition.");
+    if (previous.startedAt && next.startedAt !== previous.startedAt) {
+        throw new Error("Experiment run startedAt is immutable once assigned.");
+    }
+    for (const prior of previous.artifacts) {
+        const retained = next.artifacts.find(item => item.artifactId === prior.artifactId);
+        if (!retained || JSON.stringify(retained) !== JSON.stringify(prior)) {
+            throw new Error("Persisted experiment artifacts are append-only.");
+        }
+    }
+}
+
+export class IndexedDbExperimentPersistence implements ExperimentRunStore, ExperimentSnapshotStore {
+    private readonly factory: IDBFactory;
+    private readonly databaseName: string;
+    private readonly version: number;
+    private databasePromise: Promise<IDBDatabase> | undefined;
+
+    constructor(options: IndexedDbExperimentPersistenceOptions = {}) {
+        const factory = options.indexedDBFactory ?? globalThis.indexedDB;
+        if (!factory) throw new Error("IndexedDB is unavailable; durable experiment persistence cannot start.");
+        this.factory = factory;
+        this.databaseName = options.databaseName ?? DEFAULT_DATABASE;
+        this.version = options.version ?? DEFAULT_VERSION;
+        if (!Number.isSafeInteger(this.version) || this.version < 1) {
+            throw new Error("IndexedDB experiment persistence version must be a positive integer.");
+        }
+    }
+
+    private open(): Promise<IDBDatabase> {
+        if (this.databasePromise) return this.databasePromise;
+        this.databasePromise = new Promise((resolve, reject) => {
+            const request = this.factory.open(this.databaseName, this.version);
+            request.onupgradeneeded = () => {
+                const database = request.result;
+                if (!database.objectStoreNames.contains(RUNS_STORE)) {
+                    database.createObjectStore(RUNS_STORE, { keyPath: "runId" });
+                }
+                if (!database.objectStoreNames.contains(SNAPSHOTS_STORE)) {
+                    const snapshots = database.createObjectStore(SNAPSHOTS_STORE, { keyPath: "snapshotId" });
+                    snapshots.createIndex("byRunId", "runId", { unique: false });
+                }
+            };
+            request.onsuccess = () => {
+                const database = request.result;
+                database.onversionchange = () => {
+                    database.close();
+                    this.databasePromise = undefined;
+                };
+                resolve(database);
+            };
+            request.onerror = () => {
+                this.databasePromise = undefined;
+                reject(request.error ?? new Error("Unable to open durable experiment persistence."));
+            };
+            request.onblocked = () => {
+                this.databasePromise = undefined;
+                reject(new Error("Opening durable experiment persistence is blocked by another connection."));
+            };
+        });
+        return this.databasePromise;
+    }
+
+    async claim(input: {
+        readonly run: ExperimentRunRecord;
+        readonly requestHash: string;
+        readonly now: string;
+        readonly leaseMilliseconds: number;
+        readonly token: string;
+    }): Promise<ExperimentRunClaim> {
+        const run = validateExperimentRunRecord(input.run);
+        const timestamp = Date.parse(input.now);
+        if (!/^sha256:[a-f0-9]{64}$/i.test(input.requestHash) ||
+            !Number.isFinite(timestamp) || !Number.isSafeInteger(input.leaseMilliseconds) ||
+            input.leaseMilliseconds <= 0 || !input.token.trim()) {
+            throw new Error("Durable run claim requires a valid request hash, timestamp, lease and token.");
+        }
+        const database = await this.open();
+        const transaction = database.transaction(RUNS_STORE, "readwrite");
+        const done = transactionDone(transaction);
+        const store = transaction.objectStore(RUNS_STORE);
+        const existingValue = await requestResult(store.get(run.runId));
+        if (existingValue === undefined) {
+            const stored: StoredRun = {
+                runId: run.runId,
+                requestHash: input.requestHash,
+                run,
+                leaseToken: input.token,
+                leaseExpiresAt: timestamp + input.leaseMilliseconds
+            };
+            store.add(stored);
+            await done;
+            return { kind: "acquired", token: input.token, run };
+        }
+        if (!isStoredRun(existingValue)) {
+            transaction.abort();
+            await done.catch(() => undefined);
+            throw new Error("Malformed durable experiment run record.");
+        }
+        const existing = existingValue;
+        if (existing.requestHash !== input.requestHash) {
+            await done;
+            return { kind: "conflict", run: existing.run };
+        }
+        if (existing.run.status === "completed" || existing.run.status === "partial" ||
+            existing.run.status === "failed") {
+            await done;
+            return { kind: "terminal", run: existing.run };
+        }
+        if (existing.leaseToken && existing.leaseExpiresAt > timestamp) {
+            await done;
+            return { kind: "busy", run: existing.run };
+        }
+        store.put({
+            ...existing,
+            leaseToken: input.token,
+            leaseExpiresAt: timestamp + input.leaseMilliseconds
+        } satisfies StoredRun);
+        await done;
+        return { kind: "acquired", token: input.token, run: existing.run };
+    }
+
+    async save(input: {
+        readonly run: ExperimentRunRecord;
+        readonly token: string;
+        readonly now: string;
+        readonly leaseMilliseconds: number;
+    }): Promise<void> {
+        const run = validateExperimentRunRecord(input.run);
+        const timestamp = Date.parse(input.now);
+        if (!Number.isFinite(timestamp) || !Number.isSafeInteger(input.leaseMilliseconds) ||
+            input.leaseMilliseconds <= 0 || !input.token.trim()) {
+            throw new Error("Durable run update requires a valid timestamp, lease and token.");
+        }
+        const requestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
+        const database = await this.open();
+        const transaction = database.transaction([RUNS_STORE, SNAPSHOTS_STORE], "readwrite");
+        const done = transactionDone(transaction);
+        const runs = transaction.objectStore(RUNS_STORE);
+        const snapshots = transaction.objectStore(SNAPSHOTS_STORE);
+        try {
+            const value = await requestResult(runs.get(run.runId));
+            if (!isStoredRun(value)) throw new Error("Durable experiment run does not exist or is malformed.");
+            const stored = value;
+            if (stored.leaseToken !== input.token || stored.leaseExpiresAt <= timestamp) {
+                throw new Error("Run lease expired or was lost; stale worker cannot persist state.");
+            }
+            if (stored.requestHash !== requestHash) {
+                throw new Error("Experiment run request fingerprint changed during execution.");
+            }
+            validateTransition(stored.run, run);
+            const artifactChecks = run.artifacts.map(async artifact => {
+                const snapshotValue = await requestResult(snapshots.get(artifact.artifactId));
+                if (!snapshotValue) throw new Error(`Artifact snapshot "${artifact.artifactId}" is missing.`);
+                const snapshot = await verifySnapshot(snapshotValue);
+                if (snapshot.runId !== run.runId || snapshot.contentHash !== artifact.contentHash) {
+                    throw new Error(`Artifact snapshot "${artifact.artifactId}" does not match its run reference.`);
+                }
+            });
+            await Promise.all(artifactChecks);
+            const terminal = run.status === "completed" || run.status === "partial" || run.status === "failed";
+            runs.put({
+                ...stored,
+                run,
+                leaseToken: terminal ? null : input.token,
+                leaseExpiresAt: terminal ? 0 : timestamp + input.leaseMilliseconds
+            } satisfies StoredRun);
+            await done;
+        } catch (error) {
+            try { transaction.abort(); } catch { /* transaction may already be inactive */ }
+            await done.catch(() => undefined);
+            throw error;
+        }
+    }
+
+    async renew(input: {
+        readonly runId: string;
+        readonly token: string;
+        readonly now: string;
+        readonly leaseMilliseconds: number;
+    }): Promise<void> {
+        const timestamp = Date.parse(input.now);
+        if (!Number.isFinite(timestamp) || !Number.isSafeInteger(input.leaseMilliseconds) ||
+            input.leaseMilliseconds <= 0) {
+            throw new Error("Lease renewal requires a valid timestamp and positive lease.");
+        }
+        const database = await this.open();
+        const transaction = database.transaction(RUNS_STORE, "readwrite");
+        const done = transactionDone(transaction);
+        const store = transaction.objectStore(RUNS_STORE);
+        const value = await requestResult(store.get(input.runId));
+        if (!isStoredRun(value) || value.leaseToken !== input.token || value.leaseExpiresAt <= timestamp) {
+            transaction.abort();
+            await done.catch(() => undefined);
+            throw new Error("Run lease expired or was lost; stale worker cannot continue.");
+        }
+        store.put({ ...value, leaseExpiresAt: timestamp + input.leaseMilliseconds });
+        await done;
+    }
+
+    async get(runId: string): Promise<ExperimentRunRecord | undefined> {
+        const database = await this.open();
+        const transaction = database.transaction(RUNS_STORE, "readonly");
+        const done = transactionDone(transaction);
+        const value = await requestResult(transaction.objectStore(RUNS_STORE).get(runId));
+        await done;
+        if (value === undefined) return undefined;
+        if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
+        return validateExperimentRunRecord(value.run);
+    }
+
+    async append(snapshot: ExperimentSnapshot): Promise<void> {
+        const verified = await verifySnapshot(snapshot);
+        const database = await this.open();
+        const transaction = database.transaction(SNAPSHOTS_STORE, "readwrite");
+        const done = transactionDone(transaction);
+        const store = transaction.objectStore(SNAPSHOTS_STORE);
+        const existingValue = await requestResult(store.get(verified.snapshotId));
+        if (existingValue !== undefined) {
+            const existing = await verifySnapshot(existingValue);
+            if (existing.runId !== verified.runId || existing.contentHash !== verified.contentHash) {
+                transaction.abort();
+                await done.catch(() => undefined);
+                throw new Error("Snapshot identity is already bound to different immutable content.");
+            }
+            await done;
+            return;
+        }
+        store.add(verified);
+        await done;
+    }
+
+    async getSnapshot(snapshotId: string): Promise<ExperimentSnapshot | undefined> {
+        return this.get(snapshotId);
+    }
+
+    async get(snapshotId: string): Promise<ExperimentSnapshot | undefined> {
+        const database = await this.open();
+        const transaction = database.transaction(SNAPSHOTS_STORE, "readonly");
+        const done = transactionDone(transaction);
+        const value = await requestResult(transaction.objectStore(SNAPSHOTS_STORE).get(snapshotId));
+        await done;
+        return value === undefined ? undefined : verifySnapshot(value);
+    }
+
+    async listByRun(runId: string): Promise<readonly ExperimentSnapshot[]> {
+        const database = await this.open();
+        const transaction = database.transaction(SNAPSHOTS_STORE, "readonly");
+        const done = transactionDone(transaction);
+        const values = await requestResult(
+            transaction.objectStore(SNAPSHOTS_STORE).index("byRunId").getAll(runId)
+        );
+        await done;
+        const result = await Promise.all((values as unknown[]).map(verifySnapshot));
+        return Object.freeze(result);
+    }
+
+    close(): void {
+        void this.databasePromise?.then(database => database.close());
+        this.databasePromise = undefined;
+    }
+}
