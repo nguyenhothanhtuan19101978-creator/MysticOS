@@ -226,4 +226,27 @@ undefined object properties. The fixture now omits those optional timestamp
 keys using object destructuring before changing the status to `queued`
 (commit `86b77a5c02b15a5f27c9cbbaa5c411ce17e7de11`). The browser harness
 must be rerun against this fix. P5.8.2 remains **pending browser verification**;
-the failed harness run is not a persistence/runtime failure result.
+the failed harness run was caused by the test fixture and was corrected before
+this successful verification.
+
+The user reran the browser harness on Máy 2 after pulling the fixture fix.
+Result: **MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS**. The output confirmed:
+terminal run replayed as `completed`; competing worker returned `busy`;
+changed request fingerprint returned `conflict`; identical snapshot append
+was idempotent; changed snapshot ID reuse was rejected; stale worker snapshot,
+lease renewal, and state writes were rejected; expired lease, missing fence,
+and mismatched run ID were rejected; and one artifact remained linked.
+
+After closing and reopening the persistent Chromium profile, the completed
+run and snapshot were restored and hash-verified. Run history returned three
+records with a one-record first page; lazy reads before execute succeeded;
+closed runtime APIs rejected access; corrupted request fingerprints were
+rejected; schema version upgrade succeeded after `versionchange`; and both
+pre-snapshot and post-snapshot interrupted runs were recoverable. The
+post-snapshot recovery retained one snapshot; the pre-snapshot recovery
+retained zero snapshots as expected.
+
+Together with the user's preceding Máy 2 results (4 Vitest files / 32 tests
+passed and production TypeScript/Vite build succeeded with 1,195 modules),
+**P5.8.2 hardening is locally verified**. The Vite large-chunk notice remains
+a non-fatal bundle-size warning. No GitHub Actions were run.
