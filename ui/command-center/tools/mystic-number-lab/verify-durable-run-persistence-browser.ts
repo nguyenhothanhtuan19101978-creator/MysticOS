@@ -316,6 +316,87 @@ async function main(): Promise<void> {
             clockOwner.close();
             clockObserver.close();
 
+            // Crash-consistency simulation: force a synchronous failure after
+            // snapshot.add and watermark put are queued but before commit.
+            // IndexedDB must roll back both writes atomically.
+            const crashRun = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-append-transaction-rollback-008",
+                experimentId: "browser-append-transaction-rollback"
+            });
+            const crashHash = await hashExperimentSnapshotPayload(crashRun);
+            const crashRunStore = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const crashClaim = await crashRunStore.claim({
+                run: crashRun,
+                requestHash: crashHash,
+                now: "2026-11-30T00:05:00.000Z",
+                leaseMilliseconds: 60_000,
+                token: "crash-consistency-worker"
+            });
+            if (crashClaim.kind !== "acquired") throw new Error("Crash-consistency run was not claimed.");
+            const crashRunning = validateExperimentRunRecord({
+                ...crashRun,
+                status: "running",
+                startedAt: "2026-11-30T00:05:00.000Z"
+            });
+            await crashRunStore.save({
+                run: crashRunning,
+                token: crashClaim.token,
+                now: "2026-11-30T00:05:00.001Z",
+                leaseMilliseconds: 60_000
+            });
+            const crashPayload = { stage: "crash-consistency", marker: "atomic-append" };
+            const crashSnapshot = {
+                snapshotId: crashRun.runId + ":crash-consistency",
+                runId: crashRun.runId,
+                createdAt: "2026-11-30T00:05:00.002Z",
+                contentHash: await hashExperimentSnapshotPayload(crashPayload),
+                payload: crashPayload
+            };
+            let appendTransactionAbortObserved = false;
+            const faultedPersistence = new IndexedDbExperimentPersistence({
+                databaseName: input.databaseName,
+                beforeAppendCommit: () => { throw new Error("injected-before-commit"); }
+            });
+            try {
+                await faultedPersistence.append(crashSnapshot, {
+                    runId: crashRun.runId,
+                    leaseToken: crashClaim.token,
+                    now: "2026-11-30T00:05:00.002Z"
+                });
+            } catch (error) {
+                appendTransactionAbortObserved = String(error).includes("injected-before-commit");
+            }
+            const rollbackSnapshotAbsent = await snapshots.get(crashSnapshot.snapshotId) === undefined;
+            const rollbackWatermarkUnchanged = await new Promise<boolean>((resolve, reject) => {
+                const request = indexedDB.open(input.databaseName, 2);
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => {
+                    const database = request.result;
+                    const transaction = database.transaction("experiment-runs", "readonly");
+                    const get = transaction.objectStore("experiment-runs").get(crashRun.runId);
+                    get.onerror = () => reject(get.error);
+                    get.onsuccess = () => {
+                        const record = get.result as { lastObservedAt?: number } | undefined;
+                        resolve(record?.lastObservedAt === Date.parse("2026-11-30T00:05:00.001Z"));
+                    };
+                    transaction.oncomplete = () => database.close();
+                    transaction.onerror = () => reject(transaction.error);
+                };
+            });
+            faultedPersistence.close();
+            if (!appendTransactionAbortObserved || !rollbackSnapshotAbsent || !rollbackWatermarkUnchanged) {
+                throw new Error("Injected append failure did not roll back snapshot and lease watermark atomically.");
+            }
+            await snapshots.append(crashSnapshot, {
+                runId: crashRun.runId,
+                leaseToken: crashClaim.token,
+                now: "2026-11-30T00:05:00.002Z"
+            });
+            const appendRetryCommitted = await snapshots.get(crashSnapshot.snapshotId) !== undefined;
+            crashRunStore.close();
+            if (!appendRetryCommitted) throw new Error("Snapshot append retry did not commit after transaction rollback.");
+
             const claim = await runs.claim({
                 run: queued,
                 requestHash,
@@ -610,6 +691,10 @@ async function main(): Promise<void> {
                 nonCanonicalTimestampRejected,
                 clockForwardRenewAccepted,
                 clockRollbackAppendRejected,
+                appendTransactionAbortObserved,
+                rollbackSnapshotAbsent,
+                rollbackWatermarkUnchanged,
+                appendRetryCommitted,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
