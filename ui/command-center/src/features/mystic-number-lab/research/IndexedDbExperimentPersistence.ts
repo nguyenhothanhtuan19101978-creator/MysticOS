@@ -94,7 +94,7 @@ function stableSerialize(value: unknown): string {
             `${JSON.stringify(key)}:${stableSerialize(record[key])}`
         ).join(",")}}`;
     }
-    return JSON.stringify(value);
+    return JSON.stringify(value) ?? "undefined";
 }
 
 async function verifySnapshot(value: unknown): Promise<ExperimentSnapshot> {
