@@ -143,3 +143,8 @@ A further coordinator race regression pauses the original worker inside P3 compu
 ## P5 terminal artifact-history integrity
 
 Terminal replay now verifies the persisted run record against its immutable snapshot history before returning a cached completed/partial/failed result. The coordinator requires a one-to-one count between artifact references and snapshots, rejects duplicate or cross-run snapshots, matches every artifact ID and content hash, and recomputes each snapshot payload SHA-256. A missing snapshot, mismatched reference, or corrupted payload fails closed rather than returning a seemingly valid terminal run. This check applies to terminal replay; interrupted nonterminal runs retain the ability to recover a snapshot committed just before a worker failure. **Local Máy 2 verification pending.**
+
+
+## P5 concurrent initial durable claim race
+
+The browser persistence harness now opens two independent `IndexedDbExperimentRunStore` connections and races their first `claim` calls for the same previously unseen `runId` and request fingerprint. The invariant is exactly one `acquired` lease and one `busy` result; two acquisitions or two initial records are a failure. This exercises the cross-connection IndexedDB transaction boundary rather than sequential contention. **Local Máy 2 verification pending.**
