@@ -1113,7 +1113,9 @@ async function main(): Promise<void> {
 
             // Terminal history reads must reject orphan snapshots even when
             // the run record itself has no artifact references.
-            const orphanRunStore = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const orphanDatabaseName = input.databaseName + "-history-orphan";
+            const orphanPersistence = new IndexedDbExperimentPersistence({ databaseName: orphanDatabaseName });
+            const orphanRunStore = new IndexedDbExperimentRunStore({ databaseName: orphanDatabaseName });
             const orphanQueued = validateExperimentRunRecord({
                 ...queued,
                 runId: "browser-terminal-history-orphan-010",
@@ -1140,7 +1142,7 @@ async function main(): Promise<void> {
                 leaseMilliseconds: 60_000
             });
             const orphanPayload = { stage: "history-orphan-probe", evidence: true };
-            await snapshots.append({
+            await orphanPersistence.append({
                 snapshotId: orphanQueued.runId + ":orphan",
                 runId: orphanQueued.runId,
                 createdAt: "2026-11-30T00:04:20.002Z",
@@ -1176,6 +1178,7 @@ async function main(): Promise<void> {
                 orphanHistoryRejected = String(error).includes("one-to-one match");
             }
             orphanRunStore.close();
+            orphanPersistence.close();
             if (!orphanGetRejected || !orphanHistoryRejected) {
                 throw new Error("Terminal getRun/listRuns accepted a history record with an orphan snapshot.");
             }
