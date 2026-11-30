@@ -119,7 +119,10 @@ const research = createMysticNumberLabResearchRuntime();
 
 // Supply a validated queued run, consensus-validated dataset and the
 // versioned P3/P4 adapters from the owning application workflow.
-// runInput.configuration must include pipelineVersion, adapters (the five\n// adapter-role provenance records), and adapterManifestHash. The hash is\n// SHA-256 of the canonical adapters array.\nconst execution = await research.execute(runInput, dataset, adapters);
+// runInput.configuration must include pipelineVersion, adapters (the five
+// adapter-role provenance records), and adapterManifestHash. The hash is
+// SHA-256 of the canonical adapters array.
+const execution = await research.execute(runInput, dataset, adapters);
 
 // Durable run history and evidence retrieval:
 const history = await research.listRuns();
