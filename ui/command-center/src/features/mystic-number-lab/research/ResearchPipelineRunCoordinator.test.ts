@@ -482,6 +482,73 @@ describe("ResearchPipelineRunCoordinator", () => {
         })).rejects.toThrow(/lease expired or was lost/i);
     });
 
+    it("treats the exact lease-expiry instant as expired", async () => {
+        const store = new InMemoryExperimentRunStore();
+        const run = { ...runInput(), artifacts: [] } as const;
+        const first = await store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 1_000,
+            token: "boundary-owner"
+        });
+        expect(first.kind).toBe("acquired");
+
+        await expect(store.renew({
+            runId: run.runId,
+            token: "boundary-owner",
+            now: "2026-11-29T03:00:01.000Z",
+            leaseMilliseconds: 1_000
+        })).rejects.toThrow(/lease expired or was lost/i);
+
+        const takeover = await store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T03:00:01.000Z",
+            leaseMilliseconds: 1_000,
+            token: "boundary-successor"
+        });
+        expect(takeover.kind).toBe("acquired");
+    });
+
+    it("rejects a regressing or non-canonical lease clock", async () => {
+        const store = new InMemoryExperimentRunStore();
+        const run = { ...runInput(), artifacts: [] } as const;
+        await store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 10_000,
+            token: "clock-owner"
+        });
+
+        await expect(store.renew({
+            runId: run.runId,
+            token: "clock-owner",
+            now: "2026-11-29T02:59:59.999Z",
+            leaseMilliseconds: 10_000
+        })).rejects.toThrow(/clock moved backwards/i);
+        await expect(store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T02:59:59.999Z",
+            leaseMilliseconds: 10_000,
+            token: "clock-rollback-claim"
+        })).rejects.toThrow(/clock moved backwards/i);
+        await expect(store.renew({
+            runId: run.runId,
+            token: "clock-owner",
+            now: "2026-11-29",
+            leaseMilliseconds: 10_000
+        })).rejects.toThrow(/canonical UTC ISO timestamp/i);
+        await expect(store.renew({
+            runId: run.runId,
+            token: "clock-owner",
+            now: "2026-11-29T03:00:00.001Z",
+            leaseMilliseconds: 10_000
+        })).resolves.toBeUndefined();
+    });
+
     it("rejects mismatched dataset identity before reserving a run", async () => {
         const { coordinator, runStore } = makeCoordinator();
         await expect(coordinator.execute(runInput(), {
