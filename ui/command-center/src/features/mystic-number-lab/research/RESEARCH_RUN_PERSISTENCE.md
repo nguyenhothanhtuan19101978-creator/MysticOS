@@ -669,3 +669,40 @@ Owner-provided output from `T:\MysticOs Máy 2\ui\command-center`:
 Add fixture-specific context around browser-harness append calls so a failure reports the logical stage, run ID, lease token identity (do not print secrets; a boolean/token label is sufficient), and supplied logical timestamp. Preserve the original error as the cause and do not relax lease validation. Then rerun only the durable browser command. The 36 unit tests and build need not be repeated unless production source code changes.
 
 No GitHub Actions were run. This browser failure must not overwrite or invalidate the earlier PASS evidence for earlier revisions; keep revision-specific evidence separate.
+
+## Máy 1 verification update — durable run persistence and artifact ordering (2026-11-30)
+
+The owner supplied fresh local verification output from
+`D:\\MysticOs-Máy 1\\ui\\command-center` after pulling the fixture corrections
+for the artifact-order browser scenario.
+
+- Durable browser verifier:
+  `MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS`.
+- The report confirmed competing initial claims and expired-lease takeovers
+  each resolved to one `acquired` and one `busy`; stale takeover renewal,
+  exact-expiry renewal, clock rollback, non-canonical timestamps, and stale
+  worker writes were rejected as expected.
+- Exact-expiry takeover and forward-clock renewal succeeded.
+- Snapshot append transaction abort was observed; the rolled-back snapshot
+  remained absent, the lease watermark remained unchanged, and retry committed.
+- Corrupt artifact payloads, corrupted idempotent append, changed snapshot
+  content, stale-worker snapshot append, missing fences, mismatched run IDs,
+  and artifact reordering were rejected.
+- Request-hash canonicalization, identical snapshot append, and restart
+  recovery passed. The completed run was restored with ten history records;
+  the first bounded page contained one record; one runtime snapshot was
+  restored and its hash verified. Orphan terminal history, corrupt identity
+  and fingerprint, runtime use-after-close, and schema versionchange checks
+  all passed.
+- Focused Vitest suites:
+  `ResearchPipelineRunCoordinator.test.ts` — 19/19 passed;
+  `ResearchPipelineRunService.test.ts` — 10/10 passed;
+  **2 files / 29 tests passed** (Vitest 4.1.10; 7.23 seconds).
+- The user did not supply a production-build result for this exact revision;
+  no build or GitHub Actions result is claimed here.
+
+This verifies the durable browser harness and the two focused Coordinator /
+Service unit-test files at the reported Máy 1 revision. It does not establish
+that the complete Mystic Number Lab test suite or the production build passed.
+The next P5 audit is run-history pagination under concurrent inserts,
+terminal-history read consistency, and the explicit snapshot-retention policy.
