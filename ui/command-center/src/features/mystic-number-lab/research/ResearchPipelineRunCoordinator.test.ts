@@ -347,6 +347,45 @@ describe("ResearchPipelineRunCoordinator", () => {
             .rejects.toThrow(/artifact history does not match/i);
     });
 
+    it("rejects duplicate terminal artifact references that would orphan a snapshot", async () => {
+        const backingRunStore = new InMemoryExperimentRunStore();
+        const snapshotStore = new InMemoryExperimentSnapshotStore();
+        let corruptTerminalReplay = false;
+        const runStore = {
+            claim: async (input: Parameters<InMemoryExperimentRunStore["claim"]>[0]) => {
+                const claim = await backingRunStore.claim(input);
+                if (!corruptTerminalReplay || claim.kind !== "terminal") return claim;
+                const artifacts = claim.run.artifacts;
+                if (artifacts.length < 2) throw new Error("Test requires multiple artifacts.");
+                const duplicateArtifacts = artifacts.map((artifact, index) =>
+                    index === artifacts.length - 1 ? artifacts[0]! : artifact
+                );
+                return {
+                    ...claim,
+                    run: { ...claim.run, artifacts: duplicateArtifacts }
+                };
+            },
+            save: (input: Parameters<InMemoryExperimentRunStore["save"]>[0]) =>
+                backingRunStore.save(input),
+            renew: (input: Parameters<InMemoryExperimentRunStore["renew"]>[0]) =>
+                backingRunStore.renew(input),
+            get: (runId: string) => backingRunStore.get(runId)
+        };
+        const coordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date("2026-11-29T03:00:01.000Z"),
+            leaseMilliseconds: 60_000,
+            createLeaseToken: () => "terminal-bijection-worker"
+        });
+        const completed = await coordinator.execute(runInput(), dataset(), adapters());
+        expect(completed.run.status).toBe("completed");
+        expect(completed.run.artifacts).toHaveLength(4);
+        expect(await snapshotStore.listByRun(completed.run.runId)).toHaveLength(4);
+
+        corruptTerminalReplay = true;
+        await expect(coordinator.execute(runInput(), dataset(), adapters()))
+            .rejects.toThrow(/duplicate artifact references|one-to-one match/i);
+    });
+
     it("recomputes terminal snapshot payload hashes before returning a replay", async () => {
         const runStore = new InMemoryExperimentRunStore();
         const backingSnapshots = new InMemoryExperimentSnapshotStore();
