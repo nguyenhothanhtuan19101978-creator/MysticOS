@@ -149,7 +149,7 @@ function validateTir(
         result.dominantLens !== undefined ||
         result.lensScores !== undefined ||
         result.gatePassed !== false) {
-        throw new Error("TIR v0 must remain not_scored and strictly unscored in the P3 descriptive-measurement stage; scores, lens rankings and null-standardized provenance belong to a later validation stage.");
+        throw new Error("TIR v0 must remain not_scored in the P3 descriptive-measurement stage and strictly unscored; scores, lens rankings and null-standardized provenance belong to a later validation stage.");
     }
 }
 function validateHmm(
