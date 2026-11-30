@@ -209,6 +209,20 @@ describe("deterministic research provenance", () => {
             datasetConsensusHash: hashB,
             adapters: [adapters[0], adapters[0]]
         })).rejects.toThrow(/duplicate.*roleId/i);
+        await expect(createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hashB,
+            adapters: [
+                adapters[0],
+                {
+                    ...adapters[1],
+                    seedSpec: createDeterministicSeedSpec({
+                        rootSeed: "pipeline-root",
+                        roleStreamKey: "role:" + roles[0]
+                    })
+                }
+            ]
+        })).rejects.toThrow(/role stream keys must be unique/i);
     });
 
     it("rejects deterministic adapter provenance bound to another consensus dataset", async () => {
