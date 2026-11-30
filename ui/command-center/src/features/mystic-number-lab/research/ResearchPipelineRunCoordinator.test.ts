@@ -8,6 +8,7 @@ import { InMemoryExperimentRunStore } from "./ExperimentRunStore";
 import { hashExperimentSnapshotPayload } from "./ImmutableSnapshotStore";
 import { validateExperimentRunRecord } from "./ExperimentRunContracts";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import { createDeterministicPipelineProvenance, createDeterministicSeedSpec } from "./DeterministicResearch";
 import type { ResearchPipelineRunInput } from "./ResearchPipelineRunService";
 import type {
     ResearchPipelineAdapters,
@@ -328,4 +329,56 @@ describe("ResearchPipelineRunCoordinator", () => {
         }, adapters())).rejects.toThrow(/dataset hash does not match/i);
         expect(await runStore.get(runInput().runId)).toBeUndefined();
     });
+    it("uses the deterministic pipeline request hash as part of run replay identity", async () => {
+        const { coordinator } = makeCoordinator();
+        const roles = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ];
+        const makeProvenance = (changedConfigHash = false) => createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hash,
+            adapters: roles.map(roleId => ({
+                adapterId: roleId,
+                roleId,
+                algorithmId: roleId + ".algorithm",
+                algorithmVersion: "1.0.0",
+                implementationHash: hash,
+                datasetConsensusHash: hash,
+                configHash: changedConfigHash && roleId === "runP3Measurements"
+                    ? "sha256:" + "b".repeat(64) : hash,
+                seedSpec: createDeterministicSeedSpec({
+                    rootSeed: "coordinator-root",
+                    roleStreamKey: "role:" + roleId
+                })
+            }))
+        });
+        const firstProvenance = await makeProvenance();
+        const initial = {
+            ...runInput(),
+            configuration: {
+                ...runInput().configuration,
+                pipelineVersion: "p5.8.3",
+                deterministicProvenance: firstProvenance
+            }
+        };
+        const first = await coordinator.execute(initial, dataset(), adapters());
+        expect(first.run.status).toBe("completed");
+
+        const changedProvenance = await makeProvenance(true);
+        const changed = {
+            ...initial,
+            configuration: {
+                ...initial.configuration,
+                deterministicProvenance: changedProvenance
+            }
+        };
+        expect(changedProvenance.pipelineRequestHash).not.toBe(firstProvenance.pipelineRequestHash);
+        await expect(coordinator.execute(changed, dataset(), adapters()))
+            .rejects.toBeInstanceOf(RunIdempotencyConflictError);
+    });
+
 });
