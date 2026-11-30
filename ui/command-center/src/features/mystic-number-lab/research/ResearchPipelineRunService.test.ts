@@ -101,13 +101,17 @@ function adapters(options: {
 }
 
 
-function categoricalHmmSnapshot(permutation: readonly number[] = [0, 1]) {
+function categoricalHmmSnapshot(
+    permutation: readonly number[] = [0, 1],
+    options: { readonly emissionShift?: number; readonly adapterNote?: string } = {}
+) {
     const initial = [0.7, 0.3];
     const transition = [[0.8, 0.2], [0.1, 0.9]];
+    const shift = options.emissionShift ?? 0;
     const emission = Array.from({ length: 2 }, (_, state) => {
         const values = new Array<number>(100).fill(0);
-        values[7] = state === 0 ? 0.8 : 0.1;
-        values[8] = state === 0 ? 0.1 : 0.8;
+        values[7] = state === 0 ? 0.8 - shift : 0.1 + shift;
+        values[8] = state === 0 ? 0.1 + shift : 0.8 - shift;
         values[9] = 0.1;
         return values;
     });
@@ -133,7 +137,7 @@ function categoricalHmmSnapshot(permutation: readonly number[] = [0, 1]) {
         filteredProbabilities: filtered.map(row => permutation.map(oldState => row[oldState])),
         posteriorProbabilities: posterior.map(row => permutation.map(oldState => row[oldState])),
         statePath: [0, 1, 0].map(oldState => inverse[oldState]),
-        adapterNote: "preserved"
+        adapterNote: options.adapterNote ?? "preserved"
     };
 }
 
@@ -338,6 +342,60 @@ describe("ResearchPipelineRunService", () => {
         expect(Object.prototype.hasOwnProperty.call(payload.measurements.hmm, "inverseSigma")).toBe(false);
     });
 
+    it("changes the P3 content hash for meaningful HMM parameter or retained metadata changes", async () => {
+        const roles = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ];
+        const deterministicProvenance = await createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hash,
+            adapters: roles.map(roleId => ({
+                adapterId: roleId,
+                roleId,
+                algorithmId: roleId + ".algorithm",
+                algorithmVersion: "1.0.0",
+                implementationHash: hash,
+                datasetConsensusHash: hash,
+                configHash: hash,
+                seedSpec: createDeterministicSeedSpec({
+                    rootSeed: "canonical-snapshot-root",
+                    roleStreamKey: "role:" + roleId
+                })
+            }))
+        });
+        const input: ResearchPipelineRunInput = {
+            ...runInput(),
+            configuration: {
+                ...runInput().configuration,
+                pipelineVersion: "p5.8.3",
+                deterministicProvenance
+            }
+        };
+        const runWith = async (hmm: ReturnType<typeof categoricalHmmSnapshot>) => {
+            const result = await service().execute(input, dataset(), {
+                ...adapters(),
+                runP3Measurements: async () => ({
+                    csi: { score: 0.4 },
+                    tir: { status: "descriptive_only" },
+                    hmm
+                })
+            });
+            const snapshot = result.snapshots.find(item => item.snapshotId.endsWith(":p3-measurement"));
+            if (!snapshot) throw new Error("P3 measurement snapshot was not captured.");
+            return snapshot.contentHash;
+        };
+        const baseline = await runWith(categoricalHmmSnapshot());
+        const repeated = await runWith(categoricalHmmSnapshot());
+        const changedParameter = await runWith(categoricalHmmSnapshot([0, 1], { emissionShift: 0.01 }));
+        const changedMetadata = await runWith(categoricalHmmSnapshot([0, 1], { adapterNote: "reviewed" }));
+        expect(repeated).toBe(baseline);
+        expect(changedParameter).not.toBe(baseline);
+        expect(changedMetadata).not.toBe(baseline);
+    });
     it("fails closed when a P3 adapter declares categorical HMM but omits canonical parameters", async () => {
         const malformedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
