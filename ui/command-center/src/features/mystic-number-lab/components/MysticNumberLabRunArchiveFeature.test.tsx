@@ -58,6 +58,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
             createElement(MysticNumberLabRunArchiveFeature)
         );
 
+        expect(mocks.listRuns).not.toHaveBeenCalled();
         fireEvent.click(getByRole("button", { name: /Mystic Number Lab · Archive/i }));
         await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
         expect(mocks.listRuns).toHaveBeenCalledWith({ limit: 50 });
