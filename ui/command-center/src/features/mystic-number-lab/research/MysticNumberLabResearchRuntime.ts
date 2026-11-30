@@ -92,7 +92,7 @@ export class MysticNumberLabResearchRuntime {
                 deterministicAdapterIds.size !== requiredAdapters.length) {
                 throw new Error("Deterministic provenance adapter identities must match the five pipeline adapter manifest entries.");
             }
-            const manifestById = new Map(adapterManifest.map(adapter => [adapter.adapterId, adapter]));
+            const manifestById = new Map(adapterManifest.map(adapter => [adapter.adapterId, adapter] as const));
             for (const provenance of verifiedDeterministicProvenance.adapters) {
                 const manifestEntry = manifestById.get(provenance.adapterId);
                 if (!manifestEntry ||
