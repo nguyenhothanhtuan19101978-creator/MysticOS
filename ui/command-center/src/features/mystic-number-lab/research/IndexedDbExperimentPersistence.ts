@@ -12,6 +12,7 @@ import {
     type ExperimentRunClaim,
     type ExperimentRunStore
 } from "./ExperimentRunStore";
+import { assertNondecreasingLeaseTime, parseCanonicalLeaseTimestamp } from "./LeaseClock";
 
 interface StoredRun {
     readonly runId: string;
@@ -19,6 +20,8 @@ interface StoredRun {
     readonly run: ExperimentRunRecord;
     readonly leaseToken: string | null;
     readonly leaseExpiresAt: number;
+    /** Missing only on legacy rows written before monotonic clock fencing. */
+    readonly lastObservedAt?: number;
 }
 
 export interface IndexedDbExperimentPersistenceOptions {
@@ -68,7 +71,9 @@ function isStoredRun(value: unknown): value is StoredRun {
     if (typeof record.runId !== "string" || typeof record.requestHash !== "string" ||
         !/^sha256:[a-f0-9]{64}$/i.test(record.requestHash) ||
         (record.leaseToken !== null && typeof record.leaseToken !== "string") ||
-        typeof record.leaseExpiresAt !== "number" || !Number.isFinite(record.leaseExpiresAt)) {
+        typeof record.leaseExpiresAt !== "number" || !Number.isFinite(record.leaseExpiresAt) ||
+        (record.lastObservedAt !== undefined &&
+            (typeof record.lastObservedAt !== "number" || !Number.isFinite(record.lastObservedAt)))) {
         return false;
     }
     try {
@@ -200,7 +205,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         readonly token: string;
     }): Promise<ExperimentRunClaim> {
         const run = validateExperimentRunRecord(input.run);
-        const timestamp = Date.parse(input.now);
+        const timestamp = parseCanonicalLeaseTimestamp(input.now);
         if (!/^sha256:[a-f0-9]{64}$/i.test(input.requestHash) ||
             !Number.isFinite(timestamp) || !Number.isSafeInteger(input.leaseMilliseconds) ||
             input.leaseMilliseconds <= 0 || !input.token.trim()) {
@@ -217,7 +222,8 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
                 requestHash: input.requestHash,
                 run,
                 leaseToken: input.token,
-                leaseExpiresAt: timestamp + input.leaseMilliseconds
+                leaseExpiresAt: timestamp + input.leaseMilliseconds,
+                lastObservedAt: timestamp
             };
             store.add(stored);
             await done;
@@ -238,14 +244,24 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             await done;
             return { kind: "terminal", run: existing.run };
         }
+        if (existing.lastObservedAt !== undefined) {
+            assertNondecreasingLeaseTime(timestamp, existing.lastObservedAt);
+        } else if (existing.leaseToken && existing.leaseExpiresAt > timestamp) {
+            // Legacy lease rows have no clock watermark. Keep them busy until
+            // their original expiry, then allow a fenced takeover.
+            await done;
+            return { kind: "busy", run: existing.run };
+        }
         if (existing.leaseToken && existing.leaseExpiresAt > timestamp) {
+            store.put({ ...existing, lastObservedAt: timestamp });
             await done;
             return { kind: "busy", run: existing.run };
         }
         store.put({
             ...existing,
             leaseToken: input.token,
-            leaseExpiresAt: timestamp + input.leaseMilliseconds
+            leaseExpiresAt: timestamp + input.leaseMilliseconds,
+            lastObservedAt: timestamp
         } satisfies StoredRun);
         await done;
         return { kind: "acquired", token: input.token, run: existing.run };
@@ -258,7 +274,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         readonly leaseMilliseconds: number;
     }): Promise<void> {
         const run = validateExperimentRunRecord(input.run);
-        const timestamp = Date.parse(input.now);
+        const timestamp = parseCanonicalLeaseTimestamp(input.now);
         if (!Number.isFinite(timestamp) || !Number.isSafeInteger(input.leaseMilliseconds) ||
             input.leaseMilliseconds <= 0 || !input.token.trim()) {
             throw new Error("Durable run update requires a valid timestamp, lease and token.");
@@ -273,9 +289,11 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             const value = await requestResult(runs.get(run.runId));
             if (!isStoredRun(value)) throw new Error("Durable experiment run does not exist or is malformed.");
             const stored = value;
-            if (stored.leaseToken !== input.token || stored.leaseExpiresAt <= timestamp) {
+            if (stored.leaseToken !== input.token || stored.leaseExpiresAt <= timestamp ||
+                stored.lastObservedAt === undefined) {
                 throw new Error("Run lease expired or was lost; stale worker cannot persist state.");
             }
+            assertNondecreasingLeaseTime(timestamp, stored.lastObservedAt);
             if (stored.requestHash !== requestHash) {
                 throw new Error("Experiment run request fingerprint changed during execution.");
             }
@@ -295,7 +313,8 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
                 ...stored,
                 run,
                 leaseToken: terminal ? null : input.token,
-                leaseExpiresAt: terminal ? 0 : timestamp + input.leaseMilliseconds
+                leaseExpiresAt: terminal ? 0 : timestamp + input.leaseMilliseconds,
+                lastObservedAt: timestamp
             } satisfies StoredRun);
             await done;
         } catch (error) {
@@ -311,7 +330,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         readonly now: string;
         readonly leaseMilliseconds: number;
     }): Promise<void> {
-        const timestamp = Date.parse(input.now);
+        const timestamp = parseCanonicalLeaseTimestamp(input.now);
         if (!Number.isFinite(timestamp) || !Number.isSafeInteger(input.leaseMilliseconds) ||
             input.leaseMilliseconds <= 0) {
             throw new Error("Lease renewal requires a valid timestamp and positive lease.");
@@ -321,12 +340,14 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         const done = transactionDone(transaction);
         const store = transaction.objectStore(RUNS_STORE);
         const value = await requestResult(store.get(input.runId));
-        if (!isStoredRun(value) || value.leaseToken !== input.token || value.leaseExpiresAt <= timestamp) {
+        if (!isStoredRun(value) || value.leaseToken !== input.token || value.leaseExpiresAt <= timestamp ||
+            value.lastObservedAt === undefined) {
             transaction.abort();
             await done.catch(() => undefined);
             throw new Error("Run lease expired or was lost; stale worker cannot continue.");
         }
-        store.put({ ...value, leaseExpiresAt: timestamp + input.leaseMilliseconds });
+        assertNondecreasingLeaseTime(timestamp, value.lastObservedAt);
+        store.put({ ...value, leaseExpiresAt: timestamp + input.leaseMilliseconds, lastObservedAt: timestamp });
         await done;
     }
 
@@ -390,7 +411,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
 
     async append(snapshot: ExperimentSnapshot, fence?: ExperimentSnapshotWriteFence): Promise<void> {
         const verified = await verifySnapshot(snapshot);
-        const timestamp = fence ? Date.parse(fence.now) : Number.NaN;
+        const timestamp = fence ? parseCanonicalLeaseTimestamp(fence.now) : Number.NaN;
         if (!fence || fence.runId !== verified.runId || !fence.leaseToken.trim() ||
             !Number.isFinite(timestamp)) {
             throw new Error("Durable snapshot append requires a matching run ID and lease fence.");
@@ -406,12 +427,15 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             // transaction, so a takeover cannot race a stale worker's append.
             const runValue = await requestResult(runs.get(verified.runId));
             if (!isStoredRun(runValue) || runValue.run.status !== "running" ||
-                runValue.leaseToken !== fence.leaseToken || runValue.leaseExpiresAt <= timestamp) {
+                runValue.leaseToken !== fence.leaseToken || runValue.leaseExpiresAt <= timestamp ||
+                runValue.lastObservedAt === undefined) {
                 throw new Error("Run lease expired or was lost; stale worker cannot persist a snapshot.");
             }
 
+            assertNondecreasingLeaseTime(timestamp, runValue.lastObservedAt);
             const existingValue = await requestResult(snapshots.get(verified.snapshotId));
             if (existingValue !== undefined) {
+                runs.put({ ...runValue, lastObservedAt: timestamp });
                 await done;
                 const existing = await verifySnapshot(existingValue);
                 if (existing.runId !== verified.runId || existing.contentHash !== verified.contentHash) {
@@ -421,6 +445,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             }
 
             snapshots.add(verified);
+            runs.put({ ...runValue, lastObservedAt: timestamp });
             await done;
         } catch (error) {
             try { transaction.abort(); } catch { /* transaction may already be inactive */ }
