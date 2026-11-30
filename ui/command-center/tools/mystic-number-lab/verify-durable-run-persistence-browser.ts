@@ -281,8 +281,36 @@ async function main(): Promise<void> {
                 leaseMilliseconds: 10_000
             });
             const clockForwardRenewAccepted = true;
+            await clockOwner.save({
+                run: validateExperimentRunRecord({
+                    ...clockRun,
+                    status: "running",
+                    startedAt: "2026-11-30T00:00:30.002Z"
+                }),
+                token: clockClaim.token,
+                now: "2026-11-30T00:00:30.002Z",
+                leaseMilliseconds: 10_000
+            });
+            const clockSnapshotPayload = { stage: "clock-watermark-probe" };
+            let clockRollbackAppendRejected = false;
+            try {
+                await snapshots.append({
+                    snapshotId: clockRun.runId + ":clock-rollback",
+                    runId: clockRun.runId,
+                    createdAt: "2026-11-30T00:00:30.003Z",
+                    contentHash: await hashExperimentSnapshotPayload(clockSnapshotPayload),
+                    payload: clockSnapshotPayload
+                }, {
+                    runId: clockRun.runId,
+                    leaseToken: clockClaim.token,
+                    now: "2026-11-30T00:00:30.001Z"
+                });
+            } catch {
+                clockRollbackAppendRejected = true;
+            }
             if (!clockRollbackRenewRejected || !clockRollbackClaimRejected ||
-                !nonCanonicalTimestampRejected || !clockForwardRenewAccepted) {
+                !nonCanonicalTimestampRejected || !clockForwardRenewAccepted ||
+                !clockRollbackAppendRejected) {
                 throw new Error("Lease clock regression/canonical timestamp checks failed.");
             }
             clockOwner.close();
@@ -581,6 +609,7 @@ async function main(): Promise<void> {
                 clockRollbackClaimRejected,
                 nonCanonicalTimestampRejected,
                 clockForwardRenewAccepted,
+                clockRollbackAppendRejected,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
