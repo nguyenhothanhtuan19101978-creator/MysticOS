@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { RegionalLotteryDefinition } from "../contracts/RegionalLotteryContracts";
+import type {
+    LotteryIssuerCatalogueEntry,
+    LotteryStationCatalogueEntry
+} from "../contracts/LotteryIssuerStationContracts";
+import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
 import type { ConsensusBatchResult, ConsensusDrawRecord } from "../ingestion/CrossSourceConsensusGate";
 import { createConsensusResearchDataset } from "./ConsensusResearchDataset";
 import {
@@ -9,6 +14,12 @@ import {
 } from "./ConsensusRegionalResearchContext";
 
 const hash = "sha256:" + "a".repeat(64);
+const definitionSource = {
+    sourceId: "official-definition-source",
+    sourceRecordId: "definition-record-1",
+    sourceHash: hash,
+    sourceUrl: "https://example.test/definition"
+};
 
 const definition: RegionalLotteryDefinition = {
     schemaVersion: 1,
@@ -21,17 +32,57 @@ const definition: RegionalLotteryDefinition = {
     displayName: "Regional consensus context test",
     timeZone: "Asia/Ho_Chi_Minh",
     stationPolicy: "multiple",
-    definitionSource: {
-        sourceId: "official-definition-source",
-        sourceRecordId: "definition-record-1",
-        sourceHash: hash,
-        sourceUrl: "https://example.test/definition"
-    },
+    definitionSource,
     // Full prize lengths deliberately differ from the gate's two-digit projection.
     prizeTiers: [
         { tierId: "special", displayName: "Special", digitLength: 5, resultCount: 2 },
         { tierId: "first", displayName: "First", digitLength: 3, resultCount: 1 }
     ]
+};
+
+const sourceEvidence: LotterySourceEvidenceRecord = {
+    schemaVersion: 1,
+    sourceId: definitionSource.sourceId,
+    sourceRecordId: definitionSource.sourceRecordId,
+    sourceVersion: "1",
+    publisherId: "regulator-example",
+    authority: "regulator",
+    title: "Reviewed regional definition and catalogue notice",
+    sourceUrl: "https://example.test/definition",
+    contentHash: hash,
+    retrievedAt: "2026-11-27T10:00:00+07:00",
+    mediaType: "application/pdf",
+    language: "vi"
+};
+
+const issuer: LotteryIssuerCatalogueEntry = {
+    schemaVersion: 1,
+    issuerId: "issuer-a",
+    legalName: "Issuer A Legal Entity",
+    displayName: "Issuer A",
+    regions: ["south"],
+    effectiveFrom: "2026-01-01",
+    evidence: [{
+        sourceId: definitionSource.sourceId,
+        sourceRecordId: definitionSource.sourceRecordId,
+        contentHash: hash
+    }]
+};
+
+const station: LotteryStationCatalogueEntry = {
+    schemaVersion: 1,
+    stationId: "station-a",
+    issuerId: "issuer-a",
+    regionId: "south",
+    legalName: "Station A Legal Identity",
+    displayName: "Station A",
+    timeZone: "Asia/Ho_Chi_Minh",
+    effectiveFrom: "2026-01-01",
+    evidence: [{
+        sourceId: definitionSource.sourceId,
+        sourceRecordId: definitionSource.sourceRecordId,
+        contentHash: hash
+    }]
 };
 
 function draw(
@@ -100,14 +151,27 @@ async function dataset(consensus = batch()) {
     return createConsensusResearchDataset("consensus-dataset-1", consensus);
 }
 
+async function bind(
+    source: Awaited<ReturnType<typeof dataset>>,
+    config = configuration(),
+    selectedDefinition = definition,
+    stationCatalogue: readonly LotteryStationCatalogueEntry[] = [station],
+    sourceEvidenceRecords: readonly LotterySourceEvidenceRecord[] = [sourceEvidence]
+) {
+    return createConsensusRegionalResearchContext({
+        dataset: source,
+        definition: selectedDefinition,
+        configuration: config,
+        issuerCatalogue: [issuer],
+        stationCatalogue,
+        sourceEvidenceRecords
+    });
+}
+
 describe("createConsensusRegionalResearchContext", () => {
-    it("binds an explicit station/tier scope without reconstructing absent source metadata", async () => {
+    it("binds an explicit station/tier scope to validated catalogues without reconstructing absent source metadata", async () => {
         const source = await dataset();
-        const result = await createConsensusRegionalResearchContext({
-            dataset: source,
-            definition,
-            configuration: configuration()
-        });
+        const result = await bind(source);
 
         expect(result.context).toMatchObject({
             schemaVersion: 1,
@@ -134,6 +198,7 @@ describe("createConsensusRegionalResearchContext", () => {
         expect(result.consensusEvidence[0].consensusHash).toBe(hash);
         expect(result.configurationHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(result.definitionHash).toMatch(/^sha256:[a-f0-9]{64}$/);
+        expect(result.catalogueHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(result.contextHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(result.context.completeness.limitations.join(" ")).toMatch(/two-digit tier projection/i);
     });
@@ -142,11 +207,7 @@ describe("createConsensusRegionalResearchContext", () => {
         const source = await dataset();
         const changed = { ...source, contentHash: "sha256:" + "b".repeat(64) };
 
-        await expect(createConsensusRegionalResearchContext({
-            dataset: changed,
-            definition,
-            configuration: configuration()
-        })).rejects.toThrow(/contentHash/i);
+        await expect(bind(changed)).rejects.toThrow(/contentHash/i);
     });
 
     it("blocks datasets with pending or disputed consensus records", async () => {
@@ -170,40 +231,42 @@ describe("createConsensusRegionalResearchContext", () => {
             }
         };
 
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(blocked),
-            definition,
-            configuration: configuration()
-        })).rejects.toThrow(/fully validated consensus batch/i);
+        await expect(bind(await dataset(blocked))).rejects.toThrow(/fully validated consensus batch/i);
     });
 
     it("rejects unknown tiers and invalid two-digit projected values", async () => {
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(),
-            definition,
-            configuration: configuration({ tierIds: ["unknown"] })
-        })).rejects.toThrow(/tier/i);
+        await expect(bind(await dataset(), configuration({ tierIds: ["unknown"] })))
+            .rejects.toThrow(/tier/i);
 
-        const malformed = batch();
-        const changed: ConsensusBatchResult = {
-            ...malformed,
-            validatedDraws: malformed.validatedDraws.map(item => item.drawId === "draw-a1"
+        const source = batch();
+        const malformed: ConsensusBatchResult = {
+            ...source,
+            validatedDraws: source.validatedDraws.map(item => item.drawId === "draw-a1"
                 ? { ...item, results: { ...item.results, special: ["7", "09"] } }
                 : item)
         };
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(changed),
-            definition,
-            configuration: configuration()
-        })).rejects.toThrow(/two-digit categorical values/i);
+        await expect(bind(await dataset(malformed))).rejects.toThrow(/two-digit categorical values/i);
     });
 
     it("rejects station scopes that are absent from the consensus batch", async () => {
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(),
+        await expect(bind(await dataset(), configuration({ stationId: "station-missing" })))
+            .rejects.toThrow(/selected station/i);
+    });
+
+    it("rejects an unregistered or inactive station instead of trusting an opaque station ID", async () => {
+        const invalidStation = { ...station, stationId: "station-old", effectiveTo: "2026-11-27" };
+        await expect(bind(await dataset(), configuration(), definition, [invalidStation]))
+            .rejects.toThrow(/Station catalogue resolution failed/i);
+    });
+
+    it("rejects catalogue evidence that does not resolve to the exact immutable source hash", async () => {
+        await expect(bind(
+            await dataset(),
+            configuration(),
             definition,
-            configuration: configuration({ stationId: "station-missing" })
-        })).rejects.toThrow(/selected station/i);
+            [station],
+            []
+        )).rejects.toThrow(/catalogue evidence integrity/i);
     });
 
     it("rejects ambiguous duplicate station dates instead of inventing an order", async () => {
@@ -221,34 +284,23 @@ describe("createConsensusRegionalResearchContext", () => {
                 disputedDrawCount: 0
             }
         };
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(ambiguous),
-            definition,
-            configuration: configuration()
-        })).rejects.toThrow(/ambiguous/i);
+        await expect(bind(await dataset(ambiguous))).rejects.toThrow(/ambiguous/i);
     });
 
     it("rejects out-of-range windows and dates outside the selected definition", async () => {
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(),
-            definition,
-            configuration: configuration({
-                window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 3 }
-            })
-        })).rejects.toThrow(/window/i);
+        await expect(bind(
+            await dataset(),
+            configuration({ window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 3 } })
+        )).rejects.toThrow(/window/i);
 
-        const futureDraws = batch();
+        const source = batch();
         const outsideRange: ConsensusBatchResult = {
-            ...futureDraws,
-            validatedDraws: futureDraws.validatedDraws.map(item => item.stationId === "station-a"
+            ...source,
+            validatedDraws: source.validatedDraws.map(item => item.stationId === "station-a"
                 ? { ...item, drawDate: "2027-01-01" }
                 : item)
         };
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(outsideRange),
-            definition,
-            configuration: configuration()
-        })).rejects.toThrow(/effective dates/i);
+        await expect(bind(await dataset(outsideRange))).rejects.toThrow(/effective dates/i);
     });
 
     it("requires reconciled per-draw consensus provenance", async () => {
@@ -259,18 +311,13 @@ describe("createConsensusRegionalResearchContext", () => {
                 ? { ...item, provenance: { ...item.provenance, independentOriginsCount: 3 } }
                 : item)
         };
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(invalid),
-            definition,
-            configuration: configuration()
-        })).rejects.toThrow(/source provenance/i);
+        await expect(bind(await dataset(invalid))).rejects.toThrow(/source provenance/i);
     });
 
     it("rejects a multi-station batch under a single-station definition", async () => {
-        await expect(createConsensusRegionalResearchContext({
-            dataset: await dataset(),
-            definition: { ...definition, stationPolicy: "single" },
-            configuration: configuration()
+        await expect(bind(await dataset(), configuration(), {
+            ...definition,
+            stationPolicy: "single"
         })).rejects.toThrow(/single-station definition/i);
     });
 });
