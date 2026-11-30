@@ -53,30 +53,32 @@ export class MysticNumberLabResearchRuntime {
         adapters: ResearchPipelineAdapters
     ): Promise<ResearchPipelineRunExecution> {
         this.assertOpen();
-        const { pipelineVersion, adapterManifestHash, adapters: adapterManifest } = input.configuration;
-        if (!pipelineVersion?.trim() || !adapterManifestHash || !adapterManifest?.length) {
-            throw new Error(
-                "Production research runs require pipelineVersion and a complete versioned adapter provenance manifest."
-            );
-        }
-        const verifiedManifestHash = await hashExperimentSnapshotPayload(adapterManifest);
-        if (verifiedManifestHash !== adapterManifestHash.toLowerCase()) {
-            throw new Error("Adapter provenance manifest hash does not match the experiment run request.");
-        }
-        const requiredAdapters = [
-            "buildContext",
-            "runP3Measurements",
-            "runNullValidation",
-            "runWalkForwardValidation",
-            "runConformalValidation"
-        ];
-        const suppliedAdapters = new Set(adapterManifest.map(adapter => adapter.adapterId));
-        if (requiredAdapters.some(adapterId => !suppliedAdapters.has(adapterId)) ||
-            suppliedAdapters.size !== requiredAdapters.length) {
-            throw new Error("Adapter provenance manifest must identify each of the five pipeline adapters exactly once.");
-        }
+        // Reserve the execution synchronously before the first await so close()
+        // cannot race the async manifest digest or coordinator claim.
         this.activeExecutions += 1;
         try {
+            const { pipelineVersion, adapterManifestHash, adapters: adapterManifest } = input.configuration;
+            if (!pipelineVersion?.trim() || !adapterManifestHash || !adapterManifest?.length) {
+                throw new Error(
+                    "Production research runs require pipelineVersion and a complete versioned adapter provenance manifest."
+                );
+            }
+            const verifiedManifestHash = await hashExperimentSnapshotPayload(adapterManifest);
+            if (verifiedManifestHash !== adapterManifestHash.toLowerCase()) {
+                throw new Error("Adapter provenance manifest hash does not match the experiment run request.");
+            }
+            const requiredAdapters = [
+                "buildContext",
+                "runP3Measurements",
+                "runNullValidation",
+                "runWalkForwardValidation",
+                "runConformalValidation"
+            ];
+            const suppliedAdapters = new Set(adapterManifest.map(adapter => adapter.adapterId));
+            if (requiredAdapters.some(adapterId => !suppliedAdapters.has(adapterId)) ||
+                suppliedAdapters.size !== requiredAdapters.length) {
+                throw new Error("Adapter provenance manifest must identify each of the five pipeline adapters exactly once.");
+            }
             return await this.coordinator.execute(input, dataset, adapters);
         } finally {
             this.activeExecutions -= 1;
