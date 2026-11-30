@@ -3,6 +3,7 @@ import {
     canonicalizeResearchValue,
     computeAdapterVersionHash,
     computePipelineRequestHash,
+    createDeterministicPipelineProvenance,
     createAdapterProvenance,
     createDeterministicPrng,
     createDeterministicSeedSpec,
@@ -162,4 +163,71 @@ describe("deterministic research provenance", () => {
             seedSpec: { ...provenance.seedSpec, derivedSeedUint32: 0 }
         })).rejects.toThrow(/does not match/);
     });
+    it("creates and verifies an immutable role-keyed pipeline provenance envelope", async () => {
+        const roles = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ];
+        const adapters = roles.map(roleId => ({
+            adapterId: roleId,
+            roleId,
+            algorithmId: roleId + ".algorithm",
+            algorithmVersion: "1.0.0",
+            implementationHash: hashA,
+            datasetConsensusHash: hashB,
+            configHash: hashA,
+            seedSpec: createDeterministicSeedSpec({
+                rootSeed: "pipeline-root",
+                roleStreamKey: "role:" + roleId
+            })
+        }));
+        const provenance = await createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hashB,
+            adapters
+        });
+        expect(provenance.adapters.map(adapter => adapter.roleId)).toEqual([...roles].sort());
+        expect(Object.isFrozen(provenance)).toBe(true);
+        expect(Object.isFrozen(provenance.adapters)).toBe(true);
+        const verified = await verifyDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hashB,
+            provenance
+        });
+        expect(verified.pipelineRequestHash).toBe(provenance.pipelineRequestHash);
+        await expect(verifyDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.4",
+            datasetConsensusHash: hashB,
+            provenance
+        })).rejects.toThrow(/request hash does not match/i);
+        await expect(createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hashB,
+            adapters: [adapters[0], adapters[0]]
+        })).rejects.toThrow(/duplicate.*roleId/i);
+    });
+
+    it("rejects deterministic adapter provenance bound to another consensus dataset", async () => {
+        await expect(createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hashB,
+            adapters: [{
+                adapterId: "hmm",
+                roleId: "runP3Measurements",
+                algorithmId: "categorical-hmm",
+                algorithmVersion: "2",
+                implementationHash: hashA,
+                datasetConsensusHash: hashA,
+                configHash: hashA,
+                seedSpec: createDeterministicSeedSpec({
+                    rootSeed: "root",
+                    roleStreamKey: "role:hmm"
+                })
+            }]
+        })).rejects.toThrow(/must reference the pipeline consensus dataset hash/i);
+    });
+
 });
