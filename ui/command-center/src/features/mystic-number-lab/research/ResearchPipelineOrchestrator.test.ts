@@ -80,17 +80,17 @@ function adapters(
             calls.push("p3");
             return createP3TestBundle(source, researchContext, tierSeries);
         },
-        runNullValidation: async () => {
+        runNullValidation: async (_source, researchContext) => {
             calls.push("null");
-            return evidence(outcomes.null ?? true);
+            return evidence(outcomes.null ?? true, researchContext);
         },
-        runWalkForwardValidation: async () => {
+        runWalkForwardValidation: async (_source, researchContext) => {
             calls.push("walk-forward");
-            return evidence(outcomes.walkForward ?? true);
+            return evidence(outcomes.walkForward ?? true, researchContext);
         },
-        runConformalValidation: async () => {
+        runConformalValidation: async (_source, researchContext) => {
             calls.push("conformal");
-            return evidence(outcomes.conformal ?? true);
+            return evidence(outcomes.conformal ?? true, researchContext);
         }
     };
 }
