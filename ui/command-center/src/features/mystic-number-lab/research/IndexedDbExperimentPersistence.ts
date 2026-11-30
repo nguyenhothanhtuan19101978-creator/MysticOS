@@ -331,13 +331,29 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         return run;
     }
 
-    async listRuns(): Promise<readonly ExperimentRunRecord[]> {
+    async listRuns(options: { readonly limit?: number; readonly offset?: number } = {}): Promise<readonly ExperimentRunRecord[]> {
+        const limit = options.limit ?? 50;
+        const offset = options.offset ?? 0;
+        if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500 ||
+            !Number.isSafeInteger(offset) || offset < 0) {
+            throw new Error("Run history pagination requires limit 1..500 and a non-negative offset.");
+        }
         const database = await this.open();
         const transaction = database.transaction(RUNS_STORE, "readonly");
         const done = transactionDone(transaction);
         const values = await requestResult(transaction.objectStore(RUNS_STORE).getAll());
         await done;
-        const runs = await Promise.all((values as unknown[]).map(async value => {
+        // Sort lightweight persisted metadata first, then hash-verify only the
+        // requested page so history rendering does not hash every old run.
+        const ordered = (values as unknown[]).sort((left, right) => {
+            if (!isStoredRun(left) || !isStoredRun(right)) {
+                throw new Error("Malformed durable experiment run record.");
+            }
+            return right.run.createdAt.localeCompare(left.run.createdAt) ||
+                left.run.runId.localeCompare(right.run.runId);
+        });
+        const page = ordered.slice(offset, offset + limit);
+        const runs = await Promise.all(page.map(async value => {
             if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
             const run = validateExperimentRunRecord(value.run);
             const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
@@ -346,9 +362,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             }
             return run;
         }));
-        return Object.freeze(runs.sort((left, right) =>
-            right.createdAt.localeCompare(left.createdAt) || left.runId.localeCompare(right.runId)
-        ));
+        return Object.freeze(runs);
     }
 
     async append(snapshot: ExperimentSnapshot, fence?: ExperimentSnapshotWriteFence): Promise<void> {
