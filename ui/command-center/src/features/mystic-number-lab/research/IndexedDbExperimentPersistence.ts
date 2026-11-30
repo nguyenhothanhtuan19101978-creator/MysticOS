@@ -47,13 +47,9 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 }
 
 function requestIdentity(run: ExperimentRunRecord): ExperimentRunRecord {
-    return {
-        ...run,
-        status: "queued",
-        startedAt: undefined,
-        completedAt: undefined,
-        artifacts: []
-    };
+    const { status: _status, startedAt: _startedAt, completedAt: _completedAt,
+        artifacts: _artifacts, ...identity } = run;
+    return { ...identity, status: "queued", artifacts: [] };
 }
 
 function isStoredRun(value: unknown): value is StoredRun {
@@ -119,7 +115,7 @@ function validateTransition(previous: ExperimentRunRecord, next: ExperimentRunRe
     }
 }
 
-export class IndexedDbExperimentPersistence implements ExperimentRunStore, ExperimentSnapshotStore {
+export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
     private readonly factory: IDBFactory;
     private readonly databaseName: string;
     private readonly version: number;
@@ -261,8 +257,9 @@ export class IndexedDbExperimentPersistence implements ExperimentRunStore, Exper
             const artifactChecks = run.artifacts.map(async artifact => {
                 const snapshotValue = await requestResult(snapshots.get(artifact.artifactId));
                 if (!snapshotValue) throw new Error(`Artifact snapshot "${artifact.artifactId}" is missing.`);
-                const snapshot = await verifySnapshot(snapshotValue);
-                if (snapshot.runId !== run.runId || snapshot.contentHash !== artifact.contentHash) {
+                const snapshot = snapshotValue as Partial<ExperimentSnapshot>;
+                if (snapshot.snapshotId !== artifact.artifactId ||
+                    snapshot.runId !== run.runId || snapshot.contentHash !== artifact.contentHash) {
                     throw new Error(`Artifact snapshot "${artifact.artifactId}" does not match its run reference.`);
                 }
             });
@@ -326,13 +323,11 @@ export class IndexedDbExperimentPersistence implements ExperimentRunStore, Exper
         const store = transaction.objectStore(SNAPSHOTS_STORE);
         const existingValue = await requestResult(store.get(verified.snapshotId));
         if (existingValue !== undefined) {
+            await done;
             const existing = await verifySnapshot(existingValue);
             if (existing.runId !== verified.runId || existing.contentHash !== verified.contentHash) {
-                transaction.abort();
-                await done.catch(() => undefined);
                 throw new Error("Snapshot identity is already bound to different immutable content.");
             }
-            await done;
             return;
         }
         store.add(verified);
@@ -367,5 +362,35 @@ export class IndexedDbExperimentPersistence implements ExperimentRunStore, Exper
     close(): void {
         void this.databasePromise?.then(database => database.close());
         this.databasePromise = undefined;
+    }
+}
+
+
+/** Run-store facade over the same IndexedDB database used by the snapshot store. */
+export class IndexedDbExperimentRunStore implements ExperimentRunStore {
+    private readonly persistence: IndexedDbExperimentPersistence;
+
+    constructor(options: IndexedDbExperimentPersistenceOptions = {}) {
+        this.persistence = new IndexedDbExperimentPersistence(options);
+    }
+
+    claim(input: Parameters<ExperimentRunStore["claim"]>[0]): Promise<ExperimentRunClaim> {
+        return this.persistence.claim(input);
+    }
+
+    save(input: Parameters<ExperimentRunStore["save"]>[0]): Promise<void> {
+        return this.persistence.save(input);
+    }
+
+    renew(input: Parameters<ExperimentRunStore["renew"]>[0]): Promise<void> {
+        return this.persistence.renew(input);
+    }
+
+    get(runId: string): Promise<ExperimentRunRecord | undefined> {
+        return this.persistence.getRun(runId);
+    }
+
+    close(): void {
+        this.persistence.close();
     }
 }
