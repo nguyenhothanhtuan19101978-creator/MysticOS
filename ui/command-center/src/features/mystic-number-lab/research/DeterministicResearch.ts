@@ -259,3 +259,76 @@ function deepFreeze<T>(value: T): T {
     }
     return value;
 }
+
+export interface DeterministicPipelineProvenance {
+    readonly datasetConsensusHash: string;
+    readonly adapters: readonly AdapterProvenance[];
+    readonly pipelineRequestHash: string;
+}
+
+/**
+ * Creates the canonical, immutable provenance envelope for one pipeline request.
+ * Adapter roles are unique and sorted before the role-keyed request hash is made.
+ */
+export async function createDeterministicPipelineProvenance(input: {
+    readonly pipelineVersion: string;
+    readonly datasetConsensusHash: string;
+    readonly adapters: readonly AdapterProvenance[];
+}): Promise<Readonly<DeterministicPipelineProvenance>> {
+    assertNonBlank(input.pipelineVersion, "pipelineVersion");
+    if (!SHA256_PATTERN.test(input.datasetConsensusHash)) {
+        throw new Error("datasetConsensusHash must be a SHA-256 digest.");
+    }
+    if (!Array.isArray(input.adapters) || input.adapters.length === 0) {
+        throw new Error("At least one deterministic adapter provenance record is required.");
+    }
+
+    const roles = new Set<string>();
+    const adapterVersionHashes: Record<string, string> = {};
+    const adapters: AdapterProvenance[] = [];
+    for (const candidate of input.adapters) {
+        if (candidate.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
+            throw new Error("Every adapter provenance record must reference the pipeline consensus dataset hash.");
+        }
+        if (roles.has(candidate.roleId)) {
+            throw new Error("Duplicate deterministic adapter roleId is not allowed: " + candidate.roleId);
+        }
+        roles.add(candidate.roleId);
+        const provenance = await createAdapterProvenance(candidate);
+        adapterVersionHashes[provenance.roleId] = await computeAdapterVersionHash(provenance);
+        adapters.push(provenance as AdapterProvenance);
+    }
+
+    adapters.sort((left, right) => left.roleId.localeCompare(right.roleId));
+    const pipelineRequestHash = await computePipelineRequestHash({
+        pipelineVersion: input.pipelineVersion,
+        datasetConsensusHash: input.datasetConsensusHash,
+        adapterVersionHashes
+    });
+    return deepFreeze(canonicalizeResearchValue({
+        datasetConsensusHash: input.datasetConsensusHash.toLowerCase(),
+        adapters,
+        pipelineRequestHash
+    }) as DeterministicPipelineProvenance);
+}
+
+/** Recomputes all adapter and pipeline hashes; never trusts a stored request hash. */
+export async function verifyDeterministicPipelineProvenance(input: {
+    readonly pipelineVersion: string;
+    readonly datasetConsensusHash: string;
+    readonly provenance: DeterministicPipelineProvenance;
+}): Promise<Readonly<DeterministicPipelineProvenance>> {
+    if (!input.provenance ||
+        input.provenance.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
+        throw new Error("Deterministic provenance dataset hash does not match the run dataset.");
+    }
+    const verified = await createDeterministicPipelineProvenance({
+        pipelineVersion: input.pipelineVersion,
+        datasetConsensusHash: input.datasetConsensusHash,
+        adapters: input.provenance.adapters
+    });
+    if (verified.pipelineRequestHash.toLowerCase() !== input.provenance.pipelineRequestHash.toLowerCase()) {
+        throw new Error("Deterministic pipeline request hash does not match its adapter provenance.");
+    }
+    return verified;
+}
