@@ -13,6 +13,7 @@ import { canonicalizeP3MeasurementSnapshotPayload } from "./CategoricalHMMCanoni
 import { validateP3MeasurementAdapterBundle } from "./P3MeasurementAdapterContract";
 import {
     ResearchPipelineOrchestrator,
+    validateValidationStageEvidence,
     type ResearchPipelineAdapters,
     type ResearchPipelineDataset,
     type ResearchPipelineResult,
@@ -204,6 +205,7 @@ export class ResearchPipelineRunService {
             runNullValidation: async (source, context, measurements) => {
                 const evidence: ValidationStageEvidence =
                     await adapters.runNullValidation(source, context, measurements);
+                validateValidationStageEvidence(evidence, "Null validation", context);
                 await capture("p4-null-validation", "p4_validation",
                     nullValidationMethod.methodId, nullValidationMethod.methodVersion, "runNullValidation", {
                         stage: "null_validation",
@@ -216,6 +218,7 @@ export class ResearchPipelineRunService {
             runWalkForwardValidation: async (source, context, measurements, nullEvidence) => {
                 const evidence: ValidationStageEvidence =
                     await adapters.runWalkForwardValidation(source, context, measurements, nullEvidence);
+                validateValidationStageEvidence(evidence, "Walk-forward validation", context);
                 await capture("p4-walk-forward", "p4_validation",
                     walkForwardMethod.methodId, walkForwardMethod.methodVersion, "runWalkForwardValidation", {
                         stage: "walk_forward_validation",
@@ -232,6 +235,7 @@ export class ResearchPipelineRunService {
                     await adapters.runConformalValidation(
                         source, context, measurements, nullEvidence, walkForwardEvidence
                     );
+                validateValidationStageEvidence(evidence, "Conformal validation", context);
                 await capture("p4-conformal", "p4_validation",
                     conformalMethod.methodId, conformalMethod.methodVersion, "runConformalValidation", {
                         stage: "conformal_validation",
