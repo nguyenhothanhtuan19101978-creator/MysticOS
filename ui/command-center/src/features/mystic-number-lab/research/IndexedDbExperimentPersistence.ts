@@ -147,6 +147,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         if (this.databasePromise) return this.databasePromise;
         this.databasePromise = new Promise((resolve, reject) => {
             const request = this.factory.open(this.databaseName, this.version);
+            let settled = false;
             request.onupgradeneeded = () => {
                 const database = request.result;
                 if (!database.objectStoreNames.contains(RUNS_STORE)) {
@@ -163,13 +164,24 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
                     database.close();
                     this.databasePromise = undefined;
                 };
+                if (settled) {
+                    database.close();
+                    return;
+                }
+                settled = true;
                 resolve(database);
             };
             request.onerror = () => {
+                if (settled) return;
+                settled = true;
                 this.databasePromise = undefined;
                 reject(request.error ?? new Error("Unable to open durable experiment persistence."));
             };
             request.onblocked = () => {
+                // A blocked upgrade may still later succeed after other tabs close.
+                // Reject now, and close the eventual connection in onsuccess.
+                if (settled) return;
+                settled = true;
                 this.databasePromise = undefined;
                 reject(new Error("Opening durable experiment persistence is blocked by another connection."));
             };
