@@ -250,3 +250,26 @@ Together with the user's preceding Máy 2 results (4 Vitest files / 32 tests
 passed and production TypeScript/Vite build succeeded with 1,195 modules),
 **P5.8.2 hardening is locally verified**. The Vite large-chunk notice remains
 a non-fatal bundle-size warning. No GitHub Actions were run.
+
+
+## Consensus dataset boundary (P5.8.3)
+
+`createConsensusResearchDataset(datasetId, consensusBatch)` is the first
+production-boundary increment between `CrossSourceConsensusGate` and the
+research orchestrator. It accepts only the completed consensus batch object;
+it does not fetch sources, infer missing draws, repair quarantines, or promote
+pending/disputed records.
+
+The builder validates that summary counts reconcile with the validated and
+quarantined records, checks the consensus hash format on every validated draw,
+and rejects duplicate composite draw identities (`drawId`, `stationId`,
+`drawDate`). It computes a SHA-256 content identity over the complete batch,
+including validated records, quarantined records, source provenance and summary.
+The returned dataset is a detached, recursively frozen snapshot. A change to
+any consensus evidence changes the dataset hash.
+
+The orchestrator remains the execution gate: a dataset with any pending or
+disputed draws is blocked. This builder does not yet constitute the five
+production adapters and does not wire a source-ingestion lifecycle or
+application runtime. Those remain separate integration steps; no fabricated
+draw data or test adapter is promoted to production.
