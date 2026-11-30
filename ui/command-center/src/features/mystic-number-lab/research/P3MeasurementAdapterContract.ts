@@ -8,6 +8,8 @@ import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
 import type { GenericStructuralResearchContext, RegionalStructuralResearchContext } from "./StructuralResearchContext";
 import type { TirV0Result } from "./TirV0";
 
+const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/i;
+
 export type P3MeasurementContext =
     | GenericStructuralResearchContext
     | RegionalStructuralResearchContext;
@@ -31,6 +33,8 @@ export interface P3CategoricalHMMMeasurement {
     readonly parameterSource: "externally-specified";
     readonly parameterSetId: string;
     readonly parameterSetVersion: string;
+    /** SHA-256 of the exact externally supplied initial, transition and emission parameters. */
+    readonly parameterSetHash: string;
     readonly inference: CategoricalHMMInferenceResult;
     readonly decoding: CategoricalHMMDecodeResult;
     readonly provenance: P3MeasurementProvenance;
@@ -71,7 +75,7 @@ function canonical(value: unknown): string {
             JSON.stringify(key) + ":" + canonical(record[key])
         ).join(",") + "}";
     }
-    return JSON.stringify(value);
+    return JSON.stringify(value) ?? "undefined";
 }
 
 export function getP3ResearchScopeId(context: P3MeasurementContext): string {
@@ -111,6 +115,7 @@ function validateCsi(
     if (!result ||
         result.methodId !== "composite-structural-index-v1" ||
         result.methodVersion !== "1.0.0" ||
+        !result.datasetIdentity ||
         result.domain !== context.domain ||
         result.datasetIdentity.contentHash !== context.datasetIdentity.contentHash ||
         result.researchStage !== "descriptive_measurement" ||
@@ -139,6 +144,7 @@ function validateTir(
     if (result.provenance) {
         const provenance = result.provenance;
         if (provenance.domain !== context.domain ||
+            !provenance.datasetIdentity ||
             provenance.datasetIdentity.contentHash !== context.datasetIdentity.contentHash ||
             canonical(provenance.scope) !== canonical(context.scope) ||
             canonical(provenance.window) !== canonical(context.window) ||
@@ -167,6 +173,9 @@ function validateHmm(
     requireText(measurement.tierId, "HMM tierId");
     requireText(measurement.parameterSetId, "HMM parameterSetId");
     requireText(measurement.parameterSetVersion, "HMM parameterSetVersion");
+    if (!SHA256_PATTERN.test(measurement.parameterSetHash)) {
+        throw new Error("HMM parameterSetHash must identify the exact externally supplied parameter matrix with SHA-256.");
+    }
     const key = JSON.stringify([measurement.stationId, measurement.tierId]);
     if (seenSeries.has(key)) throw new Error("P3 HMM bundle contains a duplicate station/tier sequence.");
     seenSeries.add(key);
@@ -185,9 +194,9 @@ function validateHmm(
         inference.version !== decoding.version ||
         inference.stateCount !== decoding.stateCount ||
         inference.observationCount !== series.observationCount ||
-        decoding.statePath.length !== series.observationCount ||
-        inference.filteredProbabilities.length !== series.observationCount ||
-        inference.posteriorProbabilities.length !== series.observationCount ||
+        !Array.isArray(decoding.statePath) || decoding.statePath.length !== series.observationCount ||
+        !Array.isArray(inference.filteredProbabilities) || inference.filteredProbabilities.length !== series.observationCount ||
+        !Array.isArray(inference.posteriorProbabilities) || inference.posteriorProbabilities.length !== series.observationCount ||
         decoding.statePath.some(state => !Number.isSafeInteger(state) || state < 0 || state >= inference.stateCount) ||
         !Number.isFinite(inference.logLikelihood) ||
         !Number.isFinite(decoding.pathLogProbability)) {
@@ -233,6 +242,8 @@ export function validateP3MeasurementBundle(input: {
             series.datasetContentHash !== dataset.contentHash ||
             !Number.isSafeInteger(series.observationCount) ||
             series.observationCount < 1 ||
+            !Array.isArray(series.observations) ||
+            !Array.isArray(series.values) ||
             series.observations.length !== series.observationCount ||
             series.values.length !== series.observationCount) {
             throw new Error("P3 tier series must be complete and belong to the supplied consensus dataset.");
