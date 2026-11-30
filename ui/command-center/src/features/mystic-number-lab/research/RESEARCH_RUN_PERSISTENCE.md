@@ -582,3 +582,8 @@ A terminal run replay is no longer returned solely because the run store says th
 - Each snapshot payload SHA-256 is recomputed before the terminal result is returned.
 
 This is intentionally a terminal-replay check. A nonterminal interrupted run may legitimately have a snapshot committed immediately before interruption but not yet attached to its run record; that recovery path remains supported. Added regressions simulate a missing artifact snapshot and a payload altered after retrieval. Both must fail closed. **Máy 2 verification: PASS (2026-11-30).** `ResearchPipelineRunCoordinator.test.ts` and `ResearchPipelineRunService.test.ts` passed 23/23 tests (14 + 9). `npm run build` completed TypeScript and Vite successfully (1,195 modules, 938 ms); the >500 kB chunk advisory was non-fatal. `npm run test:mystic-number-lab:durable-browser` reported `MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS`, including restart recovery, canonical HMM restoration, and snapshot hash verification. No GitHub Actions were run.
+
+
+## P5 concurrent first-claim race
+
+Extended the durable browser harness with two independent IndexedDB run-store connections issuing `claim` concurrently for the same new run ID and canonical request hash. The transaction-level invariant is exactly one `acquired` result and one `busy` result. This specifically exercises simultaneous initial reservation across connections, beyond the existing sequential competing-worker test. **Local Máy 2 verification pending** for the durable browser harness and production build. No GitHub Actions were run.
