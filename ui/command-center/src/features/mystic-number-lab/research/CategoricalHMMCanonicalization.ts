@@ -146,7 +146,10 @@ export function canonicalizeCategoricalHMM(
     }
     validateMatrix(input.filteredProbabilities, stateCount, "Filtered probabilities");
     validateMatrix(input.posteriorProbabilities, stateCount, "Posterior probabilities");
-    if (input.statePath !== undefined && (!Array.isArray(input.statePath) || input.statePath.length === 0)) {\n        throw new Error("Viterbi statePath must be a non-empty array when supplied.");\n    }\n    if (input.statePath?.some(state => !Number.isSafeInteger(state) || state < 0 || state >= stateCount)) {
+    if (input.statePath !== undefined && (!Array.isArray(input.statePath) || input.statePath.length === 0)) {
+        throw new Error("Viterbi statePath must be a non-empty array when supplied.");
+    }
+    if (input.statePath?.some(state => !Number.isSafeInteger(state) || state < 0 || state >= stateCount)) {
         throw new Error("Viterbi statePath contains an out-of-range hidden state.");
     }
 
