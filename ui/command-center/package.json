@@ -87,7 +87,8 @@
     "mysticos:doctor": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Doctor",
     "mysticos:diagnose": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Diagnose",
     "mysticos:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Health",
-    "mysticos:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Deploy"
+    "mysticos:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Deploy",
+    "test:mystic-number-lab:durable-browser": "tsx tools/mystic-number-lab/verify-durable-run-persistence-browser.ts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
