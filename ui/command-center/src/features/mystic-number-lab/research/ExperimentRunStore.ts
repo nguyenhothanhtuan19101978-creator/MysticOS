@@ -80,7 +80,8 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
         if (existing.requestHash !== input.requestHash) {
             return { kind: "conflict", run: existing.run };
         }
-        if (existing.run.status === "completed" || existing.run.status === "partial") {
+        if (existing.run.status === "completed" || existing.run.status === "partial" ||
+            existing.run.status === "failed") {
             return { kind: "terminal", run: existing.run };
         }
         if (existing.leaseToken && existing.leaseExpiresAt > now) {
