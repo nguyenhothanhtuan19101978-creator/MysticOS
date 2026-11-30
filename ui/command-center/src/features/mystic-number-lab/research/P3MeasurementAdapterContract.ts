@@ -143,8 +143,13 @@ function validateTir(
     }
     // TIR v0 standardizes lens values against null distributions. Null generation
     // and inferential validation are later-stage work, so P3 must retain it unscored.
-    if (result.status !== "not_scored" || result.provenance !== undefined) {
-        throw new Error("TIR v0 must remain not_scored in the P3 descriptive-measurement stage; null-standardized scoring belongs to a later validation stage.");
+    if (result.status !== "not_scored" ||
+        result.provenance !== undefined ||
+        result.compositeScore !== undefined ||
+        result.dominantLens !== undefined ||
+        result.lensScores !== undefined ||
+        result.gatePassed !== false) {
+        throw new Error("TIR v0 must remain strictly unscored in the P3 descriptive-measurement stage; scores, lens rankings and null-standardized provenance belong to a later validation stage.");
     }
 }
 function validateHmm(
@@ -163,6 +168,11 @@ function validateHmm(
     requireText(measurement.parameterSetVersion, "HMM parameterSetVersion");
     if (!SHA256_PATTERN.test(measurement.parameterSetHash)) {
         throw new Error("HMM parameterSetHash must identify the exact externally supplied parameter matrix with SHA-256.");
+    }
+    if (context.domain === "regional" &&
+        (measurement.stationId !== context.scope.stationId ||
+            !context.scope.tierIds.includes(measurement.tierId))) {
+        throw new Error("HMM station/tier identity is outside the declared regional research scope.");
     }
     const key = JSON.stringify([measurement.stationId, measurement.tierId]);
     if (seenSeries.has(key)) throw new Error("P3 HMM bundle contains a duplicate station/tier sequence.");
@@ -245,6 +255,10 @@ export function validateP3MeasurementAdapterBundle(input: {
     const seenSeries = new Set<string>();
     for (const measurement of bundle.hmm) {
         validateHmm(measurement, context, dataset, knownSeries, seenSeries);
+    }
+    if (seenSeries.size !== knownSeries.size ||
+        [...knownSeries.keys()].some(key => !seenSeries.has(key))) {
+        throw new Error("P3 HMM bundle must provide exactly one result for every supplied station/tier sequence.");
     }
     return bundle;
 }
