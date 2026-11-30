@@ -130,3 +130,5 @@ An integration regression compares two state-permuted categorical-HMM outputs th
 ## P5 canonical snapshot stability checks
 
 The service-level hash regression now covers repeatability for identical HMM output, sensitivity to a meaningful emission-probability change, and sensitivity to retained HMM metadata changes. The durable browser harness stores a canonical categorical-HMM P3 payload in IndexedDB, closes and reopens the browser context, and verifies the recovered payload's canonicalization version, retained metadata, and recomputed content hash. **Local Máy 2 verification pending.** Run the focused service/canonicalization tests, `npm run build`, and `npm run test:mystic-number-lab:durable-browser`.
+
+The first browser-harness attempt reached Playwright evaluation but failed because the `tsx`-transformed callback referenced an esbuild `__name` helper unavailable in the page context. The harness now builds the emission rows inline inside the browser callback, removing that external helper dependency. Browser verification remains pending a rerun.
