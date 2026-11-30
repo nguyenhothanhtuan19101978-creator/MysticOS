@@ -77,7 +77,13 @@ export function MysticNumberLabRunArchiveFeature() {
     const sessionRef = useRef<RuntimeSession | null>(null);
 
     useEffect(() => {
-        const runtime = createMysticNumberLabResearchRuntime();
+        let runtime: MysticNumberLabResearchRuntime;
+        try {
+            runtime = createMysticNumberLabResearchRuntime();
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "IndexedDB không khả dụng trong trình duyệt này.");
+            return;
+        }
         let activeOperations = 0;
         let disposeRequested = false;
         let closed = false;
@@ -197,7 +203,9 @@ export function MysticNumberLabRunArchiveFeature() {
                     {notice && <p role="status" style={{ color: "#86efac", fontSize: 12 }}>{notice}</p>}
 
                     {!runs.length && !error && (
-                        <p style={{ color: "#cbd5e1", fontSize: 13 }}>Chưa có run nghiên cứu được lưu trong hồ sơ trình duyệt này.</p>
+                        <p style={{ color: "#cbd5e1", fontSize: 13 }}>
+                            {loading ? "Đang đọc lịch sử nghiên cứu…" : "Chưa có run nghiên cứu được lưu trong hồ sơ trình duyệt này."}
+                        </p>
                     )}
 
                     <div style={{ display: "grid", gap: 10, marginTop: 14 }}>
