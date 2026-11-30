@@ -300,7 +300,13 @@ describe("createConsensusRegionalResearchContext", () => {
                 ? { ...item, drawDate: "2027-01-01" }
                 : item)
         };
-        await expect(bind(await dataset(outsideRange))).rejects.toThrow(/effective dates/i);
+        // Give the selected definition an explicit inclusive end date;
+        // without effectiveTo, 2027 dates are not outside its declared range.
+        await expect(bind(
+            await dataset(outsideRange),
+            configuration(),
+            { ...definition, effectiveTo: "2026-12-31" }
+        )).rejects.toThrow(/effective dates/i);
     });
 
     it("requires reconciled per-draw consensus provenance", async () => {
