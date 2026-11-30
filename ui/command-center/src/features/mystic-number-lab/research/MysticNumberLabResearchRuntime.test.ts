@@ -34,6 +34,19 @@ describe("MysticNumberLabResearchRuntime", () => {
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
 
+    it("does not close while execute is in flight, including before async validation settles", async () => {
+        const runtime = createRuntime();
+        const execution = runtime.execute(
+            { configuration: {} } as never,
+            {} as never,
+            {} as never
+        );
+        expect(() => runtime.close()).toThrow(/execution\(s\) are active/i);
+        await expect(execution).rejects.toThrow(/pipelineVersion/i);
+        expect(() => runtime.close()).not.toThrow();
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+    });
+
     it("requires pipeline version and adapter provenance before opening durable storage", async () => {
         const runtime = createRuntime();
         await expect(runtime.execute(
