@@ -150,9 +150,7 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
             stored.leaseToken = null;
             stored.leaseExpiresAt = 0;
         } else {
-            assertNondecreasingLeaseTime(now, stored.lastObservedAt);
-        stored.leaseExpiresAt = now + input.leaseMilliseconds;
-        stored.lastObservedAt = now;
+            stored.leaseExpiresAt = now + input.leaseMilliseconds;
         }
         stored.lastObservedAt = now;
     }
@@ -170,7 +168,9 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
             !Number.isSafeInteger(input.leaseMilliseconds) || input.leaseMilliseconds <= 0) {
             throw new Error("Run lease expired or was lost; stale worker cannot continue.");
         }
+        assertNondecreasingLeaseTime(now, stored.lastObservedAt);
         stored.leaseExpiresAt = now + input.leaseMilliseconds;
+        stored.lastObservedAt = now;
     }
 
     async get(runId: string): Promise<ExperimentRunRecord | undefined> {
