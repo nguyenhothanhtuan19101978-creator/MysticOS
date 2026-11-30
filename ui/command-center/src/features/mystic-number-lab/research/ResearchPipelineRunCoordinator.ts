@@ -104,12 +104,18 @@ export class ResearchPipelineRunCoordinator {
                 });
             },
             beforeSnapshot: async () => {
+                const timestamp = now().toISOString();
                 await this.runStore.renew({
                     runId: queued.runId,
                     token: claim.token,
-                    now: now().toISOString(),
+                    now: timestamp,
                     leaseMilliseconds
                 });
+                return {
+                    runId: queued.runId,
+                    leaseToken: claim.token,
+                    now: timestamp
+                };
             }
         });
 
