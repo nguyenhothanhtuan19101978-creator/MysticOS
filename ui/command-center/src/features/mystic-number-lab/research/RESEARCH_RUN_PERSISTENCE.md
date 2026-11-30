@@ -492,3 +492,17 @@ The user verified this follow-up revision on Máy 2 on 2026-11-30:
 - Vite emitted a non-fatal chunk-size advisory for bundles larger than 500 kB. PowerShell surfaced the stderr warning through its `NativeCommandError` wrapper; the Vite success line confirms the build completed.
 
 This verifies the V2 structural-zero correction, tier-series foundation and production build at the reported revision. It does not verify parameter estimation, priors, Baum-Welch training, production HMM/Null Model adapters or full runtime integration. No GitHub Actions were run.
+
+## Máy 2 verification update — strict PRNG validation and focused P5.8.3 suite
+
+On 2026-11-30, the user supplied the following local output from Máy 2 at the strict PRNG validation revision:
+
+- `npm ls vitest`: Vitest 4.1.10 is installed.
+- `DeterministicResearch.test.ts`: 10 tests passed, including rejection of an unsupported PRNG identifier and a missing seed specification.
+- `CategoricalHMM.test.ts`: 5 tests passed, including the structural-zero path regression.
+- `ConsensusTierSeries.test.ts`: 6 tests passed.
+- Targeted suite: **3 test files passed, 21 tests passed**.
+- `npm run build`: TypeScript project build and Vite production build completed successfully; **1,195 modules transformed** and Vite reported `built in 953ms`.
+- Vite emitted a non-fatal chunk-size advisory for bundles larger than 500 kB. PowerShell surfaced the stderr warning through its `NativeCommandError` wrapper; the explicit Vite success line confirms the build completed.
+
+This verifies the deterministic provenance helper guard, categorical HMM V2 inference/decoding foundation, tier-isolated categorical series and production build at the reported revision. It does not verify trained HMM parameter estimation, production HMM/Null Model adapters, coordinator integration of `computePipelineRequestHash`, per-stage provenance snapshots or full application-owned runtime integration. No GitHub Actions were run.
