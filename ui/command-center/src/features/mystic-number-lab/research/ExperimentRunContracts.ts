@@ -254,7 +254,7 @@ export function validateExperimentRunRecord(input: unknown): ExperimentRunRecord
         requireNonBlank(artifact.mediaType, `artifacts[${index}].mediaType`);
     }
 
-    return cloneCanonical(input) as ExperimentRunRecord;
+    return cloneCanonical(input) as unknown as ExperimentRunRecord;
 }
 
 /** Serialize records with stable object-key order while preserving array order. */
