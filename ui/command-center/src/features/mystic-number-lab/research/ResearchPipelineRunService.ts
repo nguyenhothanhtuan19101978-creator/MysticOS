@@ -47,10 +47,16 @@ export interface ResearchPipelineRunExecution {
  * Artifact hashes identify canonical snapshot payloads, not external files.
  */
 export class ResearchPipelineRunService {
+    private readonly snapshotStore: ExperimentSnapshotStore;
+    private readonly options: ResearchPipelineRunServiceOptions;
+
     constructor(
-        private readonly snapshotStore: ExperimentSnapshotStore,
-        private readonly options: ResearchPipelineRunServiceOptions = {}
-    ) {}
+        snapshotStore: ExperimentSnapshotStore,
+        options: ResearchPipelineRunServiceOptions = {}
+    ) {
+        this.snapshotStore = snapshotStore;
+        this.options = options;
+    }
 
     async execute(
         input: ResearchPipelineRunInput,
@@ -106,7 +112,11 @@ export class ResearchPipelineRunService {
                 payload
             };
             try {
-                await this.snapshotStore.append(snapshot, writeFence ?? undefined);
+                if (writeFence === undefined) {
+                    await this.snapshotStore.append(snapshot);
+                } else {
+                    await this.snapshotStore.append(snapshot, writeFence);
+                }
             } catch (appendError) {
                 // A retry may encounter the immutable snapshot written by an
                 // earlier attempt. Accept only an exact payload-hash match.
