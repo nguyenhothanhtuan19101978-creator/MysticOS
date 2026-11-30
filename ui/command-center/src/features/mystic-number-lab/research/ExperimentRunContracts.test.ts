@@ -187,6 +187,58 @@ describe("P5.0 ExperimentRunContracts", () => {
             }
         }));
     });
+    it("validates deterministic pipeline provenance shape and dataset binding", () => {
+        const adapter = {
+            adapterId: "runP3Measurements",
+            roleId: "runP3Measurements",
+            algorithmId: "categorical-hmm-forward-viterbi",
+            algorithmVersion: "2",
+            implementationHash: artifactHash,
+            datasetConsensusHash: datasetHash,
+            configHash: lockHash,
+            seedSpec: {
+                rootSeed: "experiment-root",
+                roleStreamKey: "role:runP3Measurements",
+                derivedSeedUint32: 123,
+                prngAlgorithm: "mulberry32"
+            }
+        };
+        const run = {
+            ...validRun,
+            configuration: {
+                ...validRun.configuration,
+                pipelineVersion: "p5.8.3",
+                deterministicProvenance: {
+                    datasetConsensusHash: datasetHash,
+                    adapters: [adapter],
+                    pipelineRequestHash: lockHash
+                }
+            }
+        };
+        expect(validateExperimentRunRecord(run).configuration.deterministicProvenance)
+            .toMatchObject({ datasetConsensusHash: datasetHash, pipelineRequestHash: lockHash });
+        expect(() => validateExperimentRunRecord({
+            ...run,
+            configuration: {
+                ...run.configuration,
+                deterministicProvenance: {
+                    ...run.configuration.deterministicProvenance,
+                    adapters: [{ ...adapter, seedSpec: undefined }]
+                }
+            }
+        })).toThrow(/seedSpec is required/i);
+        expect(() => validateExperimentRunRecord({
+            ...run,
+            configuration: {
+                ...run.configuration,
+                deterministicProvenance: {
+                    ...run.configuration.deterministicProvenance,
+                    datasetConsensusHash: artifactHash
+                }
+            }
+        })).toThrow(/dataset hash must match/i);
+    });
+
 });
 
 describe("P5.0 ImmutableSnapshotStore", () => {
