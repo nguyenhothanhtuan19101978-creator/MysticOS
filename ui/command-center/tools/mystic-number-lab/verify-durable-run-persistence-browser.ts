@@ -11,6 +11,8 @@ const modulePath = "/src/features/mystic-number-lab/research/IndexedDbExperiment
 const contractsPath = "/src/features/mystic-number-lab/research/ExperimentRunContracts.ts";
 const snapshotPath = "/src/features/mystic-number-lab/research/ImmutableSnapshotStore.ts";
 const runtimePath = "/src/features/mystic-number-lab/research/MysticNumberLabResearchRuntime.ts";
+const canonicalizationPath = "/src/features/mystic-number-lab/research/CategoricalHMMCanonicalization.ts";
+const hmmPath = "/src/features/mystic-number-lab/research/CategoricalHMM.ts";
 
 async function main(): Promise<void> {
     const server = await createServer({
@@ -34,10 +36,13 @@ async function main(): Promise<void> {
 
         const result = await page.evaluate(async (input) => {
             const [{ IndexedDbExperimentPersistence, IndexedDbExperimentRunStore },
-                { validateExperimentRunRecord }, { hashExperimentSnapshotPayload }] = await Promise.all([
+                { validateExperimentRunRecord }, { hashExperimentSnapshotPayload },
+                { canonicalizeCategoricalHMMResearchSnapshot }, { CATEGORICAL_HMM_ALGORITHM }] = await Promise.all([
                 import(input.modulePath),
                 import(input.contractsPath),
-                import(input.snapshotPath)
+                import(input.snapshotPath),
+                import(input.canonicalizationPath),
+                import(input.hmmPath)
             ]);
             const snapshots = new IndexedDbExperimentPersistence({ databaseName: input.databaseName });
             const runs = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
@@ -111,7 +116,34 @@ async function main(): Promise<void> {
                 leaseMilliseconds: 60_000
             });
 
-            const payload = { stage: "p3_measurement", measurements: { csi: { score: 0.5 } } };
+            const emissionRow = (first: number, second: number) => {
+                const values = new Array<number>(100).fill(0);
+                values[7] = first;
+                values[8] = second;
+                values[9] = 1 - first - second;
+                return values;
+            };
+            const canonicalHmm = canonicalizeCategoricalHMMResearchSnapshot({
+                algorithm: CATEGORICAL_HMM_ALGORITHM,
+                evaluationId: "durable-canonical-hmm",
+                version: "1.0.0",
+                stateCount: 2,
+                observationCount: 3,
+                logLikelihood: -3.25,
+                parameters: {
+                    initialProbabilities: [0.7, 0.3],
+                    transitionMatrix: [[0.8, 0.2], [0.1, 0.9]],
+                    emissionMatrix: [emissionRow(0.8, 0.1), emissionRow(0.1, 0.8)]
+                },
+                filteredProbabilities: [[0.8, 0.2], [0.3, 0.7]],
+                posteriorProbabilities: [[0.7, 0.3], [0.2, 0.8]],
+                statePath: [0, 1],
+                adapterNote: "persist-me"
+            });
+            const payload = {
+                stage: "p3_measurement",
+                measurements: { csi: { score: 0.5 }, hmm: canonicalHmm }
+            };
             const contentHash = await hashExperimentSnapshotPayload(payload);
             const snapshot = {
                 snapshotId: queued.runId + ":p3-measurement",
@@ -341,7 +373,7 @@ async function main(): Promise<void> {
                 mismatchedRunIdRejected,
                 artifactCount: replay.run.artifacts.length
             };
-        }, { databaseName, modulePath, contractsPath, snapshotPath });
+        }, { databaseName, modulePath, contractsPath, snapshotPath, canonicalizationPath, hmmPath });
 
         await context.close();
         context = await chromium.launchPersistentContext(profileDir, { headless: true });
@@ -358,6 +390,13 @@ async function main(): Promise<void> {
             const runs = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
             const run = await runs.get("browser-durable-run-001");
             const artifacts = await snapshots.listByRun("browser-durable-run-001");
+            const durableSnapshot = await snapshots.get("browser-durable-run-001:p3-measurement");
+            const durablePayload = durableSnapshot?.payload as {
+                measurements?: { hmm?: { canonicalizationVersion?: string; adapterNote?: string } };
+            } | undefined;
+            const canonicalHmmRestored = durableSnapshot?.contentHash === await hashExperimentSnapshotPayload(durableSnapshot.payload) &&
+                durablePayload?.measurements?.hmm?.canonicalizationVersion === "categorical-hmm-state-canonicalization-v1" &&
+                durablePayload.measurements.hmm.adapterNote === "persist-me";
 
             const afterSnapshotPersisted = await runs.get("browser-interrupted-after-snapshot-002");
             if (!afterSnapshotPersisted) throw new Error("Interrupted run after snapshot was not restored.");
@@ -522,7 +561,7 @@ async function main(): Promise<void> {
                 corruptFingerprintRejected,
                 versionchangeUpgradeSucceeded,
                 snapshotCount: artifacts.length,
-                snapshotHashVerified: artifacts.length === 1,
+                snapshotHashVerified: artifacts.length === 1 && canonicalHmmRestored,
                 recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
                 recoveredSnapshotCount: recoveredAfterSnapshotRecords.length,
                 recoveredBeforeSnapshotLease: beforeSnapshotClaim.kind,
