@@ -735,3 +735,34 @@ the cursor API.
 `cursorPaginationStable`; rerun the durable browser command after pulling the
 implementation and harness changes. No production build or full test suite is
 claimed for this revision.
+
+## P5 run-history read consistency contract
+
+Each `listRunsPage({ limit, after })` call reads its selected run rows in one
+IndexedDB readonly transaction. The returned run status and immutable identity
+therefore reflect the rows observed by that transaction. Fingerprint hashing
+and terminal snapshot-integrity verification happen after the run-row
+transaction has completed. A run may legitimately transition from `running`
+to a terminal state during that verification window; the page can still return
+the earlier `running` row that it read. This is a valid point-in-time page
+result, not a stale-write or lease-fencing failure.
+
+A terminal transition and its run-row update are committed by the durable
+store in one read/write transaction spanning the run and snapshot stores.
+Terminal reads then verify the artifact-to-snapshot bijection and each
+snapshot payload hash. Since snapshots are append-only and appends require an
+active running lease, a successful terminal transition cannot legitimately
+race a later snapshot append for that run.
+
+The consistency guarantee is per page, not across an entire multi-page
+traversal. A later page request may observe run statuses committed after an
+earlier page was read. The compound cursor stabilizes traversal against newer
+insertions; it does not provide a database-wide snapshot token or freeze
+historical row values across requests. Consumers that require a single
+cross-page historical snapshot need a separate versioned/exported snapshot
+mechanism.
+
+This section records the contract established by code-path review. A
+deterministic browser concurrency regression for the read/transition window
+is still pending; do not treat this documentation change as evidence that
+such a race test has passed.
