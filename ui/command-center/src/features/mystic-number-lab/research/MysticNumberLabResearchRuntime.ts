@@ -89,8 +89,9 @@ export class MysticNumberLabResearchRuntime {
             }
             const deterministicAdapterIds = new Set(verifiedDeterministicProvenance.adapters.map(adapter => adapter.adapterId));
             if (requiredAdapters.some(adapterId => !deterministicAdapterIds.has(adapterId)) ||
-                deterministicAdapterIds.size !== requiredAdapters.length) {
-                throw new Error("Deterministic provenance adapter identities must match the five pipeline adapter manifest entries.");
+                deterministicAdapterIds.size !== requiredAdapters.length ||
+                verifiedDeterministicProvenance.adapters.some(adapter => adapter.adapterId !== adapter.roleId)) {
+                throw new Error("Each deterministic adapter identity must match its exact pipeline role and manifest entry.");
             }
             const manifestById = new Map(adapterManifest.map(adapter => [adapter.adapterId, adapter] as const));
             for (const provenance of verifiedDeterministicProvenance.adapters) {
