@@ -188,6 +188,38 @@ describe("P3MeasurementAdapterContract", () => {
         })).toThrow(/must remain not_scored in the P3/i);
     });
 
+    it("rejects incomplete HMM coverage when a source station/tier sequence is omitted", () => {
+        const value = fixture();
+        const extraSeries = {
+            ...value.series,
+            stationId: "station-b"
+        };
+        expect(() => validateP3MeasurementAdapterBundle({
+            bundle: value.bundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series, extraSeries]
+        })).toThrow(/exactly one result for every supplied station\/tier/i);
+    });
+
+    it("rejects residual TIR score fields even when status claims not_scored", () => {
+        const value = fixture();
+        const invalidBundle = {
+            ...value.bundle,
+            tir: {
+                ...value.bundle.tir,
+                compositeScore: 1.25
+            }
+        } as unknown as P3MeasurementAdapterBundle;
+
+        expect(() => validateP3MeasurementAdapterBundle({
+            bundle: invalidBundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/strictly unscored/i);
+    });
+
     it("rejects duplicate station/tier HMM outputs rather than merging sequences", () => {
         const value = fixture();
         const invalidBundle = {
