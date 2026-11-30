@@ -1,6 +1,8 @@
 import {
     IndexedDbExperimentPersistence,
     IndexedDbExperimentRunStore,
+    type ExperimentRunHistoryCursor,
+    type ExperimentRunHistoryPage,
     type IndexedDbExperimentPersistenceOptions
 } from "./IndexedDbExperimentPersistence";
 import {
@@ -115,6 +117,14 @@ export class MysticNumberLabResearchRuntime {
     async listRuns(options: { readonly limit?: number; readonly offset?: number } = {}): Promise<readonly ExperimentRunRecord[]> {
         this.assertOpen();
         return this.snapshots.listRuns(options);
+    }
+
+    async listRunsPage(options: {
+        readonly limit?: number;
+        readonly after?: ExperimentRunHistoryCursor;
+    } = {}): Promise<ExperimentRunHistoryPage> {
+        this.assertOpen();
+        return this.snapshots.listRunsPage(options);
     }
 
     async listSnapshots(runId: string): Promise<readonly ExperimentSnapshot[]> {
