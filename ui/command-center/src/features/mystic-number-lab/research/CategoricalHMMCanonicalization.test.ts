@@ -103,15 +103,21 @@ describe("Categorical HMM canonical state ordering", () => {
         expect(first.parameters).not.toEqual(second.parameters);
     });
 
-    it("preserves normalized probability rows after fixed-point quantization", () => {
+    it("preserves exact fixed-point probability units after quantization", () => {
         const result = canonicalizeCategoricalHMM({ parameters: model });
-        expect(result.parameters.initialProbabilities.reduce((sum, value) => sum + value, 0)).toBe(1);
-        for (const row of result.parameters.transitionMatrix) {
-            expect(row.reduce((sum, value) => sum + value, 0)).toBe(1);
-        }
-        for (const row of result.parameters.emissionMatrix) {
-            expect(row.reduce((sum, value) => sum + value, 0)).toBe(1);
-        }
+        const assertExactUnits = (values: readonly number[]) => {
+            const units = values.map(value => Math.round(value * 10_000_000_000));
+            expect(units.reduce((sum, value) => sum + value, 0)).toBe(10_000_000_000);
+        };
+        assertExactUnits(result.parameters.initialProbabilities);
+        for (const row of result.parameters.transitionMatrix) assertExactUnits(row);
+        for (const row of result.parameters.emissionMatrix) assertExactUnits(row);
+        expect(Object.isFrozen(result.parameters)).toBe(true);
+        expect(Object.isFrozen(result.parameters.initialProbabilities)).toBe(true);
+        expect(Object.isFrozen(result.parameters.transitionMatrix)).toBe(true);
+        expect(result.parameters.transitionMatrix.every(Object.isFrozen)).toBe(true);
+        expect(Object.isFrozen(result.parameters.emissionMatrix)).toBe(true);
+        expect(result.parameters.emissionMatrix.every(Object.isFrozen)).toBe(true);
     });
 
     it("rejects non-normalized posterior rows and invalid Viterbi state indexes", () => {
