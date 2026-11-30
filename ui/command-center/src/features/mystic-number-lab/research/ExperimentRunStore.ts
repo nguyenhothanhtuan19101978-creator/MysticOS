@@ -61,9 +61,10 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
     }): Promise<ExperimentRunClaim> {
         const run = validateExperimentRunRecord(input.run);
         const now = Date.parse(input.now);
-        if (!Number.isFinite(now) || !Number.isSafeInteger(input.leaseMilliseconds) ||
+        if (!/^sha256:[a-f0-9]{64}$/i.test(input.requestHash) ||
+            !Number.isFinite(now) || !Number.isSafeInteger(input.leaseMilliseconds) ||
             input.leaseMilliseconds <= 0 || !input.token.trim()) {
-            throw new Error("Run claim requires a valid timestamp, positive lease and token.");
+            throw new Error("Run claim requires a SHA-256 request hash, valid timestamp, positive lease and token.");
         }
 
         const existing = this.records.get(run.runId);
