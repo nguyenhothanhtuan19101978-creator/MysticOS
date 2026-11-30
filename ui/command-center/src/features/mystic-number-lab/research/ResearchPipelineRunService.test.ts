@@ -187,6 +187,20 @@ describe("ResearchPipelineRunService", () => {
         expect(published).toEqual(["queued", "running", "completed"]);
     });
 
+    it("propagates a failed queued-to-running persistence transition without fabricating a failed run", async () => {
+        const published: string[] = [];
+        const lifecycle = new ResearchPipelineRunService(new InMemoryExperimentSnapshotStore(), {
+            onRunUpdate: async run => {
+                published.push(run.status);
+                if (run.status === "running") throw new Error("simulated running persistence failure");
+            }
+        });
+
+        await expect(lifecycle.execute(runInput(), dataset(), adapters()))
+            .rejects.toThrow(/simulated running persistence failure/i);
+        expect(published).toEqual(["queued", "running"]);
+    });
+
     it("marks a failed validation gate as partial and captures only reached stages", async () => {
         const result = await service().execute(
             runInput(), dataset(), adapters({ nullPass: false })
