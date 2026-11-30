@@ -47,9 +47,18 @@ function transactionDone(transaction: IDBTransaction): Promise<void> {
 }
 
 function requestIdentity(run: ExperimentRunRecord): ExperimentRunRecord {
-    const { status: _status, startedAt: _startedAt, completedAt: _completedAt,
-        artifacts: _artifacts, ...identity } = run;
-    return { ...identity, status: "queued", artifacts: [] };
+    return {
+        schemaVersion: run.schemaVersion,
+        runId: run.runId,
+        experimentId: run.experimentId,
+        status: "queued",
+        createdAt: run.createdAt,
+        dataset: run.dataset,
+        codeVersion: run.codeVersion,
+        runtime: run.runtime,
+        configuration: run.configuration,
+        artifacts: []
+    };
 }
 
 function isStoredRun(value: unknown): value is StoredRun {
