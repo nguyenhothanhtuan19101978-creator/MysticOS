@@ -70,7 +70,12 @@ async function verifyTerminalArtifactIntegrity(
         }
         snapshotsById.set(snapshot.snapshotId, snapshot);
     }
+    const artifactIds = new Set<string>();
     for (const artifact of run.artifacts) {
+        if (artifactIds.has(artifact.artifactId)) {
+            throw new Error("Terminal run contains duplicate artifact references.");
+        }
+        artifactIds.add(artifact.artifactId);
         const snapshot = snapshotsById.get(artifact.artifactId);
         if (!snapshot || snapshot.contentHash.toLowerCase() !== artifact.contentHash.toLowerCase()) {
             throw new Error("Terminal run artifact reference does not match its immutable snapshot.");
@@ -79,6 +84,10 @@ async function verifyTerminalArtifactIntegrity(
         if (actualHash !== snapshot.contentHash.toLowerCase()) {
             throw new Error("Terminal run contains a snapshot whose payload hash is invalid.");
         }
+    }
+    if (artifactIds.size !== snapshotsById.size ||
+        [...snapshotsById.keys()].some(snapshotId => !artifactIds.has(snapshotId))) {
+        throw new Error("Terminal run artifact references are not a one-to-one match with immutable snapshots.");
     }
 }
 
