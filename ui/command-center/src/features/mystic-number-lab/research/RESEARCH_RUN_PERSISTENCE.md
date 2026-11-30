@@ -413,3 +413,53 @@ The builder and its tests are implementation code but have not yet been run
 locally at the time of this documentation update. The previous 14-test /
 production-build verification applies to the earlier deterministic provenance
 and consensus dataset commits only.
+## Categorical HMM for tier-isolated streams — P5.8.3
+
+The method decision is confirmed: HMM observations are categorical two-character
+symbols (00 through 99), and each model invocation receives exactly one
+(stationId, tierId) stream from buildConsensusTierSeries. Tiers and
+stations must never be concatenated. Leading zeroes remain part of the symbol
+identity; there is no numeric coercion and no Gaussian emission assumption.
+
+CategoricalHMM.ts currently provides versioned forward-backward inference
+and Viterbi decoding:
+
+- The initial-state vector has one probability per hidden state.
+- The transition matrix is row-stochastic, with rows as previous states and
+  columns as next states.
+- The emission matrix has one row per hidden state and exactly 100 columns,
+  ordered by symbol index 00 through 99.
+- All distributions are validated as finite, non-negative and normalized.
+- Filtered and smoothed state probabilities and sequence log-likelihood are
+  returned by forward-backward inference.
+- Viterbi ties resolve to the lower state index, making decoding deterministic.
+- The algorithm is explicitly versioned as
+  categorical-hmm-forward-viterbi-v1.
+
+This is an inference/decoding foundation, not a trained production adapter.
+It deliberately requires caller-supplied initial, transition and emission
+probabilities. It does not invent a hidden-state count, prior, initialization,
+or Baum-Welch fitting policy. Deterministic multi-start fitting, smoothing
+priors, state-label alignment, adapter provenance and runtime snapshot
+integration remain separate work and must be specified and tested before
+model fitting is represented as production-ready.
+
+The date-validation regression reported on Máy 2 was also corrected: the
+real-calendar ISO date validator is now invoked for every draw, and its
+four-digit-year/two-digit-month/two-digit-day expression is correctly escaped.
+The impossible date 2026-02-30 should now be rejected before ordering.
+
+### Local verification required after this revision
+
+From ui/command-center in PowerShell:
+
+```powershell
+npm ls vitest
+.\node_modules\.bin\vitest.cmd run src/features/mystic-number-lab/research/ConsensusTierSeries.test.ts src/features/mystic-number-lab/research/CategoricalHMM.test.ts
+npm run build
+```
+
+The earlier Máy 2 log showed one failing tier-date test and a TypeScript unused
+function error. The correction and new Categorical HMM code are committed,
+but this revision is pending local verification until the commands above
+complete successfully on Máy 2. No GitHub Actions were run.
