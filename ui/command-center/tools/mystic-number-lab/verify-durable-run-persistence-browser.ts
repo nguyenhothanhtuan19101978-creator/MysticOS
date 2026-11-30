@@ -880,6 +880,7 @@ async function main(): Promise<void> {
                 rollbackWatermarkUnchanged,
                 appendRetryCommitted,
                 corruptArtifactPayloadRejected,
+                idempotentAppendCorruptionRejected,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
@@ -1157,7 +1158,7 @@ async function main(): Promise<void> {
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
-            !result.corruptArtifactPayloadRejected || !restored.versionchangeUpgradeSucceeded ||
+            !result.corruptArtifactPayloadRejected || !result.idempotentAppendCorruptionRejected || !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
