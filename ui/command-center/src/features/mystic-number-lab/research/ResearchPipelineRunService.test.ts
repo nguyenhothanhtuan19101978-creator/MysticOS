@@ -99,46 +99,6 @@ function adapters(options: {
 }
 
 
-function categoricalHmmSnapshot(
-    permutation: readonly number[] = [0, 1],
-    options: { readonly emissionShift?: number; readonly adapterNote?: string } = {}
-) {
-    const initial = [0.7, 0.3];
-    const transition = [[0.8, 0.2], [0.1, 0.9]];
-    const shift = options.emissionShift ?? 0;
-    const emission = Array.from({ length: 2 }, (_, state) => {
-        const values = new Array<number>(100).fill(0);
-        values[7] = state === 0 ? 0.8 - shift : 0.1 + shift;
-        values[8] = state === 0 ? 0.1 + shift : 0.8 - shift;
-        values[9] = 0.1;
-        return values;
-    });
-    const filtered = [[0.8, 0.2], [0.3, 0.7], [0.6, 0.4]];
-    const posterior = [[0.7, 0.3], [0.2, 0.8], [0.5, 0.5]];
-    const inverse = new Array<number>(2);
-    permutation.forEach((oldState, newState) => { inverse[oldState] = newState; });
-    return {
-        evaluationId: "evaluation-1",
-        version: "1.0.0",
-        algorithm: CATEGORICAL_HMM_ALGORITHM,
-        stateCount: 2,
-        observationCount: 3,
-        logLikelihood: -3.25,
-        pathLogProbability: -4.5,
-        parameters: {
-            initialProbabilities: permutation.map(oldState => initial[oldState]),
-            transitionMatrix: permutation.map(oldRow =>
-                permutation.map(oldColumn => transition[oldRow][oldColumn])
-            ),
-            emissionMatrix: permutation.map(oldState => emission[oldState])
-        },
-        filteredProbabilities: filtered.map(row => permutation.map(oldState => row[oldState])),
-        posteriorProbabilities: posterior.map(row => permutation.map(oldState => row[oldState])),
-        statePath: [0, 1, 0].map(oldState => inverse[oldState]),
-        adapterNote: options.adapterNote ?? "preserved"
-    };
-}
-
 function service(store = new InMemoryExperimentSnapshotStore()) {
     let tick = 0;
     return new ResearchPipelineRunService(store, {
