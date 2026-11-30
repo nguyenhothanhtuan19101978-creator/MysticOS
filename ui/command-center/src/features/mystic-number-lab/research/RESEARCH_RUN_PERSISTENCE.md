@@ -480,6 +480,13 @@ This local evidence verifies the tier-series date/order validation and the categ
 
 A correctness review found that Viterbi's previous probability floor converted exact zero transition/emission probabilities into tiny positive probabilities. That could allow a path that the supplied model explicitly assigns probability zero. The Viterbi implementation now maps zero directly to negative infinity in log space and rejects an observation sequence when every hidden-state path is impossible. Forward-backward already rejects a zero-probability observation prefix when its normalization scale is zero.
 
-The algorithm identifier is bumped to `categorical-hmm-forward-viterbi-v2` because path semantics changed. A regression test covers a two-symbol sequence whose only apparent route would require a zero-probability transition. The fix and test are committed, but local verification of this follow-up revision is pending. This does not add parameter estimation, priors, Baum-Welch training or production adapter wiring. No GitHub Actions were run.
+The algorithm identifier is bumped to `categorical-hmm-forward-viterbi-v2` because path semantics changed. A regression test covers a two-symbol sequence whose only apparent route would require a zero-probability transition.
 
-Re-run on Máy 2 from `ui/command-center`: `npm ls vitest`, then ` .\node_modules\.bin\vitest.cmd run src/features/mystic-number-lab/research/CategoricalHMM.test.ts src/features/mystic-number-lab/research/ConsensusTierSeries.test.ts`, then `npm run build`.
+The user verified this follow-up revision on Máy 2 on 2026-11-30:
+
+- Vitest 4.1.10: `CategoricalHMM.test.ts` — 5 tests passed, including the structural-zero regression; `ConsensusTierSeries.test.ts` — 6 tests passed.
+- Targeted suite: **2 test files passed, 11 tests passed**.
+- `npm run build`: TypeScript project build and Vite production build completed successfully; Vite reported `built in 943ms` after transforming 1,195 modules.
+- Vite emitted a non-fatal chunk-size advisory for bundles larger than 500 kB. PowerShell surfaced the stderr warning through its `NativeCommandError` wrapper; the Vite success line confirms the build completed.
+
+This verifies the V2 structural-zero correction, tier-series foundation and production build at the reported revision. It does not verify parameter estimation, priors, Baum-Welch training, production HMM/Null Model adapters or full runtime integration. No GitHub Actions were run.
