@@ -9,7 +9,8 @@ same versioned IndexedDB database and default database name:
 - Database: `mysticos-mystic-number-lab-research` (schema version 2)
 - Run object store: `experiment-runs`
 - Snapshot object store: `experiment-snapshots`
-- Run-history index: `byCreatedAtAndRunId` (newest-first cursor pagination)\n- Snapshot index: `byRunId`
+- Run-history index: `byCreatedAtAndRunId` (newest-first cursor pagination)
+- Snapshot index: `byRunId`
 
 Create both adapters with the same database options and pass them to the
 coordinator:
