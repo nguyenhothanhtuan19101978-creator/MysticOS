@@ -214,7 +214,7 @@ describe("ResearchPipelineRunService", () => {
         const backing = new InMemoryExperimentSnapshotStore();
         const interruptedStore: ExperimentSnapshotStore = {
             append: async (snapshot, fence) => {
-                await backing.append(snapshot, fence);
+                await backing.append(snapshot);
                 throw new Error("simulated lost append acknowledgement");
             },
             get: async () => {
