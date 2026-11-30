@@ -80,7 +80,7 @@ describe("createConsensusResearchDataset", () => {
         (invalid.summary as { pendingDrawCount: number }).pendingDrawCount = 1;
 
         await expect(createConsensusResearchDataset("dataset-001", invalid))
-            .rejects.toThrow(/duplicate draw IDs/i);
+            .rejects.toThrow(/duplicate draw identities/i);
     });
 
     it("returns a detached, recursively frozen consensus snapshot", async () => {
