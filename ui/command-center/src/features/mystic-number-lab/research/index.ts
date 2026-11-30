@@ -29,6 +29,7 @@ export * from "./ResearchPipelineOrchestrator";
 export * from "./ConsensusResearchDataset";
 export * from "./ConsensusTierSeries";
 export * from "./CategoricalHMM";
+export * from "./CategoricalHMMCanonicalization";
 export * from "./DeterministicResearch";
 export * from "./ExperimentRunStore";
 export * from "./ResearchPipelineRunCoordinator";
