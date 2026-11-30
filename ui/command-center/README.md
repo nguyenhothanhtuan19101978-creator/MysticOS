@@ -84,3 +84,4 @@ npm run test:mystic-number-lab:durable-browser
 ```
 
 The lease contract treats `now === leaseExpiresAt` as expired. Per-run `lastObservedAt` watermarks reject lease operations whose supplied canonical UTC timestamp moves backwards relative to the latest committed observation. This is a regression guard, not a trusted cross-host clock; see `src/features/mystic-number-lab/research/RESEARCH_RUN_PERSISTENCE.md` for its limits and legacy-row recovery behavior.
+**Máy 2 verification (2026-11-30): PASS.** `vitest@4.1.10`; focused coordinator/service suites 25/25 tests; TypeScript + Vite production build completed (1,195 modules, 1.07 s; large-chunk advisory only); durable browser harness `MYSTIC_NUMBER_LAB_DURABLE_RUN_BROWSER=PASS`. Exact-expiry, clock-regression, canonical timestamp, forward-time renewal, and snapshot-write fencing checks all passed. See the persistence document for the complete verification record. No GitHub Actions were run.
