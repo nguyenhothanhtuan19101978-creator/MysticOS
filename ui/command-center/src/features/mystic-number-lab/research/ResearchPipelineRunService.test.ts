@@ -4,6 +4,7 @@ import {
     type ResearchPipelineRunInput
 } from "./ResearchPipelineRunService";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import { createDeterministicPipelineProvenance, createDeterministicSeedSpec } from "./DeterministicResearch";
 import {
     type ResearchPipelineAdapters,
     type ResearchPipelineDataset
@@ -176,4 +177,61 @@ describe("ResearchPipelineRunService", () => {
         }, adapters())).rejects.toThrow(/dataset hash does not match/i);
         expect(await store.listByRun(input.runId)).toHaveLength(0);
     });
+    it("persists the verified pipeline request hash and role-specific adapter provenance in each stage snapshot", async () => {
+        const roles = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ];
+        const deterministicProvenance = await createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hash,
+            adapters: roles.map(roleId => ({
+                adapterId: roleId,
+                roleId,
+                algorithmId: roleId + ".algorithm",
+                algorithmVersion: "1.0.0",
+                implementationHash: hash,
+                datasetConsensusHash: hash,
+                configHash: hash,
+                seedSpec: createDeterministicSeedSpec({
+                    rootSeed: "service-root",
+                    roleStreamKey: "role:" + roleId
+                })
+            }))
+        });
+        const input = {
+            ...runInput(),
+            configuration: {
+                ...runInput().configuration,
+                pipelineVersion: "p5.8.3",
+                deterministicProvenance
+            }
+        };
+        const result = await service().execute(input, dataset(), adapters());
+        expect(result.run.status).toBe("completed");
+        const expectedRoles = [
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ];
+        expect(result.snapshots).toHaveLength(expectedRoles.length);
+        for (const [index, snapshot] of result.snapshots.entries()) {
+            const payload = snapshot.payload as {
+                deterministicProvenance: {
+                    pipelineRequestHash: string;
+                    adapter: { roleId: string; seedSpec: { roleStreamKey: string } };
+                };
+            };
+            expect(payload.deterministicProvenance.pipelineRequestHash)
+                .toBe(deterministicProvenance.pipelineRequestHash);
+            expect(payload.deterministicProvenance.adapter.roleId).toBe(expectedRoles[index]);
+            expect(payload.deterministicProvenance.adapter.seedSpec.roleStreamKey)
+                .toBe("role:" + expectedRoles[index]);
+        }
+    });
+
 });
