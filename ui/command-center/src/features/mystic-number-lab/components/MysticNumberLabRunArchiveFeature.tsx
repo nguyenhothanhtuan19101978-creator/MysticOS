@@ -101,16 +101,8 @@ export function MysticNumberLabRunArchiveFeature() {
         };
 
         sessionRef.current = session;
-        void session.run(ownedRuntime => ownedRuntime.listRuns({ limit: 50 }))
-            .then(nextRuns => {
-                if (sessionRef.current === session) setRuns(nextRuns);
-            })
-            .catch(cause => {
-                if (sessionRef.current === session) {
-                    setError(cause instanceof Error ? cause.message : "Không thể đọc lịch sử nghiên cứu.");
-                }
-            });
 
+        // Runtime construction is lazy; do not open IndexedDB until the user opens this panel.
         return () => {
             disposeRequested = true;
             if (sessionRef.current === session) sessionRef.current = null;
@@ -171,7 +163,11 @@ export function MysticNumberLabRunArchiveFeature() {
                 style={launcherStyle}
                 aria-expanded={open}
                 aria-controls="mnl-run-archive-panel"
-                onClick={() => setOpen(value => !value)}
+                onClick={() => {
+                    const nextOpen = !open;
+                    setOpen(nextOpen);
+                    if (nextOpen) void refreshHistory();
+                }}
             >
                 Mystic Number Lab · Archive
             </button>
