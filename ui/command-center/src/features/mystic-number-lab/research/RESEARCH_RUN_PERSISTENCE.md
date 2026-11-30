@@ -6,10 +6,10 @@
 `IndexedDbExperimentRunStore` implements the run lifecycle store. Both use the
 same versioned IndexedDB database and default database name:
 
-- Database: `mysticos-mystic-number-lab-research`
+- Database: `mysticos-mystic-number-lab-research` (schema version 2)
 - Run object store: `experiment-runs`
 - Snapshot object store: `experiment-snapshots`
-- Snapshot index: `byRunId`
+- Run-history index: `byCreatedAtAndRunId` (newest-first cursor pagination)\n- Snapshot index: `byRunId`
 
 Create both adapters with the same database options and pass them to the
 coordinator:
@@ -144,3 +144,43 @@ future owning workflow rather than being started automatically from the
 application composition root or being given invented adapters/UI. This keeps
 boot side effects absent and preserves the original design constraint against
 activating an unapproved route or scheduler.
+
+## Production pipeline and adapter provenance (P5.8.2)
+
+Production `runtime.execute()` requires the run configuration to include:
+
+- `pipelineVersion`: explicit orchestration contract/version.
+- `adapters`: exactly one provenance record for each adapter role:
+  `buildContext`, `runP3Measurements`, `runNullValidation`,
+  `runWalkForwardValidation`, and `runConformalValidation`.
+- Each adapter record includes `adapterVersion`, an SHA-256
+  `implementationHash`, and `sourceRevision`.
+- `adapterManifestHash`: SHA-256 of the canonical serialized adapter
+  provenance array.
+
+The manifest hash is recomputed before execution. The pipeline version,
+manifest hash, adapter records, method versions, dataset identity, application
+Git SHA, and dependency-lock hash are all inside the immutable run request
+identity. Reusing a `runId` with changed adapter provenance therefore produces
+an idempotency conflict rather than replaying output from an older algorithm.
+Legacy run-contract fixtures may omit the new optional metadata; the production
+runtime rejects such incomplete requests before opening IndexedDB.
+
+For long run histories, use bounded pages:
+
+```ts
+const firstPage = await research.listRuns({ limit: 50, offset: 0 });
+const nextPage = await research.listRuns({ limit: 50, offset: 50 });
+```
+
+## Correct local verification commands
+
+Run from `ui/command-center` in PowerShell. Keep each Vitest command on one
+line so shell continuation characters cannot corrupt file paths:
+
+```powershell
+npm ls vitest
+.\\node_modules\\.bin\\vitest.cmd run src/features/mystic-number-lab/research/MysticNumberLabResearchRuntime.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunCoordinator.test.ts src/features/mystic-number-lab/research/ResearchPipelineRunService.test.ts src/features/mystic-number-lab/research/ExperimentRunContracts.test.ts
+npm run build
+npm run test:mystic-number-lab:durable-browser
+```
