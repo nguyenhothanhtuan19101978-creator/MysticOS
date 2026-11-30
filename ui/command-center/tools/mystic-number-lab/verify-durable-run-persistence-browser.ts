@@ -1159,12 +1159,49 @@ async function main(): Promise<void> {
                 completedAt: "2026-11-30T00:04:20.003Z",
                 artifacts: []
             });
-            await orphanRunStore.save({
-                run: orphanTerminal,
-                token: orphanClaim.token,
-                now: "2026-11-30T00:04:20.003Z",
-                leaseMilliseconds: 60_000
+            let orphanSaveRejected = false;
+            try {
+                await orphanRunStore.save({
+                    run: orphanTerminal,
+                    token: orphanClaim.token,
+                    now: "2026-11-30T00:04:20.003Z",
+                    leaseMilliseconds: 60_000
+                });
+            } catch (error) {
+                orphanSaveRejected = String(error).includes("Terminal run history");
+            }
+            if (!orphanSaveRejected) {
+                throw new Error("Durable run store accepted a terminal transition with an orphan snapshot.");
+            }
+            // Inject a malformed terminal row directly after proving the public
+            // save API rejects it, so getRun/listRuns read guards remain covered.
+            const orphanDb = await new Promise<IDBDatabase>((resolve, reject) => {
+                const request = indexedDB.open(orphanDatabaseName, 2);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
             });
+            await new Promise<void>((resolve, reject) => {
+                const transaction = orphanDb.transaction("experiment-runs", "readwrite");
+                const store = transaction.objectStore("experiment-runs");
+                const request = store.get(orphanQueued.runId);
+                request.onsuccess = () => {
+                    if (!request.result) {
+                        transaction.abort();
+                        reject(new Error("Orphan run disappeared before corruption injection."));
+                        return;
+                    }
+                    store.put({
+                        ...request.result,
+                        run: orphanTerminal,
+                        leaseToken: null,
+                        leaseExpiresAt: 0
+                    });
+                };
+                transaction.oncomplete = () => resolve();
+                transaction.onabort = () => reject(transaction.error ?? new Error("Orphan corruption injection aborted."));
+                transaction.onerror = () => reject(transaction.error ?? new Error("Orphan corruption injection failed."));
+            });
+            orphanDb.close();
             let orphanGetRejected = false;
             try {
                 await orphanRunStore.get(orphanQueued.runId);
@@ -1214,6 +1251,7 @@ async function main(): Promise<void> {
                 closedRuntimeRejected,
                 corruptFingerprintRejected,
                 corruptIdentityRejected,
+                orphanSaveRejected,
                 orphanGetRejected,
                 orphanHistoryRejected,
                 versionchangeUpgradeSucceeded,
@@ -1232,7 +1270,7 @@ async function main(): Promise<void> {
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
-            !restored.orphanGetRejected || !restored.orphanHistoryRejected ||
+            !restored.orphanSaveRejected || !restored.orphanGetRejected || !restored.orphanHistoryRejected ||
             !result.corruptArtifactPayloadRejected || !result.idempotentAppendCorruptionRejected || !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
