@@ -156,4 +156,28 @@ describe("MysticNumberLabResearchRuntime", () => {
         runtime.close();
     });
 
+    it("rejects disagreement between deterministic and legacy manifest implementation hashes", async () => {
+        stubSha256();
+        const runtime = createRuntime();
+        const deterministic = await deterministicProvenance();
+        const adapters = [
+            { adapterId: "buildContext", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runP3Measurements", adapterVersion: "1", implementationHash: "sha256:" + "b".repeat(64), sourceRevision: "git:b" },
+            { adapterId: "runNullValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runConformalValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" }
+        ];
+        await expect(runtime.execute({
+            configuration: {
+                pipelineVersion: "p5.8.3",
+                adapterManifestHash: "sha256:" + "0".repeat(64),
+                adapters,
+                deterministicProvenance: deterministic
+            }
+        } as never, { contentHash: datasetHash } as never, {} as never))
+            .rejects.toThrow(/implementation hash must match the adapter manifest/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+    });
+
 });
