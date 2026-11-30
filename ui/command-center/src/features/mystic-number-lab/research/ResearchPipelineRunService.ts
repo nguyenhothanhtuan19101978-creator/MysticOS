@@ -9,6 +9,7 @@ import {
     type ExperimentSnapshotStore,
     type ExperimentSnapshotWriteFence
 } from "./ImmutableSnapshotStore";
+import { canonicalizeP3MeasurementSnapshotPayload } from "./CategoricalHMMCanonicalization";
 import {
     ResearchPipelineOrchestrator,
     type ResearchPipelineAdapters,
@@ -104,7 +105,9 @@ export class ResearchPipelineRunService {
             payload: unknown
         ): Promise<void> => {
             const deterministicProvenance = queued.configuration.deterministicProvenance;
-            let snapshotPayload = payload;
+            let snapshotPayload = stage === "p3-measurement"
+                ? canonicalizeP3MeasurementSnapshotPayload(payload)
+                : payload;
             if (deterministicProvenance) {
                 const adapterProvenance = deterministicProvenance.adapters.find(adapter =>
                     adapter.roleId === roleId
