@@ -2,6 +2,7 @@
 
 import { CouncilConsultationSurface } from "../consultation/CouncilConsultationSurface";
 import { SharedNotesFeature } from "../../../features/shared-notes/components/SharedNotesFeature";
+import { MysticNumberLabRunArchiveFeature } from "../../../features/mystic-number-lab/components/MysticNumberLabRunArchiveFeature";
 
 export function SpatialTempleShellSurface() {
   return (
@@ -142,6 +143,7 @@ export function SpatialTempleShellSurface() {
 
       {/* Ghi Chú Chung opts into pointer input only on its own launcher/overlay. */}
       <SharedNotesFeature />
+      <MysticNumberLabRunArchiveFeature />
     </div>
   );
 }
