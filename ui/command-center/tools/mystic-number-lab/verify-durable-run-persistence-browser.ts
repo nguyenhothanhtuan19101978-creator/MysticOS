@@ -486,6 +486,26 @@ async function main(): Promise<void> {
             if (!corruptFingerprintRejected) {
                 throw new Error("Runtime run history did not reject a corrupted request fingerprint.");
             }
+
+            const upgradeDatabaseName = input.databaseName + "-versionchange";
+            const upgradeRuntime = createMysticNumberLabResearchRuntime({
+                persistence: { databaseName: upgradeDatabaseName }
+            });
+            await upgradeRuntime.listRuns();
+            await upgradeRuntime.getRun("missing");
+            const versionchangeUpgradeSucceeded = await new Promise((resolve, reject) => {
+                const request = indexedDB.open(upgradeDatabaseName, 3);
+                request.onblocked = () => reject(new Error("Runtime connections blocked the schema version upgrade."));
+                request.onsuccess = () => {
+                    request.result.close();
+                    resolve(true);
+                };
+                request.onerror = () => reject(request.error);
+            });
+            upgradeRuntime.close();
+            if (!versionchangeUpgradeSucceeded) {
+                throw new Error("IndexedDB versionchange did not close runtime connections.");
+            }
             return {
                 status: run?.status ?? null,
                 runHistoryCount: runHistory.length,
@@ -497,6 +517,7 @@ async function main(): Promise<void> {
                     lazySnapshots.length === 0,
                 closedRuntimeRejected,
                 corruptFingerprintRejected,
+                versionchangeUpgradeSucceeded,
                 snapshotCount: artifacts.length,
                 snapshotHashVerified: artifacts.length === 1,
                 recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
@@ -510,7 +531,7 @@ async function main(): Promise<void> {
             restored.runHistoryCount < 3 || restored.firstHistoryPageCount !== 1 ||
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
-            !restored.corruptFingerprintRejected ||
+            !restored.corruptFingerprintRejected || !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
             restored.beforeSnapshotCount !== 0) {
