@@ -44,6 +44,33 @@ interface StoredRun {
     leaseExpiresAt: number;
 }
 
+function validateRunTransition(previous: ExperimentRunRecord, next: ExperimentRunRecord): void {
+    const sameIdentity = previous.runId === next.runId &&
+        previous.experimentId === next.experimentId &&
+        previous.createdAt === next.createdAt &&
+        JSON.stringify(previous.dataset) === JSON.stringify(next.dataset) &&
+        JSON.stringify(previous.codeVersion) === JSON.stringify(next.codeVersion) &&
+        JSON.stringify(previous.runtime) === JSON.stringify(next.runtime) &&
+        JSON.stringify(previous.configuration) === JSON.stringify(next.configuration);
+    if (!sameIdentity) throw new Error("Experiment run immutable identity cannot change.");
+    const allowed = previous.status === "queued"
+        ? next.status === "queued" || next.status === "running"
+        : previous.status === "running"
+            ? next.status === "running" || next.status === "completed" ||
+              next.status === "partial" || next.status === "failed"
+            : false;
+    if (!allowed) throw new Error("Invalid or backwards experiment run lifecycle transition.");
+    if (previous.startedAt && next.startedAt !== previous.startedAt) {
+        throw new Error("Experiment run startedAt is immutable once assigned.");
+    }
+    for (const prior of previous.artifacts) {
+        const retained = next.artifacts.find(item => item.artifactId === prior.artifactId);
+        if (!retained || JSON.stringify(retained) !== JSON.stringify(prior)) {
+            throw new Error("Persisted experiment artifacts are append-only.");
+        }
+    }
+}
+
 /**
  * Process-local reference implementation for tests and single-process
  * development. Production deployments must provide a transactional,
@@ -102,13 +129,14 @@ export class InMemoryExperimentRunStore implements ExperimentRunStore {
         const run = validateExperimentRunRecord(input.run);
         const stored = this.records.get(run.runId);
         const now = Date.parse(input.now);
-        if (!stored || stored.leaseToken !== input.token) {
-            throw new Error("Run lease was lost; stale worker cannot update this run.");
+        if (!stored || stored.leaseToken !== input.token ||
+            !Number.isFinite(now) || stored.leaseExpiresAt <= now) {
+            throw new Error("Run lease was lost or expired; stale worker cannot update this run.");
         }
-        if (!Number.isFinite(now) || !Number.isSafeInteger(input.leaseMilliseconds) ||
-            input.leaseMilliseconds <= 0) {
-            throw new Error("Run update requires a valid timestamp and positive lease.");
+        if (!Number.isSafeInteger(input.leaseMilliseconds) || input.leaseMilliseconds <= 0) {
+            throw new Error("Run update requires a positive lease.");
         }
+        validateRunTransition(stored.run, run);
         stored.run = run;
         if (run.status === "completed" || run.status === "partial" || run.status === "failed") {
             stored.leaseToken = null;
