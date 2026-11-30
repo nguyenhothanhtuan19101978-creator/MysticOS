@@ -79,6 +79,7 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 ## Current P5 research runtime status
 
 - P5.8.2 durable browser run persistence and runtime lifecycle hardening is locally verified on Máy 2. The verification record, exact browser assertions and remaining integration boundary are documented in `research/RESEARCH_RUN_PERSISTENCE.md`.
+- P5 persisted run identity verification is also verified on Máy 2 (2026-11-30): focused coordinator/service/runtime tests passed 32/32, production build succeeded, and the durable browser harness passed both corrupted-fingerprint and corrupted-identity rejection checks. Full evidence is recorded in `research/RESEARCH_RUN_PERSISTENCE.md`.
 - The runtime composes durable IndexedDB run/snapshot stores, the run coordinator and the P3/P4 orchestration contract. It is explicitly created and closed by its owner; it is not automatically started at application boot.
 - Production execution requires a consensus-bearing dataset, concrete P3/P4 adapters, a pipeline version and a complete, content-hashed adapter provenance manifest.
 - The current repository exposes the adapter interface and algorithm modules, but the production adapter implementations/registry and an owning application workflow have not yet been established. Test adapters are fixtures only and must not be promoted as production implementations.
