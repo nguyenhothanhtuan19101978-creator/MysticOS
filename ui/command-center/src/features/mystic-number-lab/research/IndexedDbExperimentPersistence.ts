@@ -285,7 +285,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             throw new Error("Malformed durable experiment run record.");
         }
         const existing = existingValue;
-        if (existing.requestHash !== input.requestHash) {
+        if (existing.requestHash.toLowerCase() !== input.requestHash.toLowerCase()) {
             await done;
             return { kind: "conflict", run: existing.run };
         }
@@ -490,7 +490,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
         const run = validateExperimentRunRecord(value.run);
         const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
-        if (expectedRequestHash !== value.requestHash) {
+        if (expectedRequestHash !== value.requestHash.toLowerCase()) {
             throw new Error("Persisted experiment run request fingerprint mismatch.");
         }
         if (isTerminalRun(run)) {
@@ -534,7 +534,7 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
             const run = validateExperimentRunRecord(value.run);
             const expectedRequestHash = await hashExperimentSnapshotPayload(requestIdentity(run));
-            if (expectedRequestHash !== value.requestHash) {
+            if (expectedRequestHash !== value.requestHash.toLowerCase()) {
                 throw new Error("Persisted experiment run request fingerprint mismatch.");
             }
             if (isTerminalRun(run)) {
