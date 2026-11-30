@@ -673,4 +673,56 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(replay.kind).toBe("busy");
     });
 
+    it("rejects reordering previously persisted artifacts", async () => {
+        const store = new InMemoryExperimentRunStore();
+        const queued = validateExperimentRunRecord({
+            ...runInput(),
+            status: "queued",
+            artifacts: []
+        });
+        const claim = await store.claim({
+            run: queued,
+            requestHash: hash,
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 60_000,
+            token: "artifact-order-worker"
+        });
+        expect(claim.kind).toBe("acquired");
+        if (claim.kind !== "acquired") throw new Error("Artifact-order test failed to acquire its run.");
+
+        const artifactA = {
+            artifactId: "artifact-a",
+            stage: "p3_measurement" as const,
+            methodId: "method-a",
+            methodVersion: "1.0.0",
+            contentHash: hash,
+            mediaType: "application/json"
+        };
+        const artifactB = { ...artifactA, artifactId: "artifact-b" };
+        const artifactC = { ...artifactA, artifactId: "artifact-c" };
+        const running = validateExperimentRunRecord({
+            ...queued,
+            status: "running",
+            startedAt: "2026-11-29T03:00:01.000Z",
+            artifacts: [artifactA, artifactB]
+        });
+        await store.save({
+            run: running,
+            token: claim.token,
+            now: "2026-11-29T03:00:01.000Z",
+            leaseMilliseconds: 60_000
+        });
+
+        const reordered = validateExperimentRunRecord({
+            ...running,
+            artifacts: [artifactB, artifactA, artifactC]
+        });
+        await expect(store.save({
+            run: reordered,
+            token: claim.token,
+            now: "2026-11-29T03:00:02.000Z",
+            leaseMilliseconds: 60_000
+        })).rejects.toThrow(/append-only and must retain their original order/i);
+    });
+
 });
