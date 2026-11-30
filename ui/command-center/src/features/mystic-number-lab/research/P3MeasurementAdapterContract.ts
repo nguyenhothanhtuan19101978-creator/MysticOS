@@ -40,7 +40,7 @@ export interface P3CategoricalHMMMeasurement {
     readonly provenance: P3MeasurementProvenance;
 }
 
-export interface P3MeasurementBundle {
+export interface P3MeasurementAdapterBundle {
     readonly csi: CompositeStructuralIndexV1Result;
     readonly tir: TirV0Result;
     /** One independent HMM result per station/tier sequence; never concatenate tiers. */
@@ -58,7 +58,7 @@ export interface P3MeasurementAdapter {
     readonly adapterId: string;
     readonly adapterVersion: string;
     readonly run: (input: P3MeasurementAdapterInput) =>
-        P3MeasurementBundle | Promise<P3MeasurementBundle>;
+        P3MeasurementAdapterBundle | Promise<P3MeasurementAdapterBundle>;
 }
 
 function requireText(value: unknown, field: string): asserts value is string {
@@ -211,12 +211,12 @@ function validateHmm(
     }
 }
 
-export function validateP3MeasurementBundle(input: {
-    readonly bundle: P3MeasurementBundle;
+export function validateP3MeasurementAdapterBundle(input: {
+    readonly bundle: P3MeasurementAdapterBundle;
     readonly dataset: ResearchPipelineDataset;
     readonly context: P3MeasurementContext;
     readonly tierSeries: readonly ConsensusTierSeries[];
-}): P3MeasurementBundle {
+}): P3MeasurementAdapterBundle {
     const { bundle, dataset, context, tierSeries } = input;
     if (!bundle || !dataset || !context || context.researchStage !== "descriptive_measurement") {
         throw new Error("P3 measurements require a dataset and descriptive_measurement research context.");
