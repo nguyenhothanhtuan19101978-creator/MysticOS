@@ -8,6 +8,7 @@ import {
 } from "./ResearchPipelineOrchestrator";
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
 import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
+import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 
 const hash = TEST_DATASET_HASH;
 
@@ -51,8 +52,19 @@ function context(): ResearchPipelineContext {
     return createP3TestContext(hash);
 }
 
-function evidence(passed: boolean): ValidationStageEvidence {
-    return { passed, artifact: { passed } };
+function evidence(
+    passed: boolean,
+    researchContext: ResearchPipelineContext = context()
+): ValidationStageEvidence {
+    return {
+        passed,
+        artifact: { passed },
+        provenance: {
+            datasetContentHash: researchContext.datasetIdentity.contentHash,
+            scopeId: getP3ResearchScopeId(researchContext),
+            window: researchContext.window
+        }
+    };
 }
 
 function adapters(
@@ -168,6 +180,28 @@ describe("ResearchPipelineOrchestrator", () => {
         expect(result.status).toBe("partial");
         expect(result.evidenceLevel).toBe("null_tested");
         expect(result.validation.conformal).toBeNull();
+    });
+
+    it("rejects P4 evidence whose scope provenance differs before later gates run", async () => {
+        const calls: string[] = [];
+        const invalidAdapters: ResearchPipelineAdapters = {
+            ...adapters(calls),
+            runNullValidation: async (_source, researchContext) => {
+                calls.push("null");
+                return {
+                    ...evidence(true, researchContext),
+                    provenance: {
+                        ...evidence(true, researchContext).provenance,
+                        scopeId: "wrong-p4-scope"
+                    }
+                };
+            }
+        };
+
+        await expect(
+            ResearchPipelineOrchestrator.run(dataset(), invalidAdapters)
+        ).rejects.toThrow(/Null validation provenance does not match/i);
+        expect(calls).toEqual(["context", "p3", "null"]);
     });
 
     it("rejects a context whose dataset hash differs from the consensus dataset", async () => {
