@@ -649,6 +649,111 @@ async function main(): Promise<void> {
                 leaseMilliseconds: 1_000
             });
 
+            // Regression: run-save must reject a snapshot whose payload
+            // was tampered after append even if its stored contentHash and
+            // artifact reference still agree.
+            const corruptArtifactDatabaseName = databaseName + "-artifact-payload-corrupt";
+            const corruptArtifactRuns = new IndexedDbExperimentRunStore({
+                databaseName: corruptArtifactDatabaseName
+            });
+            const corruptArtifactSnapshots = new IndexedDbExperimentPersistence({
+                databaseName: corruptArtifactDatabaseName
+            });
+            const corruptArtifactQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-artifact-payload-corrupt-010",
+                experimentId: "browser-artifact-payload-corrupt"
+            });
+            const corruptArtifactHash = await hashExperimentSnapshotPayload(corruptArtifactQueued);
+            const corruptArtifactClaim = await corruptArtifactRuns.claim({
+                run: corruptArtifactQueued,
+                requestHash: corruptArtifactHash,
+                now: "2026-11-30T00:05:00.000Z",
+                leaseMilliseconds: 60_000,
+                token: "artifact-integrity-worker"
+            });
+            if (corruptArtifactClaim.kind !== "acquired") {
+                throw new Error("Corrupt-artifact regression run was not claimed.");
+            }
+            const corruptArtifactRunning = validateExperimentRunRecord({
+                ...corruptArtifactQueued,
+                status: "running",
+                startedAt: "2026-11-30T00:05:00.001Z"
+            });
+            await corruptArtifactRuns.save({
+                run: corruptArtifactRunning,
+                token: corruptArtifactClaim.token,
+                now: "2026-11-30T00:05:00.001Z",
+                leaseMilliseconds: 60_000
+            });
+            const corruptArtifactSnapshot = {
+                ...snapshot,
+                snapshotId: corruptArtifactQueued.runId + ":p3-measurement",
+                runId: corruptArtifactQueued.runId,
+                createdAt: "2026-11-30T00:05:00.002Z"
+            };
+            const corruptArtifactContentHash = await hashExperimentSnapshotPayload(corruptArtifactSnapshot.payload);
+            const corruptArtifactVerifiedSnapshot = {
+                ...corruptArtifactSnapshot,
+                contentHash: corruptArtifactContentHash
+            };
+            await corruptArtifactSnapshots.append(corruptArtifactVerifiedSnapshot, {
+                runId: corruptArtifactQueued.runId,
+                leaseToken: corruptArtifactClaim.token,
+                now: "2026-11-30T00:05:00.002Z"
+            });
+            const corruptArtifactDb = await new Promise(function (resolve, reject) {
+                const request = indexedDB.open(corruptArtifactDatabaseName, 2);
+                request.onsuccess = function () { resolve(request.result); };
+                request.onerror = function () { reject(request.error); };
+            });
+            await new Promise(function (resolve, reject) {
+                const transaction = corruptArtifactDb.transaction("experiment-snapshots", "readwrite");
+                const store = transaction.objectStore("experiment-snapshots");
+                const request = store.get(corruptArtifactVerifiedSnapshot.snapshotId);
+                request.onsuccess = function () {
+                    const record = request.result;
+                    store.put({
+                        ...record,
+                        payload: { ...record.payload, corruptionMarker: "tampered-payload" }
+                    });
+                };
+                transaction.oncomplete = resolve;
+                transaction.onerror = function () { reject(transaction.error); };
+            });
+            corruptArtifactDb.close();
+            const corruptArtifactRef = {
+                artifactId: corruptArtifactVerifiedSnapshot.snapshotId,
+                stage: "p3_measurement",
+                methodId: "csi-v1",
+                methodVersion: "1.0.0",
+                contentHash: corruptArtifactContentHash,
+                mediaType: "application/json"
+            };
+            const corruptArtifactCompleted = validateExperimentRunRecord({
+                ...corruptArtifactRunning,
+                status: "completed",
+                completedAt: "2026-11-30T00:05:00.003Z",
+                artifacts: [corruptArtifactRef]
+            });
+            let corruptArtifactPayloadRejected = false;
+            try {
+                await corruptArtifactRuns.save({
+                    run: corruptArtifactCompleted,
+                    token: corruptArtifactClaim.token,
+                    now: "2026-11-30T00:05:00.003Z",
+                    leaseMilliseconds: 60_000
+                });
+            } catch (error) {
+                corruptArtifactPayloadRejected = String(error).includes("snapshot hash mismatch");
+            }
+            const corruptArtifactRunAfter = await corruptArtifactRuns.get(corruptArtifactQueued.runId);
+            if (!corruptArtifactPayloadRejected || corruptArtifactRunAfter?.status !== "running") {
+                throw new Error("Run save accepted a corrupted artifact payload or changed run state after rejection.");
+            }
+            corruptArtifactRuns.close();
+            corruptArtifactSnapshots.close();
+
             const artifact = {
                 artifactId: snapshot.snapshotId,
                 stage: "p3_measurement",
@@ -698,6 +803,7 @@ async function main(): Promise<void> {
                 rollbackSnapshotAbsent,
                 rollbackWatermarkUnchanged,
                 appendRetryCommitted,
+                corruptArtifactPayloadRejected,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
@@ -975,7 +1081,7 @@ async function main(): Promise<void> {
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
-            !restored.versionchangeUpgradeSucceeded ||
+            !result.corruptArtifactPayloadRejected || !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
