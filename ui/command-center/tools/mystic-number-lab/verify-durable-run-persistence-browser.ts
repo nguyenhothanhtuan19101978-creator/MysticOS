@@ -356,7 +356,7 @@ async function main(): Promise<void> {
             let appendTransactionAbortObserved = false;
             const faultedPersistence = new IndexedDbExperimentPersistence({
                 databaseName: input.databaseName,
-                beforeAppendCommit: function abortBeforeAppendCommit() { throw new Error("injected-before-commit"); }
+                beforeAppendCommit: function () { throw new Error("injected-before-commit"); }
             });
             try {
                 await faultedPersistence.append(crashSnapshot, {
@@ -368,24 +368,22 @@ async function main(): Promise<void> {
                 appendTransactionAbortObserved = String(error).includes("injected-before-commit");
             }
             const rollbackSnapshotAbsent = await snapshots.get(crashSnapshot.snapshotId) === undefined;
-            const rollbackWatermarkUnchanged = await (function readCommittedWatermark() {
-                return new Promise<boolean>(function (resolve, reject) {
+            const rollbackWatermarkUnchanged = await new Promise<boolean>(function (resolve, reject) {
                     const request = indexedDB.open(input.databaseName, 2);
-                    request.onerror = function onOpenError() { reject(request.error); };
-                    request.onsuccess = function onOpenSuccess() {
+                    request.onerror = function () { reject(request.error); };
+                    request.onsuccess = function () {
                         const database = request.result;
                         const transaction = database.transaction("experiment-runs", "readonly");
                         const get = transaction.objectStore("experiment-runs").get(crashRun.runId);
-                        get.onerror = function onGetError() { reject(get.error); };
-                        get.onsuccess = function onGetSuccess() {
+                        get.onerror = function () { reject(get.error); };
+                        get.onsuccess = function () {
                             const record = get.result as { lastObservedAt?: number } | undefined;
                             resolve(record?.lastObservedAt === Date.parse("2026-11-30T00:05:00.001Z"));
                         };
-                        transaction.oncomplete = function onTransactionComplete() { database.close(); };
-                        transaction.onerror = function onTransactionError() { reject(transaction.error); };
+                        transaction.oncomplete = function () { database.close(); };
+                        transaction.onerror = function () { reject(transaction.error); };
                     };
                 });
-            })();
             faultedPersistence.close();
             if (!appendTransactionAbortObserved || !rollbackSnapshotAbsent || !rollbackWatermarkUnchanged) {
                 throw new Error("Injected append failure did not roll back snapshot and lease watermark atomically.");
