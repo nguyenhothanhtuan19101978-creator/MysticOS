@@ -245,12 +245,17 @@ export async function authorizeSnapshotArchiveRelease(input: {
         throw new Error("Snapshot release is not permitted by the active retention policy.");
     }
     const archive = await verifySnapshotArchive(input.archive);
+    if (archive.run.status !== "completed" && archive.run.status !== "partial" && archive.run.status !== "failed") {
+        throw new Error("Only terminal runs can be approved for original-evidence release.");
+    }
     const approval = input.approval;
     requireNonBlank(approval?.approvalId, "approval.approvalId");
     requireNonBlank(approval?.approvedBy, "approval.approvedBy");
     requireCanonicalTimestamp(approval?.approvedAt, "approval.approvedAt");
     requireNonBlank(approval?.runId, "approval.runId");
-    if (approval.action !== "release-original-after-verified-archive" ||
+    if (typeof approval.archiveContentHash !== "string" ||
+        !SHA256_PATTERN.test(approval.archiveContentHash) ||
+        approval.action !== "release-original-after-verified-archive" ||
         approval.runId !== archive.run.runId ||
         approval.archiveContentHash.toLowerCase() !== archive.contentHash.toLowerCase()) {
         throw new Error("Release approval does not match the verified archive and run.");
