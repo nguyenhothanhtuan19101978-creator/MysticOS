@@ -195,14 +195,17 @@ export function canonicalizeCategoricalHMM(
     }
 
     let searchCount = 1;
-    const groupPermutations = groups.map(group => {
-        const choices = permutations(group);
-        searchCount *= choices.length;
-        if (searchCount > MAX_TIE_PERMUTATIONS) {
-            throw new Error("Canonical state tie group exceeds the deterministic permutation search budget.");
+    for (const group of groups) {
+        let groupChoiceCount = 1;
+        for (let factor = 2; factor <= group.length; factor += 1) {
+            groupChoiceCount *= factor;
+            if (searchCount * groupChoiceCount > MAX_TIE_PERMUTATIONS) {
+                throw new Error("Canonical state tie group exceeds the deterministic permutation search budget.");
+            }
         }
-        return choices;
-    });
+        searchCount *= groupChoiceCount;
+    }
+    const groupPermutations = groups.map(group => permutations(group));
 
     let bestSigma: number[] | undefined;
     let bestKey: string | undefined;
