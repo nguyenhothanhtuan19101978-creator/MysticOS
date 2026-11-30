@@ -83,3 +83,10 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - Production execution requires a consensus-bearing dataset, concrete P3/P4 adapters, a pipeline version and a complete, content-hashed adapter provenance manifest.
 - The current repository exposes the adapter interface and algorithm modules, but the production adapter implementations/registry and an owning application workflow have not yet been established. Test adapters are fixtures only and must not be promoted as production implementations.
 - Do not enable automatic execution or invent adapters, dataset records, issuer catalogues or UI routes. The next implementation slice must map existing research algorithms to the five adapter roles, define deterministic inputs/outputs and provenance, and verify that the dataset is derived from the approved consensus gate before connecting an application owner.
+
+### P5.8.3 implementation progress
+
+- Added `createConsensusResearchDataset` as the deterministic, immutable boundary from a completed `CrossSourceConsensusGate` batch into the research pipeline dataset contract.
+- The builder hashes the complete consensus batch (including quarantined records and source provenance), checks summary reconciliation and composite draw identity uniqueness, and preserves the orchestrator's fail-closed handling of pending/disputed draws.
+- Added focused unit coverage and exported the builder from the research barrel.
+- This is an integration foundation, not completion of the five production adapters. Production adapter mapping, P4 evidence configuration and an application-owned lifecycle remain unimplemented and must be based on verified domain inputs rather than defaults or synthetic fixtures.
