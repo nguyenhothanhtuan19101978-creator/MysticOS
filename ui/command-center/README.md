@@ -88,3 +88,6 @@ The lease contract treats `now === leaseExpiresAt` as expired. Per-run `lastObse
 
 
 **P5 crash-consistency verification (pending Máy 2):** the durable browser harness now injects a synchronous failure after the snapshot and lease-watermark writes are queued but before the IndexedDB transaction commits. It verifies that neither write survives the abort, then retries the same append successfully. Run `npm run test:mystic-number-lab:durable-browser` together with the focused Vitest suites and `npm run build`. No GitHub Actions were run.
+
+
+**Harness follow-up (2026-11-30):** Máy 2 confirmed focused Vitest 25/25 and TypeScript/Vite build PASS. The durable browser harness initially failed before completing its checks with `ReferenceError: __name is not defined` inside `page.evaluate`. The browser callback was revised to avoid inferred-name arrow callbacks in the injected crash-consistency block. Durable browser verification remains pending a rerun; do not mark transaction rollback PASS until all four atomicity fields are true.
