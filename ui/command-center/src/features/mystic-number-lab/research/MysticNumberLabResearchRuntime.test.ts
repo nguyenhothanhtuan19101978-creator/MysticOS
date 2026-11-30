@@ -34,15 +34,21 @@ describe("MysticNumberLabResearchRuntime", () => {
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
 
-    it("does not close while execute is in flight, including before async validation settles", async () => {
+    it("does not close while execute is in flight, including during async manifest hashing", async () => {
         const runtime = createRuntime();
-        const execution = runtime.execute(
-            { configuration: {} } as never,
-            {} as never,
-            {} as never
-        );
+        const adapters = [
+            { adapterId: "buildContext", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runP3Measurements", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runNullValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" },
+            { adapterId: "runConformalValidation", adapterVersion: "1", implementationHash: "sha256:" + "a".repeat(64), sourceRevision: "git:a" }
+        ];
+        const adapterManifestHash = await hashExperimentSnapshotPayload(adapters);
+        const execution = runtime.execute({
+            configuration: { pipelineVersion: "p5.8.2", adapters, adapterManifestHash }
+        } as never, {} as never, {} as never);
         expect(() => runtime.close()).toThrow(/execution\(s\) are active/i);
-        await expect(execution).rejects.toThrow(/pipelineVersion/i);
+        await expect(execution).rejects.toThrow();
         expect(() => runtime.close()).not.toThrow();
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
