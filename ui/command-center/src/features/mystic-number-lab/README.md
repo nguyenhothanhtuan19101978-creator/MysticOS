@@ -157,3 +157,5 @@ The durable browser harness now seeds an expired lease, then races two independe
 
 
 - P5 artifact payload integrity at run-save boundary: `IndexedDbExperimentRunStore.save()` now verifies each persisted artifact payload hash and rereads/compares the verified record within the write transaction before committing the run transition. Browser harness regression corrupts payload but preserves hash metadata; expected `corruptArtifactPayloadRejected: true` and the run remains `running`. Máy 2 verification pending. Details: `research/RESEARCH_RUN_PERSISTENCE.md`. No GitHub Actions were run.
+
+- P5 idempotent snapshot replay integrity: append preflight now verifies an existing snapshot's payload hash before the write transaction and rechecks the record against the verified copy before advancing the lease watermark. Corruption or check/use changes fail closed; the browser harness expects `idempotentAppendCorruptionRejected: true`. Máy 2 verification pending. Details: `research/RESEARCH_RUN_PERSISTENCE.md`. No GitHub Actions were run.
