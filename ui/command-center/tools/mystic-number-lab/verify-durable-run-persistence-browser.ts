@@ -652,7 +652,7 @@ async function main(): Promise<void> {
             // Regression: run-save must reject a snapshot whose payload
             // was tampered after append even if its stored contentHash and
             // artifact reference still agree.
-            const corruptArtifactDatabaseName = databaseName + "-artifact-payload-corrupt";
+            const corruptArtifactDatabaseName = input.databaseName + "-artifact-payload-corrupt";
             const corruptArtifactRuns = new IndexedDbExperimentRunStore({
                 databaseName: corruptArtifactDatabaseName
             });
