@@ -10,6 +10,7 @@ import {
     type ExperimentSnapshotWriteFence
 } from "./ImmutableSnapshotStore";
 import { canonicalizeP3MeasurementSnapshotPayload } from "./CategoricalHMMCanonicalization";
+import { validateP3MeasurementAdapterBundle } from "./P3MeasurementAdapterContract";
 import {
     ResearchPipelineOrchestrator,
     type ResearchPipelineAdapters,
@@ -185,6 +186,12 @@ export class ResearchPipelineRunService {
             runP3Measurements: async ({ dataset: source, context, tierSeries }) => {
                 const measurements: P3MeasurementBundle =
                     await adapters.runP3Measurements({ dataset: source, context, tierSeries });
+                validateP3MeasurementAdapterBundle({
+                    bundle: measurements,
+                    dataset: source,
+                    context,
+                    tierSeries
+                });
                 await capture("p3-measurement", "p3_measurement",
                     p3Method.methodId, p3Method.methodVersion, "runP3Measurements", {
                         stage: "p3_measurement",
