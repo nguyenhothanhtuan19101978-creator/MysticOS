@@ -1,0 +1,204 @@
+import { describe, expect, it } from "vitest";
+import type { ConsensusTierSeries } from "./ConsensusTierSeries";
+import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
+import type { GenericStructuralResearchContext } from "./StructuralResearchContext";
+import {
+    getP3ResearchScopeId,
+    validateP3MeasurementBundle,
+    type P3MeasurementBundle,
+    type P3CategoricalHMMMeasurement
+} from "./P3MeasurementAdapterContract";
+
+const hash = "sha256:" + "a".repeat(64);
+
+function fixture() {
+    const context = {
+        domain: "generic",
+        scope: {
+            domain: "generic",
+            lotteryTypeId: "lottery-a",
+            regionId: "region-a",
+            definitionVersion: "1"
+        },
+        datasetIdentity: {
+            datasetVersion: "dataset-v1",
+            contentHash: hash,
+            drawCount: 2,
+            lotteryTypeId: "lottery-a",
+            regionId: "region-a",
+            definitionVersion: "1"
+        },
+        window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 2 },
+        windowObservationCount: 2,
+        eligibleDrawCount: 2,
+        researchStage: "descriptive_measurement",
+        validationPolicyVersion: "p3-validated-only-v1"
+    } as GenericStructuralResearchContext;
+
+    const dataset = {
+        datasetId: "dataset-a",
+        contentHash: hash,
+        consensus: {
+            validatedDraws: [],
+            quarantinedDraws: [],
+            summary: {
+                evaluatedDrawCount: 2,
+                validatedDrawCount: 2,
+                pendingDrawCount: 0,
+                disputedDrawCount: 0
+            }
+        }
+    } as unknown as ResearchPipelineDataset;
+
+    const series = {
+        datasetId: dataset.datasetId,
+        datasetContentHash: hash,
+        stationId: "station-a",
+        tierId: "special",
+        observationCount: 3,
+        observations: [
+            { sequenceIndex: 0, drawId: "d1", drawDate: "2026-11-01", withinDrawPosition: 0, value: "07" },
+            { sequenceIndex: 1, drawId: "d2", drawDate: "2026-11-02", withinDrawPosition: 0, value: "12" },
+            { sequenceIndex: 2, drawId: "d2", drawDate: "2026-11-02", withinDrawPosition: 1, value: "00" }
+        ],
+        values: ["07", "12", "00"]
+    } as ConsensusTierSeries;
+
+    const scopeId = getP3ResearchScopeId(context);
+    const window = context.window;
+    const hmm: P3CategoricalHMMMeasurement = {
+        stationId: "station-a",
+        tierId: "special",
+        parameterSource: "externally-specified",
+        parameterSetId: "hmm-parameters-a",
+        parameterSetVersion: "1.0.0",
+        provenance: { datasetContentHash: hash, scopeId, window },
+        inference: {
+            evaluationId: "eval-a",
+            version: "1.0.0",
+            algorithm: "categorical-hmm-forward-viterbi-v2",
+            stateCount: 2,
+            observationCount: 3,
+            logLikelihood: -4.2,
+            filteredProbabilities: [[0.7, 0.3], [0.6, 0.4], [0.5, 0.5]],
+            posteriorProbabilities: [[0.8, 0.2], [0.5, 0.5], [0.4, 0.6]]
+        },
+        decoding: {
+            evaluationId: "eval-a",
+            version: "1.0.0",
+            algorithm: "categorical-hmm-forward-viterbi-v2",
+            stateCount: 2,
+            statePath: [0, 1, 1],
+            pathLogProbability: -5.1
+        }
+    };
+
+    const bundle = {
+        csi: {
+            methodId: "composite-structural-index-v1",
+            methodVersion: "1.0.0",
+            status: "deferred",
+            score: null,
+            unit: "normalized-descriptive-index-0-to-1",
+            domain: "generic",
+            datasetIdentity: context.datasetIdentity,
+            scope: context.scope,
+            window,
+            researchStage: "descriptive_measurement",
+            validationPolicyVersion: context.validationPolicyVersion
+        },
+        tir: {
+            methodId: "topological-information-resonance",
+            methodVersion: "0.1.0",
+            status: "not_scored",
+            gatePassed: false
+        },
+        hmm: [hmm],
+        limitations: ["P3 outputs are descriptive and use externally specified HMM parameters."]
+    } as unknown as P3MeasurementBundle;
+
+    return { context, dataset, series, bundle, hmm };
+}
+
+describe("P3MeasurementAdapterContract", () => {
+    it("accepts CSI, TIR and per-tier HMM outputs with matching dataset and window provenance", () => {
+        const value = fixture();
+        expect(validateP3MeasurementBundle({
+            bundle: value.bundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toBe(value.bundle);
+    });
+
+    it("rejects HMM outputs whose observation count differs from the source tier series", () => {
+        const value = fixture();
+        const invalidBundle = {
+            ...value.bundle,
+            hmm: [{
+                ...value.hmm,
+                inference: { ...value.hmm.inference, observationCount: 2 }
+            }]
+        } as unknown as P3MeasurementBundle;
+
+        expect(() => validateP3MeasurementBundle({
+            bundle: invalidBundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/source tier-series length/i);
+    });
+
+    it("rejects HMM provenance from a different research scope", () => {
+        const value = fixture();
+        const invalidBundle = {
+            ...value.bundle,
+            hmm: [{
+                ...value.hmm,
+                provenance: { ...value.hmm.provenance, scopeId: "generic:other-region:v1" }
+            }]
+        } as unknown as P3MeasurementBundle;
+
+        expect(() => validateP3MeasurementBundle({
+            bundle: invalidBundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/provenance does not match/i);
+    });
+
+    it("rejects a TIR score without provenance", () => {
+        const value = fixture();
+        const invalidBundle = {
+            ...value.bundle,
+            tir: {
+                methodId: "topological-information-resonance",
+                methodVersion: "0.1.0",
+                status: "candidate_resonance",
+                gatePassed: true
+            }
+        } as unknown as P3MeasurementBundle;
+
+        expect(() => validateP3MeasurementBundle({
+            bundle: invalidBundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/must include dataset and window provenance/i);
+    });
+
+    it("rejects duplicate station/tier HMM outputs rather than merging sequences", () => {
+        const value = fixture();
+        const invalidBundle = {
+            ...value.bundle,
+            hmm: [value.hmm, value.hmm]
+        } as unknown as P3MeasurementBundle;
+
+        expect(() => validateP3MeasurementBundle({
+            bundle: invalidBundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/duplicate station\/tier/i);
+    });
+});
