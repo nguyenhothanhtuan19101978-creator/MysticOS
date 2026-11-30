@@ -100,16 +100,37 @@ export class ResearchPipelineRunService {
             artifactStage: ExperimentArtifactReference["stage"],
             methodId: string,
             methodVersion: string,
+            roleId: string,
             payload: unknown
         ): Promise<void> => {
+            const deterministicProvenance = queued.configuration.deterministicProvenance;
+            let snapshotPayload = payload;
+            if (deterministicProvenance) {
+                const adapterProvenance = deterministicProvenance.adapters.find(adapter =>
+                    adapter.roleId === roleId
+                );
+                if (!adapterProvenance) {
+                    throw new Error("Missing deterministic adapter provenance for snapshot stage role: " + roleId);
+                }
+                if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+                    throw new Error("Research stage snapshot payload must be an object.");
+                }
+                snapshotPayload = {
+                    ...(payload as Record<string, unknown>),
+                    deterministicProvenance: {
+                        pipelineRequestHash: deterministicProvenance.pipelineRequestHash,
+                        adapter: adapterProvenance
+                    }
+                };
+            }
             const writeFence = await this.options.beforeSnapshot?.();
-            const contentHash = await hashExperimentSnapshotPayload(payload);
+            const contentHash = await hashExperimentSnapshotPayload(snapshotPayload);
             const snapshot: ExperimentSnapshot = {
                 snapshotId: snapshotId(queued.runId, stage),
                 runId: queued.runId,
                 createdAt: now().toISOString(),
                 contentHash,
-                payload
+                payload: snapshotPayload
             };
             try {
                 if (writeFence === undefined) {
@@ -156,7 +177,7 @@ export class ResearchPipelineRunService {
                 const measurements: P3MeasurementBundle =
                     await adapters.runP3Measurements(source, context);
                 await capture("p3-measurement", "p3_measurement",
-                    p3Method.methodId, p3Method.methodVersion, {
+                    p3Method.methodId, p3Method.methodVersion, "runP3Measurements", {
                         stage: "p3_measurement",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
@@ -168,7 +189,7 @@ export class ResearchPipelineRunService {
                 const evidence: ValidationStageEvidence =
                     await adapters.runNullValidation(source, context, measurements);
                 await capture("p4-null-validation", "p4_validation",
-                    nullValidationMethod.methodId, nullValidationMethod.methodVersion, {
+                    nullValidationMethod.methodId, nullValidationMethod.methodVersion, "runNullValidation", {
                         stage: "null_validation",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
@@ -180,7 +201,7 @@ export class ResearchPipelineRunService {
                 const evidence: ValidationStageEvidence =
                     await adapters.runWalkForwardValidation(source, context, measurements, nullEvidence);
                 await capture("p4-walk-forward", "p4_validation",
-                    walkForwardMethod.methodId, walkForwardMethod.methodVersion, {
+                    walkForwardMethod.methodId, walkForwardMethod.methodVersion, "runWalkForwardValidation", {
                         stage: "walk_forward_validation",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
@@ -196,7 +217,7 @@ export class ResearchPipelineRunService {
                         source, context, measurements, nullEvidence, walkForwardEvidence
                     );
                 await capture("p4-conformal", "p4_validation",
-                    conformalMethod.methodId, conformalMethod.methodVersion, {
+                    conformalMethod.methodId, conformalMethod.methodVersion, "runConformalValidation", {
                         stage: "conformal_validation",
                         datasetId: source.datasetId,
                         datasetContentHash: source.contentHash,
