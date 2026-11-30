@@ -286,7 +286,9 @@ async function main(): Promise<void> {
             async function reclaim(runId: string, now: string, token: string) {
                 const persisted = await runs.get(runId);
                 if (!persisted) throw new Error(`Interrupted run "${runId}" was not restored.`);
-                const { startedAt: _startedAt, completedAt: _completedAt, ...identity } = persisted;
+                const identity = { ...persisted };
+                delete identity.startedAt;
+                delete identity.completedAt;
                 const queued = validateExperimentRunRecord({
                     ...identity,
                     status: "queued",
@@ -294,14 +296,11 @@ async function main(): Promise<void> {
                 });
                 return runs.claim({
                     run: queued,
-                    requestHash: await hashExperimentRun(queued),
+                    requestHash: await hashExperimentSnapshotPayload(queued),
                     now,
                     leaseMilliseconds: 60_000,
                     token
                 });
-            }
-            async function hashExperimentRun(value: unknown) {
-                return hashExperimentSnapshotPayload(value);
             }
 
             const afterSnapshotClaim = await reclaim(
