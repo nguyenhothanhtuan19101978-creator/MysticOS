@@ -97,7 +97,10 @@ criteria have passed.
 ## P5.8.4 implementation checkpoint — consensus regional context bridge
 
 Implementation is now present in `ConsensusRegionalResearchContext.ts` and
-exported from the research barrel.
+exported from the research barrel. The bridge requires the issuer catalogue,
+station catalogue and immutable source-evidence records; it validates catalogue
+evidence integrity, resolves the exact issuer and station on each selected draw
+date, and binds a hash of those catalogue/evidence inputs into its return value.
 
 The bridge requires all of the following as explicit inputs:
 - a `ResearchPipelineDataset` created by the consensus dataset builder;
@@ -128,7 +131,18 @@ The observation values remain the consensus gate's two-digit projection;
 original full prize strings are not reconstructed.
 
 Current implementation status: code, focused test file and research barrel
-export are committed. **Máy 2 targeted tests and production build are pending**.
+export are committed. The tests cover station/issuer scope filtering, two-digit
+projection cardinality, exact dataset hash, clean-consensus gating, duplicate
+date rejection, active station resolution, catalogue evidence mismatch, and
+effective-date/window failures. **Máy 2 targeted tests and production build are pending**.
 Do not claim P5.8.4 complete until local verification succeeds and any issues
 are resolved. This bridge is not yet wired into a production five-adapter
 registry or an application-owned run workflow.
+
+
+Scope note: this first bridge is intentionally regional because
+`CrossSourceConsensusGate` emits station-scoped two-digit tier records. Generic
+numeric `DrawRecord` research continues to use
+`validateGenericResearchEligibility` and
+`createGenericStructuralResearchContext`; a generic consensus bridge requires
+a separate generic consensus contract and is not inferred from tier data.
