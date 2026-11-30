@@ -487,6 +487,20 @@ async function main(): Promise<void> {
             if (orderClaim.kind !== "acquired") {
                 throw new Error("Artifact-order run was not claimed.");
             }
+            // Persist the claimed run as running before appending snapshots.
+            // Snapshot persistence is fenced against the durable run state.
+            const orderRunningBase = validateExperimentRunRecord({
+                ...orderQueued,
+                status: "running",
+                startedAt: "2026-11-30T00:00:02.900Z",
+                artifacts: []
+            });
+            await runs.save({
+                run: orderRunningBase,
+                token: orderClaim.token,
+                now: "2026-11-30T00:00:02.900Z",
+                leaseMilliseconds: 60_000
+            });
             const orderPayloadA = { stage: "artifact-order-a", value: 1 };
             const orderPayloadB = { stage: "artifact-order-b", value: 2 };
             const orderSnapshotA = {
