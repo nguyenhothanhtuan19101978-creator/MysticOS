@@ -109,9 +109,17 @@ async function main(): Promise<void> {
                 contentHash,
                 payload
             };
-            await snapshots.append(snapshot);
+            await snapshots.append(snapshot, {
+                runId: queued.runId,
+                leaseToken: claim.token,
+                now: "2026-11-30T00:00:04.000Z"
+            });
             // Identical append is idempotent; a different payload under this ID is rejected.
-            await snapshots.append({ ...snapshot, createdAt: "2026-11-30T00:00:05.000Z" });
+            await snapshots.append({ ...snapshot, createdAt: "2026-11-30T00:00:05.000Z" }, {
+                runId: queued.runId,
+                leaseToken: claim.token,
+                now: "2026-11-30T00:00:05.000Z"
+            });
             let changedSnapshotRejected = false;
             try {
                 const changedPayload = { stage: "p3_measurement", measurements: { csi: { score: 0.9 } } };
@@ -119,11 +127,103 @@ async function main(): Promise<void> {
                     ...snapshot,
                     contentHash: await hashExperimentSnapshotPayload(changedPayload),
                     payload: changedPayload
+                }, {
+                    runId: queued.runId,
+                    leaseToken: claim.token,
+                    now: "2026-11-30T00:00:05.000Z"
                 });
             } catch {
                 changedSnapshotRejected = true;
             }
             if (!changedSnapshotRejected) throw new Error("Snapshot ID reuse with changed content was accepted.");
+
+            // A second run proves the snapshot write itself is fenced, not only
+            // the lifecycle update. Worker one loses its lease; worker two takes over.
+            const interruptedQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-interrupted-after-snapshot-002",
+                experimentId: "browser-interrupted-experiment"
+            });
+            const interruptedRequestHash = await hashExperimentSnapshotPayload(interruptedQueued);
+            const interruptedClaim = await runs.claim({
+                run: interruptedQueued,
+                requestHash: interruptedRequestHash,
+                now: "2026-11-30T00:01:00.000Z",
+                leaseMilliseconds: 1_000,
+                token: "interrupted-worker-one"
+            });
+            if (interruptedClaim.kind !== "acquired") throw new Error("Interrupted worker did not acquire its run.");
+            const interruptedRunning = validateExperimentRunRecord({
+                ...interruptedQueued,
+                status: "running",
+                startedAt: "2026-11-30T00:01:00.000Z"
+            });
+            await runs.save({
+                run: interruptedRunning,
+                token: interruptedClaim.token,
+                now: "2026-11-30T00:01:00.000Z",
+                leaseMilliseconds: 1_000
+            });
+            const takeover = await secondWorker.claim({
+                run: interruptedQueued,
+                requestHash: interruptedRequestHash,
+                now: "2026-11-30T00:01:02.000Z",
+                leaseMilliseconds: 60_000,
+                token: "interrupted-worker-two"
+            });
+            if (takeover.kind !== "acquired") throw new Error("Replacement worker could not reclaim expired run.");
+            const interruptedPayload = { stage: "p3_measurement", measurements: { csi: { score: 0.33 } } };
+            const interruptedSnapshot = {
+                snapshotId: interruptedQueued.runId + ":p3-measurement",
+                runId: interruptedQueued.runId,
+                createdAt: "2026-11-30T00:01:02.000Z",
+                contentHash: await hashExperimentSnapshotPayload(interruptedPayload),
+                payload: interruptedPayload
+            };
+            let staleWorkerSnapshotRejected = false;
+            try {
+                await snapshots.append(interruptedSnapshot, {
+                    runId: interruptedQueued.runId,
+                    leaseToken: interruptedClaim.token,
+                    now: "2026-11-30T00:01:02.100Z"
+                });
+            } catch {
+                staleWorkerSnapshotRejected = true;
+            }
+            if (!staleWorkerSnapshotRejected) {
+                throw new Error("A stale worker appended a snapshot after lease takeover.");
+            }
+            await snapshots.append(interruptedSnapshot, {
+                runId: interruptedQueued.runId,
+                leaseToken: takeover.token,
+                now: "2026-11-30T00:01:02.200Z"
+            });
+
+            // A third run crashes before its first snapshot; restart must reclaim it.
+            const interruptedBeforeSnapshot = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-interrupted-before-snapshot-003",
+                experimentId: "browser-interrupted-before-snapshot"
+            });
+            const beforeSnapshotHash = await hashExperimentSnapshotPayload(interruptedBeforeSnapshot);
+            const beforeSnapshotClaim = await runs.claim({
+                run: interruptedBeforeSnapshot,
+                requestHash: beforeSnapshotHash,
+                now: "2026-11-30T00:03:00.000Z",
+                leaseMilliseconds: 1_000,
+                token: "before-snapshot-worker-one"
+            });
+            if (beforeSnapshotClaim.kind !== "acquired") throw new Error("Pre-snapshot crash run was not claimed.");
+            await runs.save({
+                run: validateExperimentRunRecord({
+                    ...interruptedBeforeSnapshot,
+                    status: "running",
+                    startedAt: "2026-11-30T00:03:00.000Z"
+                }),
+                token: beforeSnapshotClaim.token,
+                now: "2026-11-30T00:03:00.000Z",
+                leaseMilliseconds: 1_000
+            });
 
             const artifact = {
                 artifactId: snapshot.snapshotId,
@@ -162,6 +262,7 @@ async function main(): Promise<void> {
                 competingWorker: competing.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
+                staleWorkerSnapshotRejected,
                 artifactCount: replay.run.artifacts.length
             };
         }, { databaseName, modulePath, contractsPath, snapshotPath });
