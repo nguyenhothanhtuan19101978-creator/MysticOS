@@ -119,7 +119,7 @@ export class ResearchPipelineRunService {
                     throw new Error("Research stage snapshot payload must be an object.");
                 }
                 snapshotPayload = {
-                    ...(payload as Record<string, unknown>),
+                    ...(snapshotPayload as Record<string, unknown>),
                     deterministicProvenance: {
                         pipelineRequestHash: deterministicProvenance.pipelineRequestHash,
                         adapter: adapterProvenance
