@@ -1,4 +1,4 @@
-import type { CategoricalHMMParameters } from "./CategoricalHMM";
+import { CATEGORICAL_HMM_ALGORITHM, type CategoricalHMMParameters } from "./CategoricalHMM";
 
 export const CATEGORICAL_HMM_CANONICALIZATION_VERSION =
     "categorical-hmm-state-canonicalization-v1" as const;
@@ -279,8 +279,6 @@ export function canonicalizeCategoricalHMM(
     });
 }
 
-
-import { CATEGORICAL_HMM_ALGORITHM } from "./CategoricalHMM";
 
 function isSnapshotRecord(value: unknown): value is Record<string, unknown> {
     return value !== null && typeof value === "object" && !Array.isArray(value);
