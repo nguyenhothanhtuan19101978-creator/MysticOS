@@ -16,6 +16,7 @@ import {
     type ResearchPipelineRunInput,
     type ResearchPipelineRunServiceOptions
 } from "./ResearchPipelineRunService";
+import { verifyDeterministicPipelineProvenance } from "./DeterministicResearch";
 import type {
     ResearchPipelineAdapters,
     ResearchPipelineDataset
@@ -78,7 +79,23 @@ export class ResearchPipelineRunCoordinator {
         if (queued.dataset.contentHash.toLowerCase() !== dataset.contentHash.toLowerCase()) {
             throw new Error("Experiment run dataset hash does not match the pipeline dataset.");
         }
-        const requestHash = await hashExperimentSnapshotPayload(queued);
+        const deterministicProvenance = queued.configuration.deterministicProvenance;
+        if (deterministicProvenance) {
+            if (!queued.configuration.pipelineVersion) {
+                throw new Error("Deterministic pipeline provenance requires a pipeline version.");
+            }
+            await verifyDeterministicPipelineProvenance({
+                pipelineVersion: queued.configuration.pipelineVersion,
+                datasetConsensusHash: dataset.contentHash,
+                provenance: deterministicProvenance
+            });
+        }
+        // Keep the role-keyed pipeline hash explicit in the reservation fingerprint.
+        // The full queued record is also hashed, so changing any provenance detail conflicts.
+        const requestHash = await hashExperimentSnapshotPayload({
+            run: queued,
+            pipelineRequestHash: deterministicProvenance?.pipelineRequestHash ?? null
+        });
         const tokenFactory = this.options.createLeaseToken ?? defaultLeaseToken;
         const claim: ExperimentRunClaim = await this.runStore.claim({
             run: queued,
