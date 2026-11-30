@@ -576,3 +576,66 @@ Modules may be narrowed/deferred if estimator validity, null assumptions, featur
 - Owner-reported npx eslint src/features/mystic-number-lab: exit 0, no errors or warnings after fixing the unused _identity test variable.
 - The fix was committed as e4d1fa22a1b8e6ff2f0f2429ca03016359cc0892; Machine 2 fast-forwarded to that commit.
 - Next implementation work remains within the approved P3 scope. Add TIR contracts test-first only after synchronizing the documentation update and confirming local Git state. P4 validation requires separate approval.
+
+
+## Machine handoff checkpoint — 2026-11-30 — Mystic Number Lab P5 durable run integrity
+
+### Repository checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Work continues directly on `main`; no feature branch or pull request.
+- GitHub `main` at documentation preparation: `2127af0dd4459c4a87727c58582867871073df8b` (`test(mystic-number-lab): reject durable artifact reordering`).
+- Recent implementation commits include:
+  - `73218a18f91c076df9493a892f8508c04c75ff3f` — preserve in-memory artifact order.
+  - `420a4bb44f6640eb2a73ed9a58f1aafeae2aee6e` — preserve append-only artifact order.
+  - `7872287ae64744b81af2d47ad4da872458e6a748` — reject artifact history reordering.
+  - `2127af0dd4459c4a87727c58582867871073df8b` — reject durable artifact reordering.
+- Machine 2 path reported in this session: `T:\MysticOs Máy 2\ui\command-center`.
+- The local `git status` / local HEAD were not supplied in this checkpoint. Do not infer that the checkout is clean or synchronized merely because the test prompt showed this path.
+
+### Machine 2 verification — owner-reported output
+
+- Vitest 4.1.10.
+- Focused run suites: **3 files / 36 tests passed**:
+  - `ResearchPipelineRunCoordinator.test.ts`: 19.
+  - `ResearchPipelineRunService.test.ts`: 10.
+  - `MysticNumberLabResearchRuntime.test.ts`: 7.
+- `npm run build`: TypeScript build and Vite production build completed; Vite transformed 1,195 modules and reported `built in 937ms`. The >500 kB chunk-size advisory is non-fatal; PowerShell surfaced Vite's stderr warning as `NativeCommandError`, but the build completion line was present.
+- `npm run test:mystic-number-lab:durable-browser`: **FAIL**, not PASS. Playwright evaluation failed in `IndexedDbExperimentPersistence.append()` at source line 482 with:
+  `Run lease expired or was lost; stale worker cannot persist a snapshot.`
+  The stack points to the browser harness callback but does not identify which logical fixture/run stage caused the append failure.
+- Consequently, the newly added browser assertion `artifactOrderReorderingRejected` has **not** been confirmed by a completed browser-harness result. Do not mark the durable browser suite green.
+- The earlier browser verification checkpoint remains valid only for its earlier code revision; it must not be conflated with this latest failed run.
+
+### Current interpretation and next action
+
+- The 36 focused unit tests pass, including the in-memory artifact-order regression.
+- Production build passes with a non-fatal chunk-size warning.
+- Durable browser verification is unresolved. The current error is a lease-fence rejection; it is not evidence that the append-only ordering invariant itself is wrong.
+- Next bounded task: add stage/run-specific diagnostic context around each browser-harness snapshot append (run ID, logical fixture name, supplied lease timestamp, and operation stage), preserving the original rejection and lease-fencing semantics. Re-run only `npm run test:mystic-number-lab:durable-browser` after that diagnostic change. Do not rerun the 36 unit tests or build unless source implementation changes require it.
+- Do not weaken lease expiry, monotonic-clock, token-fencing, snapshot-integrity, or append-only artifact-order checks to make the harness pass.
+- The separate P5 append-acknowledgement/readback recovery regression remains recorded as pending in `research/RESEARCH_RUN_PERSISTENCE.md`; do not mark it verified from this run.
+
+### Switch-machine safety
+
+Before synchronizing the next machine, inspect and record:
+```powershell
+git status --short --branch
+git rev-parse HEAD
+git rev-parse origin/main
+git log -5 --oneline
+git remote -v
+```
+Then fetch/fast-forward only after reviewing local divergence and preserving every modified/untracked file. Never use `git reset --hard`, `git clean`, blanket staging, or discard local work. Daily environment diagnostic from `ui/command-center`:
+```powershell
+npm ls vitest
+``
+Use the known Windows invocation when needed:
+```powershell
+.\node_modules\.bin\vitest.cmd run ...
+``
+No GitHub Actions were run or requested for this checkpoint.
+
+### Resume phrase
+
+"Continue Mystic Number Lab P5 from the 2026-11-30 checkpoint in MYSTICOS_HANDOFF.md. First inspect the new machine's repository root, branch, HEAD, origin/main and working tree without discarding anything. The 36 focused tests and production build passed on Máy 2; the durable browser harness failed on a lease-fenced append and needs stage/run diagnostics before its next targeted rerun."
