@@ -159,7 +159,7 @@ describe("ResearchPipelineOrchestrator", () => {
             ...adapters(calls),
             buildContext: async () => ({
                 datasetIdentity: { contentHash: "sha256:" + "b".repeat(64) }
-            })
+            } as ResearchPipelineContext)
         };
 
         await expect(
