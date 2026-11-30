@@ -47,6 +47,20 @@ describe("Categorical HMM", () => {
         expect(() => inferCategoricalHMM(input([]))).toThrow(/at least one categorical observation/i);
     });
 
+    it("treats zero-probability transitions and emissions as impossible paths", () => {
+        const impossibleParameters = {
+            initialProbabilities: [1, 0],
+            transitionMatrix: [[1, 0], [0, 1]],
+            emissionMatrix: [emission(7), emission(8)]
+        };
+        const impossibleInput = {
+            ...input(["07", "08"]),
+            parameters: impossibleParameters
+        };
+        expect(() => decodeCategoricalHMM(impossibleInput)).toThrow(/no valid hidden-state path/i);
+        expect(() => inferCategoricalHMM(impossibleInput)).toThrow(/could not be normalized/i);
+    });
+
     it("rejects invalid probability dimensions and non-normalized rows", () => {
         expect(() => inferCategoricalHMM({
             ...input(["07"]),
