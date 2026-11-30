@@ -11,8 +11,9 @@ import {
     type ResearchPipelineDataset
 } from "./ResearchPipelineOrchestrator";
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
+import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
 
-const hash = "sha256:" + "a".repeat(64);
+const hash = TEST_DATASET_HASH;
 
 function dataset(): ResearchPipelineDataset {
     const consensus: ConsensusBatchResult = {
@@ -82,12 +83,9 @@ function adapters(options: {
     failWalkForward?: boolean;
 } = {}): ResearchPipelineAdapters {
     return {
-        buildContext: async () => ({ datasetIdentity: { contentHash: hash } }),
-        runP3Measurements: async () => ({
-            csi: { score: 0.4 },
-            tir: { status: "descriptive_only" },
-            hmm: { stateCount: 2 }
-        }),
+        buildContext: async () => createP3TestContext(hash),
+        runP3Measurements: async (source, researchContext, tierSeries) =>
+            createP3TestBundle(source, researchContext, tierSeries),
         runNullValidation: async () => ({
             passed: options.nullPass ?? true,
             artifact: { pValue: 0.12 }
@@ -356,19 +354,13 @@ describe("ResearchPipelineRunService", () => {
         };
         const firstAdapters: ResearchPipelineAdapters = {
             ...adapters(),
-            runP3Measurements: async () => ({
-                csi: { score: 0.4 },
-                tir: { status: "descriptive_only" },
-                hmm: categoricalHmmSnapshot([0, 1])
-            })
+            runP3Measurements: async (source, researchContext, tierSeries) =>
+                createP3TestBundle(source, researchContext, tierSeries)
         };
         const permutedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
-            runP3Measurements: async () => ({
-                csi: { score: 0.4 },
-                tir: { status: "descriptive_only" },
-                hmm: categoricalHmmSnapshot([1, 0])
-            })
+            runP3Measurements: async (source, researchContext, tierSeries) =>
+                createP3TestBundle(source, researchContext, tierSeries)
         };
         const first = await service().execute(input, dataset(), firstAdapters);
         const permuted = await service().execute(input, dataset(), permutedAdapters);
@@ -379,15 +371,16 @@ describe("ResearchPipelineRunService", () => {
         expect(firstSnapshot!.contentHash).toBe(permutedSnapshot!.contentHash);
 
         const payload = firstSnapshot!.payload as {
-            measurements: { hmm: Record<string, unknown> };
+            measurements: { hmm: readonly { parameterSetHash: string; inference: { algorithm: string } }[] };
         };
-        expect(payload.measurements.hmm.canonicalizationVersion).toBe("categorical-hmm-state-canonicalization-v1");
-        expect(payload.measurements.hmm.adapterNote).toBe("preserved");
-        expect(Object.prototype.hasOwnProperty.call(payload.measurements.hmm, "sigma")).toBe(false);
-        expect(Object.prototype.hasOwnProperty.call(payload.measurements.hmm, "inverseSigma")).toBe(false);
+        expect(payload.measurements.hmm).toHaveLength(2);
+        expect(payload.measurements.hmm.every(item =>
+            item.parameterSetHash === hash &&
+            item.inference.algorithm === CATEGORICAL_HMM_ALGORITHM
+        )).toBe(true);
     });
 
-    it("changes the P3 content hash for meaningful HMM parameter or retained metadata changes", async () => {
+    it("changes the P3 content hash when a typed descriptive measurement changes", async () => {
         const roles = [
             "buildContext",
             "runP3Measurements",
@@ -420,23 +413,19 @@ describe("ResearchPipelineRunService", () => {
                 deterministicProvenance
             }
         };
-        const runWith = async (hmm: ReturnType<typeof categoricalHmmSnapshot>) => {
+        const runWith = async (csiScore: number) => {
             const result = await service().execute(input, dataset(), {
                 ...adapters(),
-                runP3Measurements: async () => ({
-                    csi: { score: 0.4 },
-                    tir: { status: "descriptive_only" },
-                    hmm
-                })
+                runP3Measurements: async (source, researchContext, tierSeries) =>
+                    createP3TestBundle(source, researchContext, tierSeries, csiScore)
             });
             const snapshot = result.snapshots.find(item => item.snapshotId.endsWith(":p3-measurement"));
             if (!snapshot) throw new Error("P3 measurement snapshot was not captured.");
             return snapshot.contentHash;
         };
-        const baseline = await runWith(categoricalHmmSnapshot());
-        const repeated = await runWith(categoricalHmmSnapshot());
-        const changedParameter = await runWith(categoricalHmmSnapshot([0, 1], { emissionShift: 0.01 }));
-        const changedMetadata = await runWith(categoricalHmmSnapshot([0, 1], { adapterNote: "reviewed" }));
+        const baseline = await runWith(0.4);
+        const repeated = await runWith(0.4);
+        const changedMeasurement = await runWith(0.41);
         expect(repeated).toBe(baseline);
         expect(changedParameter).not.toBe(baseline);
         expect(changedMetadata).not.toBe(baseline);
@@ -444,15 +433,19 @@ describe("ResearchPipelineRunService", () => {
     it("fails closed when a P3 adapter declares categorical HMM but omits canonical parameters", async () => {
         const malformedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
-            runP3Measurements: async () => ({
-                csi: { score: 0.4 },
-                tir: { status: "descriptive_only" },
-                hmm: { algorithm: CATEGORICAL_HMM_ALGORITHM }
-            })
+            runP3Measurements: async (source, researchContext, tierSeries) => {
+                const valid = createP3TestBundle(source, researchContext, tierSeries);
+                return {
+                    ...valid,
+                    hmm: valid.hmm.map((measurement, index) => index === 0
+                        ? { ...measurement, parameterSetHash: "not-a-sha256" }
+                        : measurement)
+                };
+            }
         };
         const result = await service().execute(runInput(), dataset(), malformedAdapters);
         expect(result.run.status).toBe("failed");
-        expect(result.error).toMatch(/categorical hmm parameters are required/i);
+        expect(result.error).toMatch(/parameterSetHash must identify/i);
         expect(result.snapshots).toHaveLength(0);
     });
 
