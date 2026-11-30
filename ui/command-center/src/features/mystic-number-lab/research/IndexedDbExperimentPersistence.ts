@@ -245,7 +245,13 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             return { kind: "terminal", run: existing.run };
         }
         if (existing.lastObservedAt !== undefined) {
-            assertNondecreasingLeaseTime(timestamp, existing.lastObservedAt);
+            try {
+                assertNondecreasingLeaseTime(timestamp, existing.lastObservedAt);
+            } catch (error) {
+                transaction.abort();
+                await done.catch(() => undefined);
+                throw error;
+            }
         } else if (existing.leaseToken && existing.leaseExpiresAt > timestamp) {
             // Legacy lease rows have no clock watermark. Keep them busy until
             // their original expiry, then allow a fenced takeover.
@@ -346,7 +352,13 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             await done.catch(() => undefined);
             throw new Error("Run lease expired or was lost; stale worker cannot continue.");
         }
-        assertNondecreasingLeaseTime(timestamp, value.lastObservedAt);
+        try {
+            assertNondecreasingLeaseTime(timestamp, value.lastObservedAt);
+        } catch (error) {
+            transaction.abort();
+            await done.catch(() => undefined);
+            throw error;
+        }
         store.put({ ...value, leaseExpiresAt: timestamp + input.leaseMilliseconds, lastObservedAt: timestamp });
         await done;
     }
