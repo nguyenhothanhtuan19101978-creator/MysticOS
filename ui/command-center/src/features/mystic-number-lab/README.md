@@ -172,3 +172,13 @@ The durable browser harness now seeds an expired lease, then races two independe
 - Added deterministic archive bundle creation and verification with per-snapshot payload hashes, archive-level SHA-256, and terminal artifact/snapshot bijection checks.
 - Release authorization requires an explicit approval bound to the exact terminal run and verified archive hash. This is a validation gate only; it does not delete records.
 - Independent durable archive storage, approver authentication, quota monitoring/warnings, and crash-safe archive/release orchestration are not implemented. Original evidence must remain in place.
+
+
+## P5 snapshot retention — Máy 1 verification (2026-11-30)
+
+- Commit under verification: `6c5e7184def48b039ca7c6af09b86bc718c3a338`.
+- Owner-reported focused verification on Máy 1: `SnapshotRetentionPolicy.test.ts` passed **1 file / 4 tests**.
+- `npm run build` completed TypeScript and Vite production builds successfully (1,195 modules; Vite built in 2.28s).
+- Vite emitted the existing non-fatal advisory for chunks larger than 500 kB.
+- This verifies the retention-policy foundation and production build at the reported revision; it does not verify the full Mystic Number Lab suite, durable external archive storage, approver authentication, or any deletion/release workflow.
+- No GitHub Actions were run.
