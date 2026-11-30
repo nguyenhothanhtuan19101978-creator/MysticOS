@@ -44,7 +44,7 @@ const run: ExperimentRunRecord = {
         stage: "p3_measurement",
         methodId: "csi",
         methodVersion: "1.0.0",
-        contentHash: "sha256:" + "0".repeat(64),
+        contentHash: "sha256:644852ec32ca15bd03a7cb45085c23a5a7381e4dc863a5dbdd7dab989dc81868",
         mediaType: "application/json"
     }]
 };
