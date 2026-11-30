@@ -1046,6 +1046,17 @@ async function main(): Promise<void> {
             const snapshots = new IndexedDbExperimentPersistence({ databaseName: input.databaseName });
             const runs = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
             const run = await runs.get("browser-durable-run-001");
+            if (!run) throw new Error("Completed durable run was not restored.");
+            const {
+                startedAt: _historyStartedAt,
+                completedAt: _historyCompletedAt,
+                ...historyRunIdentity
+            } = run;
+            const historyQueued = validateExperimentRunRecord({
+                ...historyRunIdentity,
+                status: "queued",
+                artifacts: []
+            });
             const artifacts = await snapshots.listByRun("browser-durable-run-001");
             const durableSnapshot = await snapshots.get("browser-durable-run-001:p3-measurement");
             const durablePayload = durableSnapshot?.payload as {
@@ -1132,7 +1143,7 @@ async function main(): Promise<void> {
             const tieCreatedAt = "2099-01-01T00:00:00.000Z";
             const tieRuns = ["browser-history-tie-a", "browser-history-tie-b"].map(runId =>
                 validateExperimentRunRecord({
-                    ...queued,
+                    ...historyQueued,
                     runId,
                     experimentId: runId,
                     createdAt: tieCreatedAt,
@@ -1154,7 +1165,7 @@ async function main(): Promise<void> {
             }
             const cursorFirstPage = await runtime.listRunsPage({ limit: 1 });
             const insertedBetweenPages = validateExperimentRunRecord({
-                ...queued,
+                ...historyQueued,
                 runId: "browser-history-inserted-between-pages",
                 experimentId: "browser-history-inserted-between-pages",
                 createdAt: "2100-01-01T00:00:00.000Z",
