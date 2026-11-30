@@ -185,7 +185,7 @@ describe("P3MeasurementAdapterContract", () => {
             dataset: value.dataset,
             context: value.context,
             tierSeries: [value.series]
-        })).toThrow(/must include dataset and window provenance/i);
+        })).toThrow(/must remain not_scored in the P3/i);
     });
 
     it("rejects duplicate station/tier HMM outputs rather than merging sequences", () => {
