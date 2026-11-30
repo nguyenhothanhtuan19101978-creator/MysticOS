@@ -876,7 +876,7 @@ async function main(): Promise<void> {
                 databaseName: identityDatabaseName
             });
             const identityQueued = validateExperimentRunRecord({
-                ...queued,
+                ...corruptQueued,
                 runId: "browser-corrupt-identity-009",
                 experimentId: "browser-corrupt-identity"
             });
@@ -974,7 +974,8 @@ async function main(): Promise<void> {
             restored.runHistoryCount < 3 || restored.firstHistoryPageCount !== 1 ||
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
-            !restored.corruptFingerprintRejected || !restored.versionchangeUpgradeSucceeded ||
+            !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
+            !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
