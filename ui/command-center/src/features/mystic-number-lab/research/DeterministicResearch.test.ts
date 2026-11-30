@@ -48,6 +48,16 @@ describe("deterministic research provenance", () => {
         }
     });
 
+    it("rejects unknown PRNG identifiers instead of silently selecting SFC32", () => {
+        expect(() => createDeterministicPrng({
+            derivedSeedUint32: 7,
+            prngAlgorithm: "typo"
+        } as unknown as Parameters<typeof createDeterministicPrng>[0]))
+            .toThrow(/unsupported deterministic PRNG algorithm/i);
+        expect(() => createDeterministicPrng(null as unknown as Parameters<typeof createDeterministicPrng>[0]))
+            .toThrow(/seed specification is required/i);
+    });
+
     it("does not depend on Math.random for deterministic PRNG streams", () => {
         const originalRandom = Math.random;
         Math.random = () => { throw new Error("Non-deterministic RNG forbidden"); };
