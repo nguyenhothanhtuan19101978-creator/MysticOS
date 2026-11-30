@@ -298,26 +298,26 @@ export async function createDeterministicPipelineProvenance(input: {
     const adapterVersionHashes: Record<string, string> = Object.create(null) as Record<string, string>;
     const adapters: AdapterProvenance[] = [];
     for (const candidate of input.adapters) {
-        if (candidate.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
+        const provenance = await createAdapterProvenance(candidate);
+        if (provenance.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
             throw new Error("Every adapter provenance record must reference the pipeline consensus dataset hash.");
         }
-        if (roles.has(candidate.roleId)) {
-            throw new Error("Duplicate deterministic adapter roleId is not allowed: " + candidate.roleId);
+        if (roles.has(provenance.roleId)) {
+            throw new Error("Duplicate deterministic adapter roleId is not allowed: " + provenance.roleId);
         }
-        if (adapterIds.has(candidate.adapterId)) {
-            throw new Error("Duplicate deterministic adapter adapterId is not allowed: " + candidate.adapterId);
+        if (adapterIds.has(provenance.adapterId)) {
+            throw new Error("Duplicate deterministic adapter adapterId is not allowed: " + provenance.adapterId);
         }
-        if (roleStreamKeys.has(candidate.seedSpec.roleStreamKey)) {
+        if (roleStreamKeys.has(provenance.seedSpec.roleStreamKey)) {
             throw new Error("Deterministic adapter role stream keys must be unique.");
         }
-        if (derivedSeeds.has(candidate.seedSpec.derivedSeedUint32)) {
+        if (derivedSeeds.has(provenance.seedSpec.derivedSeedUint32)) {
             throw new Error("Deterministic adapter derived seeds must be unique within a pipeline.");
         }
-        roles.add(candidate.roleId);
-        adapterIds.add(candidate.adapterId);
-        roleStreamKeys.add(candidate.seedSpec.roleStreamKey);
-        derivedSeeds.add(candidate.seedSpec.derivedSeedUint32);
-        const provenance = await createAdapterProvenance(candidate);
+        roles.add(provenance.roleId);
+        adapterIds.add(provenance.adapterId);
+        roleStreamKeys.add(provenance.seedSpec.roleStreamKey);
+        derivedSeeds.add(provenance.seedSpec.derivedSeedUint32);
         adapterVersionHashes[provenance.roleId] = await computeAdapterVersionHash(provenance);
         adapters.push(provenance as AdapterProvenance);
     }
