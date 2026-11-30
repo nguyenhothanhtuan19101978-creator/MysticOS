@@ -191,6 +191,13 @@ export async function computeAdapterVersionHash(desc: AdapterVersionDescriptor):
     const seed = desc.seedSpec;
     assertNonBlank(seed.rootSeed, "seedSpec.rootSeed");
     assertNonBlank(seed.roleStreamKey, "seedSpec.roleStreamKey");
+    if (seed.prngAlgorithm !== "sfc32" && seed.prngAlgorithm !== "mulberry32") {
+        throw new Error("seedSpec.prngAlgorithm is unsupported.");
+    }
+    if (seed.sampleCount !== undefined &&
+        (!Number.isSafeInteger(seed.sampleCount) || seed.sampleCount < 1)) {
+        throw new Error("seedSpec.sampleCount must be a positive safe integer when supplied.");
+    }
     if (deriveRoleSeedUint32(seed.rootSeed, seed.roleStreamKey) !== seed.derivedSeedUint32) {
         throw new Error("seedSpec.derivedSeedUint32 does not match its root seed and role stream key.");
     }
