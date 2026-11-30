@@ -9,6 +9,7 @@ import {
 } from "./ResearchPipelineRunCoordinator";
 import type { ExperimentRunRecord } from "./ExperimentRunContracts";
 import { hashExperimentSnapshotPayload, type ExperimentSnapshot } from "./ImmutableSnapshotStore";
+import { verifyDeterministicPipelineProvenance } from "./DeterministicResearch";
 import type {
     ResearchPipelineRunExecution,
     ResearchPipelineRunInput
@@ -57,10 +58,10 @@ export class MysticNumberLabResearchRuntime {
         // cannot race the async manifest digest or coordinator claim.
         this.activeExecutions += 1;
         try {
-            const { pipelineVersion, adapterManifestHash, adapters: adapterManifest } = input.configuration;
-            if (!pipelineVersion?.trim() || !adapterManifestHash || !adapterManifest?.length) {
+            const { pipelineVersion, adapterManifestHash, adapters: adapterManifest, deterministicProvenance } = input.configuration;
+            if (!pipelineVersion?.trim() || !adapterManifestHash || !adapterManifest?.length || !deterministicProvenance) {
                 throw new Error(
-                    "Production research runs require pipelineVersion and a complete versioned adapter provenance manifest."
+                    "Production research runs require pipelineVersion, a complete adapter manifest, and deterministic per-role provenance."
                 );
             }
             const verifiedManifestHash = await hashExperimentSnapshotPayload(adapterManifest);
@@ -78,6 +79,21 @@ export class MysticNumberLabResearchRuntime {
             if (requiredAdapters.some(adapterId => !suppliedAdapters.has(adapterId)) ||
                 suppliedAdapters.size !== requiredAdapters.length) {
                 throw new Error("Adapter provenance manifest must identify each of the five pipeline adapters exactly once.");
+            }
+            const verifiedDeterministicProvenance = await verifyDeterministicPipelineProvenance({
+                pipelineVersion,
+                datasetConsensusHash: dataset.contentHash,
+                provenance: deterministicProvenance
+            });
+            const deterministicRoles = new Set(verifiedDeterministicProvenance.adapters.map(adapter => adapter.roleId));
+            if (requiredAdapters.some(roleId => !deterministicRoles.has(roleId)) ||
+                deterministicRoles.size !== requiredAdapters.length) {
+                throw new Error("Deterministic provenance must identify each of the five pipeline adapter roles exactly once.");
+            }
+            const deterministicAdapterIds = new Set(verifiedDeterministicProvenance.adapters.map(adapter => adapter.adapterId));
+            if (requiredAdapters.some(adapterId => !deterministicAdapterIds.has(adapterId)) ||
+                deterministicAdapterIds.size !== requiredAdapters.length) {
+                throw new Error("Deterministic provenance adapter identities must match the five pipeline adapter manifest entries.");
             }
             return await this.coordinator.execute(input, dataset, adapters);
         } finally {
