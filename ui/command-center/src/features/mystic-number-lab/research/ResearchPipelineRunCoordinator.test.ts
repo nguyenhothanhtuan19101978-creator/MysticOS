@@ -93,7 +93,7 @@ function adapters(options: {
 } = {}): ResearchPipelineAdapters {
     return {
         buildContext: async () => createP3TestContext(hash),
-        runP3Measurements: async (source, researchContext, tierSeries) => {
+        runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
             options.onP3Started?.();
             if (options.p3WaitForRelease) await options.p3WaitForRelease;
             return createP3TestBundle(
