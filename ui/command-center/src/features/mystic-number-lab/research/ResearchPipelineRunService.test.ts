@@ -5,6 +5,7 @@ import {
 } from "./ResearchPipelineRunService";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import { createDeterministicPipelineProvenance, createDeterministicSeedSpec } from "./DeterministicResearch";
+import { CATEGORICAL_HMM_ALGORITHM } from "./CategoricalHMM";
 import {
     type ResearchPipelineAdapters,
     type ResearchPipelineDataset
@@ -96,6 +97,43 @@ function adapters(options: {
             return { passed: true, artifact: { folds: 4 } };
         },
         runConformalValidation: async () => ({ passed: true, artifact: { coverage: 0.91 } })
+    };
+}
+
+
+function categoricalHmmSnapshot(permutation: readonly number[] = [0, 1]) {
+    const initial = [0.7, 0.3];
+    const transition = [[0.8, 0.2], [0.1, 0.9]];
+    const emission = Array.from({ length: 2 }, (_, state) => {
+        const values = new Array<number>(100).fill(0);
+        values[7] = state === 0 ? 0.8 : 0.1;
+        values[8] = state === 0 ? 0.1 : 0.8;
+        values[9] = 0.1;
+        return values;
+    });
+    const filtered = [[0.8, 0.2], [0.3, 0.7], [0.6, 0.4]];
+    const posterior = [[0.7, 0.3], [0.2, 0.8], [0.5, 0.5]];
+    const inverse = new Array<number>(2);
+    permutation.forEach((oldState, newState) => { inverse[oldState] = newState; });
+    return {
+        evaluationId: "evaluation-1",
+        version: "1.0.0",
+        algorithm: CATEGORICAL_HMM_ALGORITHM,
+        stateCount: 2,
+        observationCount: 3,
+        logLikelihood: -3.25,
+        pathLogProbability: -4.5,
+        parameters: {
+            initialProbabilities: permutation.map(oldState => initial[oldState]),
+            transitionMatrix: permutation.map(oldRow =>
+                permutation.map(oldColumn => transition[oldRow][oldColumn])
+            ),
+            emissionMatrix: permutation.map(oldState => emission[oldState])
+        },
+        filteredProbabilities: filtered.map(row => permutation.map(oldState => row[oldState])),
+        posteriorProbabilities: posterior.map(row => permutation.map(oldState => row[oldState])),
+        statePath: [0, 1, 0].map(oldState => inverse[oldState]),
+        adapterNote: "preserved"
     };
 }
 
@@ -232,6 +270,55 @@ describe("ResearchPipelineRunService", () => {
             expect(payload.deterministicProvenance.adapter.seedSpec.roleStreamKey)
                 .toBe("role:" + expectedRoles[index]);
         }
+    });
+
+    it("canonicalizes permutation-equivalent categorical HMMs before hashing P3 stage snapshots", async () => {
+        const firstAdapters: ResearchPipelineAdapters = {
+            ...adapters(),
+            runP3Measurements: async () => ({
+                csi: { score: 0.4 },
+                tir: { status: "descriptive_only" },
+                hmm: categoricalHmmSnapshot([0, 1])
+            })
+        };
+        const permutedAdapters: ResearchPipelineAdapters = {
+            ...adapters(),
+            runP3Measurements: async () => ({
+                csi: { score: 0.4 },
+                tir: { status: "descriptive_only" },
+                hmm: categoricalHmmSnapshot([1, 0])
+            })
+        };
+        const first = await service().execute(runInput(), dataset(), firstAdapters);
+        const permuted = await service().execute(runInput(), dataset(), permutedAdapters);
+        const firstSnapshot = first.snapshots.find(snapshot => snapshot.snapshotId.endsWith(":p3-measurement"));
+        const permutedSnapshot = permuted.snapshots.find(snapshot => snapshot.snapshotId.endsWith(":p3-measurement"));
+        expect(firstSnapshot).toBeDefined();
+        expect(permutedSnapshot).toBeDefined();
+        expect(firstSnapshot!.contentHash).toBe(permutedSnapshot!.contentHash);
+
+        const payload = firstSnapshot!.payload as {
+            measurements: { hmm: Record<string, unknown> };
+        };
+        expect(payload.measurements.hmm.canonicalizationVersion).toBe("categorical-hmm-state-canonicalization-v1");
+        expect(payload.measurements.hmm.adapterNote).toBe("preserved");
+        expect(Object.hasOwn(payload.measurements.hmm, "sigma")).toBe(false);
+        expect(Object.hasOwn(payload.measurements.hmm, "inverseSigma")).toBe(false);
+    });
+
+    it("fails closed when a P3 adapter declares categorical HMM but omits canonical parameters", async () => {
+        const malformedAdapters: ResearchPipelineAdapters = {
+            ...adapters(),
+            runP3Measurements: async () => ({
+                csi: { score: 0.4 },
+                tir: { status: "descriptive_only" },
+                hmm: { algorithm: CATEGORICAL_HMM_ALGORITHM }
+            })
+        };
+        const result = await service().execute(runInput(), dataset(), malformedAdapters);
+        expect(result.run.status).toBe("failed");
+        expect(result.error).toMatch(/categorical hmm parameters are required/i);
+        expect(result.snapshots).toHaveLength(0);
     });
 
 });
