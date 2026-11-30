@@ -101,6 +101,16 @@ export class ResearchPipelineRunCoordinator {
                 deterministicProvenance.adapters.some(adapter => adapter.adapterId !== adapter.roleId)) {
                 throw new Error("Deterministic provenance must bind each of the five pipeline adapter roles exactly once.");
             }
+            if (queued.configuration.adapters) {
+                const manifestById = new Map(queued.configuration.adapters.map(adapter => [adapter.adapterId, adapter] as const));
+                for (const provenance of deterministicProvenance.adapters) {
+                    const manifestEntry = manifestById.get(provenance.adapterId);
+                    if (!manifestEntry ||
+                        manifestEntry.implementationHash.toLowerCase() !== provenance.implementationHash.toLowerCase()) {
+                        throw new Error("Deterministic provenance implementation hash must match the adapter manifest for " + provenance.adapterId + ".");
+                    }
+                }
+            }
         }
         // Keep the role-keyed pipeline hash explicit in the reservation fingerprint.
         // The full queued record is also hashed, so changing any provenance detail conflicts.
