@@ -3,7 +3,7 @@ import {
     ResearchPipelineRunService,
     type ResearchPipelineRunInput
 } from "./ResearchPipelineRunService";
-import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import { InMemoryExperimentSnapshotStore, type ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import { createDeterministicPipelineProvenance, createDeterministicSeedSpec } from "./DeterministicResearch";
 import { CATEGORICAL_HMM_ALGORITHM } from "./CategoricalHMM";
 import {
@@ -208,6 +208,37 @@ describe("ResearchPipelineRunService", () => {
         expect(result.pipeline).toBeNull();
         expect(result.run.artifacts).toHaveLength(2);
         expect(result.snapshots).toHaveLength(2);
+    });
+
+    it("retains the expected artifact reference when append commits but acknowledgement/readback fails", async () => {
+        const backing = new InMemoryExperimentSnapshotStore();
+        const interruptedStore: ExperimentSnapshotStore = {
+            append: async (snapshot, fence) => {
+                await backing.append(snapshot, fence);
+                throw new Error("simulated lost append acknowledgement");
+            },
+            get: async () => {
+                throw new Error("simulated snapshot readback outage");
+            },
+            listByRun: runId => backing.listByRun(runId)
+        };
+        let terminalUpdate: import("./ExperimentRunContracts").ExperimentRunRecord | undefined;
+        const lifecycle = new ResearchPipelineRunService(interruptedStore, {
+            now: () => new Date("2026-11-29T03:00:01.000Z"),
+            onRunUpdate: run => {
+                if (run.status === "failed") terminalUpdate = run;
+            }
+        });
+
+        const result = await lifecycle.execute(runInput(), dataset(), adapters());
+        const persisted = await backing.listByRun(runInput().runId);
+
+        expect(result.run.status).toBe("failed");
+        expect(result.error).toMatch(/simulated snapshot readback outage/);
+        expect(persisted).toHaveLength(1);
+        expect(terminalUpdate?.artifacts).toHaveLength(1);
+        expect(terminalUpdate?.artifacts[0]?.artifactId).toBe(persisted[0]?.snapshotId);
+        expect(terminalUpdate?.artifacts[0]?.contentHash).toBe(persisted[0]?.contentHash);
     });
 
     it("rejects a run whose immutable dataset hash differs before starting", async () => {
