@@ -372,6 +372,20 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             }
         }
 
+        const terminalSnapshotValues: unknown[] | undefined = isTerminalRun(run)
+            ? await (async () => {
+                const preflight = database.transaction(SNAPSHOTS_STORE, "readonly");
+                const preflightDone = transactionDone(preflight);
+                const values = await requestResult(
+                    preflight.objectStore(SNAPSHOTS_STORE).index("byRunId").getAll(run.runId)
+                );
+                await preflightDone;
+                const verified = await Promise.all((values as unknown[]).map(verifySnapshot));
+                await verifyTerminalRunArtifactSnapshotBijection(run, verified);
+                return values as unknown[];
+            })()
+            : undefined;
+
         const transaction = database.transaction([RUNS_STORE, SNAPSHOTS_STORE], "readwrite");
         const done = transactionDone(transaction);
         const runs = transaction.objectStore(RUNS_STORE);
@@ -400,7 +414,24 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
                 }
             });
             await Promise.all(artifactChecks);
-            const terminal = run.status === "completed" || run.status === "partial" || run.status === "failed";
+            const terminal = isTerminalRun(run);
+            if (terminalSnapshotValues) {
+                const currentRunSnapshots = await requestResult(
+                    snapshots.index("byRunId").getAll(run.runId)
+                ) as unknown[];
+                const expectedById = new Map(
+                    terminalSnapshotValues.map(value => [(value as ExperimentSnapshot).snapshotId, value] as const)
+                );
+                if (currentRunSnapshots.length !== terminalSnapshotValues.length ||
+                    currentRunSnapshots.some(value => {
+                        const snapshotId = (value as ExperimentSnapshot).snapshotId;
+                        const expected = expectedById.get(snapshotId);
+                        return expected === undefined ||
+                            stableSerialize(value) !== stableSerialize(expected);
+                    })) {
+                    throw new Error("Terminal run history snapshots changed during artifact verification.");
+                }
+            }
             runs.put({
                 ...stored,
                 run,
