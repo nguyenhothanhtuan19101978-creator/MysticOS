@@ -98,7 +98,7 @@ describe("Categorical HMM canonical state ordering", () => {
         const first = canonicalizeCategoricalHMM({ parameters: model });
         const second = canonicalizeCategoricalHMM({
             parameters: model,
-            symbolValues: Array.from({ length: 100 }, (_, index) => 99 - index)
+            symbolValues: Array.from({ length: 100 }, (_, index) => index)
         });
         expect(first.parameters).not.toEqual(second.parameters);
     });
