@@ -165,3 +165,10 @@ The durable browser harness now seeds an expired lease, then races two independe
 - P5 terminal run-history integrity: durable `getRun()` and paginated `listRuns()` now verify terminal artifact/snapshot bijection and payload hashes before returning records. Browser harness creates an orphan snapshot for a terminal run and expects both read paths to reject it (`orphanGetRejected`, `orphanHistoryRejected`). **Máy 2 verification: PASS (2026-11-30).** Durable browser harness confirmed `orphanGetRejected=true` and `orphanHistoryRejected=true`; focused 33-test suites and production build passed on the preceding code revision. No GitHub Actions were run.
 
 - P5 append acknowledgement/readback failure recovery: the run service records the expected artifact reference before append/readback can fail. This ensures the durable run-save boundary either verifies the committed snapshot or rejects the terminal transition, avoiding a terminal run with an orphan snapshot and preserving interrupted-run recovery. A focused regression simulates append commit followed by lost acknowledgement and readback failure. Máy 2 verification pending. Details: `research/RESEARCH_RUN_PERSISTENCE.md`. No GitHub Actions were run.
+
+## P5 snapshot retention foundation
+
+- Added a versioned retention policy defaulting to indefinite evidence preservation; automatic deletion is disabled.
+- Added deterministic archive bundle creation and verification with per-snapshot payload hashes, archive-level SHA-256, and terminal artifact/snapshot bijection checks.
+- Release authorization requires an explicit approval bound to the exact terminal run and verified archive hash. This is a validation gate only; it does not delete records.
+- Independent durable archive storage, approver authentication, quota monitoring/warnings, and crash-safe archive/release orchestration are not implemented. Original evidence must remain in place.
