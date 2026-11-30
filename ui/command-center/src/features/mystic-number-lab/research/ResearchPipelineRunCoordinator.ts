@@ -67,6 +67,9 @@ export class ResearchPipelineRunCoordinator {
         const now = this.options.now ?? (() => new Date());
         const leaseMilliseconds = this.options.leaseMilliseconds ?? 15 * 60 * 1000;
         const queued = validateExperimentRunRecord({ ...input, status: "queued", artifacts: [] });
+        if (queued.dataset.contentHash.toLowerCase() !== dataset.contentHash.toLowerCase()) {
+            throw new Error("Experiment run dataset hash does not match the pipeline dataset.");
+        }
         const requestHash = await hashExperimentSnapshotPayload(queued);
         const tokenFactory = this.options.createLeaseToken ?? defaultLeaseToken;
         const claim: ExperimentRunClaim = await this.runStore.claim({
@@ -94,6 +97,14 @@ export class ResearchPipelineRunCoordinator {
             onRunUpdate: async (run: ExperimentRunRecord) => {
                 await this.runStore.save({
                     run,
+                    token: claim.token,
+                    now: now().toISOString(),
+                    leaseMilliseconds
+                });
+            },
+            beforeSnapshot: async () => {
+                await this.runStore.renew({
+                    runId: queued.runId,
                     token: claim.token,
                     now: now().toISOString(),
                     leaseMilliseconds
