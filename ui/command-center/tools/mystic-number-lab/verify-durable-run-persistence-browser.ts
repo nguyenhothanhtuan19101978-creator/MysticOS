@@ -424,13 +424,79 @@ async function main(): Promise<void> {
             const runHistory = await runtime.listRuns();
             const historyRun = await runtime.getRun("browser-durable-run-001");
             const historySnapshots = await runtime.listSnapshots("browser-durable-run-001");
+            const firstHistoryPage = await runtime.listRuns({ limit: 1, offset: 0 });
             runtime.close();
+
+            const lazyRuntime = createMysticNumberLabResearchRuntime({
+                persistence: { databaseName: input.databaseName + "-lazy" }
+            });
+            const lazyMissingRun = await lazyRuntime.getRun("not-created-yet");
+            const lazyHistory = await lazyRuntime.listRuns();
+            const lazySnapshots = await lazyRuntime.listSnapshots("not-created-yet");
+            lazyRuntime.close();
+            let closedRuntimeRejected = false;
+            try { await lazyRuntime.listRuns(); } catch (error) {
+                closedRuntimeRejected = String(error).includes("runtime is closed");
+            }
+            if (!closedRuntimeRejected) throw new Error("Runtime API remained usable after close.");
+
+            const corruptDatabaseName = input.databaseName + "-corrupt";
+            const corruptRuntime = createMysticNumberLabResearchRuntime({
+                persistence: { databaseName: corruptDatabaseName }
+            });
+            const corruptRunStore = new IndexedDbExperimentRunStore({
+                databaseName: corruptDatabaseName
+            });
+            const corruptQueued = validateExperimentRunRecord({
+                ...run,
+                status: "queued",
+                startedAt: undefined,
+                completedAt: undefined,
+                artifacts: []
+            });
+            await corruptRunStore.claim({
+                run: corruptQueued,
+                requestHash: await hashExperimentSnapshotPayload(corruptQueued),
+                now: "2026-11-30T00:04:00.000Z",
+                leaseMilliseconds: 60_000,
+                token: "corrupt-test-worker"
+            });
+            const corruptDb = await new Promise((resolve, reject) => {
+                const request = indexedDB.open(corruptDatabaseName, 1);
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+            await new Promise((resolve, reject) => {
+                const transaction = corruptDb.transaction("experiment-runs", "readwrite");
+                const store = transaction.objectStore("experiment-runs");
+                const request = store.get(corruptQueued.runId);
+                request.onsuccess = () => {
+                    store.put({ ...request.result, requestHash: "sha256:" + "f".repeat(64) });
+                };
+                transaction.oncomplete = resolve;
+                transaction.onerror = () => reject(transaction.error);
+            });
+            corruptDb.close();
+            let corruptFingerprintRejected = false;
+            try { await corruptRuntime.listRuns(); } catch (error) {
+                corruptFingerprintRejected = String(error).includes("fingerprint mismatch");
+            }
+            corruptRuntime.close();
+            corruptRunStore.close();
+            if (!corruptFingerprintRejected) {
+                throw new Error("Runtime run history did not reject a corrupted request fingerprint.");
+            }
             return {
                 status: run?.status ?? null,
                 runHistoryCount: runHistory.length,
+                firstHistoryPageCount: firstHistoryPage.length,
                 historyContainsCompletedRun: historyRun?.status === "completed" &&
                     runHistory.some(item => item.runId === "browser-durable-run-001"),
                 runtimeSnapshotCount: historySnapshots.length,
+                lazyReadBeforeExecute: lazyMissingRun === undefined && lazyHistory.length === 0 &&
+                    lazySnapshots.length === 0,
+                closedRuntimeRejected,
+                corruptFingerprintRejected,
                 snapshotCount: artifacts.length,
                 snapshotHashVerified: artifacts.length === 1,
                 recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
@@ -441,8 +507,10 @@ async function main(): Promise<void> {
         }, { databaseName, modulePath, contractsPath, snapshotPath, runtimePath });
 
         if (restored.status !== "completed" || restored.snapshotCount !== 1 ||
-            restored.runHistoryCount < 3 || !restored.historyContainsCompletedRun ||
-            restored.runtimeSnapshotCount !== 1 ||
+            restored.runHistoryCount < 3 || restored.firstHistoryPageCount !== 1 ||
+            !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
+            !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
+            !restored.corruptFingerprintRejected ||
             !restored.snapshotHashVerified || restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
             restored.beforeSnapshotCount !== 0) {
