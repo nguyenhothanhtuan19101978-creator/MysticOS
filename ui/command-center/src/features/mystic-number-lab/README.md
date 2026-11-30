@@ -104,4 +104,4 @@ The feature is currently transport-neutral TypeScript. Backend selection remains
 - Two-digit results are categorical symbols 00–99. Leading zeroes are preserved and values are never coerced to numeric measurements.
 - `research/CategoricalHMM.ts` provides versioned forward-backward inference and deterministic Viterbi decoding using explicit caller-supplied initial, transition and 100-symbol emission distributions.
 - Hidden-state count, initialization, priors and Baum-Welch training policy are intentionally not guessed. The current code is an inference/decoding foundation, not a fitted production adapter.
-- Local Máy 2 verification is pending for the date-validation fix and Categorical HMM tests; see `research/RESEARCH_RUN_PERSISTENCE.md`.
+- Máy 2 verification (2026-11-30): `ConsensusTierSeries.test.ts` and `CategoricalHMM.test.ts` passed (2 files / 10 tests); `npm run build` completed TypeScript and Vite production builds (1,195 modules). Vite reported a non-fatal >500 kB chunk-size advisory. Detailed local evidence is recorded in `research/RESEARCH_RUN_PERSISTENCE.md`.
