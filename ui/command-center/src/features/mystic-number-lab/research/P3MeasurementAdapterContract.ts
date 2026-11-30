@@ -134,31 +134,19 @@ function validateCsi(
 
 function validateTir(
     result: TirV0Result,
-    context: P3MeasurementContext
+    _context: P3MeasurementContext
 ): void {
     if (!result ||
         result.methodId !== "topological-information-resonance" ||
         result.methodVersion !== "0.1.0") {
         throw new Error("TIR result must identify the supported TIR v0 method.");
     }
-    if (result.provenance) {
-        const provenance = result.provenance;
-        if (provenance.domain !== context.domain ||
-            !provenance.datasetIdentity ||
-            provenance.datasetIdentity.contentHash !== context.datasetIdentity.contentHash ||
-            canonical(provenance.scope) !== canonical(context.scope) ||
-            canonical(provenance.window) !== canonical(context.window) ||
-            provenance.validationPolicyVersion !== context.validationPolicyVersion) {
-            throw new Error("TIR provenance does not match the P3 research context.");
-        }
-    } else if (result.status !== "not_scored") {
-        throw new Error("A scored TIR result must include dataset and window provenance.");
-    }
-    if (result.status === "candidate_resonance" && !result.gatePassed) {
-        throw new Error("TIR candidate_resonance status requires a passed configured gate.");
+    // TIR v0 standardizes lens values against null distributions. Null generation
+    // and inferential validation are later-stage work, so P3 must retain it unscored.
+    if (result.status !== "not_scored" || result.provenance !== undefined) {
+        throw new Error("TIR v0 must remain not_scored in the P3 descriptive-measurement stage; null-standardized scoring belongs to a later validation stage.");
     }
 }
-
 function validateHmm(
     measurement: P3CategoricalHMMMeasurement,
     context: P3MeasurementContext,
@@ -192,6 +180,7 @@ function validateHmm(
         decoding.algorithm !== inference.algorithm ||
         inference.evaluationId !== decoding.evaluationId ||
         inference.version !== decoding.version ||
+        !Number.isSafeInteger(inference.stateCount) || inference.stateCount < 2 ||
         inference.stateCount !== decoding.stateCount ||
         inference.observationCount !== series.observationCount ||
         !Array.isArray(decoding.statePath) || decoding.statePath.length !== series.observationCount ||
@@ -228,7 +217,7 @@ export function validateP3MeasurementAdapterBundle(input: {
         throw new Error("P3 HMM measurements require verified, separate station/tier sequences.");
     }
     if (!Array.isArray(bundle.hmm) || bundle.hmm.length === 0 ||
-        !Array.isArray(bundle.limitations) ||
+        !Array.isArray(bundle.limitations) || bundle.limitations.length === 0 ||
         bundle.limitations.some(item => typeof item !== "string" || !item.trim())) {
         throw new Error("P3 measurement bundle must include HMM results and explicit limitations.");
     }
