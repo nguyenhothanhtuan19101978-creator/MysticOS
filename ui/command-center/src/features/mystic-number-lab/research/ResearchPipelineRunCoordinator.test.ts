@@ -16,8 +16,10 @@ import type {
     ResearchPipelineDataset
 } from "./ResearchPipelineOrchestrator";
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
+import { buildConsensusTierSeries } from "./ConsensusTierSeries";
+import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
 
-const hash = "sha256:" + "a".repeat(64);
+const hash = TEST_DATASET_HASH;
 
 function dataset(): ResearchPipelineDataset {
     const consensus: ConsensusBatchResult = {
@@ -90,15 +92,13 @@ function adapters(options: {
     onP3Started?: () => void;
 } = {}): ResearchPipelineAdapters {
     return {
-        buildContext: async () => ({ datasetIdentity: { contentHash: hash } }),
-        runP3Measurements: async () => {
+        buildContext: async () => createP3TestContext(hash),
+        runP3Measurements: async (source, researchContext, tierSeries) => {
             options.onP3Started?.();
             if (options.p3WaitForRelease) await options.p3WaitForRelease;
-            return {
-            csi: { score: options.p3Score ?? 0.4 },
-            tir: { status: "descriptive_only" },
-            hmm: { stateCount: 2 }
-            };
+            return createP3TestBundle(
+                source, researchContext, tierSeries, options.p3Score ?? 0.4
+            );
         },
         runNullValidation: async () => ({ passed: true, artifact: { pValue: 0.12 } }),
         runWalkForwardValidation: async () => {
@@ -234,15 +234,16 @@ describe("ResearchPipelineRunCoordinator", () => {
             leaseMilliseconds: 1_000,
             token: "worker-before-crash"
         });
+        const recoveryDataset = dataset();
+        const recoveryContext = createP3TestContext(hash);
+        const recoveryTierSeries = buildConsensusTierSeries(recoveryDataset);
         const p3Payload = {
             stage: "p3_measurement",
-            datasetId: "dataset-1",
+            datasetId: recoveryDataset.datasetId,
             datasetContentHash: hash,
-            measurements: {
-                csi: { score: 0.4 },
-                tir: { status: "descriptive_only" },
-                hmm: { stateCount: 2 }
-            }
+            measurements: createP3TestBundle(
+                recoveryDataset, recoveryContext, recoveryTierSeries
+            )
         };
         const committedP3Snapshot = {
             snapshotId: `${input.runId}:p3-measurement`,
@@ -287,15 +288,16 @@ describe("ResearchPipelineRunCoordinator", () => {
             leaseMilliseconds: 1_000,
             token: "worker-before-crash"
         });
+        const committedDataset = dataset();
+        const committedContext = createP3TestContext(hash);
+        const committedTierSeries = buildConsensusTierSeries(committedDataset);
         const committedPayload = {
             stage: "p3_measurement",
-            datasetId: "dataset-1",
+            datasetId: committedDataset.datasetId,
             datasetContentHash: hash,
-            measurements: {
-                csi: { score: 0.4 },
-                tir: { status: "descriptive_only" },
-                hmm: { stateCount: 2 }
-            }
+            measurements: createP3TestBundle(
+                committedDataset, committedContext, committedTierSeries
+            )
         };
         const committedSnapshot = {
             snapshotId: `${input.runId}:p3-measurement`,
