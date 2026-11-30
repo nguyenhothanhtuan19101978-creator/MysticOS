@@ -469,6 +469,95 @@ async function main(): Promise<void> {
                 leaseMilliseconds: 60_000
             });
 
+            // Artifact history is append-only: existing references must remain
+            // an unchanged prefix, not merely survive somewhere in the array.
+            const orderQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-artifact-order-012",
+                experimentId: "browser-artifact-order"
+            });
+            const orderRequestHash = await hashExperimentSnapshotPayload(orderQueued);
+            const orderClaim = await runs.claim({
+                run: orderQueued,
+                requestHash: orderRequestHash,
+                now: "2026-11-30T00:00:02.900Z",
+                leaseMilliseconds: 60_000,
+                token: "artifact-order-worker"
+            });
+            if (orderClaim.kind !== "acquired") {
+                throw new Error("Artifact-order run was not claimed.");
+            }
+            const orderPayloadA = { stage: "artifact-order-a", value: 1 };
+            const orderPayloadB = { stage: "artifact-order-b", value: 2 };
+            const orderSnapshotA = {
+                snapshotId: orderQueued.runId + ":a",
+                runId: orderQueued.runId,
+                createdAt: "2026-11-30T00:00:02.901Z",
+                contentHash: await hashExperimentSnapshotPayload(orderPayloadA),
+                payload: orderPayloadA
+            };
+            const orderSnapshotB = {
+                snapshotId: orderQueued.runId + ":b",
+                runId: orderQueued.runId,
+                createdAt: "2026-11-30T00:00:02.902Z",
+                contentHash: await hashExperimentSnapshotPayload(orderPayloadB),
+                payload: orderPayloadB
+            };
+            await snapshots.append(orderSnapshotA, {
+                runId: orderQueued.runId,
+                leaseToken: orderClaim.token,
+                now: "2026-11-30T00:00:02.901Z"
+            });
+            await snapshots.append(orderSnapshotB, {
+                runId: orderQueued.runId,
+                leaseToken: orderClaim.token,
+                now: "2026-11-30T00:00:02.902Z"
+            });
+            const orderArtifactA = {
+                artifactId: orderSnapshotA.snapshotId,
+                stage: "p3_measurement" as const,
+                methodId: "method-a",
+                methodVersion: "1.0.0",
+                contentHash: orderSnapshotA.contentHash,
+                mediaType: "application/json"
+            };
+            const orderArtifactB = {
+                ...orderArtifactA,
+                artifactId: orderSnapshotB.snapshotId,
+                methodId: "method-b",
+                contentHash: orderSnapshotB.contentHash
+            };
+            const orderRunning = validateExperimentRunRecord({
+                ...orderQueued,
+                status: "running",
+                startedAt: "2026-11-30T00:00:02.903Z",
+                artifacts: [orderArtifactA, orderArtifactB]
+            });
+            await runs.save({
+                run: orderRunning,
+                token: orderClaim.token,
+                now: "2026-11-30T00:00:02.903Z",
+                leaseMilliseconds: 60_000
+            });
+            let artifactOrderReorderingRejected = false;
+            try {
+                await runs.save({
+                    run: validateExperimentRunRecord({
+                        ...orderRunning,
+                        artifacts: [orderArtifactB, orderArtifactA]
+                    }),
+                    token: orderClaim.token,
+                    now: "2026-11-30T00:00:02.904Z",
+                    leaseMilliseconds: 60_000
+                });
+            } catch (error) {
+                artifactOrderReorderingRejected =
+                    String(error).includes("append-only and must retain their original order");
+            }
+            if (!artifactOrderReorderingRejected) {
+                throw new Error("Durable run store accepted reordered artifact history.");
+            }
+
             const rawHmm = {
                 algorithm: CATEGORICAL_HMM_ALGORITHM,
                 evaluationId: "durable-canonical-hmm",
@@ -921,6 +1010,7 @@ async function main(): Promise<void> {
                 missingFenceRejected,
                 mismatchedRunIdRejected,
                 uppercaseRequestHashCanonicalized,
+                artifactOrderReorderingRejected,
                 artifactCount: replay.run.artifacts.length
             };
         }, { databaseName, modulePath, contractsPath, snapshotPath, canonicalizationPath, hmmPath });
@@ -1303,7 +1393,8 @@ async function main(): Promise<void> {
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
             !restored.orphanSaveRejected || !restored.orphanGetRejected || !restored.orphanHistoryRejected ||
             !result.corruptArtifactPayloadRejected || !result.idempotentAppendCorruptionRejected ||
-            !result.uppercaseRequestHashCanonicalized || !restored.versionchangeUpgradeSucceeded ||
+            !result.uppercaseRequestHashCanonicalized || !result.artifactOrderReorderingRejected ||
+            !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
