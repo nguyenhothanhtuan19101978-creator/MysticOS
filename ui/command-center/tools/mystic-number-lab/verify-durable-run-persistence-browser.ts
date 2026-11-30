@@ -462,7 +462,7 @@ async function main(): Promise<void> {
                 token: "corrupt-test-worker"
             });
             const corruptDb = await new Promise((resolve, reject) => {
-                const request = indexedDB.open(corruptDatabaseName, 1);
+                const request = indexedDB.open(corruptDatabaseName, 2);
                 request.onsuccess = () => resolve(request.result);
                 request.onerror = () => reject(request.error);
             });
