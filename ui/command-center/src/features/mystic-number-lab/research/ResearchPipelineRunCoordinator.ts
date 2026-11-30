@@ -1,0 +1,106 @@
+import {
+    validateExperimentRunRecord,
+    type ExperimentRunRecord
+} from "./ExperimentRunContracts";
+import {
+    hashExperimentSnapshotPayload,
+    type ExperimentSnapshotStore
+} from "./ImmutableSnapshotStore";
+import {
+    ExperimentRunStore,
+    type ExperimentRunClaim
+} from "./ExperimentRunStore";
+import {
+    ResearchPipelineRunService,
+    type ResearchPipelineRunExecution,
+    type ResearchPipelineRunInput,
+    type ResearchPipelineRunServiceOptions
+} from "./ResearchPipelineRunService";
+import type {
+    ResearchPipelineAdapters,
+    ResearchPipelineDataset
+} from "./ResearchPipelineOrchestrator";
+
+export interface ResearchPipelineRunCoordinatorOptions {
+    readonly now?: () => Date;
+    readonly leaseMilliseconds?: number;
+    readonly createLeaseToken?: () => string;
+    readonly serviceOptions?: Omit<ResearchPipelineRunServiceOptions, "now" | "onRunUpdate">;
+}
+
+export class RunIdempotencyConflictError extends Error {
+    constructor(runId: string) {
+        super(`runId "${runId}" was already reserved for a different request.`);
+        this.name = "RunIdempotencyConflictError";
+    }
+}
+
+export class RunAlreadyInProgressError extends Error {
+    constructor(runId: string) {
+        super(`runId "${runId}" is currently leased by another worker.`);
+        this.name = "RunAlreadyInProgressError";
+    }
+}
+
+function defaultLeaseToken(): string {
+    if (globalThis.crypto?.randomUUID) return globalThis.crypto.randomUUID();
+    throw new Error("A cryptographically secure lease-token factory is required in this runtime.");
+}
+
+/**
+ * Claims a runId before execution, fences all lifecycle writes with a lease
+ * token, and returns terminal records without re-executing completed work.
+ * Durable multi-worker safety depends on a transactional ExperimentRunStore.
+ */
+export class ResearchPipelineRunCoordinator {
+    constructor(
+        private readonly runStore: ExperimentRunStore,
+        private readonly snapshotStore: ExperimentSnapshotStore,
+        private readonly options: ResearchPipelineRunCoordinatorOptions = {}
+    ) {}
+
+    async execute(
+        input: ResearchPipelineRunInput,
+        dataset: ResearchPipelineDataset,
+        adapters: ResearchPipelineAdapters
+    ): Promise<ResearchPipelineRunExecution> {
+        const now = this.options.now ?? (() => new Date());
+        const leaseMilliseconds = this.options.leaseMilliseconds ?? 15 * 60 * 1000;
+        const queued = validateExperimentRunRecord({ ...input, status: "queued", artifacts: [] });
+        const requestHash = await hashExperimentSnapshotPayload(queued);
+        const tokenFactory = this.options.createLeaseToken ?? defaultLeaseToken;
+        const claim: ExperimentRunClaim = await this.runStore.claim({
+            run: queued,
+            requestHash,
+            now: now().toISOString(),
+            leaseMilliseconds,
+            token: tokenFactory()
+        });
+
+        if (claim.kind === "conflict") throw new RunIdempotencyConflictError(queued.runId);
+        if (claim.kind === "busy") throw new RunAlreadyInProgressError(queued.runId);
+        if (claim.kind === "terminal") {
+            return {
+                run: claim.run,
+                pipeline: null,
+                snapshots: await this.snapshotStore.listByRun(queued.runId),
+                error: null
+            };
+        }
+
+        const service = new ResearchPipelineRunService(this.snapshotStore, {
+            ...this.options.serviceOptions,
+            now,
+            onRunUpdate: async (run: ExperimentRunRecord) => {
+                await this.runStore.save({
+                    run,
+                    token: claim.token,
+                    now: now().toISOString(),
+                    leaseMilliseconds
+                });
+            }
+        });
+
+        return service.execute(input, dataset, adapters);
+    }
+}
