@@ -179,6 +179,115 @@ async function main(): Promise<void> {
             takeoverWorkerA.close();
             takeoverWorkerB.close();
 
+            // Exact boundary: leaseExpiresAt === now is expired for both the
+            // current owner and a replacement claimant.
+            const boundaryRun = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-lease-expiry-boundary-006",
+                experimentId: "browser-lease-expiry-boundary"
+            });
+            const boundaryHash = await hashExperimentSnapshotPayload(boundaryRun);
+            const boundaryOwner = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const boundarySuccessor = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const boundaryClaim = await boundaryOwner.claim({
+                run: boundaryRun,
+                requestHash: boundaryHash,
+                now: "2026-11-30T00:00:20.000Z",
+                leaseMilliseconds: 1_000,
+                token: "boundary-owner"
+            });
+            if (boundaryClaim.kind !== "acquired") throw new Error("Boundary owner failed to acquire lease.");
+            let exactExpiryRenewRejected = false;
+            try {
+                await boundaryOwner.renew({
+                    runId: boundaryRun.runId,
+                    token: boundaryClaim.token,
+                    now: "2026-11-30T00:00:21.000Z",
+                    leaseMilliseconds: 1_000
+                });
+            } catch {
+                exactExpiryRenewRejected = true;
+            }
+            const exactExpiryTakeover = await boundarySuccessor.claim({
+                run: boundaryRun,
+                requestHash: boundaryHash,
+                now: "2026-11-30T00:00:21.000Z",
+                leaseMilliseconds: 10_000,
+                token: "boundary-successor"
+            });
+            const exactExpiryTakeoverAcquired = exactExpiryTakeover.kind === "acquired";
+            if (!exactExpiryRenewRejected || !exactExpiryTakeoverAcquired) {
+                throw new Error("Exact lease-expiry boundary was not treated as expired.");
+            }
+            boundaryOwner.close();
+            boundarySuccessor.close();
+
+            // A store-level high-water mark rejects clock rollback across
+            // independent connections, while allowing a later canonical time.
+            const clockRun = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-lease-clock-regression-007",
+                experimentId: "browser-lease-clock-regression"
+            });
+            const clockHash = await hashExperimentSnapshotPayload(clockRun);
+            const clockOwner = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const clockObserver = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const clockClaim = await clockOwner.claim({
+                run: clockRun,
+                requestHash: clockHash,
+                now: "2026-11-30T00:00:30.000Z",
+                leaseMilliseconds: 10_000,
+                token: "clock-owner"
+            });
+            if (clockClaim.kind !== "acquired") throw new Error("Clock regression owner failed to acquire lease.");
+            let clockRollbackRenewRejected = false;
+            try {
+                await clockOwner.renew({
+                    runId: clockRun.runId,
+                    token: clockClaim.token,
+                    now: "2026-11-30T00:00:29.999Z",
+                    leaseMilliseconds: 10_000
+                });
+            } catch {
+                clockRollbackRenewRejected = true;
+            }
+            let clockRollbackClaimRejected = false;
+            try {
+                await clockObserver.claim({
+                    run: clockRun,
+                    requestHash: clockHash,
+                    now: "2026-11-30T00:00:29.999Z",
+                    leaseMilliseconds: 10_000,
+                    token: "clock-rollback-claim"
+                });
+            } catch {
+                clockRollbackClaimRejected = true;
+            }
+            let nonCanonicalTimestampRejected = false;
+            try {
+                await clockOwner.renew({
+                    runId: clockRun.runId,
+                    token: clockClaim.token,
+                    now: "2026-11-30",
+                    leaseMilliseconds: 10_000
+                });
+            } catch {
+                nonCanonicalTimestampRejected = true;
+            }
+            await clockOwner.renew({
+                runId: clockRun.runId,
+                token: clockClaim.token,
+                now: "2026-11-30T00:00:30.001Z",
+                leaseMilliseconds: 10_000
+            });
+            const clockForwardRenewAccepted = true;
+            if (!clockRollbackRenewRejected || !clockRollbackClaimRejected ||
+                !nonCanonicalTimestampRejected || !clockForwardRenewAccepted) {
+                throw new Error("Lease clock regression/canonical timestamp checks failed.");
+            }
+            clockOwner.close();
+            clockObserver.close();
+
             const claim = await runs.claim({
                 run: queued,
                 requestHash,
@@ -466,6 +575,12 @@ async function main(): Promise<void> {
                 concurrentInitialClaims: raceKinds,
                 concurrentExpiredTakeovers: takeoverKinds,
                 staleTakeoverRenewRejected,
+                exactExpiryRenewRejected,
+                exactExpiryTakeoverAcquired,
+                clockRollbackRenewRejected,
+                clockRollbackClaimRejected,
+                nonCanonicalTimestampRejected,
+                clockForwardRenewAccepted,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
