@@ -284,7 +284,7 @@ describe("ResearchPipelineRunService", () => {
         }
     });
 
-    it("canonicalizes permutation-equivalent categorical HMMs before hashing P3 stage snapshots", async () => {
+    it("persists typed P3 HMM provenance consistently in stage snapshots", async () => {
         const roles = [
             "buildContext",
             "runP3Measurements",
@@ -322,13 +322,13 @@ describe("ResearchPipelineRunService", () => {
             runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
                 createP3TestBundle(source, researchContext, tierSeries)
         };
-        const permutedAdapters: ResearchPipelineAdapters = {
+        const repeatedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
             runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
                 createP3TestBundle(source, researchContext, tierSeries)
         };
         const first = await service().execute(input, dataset(), firstAdapters);
-        const permuted = await service().execute(input, dataset(), permutedAdapters);
+        const permuted = await service().execute(input, dataset(), repeatedAdapters);
         const firstSnapshot = first.snapshots.find(snapshot => snapshot.snapshotId.endsWith(":p3-measurement"));
         const permutedSnapshot = permuted.snapshots.find(snapshot => snapshot.snapshotId.endsWith(":p3-measurement"));
         expect(firstSnapshot).toBeDefined();
