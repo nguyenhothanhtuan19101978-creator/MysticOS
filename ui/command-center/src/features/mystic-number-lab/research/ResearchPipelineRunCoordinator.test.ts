@@ -648,4 +648,29 @@ describe("ResearchPipelineRunCoordinator", () => {
             .rejects.toBeInstanceOf(RunIdempotencyConflictError);
     });
 
+    it("treats uppercase and lowercase SHA-256 request fingerprints as the same reservation", async () => {
+        const store = new InMemoryExperimentRunStore();
+        const run = validateExperimentRunRecord({
+            ...runInput(),
+            status: "queued",
+            artifacts: []
+        });
+        const first = await store.claim({
+            run,
+            requestHash: hash.toUpperCase(),
+            now: "2026-11-29T03:00:00.000Z",
+            leaseMilliseconds: 60_000,
+            token: "uppercase-hash-owner"
+        });
+        const replay = await store.claim({
+            run,
+            requestHash: hash,
+            now: "2026-11-29T03:00:00.001Z",
+            leaseMilliseconds: 60_000,
+            token: "lowercase-hash-replay"
+        });
+        expect(first.kind).toBe("acquired");
+        expect(replay.kind).toBe("busy");
+    });
+
 });
