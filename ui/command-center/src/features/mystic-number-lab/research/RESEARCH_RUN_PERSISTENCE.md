@@ -64,7 +64,7 @@ npm run test:mystic-number-lab:durable-browser
 ```
 
 The Playwright harness uses a persistent Chromium profile and verifies
-cross-tab lease exclusion, idempotent snapshot append, changed-payload
+competing IndexedDB connection lease exclusion, idempotent snapshot append, changed-payload
 rejection, terminal replay, and restoration after the Chromium process exits
 and restarts. This command is a local browser verification only; it does not
 run through GitHub Actions.
