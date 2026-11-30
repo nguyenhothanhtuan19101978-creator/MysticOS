@@ -587,3 +587,8 @@ This is intentionally a terminal-replay check. A nonterminal interrupted run may
 ## P5 concurrent first-claim race
 
 Extended the durable browser harness with two independent IndexedDB run-store connections issuing `claim` concurrently for the same new run ID and canonical request hash. The transaction-level invariant is exactly one `acquired` result and one `busy` result. This specifically exercises simultaneous initial reservation across connections, beyond the existing sequential competing-worker test. **Local Máy 2 verification pending** for the durable browser harness and production build. No GitHub Actions were run.
+
+
+## P5 concurrent expired-lease takeover
+
+The durable browser harness seeds a run with a short lease, advances the logical clock beyond expiry, and submits simultaneous takeover claims from two independent IndexedDB connections. The expected result is exactly one `acquired` and one `busy`. It then verifies that the expired original owner cannot renew after takeover, while the winning replacement can renew successfully. This covers the takeover race and stale-owner fencing at the durable transaction boundary. **Local Máy 2 verification pending.** No GitHub Actions were run.
