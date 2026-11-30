@@ -326,9 +326,18 @@ export async function verifyDeterministicPipelineProvenance(input: {
     readonly datasetConsensusHash: string;
     readonly provenance: DeterministicPipelineProvenance;
 }): Promise<Readonly<DeterministicPipelineProvenance>> {
-    if (!input.provenance ||
-        input.provenance.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
+    if (!input.provenance || typeof input.provenance !== "object" ||
+        typeof input.provenance.datasetConsensusHash !== "string" ||
+        !SHA256_PATTERN.test(input.provenance.datasetConsensusHash) ||
+        !SHA256_PATTERN.test(input.datasetConsensusHash)) {
+        throw new Error("Deterministic provenance must contain valid consensus dataset SHA-256 hashes.");
+    }
+    if (input.provenance.datasetConsensusHash.toLowerCase() !== input.datasetConsensusHash.toLowerCase()) {
         throw new Error("Deterministic provenance dataset hash does not match the run dataset.");
+    }
+    if (typeof input.provenance.pipelineRequestHash !== "string" ||
+        !SHA256_PATTERN.test(input.provenance.pipelineRequestHash)) {
+        throw new Error("Deterministic provenance must contain a valid pipeline request SHA-256 hash.");
     }
     const verified = await createDeterministicPipelineProvenance({
         pipelineVersion: input.pipelineVersion,
