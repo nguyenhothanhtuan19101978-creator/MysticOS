@@ -1,4 +1,10 @@
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
+import {
+    validateP3MeasurementAdapterBundle,
+    type P3MeasurementAdapterBundle,
+    type P3MeasurementContext
+} from "./P3MeasurementAdapterContract";
+import { buildConsensusTierSeries, type ConsensusTierSeries } from "./ConsensusTierSeries";
 
 export interface ResearchPipelineDataset {
     readonly datasetId: string;
@@ -6,17 +12,8 @@ export interface ResearchPipelineDataset {
     readonly consensus: ConsensusBatchResult;
 }
 
-export interface ResearchPipelineContext {
-    readonly datasetIdentity: {
-        readonly contentHash: string;
-    };
-}
-
-export interface P3MeasurementBundle {
-    readonly csi: unknown;
-    readonly tir: unknown;
-    readonly hmm: unknown;
-}
+export type ResearchPipelineContext = P3MeasurementContext;
+export type P3MeasurementBundle = P3MeasurementAdapterBundle;
 
 export interface ValidationStageEvidence {
     readonly passed: boolean;
@@ -29,7 +26,8 @@ export interface ResearchPipelineAdapters {
         ResearchPipelineContext | Promise<ResearchPipelineContext>;
     readonly runP3Measurements: (
         dataset: ResearchPipelineDataset,
-        context: ResearchPipelineContext
+        context: ResearchPipelineContext,
+        tierSeries: readonly ConsensusTierSeries[]
     ) => P3MeasurementBundle | Promise<P3MeasurementBundle>;
     readonly runNullValidation: (
         dataset: ResearchPipelineDataset,
@@ -151,11 +149,14 @@ export class ResearchPipelineOrchestrator {
             throw new Error("Research context dataset identity does not match the validated dataset identity.");
         }
 
-        const measurements = await adapters.runP3Measurements(dataset, context);
-        if (!measurements || typeof measurements !== "object" ||
-            !("csi" in measurements) || !("tir" in measurements) || !("hmm" in measurements)) {
-            throw new Error("P3 adapter must return CSI, TIR and HMM measurement slots.");
-        }
+        const tierSeries = buildConsensusTierSeries(dataset);
+        const measurements = await adapters.runP3Measurements(dataset, context, tierSeries);
+        validateP3MeasurementAdapterBundle({
+            bundle: measurements,
+            dataset,
+            context,
+            tierSeries
+        });
 
         const nullEvidence = await adapters.runNullValidation(dataset, context, measurements);
         validateEvidence(nullEvidence, "Null validation");
