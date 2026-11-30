@@ -1,4 +1,4 @@
-export const CATEGORICAL_HMM_ALGORITHM = "categorical-hmm-forward-viterbi-v1" as const;
+export const CATEGORICAL_HMM_ALGORITHM = "categorical-hmm-forward-viterbi-v2" as const;
 export const CATEGORICAL_SYMBOL_COUNT = 100;
 
 export interface CategoricalHMMParameters {
@@ -37,7 +37,6 @@ export interface CategoricalHMMDecodeResult {
     readonly pathLogProbability: number;
 }
 
-const PROBABILITY_FLOOR = 1e-300;
 
 function assertIdentity(value: unknown, field: string): asserts value is string {
     if (typeof value !== "string" || value.trim().length === 0) {
@@ -182,7 +181,9 @@ export function decodeCategoricalHMM(input: CategoricalHMMInput): CategoricalHMM
     const length = symbols.length;
     const scores = Array.from({ length }, () => new Array<number>(stateCount).fill(Number.NEGATIVE_INFINITY));
     const backPointers = Array.from({ length }, () => new Array<number>(stateCount).fill(0));
-    const logProbability = (value: number) => Math.log(Math.max(value, PROBABILITY_FLOOR));
+    // Preserve structural zeros: a zero-probability transition/emission is impossible,
+    // not a tiny positive probability that Viterbi may select.
+    const logProbability = (value: number) => value === 0 ? Number.NEGATIVE_INFINITY : Math.log(value);
 
     for (let state = 0; state < stateCount; state += 1) {
         scores[0][state] = logProbability(initialProbabilities[state])
@@ -207,6 +208,9 @@ export function decodeCategoricalHMM(input: CategoricalHMMInput): CategoricalHMM
     let finalState = 0;
     for (let state = 1; state < stateCount; state += 1) {
         if (scores[length - 1][state] > scores[length - 1][finalState]) finalState = state;
+    }
+    if (scores[length - 1][finalState] === Number.NEGATIVE_INFINITY) {
+        throw new Error("Categorical HMM observations have no valid hidden-state path under the supplied parameters.");
     }
     const statePath = new Array<number>(length);
     statePath[length - 1] = finalState;
