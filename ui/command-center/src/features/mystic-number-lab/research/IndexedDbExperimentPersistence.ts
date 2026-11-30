@@ -28,7 +28,7 @@ export interface IndexedDbExperimentPersistenceOptions {
 }
 
 const DEFAULT_DATABASE = "mysticos-mystic-number-lab-research";
-const DEFAULT_VERSION = 1;
+const DEFAULT_VERSION = 2;
 const RUNS_STORE = "experiment-runs";
 const SNAPSHOTS_STORE = "experiment-snapshots";
 
@@ -150,8 +150,11 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             let settled = false;
             request.onupgradeneeded = () => {
                 const database = request.result;
-                if (!database.objectStoreNames.contains(RUNS_STORE)) {
-                    database.createObjectStore(RUNS_STORE, { keyPath: "runId" });
+                const runs = database.objectStoreNames.contains(RUNS_STORE)
+                    ? request.transaction!.objectStore(RUNS_STORE)
+                    : database.createObjectStore(RUNS_STORE, { keyPath: "runId" });
+                if (!runs.indexNames.contains("byCreatedAtAndRunId")) {
+                    runs.createIndex("byCreatedAtAndRunId", ["run.createdAt", "runId"], { unique: true });
                 }
                 if (!database.objectStoreNames.contains(SNAPSHOTS_STORE)) {
                     const snapshots = database.createObjectStore(SNAPSHOTS_STORE, { keyPath: "snapshotId" });
@@ -353,18 +356,26 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         const database = await this.open();
         const transaction = database.transaction(RUNS_STORE, "readonly");
         const done = transactionDone(transaction);
-        const values = await requestResult(transaction.objectStore(RUNS_STORE).getAll());
-        await done;
-        // Sort lightweight persisted metadata first, then hash-verify only the
-        // requested page so history rendering does not hash every old run.
-        const ordered = (values as unknown[]).sort((left, right) => {
-            if (!isStoredRun(left) || !isStoredRun(right)) {
-                throw new Error("Malformed durable experiment run record.");
-            }
-            return right.run.createdAt.localeCompare(left.run.createdAt) ||
-                left.run.runId.localeCompare(right.run.runId);
+        const page: unknown[] = [];
+        await new Promise<void>((resolve, reject) => {
+            const request = transaction.objectStore(RUNS_STORE)
+                .index("byCreatedAtAndRunId").openCursor(null, "prev");
+            let skipped = 0;
+            request.onerror = () => reject(request.error ?? new Error("Unable to read run history page."));
+            request.onsuccess = () => {
+                const cursor = request.result;
+                if (!cursor || page.length >= limit) {
+                    resolve();
+                    return;
+                }
+                if (skipped < offset) skipped += 1;
+                else page.push(cursor.value);
+                cursor.continue();
+            };
         });
-        const page = ordered.slice(offset, offset + limit);
+        await done;
+        // The compound index orders records newest-first. Only the requested
+        // page is fingerprint-verified, not every historical run.
         const runs = await Promise.all(page.map(async value => {
             if (!isStoredRun(value)) throw new Error("Malformed durable experiment run record.");
             const run = validateExperimentRunRecord(value.run);
