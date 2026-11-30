@@ -394,9 +394,10 @@ async function main(): Promise<void> {
             const durablePayload = durableSnapshot?.payload as {
                 measurements?: { hmm?: { canonicalizationVersion?: string; adapterNote?: string } };
             } | undefined;
-            const canonicalHmmRestored = durableSnapshot?.contentHash === await hashExperimentSnapshotPayload(durableSnapshot.payload) &&
+            const canonicalHmmRestored = durableSnapshot !== undefined &&
+                durableSnapshot.contentHash === await hashExperimentSnapshotPayload(durableSnapshot.payload) &&
                 durablePayload?.measurements?.hmm?.canonicalizationVersion === "categorical-hmm-state-canonicalization-v1" &&
-                durablePayload.measurements.hmm.adapterNote === "persist-me";
+                durablePayload?.measurements?.hmm?.adapterNote === "persist-me";
 
             const afterSnapshotPersisted = await runs.get("browser-interrupted-after-snapshot-002");
             if (!afterSnapshotPersisted) throw new Error("Interrupted run after snapshot was not restored.");
@@ -561,7 +562,8 @@ async function main(): Promise<void> {
                 corruptFingerprintRejected,
                 versionchangeUpgradeSucceeded,
                 snapshotCount: artifacts.length,
-                snapshotHashVerified: artifacts.length === 1 && canonicalHmmRestored,
+                canonicalHmmRestored,
+                snapshotHashVerified: artifacts.length === 1,
                 recoveredAfterSnapshotLease: afterSnapshotClaim.kind,
                 recoveredSnapshotCount: recoveredAfterSnapshotRecords.length,
                 recoveredBeforeSnapshotLease: beforeSnapshotClaim.kind,
@@ -574,7 +576,8 @@ async function main(): Promise<void> {
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.versionchangeUpgradeSucceeded ||
-            !restored.snapshotHashVerified || restored.recoveredAfterSnapshotLease !== "acquired" ||
+            !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
+            restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
             restored.beforeSnapshotCount !== 0) {
             throw new Error(`Browser restart did not restore the committed run and snapshot: ${JSON.stringify(restored)}`);
