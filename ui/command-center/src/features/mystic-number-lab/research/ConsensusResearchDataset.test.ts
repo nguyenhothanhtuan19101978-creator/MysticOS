@@ -58,26 +58,36 @@ describe("createConsensusResearchDataset", () => {
     });
 
     it("rejects summary counts that do not reconcile with consensus records", async () => {
-        const invalid = batch();
-        (invalid.summary as { validatedDrawCount: number }).validatedDrawCount = 2;
+        const source = batch();
+        const invalid: ConsensusBatchResult = {
+            ...source,
+            summary: { ...source.summary, validatedDrawCount: 2 }
+        };
 
         await expect(createConsensusResearchDataset("dataset-001", invalid))
             .rejects.toThrow(/summary counts/i);
     });
 
     it("rejects duplicate draw identities across validated and quarantined records", async () => {
-        const invalid = batch();
-        (invalid as { quarantinedDraws: unknown[] }).quarantinedDraws = [{
+        const source = batch();
+        const duplicateQuarantine = {
             drawId: "draw-001",
             stationId: "station-01",
             drawDate: "2026-11-29",
-            status: "pending",
-            reason: "INSUFFICIENT_INDEPENDENT_SOURCES",
+            status: "pending" as const,
+            reason: "INSUFFICIENT_INDEPENDENT_SOURCES" as const,
             snapshots: [],
             independentOriginsCount: 1
-        }];
-        (invalid.summary as { evaluatedDrawCount: number; pendingDrawCount: number }).evaluatedDrawCount = 2;
-        (invalid.summary as { pendingDrawCount: number }).pendingDrawCount = 1;
+        };
+        const invalid: ConsensusBatchResult = {
+            ...source,
+            quarantinedDraws: [duplicateQuarantine],
+            summary: {
+                ...source.summary,
+                evaluatedDrawCount: 2,
+                pendingDrawCount: 1
+            }
+        };
 
         await expect(createConsensusResearchDataset("dataset-001", invalid))
             .rejects.toThrow(/duplicate draw identities/i);
