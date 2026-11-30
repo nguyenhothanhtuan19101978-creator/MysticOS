@@ -4,8 +4,8 @@ import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
 import type { GenericStructuralResearchContext } from "./StructuralResearchContext";
 import {
     getP3ResearchScopeId,
-    validateP3MeasurementBundle,
-    type P3MeasurementBundle,
+    validateP3MeasurementAdapterBundle,
+    type P3MeasurementAdapterBundle,
     type P3CategoricalHMMMeasurement
 } from "./P3MeasurementAdapterContract";
 
@@ -116,7 +116,7 @@ function fixture() {
         },
         hmm: [hmm],
         limitations: ["P3 outputs are descriptive and use externally specified HMM parameters."]
-    } as unknown as P3MeasurementBundle;
+    } as unknown as P3MeasurementAdapterBundle;
 
     return { context, dataset, series, bundle, hmm };
 }
@@ -124,7 +124,7 @@ function fixture() {
 describe("P3MeasurementAdapterContract", () => {
     it("accepts CSI, TIR and per-tier HMM outputs with matching dataset and window provenance", () => {
         const value = fixture();
-        expect(validateP3MeasurementBundle({
+        expect(validateP3MeasurementAdapterBundle({
             bundle: value.bundle,
             dataset: value.dataset,
             context: value.context,
@@ -140,9 +140,9 @@ describe("P3MeasurementAdapterContract", () => {
                 ...value.hmm,
                 inference: { ...value.hmm.inference, observationCount: 2 }
             }]
-        } as unknown as P3MeasurementBundle;
+        } as unknown as P3MeasurementAdapterBundle;
 
-        expect(() => validateP3MeasurementBundle({
+        expect(() => validateP3MeasurementAdapterBundle({
             bundle: invalidBundle,
             dataset: value.dataset,
             context: value.context,
@@ -158,9 +158,9 @@ describe("P3MeasurementAdapterContract", () => {
                 ...value.hmm,
                 provenance: { ...value.hmm.provenance, scopeId: "generic:other-region:v1" }
             }]
-        } as unknown as P3MeasurementBundle;
+        } as unknown as P3MeasurementAdapterBundle;
 
-        expect(() => validateP3MeasurementBundle({
+        expect(() => validateP3MeasurementAdapterBundle({
             bundle: invalidBundle,
             dataset: value.dataset,
             context: value.context,
@@ -178,9 +178,9 @@ describe("P3MeasurementAdapterContract", () => {
                 status: "candidate_resonance",
                 gatePassed: true
             }
-        } as unknown as P3MeasurementBundle;
+        } as unknown as P3MeasurementAdapterBundle;
 
-        expect(() => validateP3MeasurementBundle({
+        expect(() => validateP3MeasurementAdapterBundle({
             bundle: invalidBundle,
             dataset: value.dataset,
             context: value.context,
@@ -193,9 +193,9 @@ describe("P3MeasurementAdapterContract", () => {
         const invalidBundle = {
             ...value.bundle,
             hmm: [value.hmm, value.hmm]
-        } as unknown as P3MeasurementBundle;
+        } as unknown as P3MeasurementAdapterBundle;
 
-        expect(() => validateP3MeasurementBundle({
+        expect(() => validateP3MeasurementAdapterBundle({
             bundle: invalidBundle,
             dataset: value.dataset,
             context: value.context,
