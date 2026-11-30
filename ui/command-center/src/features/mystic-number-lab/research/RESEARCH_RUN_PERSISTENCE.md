@@ -776,3 +776,16 @@ such a race test has passed.
 Important boundary: this increment creates and verifies an in-memory archive object and validates a release-approval record. It does **not** write to an independent archive destination, authenticate the approver, delete originals, or prove that an archive has been durably stored outside the current browser profile. The owning application must provide those controls before any future destructive release workflow. No deletion API has been added.
 
 Quota monitoring, browser storage estimates/warnings, export destination adapters, signed/authenticated approval records, and a crash-safe two-phase archive/release protocol remain future work. Until those exist, the safe operational action is to retain the original run and snapshots indefinitely.
+
+
+## P5 snapshot retention — Máy 1 verification (2026-11-30)
+
+Owner-provided output from `D:\\MysticOs-Máy 1\\ui\\command-center` after fast-forwarding `main` to `6c5e7184def48b039ca7c6af09b86bc718c3a338`:
+
+- `npm ls vitest` / Vitest runner output identified Vitest **4.1.10**.
+- `SnapshotRetentionPolicy.test.ts`: **1 file / 4 tests passed**. The four cases covered indefinite-retention defaults and unsafe-policy rejection; content-hashed archive creation/verification; payload-corruption and terminal-evidence-omission rejection; and explicit approval bound to the verified archive and exact run.
+- `npm run build`: TypeScript project build and Vite production build completed successfully; 1,195 modules transformed; Vite reported `built in 2.28s`.
+- Vite emitted a non-fatal advisory for chunks larger than 500 kB. This did not prevent the build from completing.
+- No full research-suite result, durable external archive write, authenticated approver, deletion operation, or GitHub Actions result is claimed by this checkpoint.
+
+This verifies the focused retention-policy foundation and production build on Máy 1 at the stated revision. The retention implementation remains non-destructive: default retention is indefinite, automatic deletion is disabled, and the archive is currently an in-memory object. Do not add or invoke deletion until independent durable archive storage, authenticated approval, quota handling, and crash-safe archive/release are implemented and verified.
