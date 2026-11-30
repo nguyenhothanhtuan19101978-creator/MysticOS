@@ -64,7 +64,7 @@ function adapters(
             calls.push("context");
             return context();
         },
-        runP3Measurements: async (source, researchContext, tierSeries) => {
+        runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
             calls.push("p3");
             return createP3TestBundle(source, researchContext, tierSeries);
         },
