@@ -56,6 +56,32 @@ function defaultLeaseToken(): string {
  * token, and returns terminal records without re-executing completed work.
  * Durable multi-worker safety depends on a transactional ExperimentRunStore.
  */
+async function verifyTerminalArtifactIntegrity(
+    run: ExperimentRunRecord,
+    snapshots: readonly import("./ImmutableSnapshotStore").ExperimentSnapshot[]
+): Promise<void> {
+    if (snapshots.length !== run.artifacts.length) {
+        throw new Error("Terminal run artifact history does not match its immutable snapshots.");
+    }
+    const snapshotsById = new Map<string, typeof snapshots[number]>();
+    for (const snapshot of snapshots) {
+        if (snapshot.runId !== run.runId || snapshotsById.has(snapshot.snapshotId)) {
+            throw new Error("Terminal run contains an invalid or duplicate immutable snapshot.");
+        }
+        snapshotsById.set(snapshot.snapshotId, snapshot);
+    }
+    for (const artifact of run.artifacts) {
+        const snapshot = snapshotsById.get(artifact.artifactId);
+        if (!snapshot || snapshot.contentHash.toLowerCase() !== artifact.contentHash.toLowerCase()) {
+            throw new Error("Terminal run artifact reference does not match its immutable snapshot.");
+        }
+        const actualHash = await hashExperimentSnapshotPayload(snapshot.payload);
+        if (actualHash !== snapshot.contentHash.toLowerCase()) {
+            throw new Error("Terminal run contains a snapshot whose payload hash is invalid.");
+        }
+    }
+}
+
 export class ResearchPipelineRunCoordinator {
     private readonly runStore: ExperimentRunStore;
     private readonly snapshotStore: ExperimentSnapshotStore;
@@ -132,10 +158,12 @@ export class ResearchPipelineRunCoordinator {
         if (claim.kind === "conflict") throw new RunIdempotencyConflictError(queued.runId);
         if (claim.kind === "busy") throw new RunAlreadyInProgressError(queued.runId);
         if (claim.kind === "terminal") {
+            const snapshots = await this.snapshotStore.listByRun(queued.runId);
+            await verifyTerminalArtifactIntegrity(claim.run, snapshots);
             return {
                 run: claim.run,
                 pipeline: null,
-                snapshots: await this.snapshotStore.listByRun(queued.runId),
+                snapshots,
                 error: null
             };
         }
