@@ -85,14 +85,20 @@ function adapters(options: {
     failWalkForward?: boolean;
     waitForRelease?: Promise<void>;
     p3Score?: number;
+    p3WaitForRelease?: Promise<void>;
+    onP3Started?: () => void;
 } = {}): ResearchPipelineAdapters {
     return {
         buildContext: async () => ({ datasetIdentity: { contentHash: hash } }),
-        runP3Measurements: async () => ({
+        runP3Measurements: async () => {
+            options.onP3Started?.();
+            if (options.p3WaitForRelease) await options.p3WaitForRelease;
+            return {
             csi: { score: options.p3Score ?? 0.4 },
             tir: { status: "descriptive_only" },
             hmm: { stateCount: 2 }
-        }),
+            };
+        },
         runNullValidation: async () => ({ passed: true, artifact: { pValue: 0.12 } }),
         runWalkForwardValidation: async () => {
             if (options.waitForRelease) await options.waitForRelease;
@@ -345,6 +351,48 @@ describe("ResearchPipelineRunCoordinator", () => {
         release();
         const completed = await firstExecution;
         expect(completed.run.status).toBe("completed");
+    });
+
+    it("prevents a late stale worker from committing after a replacement worker completes", async () => {
+        const runStore = new InMemoryExperimentRunStore();
+        const snapshotStore = new InMemoryExperimentSnapshotStore();
+        const input = runInput();
+        let currentTime = Date.parse("2026-11-29T03:00:00.000Z");
+        let releaseOldWorker!: () => void;
+        let signalP3Started!: () => void;
+        const oldWorkerGate = new Promise<void>(resolve => { releaseOldWorker = resolve; });
+        const p3Started = new Promise<void>(resolve => { signalP3Started = resolve; });
+        const oldWorker = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date(currentTime),
+            leaseMilliseconds: 1_000,
+            createLeaseToken: () => "old-worker-token"
+        });
+
+        const oldExecutionPromise = oldWorker.execute(
+            input, dataset(), adapters({
+                p3WaitForRelease: oldWorkerGate,
+                onP3Started: signalP3Started
+            })
+        );
+        await p3Started;
+
+        currentTime += 2_000;
+        const replacementWorker = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date(currentTime),
+            leaseMilliseconds: 60_000,
+            createLeaseToken: () => "replacement-worker-token"
+        });
+        const replacementExecution = await replacementWorker.execute(input, dataset(), adapters());
+        expect(replacementExecution.run.status).toBe("completed");
+        const committedSnapshots = await snapshotStore.listByRun(input.runId);
+        expect(committedSnapshots).toHaveLength(4);
+
+        releaseOldWorker();
+        const staleExecution = await oldExecutionPromise;
+        expect(staleExecution.run.status).toBe("failed");
+        expect(staleExecution.error).toMatch(/lease expired or was lost/i);
+        expect(await runStore.get(input.runId)).toEqual(replacementExecution.run);
+        expect(await snapshotStore.listByRun(input.runId)).toEqual(committedSnapshots);
     });
 
     it("fences an expired worker after a new lease owner takes over", async () => {
