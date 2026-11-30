@@ -58,6 +58,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
             createElement(MysticNumberLabRunArchiveFeature)
         );
 
+        fireEvent.click(getByRole("button", { name: /Mystic Number Lab · Archive/i }));
         await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
         expect(mocks.listRuns).toHaveBeenCalledWith({ limit: 50 });
 
@@ -76,10 +77,11 @@ describe("MysticNumberLabRunArchiveFeature", () => {
 
     it("does not offer archive export for a non-terminal run", async () => {
         mocks.listRuns.mockResolvedValue([activeRun]);
-        const { getByText, queryByRole } = render(
+        const { getByRole, getByText, queryByRole } = render(
             createElement(MysticNumberLabRunArchiveFeature)
         );
 
+        fireEvent.click(getByRole("button", { name: /Mystic Number Lab · Archive/i }));
         await waitFor(() => expect(getByText("archive-ui-active-run")).toBeTruthy());
         const exportButton = queryByRole("button", { name: /Chỉ xuất run đã kết thúc/i }) as HTMLButtonElement | null;
         expect(exportButton).not.toBeNull();
