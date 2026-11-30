@@ -7,7 +7,7 @@ import {
     type ExperimentSnapshotStore
 } from "./ImmutableSnapshotStore";
 import {
-    ExperimentRunStore,
+    type ExperimentRunStore,
     type ExperimentRunClaim
 } from "./ExperimentRunStore";
 import {
