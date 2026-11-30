@@ -6,8 +6,14 @@ export interface ExperimentSnapshot {
     readonly payload: unknown;
 }
 
+export interface ExperimentSnapshotWriteFence {
+    readonly runId: string;
+    readonly leaseToken: string;
+    readonly now: string;
+}
+
 export interface ExperimentSnapshotStore {
-    append(snapshot: ExperimentSnapshot): Promise<void>;
+    append(snapshot: ExperimentSnapshot, fence?: ExperimentSnapshotWriteFence): Promise<void>;
     get(snapshotId: string): Promise<ExperimentSnapshot | undefined>;
     listByRun(runId: string): Promise<readonly ExperimentSnapshot[]>;
 }
