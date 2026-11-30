@@ -1122,6 +1122,70 @@ async function main(): Promise<void> {
             const historyRun = await runtime.getRun("browser-durable-run-001");
             const historySnapshots = await runtime.listSnapshots("browser-durable-run-001");
             const firstHistoryPage = await runtime.listRuns({ limit: 1, offset: 0 });
+
+            // Equal createdAt values are ordered by runId. Insert a newer run
+            // between cursor reads and verify that the next page remains
+            // anchored after the previous page rather than shifting by offset.
+            const historyWriter = new IndexedDbExperimentRunStore({
+                databaseName: input.databaseName
+            });
+            const tieCreatedAt = "2099-01-01T00:00:00.000Z";
+            const tieRuns = ["browser-history-tie-a", "browser-history-tie-b"].map(runId =>
+                validateExperimentRunRecord({
+                    ...queued,
+                    runId,
+                    experimentId: runId,
+                    createdAt: tieCreatedAt,
+                    status: "queued",
+                    artifacts: []
+                })
+            );
+            for (const [index, tieRun] of tieRuns.entries()) {
+                const claim = await historyWriter.claim({
+                    run: tieRun,
+                    requestHash: await hashExperimentSnapshotPayload(tieRun),
+                    now: "2099-01-01T00:00:00.00" + index + "Z",
+                    leaseMilliseconds: 60_000,
+                    token: "history-tie-worker-" + index
+                });
+                if (claim.kind !== "acquired") {
+                    throw new Error("Could not seed equal-timestamp run-history pagination fixture.");
+                }
+            }
+            const cursorFirstPage = await runtime.listRunsPage({ limit: 1 });
+            const insertedBetweenPages = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-history-inserted-between-pages",
+                experimentId: "browser-history-inserted-between-pages",
+                createdAt: "2100-01-01T00:00:00.000Z",
+                status: "queued",
+                artifacts: []
+            });
+            const insertedClaim = await historyWriter.claim({
+                run: insertedBetweenPages,
+                requestHash: await hashExperimentSnapshotPayload(insertedBetweenPages),
+                now: "2100-01-01T00:00:00.000Z",
+                leaseMilliseconds: 60_000,
+                token: "history-insert-worker"
+            });
+            historyWriter.close();
+            if (insertedClaim.kind !== "acquired") {
+                throw new Error("Could not insert a newer run between cursor pagination reads.");
+            }
+            const cursorSecondPage = await runtime.listRunsPage({
+                limit: 1,
+                after: cursorFirstPage.nextCursor ?? undefined
+            });
+            const cursorPaginationStable =
+                cursorFirstPage.runs[0]?.runId === "browser-history-tie-b" &&
+                cursorSecondPage.runs[0]?.runId === "browser-history-tie-a" &&
+                !cursorSecondPage.runs.some(item =>
+                    item.runId === "browser-history-inserted-between-pages") &&
+                cursorFirstPage.nextCursor !== null &&
+                cursorSecondPage.nextCursor !== null;
+            if (!cursorPaginationStable) {
+                throw new Error("Cursor run-history pagination shifted after a newer insert or failed equal-timestamp ordering.");
+            }
             runtime.close();
 
             const lazyRuntime = createMysticNumberLabResearchRuntime({
@@ -1378,6 +1442,9 @@ async function main(): Promise<void> {
                 status: run?.status ?? null,
                 runHistoryCount: runHistory.length,
                 firstHistoryPageCount: firstHistoryPage.length,
+                cursorPaginationStable,
+                cursorFirstRunId: cursorFirstPage.runs[0]?.runId ?? null,
+                cursorSecondRunId: cursorSecondPage.runs[0]?.runId ?? null,
                 historyContainsCompletedRun: historyRun?.status === "completed" &&
                     runHistory.some(item => item.runId === "browser-durable-run-001"),
                 runtimeSnapshotCount: historySnapshots.length,
@@ -1402,6 +1469,7 @@ async function main(): Promise<void> {
 
         if (restored.status !== "completed" || restored.snapshotCount !== 1 ||
             restored.runHistoryCount < 3 || restored.firstHistoryPageCount !== 1 ||
+            !restored.cursorPaginationStable ||
             !restored.historyContainsCompletedRun || restored.runtimeSnapshotCount !== 1 ||
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
