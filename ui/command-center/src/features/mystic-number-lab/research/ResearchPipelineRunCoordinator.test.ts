@@ -8,6 +8,7 @@ import { InMemoryExperimentRunStore } from "./ExperimentRunStore";
 import { hashExperimentSnapshotPayload } from "./ImmutableSnapshotStore";
 import { validateExperimentRunRecord } from "./ExperimentRunContracts";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import type { ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import { createDeterministicPipelineProvenance, createDeterministicSeedSpec } from "./DeterministicResearch";
 import type { ResearchPipelineRunInput } from "./ResearchPipelineRunService";
 import type {
@@ -319,6 +320,60 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(recovered.snapshots).toHaveLength(0);
         expect(await snapshotStore.get(committedSnapshot.snapshotId)).toEqual(committedSnapshot);
         expect(await snapshotStore.listByRun(input.runId)).toHaveLength(1);
+    });
+
+    it("fails closed when a terminal run references a missing artifact snapshot", async () => {
+        const runStore = new InMemoryExperimentRunStore();
+        const backingSnapshots = new InMemoryExperimentSnapshotStore();
+        let hideSnapshots = false;
+        const snapshotStore: ExperimentSnapshotStore = {
+            append: snapshot => backingSnapshots.append(snapshot),
+            get: snapshotId => backingSnapshots.get(snapshotId),
+            listByRun: async runId => hideSnapshots
+                ? []
+                : backingSnapshots.listByRun(runId)
+        };
+        const coordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date("2026-11-29T03:00:01.000Z"),
+            leaseMilliseconds: 60_000,
+            createLeaseToken: () => "terminal-integrity-worker"
+        });
+        const completed = await coordinator.execute(runInput(), dataset(), adapters());
+        expect(completed.run.status).toBe("completed");
+        expect(completed.run.artifacts).toHaveLength(4);
+
+        hideSnapshots = true;
+        await expect(coordinator.execute(runInput(), dataset(), adapters()))
+            .rejects.toThrow(/artifact history does not match/i);
+    });
+
+    it("recomputes terminal snapshot payload hashes before returning a replay", async () => {
+        const runStore = new InMemoryExperimentRunStore();
+        const backingSnapshots = new InMemoryExperimentSnapshotStore();
+        let corruptRead = false;
+        const snapshotStore: ExperimentSnapshotStore = {
+            append: snapshot => backingSnapshots.append(snapshot),
+            get: snapshotId => backingSnapshots.get(snapshotId),
+            listByRun: async runId => {
+                const snapshots = await backingSnapshots.listByRun(runId);
+                return corruptRead
+                    ? snapshots.map((snapshot, index) => index === 0
+                        ? { ...snapshot, payload: { corrupted: true } }
+                        : snapshot)
+                    : snapshots;
+            }
+        };
+        const coordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
+            now: () => new Date("2026-11-29T03:00:01.000Z"),
+            leaseMilliseconds: 60_000,
+            createLeaseToken: () => "terminal-hash-worker"
+        });
+        const completed = await coordinator.execute(runInput(), dataset(), adapters());
+        expect(completed.run.status).toBe("completed");
+
+        corruptRead = true;
+        await expect(coordinator.execute(runInput(), dataset(), adapters()))
+            .rejects.toThrow(/payload hash is invalid/i);
     });
 
     it("returns failed attempts as terminal records instead of reopening the same runId", async () => {
