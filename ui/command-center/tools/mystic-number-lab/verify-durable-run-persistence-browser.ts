@@ -81,6 +81,36 @@ async function main(): Promise<void> {
             });
             const requestHash = await hashExperimentSnapshotPayload(queued);
 
+            // Hash validation is case-insensitive, so durable claim/replay and
+            // readback must treat uppercase hexadecimal fingerprints identically.
+            const caseVariantRun = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-request-hash-case-011",
+                experimentId: "browser-request-hash-case"
+            });
+            const caseVariantHash = await hashExperimentSnapshotPayload(caseVariantRun);
+            const uppercaseClaim = await runs.claim({
+                run: caseVariantRun,
+                requestHash: caseVariantHash.toUpperCase(),
+                now: "2026-11-30T00:00:00.100Z",
+                leaseMilliseconds: 60_000,
+                token: "uppercase-fingerprint-worker"
+            });
+            const uppercaseReadback = await runs.get(caseVariantRun.runId);
+            const lowercaseReplay = await runs.claim({
+                run: caseVariantRun,
+                requestHash: caseVariantHash,
+                now: "2026-11-30T00:00:00.101Z",
+                leaseMilliseconds: 60_000,
+                token: "lowercase-fingerprint-replay"
+            });
+            const uppercaseRequestHashCanonicalized = uppercaseClaim.kind === "acquired" &&
+                uppercaseReadback?.runId === caseVariantRun.runId &&
+                lowercaseReplay.kind === "busy";
+            if (!uppercaseRequestHashCanonicalized) {
+                throw new Error("Equivalent uppercase/lowercase request fingerprints did not replay consistently.");
+            }
+
             // Two independent IndexedDB connections race to create the same
             // runId at the same instant. The read/write transaction must grant
             // exactly one lease and report the other worker as busy.
@@ -890,6 +920,7 @@ async function main(): Promise<void> {
                 expiredLeaseRejected,
                 missingFenceRejected,
                 mismatchedRunIdRejected,
+                uppercaseRequestHashCanonicalized,
                 artifactCount: replay.run.artifacts.length
             };
         }, { databaseName, modulePath, contractsPath, snapshotPath, canonicalizationPath, hmmPath });
@@ -1271,7 +1302,8 @@ async function main(): Promise<void> {
             !restored.lazyReadBeforeExecute || !restored.closedRuntimeRejected ||
             !restored.corruptFingerprintRejected || !restored.corruptIdentityRejected ||
             !restored.orphanSaveRejected || !restored.orphanGetRejected || !restored.orphanHistoryRejected ||
-            !result.corruptArtifactPayloadRejected || !result.idempotentAppendCorruptionRejected || !restored.versionchangeUpgradeSucceeded ||
+            !result.corruptArtifactPayloadRejected || !result.idempotentAppendCorruptionRejected ||
+            !result.uppercaseRequestHashCanonicalized || !restored.versionchangeUpgradeSucceeded ||
             !restored.snapshotHashVerified || !restored.canonicalHmmRestored ||
             restored.recoveredAfterSnapshotLease !== "acquired" ||
             restored.recoveredSnapshotCount !== 1 || restored.recoveredBeforeSnapshotLease !== "acquired" ||
