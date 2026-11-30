@@ -109,6 +109,24 @@ async function main(): Promise<void> {
                 contentHash,
                 payload
             };
+            let missingFenceRejected = false;
+            try {
+                await snapshots.append(snapshot);
+            } catch {
+                missingFenceRejected = true;
+            }
+            if (!missingFenceRejected) throw new Error("Durable snapshot append accepted a missing lease fence.");
+            let mismatchedRunIdRejected = false;
+            try {
+                await snapshots.append(snapshot, {
+                    runId: "another-run",
+                    leaseToken: claim.token,
+                    now: "2026-11-30T00:00:04.000Z"
+                });
+            } catch {
+                mismatchedRunIdRejected = true;
+            }
+            if (!mismatchedRunIdRejected) throw new Error("Durable snapshot append accepted a mismatched run ID.");
             await snapshots.append(snapshot, {
                 runId: queued.runId,
                 leaseToken: claim.token,
@@ -164,6 +182,23 @@ async function main(): Promise<void> {
                 now: "2026-11-30T00:01:00.000Z",
                 leaseMilliseconds: 1_000
             });
+            let expiredLeaseRejected = false;
+            try {
+                await snapshots.append({
+                    snapshotId: interruptedQueued.runId + ":expired-lease-probe",
+                    runId: interruptedQueued.runId,
+                    createdAt: "2026-11-30T00:01:01.500Z",
+                    contentHash: await hashExperimentSnapshotPayload({ stage: "expired-lease-probe" }),
+                    payload: { stage: "expired-lease-probe" }
+                }, {
+                    runId: interruptedQueued.runId,
+                    leaseToken: interruptedClaim.token,
+                    now: "2026-11-30T00:01:01.500Z"
+                });
+            } catch {
+                expiredLeaseRejected = true;
+            }
+            if (!expiredLeaseRejected) throw new Error("An expired lease was allowed to append a snapshot.");
             const takeover = await secondWorker.claim({
                 run: interruptedQueued,
                 requestHash: interruptedRequestHash,
@@ -263,6 +298,9 @@ async function main(): Promise<void> {
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
                 staleWorkerSnapshotRejected,
+                expiredLeaseRejected,
+                missingFenceRejected,
+                mismatchedRunIdRejected,
                 artifactCount: replay.run.artifacts.length
             };
         }, { databaseName, modulePath, contractsPath, snapshotPath });
