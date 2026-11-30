@@ -17,6 +17,7 @@ import {
     TEST_DATASET_HASH,
     TEST_HMM_PARAMETER_HASH
 } from "./ResearchPipelineTestFixtures";
+import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 
 const hash = TEST_DATASET_HASH;
 
@@ -130,6 +131,23 @@ describe("ResearchPipelineRunService", () => {
         for (const artifact of result.run.artifacts) {
             const snapshot = await store.get(artifact.artifactId);
             expect(snapshot?.contentHash).toBe(artifact.contentHash);
+        }
+        const expectedStagePayloads = [
+            ["p3_measurement", "run-p5-5-001:p3-measurement"],
+            ["null_validation", "run-p5-5-001:p4-null-validation"],
+            ["walk_forward_validation", "run-p5-5-001:p4-walk-forward"],
+            ["conformal_validation", "run-p5-5-001:p4-conformal"]
+        ] as const;
+        for (const [index, snapshot] of result.snapshots.entries()) {
+            const payload = snapshot.payload as {
+                stage: string;
+                datasetId: string;
+                datasetContentHash: string;
+            };
+            expect(snapshot.snapshotId).toBe(expectedStagePayloads[index]?.[1]);
+            expect(payload.stage).toBe(expectedStagePayloads[index]?.[0]);
+            expect(payload.datasetId).toBe(dataset().datasetId);
+            expect(payload.datasetContentHash).toBe(hash);
         }
     });
 
@@ -336,12 +354,31 @@ describe("ResearchPipelineRunService", () => {
         expect(firstSnapshot!.contentHash).toBe(permutedSnapshot!.contentHash);
 
         const payload = firstSnapshot!.payload as {
-            measurements: { hmm: readonly { parameterSetHash: string; inference: { algorithm: string } }[] };
+            datasetId: string;
+            datasetContentHash: string;
+            measurements: {
+                csi: { datasetIdentity: { contentHash: string }; scope: unknown; window: unknown };
+                hmm: readonly {
+                    parameterSetHash: string;
+                    inference: { algorithm: string };
+                    provenance: { datasetContentHash: string; scopeId: string; window: unknown };
+                }[];
+            };
         };
+        const expectedContext = createP3TestContext(hash);
+        const expectedScopeId = getP3ResearchScopeId(expectedContext);
+        expect(payload.datasetId).toBe(dataset().datasetId);
+        expect(payload.datasetContentHash).toBe(hash);
+        expect(payload.measurements.csi.datasetIdentity.contentHash).toBe(hash);
+        expect(payload.measurements.csi.scope).toEqual(expectedContext.scope);
+        expect(payload.measurements.csi.window).toEqual(expectedContext.window);
         expect(payload.measurements.hmm).toHaveLength(2);
         expect(payload.measurements.hmm.every(item =>
             item.parameterSetHash === TEST_HMM_PARAMETER_HASH &&
-            item.inference.algorithm === CATEGORICAL_HMM_ALGORITHM
+            item.inference.algorithm === CATEGORICAL_HMM_ALGORITHM &&
+            item.provenance.datasetContentHash === hash &&
+            item.provenance.scopeId === expectedScopeId &&
+            JSON.stringify(item.provenance.window) === JSON.stringify(expectedContext.window)
         )).toBe(true);
     });
 
@@ -394,6 +431,50 @@ describe("ResearchPipelineRunService", () => {
         expect(repeated).toBe(baseline);
         expect(changedMeasurement).not.toBe(baseline);
     });
+    it("rejects mismatched P3 scope provenance before persisting any stage snapshot", async () => {
+        const store = new InMemoryExperimentSnapshotStore();
+        const downstreamCalls: string[] = [];
+        const mismatchedAdapters: ResearchPipelineAdapters = {
+            ...adapters(),
+            runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
+                const valid = createP3TestBundle(source, researchContext, tierSeries);
+                return {
+                    ...valid,
+                    hmm: valid.hmm.map((measurement, index) => index === 0
+                        ? {
+                            ...measurement,
+                            provenance: {
+                                ...measurement.provenance,
+                                scopeId: "wrong-research-scope"
+                            }
+                        }
+                        : measurement)
+                };
+            },
+            runNullValidation: async () => {
+                downstreamCalls.push("null");
+                return { passed: true, artifact: {} };
+            },
+            runWalkForwardValidation: async () => {
+                downstreamCalls.push("walk-forward");
+                return { passed: true, artifact: {} };
+            },
+            runConformalValidation: async () => {
+                downstreamCalls.push("conformal");
+                return { passed: true, artifact: {} };
+            }
+        };
+
+        const result = await service(store).execute(runInput(), dataset(), mismatchedAdapters);
+
+        expect(result.run.status).toBe("failed");
+        expect(result.error).toMatch(/HMM provenance does not match/i);
+        expect(result.run.artifacts).toHaveLength(0);
+        expect(result.snapshots).toHaveLength(0);
+        expect(await store.listByRun(runInput().runId)).toHaveLength(0);
+        expect(downstreamCalls).toEqual([]);
+    });
+
     it("fails closed when a P3 HMM measurement has an invalid parameter-set hash", async () => {
         const malformedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
