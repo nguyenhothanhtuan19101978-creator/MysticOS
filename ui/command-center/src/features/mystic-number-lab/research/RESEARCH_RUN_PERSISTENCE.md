@@ -706,3 +706,32 @@ Service unit-test files at the reported Máy 1 revision. It does not establish
 that the complete Mystic Number Lab test suite or the production build passed.
 The next P5 audit is run-history pagination under concurrent inserts,
 terminal-history read consistency, and the explicit snapshot-retention policy.
+
+## P5 cursor-based run-history pagination
+
+The durable IndexedDB persistence adapter now exposes `listRunsPage({ limit, after })`
+and the browser runtime exposes the same API. The existing `listRuns({ limit, offset })`
+remains available for compatibility; callers that need stable traversal should use
+the cursor API.
+
+- Pages use the existing unique compound index `byCreatedAtAndRunId` in descending
+  order. The exclusive cursor is the last returned `{ createdAt, runId }` pair.
+- The next page opens an IndexedDB key range strictly below that compound key,
+  avoiding offset shifts when newer records are inserted between page requests.
+- The reader fetches at most `limit + 1` raw rows to determine whether a next page
+  exists, then fingerprints and terminal-snapshot-verifies only the returned rows.
+- Limits remain bounded to 1..500. Cursor timestamps must be canonical ISO strings
+  and run IDs must be non-empty.
+- Equal timestamps are disambiguated by `runId`; the browser regression seeds two
+  runs with the same `createdAt`, reads one per page, inserts a newer run between
+  requests, and verifies the second page continues at the other tied run without
+  returning the newly inserted run.
+- Cursor pagination is keyset pagination, not a database-wide snapshot transaction:
+  it excludes records that sort newer than the cursor, but a separately inserted
+  backdated record that sorts after the cursor may appear on a later page. Run
+  creation timestamps are expected to reflect creation order.
+
+**Verification pending on Máy 1.** The browser verifier has been extended with
+`cursorPaginationStable`; rerun the durable browser command after pulling the
+implementation and harness changes. No production build or full test suite is
+claimed for this revision.
