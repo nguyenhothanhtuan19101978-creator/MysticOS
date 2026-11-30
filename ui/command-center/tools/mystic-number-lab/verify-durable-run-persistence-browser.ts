@@ -544,7 +544,7 @@ async function main(): Promise<void> {
             const orderRunning = validateExperimentRunRecord({
                 ...orderQueued,
                 status: "running",
-                startedAt: "2026-11-30T00:00:02.903Z",
+                startedAt: "2026-11-30T00:00:02.900Z",
                 artifacts: [orderArtifactA, orderArtifactB]
             });
             await runs.save({
