@@ -273,6 +273,38 @@ describe("ResearchPipelineRunService", () => {
     });
 
     it("canonicalizes permutation-equivalent categorical HMMs before hashing P3 stage snapshots", async () => {
+        const roles = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ];
+        const deterministicProvenance = await createDeterministicPipelineProvenance({
+            pipelineVersion: "p5.8.3",
+            datasetConsensusHash: hash,
+            adapters: roles.map(roleId => ({
+                adapterId: roleId,
+                roleId,
+                algorithmId: roleId + ".algorithm",
+                algorithmVersion: "1.0.0",
+                implementationHash: hash,
+                datasetConsensusHash: hash,
+                configHash: hash,
+                seedSpec: createDeterministicSeedSpec({
+                    rootSeed: "canonical-snapshot-root",
+                    roleStreamKey: "role:" + roleId
+                })
+            }))
+        });
+        const input: ResearchPipelineRunInput = {
+            ...runInput(),
+            configuration: {
+                ...runInput().configuration,
+                pipelineVersion: "p5.8.3",
+                deterministicProvenance
+            }
+        };
         const firstAdapters: ResearchPipelineAdapters = {
             ...adapters(),
             runP3Measurements: async () => ({
@@ -289,8 +321,8 @@ describe("ResearchPipelineRunService", () => {
                 hmm: categoricalHmmSnapshot([1, 0])
             })
         };
-        const first = await service().execute(runInput(), dataset(), firstAdapters);
-        const permuted = await service().execute(runInput(), dataset(), permutedAdapters);
+        const first = await service().execute(input, dataset(), firstAdapters);
+        const permuted = await service().execute(input, dataset(), permutedAdapters);
         const firstSnapshot = first.snapshots.find(snapshot => snapshot.snapshotId.endsWith(":p3-measurement"));
         const permutedSnapshot = permuted.snapshots.find(snapshot => snapshot.snapshotId.endsWith(":p3-measurement"));
         expect(firstSnapshot).toBeDefined();
