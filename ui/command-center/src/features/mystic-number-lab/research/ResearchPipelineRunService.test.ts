@@ -84,7 +84,7 @@ function adapters(options: {
 } = {}): ResearchPipelineAdapters {
     return {
         buildContext: async () => createP3TestContext(hash),
-        runP3Measurements: async (source, researchContext, tierSeries) =>
+        runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
             createP3TestBundle(source, researchContext, tierSeries),
         runNullValidation: async () => ({
             passed: options.nullPass ?? true,
@@ -354,12 +354,12 @@ describe("ResearchPipelineRunService", () => {
         };
         const firstAdapters: ResearchPipelineAdapters = {
             ...adapters(),
-            runP3Measurements: async (source, researchContext, tierSeries) =>
+            runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
                 createP3TestBundle(source, researchContext, tierSeries)
         };
         const permutedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
-            runP3Measurements: async (source, researchContext, tierSeries) =>
+            runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
                 createP3TestBundle(source, researchContext, tierSeries)
         };
         const first = await service().execute(input, dataset(), firstAdapters);
@@ -416,7 +416,7 @@ describe("ResearchPipelineRunService", () => {
         const runWith = async (csiScore: number) => {
             const result = await service().execute(input, dataset(), {
                 ...adapters(),
-                runP3Measurements: async (source, researchContext, tierSeries) =>
+                runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) =>
                     createP3TestBundle(source, researchContext, tierSeries, csiScore)
             });
             const snapshot = result.snapshots.find(item => item.snapshotId.endsWith(":p3-measurement"));
@@ -433,7 +433,7 @@ describe("ResearchPipelineRunService", () => {
     it("fails closed when a P3 adapter declares categorical HMM but omits canonical parameters", async () => {
         const malformedAdapters: ResearchPipelineAdapters = {
             ...adapters(),
-            runP3Measurements: async (source, researchContext, tierSeries) => {
+            runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
                 const valid = createP3TestBundle(source, researchContext, tierSeries);
                 return {
                     ...valid,
