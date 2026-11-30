@@ -236,8 +236,12 @@ export class ResearchPipelineRunService {
             }
         };
 
+        // A failed queued -> running persistence transition means execution never began.
+        // Propagate it instead of manufacturing a failed terminal record that the store
+        // is not allowed to accept from the queued state.
+        if (!resumingRunning) await this.options.onRunUpdate?.(running);
+
         try {
-            if (!resumingRunning) await this.options.onRunUpdate?.(running);
             const pipeline = await ResearchPipelineOrchestrator.run(dataset, instrumented);
             const completedAt = now().toISOString();
             const run = validateExperimentRunRecord({
