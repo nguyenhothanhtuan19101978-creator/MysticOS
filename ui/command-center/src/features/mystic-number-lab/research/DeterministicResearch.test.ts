@@ -48,6 +48,23 @@ describe("deterministic research provenance", () => {
         }
     });
 
+    it("does not depend on Math.random for deterministic PRNG streams", () => {
+        const originalRandom = Math.random;
+        Math.random = () => { throw new Error("Non-deterministic RNG forbidden"); };
+        try {
+            const spec = createDeterministicSeedSpec({
+                rootSeed: "zero-random-root",
+                roleStreamKey: "role:null_model"
+            });
+            const random = createDeterministicPrng(spec);
+            expect(Array.from({ length: 16 }, random).every(value =>
+                Number.isFinite(value) && value >= 0 && value < 1
+            )).toBe(true);
+        } finally {
+            Math.random = originalRandom;
+        }
+    });
+
     it("canonicalizes keys and removes undefined object properties", () => {
         expect(canonicalizeResearchValue({
             z: 1,
