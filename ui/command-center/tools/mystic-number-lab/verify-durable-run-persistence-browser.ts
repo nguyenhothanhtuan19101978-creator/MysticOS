@@ -77,6 +77,41 @@ async function main(): Promise<void> {
                 artifacts: []
             });
             const requestHash = await hashExperimentSnapshotPayload(queued);
+
+            // Two independent IndexedDB connections race to create the same
+            // runId at the same instant. The read/write transaction must grant
+            // exactly one lease and report the other worker as busy.
+            const raceQueued = validateExperimentRunRecord({
+                ...queued,
+                runId: "browser-concurrent-first-claim-004",
+                experimentId: "browser-concurrent-first-claim"
+            });
+            const raceRequestHash = await hashExperimentSnapshotPayload(raceQueued);
+            const raceWorkerA = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const raceWorkerB = new IndexedDbExperimentRunStore({ databaseName: input.databaseName });
+            const [raceClaimA, raceClaimB] = await Promise.all([
+                raceWorkerA.claim({
+                    run: raceQueued,
+                    requestHash: raceRequestHash,
+                    now: "2026-11-30T00:00:00.500Z",
+                    leaseMilliseconds: 60_000,
+                    token: "race-worker-a"
+                }),
+                raceWorkerB.claim({
+                    run: raceQueued,
+                    requestHash: raceRequestHash,
+                    now: "2026-11-30T00:00:00.500Z",
+                    leaseMilliseconds: 60_000,
+                    token: "race-worker-b"
+                })
+            ]);
+            const raceKinds = [raceClaimA.kind, raceClaimB.kind].sort();
+            if (raceKinds[0] !== "acquired" || raceKinds[1] !== "busy") {
+                throw new Error("Concurrent first claim did not produce exactly one acquired lease and one busy worker.");
+            }
+            raceWorkerA.close();
+            raceWorkerB.close();
+
             const claim = await runs.claim({
                 run: queued,
                 requestHash,
@@ -361,6 +396,7 @@ async function main(): Promise<void> {
                 runId: queued.runId,
                 terminalStatus: replay.run.status,
                 competingWorker: competing.kind,
+                concurrentInitialClaims: raceKinds,
                 requestHashConflict: requestConflict.kind,
                 identicalSnapshotAppend: true,
                 changedSnapshotRejected,
