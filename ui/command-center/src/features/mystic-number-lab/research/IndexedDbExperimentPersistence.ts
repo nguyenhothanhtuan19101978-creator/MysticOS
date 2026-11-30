@@ -470,6 +470,18 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
         }
 
         const database = await this.open();
+        // Duplicate append verification must happen before the write transaction:
+        // hashing can await WebCrypto and allow IndexedDB to auto-commit.
+        const preflight = database.transaction(SNAPSHOTS_STORE, "readonly");
+        const preflightDone = transactionDone(preflight);
+        const preflightValue = await requestResult(preflight.objectStore(SNAPSHOTS_STORE).get(verified.snapshotId));
+        await preflightDone;
+        const preflightExisting = preflightValue === undefined ? undefined : await verifySnapshot(preflightValue);
+        if (preflightExisting && (preflightExisting.runId !== verified.runId ||
+            preflightExisting.contentHash !== verified.contentHash)) {
+            throw new Error("Snapshot identity is already bound to different immutable content.");
+        }
+
         const transaction = database.transaction([RUNS_STORE, SNAPSHOTS_STORE], "readwrite");
         const done = transactionDone(transaction);
         const runs = transaction.objectStore(RUNS_STORE);
@@ -487,13 +499,16 @@ export class IndexedDbExperimentPersistence implements ExperimentSnapshotStore {
             assertNondecreasingLeaseTime(timestamp, runValue.lastObservedAt);
             const existingValue = await requestResult(snapshots.get(verified.snapshotId));
             if (existingValue !== undefined) {
+                if (!preflightExisting ||
+                    JSON.stringify(existingValue) !== JSON.stringify(preflightExisting)) {
+                    throw new Error("Existing snapshot changed during idempotent append verification.");
+                }
                 runs.put({ ...runValue, lastObservedAt: timestamp });
                 await done;
-                const existing = await verifySnapshot(existingValue);
-                if (existing.runId !== verified.runId || existing.contentHash !== verified.contentHash) {
-                    throw new Error("Snapshot identity is already bound to different immutable content.");
-                }
                 return;
+            }
+            if (preflightExisting) {
+                throw new Error("Existing snapshot disappeared during append verification.");
             }
 
             snapshots.add(verified);
