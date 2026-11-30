@@ -303,3 +303,75 @@ coordinator, persisting per-stage adapter provenance in snapshot payloads,
 and building actual HMM/Null Model adapters are subsequent integration work.
 No timestamp or lease token is included in the new adapter version hash
 descriptor or pipeline request hash input.
+
+## Máy 2 verification update — deterministic dataset foundation
+
+The user supplied local Máy 2 output after the deterministic provenance and
+consensus dataset commits:
+
+- `DeterministicResearch.test.ts`: 9 tests passed.
+- `ConsensusResearchDataset.test.ts`: 5 tests passed.
+- Targeted suite: **2 files passed, 14 tests passed**.
+- `npm run build`: TypeScript project build and Vite production build
+  completed successfully; 1,195 modules transformed and Vite reported
+  `built in 1.20s`.
+- Vite emitted a non-fatal chunk-size advisory for bundles above 500 kB.
+  PowerShell displayed a `NativeCommandError` wrapper because the warning
+  was written to stderr; the Vite success line confirms that this build
+  completed. This is not a test or compilation failure.
+
+This verifies the deterministic provenance primitives and consensus dataset
+builder at the reported revision. It does not verify production HMM/Null Model
+adapters, coordinator integration of `computePipelineRequestHash`, per-stage
+provenance snapshots, or byte-identical runtime snapshots. No GitHub Actions
+were run.
+
+## Production adapter reference review — P5.8.3
+
+The supplied adapter reference is a useful structural design for immutable
+adapter provenance, role-specific deterministic streams, finite-value
+sanitization, HMM multi-start fitting, and Monte Carlo summary output. It is
+not a drop-in implementation for the current repository contracts. The
+following integration differences must be resolved explicitly:
+
+1. The repository's `ResearchPipelineDataset` contains
+   `datasetId`, `contentHash`, and the complete
+   `ConsensusBatchResult`; it does not expose
+   `consensusStatus` or a numeric `series`. Consensus eligibility is
+   currently established by the orchestrator's fail-closed check over
+   validated/quarantined counts. The verified dataset digest is the
+   builder's `contentHash`, not a separately named `datasetConsensusHash`.
+2. Each validated draw contains a map of tier IDs to categorical two-digit
+   result strings. It does not declare which tier/result projection is the
+   scientific observation series for a Gaussian HMM or a numeric test
+   statistic. An adapter must not silently flatten or coerce all tiers into
+   one series. The target tier, ordering, aggregation and numeric/categorical
+   observation semantics need an explicit method configuration.
+3. The existing Gaussian HMM fit API requires caller-supplied initial
+   probabilities, transition matrix, means and variances. It has no RNG
+   parameter or built-in initializer. Multi-restart fitting can be built
+   around it, but the deterministic initialization method (including state
+   ordering, variance floors and transition priors) must be specified and
+   versioned by the adapter.
+4. Existing null-model samplers operate on categorical strings and internally
+   use their own XorShift32 stream derived from a seed string. They do not
+   accept a Mulberry32 callback or numeric series. A new adapter must either
+   deliberately version and use those existing sampler algorithms, or add
+   separately named Mulberry32-backed samplers. It must not label one PRNG
+   algorithm while executing another.
+5. The reference's example implementationHash values are descriptive strings,
+   not SHA-256 digests accepted by the repository's
+   `createAdapterProvenance`. Production implementation hashes must be
+   actual `sha256:<64 hex>` values derived from a stable, explicit
+   implementation descriptor or module/version manifest.
+6. The reference's two-sided empirical tail rule and zero-standard-deviation
+   z-score fallback are statistical choices, not neutral sanitization.
+   The selected test statistic, tail definition, quantile interpolation,
+   and zero-variance handling must be documented and tested before
+   interpreting validation evidence.
+
+Accordingly, the next adapter implementation must begin with explicit,
+typed observation projection and method configuration. No synthetic
+`series`, silent numeric conversion, fake implementation hash, or injected
+test engine may be represented as a production adapter. The supplied code is
+treated as a design reference, not as verified repository code.
