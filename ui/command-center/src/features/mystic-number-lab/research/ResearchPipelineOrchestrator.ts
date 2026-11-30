@@ -1,6 +1,7 @@
 import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate";
 import {
     validateP3MeasurementAdapterBundle,
+    type P3MeasurementAdapter,
     type P3MeasurementAdapterBundle,
     type P3MeasurementContext
 } from "./P3MeasurementAdapterContract";
@@ -24,11 +25,7 @@ export interface ValidationStageEvidence {
 export interface ResearchPipelineAdapters {
     readonly buildContext: (dataset: ResearchPipelineDataset) =>
         ResearchPipelineContext | Promise<ResearchPipelineContext>;
-    readonly runP3Measurements: (
-        dataset: ResearchPipelineDataset,
-        context: ResearchPipelineContext,
-        tierSeries: readonly ConsensusTierSeries[]
-    ) => P3MeasurementBundle | Promise<P3MeasurementBundle>;
+    readonly runP3Measurements: P3MeasurementAdapter["run"];
     readonly runNullValidation: (
         dataset: ResearchPipelineDataset,
         context: ResearchPipelineContext,
@@ -150,7 +147,7 @@ export class ResearchPipelineOrchestrator {
         }
 
         const tierSeries = buildConsensusTierSeries(dataset);
-        const measurements = await adapters.runP3Measurements(dataset, context, tierSeries);
+        const measurements = await adapters.runP3Measurements({ dataset, context, tierSeries });
         validateP3MeasurementAdapterBundle({
             bundle: measurements,
             dataset,
