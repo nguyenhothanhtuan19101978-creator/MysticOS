@@ -109,7 +109,7 @@ describe("Mystic Number Lab application archive export", () => {
             completedAt: undefined,
             artifacts: []
         });
-        const save: SnapshotArchiveSave = vi.fn(async () => ({
+        const save: SnapshotArchiveSave = vi.fn(async (): Promise<SnapshotArchiveSaveResult> => ({
             method: "download",
             fileName: "unused.json"
         }));
@@ -122,7 +122,7 @@ describe("Mystic Number Lab application archive export", () => {
 
     it("does not read snapshots or save when the run does not exist", async () => {
         const { runtime } = await createRuntimeFixture();
-        const save: SnapshotArchiveSave = vi.fn(async () => ({
+        const save: SnapshotArchiveSave = vi.fn(async (): Promise<SnapshotArchiveSaveResult> => ({
             method: "download",
             fileName: "unused.json"
         }));
