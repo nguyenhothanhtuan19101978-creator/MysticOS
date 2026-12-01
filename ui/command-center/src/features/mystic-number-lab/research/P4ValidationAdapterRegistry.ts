@@ -82,7 +82,7 @@ export class P4ValidationAdapterRegistry {
     }
 
     private key(value: Pick<P4ValidationAdapterDescriptor, "adapterId" | "adapterVersion" | "stage">): string {
-        return [value.adapterId, value.adapterVersion, value.stage].join("@");
+        return JSON.stringify([value.adapterId, value.adapterVersion, value.stage]);
     }
 }
 
@@ -125,6 +125,10 @@ export async function persistP4ValidationArtifact(input: {
         if (typeof value !== "string" || !HASH_PATTERN.test(value)) {
             throw new Error(field + " must be a SHA-256 hash before persistence.");
         }
+    }
+    const verifiedResultHash = await hashExperimentSnapshotPayload(artifact.result);
+    if (verifiedResultHash.toLowerCase() !== artifact.resultHash.toLowerCase()) {
+        throw new Error("P4 artifact resultHash does not match its canonical result payload.");
     }
     const payload = {
         schemaVersion: 1,
