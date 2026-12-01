@@ -22,6 +22,7 @@ function descriptor(overrides: Record<string, unknown> = {}) {
 
 async function artifact(): Promise<P4ValidationArtifact<"p4_walk_forward_validation", { readonly score: number }>> {
     const result = Object.freeze({ score: 0.25 });
+    const input = Object.freeze({ datasetContentHash: HASH_B, contextHash: HASH_A, observations: ["fixture"] });
     return {
         schemaVersion: 1,
         stage: "p4_walk_forward_validation",
@@ -32,7 +33,8 @@ async function artifact(): Promise<P4ValidationArtifact<"p4_walk_forward_validat
             datasetContentHash: HASH_B,
             contextHash: HASH_A
         },
-        inputHash: HASH_B,
+        inputHash: await hashExperimentSnapshotPayload(input),
+        input,
         resultHash: await hashExperimentSnapshotPayload(result),
         result
     };
@@ -144,7 +146,8 @@ describe("persistP4ValidationArtifact", () => {
                 datasetContentHash: HASH_B,
                 contextHash: HASH_A
             },
-            inputHash: HASH_B,
+            inputHash: persisted.artifact.inputHash,
+            input: persisted.artifact.input,
             resultHash: persisted.artifact.resultHash,
             result: { score: 0.25 }
         });
