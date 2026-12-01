@@ -88,6 +88,32 @@ describe("P4ValidationAdapterRegistry", () => {
         }).implementationHash).toBe(HASH_A);
     });
 
+    it("binds an executable handler to the exact registered stage identity and never replaces it", async () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const entry = descriptor();
+        registry.register(entry);
+        const executor = async () => ({}) as never;
+        registry.registerExecutor({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage
+        }, executor);
+        expect(registry.resolveExecutorForStage("p4_walk_forward_validation").execute)
+            .toBe(executor);
+        expect(() => registry.registerExecutor({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage
+        }, executor)).toThrow(/cannot be replaced/i);
+    });
+
+    it("fails closed when a registered descriptor has no executable handler", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        registry.register(descriptor());
+        expect(() => registry.resolveExecutorForStage("p4_walk_forward_validation"))
+            .toThrow(/no executable handler/i);
+    });
+
     it("rejects malformed adapter provenance", () => {
         const registry = new P4ValidationAdapterRegistry();
         expect(() => registry.register(descriptor({ implementationHash: "not-a-hash" })))
