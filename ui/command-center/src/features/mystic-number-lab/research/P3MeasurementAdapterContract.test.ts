@@ -167,6 +167,53 @@ describe("P3MeasurementAdapterContract", () => {
         })).toThrow(/supplied station\/tier sequence/i);
     });
 
+    it("rejects CSI components whose sample sizes do not match the station/tier window", () => {
+        const value = fixture();
+        const provenance = {
+            datasetContentHash: hash,
+            scopeId: getP3ResearchScopeId(value.context),
+            window: value.context.window
+        };
+        const csi = value.bundle.csi[0]!;
+        const invalidBundle = {
+            ...value.bundle,
+            csi: [{
+                ...csi,
+                result: {
+                    ...csi.result,
+                    status: "provisional",
+                    score: 0.5,
+                    componentVector: {
+                        symbolicEntropy: {
+                            methodId: "empirical-shannon-entropy",
+                            methodVersion: "1.0.0",
+                            rawValue: 1,
+                            normalizedValue: 0.5,
+                            normalization: "divide-by-log2-declared-alphabet-size",
+                            sampleSize: 2,
+                            provenance
+                        },
+                        graphTopology: {
+                            methodId: "same-draw-undirected-weighted-cooccurrence",
+                            methodVersion: "1.0.0",
+                            rawValue: 0.4,
+                            normalizedValue: 0.4,
+                            normalization: "average-local-clustering-already-bounded-0-to-1",
+                            sampleSize: 2,
+                            provenance
+                        }
+                    }
+                }
+            }]
+        } as unknown as P3MeasurementAdapterBundle;
+        expect(() => validateP3MeasurementAdapterBundle({
+            bundle: invalidBundle,
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/entropy component sample size/i);
+    });
+
     it("rejects HMM outputs whose observation count differs from the source tier series", () => {
         const value = fixture();
         const invalidBundle = {
