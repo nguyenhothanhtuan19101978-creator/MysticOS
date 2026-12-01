@@ -522,7 +522,7 @@ describe("ResearchPipelineRunCoordinator", () => {
         );
         const result = await coordinator.execute(input, dataset(), adapters());
         expect(result.run.status).toBe("failed");
-        expect(result.error).toMatch(/exactly consume one selected canonical tier-position sequence/i);
+        expect(result.error).toMatch(/canonical source-sequence execution receipt/i);
         expect(result.snapshots).toHaveLength(1);
     });
 
