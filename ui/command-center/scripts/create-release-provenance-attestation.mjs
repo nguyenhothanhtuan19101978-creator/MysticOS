@@ -38,7 +38,7 @@ try {
     expectedSourceRevision,
     readAsset: file => readFile(resolve(dist, file)),
     listAssets: async () => (await readdir(resolve(dist, "assets")))
-      .filter(file => /\\.(?:js|css)$/.test(file))
+      .filter(file => /\.(?:js|css)$/.test(file))
       .map(file => "assets/" + file),
   });
   const message = createReleaseAttestationMessage(provenanceBytes, provenance.sourceRevision);
