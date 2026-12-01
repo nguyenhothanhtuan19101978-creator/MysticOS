@@ -82,6 +82,8 @@ describe("P4ValidationAdapters", () => {
         const observations = Array.from({ length: 20 }, (_, index) => index % 2 === 0 ? "A" : "B");
         const artifact = await executeP4NullValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             modelId: "block-permutation",
             observations,
             testId: "count-a",
@@ -104,6 +106,8 @@ describe("P4ValidationAdapters", () => {
         const preregistration = await createProtocol();
         await expect(executeP4NullValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             modelId: "circular-shift",
             observations: Array.from({ length: 20 }, () => "A"),
             testId: "count-a",
@@ -117,6 +121,8 @@ describe("P4ValidationAdapters", () => {
 
         await expect(executeP4NullValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             modelId: "block-permutation",
             observations: Array.from({ length: 20 }, () => "A"),
             testId: "count-a",
@@ -137,6 +143,8 @@ describe("P4ValidationAdapters", () => {
         };
         await expect(executeP4NullValidation({
             preregistration: tampered,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "c".repeat(64),
             modelId: "block-permutation",
             observations: Array.from({ length: 20 }, () => "A"),
             testId: "count-a",
@@ -158,6 +166,8 @@ describe("P4ValidationAdapters", () => {
         const horizons: number[] = [];
         const artifact = await executeP4WalkForwardValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             observations,
             target: {
                 id: "mean-target",
@@ -191,6 +201,8 @@ describe("P4ValidationAdapters", () => {
         }));
         await expect(executeP4WalkForwardValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             observations,
             target: {
                 id: "mean-target",
@@ -213,6 +225,8 @@ describe("P4ValidationAdapters", () => {
         }));
         const artifact = await executeP4ConformalValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             observations,
             candidateUniverse: {
                 id: "two-candidates",
@@ -241,6 +255,8 @@ describe("P4ValidationAdapters", () => {
         const preregistration = await createProtocol();
         await expect(executeP4ConformalValidation({
             preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
             observations: Array.from({ length: 20 }, () => ({ actualCandidateId: "A", residual: 1 })),
             candidateUniverse: {
                 id: "unregistered-candidates",
