@@ -121,3 +121,39 @@ jobs:
           path: ui/command-center/dist/
           if-no-files-found: error
           retention-days: 30
+
+  verify:
+    name: Independently verify transferred signed artifact
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        working-directory: ui/command-center
+    steps:
+      - name: Checkout exact built source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.build.outputs.source_revision }}
+          fetch-depth: 1
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Download signed release artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: mysticos-signed-release-${{ inputs.release_tag }}-${{ github.run_id }}
+          path: ui/command-center/dist
+
+      - name: Enforce trusted signature and independently verify all build assets
+        env:
+          MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON: ${{ secrets.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON }}
+          MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION: ${{ needs.build.outputs.source_revision }}
+          MYSTICOS_REQUIRE_SIGNED_PROVENANCE: "1"
+        run: node ./scripts/verify-release-provenance-signature.mjs
