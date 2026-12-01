@@ -24,6 +24,14 @@ export type P4NullModelSpecification =
         readonly replicates: number;
         readonly blockLength: number;
         readonly dependence: { readonly declared: true; readonly rationale: string };
+    }
+    | {
+        readonly modelId: "stationary-bootstrap";
+        readonly modelVersion: string;
+        readonly seed: string;
+        readonly replicates: number;
+        readonly expectedBlockLength: number;
+        readonly dependence: { readonly declared: true; readonly rationale: string };
     };
 
 export interface P4NullValidationPreregistration {
@@ -180,6 +188,13 @@ function validateInput(input: P4ValidationPreregistrationInput): void {
             requirePositiveInteger(model.blockLength, "block-permutation blockLength");
             requireText(model.dependence?.rationale, "Block-permutation dependence rationale");
             if (model.dependence?.declared !== true) throw new Error("Block permutation requires an explicit dependence declaration.");
+        } else if (model.modelId === "stationary-bootstrap") {
+            if (typeof model.expectedBlockLength !== "number" || !Number.isFinite(model.expectedBlockLength) ||
+                model.expectedBlockLength < 1 || model.expectedBlockLength > input.analysisWindow.endExclusive - input.analysisWindow.startInclusive) {
+                throw new Error("Stationary-bootstrap expectedBlockLength must be finite and inside the analysis-window length.");
+            }
+            requireText(model.dependence?.rationale, "Stationary-bootstrap dependence rationale");
+            if (model.dependence?.declared !== true) throw new Error("Stationary bootstrap requires an explicit dependence declaration.");
         } else {
             throw new Error("Unregistered null model; P4 preregistration fails closed.");
         }
