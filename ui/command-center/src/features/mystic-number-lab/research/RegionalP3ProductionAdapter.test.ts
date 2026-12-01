@@ -115,7 +115,7 @@ function tierSeries(source: ResearchPipelineDataset): readonly ConsensusTierSeri
     return [
         {
             datasetId: source.datasetId,
-            datasetContentHash: hash,
+            datasetContentHash: source.contentHash,
             stationId: "station-a",
             tierId: "first",
             observationCount: 4,
@@ -283,6 +283,6 @@ describe("RegionalP3ProductionAdapter", () => {
             item.provenance.window.startInclusive === 1 &&
             item.provenance.window.endExclusive === 2)).toBe(true);
         expect(result.hmm.every(item => item.provenance.scopeId === expectedScope &&
-            item.provenance.datasetContentHash === hash)).toBe(true);
+            item.provenance.datasetContentHash === source.contentHash)).toBe(true);
     });
 });
