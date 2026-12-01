@@ -200,14 +200,14 @@ function adapters(options: {
                 source, researchContext, tierSeries, options.p3Score ?? 0.4
             );
         },
-        runNullValidation: async (_source, researchContext) =>
+        runNullValidation: async (source, researchContext) =>
             validationEvidence(true, researchContext, { pValue: 0.12 }),
-        runWalkForwardValidation: async (_source, researchContext) => {
+        runWalkForwardValidation: async (source, researchContext) => {
             if (options.waitForRelease) await options.waitForRelease;
             if (options.failWalkForward) throw new Error("walk-forward adapter failed");
             return validationEvidence(true, researchContext, { folds: 4 });
         },
-        runConformalValidation: async (_source, researchContext) =>
+        runConformalValidation: async (source, researchContext) =>
             validationEvidence(true, researchContext, { coverage: 0.91 })
     };
 }
@@ -338,19 +338,19 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
         }, async (source, researchContext, _measurements) =>
-            registeredP4Evidence("p4_null_validation", researchContext, { pValue: 0.1 }));
+            registeredP4Evidence("p4_null_validation", source, researchContext, { pValue: 0.1 }));
         registry.registerExecutor({
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
         }, async (source, researchContext, _measurements, _nullEvidence) =>
-            registeredP4Evidence("p4_null_validation", researchContext, { wrongStage: true }));
+            registeredP4Evidence("p4_null_validation", source, researchContext, { wrongStage: true }));
         registry.registerExecutor({
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
         }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) =>
-            registeredP4Evidence("p4_conformal_validation", researchContext, { coverage: 0.9 }));
+            registeredP4Evidence("p4_conformal_validation", source, researchContext, { coverage: 0.9 }));
         const runStore = new InMemoryExperimentRunStore();
         const snapshotStore = new InMemoryExperimentSnapshotStore();
         const { coordinator } = makeCoordinator(runStore, snapshotStore, registry);
@@ -388,8 +388,8 @@ describe("ResearchPipelineRunCoordinator", () => {
         }
         registry.registerExecutor({
             adapterId: "runNullValidation", adapterVersion: "1.0.0", stage: "p4_null_validation"
-        }, async (_source, researchContext) => {
-            const valid = await registeredP4Evidence("p4_null_validation", researchContext, { pValue: 0.2 });
+        }, async (source, researchContext) => {
+            const valid = await registeredP4Evidence("p4_null_validation", source, researchContext, { pValue: 0.2 });
             return {
                 ...valid,
                 artifact: {
@@ -400,10 +400,10 @@ describe("ResearchPipelineRunCoordinator", () => {
         });
         registry.registerExecutor({
             adapterId: "runWalkForwardValidation", adapterVersion: "1.0.0", stage: "p4_walk_forward_validation"
-        }, async (_source, researchContext) => registeredP4Evidence("p4_walk_forward_validation", researchContext, { score: 0.3 }));
+        }, async (source, researchContext) => registeredP4Evidence("p4_walk_forward_validation", source, researchContext, { score: 0.3 }));
         registry.registerExecutor({
             adapterId: "runConformalValidation", adapterVersion: "1.0.0", stage: "p4_conformal_validation"
-        }, async (_source, researchContext) => registeredP4Evidence("p4_conformal_validation", researchContext, { coverage: 0.9 }));
+        }, async (source, researchContext) => registeredP4Evidence("p4_conformal_validation", source, researchContext, { coverage: 0.9 }));
 
         const base = runInput();
         const manifest = registry.list().map(item => ({
@@ -448,8 +448,8 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (_source, researchContext, _measurements) => {
-            const valid = await registeredP4Evidence("p4_null_validation", researchContext, { pValue: 0.2 });
+        }, async (source, researchContext, _measurements) => {
+            const valid = await registeredP4Evidence("p4_null_validation", source, researchContext, { pValue: 0.2 });
             return {
                 ...valid,
                 artifact: {
@@ -465,14 +465,14 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (_source, researchContext, _measurements, _nullEvidence) =>
-            registeredP4Evidence("p4_walk_forward_validation", researchContext, { score: 0.3 }));
+        }, async (source, researchContext, _measurements, _nullEvidence) =>
+            registeredP4Evidence("p4_walk_forward_validation", source, researchContext, { score: 0.3 }));
         registry.registerExecutor({
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (_source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) =>
-            registeredP4Evidence("p4_conformal_validation", researchContext, { coverage: 0.9 }));
+        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) =>
+            registeredP4Evidence("p4_conformal_validation", source, researchContext, { coverage: 0.9 }));
 
         const runStore = new InMemoryExperimentRunStore();
         const snapshotStore = new InMemoryExperimentSnapshotStore();
