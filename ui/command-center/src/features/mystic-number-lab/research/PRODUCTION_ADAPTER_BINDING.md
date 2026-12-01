@@ -290,3 +290,13 @@ Fixtures are synthetic protocol tests, not production research data.
 
 Máy 2 focused tests and production build are pending. This change does not
 approve preregistration or activate a production research run.
+
+## P5.8.12 implementation checkpoint — canonical P4 input evidence binding
+
+P4 validation artifacts now retain a detached, deeply frozen copy of the canonical input payload alongside its inputHash. The hash is computed from that exact retained payload. The run coordinator independently recomputes the input digest before accepting stage evidence and requires the retained input's dataset and research-context identities to match the exact values passed to the registered executor.
+
+The append-only P4 snapshot payload now includes both the canonical input and its digest. persistP4ValidationArtifact independently verifies the input digest before writing, in addition to its existing result digest check. Coordinator tests reject an executor that mutates the retained input without updating its digest; the failure occurs before the affected P4 stage snapshot is captured. Existing stage, dataset, context, preregistration and result integrity checks remain in place.
+
+The input envelope is the adapter's declared canonical input payload; it does not independently prove that an arbitrary external callback honestly derived every observation from the source dataset. Production approval still requires reviewed adapters that construct their input from approved dataset/context projections and explicit preregistration. Tests use synthetic fixtures only.
+
+Máy 2 focused tests and production build are pending. No production run is activated by this checkpoint.
