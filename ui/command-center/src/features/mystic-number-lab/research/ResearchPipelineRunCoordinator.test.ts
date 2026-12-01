@@ -169,14 +169,7 @@ async function registeredP4Evidence(
         sourceProjection,
         sourceProjectionHash,
         sourceSequenceSelection: selection,
-        sourceProjectionConsumption: {
-            schemaVersion: execution.schemaVersion,
-            mappingId: execution.mappingId,
-            sourceObservationHash,
-            sourceSequenceHash: execution.sourceSequenceHash,
-            observationsHash: execution.observationsHash,
-            executionContractHash: execution.executionContractHash
-        },
+        sourceProjectionConsumption: execution.sourceProjectionConsumption,
         observations
     };
     return {
