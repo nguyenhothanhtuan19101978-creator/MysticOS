@@ -40,7 +40,7 @@ export async function verifyIndependentBuildProvenance({
 
   const environment = provenance.buildEnvironment;
   if (!environment || typeof environment !== "object" ||
-      typeof environment.nodeVersion !== "string" || !/^v\\d+\\.\\d+\\.\\d+/.test(environment.nodeVersion) ||
+      typeof environment.nodeVersion !== "string" || !/^v\d+\.\d+\.\d+/.test(environment.nodeVersion) ||
       typeof environment.platform !== "string" || !environment.platform.trim() ||
       typeof environment.architecture !== "string" || !environment.architecture.trim()) {
     throw new Error("Provenance build environment is invalid.");
@@ -74,7 +74,7 @@ export async function verifyIndependentBuildProvenance({
   const seen = new Set();
   for (const entry of integrityManifest.assets) {
     if (!entry || typeof entry.file !== "string" ||
-        !/^assets\\/[A-Za-z0-9._-]+\\.(?:js|css)$/.test(entry.file) ||
+        !/^assets\/[A-Za-z0-9._-]+\.(?:js|css)$/.test(entry.file) ||
         entry.file.includes("..") ||
         typeof entry.hash !== "string" || !/^sha256:[a-f0-9]{64}$/.test(entry.hash) ||
         !Number.isSafeInteger(entry.bytes) || entry.bytes < 0) {
