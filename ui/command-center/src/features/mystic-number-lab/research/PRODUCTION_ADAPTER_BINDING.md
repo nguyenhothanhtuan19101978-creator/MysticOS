@@ -183,3 +183,14 @@ consensus dataset has been executed, and no local Máquina 2 test/build result
 has yet been reported for these commits. The adapter is regional only; a
 generic numeric-draw adapter is a separate integration and must not reinterpret
 two-digit regional categories as generic numeric observations.
+
+
+## P5.8.6 implementation checkpoint — P4 validation preregistration contract
+
+`P4ValidationPreregistration.ts` now defines a versioned, dataset/context-bound P4 protocol contract. It requires explicit null-model identities, versions, seeds, replicate counts and assumption declarations; a fixed multiplicity family and correction rule; walk-forward target, forecast horizon, scoring rule, chronological schedule and pass threshold; and conformal candidate universe, nonconformity score, alpha, disjoint calibration/evaluation partitions and an explicit exchangeability stance.
+
+`createP4ValidationPreregistration` validates the complete input, creates a detached canonical copy, computes a SHA-256 configuration hash and deeply freezes the returned record. No statistical defaults are supplied and no P4 stage is executed by this contract. Supported null-model identities are limited to the existing IID permutation, circular shift, block permutation and stationary bootstrap samplers; each dependent sampler requires an explicit rationale.
+
+The companion test file uses test-only protocol fixtures and checks hash/freeze behavior, missing or unsupported null-model declarations, multiplicity family integrity, invalid alpha, conformal partition overlap, invalid walk-forward schedule, timestamps and dataset/window bounds. These fixtures are not production protocols or evidence of scientific approval.
+
+**Remaining in P5.8.6:** implement null, walk-forward and conformal execution adapters that consume this preregistered contract, emit inspectable artifacts with matching dataset/scope/window provenance, and test both passing and non-passing outcomes. The contract does not choose a production statistic, null model, target, score, candidate universe, HMM parameter or approval authority. No production run, registry activation, automatic execution or P4 validation claim is enabled by this slice.
