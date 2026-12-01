@@ -372,7 +372,11 @@ describe("ResearchPipelineRunService", () => {
             datasetId: string;
             datasetContentHash: string;
             measurements: {
-                csi: { datasetIdentity: { contentHash: string }; scope: unknown; window: unknown };
+                csi: readonly {
+                    stationId: string;
+                    tierId: string;
+                    result: { datasetIdentity: { contentHash: string }; scope: unknown; window: unknown };
+                }[];
                 hmm: readonly {
                     parameterSetHash: string;
                     inference: { algorithm: string };
@@ -384,9 +388,12 @@ describe("ResearchPipelineRunService", () => {
         const expectedScopeId = getP3ResearchScopeId(expectedContext);
         expect(payload.datasetId).toBe(dataset().datasetId);
         expect(payload.datasetContentHash).toBe(hash);
-        expect(payload.measurements.csi.datasetIdentity.contentHash).toBe(hash);
-        expect(payload.measurements.csi.scope).toEqual(expectedContext.scope);
-        expect(payload.measurements.csi.window).toEqual(expectedContext.window);
+        expect(payload.measurements.csi).toHaveLength(2);
+        expect(payload.measurements.csi.every(item =>
+            item.result.datasetIdentity.contentHash === hash &&
+            JSON.stringify(item.result.scope) === JSON.stringify(expectedContext.scope) &&
+            JSON.stringify(item.result.window) === JSON.stringify(expectedContext.window)
+        )).toBe(true);
         expect(payload.measurements.hmm).toHaveLength(2);
         expect(payload.measurements.hmm.every(item =>
             item.parameterSetHash === TEST_HMM_PARAMETER_HASH &&
