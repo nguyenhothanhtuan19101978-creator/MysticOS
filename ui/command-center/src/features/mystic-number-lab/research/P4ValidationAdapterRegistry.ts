@@ -1,5 +1,9 @@
 import { hashExperimentSnapshotPayload, type ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import type { P4ValidationArtifact } from "./P4ValidationAdapters";
+import type {
+    ResearchPipelineAdapters,
+    ValidationStageEvidence
+} from "./ResearchPipelineOrchestrator";
 
 export type P4ValidationStage =
     | "p4_null_validation"
@@ -19,6 +23,14 @@ export interface P4ValidationAdapterRequest {
     readonly adapterVersion: string;
     readonly stage: P4ValidationStage;
 }
+
+export interface P4ValidationStageExecutorMap {
+    readonly p4_null_validation: ResearchPipelineAdapters["runNullValidation"];
+    readonly p4_walk_forward_validation: ResearchPipelineAdapters["runWalkForwardValidation"];
+    readonly p4_conformal_validation: ResearchPipelineAdapters["runConformalValidation"];
+}
+
+export type P4ValidationStageEvidence = ValidationStageEvidence;
 
 const HASH_PATTERN = /^sha256:[a-f0-9]{64}$/i;
 
@@ -51,6 +63,7 @@ function validateDescriptor(value: P4ValidationAdapterDescriptor): P4ValidationA
 /** Immutable-by-interface registry. Duplicate identities are rejected, never replaced. */
 export class P4ValidationAdapterRegistry {
     private readonly entries = new Map<string, P4ValidationAdapterDescriptor>();
+    private readonly executors = new Map<string, P4ValidationStageExecutorMap[P4ValidationStage]>();
 
     register(descriptor: P4ValidationAdapterDescriptor): void {
         const entry = validateDescriptor(descriptor);
@@ -67,6 +80,53 @@ export class P4ValidationAdapterRegistry {
         const entry = this.entries.get(this.key(request));
         if (!entry) throw new Error("P4 validation adapter is not registered for the requested identity/version/stage.");
         return entry;
+    }
+
+    registerExecutor<TStage extends P4ValidationStage>(
+        request: P4ValidationAdapterRequest & { readonly stage: TStage },
+        executor: P4ValidationStageExecutorMap[TStage]
+    ): void {
+        const descriptor = this.resolve(request);
+        const key = this.key(descriptor);
+        if (this.executors.has(key)) {
+            throw new Error("P4 adapter executor is already registered and cannot be replaced.");
+        }
+        if (typeof executor !== "function") {
+            throw new Error("P4 adapter executor must be a function.");
+        }
+        this.executors.set(key, executor as P4ValidationStageExecutorMap[P4ValidationStage]);
+    }
+
+    resolveExecutor<TStage extends P4ValidationStage>(
+        request: P4ValidationAdapterRequest & { readonly stage: TStage }
+    ): P4ValidationStageExecutorMap[TStage] {
+        const descriptor = this.resolve(request);
+        const executor = this.executors.get(this.key(descriptor));
+        if (!executor) {
+            throw new Error("P4 validation adapter has no executable handler registered for " + descriptor.adapterId + ".");
+        }
+        return executor as P4ValidationStageExecutorMap[TStage];
+    }
+
+    resolveExecutorForStage<TStage extends P4ValidationStage>(
+        stage: TStage
+    ): {
+        readonly descriptor: P4ValidationAdapterDescriptor & { readonly stage: TStage };
+        readonly execute: P4ValidationStageExecutorMap[TStage];
+    } {
+        const matches = this.list().filter(entry => entry.stage === stage);
+        if (matches.length !== 1) {
+            throw new Error("P4 runtime requires exactly one registered adapter for stage " + stage + ".");
+        }
+        const descriptor = matches[0] as P4ValidationAdapterDescriptor & { readonly stage: TStage };
+        return Object.freeze({
+            descriptor,
+            execute: this.resolveExecutor({
+                adapterId: descriptor.adapterId,
+                adapterVersion: descriptor.adapterVersion,
+                stage
+            })
+        });
     }
 
     list(): readonly P4ValidationAdapterDescriptor[] {
