@@ -130,6 +130,11 @@ function bindP4StageExecutor<TStage extends
                 configurationHash?: unknown;
                 datasetContentHash?: unknown;
                 contextHash?: unknown;
+                sourceSequenceSelection?: {
+                    stationId?: unknown;
+                    tierId?: unknown;
+                    withinDrawPosition?: unknown;
+                };
             };
             result?: unknown;
         } | null;
@@ -178,6 +183,11 @@ function bindP4StageExecutor<TStage extends
             readonly tierId?: unknown;
             readonly withinDrawPosition?: unknown;
         } | undefined;
+        const preregisteredSelection = artifact.preregistration.sourceSequenceSelection;
+        const selectionMatchesPreregistration = Boolean(preregisteredSelection) &&
+            preregisteredSelection?.stationId === selection?.stationId &&
+            preregisteredSelection?.tierId === selection?.tierId &&
+            preregisteredSelection?.withinDrawPosition === selection?.withinDrawPosition;
         const selectedSequence = expectedSourceProjection.sequences.find(sequence =>
             sequence.stationId === selection?.stationId &&
             sequence.tierId === selection?.tierId &&
@@ -203,7 +213,7 @@ function bindP4StageExecutor<TStage extends
         const actualObservationsHash = actualInput.observations === undefined
             ? ""
             : await hashExperimentSnapshotPayload(actualInput.observations);
-        if (!selectedSequence || !Array.isArray(actualInput.observations) ||
+        if (!selectionMatchesPreregistration || !selectedSequence || !Array.isArray(actualInput.observations) ||
             actualObservationsHash !== await hashExperimentSnapshotPayload(expectedObservations) ||
             consumption?.schemaVersion !== 1 ||
             consumption.mappingId !== mappingId ||
