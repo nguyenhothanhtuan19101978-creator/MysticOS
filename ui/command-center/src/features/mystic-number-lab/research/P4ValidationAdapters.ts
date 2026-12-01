@@ -43,6 +43,7 @@ export interface P4ValidationArtifact<TStage extends string, TResult> {
         readonly contextHash: string;
     };
     readonly inputHash: string;
+    readonly input: unknown;
     readonly resultHash: string;
     readonly result: TResult;
 }
@@ -107,7 +108,8 @@ async function createArtifact<TStage extends string, TResult>(
     input: unknown,
     result: TResult
 ): Promise<P4ValidationArtifact<TStage, TResult>> {
-    const inputHash = await hashExperimentSnapshotPayload(input);
+    const detachedInput = immutableResult(input);
+    const inputHash = await hashExperimentSnapshotPayload(detachedInput);
     const detachedResult = immutableResult(result);
     const resultHash = await hashExperimentSnapshotPayload(detachedResult);
     return Object.freeze({
@@ -121,6 +123,7 @@ async function createArtifact<TStage extends string, TResult>(
             contextHash: preregistration.contextHash
         }),
         inputHash,
+        input: detachedInput,
         resultHash,
         result: detachedResult
     });
