@@ -9,15 +9,22 @@ export interface P4CanonicalSourceProjection {
  readonly sequences: readonly P4SourceSequence[];
 }
 function compareText(a:string,b:string):number{return a<b?-1:a>b?1:0;}
+function isRealIsoDate(value:string):boolean{if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value))return false;const parsed=new Date(value+"T00:00:00.000Z");return Number.isFinite(parsed.getTime())&&parsed.toISOString().slice(0,10)===value;}
 /** One independent chronological stream per regional station/tier/result position. */
 export function buildP4CanonicalSourceProjection(dataset:ResearchPipelineDataset,context:ResearchPipelineContext):P4CanonicalSourceProjection{
  if(!dataset||!context||context.domain!=="regional") throw new Error("P4 consensus source projection requires an explicit regional research context.");
  if(dataset.contentHash.toLowerCase()!==context.datasetIdentity.contentHash.toLowerCase()||!dataset.datasetId.trim()||!/^sha256:[a-f0-9]{64}$/i.test(dataset.contentHash)) throw new Error("P4 source projection dataset identity does not match the regional research context.");
+ const batch=dataset.consensus;
+ if(!batch||!Array.isArray(batch.validatedDraws)||!Array.isArray(batch.quarantinedDraws)||!batch.summary||batch.quarantinedDraws.length!==0||batch.summary.pendingDrawCount!==0||batch.summary.disputedDrawCount!==0||batch.summary.validatedDrawCount!==batch.validatedDraws.length||batch.summary.evaluatedDrawCount!==batch.validatedDraws.length) throw new Error("P4 source projection requires a complete, clean consensus batch.");
+ const identity=context.datasetIdentity;
+ const identityTiers=[...identity.tierIds].sort(compareText), scopeTiers=[...scope.tierIds].sort(compareText);
+ if(identity.stationId!==scope.stationId||identity.drawCount!==context.eligibleDrawCount||identityTiers.length!==scopeTiers.length||identityTiers.some((tier,index)=>tier!==scopeTiers[index])||scopeTiers.length===0||new Set(scopeTiers).size!==scopeTiers.length) throw new Error("P4 source projection regional scope does not match the dataset identity.");
  const {scope}=context;
  const draws=[...dataset.consensus.validatedDraws].filter(d=>d.stationId===scope.stationId).sort((a,b)=>compareText(a.drawDate,b.drawDate));
  if(draws.length!==context.eligibleDrawCount||context.window.endExclusive>draws.length||context.window.startInclusive<0||context.window.endExclusive<=context.window.startInclusive) throw new Error("P4 source projection draw sequence does not match the regional eligible-draw window.");
  const ids=new Set<string>();
- for(const draw of draws){if(draw.status!=="validated"||!/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate)||ids.has(draw.drawId)) throw new Error("P4 source projection requires unique, validated, chronologically identified draws.");ids.add(draw.drawId);}
+ let previousDate="";
+ for(const draw of draws){if(draw.status!=="validated"||!/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate)||ids.has(draw.drawId)) throw new Error("P4 source projection requires unique, validated, chronologically identified draws.");if(previousDate===draw.drawDate) throw new Error("P4 source projection rejects ambiguous same-station same-date draw ordering.");previousDate=draw.drawDate;ids.add(draw.drawId);}
  const sequences:P4SourceSequence[]=[];
  for(const tierId of [...scope.tierIds].sort(compareText)){
   const perDraw=draws.map(draw=>{const values=draw.results[tierId];if(!Array.isArray(values)||values.length===0||values.some(v=>typeof v!=="string"||!/^\d{2}$/.test(v)))throw new Error("P4 source projection contains a missing or malformed tier result sequence.");return values;});
