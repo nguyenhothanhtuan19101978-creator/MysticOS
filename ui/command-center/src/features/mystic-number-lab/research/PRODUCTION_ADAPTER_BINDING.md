@@ -791,3 +791,40 @@ settings and external keyring distribution remain operator-controlled trust
 anchors. A successful local test does not establish release authenticity.
 Production adapters, approved preregistration, production datasets and real
 research execution remain disabled. Máy 2 verification is pending.
+
+
+## P5.8.26 — fail-closed signed release artifact enforcement
+
+The release verification command now treats a detached signature as only one
+part of release acceptance. When an attestation is present, verification
+requires an independently supplied expected source revision, resolves the
+attestation key ID through the externally provisioned lifecycle keyring, and
+independently revalidates the provenance record, integrity-manifest digest,
+asset inventory and every emitted JavaScript/CSS asset before reporting PASS.
+Unknown, expired, retired-beyond-deadline or revoked keys remain rejected by
+the keyring policy. Missing attestation, missing keyring, missing expected
+revision, invalid signature or asset tampering fail the strict release check.
+
+The signed-release workflow now has a third job on a fresh runner. It downloads
+the signed artifact produced by the protected signing job, checks out the
+exact source revision captured by the build job, provisions the trusted
+keyring through the protected GitHub Environment, and runs the strict
+verifier with `MYSTICOS_REQUIRE_SIGNED_PROVENANCE=1`. This second verification
+occurs after artifact transfer and is independent of the signing job's local
+verification. The workflow still does not publish a GitHub Release or deploy
+the application.
+
+A focused workflow-contract test checks that the independent job depends on
+both build and sign, consumes the signed artifact, requires the external
+keyring and expected revision, and invokes the independent asset verifier.
+Run `npm run test:release-provenance` for the release-focused suite.
+
+**Evidence boundary:** this is fail-closed release verification code and
+workflow wiring. No GitHub Environment, required reviewer, secret, protected
+tag rule, real key pair, external keyring, workflow run or signed release
+artifact has been provisioned or exercised by this change. The workflow must
+not be treated as operational until those controls are configured and a real
+run succeeds. The normal local build remains unsigned and reports UNANCHORED
+when no external trust pin is supplied. Production adapters, approved
+preregistration, production datasets and real research execution remain
+disabled. Máy 2 tests and workflow execution are pending.
