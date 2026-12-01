@@ -1,4 +1,4 @@
-import { createPrivateKey, sign } from "node:crypto";
+import { createHash, createPrivateKey, sign } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createReleaseAttestationMessage } from "./release-provenance-signature.mjs";
@@ -28,8 +28,7 @@ try {
     attestationType: "mysticos-build-provenance-release-attestation-v1",
     algorithm: "Ed25519",
     keyId,
-    provenanceSha256: "sha256:" + (await import("node:crypto"))
-      .createHash("sha256").update(provenanceBytes).digest("hex"),
+    provenanceSha256: "sha256:" + createHash("sha256").update(provenanceBytes).digest("hex"),
     signature: signature.toString("base64"),
   };
 
