@@ -8,7 +8,6 @@ import {
     type P3MeasurementContext
 } from "./P3MeasurementAdapterContract";
 import { buildConsensusTierSeries } from "./ConsensusTierSeries";
-import type { P4CanonicalSourceProjection } from "./P4SourceProjection";
 
 export interface ResearchPipelineDataset {
     readonly datasetId: string;
@@ -34,8 +33,7 @@ export interface ResearchPipelineAdapters {
     readonly runNullValidation: (
         dataset: ResearchPipelineDataset,
         context: ResearchPipelineContext,
-        measurements: P3MeasurementBundle,
-        sourceProjection?: P4CanonicalSourceProjection
+        measurements: P3MeasurementBundle
     ) => ValidationStageEvidence | Promise<ValidationStageEvidence>;
     readonly runWalkForwardValidation: (
         dataset: ResearchPipelineDataset,
