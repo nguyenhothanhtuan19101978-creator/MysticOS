@@ -7,6 +7,7 @@
     "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-dev.ps1",
     "build": "node ./node_modules/typescript/bin/tsc -b && node ./node_modules/vite/bin/vite.js build && node ./scripts/verify-build-integrity.mjs && node ./scripts/generate-build-provenance.mjs && node ./scripts/verify-build-provenance.mjs && node ./scripts/verify-build-provenance-independent.mjs && node ./scripts/verify-provenance-trust-anchor.mjs",
     "verify:release-provenance": "node ./scripts/verify-release-provenance-signature.mjs",
+    "sign:release-provenance": "node ./scripts/create-release-provenance-attestation.mjs",
     "verify": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/verify.ps1",
     "checkpoint": "powershell ./scripts/save-checkpoint.ps1",
     "continuity:bootstrap": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/continuity-bootstrap.ps1",
