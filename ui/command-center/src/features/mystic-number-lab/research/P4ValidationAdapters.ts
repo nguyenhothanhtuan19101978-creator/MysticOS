@@ -323,7 +323,6 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     readonly observations: readonly WalkForwardObservation<TObservation>[];
     readonly target: P4WalkForwardTargetAdapter<TObservation, TModel>;
     readonly scoringRule: P4WalkForwardScoringAdapter<TObservation, TModel>;
-    readonly aggregation: "mean" | "median" | "worst-fold";
 }): Promise<P4ValidationArtifact<"p4_walk_forward_validation", P4WalkForwardResult>> {
     const preregistration = input.preregistration;
     await assertPreregistration(preregistration);
