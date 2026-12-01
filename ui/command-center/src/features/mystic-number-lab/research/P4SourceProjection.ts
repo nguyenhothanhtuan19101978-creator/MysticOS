@@ -25,13 +25,14 @@ export function buildP4CanonicalSourceProjection(dataset:ResearchPipelineDataset
  const ids=new Set<string>();
  let previousDate="";
  for(const draw of draws){if(draw.status!=="validated"||!/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate)||ids.has(draw.drawId)) throw new Error("P4 source projection requires unique, validated, chronologically identified draws.");if(previousDate===draw.drawDate) throw new Error("P4 source projection rejects ambiguous same-station same-date draw ordering.");previousDate=draw.drawDate;ids.add(draw.drawId);}
+ const selectedDraws=draws.slice(context.window.startInclusive,context.window.endExclusive);
  const sequences:P4SourceSequence[]=[];
  for(const tierId of [...scope.tierIds].sort(compareText)){
-  const perDraw=draws.map(draw=>{const values=draw.results[tierId];if(!Array.isArray(values)||values.length===0||values.some(v=>typeof v!=="string"||!/^\d{2}$/.test(v)))throw new Error("P4 source projection contains a missing or malformed tier result sequence.");return values;});
+  const perDraw=selectedDraws.map(draw=>{const values=draw.results[tierId];if(!Array.isArray(values)||values.length===0||values.some(v=>typeof v!=="string"||!/^\d{2}$/.test(v)))throw new Error("P4 source projection contains a missing or malformed tier result sequence.");return values;});
   const count=perDraw[0].length;
   if(perDraw.some(values=>values.length!==count))throw new Error("P4 source projection rejects missing result positions; each tier position must exist in every eligible draw.");
-  for(let position=0;position<count;position++){const observations=draws.map((draw,sequenceIndex)=>Object.freeze({sequenceIndex,drawId:draw.drawId,drawDate:draw.drawDate,value:perDraw[sequenceIndex][position]}));sequences.push(Object.freeze({stationId:scope.stationId,tierId,withinDrawPosition:position,observationCount:observations.length,observations:Object.freeze(observations)}));}
+  for(let position=0;position<count;position++){const observations=selectedDraws.map((draw,sequenceIndex)=>Object.freeze({sequenceIndex,drawId:draw.drawId,drawDate:draw.drawDate,value:perDraw[sequenceIndex][position]}));sequences.push(Object.freeze({stationId:scope.stationId,tierId,withinDrawPosition:position,observationCount:observations.length,observations:Object.freeze(observations)}));}
  }
  if(!sequences.length)throw new Error("P4 source projection requires at least one selected tier-position sequence.");
- return Object.freeze({schemaVersion:1,projectionId:"consensus-tier-position-sequences-v1",datasetId:dataset.datasetId,datasetContentHash:dataset.contentHash,scopeId:getP3ResearchScopeId(context),window:Object.freeze({...context.window}),eligibleDrawCount:context.eligibleDrawCount,sequences:Object.freeze(sequences)});
+ return Object.freeze({schemaVersion:1,projectionId:"consensus-tier-position-sequences-v1",datasetId:dataset.datasetId,datasetContentHash:dataset.contentHash,scopeId:getP3ResearchScopeId(context),window:Object.freeze({...context.window}),eligibleDrawCount:selectedDraws.length,sequences:Object.freeze(sequences)});
 }
