@@ -314,7 +314,7 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     });
     const aggregateScore = aggregateFoldScores(
         evaluation.folds.map(fold => fold.score),
-        input.aggregation,
+        protocol.aggregation,
         protocol.scoreDirection
     );
     const passed = protocol.scoreDirection === "higher-is-better"
@@ -323,7 +323,7 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     const result: P4WalkForwardResult = {
         evaluation,
         aggregateScore,
-        aggregation: input.aggregation,
+        aggregation: protocol.aggregation,
         scoreDirection: protocol.scoreDirection,
         passThreshold: protocol.passThreshold,
         passed
@@ -331,7 +331,7 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     return createArtifact("p4_walk_forward_validation", preregistration, {
         target: { id: input.target.id, version: input.target.version },
         scoringRule: { id: input.scoringRule.id, version: input.scoringRule.version },
-        aggregation: input.aggregation,
+        aggregation: protocol.aggregation,
         forecastHorizon: protocol.forecastHorizon,
         observations: input.observations
     }, result);
@@ -344,11 +344,6 @@ export interface P4ConformalScoringAdapter<TObservation> {
     candidateScore(candidateId: string, observation: TObservation): number;
 }
 
-export interface P4ConformalEvaluationCase {
-    readonly actualCandidateId: string;
-    readonly observation: unknown;
-}
-
 export interface P4ConformalResult {
     readonly calibration: ConformalCalibrationResult;
     readonly evaluation: ConformalSetCoverageResult;
@@ -358,7 +353,7 @@ export interface P4ConformalResult {
     readonly warning: string | null;
 }
 
-export async function executeP4ConformalValidation<TObservation>(input: {
+export async function executeP4ConformalValidation<TObservation extends { readonly actualCandidateId: string }>(input: {
     readonly preregistration: P4ValidationPreregistration;
     readonly observations: readonly TObservation[];
     readonly candidateUniverse: {
@@ -431,7 +426,7 @@ export async function executeP4ConformalValidation<TObservation>(input: {
         const predictionSet = createConformalPredictionSet({ calibration, candidates });
         const selectedIds = predictionSet.selectedCandidates.map(candidate => candidate.candidateId);
         selectedCandidateIdsByCase.push(selectedIds);
-        const actualCandidateId = (observation as { actualCandidateId?: unknown })?.actualCandidateId;
+        const actualCandidateId = observation.actualCandidateId;
         if (typeof actualCandidateId !== "string" || !universeIds.has(actualCandidateId)) {
             throw new Error("Evaluation observation " + index + " must identify an actual candidate in the preregistered universe.");
         }
