@@ -1,0 +1,466 @@
+import {
+    generateBlockPermutationSurrogates,
+    generateCircularShiftSurrogates,
+    generateIidCategoricalPermutationSurrogates,
+    generateStationaryBootstrapSurrogates,
+    type NullModelIdentity
+} from "./NullModels";
+import {
+    evaluateSurrogateMetricTest,
+    type MetricAdapter,
+    type SurrogateMetricTestResult
+} from "./MetricEvaluation";
+import { correctPValueMultiplicity } from "./StatisticalValidation";
+import {
+    evaluateWalkForward,
+    type WalkForwardObservation,
+    type WalkForwardEvaluationResult
+} from "./WalkForwardEvaluation";
+import {
+    calibrateConformalPredictor,
+    createConformalPredictionSet,
+    evaluateConformalSetCoverage,
+    type ConformalCandidate,
+    type ConformalCalibrationResult,
+    type ConformalSetCoverageResult
+} from "./ConformalPrediction";
+import {
+    hashExperimentSnapshotPayload
+} from "./ImmutableSnapshotStore";
+import type {
+    P4ValidationPreregistration,
+    P4NullModelSpecification
+} from "./P4ValidationPreregistration";
+
+export interface P4ValidationArtifact<TStage extends string, TResult> {
+    readonly schemaVersion: 1;
+    readonly stage: TStage;
+    readonly preregistration: {
+        readonly id: string;
+        readonly version: string;
+        readonly configurationHash: string;
+        readonly datasetContentHash: string;
+        readonly contextHash: string;
+    };
+    readonly inputHash: string;
+    readonly resultHash: string;
+    readonly result: TResult;
+}
+
+function assertNonBlank(value: unknown, field: string): asserts value is string {
+    if (typeof value !== "string" || value.trim().length === 0) {
+        throw new Error(field + " must be a non-empty string.");
+    }
+}
+
+function assertHash(value: unknown, field: string): asserts value is string {
+    assertNonBlank(value, field);
+    if (!/^sha256:[a-f0-9]{64}$/i.test(value)) {
+        throw new Error(field + " must be a SHA-256 hash.");
+    }
+}
+
+function assertPreregsitration(preregistration: P4ValidationPreregistration): void {
+    if (!preregistration || preregistration.schemaVersion !== 1) {
+        throw new Error("A validated P4 preregistration is required.");
+    }
+    assertNonBlank(preregistration.preregistrationId, "preregistrationId");
+    assertNonBlank(preregistration.preregistrationVersion, "preregistrationVersion");
+    assertHash(preregistration.configurationHash, "configurationHash");
+    assertHash(preregistration.datasetContentHash, "datasetContentHash");
+    assertHash(preregistration.contextHash, "contextHash");
+}
+
+async function createArtifact<TStage extends string, TResult>(
+    stage: TStage,
+    preregistration: P4ValidationPreregistration,
+    input: unknown,
+    result: TResult
+): Promise<P4ValidationArtifact<TStage, TResult>> {
+    const inputHash = await hashExperimentSnapshotPayload(input);
+    const resultHash = await hashExperimentSnapshotPayload(result);
+    return Object.freeze({
+        schemaVersion: 1,
+        stage,
+        preregistration: Object.freeze({
+            id: preregistration.preregistrationId,
+            version: preregistration.preregistrationVersion,
+            configurationHash: preregistration.configurationHash,
+            datasetContentHash: preregistration.datasetContentHash,
+            contextHash: preregistration.contextHash
+        }),
+        inputHash,
+        resultHash,
+        result
+    });
+}
+
+export interface P4NullValidationResult {
+    readonly model: NullModelIdentity;
+    readonly evaluation: SurrogateMetricTestResult;
+    readonly multiplicity: {
+        readonly familyId: string;
+        readonly method: "holm" | "benjamini-hochberg";
+        readonly alpha: number;
+        readonly familySize: number;
+        readonly adjustedPValue: number;
+        readonly rejectNull: boolean;
+    };
+    readonly samplerMetadata: {
+        readonly algorithm: string;
+        readonly preservedProperties: readonly string[];
+        readonly disruptedProperties: readonly string[];
+        readonly assumptions: readonly string[];
+        readonly limitations: readonly string[];
+    };
+}
+
+/**
+ * Executes one preregistered null model against the single declared statistic.
+ * A multi-test family must be implemented as an explicit family adapter rather
+ * than silently treating an incomplete family as complete.
+ */
+export async function executeP4NullValidation(input: {
+    readonly preregistration: P4ValidationPreregistration;
+    readonly modelId: P4NullModelSpecification["modelId"];
+    readonly observations: readonly string[];
+    readonly metric: MetricAdapter<string>;
+    readonly testId: string;
+}): Promise<P4ValidationArtifact<"p4_null_validation", P4NullValidationResult>> {
+    const preregistration = input.preregistration;
+    assertPreregsitration(preregistration);
+    const protocol = preregistration.nullValidation;
+    if (protocol.familyTestIds.length !== 1 || protocol.familyTestIds[0] !== input.testId ||
+        input.testId !== protocol.statisticId) {
+        throw new Error("This adapter requires a preregistered singleton family whose testId matches statisticId.");
+    }
+    if (input.metric.id !== protocol.statisticId ||
+        input.metric.version !== protocol.statisticVersion) {
+        throw new Error("Metric identity/version does not match the preregistered statistic.");
+    }
+    const expectedCount = preregistration.analysisWindow.endExclusive -
+        preregistration.analysisWindow.startInclusive;
+    if (!Array.isArray(input.observations) || input.observations.length !== expectedCount) {
+        throw new Error("Null-validation observations must exactly match the preregistered analysis-window length.");
+    }
+    const specification = protocol.nullModels.find(model => model.modelId === input.modelId);
+    if (!specification) throw new Error("Requested null model is not present in the preregistration.");
+    if (input.observations.length < 2) throw new Error("Null validation requires at least two observations.");
+
+    let generated:
+        | ReturnType<typeof generateIidCategoricalPermutationSurrogates>
+        | ReturnType<typeof generateCircularShiftSurrogates>
+        | ReturnType<typeof generateBlockPermutationSurrogates>
+        | ReturnType<typeof generateStationaryBootstrapSurrogates>;
+
+    if (specification.modelId === "iid-categorical-permutation") {
+        generated = generateIidCategoricalPermutationSurrogates({
+            observations: input.observations,
+            replicates: specification.replicates,
+            seed: specification.seed,
+            exchangeability: specification.exchangeability
+        });
+    } else if (specification.modelId === "circular-shift") {
+        generated = generateCircularShiftSurrogates({
+            observations: input.observations,
+            replicates: specification.replicates,
+            seed: specification.seed,
+            dependence: specification.dependence
+        });
+    } else if (specification.modelId === "block-permutation") {
+        generated = generateBlockPermutationSurrogates({
+            observations: input.observations,
+            replicates: specification.replicates,
+            seed: specification.seed,
+            dependence: specification.dependence,
+            blockLength: specification.blockLength
+        });
+    } else {
+        generated = generateStationaryBootstrapSurrogates({
+            observations: input.observations,
+            replicates: specification.replicates,
+            seed: specification.seed,
+            dependence: specification.dependence,
+            expectedBlockLength: specification.expectedBlockLength
+        });
+    }
+
+    const evaluation = evaluateSurrogateMetricTest({
+        observations: input.observations,
+        surrogateReplicates: generated.replicates,
+        metric: input.metric,
+        alternative: protocol.alternative,
+        nullModel: generated.model,
+        ...("replicateMetadata" in generated
+            ? { replicateMetadata: generated.replicateMetadata }
+            : {})
+    });
+    const [adjustment] = correctPValueMultiplicity([{
+        testId: input.testId,
+        pValue: evaluation.empiricalTest.pValue
+    }], {
+        familyId: protocol.familyId,
+        method: protocol.multiplicityMethod,
+        alpha: protocol.alpha
+    });
+    const result: P4NullValidationResult = {
+        model: generated.model,
+        evaluation,
+        multiplicity: {
+            familyId: protocol.familyId,
+            method: protocol.multiplicityMethod,
+            alpha: protocol.alpha,
+            familySize: 1,
+            adjustedPValue: adjustment.adjustedPValue,
+            rejectNull: adjustment.rejectNull
+        },
+        samplerMetadata: {
+            algorithm: generated.algorithm,
+            preservedProperties: generated.preservedProperties,
+            disruptedProperties: generated.disruptedProperties,
+            assumptions: generated.assumptions,
+            limitations: generated.limitations
+        }
+    };
+    return createArtifact("p4_null_validation", preregistration, {
+        model: specification,
+        observations: input.observations,
+        metric: { id: input.metric.id, version: input.metric.version },
+        testId: input.testId
+    }, result);
+}
+
+export interface P4WalkForwardTargetAdapter<TObservation, TModel> {
+    readonly id: string;
+    readonly version: string;
+    fit(
+        training: readonly WalkForwardObservation<TObservation>[],
+        forecastHorizon: number
+    ): TModel;
+}
+
+export interface P4WalkForwardScoringAdapter<TObservation, TModel> {
+    readonly id: string;
+    readonly version: string;
+    evaluate(
+        model: TModel,
+        test: readonly WalkForwardObservation<TObservation>[],
+        forecastHorizon: number
+    ): number;
+}
+
+export interface P4WalkForwardResult {
+    readonly evaluation: WalkForwardEvaluationResult;
+    readonly aggregateScore: number;
+    readonly aggregation: "mean" | "median" | "worst-fold";
+    readonly scoreDirection: "higher-is-better" | "lower-is-better";
+    readonly passThreshold: number;
+    readonly passed: boolean;
+}
+
+function aggregateFoldScores(
+    scores: readonly number[],
+    aggregation: "mean" | "median" | "worst-fold",
+    direction: "higher-is-better" | "lower-is-better"
+): number {
+    if (scores.length === 0) throw new Error("Walk-forward evaluation produced no complete folds.");
+    if (aggregation === "mean") return scores.reduce((sum, value) => sum + value, 0) / scores.length;
+    if (aggregation === "median") {
+        const sorted = [...scores].sort((a, b) => a - b);
+        const middle = Math.floor(sorted.length / 2);
+        return sorted.length % 2 === 0
+            ? (sorted[middle - 1] + sorted[middle]) / 2
+            : sorted[middle];
+    }
+    return direction === "higher-is-better"
+        ? Math.min(...scores)
+        : Math.max(...scores);
+}
+
+export async function executeP4WalkForwardValidation<TObservation, TModel>(input: {
+    readonly preregistration: P4ValidationPreregistration;
+    readonly observations: readonly WalkForwardObservation<TObservation>[];
+    readonly target: P4WalkForwardTargetAdapter<TObservation, TModel>;
+    readonly scoringRule: P4WalkForwardScoringAdapter<TObservation, TModel>;
+    readonly aggregation: "mean" | "median" | "worst-fold";
+}): Promise<P4ValidationArtifact<"p4_walk_forward_validation", P4WalkForwardResult>> {
+    const preregistration = input.preregistration;
+    assertPreregsitration(preregistration);
+    const protocol = preregistration.walkForward;
+    if (input.target.id !== protocol.targetId || input.target.version !== protocol.targetVersion) {
+        throw new Error("Walk-forward target identity/version does not match preregistration.");
+    }
+    if (input.scoringRule.id !== protocol.scoringRuleId ||
+        input.scoringRule.version !== protocol.scoringRuleVersion) {
+        throw new Error("Walk-forward scoring rule identity/version does not match preregistration.");
+    }
+    const expectedCount = preregistration.analysisWindow.endExclusive -
+        preregistration.analysisWindow.startInclusive;
+    if (!Array.isArray(input.observations) || input.observations.length !== expectedCount) {
+        throw new Error("Walk-forward observations must exactly match the preregistered analysis-window length.");
+    }
+    const evaluation = evaluateWalkForward({
+        observations: input.observations,
+        config: {
+            evaluationId: protocol.evaluationId,
+            version: protocol.evaluationVersion,
+            mode: protocol.mode,
+            initialTrainingSize: protocol.initialTrainingSize,
+            testWindowSize: protocol.testWindowSize,
+            stepSize: protocol.stepSize
+        },
+        fit: training => input.target.fit(training, protocol.forecastHorizon),
+        evaluate: (model, test) => input.scoringRule.evaluate(model, test, protocol.forecastHorizon)
+    });
+    const aggregateScore = aggregateFoldScores(
+        evaluation.folds.map(fold => fold.score),
+        input.aggregation,
+        protocol.scoreDirection
+    );
+    const passed = protocol.scoreDirection === "higher-is-better"
+        ? aggregateScore >= protocol.passThreshold
+        : aggregateScore <= protocol.passThreshold;
+    const result: P4WalkForwardResult = {
+        evaluation,
+        aggregateScore,
+        aggregation: input.aggregation,
+        scoreDirection: protocol.scoreDirection,
+        passThreshold: protocol.passThreshold,
+        passed
+    };
+    return createArtifact("p4_walk_forward_validation", preregistration, {
+        target: { id: input.target.id, version: input.target.version },
+        scoringRule: { id: input.scoringRule.id, version: input.scoringRule.version },
+        aggregation: input.aggregation,
+        forecastHorizon: protocol.forecastHorizon,
+        observations: input.observations
+    }, result);
+}
+
+export interface P4ConformalScoringAdapter<TObservation> {
+    readonly id: string;
+    readonly version: string;
+    calibrationScore(observation: TObservation): number;
+    candidateScore(candidateId: string, observation: TObservation): number;
+}
+
+export interface P4ConformalEvaluationCase {
+    readonly actualCandidateId: string;
+    readonly observation: unknown;
+}
+
+export interface P4ConformalResult {
+    readonly calibration: ConformalCalibrationResult;
+    readonly evaluation: ConformalSetCoverageResult;
+    readonly candidateUniverseSize: number;
+    readonly selectedCandidateIdsByCase: readonly (readonly string[])[];
+    readonly formalCoverageClaim: ConformalCalibrationResult["coverageClaim"];
+    readonly warning: string | null;
+}
+
+export async function executeP4ConformalValidation<TObservation>(input: {
+    readonly preregistration: P4ValidationPreregistration;
+    readonly observations: readonly TObservation[];
+    readonly candidateUniverse: {
+        readonly id: string;
+        readonly version: string;
+        readonly candidates: readonly { readonly candidateId: string; readonly label: string }[];
+    };
+    readonly scoring: P4ConformalScoringAdapter<TObservation>;
+}): Promise<P4ValidationArtifact<"p4_conformal_validation", P4ConformalResult>> {
+    const preregistration = input.preregistration;
+    assertPreregsitration(preregistration);
+    const protocol = preregistration.conformal;
+    if (input.candidateUniverse.id !== protocol.candidateUniverseId ||
+        input.candidateUniverse.version !== protocol.candidateUniverseVersion) {
+        throw new Error("Conformal candidate-universe identity/version does not match preregistration.");
+    }
+    if (input.scoring.id !== protocol.nonconformityScoreId ||
+        input.scoring.version !== protocol.nonconformityScoreVersion) {
+        throw new Error("Conformal nonconformity-score identity/version does not match preregistration.");
+    }
+    const expectedCount = preregistration.analysisWindow.endExclusive -
+        preregistration.analysisWindow.startInclusive;
+    if (!Array.isArray(input.observations) || input.observations.length !== expectedCount) {
+        throw new Error("Conformal observations must exactly match the preregistered analysis-window length.");
+    }
+    const universeIds = new Set<string>();
+    input.candidateUniverse.candidates.forEach((candidate, index) => {
+        assertNonBlank(candidate.candidateId, "candidateUniverse.candidates[" + index + "].candidateId");
+        assertNonBlank(candidate.label, "candidateUniverse.candidates[" + index + "].label");
+        if (universeIds.has(candidate.candidateId)) throw new Error("Candidate universe IDs must be unique.");
+        universeIds.add(candidate.candidateId);
+    });
+    if (universeIds.size === 0) throw new Error("Candidate universe must not be empty.");
+
+    const calibrationObservations = input.observations.slice(
+        protocol.calibrationStartInclusive - preregistration.analysisWindow.startInclusive,
+        protocol.calibrationEndExclusive - preregistration.analysisWindow.startInclusive
+    );
+    const evaluationObservations = input.observations.slice(
+        protocol.evaluationStartInclusive - preregistration.analysisWindow.startInclusive,
+        protocol.evaluationEndExclusive - preregistration.analysisWindow.startInclusive
+    );
+    if (calibrationObservations.length === 0 || evaluationObservations.length === 0) {
+        throw new Error("Conformal calibration and evaluation partitions must both contain observations.");
+    }
+    const calibrationScores = calibrationObservations.map((observation, index) => {
+        const score = input.scoring.calibrationScore(observation);
+        if (!Number.isFinite(score) || score < 0) {
+            throw new Error("Conformal calibration score at index " + index + " must be finite and non-negative.");
+        }
+        return score;
+    });
+    const calibration = calibrateConformalPredictor({
+        evaluationId: protocol.evaluationId,
+        version: protocol.evaluationVersion,
+        alpha: protocol.alpha,
+        calibrationScores,
+        exchangeability: protocol.exchangeability
+    });
+
+    const selectedCandidateIdsByCase: string[][] = [];
+    const coverageRecords = evaluationObservations.map((observation, index) => {
+        const candidates: ConformalCandidate[] = input.candidateUniverse.candidates.map(candidate => {
+            const nonconformityScore = input.scoring.candidateScore(candidate.candidateId, observation);
+            if (!Number.isFinite(nonconformityScore) || nonconformityScore < 0) {
+                throw new Error("Candidate nonconformity score at evaluation index " + index + " must be finite and non-negative.");
+            }
+            return { ...candidate, nonconformityScore };
+        });
+        const predictionSet = createConformalPredictionSet({ calibration, candidates });
+        const selectedIds = predictionSet.selectedCandidates.map(candidate => candidate.candidateId);
+        selectedCandidateIdsByCase.push(selectedIds);
+        const actualCandidateId = (observation as { actualCandidateId?: unknown })?.actualCandidateId;
+        if (typeof actualCandidateId !== "string" || !universeIds.has(actualCandidateId)) {
+            throw new Error("Evaluation observation " + index + " must identify an actual candidate in the preregistered universe.");
+        }
+        return { actual: actualCandidateId, predictionSet: selectedIds };
+    });
+    const evaluation = evaluateConformalSetCoverage(coverageRecords);
+    const result: P4ConformalResult = {
+        calibration,
+        evaluation,
+        candidateUniverseSize: input.candidateUniverse.candidates.length,
+        selectedCandidateIdsByCase,
+        formalCoverageClaim: calibration.coverageClaim,
+        warning: calibration.warning
+    };
+    return createArtifact("p4_conformal_validation", preregistration, {
+        candidateUniverse: {
+            id: input.candidateUniverse.id,
+            version: input.candidateUniverse.version,
+            candidates: input.candidateUniverse.candidates
+        },
+        scoring: { id: input.scoring.id, version: input.scoring.version },
+        calibrationRange: {
+            startInclusive: protocol.calibrationStartInclusive,
+            endExclusive: protocol.calibrationEndExclusive
+        },
+        evaluationRange: {
+            startInclusive: protocol.evaluationStartInclusive,
+            endExclusive: protocol.evaluationEndExclusive
+        },
+        observations: input.observations
+    }, result);
+}
