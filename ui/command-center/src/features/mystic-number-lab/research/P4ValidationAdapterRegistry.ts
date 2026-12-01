@@ -1,0 +1,153 @@
+import { hashExperimentSnapshotPayload, type ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import type { P4ValidationArtifact } from "./P4ValidationAdapters";
+
+export type P4ValidationStage =
+    | "p4_null_validation"
+    | "p4_walk_forward_validation"
+    | "p4_conformal_validation";
+
+export interface P4ValidationAdapterDescriptor {
+    readonly adapterId: string;
+    readonly adapterVersion: string;
+    readonly stage: P4ValidationStage;
+    readonly implementationHash: string;
+    readonly sourceRevision: string;
+}
+
+export interface P4ValidationAdapterRequest {
+    readonly adapterId: string;
+    readonly adapterVersion: string;
+    readonly stage: P4ValidationStage;
+}
+
+const HASH_PATTERN = /^sha256:[a-f0-9]{64}$/i;
+
+function requireText(value: unknown, field: string): asserts value is string {
+    if (typeof value !== "string" || value.trim().length === 0) {
+        throw new Error(field + " must be a non-empty string.");
+    }
+}
+
+function validateDescriptor(value: P4ValidationAdapterDescriptor): P4ValidationAdapterDescriptor {
+    requireText(value?.adapterId, "adapterId");
+    requireText(value?.adapterVersion, "adapterVersion");
+    requireText(value?.stage, "stage");
+    requireText(value?.sourceRevision, "sourceRevision");
+    if (!["p4_null_validation", "p4_walk_forward_validation", "p4_conformal_validation"].includes(value.stage)) {
+        throw new Error("Unsupported P4 validation stage.");
+    }
+    if (typeof value.implementationHash !== "string" || !HASH_PATTERN.test(value.implementationHash)) {
+        throw new Error("implementationHash must be a SHA-256 hash.");
+    }
+    return Object.freeze({
+        adapterId: value.adapterId,
+        adapterVersion: value.adapterVersion,
+        stage: value.stage,
+        implementationHash: value.implementationHash.toLowerCase(),
+        sourceRevision: value.sourceRevision
+    });
+}
+
+/** Immutable-by-interface registry. Duplicate identities are rejected, never replaced. */
+export class P4ValidationAdapterRegistry {
+    private readonly entries = new Map<string, P4ValidationAdapterDescriptor>();
+
+    register(descriptor: P4ValidationAdapterDescriptor): void {
+        const entry = validateDescriptor(descriptor);
+        const key = this.key(entry);
+        if (this.entries.has(key)) {
+            throw new Error("P4 adapter identity is already registered and cannot be replaced.");
+        }
+        this.entries.set(key, entry);
+    }
+
+    resolve(request: P4ValidationAdapterRequest): P4ValidationAdapterDescriptor {
+        requireText(request?.adapterId, "adapterId");
+        requireText(request?.adapterVersion, "adapterVersion");
+        const entry = this.entries.get(this.key(request));
+        if (!entry) throw new Error("P4 validation adapter is not registered for the requested identity/version/stage.");
+        return entry;
+    }
+
+    list(): readonly P4ValidationAdapterDescriptor[] {
+        return Object.freeze([...this.entries.values()].sort((a, b) =>
+            a.adapterId.localeCompare(b.adapterId) ||
+            a.adapterVersion.localeCompare(b.adapterVersion) ||
+            a.stage.localeCompare(b.stage)
+        ));
+    }
+
+    async manifestHash(): Promise<string> {
+        return hashExperimentSnapshotPayload(this.list());
+    }
+
+    private key(value: Pick<P4ValidationAdapterDescriptor, "adapterId" | "adapterVersion" | "stage">): string {
+        return [value.adapterId, value.adapterVersion, value.stage].join("@");
+    }
+}
+
+export interface PersistedP4ValidationArtifact {
+    readonly snapshotId: string;
+    readonly runId: string;
+    readonly contentHash: string;
+    readonly artifact: P4ValidationArtifact<P4ValidationStage, unknown>;
+}
+
+/**
+ * Appends a P4 artifact to the run's immutable snapshot store. It never updates
+ * or deletes an existing snapshot. Reusing a snapshotId is rejected by the store.
+ */
+export async function persistP4ValidationArtifact(input: {
+    readonly store: ExperimentSnapshotStore;
+    readonly snapshotId: string;
+    readonly runId: string;
+    readonly createdAt: string;
+    readonly artifact: P4ValidationArtifact<P4ValidationStage, unknown>;
+}): Promise<PersistedP4ValidationArtifact> {
+    requireText(input.snapshotId, "snapshotId");
+    requireText(input.runId, "runId");
+    if (!Number.isFinite(Date.parse(input.createdAt)) ||
+        new Date(Date.parse(input.createdAt)).toISOString() !== input.createdAt) {
+        throw new Error("createdAt must be a canonical ISO timestamp.");
+    }
+    const artifact = input.artifact;
+    if (!artifact || artifact.schemaVersion !== 1 ||
+        !["p4_null_validation", "p4_walk_forward_validation", "p4_conformal_validation"].includes(artifact.stage)) {
+        throw new Error("A supported P4 validation artifact is required.");
+    }
+    for (const [field, value] of [
+        ["configurationHash", artifact.preregistration?.configurationHash],
+        ["datasetContentHash", artifact.preregistration?.datasetContentHash],
+        ["contextHash", artifact.preregistration?.contextHash],
+        ["inputHash", artifact.inputHash],
+        ["resultHash", artifact.resultHash]
+    ] as const) {
+        if (typeof value !== "string" || !HASH_PATTERN.test(value)) {
+            throw new Error(field + " must be a SHA-256 hash before persistence.");
+        }
+    }
+    const payload = {
+        schemaVersion: 1,
+        artifactKind: "p4-validation-artifact",
+        runId: input.runId,
+        stage: artifact.stage,
+        preregistration: artifact.preregistration,
+        inputHash: artifact.inputHash,
+        resultHash: artifact.resultHash,
+        result: artifact.result
+    };
+    const contentHash = await hashExperimentSnapshotPayload(payload);
+    await input.store.append({
+        snapshotId: input.snapshotId,
+        runId: input.runId,
+        createdAt: input.createdAt,
+        contentHash,
+        payload
+    });
+    return Object.freeze({
+        snapshotId: input.snapshotId,
+        runId: input.runId,
+        contentHash,
+        artifact
+    });
+}
