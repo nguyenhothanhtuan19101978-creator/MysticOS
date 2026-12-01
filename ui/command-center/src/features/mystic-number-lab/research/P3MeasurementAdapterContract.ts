@@ -152,18 +152,23 @@ function validateCsi(
     const graph = result.componentVector?.graphTopology;
     if (entropy && (
         entropy.methodId !== "empirical-shannon-entropy" ||
+        entropy.methodVersion !== "1.0.0" ||
         entropy.sampleSize !== selectedSeries.expectedObservationCount
     )) {
         throw new Error("CSI entropy component sample size must match its exact station/tier draw window.");
     }
     if (graph && (
         graph.methodId !== "same-draw-undirected-weighted-cooccurrence" ||
+        graph.methodVersion !== "1.0.0" ||
         graph.sampleSize !== context.windowObservationCount
     )) {
         throw new Error("CSI graph component sample size must match the exact selected draw window.");
     }
     if (entropy) validateProvenance(entropy.provenance, context, "CSI entropy component");
     if (graph) validateProvenance(graph.provenance, context, "CSI graph component");
+    if (result.status !== "provisional" && result.status !== "deferred") {
+        throw new Error("CSI status must be provisional or deferred.");
+    }
     if (result.status === "provisional") {
         if (!entropy || !graph ||
             !Number.isFinite(result.score) || (result.score as number) < 0 || (result.score as number) > 1) {
