@@ -269,6 +269,42 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(await snapshotStore.listByRun(result.run.runId)).toHaveLength(4);
     });
 
+    it("rejects a metadata-only P4 registry before claiming a run", async () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const implementationHash = "sha256:" + "e".repeat(64);
+        const descriptors = [
+            { adapterId: "runNullValidation", adapterVersion: "1.0.0", stage: "p4_null_validation" as const },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1.0.0", stage: "p4_walk_forward_validation" as const },
+            { adapterId: "runConformalValidation", adapterVersion: "1.0.0", stage: "p4_conformal_validation" as const }
+        ];
+        for (const descriptor of descriptors) {
+            registry.register({ ...descriptor, implementationHash, sourceRevision: "git:metadata-only" });
+        }
+        const { coordinator, runStore } = makeCoordinator(
+            new InMemoryExperimentRunStore(),
+            new InMemoryExperimentSnapshotStore(),
+            registry
+        );
+        const base = runInput();
+        const manifest = registry.list().map(item => ({
+            adapterId: item.adapterId,
+            adapterVersion: item.adapterVersion,
+            implementationHash: item.implementationHash,
+            sourceRevision: item.sourceRevision
+        }));
+        const input = {
+            ...base,
+            configuration: {
+                ...base.configuration,
+                adapterManifestHash: await registry.manifestHash(),
+                adapters: manifest
+            }
+        };
+        await expect(coordinator.execute(input, dataset(), adapters()))
+            .rejects.toThrow(/no executable handler/i);
+        expect(await runStore.get(input.runId)).toBeUndefined();
+    });
+
     it("returns the persisted terminal result on an identical replay without rerunning adapters", async () => {
         const { coordinator, snapshotStore } = makeCoordinator();
         const first = await coordinator.execute(runInput(), dataset(), adapters());
