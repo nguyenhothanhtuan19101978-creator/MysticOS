@@ -491,3 +491,34 @@ Implementation hashes, source review and independent adapter tests remain
 required. No production adapter, approved preregistration, production dataset
 or real research run is created by this checkpoint. All fixtures remain
 synthetic and test-only. Máy 2 targeted tests and production build are pending.
+
+## P5.8.18 implementation checkpoint — source-bound production registry gate
+
+`P4ValidationAdapterRegistry` now separates ordinary executor registration
+from the explicit `registerSourceBoundExecutor` production path. The registry
+tracks this status against the immutable adapter identity/version/stage key;
+ordinary `registerExecutor` callbacks remain usable for non-production
+coordinator tests and integrations, but they are not eligible for production
+runtime activation.
+
+`MysticNumberLabResearchRuntime` now fails closed unless its registry has
+exactly one executable source-bound registration for each null,
+walk-forward and conformal stage. A complete metadata manifest or a regular
+executor registration is insufficient. The gate runs during runtime
+construction, before IndexedDB-backed stores are opened.
+
+Registry tests cover ordinary versus source-bound registration, immutable
+identity behavior and production eligibility. Runtime tests cover rejection
+of a complete registry whose executors were registered through the ordinary
+path, and retain the source-revision drift check using source-bound test
+executors.
+
+**Evidence boundary:** the source-bound flag is an explicit registration
+classification, not cryptographic proof of callback internals. A caller can
+mislabel a callback by choosing the source-bound API. Production approval still
+requires source review, implementation-hash pinning against the deployed
+artifact, deterministic transformation review and independent adapter tests.
+No production adapter, approved preregistration, production dataset or real
+research run is created by this checkpoint. All test fixtures remain
+synthetic and test-only. Máy 2 focused tests and production build verification
+are pending.
