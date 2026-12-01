@@ -117,7 +117,7 @@ async function registeredP4Evidence(
                 version: "1.0.0",
                 configurationHash: "sha256:" + "a".repeat(64),
                 datasetContentHash: researchContext.datasetIdentity.contentHash,
-                contextHash: "sha256:" + "b".repeat(64)
+                contextHash: await hashExperimentSnapshotPayload(researchContext)
             },
             inputHash: "sha256:" + "c".repeat(64),
             resultHash: await hashExperimentSnapshotPayload(result),
