@@ -405,3 +405,49 @@ the three P4 stages. A protocol requiring different sequences per stage needs a
 future schema version with three separately approved selections. Synthetic
 fixtures only verify the contract; they are not approved production protocols
 or real research data. Máy 2 targeted tests and production build are pending.
+
+
+## P5.8.16 implementation checkpoint — canonical P4 source-sequence execution contract
+
+`P4SourceSequenceExecution.ts` now provides a single stage-specific mapping
+function and an immutable execution envelope for one explicit preregistered
+`(stationId, tierId, withinDrawPosition)` selection. The envelope carries the
+selected source-sequence digest, mapped-observation digest, mapping identity,
+and an execution-contract digest. It also exposes the complete
+`sourceProjectionConsumption` receipt so adapters can retain the exact receipt
+without reconstructing its fields.
+
+The registered P4 executor contract now receives a coordinator-owned
+`createSourceSequenceExecution(selection)` factory in addition to the
+canonical source projection. The factory closes over the projection rebuilt
+from the active dataset and research context; it cannot be redirected to a
+caller-supplied projection. Null, walk-forward and conformal stages use fixed,
+versioned mappings respectively:
+
+- `categorical-values-v1`: original categorical values, preserving leading zeroes;
+- `dated-categorical-values-v1`: chronological `{ observedAt, value }` records;
+- `actual-candidate-ids-v1`: `{ actualCandidateId }` records.
+
+The coordinator recomputes the expected execution envelope after reading the
+artifact's preregistered selection. It rejects artifacts whose retained
+observations, selected source-sequence digest, mapping identity, observation
+digest or execution-contract digest differ from the canonical factory output.
+The prior dataset/context, projection, preregistration-selection, input-hash,
+result-hash and append-only snapshot checks remain in force.
+
+The new unit tests cover all three mappings, frozen outputs, exact sequence
+selection, invalid station/position selection and malformed chronological
+ordering. Coordinator fixtures now retain the complete execution receipt rather
+than hand-authoring its digest fields.
+
+**Evidence boundary:** the factory makes the canonical input construction
+available as a typed, coordinator-owned capability and the coordinator verifies
+the retained receipt and observations. A malicious executor can still ignore
+the factory and falsely claim a receipt; ordinary TypeScript callbacks cannot
+provide a cryptographic proof of their internal control flow. Therefore this
+checkpoint narrows the adapter contract and makes its declared consumption
+auditable, but it does not replace source-code review, implementation-hash
+pinning, deterministic transformation review or independent adapter testing.
+No production adapter, approved preregistration, production dataset or real
+research run is created by this change. All fixtures remain synthetic and
+test-only. Máy 2 targeted tests and production build are pending.
