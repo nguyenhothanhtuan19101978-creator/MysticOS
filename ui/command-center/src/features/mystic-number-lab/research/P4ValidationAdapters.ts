@@ -60,7 +60,7 @@ function assertHash(value: unknown, field: string): asserts value is string {
     }
 }
 
-function assertPreregsitration(preregistration: P4ValidationPreregistration): void {
+async function assertPreregistration(preregistration: P4ValidationPreregistration): Promise<void> {
     if (!preregistration || preregistration.schemaVersion !== 1) {
         throw new Error("A validated P4 preregistration is required.");
     }
@@ -69,6 +69,23 @@ function assertPreregsitration(preregistration: P4ValidationPreregistration): vo
     assertHash(preregistration.configurationHash, "configurationHash");
     assertHash(preregistration.datasetContentHash, "datasetContentHash");
     assertHash(preregistration.contextHash, "contextHash");
+    const { configurationHash, ...payload } = preregistration;
+    const expectedHash = await hashExperimentSnapshotPayload(payload);
+    if (configurationHash.toLowerCase() !== expectedHash) {
+        throw new Error("P4 preregistration configuration hash does not match its payload.");
+    }
+}
+
+function freezeDeep<T>(value: T): T {
+    if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+        Object.values(value as Record<string, unknown>).forEach(child => freezeDeep(child));
+        Object.freeze(value);
+    }
+    return value;
+}
+
+function immutableResult<T>(value: T): T {
+    return freezeDeep(JSON.parse(JSON.stringify(value)) as T);
 }
 
 async function createArtifact<TStage extends string, TResult>(
@@ -78,7 +95,8 @@ async function createArtifact<TStage extends string, TResult>(
     result: TResult
 ): Promise<P4ValidationArtifact<TStage, TResult>> {
     const inputHash = await hashExperimentSnapshotPayload(input);
-    const resultHash = await hashExperimentSnapshotPayload(result);
+    const detachedResult = immutableResult(result);
+    const resultHash = await hashExperimentSnapshotPayload(detachedResult);
     return Object.freeze({
         schemaVersion: 1,
         stage,
@@ -91,7 +109,7 @@ async function createArtifact<TStage extends string, TResult>(
         }),
         inputHash,
         resultHash,
-        result
+        result: detachedResult
     });
 }
 
@@ -128,7 +146,7 @@ export async function executeP4NullValidation(input: {
     readonly testId: string;
 }): Promise<P4ValidationArtifact<"p4_null_validation", P4NullValidationResult>> {
     const preregistration = input.preregistration;
-    assertPreregsitration(preregistration);
+    await assertPreregistration(preregistration);
     const protocol = preregistration.nullValidation;
     if (protocol.familyTestIds.length !== 1 || protocol.familyTestIds[0] !== input.testId ||
         input.testId !== protocol.statisticId) {
@@ -145,6 +163,9 @@ export async function executeP4NullValidation(input: {
     }
     const specification = protocol.nullModels.find(model => model.modelId === input.modelId);
     if (!specification) throw new Error("Requested null model is not present in the preregistration.");
+    if (specification.modelVersion !== "1.0.0") {
+        throw new Error("Requested null-model version is not implemented by this adapter.");
+    }
     if (input.observations.length < 2) throw new Error("Null validation requires at least two observations.");
 
     let generated:
@@ -285,7 +306,7 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     readonly aggregation: "mean" | "median" | "worst-fold";
 }): Promise<P4ValidationArtifact<"p4_walk_forward_validation", P4WalkForwardResult>> {
     const preregistration = input.preregistration;
-    assertPreregsitration(preregistration);
+    await assertPreregistration(preregistration);
     const protocol = preregistration.walkForward;
     if (input.target.id !== protocol.targetId || input.target.version !== protocol.targetVersion) {
         throw new Error("Walk-forward target identity/version does not match preregistration.");
@@ -364,7 +385,7 @@ export async function executeP4ConformalValidation<TObservation extends { readon
     readonly scoring: P4ConformalScoringAdapter<TObservation>;
 }): Promise<P4ValidationArtifact<"p4_conformal_validation", P4ConformalResult>> {
     const preregistration = input.preregistration;
-    assertPreregsitration(preregistration);
+    await assertPreregistration(preregistration);
     const protocol = preregistration.conformal;
     if (input.candidateUniverse.id !== protocol.candidateUniverseId ||
         input.candidateUniverse.version !== protocol.candidateUniverseVersion) {
