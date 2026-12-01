@@ -340,7 +340,7 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     if (!Array.isArray(input.observations) || input.observations.length !== expectedCount) {
         throw new Error("Walk-forward observations must exactly match the preregistered analysis-window length.");
     }
-    const evaluation = evaluateWalkForward({
+    const evaluation = evaluateWalkForward<TObservation, TModel>({
         observations: input.observations,
         config: {
             evaluationId: protocol.evaluationId,
@@ -350,8 +350,10 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
             testWindowSize: protocol.testWindowSize,
             stepSize: protocol.stepSize
         },
-        fit: training => input.target.fit(training, protocol.forecastHorizon),
-        evaluate: (model, test) => input.scoringRule.evaluate(model, test, protocol.forecastHorizon)
+        fit: (training: readonly WalkForwardObservation<TObservation>[]) =>
+            input.target.fit(training, protocol.forecastHorizon),
+        evaluate: (model: TModel, test: readonly WalkForwardObservation<TObservation>[]) =>
+            input.scoringRule.evaluate(model, test, protocol.forecastHorizon)
     });
     const aggregateScore = aggregateFoldScores(
         evaluation.folds.map(fold => fold.score),
