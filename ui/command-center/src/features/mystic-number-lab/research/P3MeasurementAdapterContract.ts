@@ -367,8 +367,8 @@ export function validateP3MeasurementAdapterBundle(input: {
         }
     }
 
-    if (!Array.isArray(bundle.csi) || bundle.csi.length !== knownSeries.size) {
-        throw new Error("P3 CSI bundle must provide exactly one result for every supplied station/tier sequence.");
+    if (!Array.isArray(bundle.csi)) {
+        throw new Error("P3 CSI measurements must be supplied as a station/tier result list.");
     }
     const seenCsiSeries = new Set<string>();
     for (const measurement of bundle.csi) {
