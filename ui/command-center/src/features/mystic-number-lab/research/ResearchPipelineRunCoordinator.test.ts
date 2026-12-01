@@ -150,7 +150,9 @@ async function registeredP4Evidence(
     sourceDataset: ResearchPipelineDataset,
     researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext,
     result: unknown,
-    sourceProjectionOverride?: ReturnType<typeof buildP4CanonicalSourceProjection>
+    sourceProjectionOverride?: ReturnType<typeof buildP4CanonicalSourceProjection>,
+    executionFactory?: (selection: import("./P4SourceSequenceExecution").P4SourceSequenceSelection) =>
+        Promise<import("./P4SourceSequenceExecution").P4SourceSequenceExecution>
 ) {
     const sourceProjection = sourceProjectionOverride ?? buildP4CanonicalSourceProjection(sourceDataset, researchContext);
     const sourceProjectionHash = await hashExperimentSnapshotPayload(sourceProjection);
@@ -160,7 +162,9 @@ async function registeredP4Evidence(
         tierId: selectedSequence.tierId,
         withinDrawPosition: selectedSequence.withinDrawPosition
     };
-    const execution = await createP4SourceSequenceExecution({ stage, projection: sourceProjection, selection });
+    const execution = executionFactory
+        ? await executionFactory(selection)
+        : await createP4SourceSequenceExecution({ stage, projection: sourceProjection, selection });
     const observations = execution.observations;
     const input = {
         datasetContentHash: researchContext.datasetIdentity.contentHash,
@@ -267,36 +271,36 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (source, researchContext, _measurements, sourceProjection) => {
-            if (!sourceProjection) throw new Error("canonical source projection was not passed to null executor");
+        }, async (source, researchContext, _measurements, sourceProjection, createSourceSequenceExecution) => {
+            if (!sourceProjection || !createSourceSequenceExecution) throw new Error("canonical source execution contract was not passed to null executor");
             calls.push("null");
             return registeredP4Evidence("p4_null_validation", source, researchContext, {
                 statisticId: "declared-statistic",
                 pValue: 0.12
-            }, sourceProjection);
+            }, sourceProjection, createSourceSequenceExecution);
         });
         registry.registerExecutor({
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (source, researchContext, _measurements, _nullEvidence, sourceProjection) => {
-            if (!sourceProjection) throw new Error("canonical source projection was not passed to walk-forward executor");
+        }, async (source, researchContext, _measurements, _nullEvidence, sourceProjection, createSourceSequenceExecution) => {
+            if (!sourceProjection || !createSourceSequenceExecution) throw new Error("canonical source execution contract was not passed to walk-forward executor");
             calls.push("walk-forward");
             return registeredP4Evidence("p4_walk_forward_validation", source, researchContext, {
                 foldCount: 4,
                 aggregateScore: 0.25
-            }, sourceProjection);
+            }, sourceProjection, createSourceSequenceExecution);
         });
         registry.registerExecutor({
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence, sourceProjection) => {
-            if (!sourceProjection) throw new Error("canonical source projection was not passed to conformal executor");
+        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence, sourceProjection, createSourceSequenceExecution) => {
+            if (!sourceProjection || !createSourceSequenceExecution) throw new Error("canonical source execution contract was not passed to conformal executor");
             calls.push("conformal");
             return registeredP4Evidence("p4_conformal_validation", source, researchContext, {
                 empiricalCoverage: 0.91
-            }, sourceProjection);
+            }, sourceProjection, createSourceSequenceExecution);
         });
         const { coordinator, snapshotStore } = makeCoordinator(
             new InMemoryExperimentRunStore(),
