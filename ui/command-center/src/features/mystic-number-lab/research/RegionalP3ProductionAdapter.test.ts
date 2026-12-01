@@ -129,7 +129,7 @@ function tierSeries(source: ResearchPipelineDataset): readonly ConsensusTierSeri
         },
         {
             datasetId: source.datasetId,
-            datasetContentHash: hash,
+            datasetContentHash: source.contentHash,
             stationId: "station-a",
             tierId: "special",
             observationCount: 2,
