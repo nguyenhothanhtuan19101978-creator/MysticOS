@@ -27,6 +27,7 @@ import type {
 import type { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 import { verifyP4ValidationRunBinding } from "./P4ValidationRunBinding";
 import { buildP4CanonicalSourceProjection } from "./P4SourceProjection";
+import { createP4SourceSequenceExecution } from "./P4SourceSequenceExecution";
 
 export interface ResearchPipelineRunCoordinatorOptions {
     readonly now?: () => Date;
@@ -115,7 +116,9 @@ function bindP4StageExecutor<TStage extends
         const expectedSourceProjection = buildP4CanonicalSourceProjection(sourceDataset, sourceContext);
         const expectedSourceProjectionHash = await hashExperimentSnapshotPayload(expectedSourceProjection);
         const invokeExecutor = executor as unknown as (...input: unknown[]) => ReturnType<Executor>;
-        const evidence = await invokeExecutor(...args, expectedSourceProjection);
+        const createSourceSequenceExecution = (selection: import("./P4SourceSequenceExecution").P4SourceSequenceSelection) =>
+            createP4SourceSequenceExecution({ stage, projection: expectedSourceProjection, selection });
+        const evidence = await invokeExecutor(...args, expectedSourceProjection, createSourceSequenceExecution);
         const datasetContentHash = (args[0] as { readonly contentHash?: unknown } | undefined)?.contentHash;
         const actualContextHash = await hashExperimentSnapshotPayload(args[1]);
         const artifact = evidence?.artifact as {
@@ -193,32 +196,30 @@ function bindP4StageExecutor<TStage extends
             sequence.tierId === selection?.tierId &&
             sequence.withinDrawPosition === selection?.withinDrawPosition
         );
-        const mappingId = stage === "p4_null_validation"
-            ? "categorical-values-v1"
-            : stage === "p4_walk_forward_validation"
-                ? "dated-categorical-values-v1"
-                : "actual-candidate-ids-v1";
-        const expectedObservations = selectedSequence?.observations.map(observation => {
-            if (stage === "p4_null_validation") return observation.value;
-            if (stage === "p4_walk_forward_validation") {
-                return { observedAt: observation.drawDate, value: observation.value };
-            }
-            return { actualCandidateId: observation.value };
-        });
+        const expectedExecution = selectionMatchesPreregistration && selectedSequence && selection
+            ? await createSourceSequenceExecution(selection)
+            : null;
         const consumption = actualInput.sourceProjectionConsumption as {
             readonly schemaVersion?: unknown;
             readonly mappingId?: unknown;
             readonly sourceObservationHash?: unknown;
+            readonly sourceSequenceHash?: unknown;
+            readonly observationsHash?: unknown;
+            readonly executionContractHash?: unknown;
         } | undefined;
         const actualObservationsHash = actualInput.observations === undefined
             ? ""
             : await hashExperimentSnapshotPayload(actualInput.observations);
-        if (!selectionMatchesPreregistration || !selectedSequence || !Array.isArray(actualInput.observations) ||
-            actualObservationsHash !== await hashExperimentSnapshotPayload(expectedObservations) ||
-            consumption?.schemaVersion !== 1 ||
-            consumption.mappingId !== mappingId ||
-            String(consumption.sourceObservationHash ?? "").toLowerCase() !== actualObservationsHash.toLowerCase()) {
-            throw new Error("Registered P4 executor observations must exactly consume one selected canonical tier-position sequence.");
+        if (!selectionMatchesPreregistration || !selectedSequence || !expectedExecution ||
+            !Array.isArray(actualInput.observations) ||
+            actualObservationsHash.toLowerCase() !== expectedExecution.observationsHash.toLowerCase() ||
+            consumption?.schemaVersion !== expectedExecution.schemaVersion ||
+            consumption.mappingId !== expectedExecution.mappingId ||
+            String(consumption.sourceObservationHash ?? "").toLowerCase() !== actualObservationsHash.toLowerCase() ||
+            String(consumption.sourceSequenceHash ?? "").toLowerCase() !== expectedExecution.sourceSequenceHash.toLowerCase() ||
+            String(consumption.observationsHash ?? "").toLowerCase() !== expectedExecution.observationsHash.toLowerCase() ||
+            String(consumption.executionContractHash ?? "").toLowerCase() !== expectedExecution.executionContractHash.toLowerCase()) {
+            throw new Error("Registered P4 executor must retain the canonical source-sequence execution receipt and exact mapped observations.");
         }
         const actualResultHash = await hashExperimentSnapshotPayload(artifact.result);
         if (actualResultHash.toLowerCase() !== String(artifact.resultHash).toLowerCase()) {
