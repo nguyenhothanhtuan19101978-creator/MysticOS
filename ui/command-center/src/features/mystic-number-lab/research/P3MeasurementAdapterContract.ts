@@ -1,7 +1,8 @@
 import type { CompositeStructuralIndexV1Result } from "./CompositeStructuralIndexV1";
 import type {
     CategoricalHMMDecodeResult,
-    CategoricalHMMInferenceResult
+    CategoricalHMMInferenceResult,
+    CategoricalHMMParameters
 } from "./CategoricalHMM";
 import type { ConsensusTierSeries } from "./ConsensusTierSeries";
 import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
@@ -35,6 +36,8 @@ export interface P3CategoricalHMMMeasurement {
     readonly parameterSetVersion: string;
     /** SHA-256 of the exact externally supplied initial, transition and emission parameters. */
     readonly parameterSetHash: string;
+    /** Exact parameter matrices are retained in the immutable P3 artifact for reproducibility. */
+    readonly parameters: CategoricalHMMParameters;
     readonly inference: CategoricalHMMInferenceResult;
     readonly decoding: CategoricalHMMDecodeResult;
     readonly provenance: P3MeasurementProvenance;
