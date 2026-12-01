@@ -146,3 +146,36 @@ numeric `DrawRecord` research continues to use
 `validateGenericResearchEligibility` and
 `createGenericStructuralResearchContext`; a generic consensus bridge requires
 a separate generic consensus contract and is not inferred from tier data.
+
+
+## P5.8.5 implementation checkpoint — regional P3 adapter
+
+The first production-binding slice is now committed on `main`:
+
+- The P3 bundle represents CSI as a collection of typed station/tier measurements,
+  each carrying its own provenance. The validator requires exactly one CSI
+  result and one HMM result for every selected station/tier sequence.
+- Regional validation narrows the supplied full-dataset tier-series collection
+  to the station and tier IDs in the explicit regional context. HMM observation
+  counts are checked against the selected draw window, not the unwindowed series.
+- `createRegionalP3ProductionAdapter` binds empirical Shannon entropy,
+  same-draw co-occurrence graph and CSI v1 independently for each selected tier.
+  Entropy uses the fixed categorical alphabet `00..99`; graph nodes are the
+  observed symbols in that tier's selected window.
+- The adapter verifies each selected tier sequence against the original
+  consensus draw records before measuring it. It does not trust caller-mutated
+  observation values merely because the dataset ID/hash fields match.
+- HMM parameter sets are explicit external registry entries keyed by
+  station/tier. Their exact initial, transition and emission matrices are
+  SHA-256 checked before inference and decoding. The registry takes immutable
+  copies of those matrices. Missing or mismatched parameters fail closed; no
+  training or default matrix is generated.
+- TIR is emitted through the existing evaluator with no standardized lenses,
+  and the adapter asserts the resulting state remains `not_scored`.
+
+This slice is implementation work, not an approved production experiment:
+no real reviewed HMM parameter registry has been supplied, no production
+consensus dataset has been executed, and no local Máquina 2 test/build result
+has yet been reported for these commits. The adapter is regional only; a
+generic numeric-draw adapter is a separate integration and must not reinterpret
+two-digit regional categories as generic numeric observations.
