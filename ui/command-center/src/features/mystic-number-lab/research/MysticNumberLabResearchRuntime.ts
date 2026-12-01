@@ -50,6 +50,9 @@ function assertCompleteP4ValidationRegistry(registry: P4ValidationAdapterRegistr
             "Production P4 registry must contain exactly one adapter for each null, walk-forward and conformal validation stage."
         );
     }
+    for (const stage of REQUIRED_P4_VALIDATION_STAGES) {
+        registry.assertSourceBoundExecutorForStage(stage);
+    }
 }
 
 /**
