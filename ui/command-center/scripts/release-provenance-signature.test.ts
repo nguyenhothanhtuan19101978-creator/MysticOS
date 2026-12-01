@@ -28,7 +28,6 @@ const attestation = {
 function verify(overrides = {}) {
   return verifyReleaseProvenanceSignature({
     provenanceBytes,
-    provenance,
     attestation,
     trustedPublicKeyPem: publicKeyPem,
     expectedKeyId: "release-key-2026",
@@ -53,10 +52,12 @@ describe("Ed25519 external release provenance attestation", () => {
       .toThrow(/digest mismatch/i);
   });
 
-  it("rejects a signature created for a different source revision", () => {
-    const changedProvenance = { ...provenance, sourceRevision: "c".repeat(40) };
-    expect(() => verify({ provenance: changedProvenance }))
-      .toThrow(/signature verification failed/i);
+  it("rejects provenance whose source revision was changed after signing", () => {
+    const changedBytes = new TextEncoder().encode(
+      JSON.stringify({ ...provenance, sourceRevision: "c".repeat(40) }, null, 2) + "\n",
+    );
+    expect(() => verify({ provenanceBytes: changedBytes }))
+      .toThrow(/digest mismatch/i);
   });
 
   it("rejects a mismatched trusted key ID", () => {
