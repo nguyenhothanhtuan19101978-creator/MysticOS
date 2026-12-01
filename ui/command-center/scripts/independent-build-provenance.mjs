@@ -26,6 +26,7 @@ export async function verifyIndependentBuildProvenance({
   integrityManifest,
   expectedSourceRevision,
   readAsset,
+  listAssets,
 }) {
   if (!provenance || typeof provenance !== "object" || Array.isArray(provenance) ||
       provenance.schemaVersion !== 1 || provenance.attestationType !== PROVENANCE_TYPE) {
@@ -69,7 +70,7 @@ export async function verifyIndependentBuildProvenance({
       integrityManifest.assets.length === 0) {
     throw new Error("Integrity manifest metadata does not match provenance.");
   }
-  if (typeof readAsset !== "function") throw new Error("An independent asset reader is required.");
+  if (typeof readAsset !== "function" || typeof listAssets !== "function") {\n    throw new Error("Independent asset reader and inventory functions are required.");\n  }
 
   const seen = new Set();
   for (const entry of integrityManifest.assets) {
