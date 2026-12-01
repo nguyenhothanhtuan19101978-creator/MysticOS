@@ -39,16 +39,14 @@ export interface ResearchPipelineAdapters {
         dataset: ResearchPipelineDataset,
         context: ResearchPipelineContext,
         measurements: P3MeasurementBundle,
-        nullEvidence: ValidationStageEvidence,
-        sourceProjection?: P4CanonicalSourceProjection
+        nullEvidence: ValidationStageEvidence
     ) => ValidationStageEvidence | Promise<ValidationStageEvidence>;
     readonly runConformalValidation: (
         dataset: ResearchPipelineDataset,
         context: ResearchPipelineContext,
         measurements: P3MeasurementBundle,
         nullEvidence: ValidationStageEvidence,
-        walkForwardEvidence: ValidationStageEvidence,
-        sourceProjection?: P4CanonicalSourceProjection
+        walkForwardEvidence: ValidationStageEvidence
     ) => ValidationStageEvidence | Promise<ValidationStageEvidence>;
 }
 
