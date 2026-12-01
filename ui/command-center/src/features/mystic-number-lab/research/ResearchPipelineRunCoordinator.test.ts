@@ -148,9 +148,10 @@ async function registeredP4Evidence(
     stage: "p4_null_validation" | "p4_walk_forward_validation" | "p4_conformal_validation",
     sourceDataset: ResearchPipelineDataset,
     researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext,
-    result: unknown
+    result: unknown,
+    sourceProjectionOverride?: ReturnType<typeof buildP4CanonicalSourceProjection>
 ) {
-    const sourceProjection = buildP4CanonicalSourceProjection(sourceDataset, researchContext);
+    const sourceProjection = sourceProjectionOverride ?? buildP4CanonicalSourceProjection(sourceDataset, researchContext);
     const sourceProjectionHash = await hashExperimentSnapshotPayload(sourceProjection);
     const selectedSequence = sourceProjection.sequences[0];
     const observations = selectedSequence.observations.map(observation => {
@@ -274,33 +275,33 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (source, researchContext, _measurements) => {
+        }, async (source, researchContext, _measurements, sourceProjection) => {
             calls.push("null");
             return registeredP4Evidence("p4_null_validation", source, researchContext, {
                 statisticId: "declared-statistic",
                 pValue: 0.12
-            });
+            }, sourceProjection);
         });
         registry.registerExecutor({
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (source, researchContext, _measurements, _nullEvidence) => {
+        }, async (source, researchContext, _measurements, _nullEvidence, sourceProjection) => {
             calls.push("walk-forward");
             return registeredP4Evidence("p4_walk_forward_validation", source, researchContext, {
                 foldCount: 4,
                 aggregateScore: 0.25
-            });
+            }, sourceProjection);
         });
         registry.registerExecutor({
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) => {
+        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence, sourceProjection) => {
             calls.push("conformal");
             return registeredP4Evidence("p4_conformal_validation", source, researchContext, {
                 empiricalCoverage: 0.91
-            });
+            }, sourceProjection);
         });
         const { coordinator, snapshotStore } = makeCoordinator(
             new InMemoryExperimentRunStore(),
@@ -472,7 +473,7 @@ describe("ResearchPipelineRunCoordinator", () => {
         }, async (source, researchContext) => {
             const valid = await registeredP4Evidence("p4_null_validation", source, researchContext, { pValue: 0.2 });
             const originalInput = (valid.artifact as { input: Record<string, unknown> }).input;
-            const alteredObservations = [...originalInput.observations as string[], "99"];
+            const alteredObservations = [...(originalInput.observations as string[]), "99"];
             const originalConsumption = originalInput.sourceProjectionConsumption as Record<string, unknown>;
             const alteredInput = {
                 ...originalInput,
