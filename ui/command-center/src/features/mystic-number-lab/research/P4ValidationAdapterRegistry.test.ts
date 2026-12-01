@@ -4,7 +4,7 @@ import {
     persistP4ValidationArtifact
 } from "./P4ValidationAdapterRegistry";
 import type { P4ValidationArtifact } from "./P4ValidationAdapters";
-import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
+import { hashExperimentSnapshotPayload, InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 
 const HASH_A = "sha256:" + "a".repeat(64);
 const HASH_B = "sha256:" + "b".repeat(64);
@@ -20,7 +20,8 @@ function descriptor(overrides: Record<string, unknown> = {}) {
     };
 }
 
-function artifact(): P4ValidationArtifact<"p4_walk_forward_validation", { readonly score: number }> {
+async function artifact(): Promise<P4ValidationArtifact<"p4_walk_forward_validation", { readonly score: number }>> {
+    const result = Object.freeze({ score: 0.25 });
     return {
         schemaVersion: 1,
         stage: "p4_walk_forward_validation",
@@ -32,8 +33,8 @@ function artifact(): P4ValidationArtifact<"p4_walk_forward_validation", { readon
             contextHash: HASH_A
         },
         inputHash: HASH_B,
-        resultHash: HASH_A,
-        result: Object.freeze({ score: 0.25 })
+        resultHash: await hashExperimentSnapshotPayload(result),
+        result
     };
 }
 
@@ -102,7 +103,7 @@ describe("persistP4ValidationArtifact", () => {
             snapshotId: "run-1:p4:walk-forward:1",
             runId: "run-1",
             createdAt: "2026-12-01T01:00:00.000Z",
-            artifact: artifact()
+            artifact: await artifact()
         });
 
         const snapshot = await store.get(persisted.snapshotId);
@@ -130,7 +131,7 @@ describe("persistP4ValidationArtifact", () => {
             snapshotId: "run-1:p4:walk-forward:1",
             runId: "run-1",
             createdAt: "2026-12-01T01:00:00.000Z",
-            artifact: artifact()
+            artifact: await artifact()
         };
         await persistP4ValidationArtifact(input);
         await expect(persistP4ValidationArtifact(input)).rejects.toThrow(/append-only|duplicate/i);
@@ -139,9 +140,10 @@ describe("persistP4ValidationArtifact", () => {
 
     it("rejects an artifact with invalid provenance hashes before writing", async () => {
         const store = new InMemoryExperimentSnapshotStore();
+        const validArtifact = await artifact();
         const invalid = {
-            ...artifact(),
-            resultHash: "tampered"
+            ...validArtifact,
+            resultHash: HASH_A
         } as unknown as P4ValidationArtifact<"p4_walk_forward_validation", { readonly score: number }>;
         await expect(persistP4ValidationArtifact({
             store,
@@ -149,7 +151,7 @@ describe("persistP4ValidationArtifact", () => {
             runId: "run-1",
             createdAt: "2026-12-01T01:00:00.000Z",
             artifact: invalid
-        })).rejects.toThrow(/resultHash.*SHA-256/i);
+        })).rejects.toThrow(/resultHash.*does not match/i);
         expect(await store.listByRun("run-1")).toHaveLength(0);
     });
 });
