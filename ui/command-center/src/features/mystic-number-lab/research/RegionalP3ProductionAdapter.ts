@@ -82,7 +82,23 @@ function selectedWindow(input: P3MeasurementAdapterInput) {
     if (context.domain !== "regional") {
         throw new Error("The regional P3 production adapter requires an explicit regional research context.");
     }
-    const stationDraws = dataset.consensus.validatedDraws.filter(
+    if (!SHA256_PATTERN.test(dataset.contentHash) ||
+        !dataset.consensus ||
+        !Array.isArray(dataset.consensus.validatedDraws) ||
+        !Array.isArray(dataset.consensus.quarantinedDraws) ||
+        !dataset.consensus.summary) {
+        throw new Error("Regional P3 requires a complete SHA-256-bound consensus dataset.");
+    }
+    const { summary, validatedDraws, quarantinedDraws } = dataset.consensus;
+    if (validatedDraws.length === 0 ||
+        quarantinedDraws.length !== 0 ||
+        summary.evaluatedDrawCount !== validatedDraws.length ||
+        summary.validatedDrawCount !== validatedDraws.length ||
+        summary.pendingDrawCount !== 0 ||
+        summary.disputedDrawCount !== 0) {
+        throw new Error("Regional P3 is blocked unless the complete consensus batch is fully validated with no quarantined draws.");
+    }
+    const stationDraws = validatedDraws.filter(
         draw => draw.stationId === context.scope.stationId
     );
     if (stationDraws.length !== context.eligibleDrawCount ||
@@ -94,10 +110,17 @@ function selectedWindow(input: P3MeasurementAdapterInput) {
         context.window.endExclusive > stationDraws.length) {
         throw new Error("Regional P3 station draw sequence does not match the validated context bounds.");
     }
-    for (let index = 1; index < stationDraws.length; index += 1) {
-        if (stationDraws[index].drawDate <= stationDraws[index - 1].drawDate) {
-            throw new Error("Regional P3 station draws must be strictly chronological with no same-date ambiguity.");
+    const seenDrawIds = new Set<string>();
+    for (let index = 0; index < stationDraws.length; index += 1) {
+        const draw = stationDraws[index];
+        if (draw.status !== "validated" ||
+            !/^\\d{4}-\\d{2}-\\d{2}$/.test(draw.drawDate) ||
+            !SHA256_PATTERN.test(draw.provenance?.consensusHash ?? "") ||
+            seenDrawIds.has(draw.drawId) ||
+            (index > 0 && draw.drawDate <= stationDraws[index - 1].drawDate)) {
+            throw new Error("Regional P3 station draws require unique identities, valid consensus hashes and strictly ascending dates.");
         }
+        seenDrawIds.add(draw.drawId);
     }
     const draws = stationDraws.slice(context.window.startInclusive, context.window.endExclusive);
     if (draws.length !== context.windowObservationCount) {
