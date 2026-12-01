@@ -669,15 +669,19 @@ revision substitution and invalid key types.
 
 The isolated release-signing utility
 `scripts/create-release-provenance-attestation.mjs` accepts its Ed25519
-private key and key ID only through
-`MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM` and
-`MYSTICOS_RELEASE_SIGNING_KEY_ID`. It writes a detached
+private key, key ID and independently supplied release commit SHA only through
+`MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM`,
+`MYSTICOS_RELEASE_SIGNING_KEY_ID` and
+`MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION`. Before signing, it checks the
+canonical provenance bytes, requires the provenance revision to equal the
+release workflow's expected revision, and independently re-verifies the
+integrity manifest and every emitted JS/CSS asset. It writes a detached
 `dist/mysticos-build-provenance-attestation.json` and refuses to overwrite an
 existing attestation. The private key must remain in a separate, access-
 controlled release-signing environment; it must never be committed, bundled
 into the application, or stored beside the generated artifacts. That isolated
 environment runs `npm run sign:release-provenance` after receiving the
-provenance artifact. It then publishes the detached attestation separately
+complete build artifact. It then publishes the detached attestation separately
 from the build output.
 
 A verifier provisions `MYSTICOS_TRUSTED_RELEASE_PUBLIC_KEY_PEM` and
