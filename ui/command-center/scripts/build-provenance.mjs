@@ -26,7 +26,7 @@ export function createBuildProvenance({
       !Array.isArray(integrityManifest.assets) || integrityManifest.assets.length === 0) {
     throw new Error("A matching, verified build integrity manifest is required.");
   }
-  if (!(integrityManifestBytes instanceof Uint8Array) || integrityManifestBytes.byteLength === 0) {
+  if (!ArrayBuffer.isView(integrityManifestBytes) || integrityManifestBytes.BYTES_PER_ELEMENT !== 1 || integrityManifestBytes.byteLength === 0) {
     throw new Error("Build integrity manifest bytes are required.");
   }
   if (buildCommand !== "npm run build") throw new Error("Unexpected build command.");
@@ -70,7 +70,7 @@ export function verifyBuildProvenance(provenance, integrityManifestBytes, integr
       !Number.isSafeInteger(integrity.verifiedAssetCount) || integrity.verifiedAssetCount < 1) {
     throw new Error("Invalid integrity manifest reference.");
   }
-  if (!(integrityManifestBytes instanceof Uint8Array) ||
+  if (!ArrayBuffer.isView(integrityManifestBytes) || integrityManifestBytes.BYTES_PER_ELEMENT !== 1 ||
       sha256(integrityManifestBytes) !== integrity.sha256) {
     throw new Error("Build integrity manifest digest mismatch.");
   }
