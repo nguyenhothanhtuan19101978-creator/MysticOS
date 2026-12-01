@@ -110,6 +110,15 @@ function validateSeries(input: P3MeasurementAdapterInput) {
         new Set(selected.map(series => series.tierId)).size !== context.scope.tierIds.length) {
         throw new Error("P3 requires exactly one verified series for every explicitly selected regional tier.");
     }
+    if (context.datasetIdentity.contentHash !== dataset.contentHash ||
+        context.datasetIdentity.stationId !== context.scope.stationId ||
+        JSON.stringify([...context.datasetIdentity.tierIds].sort()) !==
+            JSON.stringify([...context.scope.tierIds].sort())) {
+        throw new Error("Regional P3 context identity does not match the supplied dataset and explicit tier scope.");
+    }
+    const sourceDraws = dataset.consensus.validatedDraws.filter(
+        draw => draw.stationId === context.scope.stationId
+    );
     for (const series of selected) {
         if (series.datasetId !== dataset.datasetId ||
             series.datasetContentHash !== dataset.contentHash ||
@@ -120,6 +129,25 @@ function validateSeries(input: P3MeasurementAdapterInput) {
             series.observations.some((item, index) =>
                 item.sequenceIndex !== index || item.value !== series.values[index])) {
             throw new Error("Selected regional tier series is incomplete or belongs to another dataset.");
+        }
+        const expected = sourceDraws.flatMap(draw =>
+            (draw.results[series.tierId] ?? []).map((value, withinDrawPosition) => ({
+                drawId: draw.drawId,
+                drawDate: draw.drawDate,
+                withinDrawPosition,
+                value
+            }))
+        );
+        if (expected.length !== series.observationCount ||
+            expected.some((item, index) => {
+                const actual = series.observations[index];
+                return !actual ||
+                    actual.drawId !== item.drawId ||
+                    actual.drawDate !== item.drawDate ||
+                    actual.withinDrawPosition !== item.withinDrawPosition ||
+                    actual.value !== item.value;
+            })) {
+            throw new Error("Regional tier series observations do not exactly match the validated consensus draw records.");
         }
     }
     return selected.sort((left, right) => left.tierId < right.tierId ? -1 : left.tierId > right.tierId ? 1 : 0);
@@ -145,7 +173,15 @@ export function createRegionalP3ProductionAdapter(
         if (parameterSets.has(key)) {
             throw new Error("HMM parameter registry contains a duplicate station/tier parameter set.");
         }
-        parameterSets.set(key, parameterSet);
+        const parameters = Object.freeze({
+            initialProbabilities: Object.freeze([...parameterSet.parameters.initialProbabilities]),
+            transitionMatrix: Object.freeze(parameterSet.parameters.transitionMatrix.map(row => Object.freeze([...row]))),
+            emissionMatrix: Object.freeze(parameterSet.parameters.emissionMatrix.map(row => Object.freeze([...row])))
+        });
+        parameterSets.set(key, Object.freeze({
+            ...parameterSet,
+            parameters
+        }));
     }
 
     return {
