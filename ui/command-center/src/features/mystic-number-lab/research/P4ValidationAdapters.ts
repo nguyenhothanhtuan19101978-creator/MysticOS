@@ -31,6 +31,7 @@ import type {
     P4ValidationPreregistration,
     P4NullModelSpecification
 } from "./P4ValidationPreregistration";
+import type { P4SourceSequenceExecution } from "./P4SourceSequenceExecution";
 
 export interface P4ValidationArtifact<TStage extends string, TResult> {
     readonly schemaVersion: 1;
@@ -274,6 +275,34 @@ export async function executeP4NullValidation(input: {
     }, result);
 }
 
+/**
+ * Trusted source-sequence entrypoint for registered null-validation executors.
+ * The observations passed to the statistical adapter are taken only from the
+ * immutable coordinator-created execution envelope; callers cannot supply a
+ * second observations array through this API.
+ */
+export async function executeP4NullValidationFromSourceSequence(input:
+    Omit<Parameters<typeof executeP4NullValidation>[0], "observations"> & {
+        readonly execution: P4SourceSequenceExecution;
+    }
+): Promise<P4ValidationArtifact<"p4_null_validation", P4NullValidationResult>> {
+    const { execution, ...adapterInput } = input;
+    if (execution.stage !== "p4_null_validation" ||
+        execution.mappingId !== "categorical-values-v1" ||
+        !Array.isArray(execution.observations) ||
+        execution.observations.some(value => typeof value !== "string")) {
+        throw new Error("Null-validation requires a canonical categorical source-sequence execution.");
+    }
+    const artifact = await executeP4NullValidation({
+        ...adapterInput,
+        observations: execution.observations as readonly string[]
+    });
+    return createArtifact(artifact.stage, input.preregistration, {
+        ...(artifact.input as Record<string, unknown>),
+        sourceProjectionConsumption: execution.sourceProjectionConsumption
+    }, artifact.result);
+}
+
 export interface P4WalkForwardTargetAdapter<TObservation, TModel> {
     readonly id: string;
     readonly version: string;
@@ -385,6 +414,31 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
         forecastHorizon: protocol.forecastHorizon,
         observations: input.observations
     }, result);
+}
+
+/** Walk-forward counterpart that derives all dated observations from the immutable execution envelope. */
+export async function executeP4WalkForwardValidationFromSourceSequence<TModel>(input:
+    Omit<Parameters<typeof executeP4WalkForwardValidation<string, TModel>>[0], "observations"> & {
+        readonly execution: P4SourceSequenceExecution;
+    }
+): Promise<P4ValidationArtifact<"p4_walk_forward_validation", P4WalkForwardResult>> {
+    const { execution, ...adapterInput } = input;
+    if (execution.stage !== "p4_walk_forward_validation" ||
+        execution.mappingId !== "dated-categorical-values-v1" ||
+        !Array.isArray(execution.observations) ||
+        execution.observations.some(value => !value || typeof value !== "object" ||
+            typeof (value as { observedAt?: unknown }).observedAt !== "string" ||
+            typeof (value as { value?: unknown }).value !== "string")) {
+        throw new Error("Walk-forward validation requires canonical dated categorical source-sequence observations.");
+    }
+    const artifact = await executeP4WalkForwardValidation<string, TModel>({
+        ...adapterInput,
+        observations: execution.observations as readonly WalkForwardObservation<string>[]
+    });
+    return createArtifact(artifact.stage, input.preregistration, {
+        ...(artifact.input as Record<string, unknown>),
+        sourceProjectionConsumption: execution.sourceProjectionConsumption
+    }, artifact.result);
 }
 
 export interface P4ConformalScoringAdapter<TObservation> {
@@ -513,4 +567,28 @@ export async function executeP4ConformalValidation<TObservation extends { readon
         },
         observations: input.observations
     }, result);
+}
+
+/** Conformal counterpart that derives actual candidate IDs only from the immutable execution envelope. */
+export async function executeP4ConformalValidationFromSourceSequence(input:
+    Omit<Parameters<typeof executeP4ConformalValidation<{ readonly actualCandidateId: string }>>[0], "observations"> & {
+        readonly execution: P4SourceSequenceExecution;
+    }
+): Promise<P4ValidationArtifact<"p4_conformal_validation", P4ConformalResult>> {
+    const { execution, ...adapterInput } = input;
+    if (execution.stage !== "p4_conformal_validation" ||
+        execution.mappingId !== "actual-candidate-ids-v1" ||
+        !Array.isArray(execution.observations) ||
+        execution.observations.some(value => !value || typeof value !== "object" ||
+            typeof (value as { actualCandidateId?: unknown }).actualCandidateId !== "string")) {
+        throw new Error("Conformal validation requires canonical actual-candidate source-sequence observations.");
+    }
+    const artifact = await executeP4ConformalValidation({
+        ...adapterInput,
+        observations: execution.observations as readonly { readonly actualCandidateId: string }[]
+    });
+    return createArtifact(artifact.stage, input.preregistration, {
+        ...(artifact.input as Record<string, unknown>),
+        sourceProjectionConsumption: execution.sourceProjectionConsumption
+    }, artifact.result);
 }
