@@ -341,3 +341,44 @@ transformation is deterministic, versioned and retained in the artifact.
 No production adapter, approved preregistration or real research run is
 created by this checkpoint. Test data remains synthetic and test-only.
 Targeted Máy 2 Vitest and production build verification are pending.
+
+## P5.8.14 implementation checkpoint — canonical P4 source-sequence consumption
+
+Registered P4 executor callbacks now receive the coordinator-derived canonical
+source projection as their final argument. This gives the executor the exact
+tier-position sequences derived from the active dataset and context, rather than
+requiring it to independently reconstruct a source array.
+
+Every accepted P4 artifact must declare one selected
+(stationId, tierId, withinDrawPosition) sequence and retain observations that
+match that sequence exactly under a stage-specific canonical mapping:
+
+- null validation: the original categorical values;
+- walk-forward validation: { observedAt: drawDate, value };
+- conformal validation: { actualCandidateId: value }.
+
+The artifact also retains the mapping identifier and SHA-256 digest of the
+source-derived observation array. The coordinator independently rebuilds the
+expected observations from the selected sequence and rejects missing selection
+metadata, unknown mappings, altered/reordered/extended observations, or a
+mismatched observation digest before the stage snapshot is persisted. The
+existing projection, projection hash, canonical input hash, dataset/context
+identity and result hash checks remain in force.
+
+This closes the previous gap where an artifact could retain the correct source
+projection while its analysis observations came from an unrelated array.
+It verifies retained observation values and ordering against one exact
+projection sequence. It does not prove that arbitrary executor code used those
+retained observations in every internal calculation; source-code review and
+deterministic, versioned adapter implementations remain necessary.
+Sequence selection is explicit in the artifact but is not yet bound to an
+approved preregistration. The stage-specific mapping contract is intentionally
+narrow and does not infer additional features or reconstruct original prize
+strings.
+
+Coordinator tests use synthetic fixtures to cover exact sequence mappings and
+reject self-consistent but source-mismatched observations. They are protocol
+fixtures only, not production data or evidence of research performance.
+Máy 2 targeted Vitest and production build verification are pending. No
+production adapter, approved preregistration or real research run is created
+by this checkpoint.
