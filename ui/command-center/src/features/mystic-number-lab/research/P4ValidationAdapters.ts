@@ -41,6 +41,7 @@ export interface P4ValidationArtifact<TStage extends string, TResult> {
         readonly configurationHash: string;
         readonly datasetContentHash: string;
         readonly contextHash: string;
+        readonly sourceSequenceSelection: P4ValidationPreregistration["sourceSequenceSelection"];
     };
     readonly inputHash: string;
     readonly input: unknown;
@@ -120,7 +121,8 @@ async function createArtifact<TStage extends string, TResult>(
             version: preregistration.preregistrationVersion,
             configurationHash: preregistration.configurationHash,
             datasetContentHash: preregistration.datasetContentHash,
-            contextHash: preregistration.contextHash
+            contextHash: preregistration.contextHash,
+            sourceSequenceSelection: preregistration.sourceSequenceSelection
         }),
         inputHash,
         input: detachedInput,
