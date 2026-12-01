@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
     P4ValidationAdapterRegistry,
+    createP4SourceBoundExecutorAttestation,
     persistP4ValidationArtifact
 } from "./P4ValidationAdapterRegistry";
 import type { P4ValidationArtifact } from "./P4ValidationAdapters";
@@ -138,9 +139,50 @@ describe("P4ValidationAdapterRegistry", () => {
             adapterId: entry.adapterId,
             adapterVersion: entry.adapterVersion,
             stage: entry.stage
-        }, executor);
+        }, executor, createP4SourceBoundExecutorAttestation(entry));
         expect(registry.isSourceBoundExecutor(entry)).toBe(true);
+        expect(registry.sourceBoundAttestation(entry)).toMatchObject({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage,
+            implementationHash: HASH_A,
+            entrypointId: "p4-walk-forward-from-source-sequence-v1"
+        });
         expect(() => registry.assertSourceBoundExecutorForStage(entry.stage)).not.toThrow();
+    });
+
+    it("rejects attestation whose implementation hash differs from the pinned descriptor", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const entry = descriptor();
+        registry.register(entry);
+        const attestation = {
+            ...createP4SourceBoundExecutorAttestation(entry),
+            implementationHash: HASH_B
+        };
+        expect(() => registry.registerSourceBoundExecutor({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage
+        }, (async () => ({}) as never) as never, attestation))
+            .toThrow(/implementation hash does not match/i);
+        expect(registry.isSourceBoundExecutor(entry)).toBe(false);
+    });
+
+    it("rejects a source-bound attestation with a stage-mismatched entrypoint", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const entry = descriptor();
+        registry.register(entry);
+        const attestation = {
+            ...createP4SourceBoundExecutorAttestation(entry),
+            entrypointId: "p4-null-from-source-sequence-v1" as const
+        };
+        expect(() => registry.registerSourceBoundExecutor({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage
+        }, (async () => ({}) as never) as never, attestation))
+            .toThrow(/entrypoint does not match/i);
+        expect(registry.isSourceBoundExecutor(entry)).toBe(false);
     });
 
     it("fails closed when a registered descriptor has no executable handler", () => {
