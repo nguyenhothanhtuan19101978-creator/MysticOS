@@ -93,6 +93,19 @@ describe("external release key lifecycle policy", () => {
     })).toThrow(/unknown key ID/i);
   });
 
+  it("rejects overlapping active signing keys during rotation", () => {
+    const second = keyEntry({
+      keyId: "release-key-2026-b",
+      publicKeyPem: otherPem,
+    });
+    expect(() => resolveTrustedReleaseKey({
+      keyringJson: keyring([keyEntry(), second]),
+      keyId: "release-key-2026-a",
+      operation: "sign",
+      now,
+    })).toThrow(/only one active signing key/i);
+  });
+
   it("rejects duplicate key IDs and unexpected fields", () => {
     expect(() => resolveTrustedReleaseKey({
       keyringJson: keyring([keyEntry(), keyEntry()]),
