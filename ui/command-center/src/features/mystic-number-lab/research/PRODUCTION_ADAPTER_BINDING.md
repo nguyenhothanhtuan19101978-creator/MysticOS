@@ -621,3 +621,38 @@ proof that the host is uncompromised. No production adapter, approved
 preregistration, production dataset or real research run is enabled. All
 verification fixtures are synthetic and test-only. Máy 2 focused tests and
 production build verification are pending.
+
+## P5.8.23 — provenance tamper-resistance and trust-boundary hardening
+
+The independent provenance verifier now requires an exact field set for the
+provenance record and its nested build-environment and integrity-manifest
+reference objects. Unexpected or missing fields fail closed rather than being
+silently accepted as additional claims.
+
+A separate trust-anchor policy checks that the provenance file is non-empty,
+valid UTF-8 JSON in the exact canonical format emitted by the generator, and
+computes its SHA-256 digest. If no external digest is supplied, the build
+reports **UNANCHORED** explicitly: this is a local consistency result, not an
+authenticity claim. If
+`MYSTICOS_EXPECTED_PROVENANCE_SHA256=sha256:<64 lowercase hex>` is supplied,
+the verifier requires an exact digest match. Setting
+`MYSTICOS_REQUIRE_TRUSTED_PROVENANCE=1` makes absence of that external pin a
+hard failure. The expected digest must be obtained and protected through a
+separate trusted release channel; storing it beside the build artifacts does
+not create an independent trust anchor.
+
+The trust-policy tests cover unanchored mode, strict-mode missing-pin failure,
+matching external pins, post-generation tampering, malformed pins,
+non-canonical JSON and empty bytes. Independent-verifier tests also reject
+unexpected provenance fields.
+
+**Evidence boundary:** the default local build intentionally remains usable
+without a pre-provisioned external pin and will print UNANCHORED. Canonical
+serialization detects incidental byte changes but is not a signature. A
+matching external digest establishes byte equality only relative to the
+trusted channel that supplied that digest; it does not prove the build host,
+source review, declared environment or build process is trustworthy. No
+private signing key, self-issued signature, trusted timestamp or external
+attestation service is introduced. Production adapters, approved
+preregistration, production datasets and real research execution remain
+disabled. Máy 2 tests and production build verification are pending.
