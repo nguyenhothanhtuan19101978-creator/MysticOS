@@ -16,7 +16,10 @@ try {
     integrityManifestBytes,
     integrityManifest,
     expectedSourceRevision,
-    readAsset: file => readFile(resolve(dist, file)),\n    listAssets: async () => (await readdir(resolve(dist, "assets")))\n      .filter(file => /\\.(?:js|css)$/.test(file))\n      .map(file => "assets/" + file),
+    readAsset: file => readFile(resolve(dist, file)),
+    listAssets: async () => (await readdir(resolve(dist, "assets")))
+      .filter(file => /\.(?:js|css)$/.test(file))
+      .map(file => "assets/" + file),
   });
 
   console.log("[build-provenance-independent] PASS: independently verified " +
