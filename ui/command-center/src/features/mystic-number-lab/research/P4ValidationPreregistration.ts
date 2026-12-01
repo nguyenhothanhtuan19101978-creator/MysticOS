@@ -54,6 +54,7 @@ export interface P4WalkForwardPreregistration {
     readonly scoringRuleId: string;
     readonly scoringRuleVersion: string;
     readonly scoreDirection: "higher-is-better" | "lower-is-better";
+    readonly aggregation: "mean" | "median" | "worst-fold";
     readonly passThreshold: number;
     readonly mode: "expanding" | "rolling";
     readonly initialTrainingSize: number;
@@ -186,6 +187,10 @@ function validateInput(input: P4ValidationPreregistrationInput): void {
             if (model.dependence?.declared !== true) throw new Error("Circular shift requires an explicit dependence declaration.");
         } else if (model.modelId === "block-permutation") {
             requirePositiveInteger(model.blockLength, "block-permutation blockLength");
+            if (model.blockLength < 2 || model.blockLength >= input.analysisWindow.endExclusive - input.analysisWindow.startInclusive ||
+                (input.analysisWindow.endExclusive - input.analysisWindow.startInclusive) % model.blockLength !== 0) {
+                throw new Error("Block-permutation blockLength must be >= 2, smaller than and exactly divide the analysis-window length.");
+            }
             requireText(model.dependence?.rationale, "Block-permutation dependence rationale");
             if (model.dependence?.declared !== true) throw new Error("Block permutation requires an explicit dependence declaration.");
         } else if (model.modelId === "stationary-bootstrap") {
@@ -215,6 +220,7 @@ function validateInput(input: P4ValidationPreregistrationInput): void {
     requirePositiveInteger(walk.stepSize, "walkForward.stepSize");
     if (walk.stepSize < walk.testWindowSize || !["expanding", "rolling"].includes(walk.mode) ||
         !["higher-is-better", "lower-is-better"].includes(walk.scoreDirection) ||
+        !["mean", "median", "worst-fold"].includes(walk.aggregation) ||
         !Number.isFinite(walk.passThreshold)) {
         throw new Error("Walk-forward schedule, score direction and pass threshold must be explicit and valid.");
     }
