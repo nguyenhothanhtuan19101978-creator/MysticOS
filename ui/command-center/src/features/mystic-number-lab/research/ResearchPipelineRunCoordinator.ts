@@ -124,6 +124,19 @@ export class ResearchPipelineRunCoordinator {
         const p4RegistryBinding = this.options.p4ValidationRegistry
             ? await verifyP4ValidationRunBinding(queued.configuration, this.options.p4ValidationRegistry)
             : null;
+        let executionAdapters = adapters;
+        if (this.options.p4ValidationRegistry && p4RegistryBinding) {
+            const registry = this.options.p4ValidationRegistry;
+            const nullExecutor = registry.resolveExecutorForStage("p4_null_validation").execute;
+            const walkForwardExecutor = registry.resolveExecutorForStage("p4_walk_forward_validation").execute;
+            const conformalExecutor = registry.resolveExecutorForStage("p4_conformal_validation").execute;
+            executionAdapters = {
+                ...adapters,
+                runNullValidation: nullExecutor,
+                runWalkForwardValidation: walkForwardExecutor,
+                runConformalValidation: conformalExecutor
+            };
+        }
         const deterministicProvenance = queued.configuration.deterministicProvenance;
         if (deterministicProvenance) {
             if (!queued.configuration.pipelineVersion) {
@@ -223,6 +236,6 @@ export class ResearchPipelineRunCoordinator {
             }
         });
 
-        return service.execute(input, dataset, adapters);
+        return service.execute(input, dataset, executionAdapters);
     }
 }
