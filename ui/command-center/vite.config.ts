@@ -2,7 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
@@ -19,15 +19,16 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
   return {
     name: "mysticos-build-integrity",
     apply: "build",
-    generateBundle(_options, bundle) {
-      const assets = Object.values(bundle)
-        .filter((entry) => /\.(?:js|css)$/.test(entry.fileName))
-        .map((entry) => {
-          const bytes = "source" in entry
-            ? (typeof entry.source === "string" ? Buffer.from(entry.source) : Buffer.from(entry.source))
-            : Buffer.from(entry.code);
+    closeBundle() {
+      const distDirectory = resolve(process.cwd(), "dist");
+      const assetsDirectory = resolve(distDirectory, "assets");
+      const assets = readdirSync(assetsDirectory)
+        .filter((fileName) => /\\.(?:js|css)$/.test(fileName))
+        .map((fileName) => {
+          const file = "assets/" + fileName;
+          const bytes = readFileSync(resolve(distDirectory, file));
           return {
-            file: entry.fileName,
+            file,
             hash: "sha256:" + createHash("sha256").update(bytes).digest("hex"),
             bytes: bytes.byteLength,
           };
@@ -41,17 +42,16 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
           sourceRevision = "unresolved";
         }
       }
-      this.emitFile({
-        type: "asset",
-        fileName: "mysticos-build-integrity.json",
-        source: JSON.stringify({
+      writeFileSync(
+        resolve(distDirectory, "mysticos-build-integrity.json"),
+        JSON.stringify({
           schemaVersion: 1,
           algorithm: "sha256",
           sourceRevision,
           assets,
-        }, null, 2) + "\n",
-      });
-    },
+        }, null, 2) + "\\n",
+      );
+    }
   };
 }
 
