@@ -124,9 +124,8 @@ export function assertReleasePrivateKeyMatchesTrustedKey(privateKey, trustedKey)
       !trustedKey || !trustedKey.publicKey) {
     throw new Error("Ed25519 private key and trusted key entry are required.");
   }
-  const privatePublicDer = privateKey.asymmetricKey
-    ? privateKey.asymmetricKey.export({ type: "spki", format: "der" })
-    : createPublicKey(privateKey).export({ type: "spki", format: "der" });
+  const privatePublicDer = createPublicKey(privateKey)
+    .export({ type: "spki", format: "der" });
   const trustedPublicDer = trustedKey.publicKey.export({ type: "spki", format: "der" });
   if (!privatePublicDer.equals(trustedPublicDer)) {
     throw new Error("Release private key does not match the active trusted key ID.");
