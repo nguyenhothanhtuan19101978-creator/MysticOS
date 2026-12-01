@@ -225,7 +225,6 @@ describe("RegionalP3ProductionAdapter", () => {
     it("rejects a parameter set whose declared hash does not match its exact matrices", async () => {
         const valid = await parameterSet("first");
         const tampered = { ...valid, parameterSetHash: "sha256:" + "b".repeat(64) };
-        await expect(adapter([tampered])).rejects.toThrow(/duplicate|sha-256/i).catch(() => undefined);
         const configured = await adapter([
             tampered,
             await parameterSet("special")
