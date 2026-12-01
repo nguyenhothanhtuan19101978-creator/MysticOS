@@ -225,14 +225,14 @@ function adapters(options: {
                 source, researchContext, tierSeries, options.p3Score ?? 0.4
             );
         },
-        runNullValidation: async (source, researchContext) =>
+        runNullValidation: async (_source, researchContext) =>
             validationEvidence(true, researchContext, { pValue: 0.12 }),
-        runWalkForwardValidation: async (source, researchContext) => {
+        runWalkForwardValidation: async (_source, researchContext) => {
             if (options.waitForRelease) await options.waitForRelease;
             if (options.failWalkForward) throw new Error("walk-forward adapter failed");
             return validationEvidence(true, researchContext, { folds: 4 });
         },
-        runConformalValidation: async (source, researchContext) =>
+        runConformalValidation: async (_source, researchContext) =>
             validationEvidence(true, researchContext, { coverage: 0.91 })
     };
 }
@@ -818,7 +818,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             token: "worker-before-crash"
         });
         const recoveryDataset = dataset();
-        const recoveryContext = createP3TestContext(hash);
+        const recoveryContext = regionalTestContext();
         const recoveryTierSeries = buildConsensusTierSeries(recoveryDataset);
         const p3Payload = {
             stage: "p3_measurement",
@@ -872,7 +872,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             token: "worker-before-crash"
         });
         const committedDataset = dataset();
-        const committedContext = createP3TestContext(hash);
+        const committedContext = regionalTestContext();
         const committedTierSeries = buildConsensusTierSeries(committedDataset);
         const committedPayload = {
             stage: "p3_measurement",
