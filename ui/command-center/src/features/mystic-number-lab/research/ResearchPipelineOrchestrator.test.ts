@@ -103,11 +103,16 @@ describe("ResearchPipelineOrchestrator", () => {
         expect(calls).toEqual(["context", "p3", "null", "walk-forward", "conformal"]);
         expect(result.status).toBe("completed");
         expect(result.evidenceLevel).toBe("conformal_validated");
-        expect(result.measurements?.csi).toMatchObject({
-            methodId: "composite-structural-index-v1",
-            status: "provisional",
-            score: 0.4
-        });
+        expect(result.measurements?.csi).toHaveLength(2);
+        expect(result.measurements?.csi.map(item => [item.stationId, item.tierId])).toEqual([
+            ["station-1", "first"],
+            ["station-1", "special"]
+        ]);
+        expect(result.measurements?.csi.every(item =>
+            item.result.methodId === "composite-structural-index-v1" &&
+            item.result.status === "provisional" &&
+            item.result.score === 0.4
+        )).toBe(true);
         expect(result.measurements?.hmm).toHaveLength(2);
     });
 
