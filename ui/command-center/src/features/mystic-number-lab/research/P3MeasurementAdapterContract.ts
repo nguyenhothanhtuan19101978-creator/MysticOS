@@ -144,9 +144,30 @@ function validateCsi(
         canonical(result.window) !== canonical(context.window)) {
         throw new Error("CSI result identity, scope, stage or window does not match the P3 context.");
     }
+    const selectedSeries = knownSeries.get(key);
+    if (!selectedSeries) {
+        throw new Error("CSI measurement must reference one supplied station/tier sequence.");
+    }
+    const entropy = result.componentVector?.symbolicEntropy;
+    const graph = result.componentVector?.graphTopology;
+    if (entropy && (
+        entropy.methodId !== "empirical-shannon-entropy" ||
+        entropy.sampleSize !== selectedSeries.expectedObservationCount
+    )) {
+        throw new Error("CSI entropy component sample size must match its exact station/tier draw window.");
+    }
+    if (graph && (
+        graph.methodId !== "same-draw-undirected-weighted-cooccurrence" ||
+        graph.sampleSize !== context.windowObservationCount
+    )) {
+        throw new Error("CSI graph component sample size must match the exact selected draw window.");
+    }
+    if (entropy) validateProvenance(entropy.provenance, context, "CSI entropy component");
+    if (graph) validateProvenance(graph.provenance, context, "CSI graph component");
     if (result.status === "provisional") {
-        if (!Number.isFinite(result.score) || (result.score as number) < 0 || (result.score as number) > 1) {
-            throw new Error("A provisional CSI result must contain a finite score within [0, 1].");
+        if (!entropy || !graph ||
+            !Number.isFinite(result.score) || (result.score as number) < 0 || (result.score as number) > 1) {
+            throw new Error("A provisional CSI result must contain both valid station/tier components and a finite score within [0, 1].");
         }
     } else if (result.score !== null) {
         throw new Error("A deferred CSI result must not contain a score.");
