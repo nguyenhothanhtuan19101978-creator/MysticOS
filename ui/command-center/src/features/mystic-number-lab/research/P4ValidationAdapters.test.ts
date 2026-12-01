@@ -1,14 +1,19 @@
 import { describe, expect, it } from "vitest";
 import {
     executeP4ConformalValidation,
+    executeP4ConformalValidationFromSourceSequence,
     executeP4NullValidation,
-    executeP4WalkForwardValidation
+    executeP4NullValidationFromSourceSequence,
+    executeP4WalkForwardValidation,
+    executeP4WalkForwardValidationFromSourceSequence
 } from "./P4ValidationAdapters";
 import {
     createP4ValidationPreregistration,
     type P4ValidationPreregistrationInput
 } from "./P4ValidationPreregistration";
 import type { WalkForwardObservation } from "./WalkForwardEvaluation";
+import { createP4SourceSequenceExecution } from "./P4SourceSequenceExecution";
+import type { P4CanonicalSourceProjection } from "./P4SourceProjection";
 
 async function createProtocol() {
     const input: P4ValidationPreregistrationInput = {
@@ -77,6 +82,30 @@ async function createProtocol() {
     return createP4ValidationPreregistration(input);
 }
 
+function sourceProjection(): P4CanonicalSourceProjection {
+    return Object.freeze({
+        schemaVersion: 1,
+        projectionId: "consensus-tier-position-sequences-v1",
+        datasetId: "fixture-dataset",
+        datasetContentHash: "sha256:" + "a".repeat(64),
+        scopeId: "fixture-scope",
+        window: { unit: "eligible-draws" as const, startInclusive: 0, endExclusive: 20 },
+        eligibleDrawCount: 20,
+        sequences: Object.freeze([Object.freeze({
+            stationId: "station-fixture",
+            tierId: "tier-fixture",
+            withinDrawPosition: 0,
+            observationCount: 20,
+            observations: Object.freeze(Array.from({ length: 20 }, (_, index) => Object.freeze({
+                sequenceIndex: index,
+                drawId: "draw-" + index,
+                drawDate: new Date(Date.UTC(2020, 0, index + 1)).toISOString().slice(0, 10),
+                value: index % 2 === 0 ? "A" : "B"
+            })))
+        })])
+    });
+}
+
 describe("P4ValidationAdapters", () => {
     it("executes a registered null sampler and emits hash-bound immutable evidence", async () => {
         const preregistration = await createProtocol();
@@ -102,6 +131,83 @@ describe("P4ValidationAdapters", () => {
         expect(artifact.result.evaluation.surrogateStatistics).toHaveLength(12);
         expect(artifact.result.multiplicity.rejectNull).toBe(false);
         expect(Object.isFrozen(artifact.result)).toBe(true);
+    });
+
+    it("executes each P4 stage from its immutable source-sequence envelope and retains the consumption receipt", async () => {
+        const preregistration = await createProtocol();
+        const projection = sourceProjection();
+        const selection = preregistration.sourceSequenceSelection;
+        const nullExecution = await createP4SourceSequenceExecution({
+            stage: "p4_null_validation", projection, selection
+        });
+        const nullArtifact = await executeP4NullValidationFromSourceSequence({
+            preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
+            modelId: "block-permutation",
+            testId: "count-a",
+            metric: {
+                id: "count-a",
+                version: "1.0.0",
+                seamHandling: "seam-agnostic",
+                evaluate: values => values.filter(value => value === "A").length
+            },
+            execution: nullExecution
+        });
+        expect((nullArtifact.input as { observations: unknown[] }).observations).toEqual(nullExecution.observations);
+        expect((nullArtifact.input as { sourceProjectionConsumption: unknown }).sourceProjectionConsumption)
+            .toEqual(nullExecution.sourceProjectionConsumption);
+
+        const walkExecution = await createP4SourceSequenceExecution({
+            stage: "p4_walk_forward_validation", projection, selection
+        });
+        const walkArtifact = await executeP4WalkForwardValidationFromSourceSequence({
+            preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
+            target: {
+                id: "mean-target",
+                version: "1.0.0",
+                fit: training => training[0].value
+            },
+            scoringRule: {
+                id: "absolute-error",
+                version: "1.0.0",
+                evaluate: (model, test) => model === test[0].value ? 0 : 1
+            },
+            execution: walkExecution
+        });
+        expect((walkArtifact.input as { observations: unknown[] }).observations).toEqual(walkExecution.observations);
+        expect((walkArtifact.input as { sourceProjectionConsumption: unknown }).sourceProjectionConsumption)
+            .toEqual(walkExecution.sourceProjectionConsumption);
+
+        const conformalExecution = await createP4SourceSequenceExecution({
+            stage: "p4_conformal_validation", projection, selection
+        });
+        const conformalArtifact = await executeP4ConformalValidationFromSourceSequence({
+            preregistration,
+            datasetContentHash: "sha256:" + "a".repeat(64),
+            contextHash: "sha256:" + "b".repeat(64),
+            candidateUniverse: {
+                id: "two-candidates",
+                version: "1.0.0",
+                candidates: [
+                    { candidateId: "A", label: "Candidate A" },
+                    { candidateId: "B", label: "Candidate B" }
+                ]
+            },
+            scoring: {
+                id: "absolute-residual",
+                version: "1.0.0",
+                calibrationScore: () => 1,
+                candidateScore: () => 1
+            },
+            execution: conformalExecution
+        });
+        expect((conformalArtifact.input as { observations: unknown[] }).observations)
+            .toEqual(conformalExecution.observations);
+        expect((conformalArtifact.input as { sourceProjectionConsumption: unknown }).sourceProjectionConsumption)
+            .toEqual(conformalExecution.sourceProjectionConsumption);
     });
 
     it("fails closed when a null statistic or registered model version does not match", async () => {
