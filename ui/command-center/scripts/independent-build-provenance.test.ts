@@ -33,7 +33,7 @@ function verify(overrides = {}) {
     integrityManifestBytes,
     integrityManifest,
     expectedSourceRevision: sourceRevision,
-    readAsset: async file => file === "assets/app.js" ? assetBytes : undefined,
+    readAsset: async file => file === "assets/app.js" ? assetBytes : undefined,\n    listAssets: async () => ["assets/app.js"],
     ...overrides,
   });
 }
@@ -98,6 +98,12 @@ describe("independent build provenance verification", () => {
       integrityManifestBytes: unsafeBytes,
       integrityManifest: unsafe,
     })).rejects.toThrow(/invalid asset entry/i);
+  });
+
+  it("rejects emitted assets omitted from the integrity manifest", async () => {
+    await expect(verify({
+      listAssets: async () => ["assets/app.js", "assets/extra.css"],
+    })).rejects.toThrow(/does not cover every emitted/i);
   });
 
   it("rejects unsupported build command metadata", async () => {
