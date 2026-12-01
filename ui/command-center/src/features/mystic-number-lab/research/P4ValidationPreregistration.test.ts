@@ -44,6 +44,7 @@ function validInput(): P4ValidationPreregistrationInput {
             scoringRuleId: "fixture-score",
             scoringRuleVersion: "1.0.0",
             scoreDirection: "lower-is-better",
+            aggregation: "mean",
             passThreshold: 1,
             mode: "expanding",
             initialTrainingSize: 8,
