@@ -23,7 +23,7 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
       const distDirectory = resolve(process.cwd(), "dist");
       const assetsDirectory = resolve(distDirectory, "assets");
       const assets = readdirSync(assetsDirectory)
-        .filter((fileName) => /\\.(?:js|css)$/.test(fileName))
+        .filter((fileName) => /\.(?:js|css)$/.test(fileName))
         .map((fileName) => {
           const file = "assets/" + fileName;
           const bytes = readFileSync(resolve(distDirectory, file));
@@ -49,7 +49,7 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
           algorithm: "sha256",
           sourceRevision,
           assets,
-        }, null, 2) + "\\n",
+        }, null, 2) + "\n",
       );
     }
   };
