@@ -19,6 +19,7 @@ import type { ConsensusBatchResult } from "../ingestion/CrossSourceConsensusGate
 import { buildConsensusTierSeries } from "./ConsensusTierSeries";
 import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
 import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
+import { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 
 const hash = TEST_DATASET_HASH;
 
@@ -131,19 +132,106 @@ function adapters(options: {
 
 function makeCoordinator(
     runStore = new InMemoryExperimentRunStore(),
-    snapshotStore = new InMemoryExperimentSnapshotStore()
+    snapshotStore = new InMemoryExperimentSnapshotStore(),
+    p4ValidationRegistry?: P4ValidationAdapterRegistry
 ) {
     let tick = 0;
     let token = 0;
     const coordinator = new ResearchPipelineRunCoordinator(runStore, snapshotStore, {
         now: () => new Date(Date.parse("2026-11-29T03:00:01.000Z") + tick++ * 1000),
         leaseMilliseconds: 60_000,
-        createLeaseToken: () => `lease-${++token}`
+        createLeaseToken: () => `lease-${++token}`,
+        p4ValidationRegistry
     });
     return { coordinator, runStore, snapshotStore };
 }
 
 describe("ResearchPipelineRunCoordinator", () => {
+    it("dispatches all P4 stages through the executable handlers bound to the registry manifest", async () => {
+        const actual = adapters();
+        const calls: string[] = [];
+        const registry = new P4ValidationAdapterRegistry();
+        const implementationHash = "sha256:" + "d".repeat(64);
+        const descriptors = [
+            { adapterId: "runNullValidation", adapterVersion: "1.0.0", stage: "p4_null_validation" as const },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1.0.0", stage: "p4_walk_forward_validation" as const },
+            { adapterId: "runConformalValidation", adapterVersion: "1.0.0", stage: "p4_conformal_validation" as const }
+        ];
+        for (const descriptor of descriptors) {
+            registry.register({
+                ...descriptor,
+                implementationHash,
+                sourceRevision: "git:p4-verified"
+            });
+        }
+        registry.registerExecutor({
+            adapterId: "runNullValidation",
+            adapterVersion: "1.0.0",
+            stage: "p4_null_validation"
+        }, async (...args) => {
+            calls.push("null");
+            return actual.runNullValidation(...args);
+        });
+        registry.registerExecutor({
+            adapterId: "runWalkForwardValidation",
+            adapterVersion: "1.0.0",
+            stage: "p4_walk_forward_validation"
+        }, async (...args) => {
+            calls.push("walk-forward");
+            return actual.runWalkForwardValidation(...args);
+        });
+        registry.registerExecutor({
+            adapterId: "runConformalValidation",
+            adapterVersion: "1.0.0",
+            stage: "p4_conformal_validation"
+        }, async (...args) => {
+            calls.push("conformal");
+            return actual.runConformalValidation(...args);
+        });
+        const { coordinator, snapshotStore } = makeCoordinator(
+            new InMemoryExperimentRunStore(),
+            new InMemoryExperimentSnapshotStore(),
+            registry
+        );
+        const base = runInput();
+        const manifest = registry.list().map(item => ({
+            adapterId: item.adapterId,
+            adapterVersion: item.adapterVersion,
+            implementationHash: item.implementationHash,
+            sourceRevision: item.sourceRevision
+        }));
+        const input = {
+            ...base,
+            configuration: {
+                ...base.configuration,
+                methods: [
+                    { methodId: "csi-v1", methodVersion: "1.0.0" },
+                    { methodId: "walk-forward-v1", methodVersion: "1.0.0" },
+                    { methodId: "conformal-v1", methodVersion: "1.0.0" }
+                ],
+                adapterManifestHash: await registry.manifestHash(),
+                adapters: manifest
+            }
+        };
+        const untrustedCallerAdapters: ResearchPipelineAdapters = {
+            ...actual,
+            runNullValidation: async () => { throw new Error("unbound null callback was invoked"); },
+            runWalkForwardValidation: async () => { throw new Error("unbound walk-forward callback was invoked"); },
+            runConformalValidation: async () => { throw new Error("unbound conformal callback was invoked"); }
+        };
+        const result = await coordinator.execute(input, dataset(), untrustedCallerAdapters);
+        expect(result.run.status).toBe("completed");
+        expect(calls).toEqual(["null", "walk-forward", "conformal"]);
+        expect(result.snapshots.map(snapshot => (snapshot.payload as { stage: string }).stage))
+            .toEqual([
+                "p3_measurement",
+                "null_validation",
+                "walk_forward_validation",
+                "conformal_validation"
+            ]);
+        expect(await snapshotStore.listByRun(result.run.runId)).toHaveLength(4);
+    });
+
     it("returns the persisted terminal result on an identical replay without rerunning adapters", async () => {
         const { coordinator, snapshotStore } = makeCoordinator();
         const first = await coordinator.execute(runInput(), dataset(), adapters());
