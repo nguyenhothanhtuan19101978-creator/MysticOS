@@ -193,7 +193,7 @@ two-digit regional categories as generic numeric observations.
 
 The companion test file uses test-only protocol fixtures and checks hash/freeze behavior, missing or unsupported null-model declarations, multiplicity family integrity, invalid alpha, conformal partition overlap, invalid walk-forward schedule, timestamps and dataset/window bounds. These fixtures are not production protocols or evidence of scientific approval.
 
-**Remaining in P5.8.6:** implement null, walk-forward and conformal execution adapters that consume this preregistered contract, emit inspectable artifacts with matching dataset/scope/window provenance, and test both passing and non-passing outcomes. The contract does not choose a production statistic, null model, target, score, candidate universe, HMM parameter or approval authority. No production run, registry activation, automatic execution or P4 validation claim is enabled by this slice.
+At the contract-only checkpoint, the three execution adapters had not yet been implemented. They are now present in the subsequent P5.8.6 checkpoint below. The preregistration still does not choose a production statistic, null model, target, score, candidate universe, HMM parameter or approval authority. No production run, registry activation, automatic execution or P4 validation claim is enabled by these implementation slices.
 
 ## P5.8.6 implementation checkpoint — P4 execution adapters
 
