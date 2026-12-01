@@ -13,6 +13,7 @@ function isRealIsoDate(value:string):boolean{if(!/^\d{4}-\d{2}-\d{2}$/.test(valu
 /** One independent chronological stream per regional station/tier/result position. */
 export function buildP4CanonicalSourceProjection(dataset:ResearchPipelineDataset,context:ResearchPipelineContext):P4CanonicalSourceProjection{
  if(!dataset||!context||context.domain!=="regional") throw new Error("P4 consensus source projection requires an explicit regional research context.");
+ if(context.window?.unit!=="eligible-draws"||!Number.isSafeInteger(context.window.startInclusive)||!Number.isSafeInteger(context.window.endExclusive)||!Array.isArray(context.scope.tierIds)) throw new Error("P4 source projection requires a valid regional draw window and tier selection.");
  if(dataset.contentHash.toLowerCase()!==context.datasetIdentity.contentHash.toLowerCase()||!dataset.datasetId.trim()||!/^sha256:[a-f0-9]{64}$/i.test(dataset.contentHash)) throw new Error("P4 source projection dataset identity does not match the regional research context.");
  const batch=dataset.consensus;
  if(!batch||!Array.isArray(batch.validatedDraws)||!Array.isArray(batch.quarantinedDraws)||!batch.summary||batch.quarantinedDraws.length!==0||batch.summary.pendingDrawCount!==0||batch.summary.disputedDrawCount!==0||batch.summary.validatedDrawCount!==batch.validatedDraws.length||batch.summary.evaluatedDrawCount!==batch.validatedDraws.length) throw new Error("P4 source projection requires a complete, clean consensus batch.");
