@@ -808,8 +808,10 @@ revision, invalid signature or asset tampering fail the strict release check.
 The signed-release workflow now has a third job on a fresh runner. It downloads
 the signed artifact produced by the protected signing job, checks out the
 exact source revision captured by the build job, provisions the trusted
-keyring through the protected GitHub Environment, and runs the strict
-verifier with `MYSTICOS_REQUIRE_SIGNED_PROVENANCE=1`. This second verification
+keyring through the same protected GitHub Environment, and runs the
+strict verifier with `MYSTICOS_REQUIRE_SIGNED_PROVENANCE=1`. The verification
+job may require its own environment approval before receiving the secret.
+This second verification
 occurs after artifact transfer and is independent of the signing job's local
 verification. The workflow still does not publish a GitHub Release or deploy
 the application.
