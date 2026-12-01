@@ -90,45 +90,74 @@ describe("P4ValidationPreregistration", () => {
     });
 
     it("requires explicit null-model assumptions and rejects unknown models", async () => {
-        const missingDeclaration = validInput();
-        missingDeclaration.nullValidation.nullModels[0] = {
-            ...missingDeclaration.nullValidation.nullModels[0],
-            dependence: { declared: false, rationale: "not justified" }
-        } as typeof missingDeclaration.nullValidation.nullModels[number];
+        const base = validInput();
+        const missingDeclaration = {
+            ...base,
+            nullValidation: {
+                ...base.nullValidation,
+                nullModels: [{
+                    modelId: "block-permutation",
+                    modelVersion: "1.0.0",
+                    seed: "fixture-seed",
+                    replicates: 1000,
+                    blockLength: 2,
+                    dependence: { declared: false, rationale: "not justified" }
+                }]
+            }
+        } as unknown as P4ValidationPreregistrationInput;
         await expect(createP4ValidationPreregistration(missingDeclaration))
             .rejects.toThrow(/explicit dependence declaration/i);
 
-        const unknownModel = validInput();
-        unknownModel.nullValidation.nullModels[0] = {
-            ...unknownModel.nullValidation.nullModels[0],
-            modelId: "invented-model"
-        } as typeof unknownModel.nullValidation.nullModels[number];
+        const unknownModel = {
+            ...base,
+            nullValidation: {
+                ...base.nullValidation,
+                nullModels: [{
+                    modelId: "invented-model",
+                    modelVersion: "1.0.0",
+                    seed: "fixture-seed",
+                    replicates: 1000,
+                    dependence: { declared: true, rationale: "fixture" }
+                }]
+            }
+        } as unknown as P4ValidationPreregistrationInput;
         await expect(createP4ValidationPreregistration(unknownModel))
             .rejects.toThrow(/unregistered null model/i);
     });
 
     it("requires a fixed multiplicity family and valid alpha", async () => {
-        const duplicateIds = validInput();
-        duplicateIds.nullValidation.familyTestIds = ["same", "same"];
+        const base = validInput();
+        const duplicateIds = {
+            ...base,
+            nullValidation: { ...base.nullValidation, familyTestIds: ["same", "same"] }
+        };
         await expect(createP4ValidationPreregistration(duplicateIds))
             .rejects.toThrow(/unique/i);
 
-        const invalidAlpha = validInput();
-        invalidAlpha.nullValidation.alpha = 1;
+        const invalidAlpha = {
+            ...base,
+            nullValidation: { ...base.nullValidation, alpha: 1 }
+        };
         await expect(createP4ValidationPreregistration(invalidAlpha))
             .rejects.toThrow(/strictly between/i);
     });
 
     it("rejects overlapping conformal calibration and evaluation partitions", async () => {
-        const input = validInput();
-        input.conformal.evaluationStartInclusive = 9;
+        const base = validInput();
+        const input = {
+            ...base,
+            conformal: { ...base.conformal, evaluationStartInclusive: 9 }
+        };
         await expect(createP4ValidationPreregistration(input))
             .rejects.toThrow(/ordered, non-overlapping/i);
     });
 
     it("rejects invalid walk-forward schedule before any execution is possible", async () => {
-        const input = validInput();
-        input.walkForward.stepSize = 2;
+        const base = validInput();
+        const input = {
+            ...base,
+            walkForward: { ...base.walkForward, stepSize: 2 }
+        };
         await expect(createP4ValidationPreregistration(input))
             .rejects.toThrow(/schedule/i);
     });
