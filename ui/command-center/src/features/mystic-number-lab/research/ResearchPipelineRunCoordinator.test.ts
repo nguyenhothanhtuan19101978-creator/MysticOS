@@ -457,6 +457,75 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(await snapshotStore.listByRun(input.runId)).toHaveLength(1);
     });
 
+    it("rejects P4 observations that do not match the selected source sequence", async () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const descriptors = [
+            { adapterId: "runNullValidation", adapterVersion: "1.0.0", stage: "p4_null_validation" as const },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1.0.0", stage: "p4_walk_forward_validation" as const },
+            { adapterId: "runConformalValidation", adapterVersion: "1.0.0", stage: "p4_conformal_validation" as const }
+        ];
+        for (const descriptor of descriptors) {
+            registry.register({ ...descriptor, implementationHash: "sha256:" + "8".repeat(64), sourceRevision: "git:p4-source-consumption" });
+        }
+        registry.registerExecutor({
+            adapterId: "runNullValidation", adapterVersion: "1.0.0", stage: "p4_null_validation"
+        }, async (source, researchContext) => {
+            const valid = await registeredP4Evidence("p4_null_validation", source, researchContext, { pValue: 0.2 });
+            const originalInput = (valid.artifact as { input: Record<string, unknown> }).input;
+            const alteredObservations = [...originalInput.observations as string[], "99"];
+            const originalConsumption = originalInput.sourceProjectionConsumption as Record<string, unknown>;
+            const alteredInput = {
+                ...originalInput,
+                observations: alteredObservations,
+                sourceProjectionConsumption: {
+                    ...originalConsumption,
+                    sourceObservationHash: await hashExperimentSnapshotPayload(alteredObservations)
+                }
+            };
+            return {
+                ...valid,
+                artifact: {
+                    ...valid.artifact,
+                    input: alteredInput,
+                    inputHash: await hashExperimentSnapshotPayload(alteredInput)
+                }
+            };
+        });
+        registry.registerExecutor({
+            adapterId: "runWalkForwardValidation", adapterVersion: "1.0.0", stage: "p4_walk_forward_validation"
+        }, async (source, researchContext) => registeredP4Evidence("p4_walk_forward_validation", source, researchContext, { score: 0.3 }));
+        registry.registerExecutor({
+            adapterId: "runConformalValidation", adapterVersion: "1.0.0", stage: "p4_conformal_validation"
+        }, async (source, researchContext) => registeredP4Evidence("p4_conformal_validation", source, researchContext, { coverage: 0.9 }));
+
+        const base = runInput();
+        const input = {
+            ...base,
+            configuration: {
+                ...base.configuration,
+                methods: [
+                    { methodId: "csi-v1", methodVersion: "1.0.0" },
+                    { methodId: "walk-forward-v1", methodVersion: "1.0.0" },
+                    { methodId: "conformal-v1", methodVersion: "1.0.0" }
+                ],
+                adapterManifestHash: await registry.manifestHash(),
+                adapters: registry.list().map(item => ({
+                    adapterId: item.adapterId,
+                    adapterVersion: item.adapterVersion,
+                    implementationHash: item.implementationHash,
+                    sourceRevision: item.sourceRevision
+                }))
+            }
+        };
+        const { coordinator } = makeCoordinator(
+            new InMemoryExperimentRunStore(), new InMemoryExperimentSnapshotStore(), registry
+        );
+        const result = await coordinator.execute(input, dataset(), adapters());
+        expect(result.run.status).toBe("failed");
+        expect(result.error).toMatch(/exactly consume one selected canonical tier-position sequence/i);
+        expect(result.snapshots).toHaveLength(1);
+    });
+
     it("rejects a self-consistent but source-mismatched P4 projection", async () => {
         const registry = new P4ValidationAdapterRegistry();
         const descriptors = [
