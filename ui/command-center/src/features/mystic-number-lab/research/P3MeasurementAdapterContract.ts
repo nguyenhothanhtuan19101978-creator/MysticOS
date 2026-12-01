@@ -119,7 +119,7 @@ function validateProvenance(
 function validateCsi(
     measurement: P3CategoricalCSIMeasurement,
     context: P3MeasurementContext,
-    knownSeries: ReadonlyMap<string, ConsensusTierSeries>,
+    knownSeries: ReadonlyMap<string, { series: ConsensusTierSeries; expectedObservationCount: number }>,
     seenSeries: Set<string>
 ): void {
     if (!measurement) throw new Error("A station/tier CSI measurement is required.");
@@ -203,7 +203,7 @@ function validateHmm(
     if (!selected || selected.series.datasetContentHash !== dataset.contentHash) {
         throw new Error("HMM measurement must reference one verified station/tier sequence from the supplied dataset.");
     }
-    const { series, expectedObservationCount } = selected;
+    const expectedObservationCount = selected.expectedObservationCount;
     validateProvenance(measurement.provenance, context, "HMM");
 
     const { inference, decoding } = measurement;
