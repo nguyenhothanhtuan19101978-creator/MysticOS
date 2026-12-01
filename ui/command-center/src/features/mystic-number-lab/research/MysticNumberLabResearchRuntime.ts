@@ -32,6 +32,26 @@ export interface MysticNumberLabResearchRuntimeOptions {
     readonly p4ValidationRegistry?: P4ValidationAdapterRegistry;
 }
 
+const REQUIRED_P4_VALIDATION_STAGES = [
+    "p4_null_validation",
+    "p4_walk_forward_validation",
+    "p4_conformal_validation"
+] as const;
+
+function assertCompleteP4ValidationRegistry(registry: P4ValidationAdapterRegistry): void {
+    const descriptors = registry.list();
+    const stageCounts = new Map<string, number>();
+    for (const descriptor of descriptors) {
+        stageCounts.set(descriptor.stage, (stageCounts.get(descriptor.stage) ?? 0) + 1);
+    }
+    if (descriptors.length !== REQUIRED_P4_VALIDATION_STAGES.length ||
+        REQUIRED_P4_VALIDATION_STAGES.some(stage => stageCounts.get(stage) !== 1)) {
+        throw new Error(
+            "Production P4 registry must contain exactly one adapter for each null, walk-forward and conformal validation stage."
+        );
+    }
+}
+
 /**
  * Explicit browser execution boundary for Mystic Number Lab research runs.
  *
@@ -54,8 +74,10 @@ export class MysticNumberLabResearchRuntime {
                 "Mystic Number Lab runtime and coordinator must use the same P4 validation registry instance."
             );
         }
-        const coordinatorOptions = options.p4ValidationRegistry
-            ? { ...options.coordinator, p4ValidationRegistry: options.p4ValidationRegistry }
+        const p4ValidationRegistry = options.p4ValidationRegistry ?? coordinatorRegistry;
+        if (p4ValidationRegistry) assertCompleteP4ValidationRegistry(p4ValidationRegistry);
+        const coordinatorOptions = p4ValidationRegistry
+            ? { ...options.coordinator, p4ValidationRegistry }
             : options.coordinator;
         this.snapshots = new IndexedDbExperimentPersistence(options.persistence);
         this.runs = new IndexedDbExperimentRunStore(options.persistence);
