@@ -182,6 +182,10 @@ export async function persistP4ValidationArtifact(input: {
             throw new Error(field + " must be a SHA-256 hash before persistence.");
         }
     }
+    const verifiedInputHash = await hashExperimentSnapshotPayload(artifact.input);
+    if (verifiedInputHash.toLowerCase() !== artifact.inputHash.toLowerCase()) {
+        throw new Error("P4 artifact inputHash does not match its canonical input payload.");
+    }
     const verifiedResultHash = await hashExperimentSnapshotPayload(artifact.result);
     if (verifiedResultHash.toLowerCase() !== artifact.resultHash.toLowerCase()) {
         throw new Error("P4 artifact resultHash does not match its canonical result payload.");
@@ -193,6 +197,7 @@ export async function persistP4ValidationArtifact(input: {
         stage: artifact.stage,
         preregistration: artifact.preregistration,
         inputHash: artifact.inputHash,
+        input: artifact.input,
         resultHash: artifact.resultHash,
         result: artifact.result
     };
