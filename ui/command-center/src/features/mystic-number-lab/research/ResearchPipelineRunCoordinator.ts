@@ -99,13 +99,11 @@ function bindP4StageExecutor<TStage extends
     "p4_null_validation" | "p4_walk_forward_validation" | "p4_conformal_validation">(
     stage: TStage,
     executor: import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage]
-): import("./ResearchPipelineOrchestrator").ResearchPipelineAdapters[
-    TStage extends "p4_null_validation" ? "runNullValidation" :
-    TStage extends "p4_walk_forward_validation" ? "runWalkForwardValidation" :
-    "runConformalValidation"
-] {
-    return (async (...args: Parameters<typeof executor>) => {
-        const evidence = await executor(...args);
+): import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage] {
+    type Executor = import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage];
+    return (async (...args: Parameters<Executor>) => {
+        const evidence = await (executor as (...input: Parameters<Executor>) =>
+            ReturnType<Executor>)(...args);
         const artifact = evidence?.artifact as {
             schemaVersion?: unknown;
             stage?: unknown;
@@ -139,13 +137,7 @@ function bindP4StageExecutor<TStage extends
             throw new Error("Registered P4 executor resultHash does not match its result payload.");
         }
         return evidence;
-    }) as typeof executor extends (...args: never[]) => infer TResult
-        ? import("./ResearchPipelineOrchestrator").ResearchPipelineAdapters[
-            TStage extends "p4_null_validation" ? "runNullValidation" :
-            TStage extends "p4_walk_forward_validation" ? "runWalkForwardValidation" :
-            "runConformalValidation"
-        ]
-        : never;
+    }) as Executor;
 }
 
 export class ResearchPipelineRunCoordinator {
