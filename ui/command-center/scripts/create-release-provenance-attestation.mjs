@@ -4,23 +4,35 @@ import { resolve } from "node:path";
 import { createReleaseAttestationMessage } from "./release-provenance-signature.mjs";
 import { verifyProvenanceTrustAnchor } from "./provenance-trust-policy.mjs";
 import { verifyIndependentBuildProvenance } from "./independent-build-provenance.mjs";
+import {
+  assertReleasePrivateKeyMatchesTrustedKey,
+  resolveTrustedReleaseKey,
+} from "./release-keyring-policy.mjs";
 
 const privateKeyPem = process.env.MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM;
 const keyId = process.env.MYSTICOS_RELEASE_SIGNING_KEY_ID;
 const expectedSourceRevision = process.env.MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION;
+const trustedKeyringJson = process.env.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON;
 
 try {
   if (typeof privateKeyPem !== "string" || !privateKeyPem.trim() ||
       typeof keyId !== "string" || !keyId.trim() ||
       typeof expectedSourceRevision !== "string" ||
-      !/^[a-f0-9]{40,64}$/i.test(expectedSourceRevision)) {
-    throw new Error("Release signing key, key ID and independently supplied expected source revision are required.");
+      !/^[a-f0-9]{40,64}$/i.test(expectedSourceRevision) ||
+      typeof trustedKeyringJson !== "string" || !trustedKeyringJson.trim()) {
+    throw new Error("Release signing key, key ID, trusted keyring and independently supplied expected source revision are required.");
   }
 
   const privateKey = createPrivateKey(privateKeyPem);
   if (privateKey.asymmetricKeyType !== "ed25519") {
     throw new Error("Release signing private key must use Ed25519.");
   }
+  const trustedKey = resolveTrustedReleaseKey({
+    keyringJson: trustedKeyringJson,
+    keyId,
+    operation: "sign",
+  });
+  assertReleasePrivateKeyMatchesTrustedKey(privateKey, trustedKey);
 
   const dist = resolve(process.cwd(), "dist");
   const provenanceBytes = await readFile(resolve(dist, "mysticos-build-provenance.json"));
