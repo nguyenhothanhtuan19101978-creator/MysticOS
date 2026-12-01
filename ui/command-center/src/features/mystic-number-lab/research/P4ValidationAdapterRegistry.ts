@@ -21,10 +21,34 @@ export interface P4ValidationAdapterRequest {
     readonly stage: P4ValidationStage;
 }
 
+type P4NullStageExecutor = (
+    dataset: Parameters<ResearchPipelineAdapters["runNullValidation"]>[0],
+    context: Parameters<ResearchPipelineAdapters["runNullValidation"]>[1],
+    measurements: Parameters<ResearchPipelineAdapters["runNullValidation"]>[2],
+    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection
+) => ReturnType<ResearchPipelineAdapters["runNullValidation"]>;
+
+type P4WalkForwardStageExecutor = (
+    dataset: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[0],
+    context: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[1],
+    measurements: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[2],
+    nullEvidence: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[3],
+    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection
+) => ReturnType<ResearchPipelineAdapters["runWalkForwardValidation"]>;
+
+type P4ConformalStageExecutor = (
+    dataset: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[0],
+    context: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[1],
+    measurements: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[2],
+    nullEvidence: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[3],
+    walkForwardEvidence: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[4],
+    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection
+) => ReturnType<ResearchPipelineAdapters["runConformalValidation"]>;
+
 export interface P4ValidationStageExecutorMap {
-    readonly p4_null_validation: ResearchPipelineAdapters["runNullValidation"];
-    readonly p4_walk_forward_validation: ResearchPipelineAdapters["runWalkForwardValidation"];
-    readonly p4_conformal_validation: ResearchPipelineAdapters["runConformalValidation"];
+    readonly p4_null_validation: P4NullStageExecutor;
+    readonly p4_walk_forward_validation: P4WalkForwardStageExecutor;
+    readonly p4_conformal_validation: P4ConformalStageExecutor;
 }
 
 
