@@ -1,8 +1,9 @@
 import type { CompositeStructuralIndexV1Result } from "./CompositeStructuralIndexV1";
-import type {
-    CategoricalHMMDecodeResult,
-    CategoricalHMMInferenceResult,
-    CategoricalHMMParameters
+import {
+    CATEGORICAL_SYMBOL_COUNT,
+    type CategoricalHMMDecodeResult,
+    type CategoricalHMMInferenceResult,
+    type CategoricalHMMParameters
 } from "./CategoricalHMM";
 import type { ConsensusTierSeries } from "./ConsensusTierSeries";
 import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
@@ -116,6 +117,21 @@ function validateProvenance(
         provenance.window.startInclusive !== context.window.startInclusive ||
         provenance.window.endExclusive !== context.window.endExclusive) {
         throw new Error(field + " provenance does not match the P3 research context.");
+    }
+}
+
+function validateProbabilityDistribution(
+    values: readonly number[],
+    expectedLength: number,
+    field: string
+): void {
+    if (!Array.isArray(values) || values.length !== expectedLength ||
+        values.some(value => !Number.isFinite(value) || value < 0)) {
+        throw new Error(field + " must contain the expected finite non-negative probabilities.");
+    }
+    const total = values.reduce((sum, value) => sum + value, 0);
+    if (!Number.isFinite(total) || Math.abs(total - 1) > 1e-8) {
+        throw new Error(field + " must sum to 1.");
     }
 }
 
@@ -252,6 +268,22 @@ function validateHmm(
         !Number.isFinite(decoding.pathLogProbability)) {
         throw new Error("HMM inference and decoding outputs must agree with the source tier-series length and model identity.");
     }
+    const parameters = measurement.parameters;
+    if (!parameters ||
+        !Array.isArray(parameters.initialProbabilities) ||
+        !Array.isArray(parameters.transitionMatrix) ||
+        parameters.transitionMatrix.length !== inference.stateCount ||
+        !Array.isArray(parameters.emissionMatrix) ||
+        parameters.emissionMatrix.length !== inference.stateCount) {
+        throw new Error("P3 HMM measurement must retain the exact initial, transition and emission parameter matrices.");
+    }
+    validateProbabilityDistribution(parameters.initialProbabilities, inference.stateCount, "HMM initial probabilities");
+    parameters.transitionMatrix.forEach((row, index) =>
+        validateProbabilityDistribution(row, inference.stateCount, "HMM transition row " + index)
+    );
+    parameters.emissionMatrix.forEach((row, index) =>
+        validateProbabilityDistribution(row, CATEGORICAL_SYMBOL_COUNT, "HMM emission row " + index)
+    );
     for (const row of [...inference.filteredProbabilities, ...inference.posteriorProbabilities]) {
         if (row.length !== inference.stateCount ||
             row.some(value => !Number.isFinite(value) || value < 0 || value > 1) ||
