@@ -180,7 +180,7 @@ export class P4ValidationAdapterRegistry {
         request: P4ValidationAdapterRequest & { readonly stage: TStage },
         executor: P4ValidationStageExecutorMap[TStage]
     ): void {
-        this.registerExecutorInternal(request, executor, false);
+        this.registerExecutorInternal(request, executor);
     }
 
     /**
@@ -195,14 +195,13 @@ export class P4ValidationAdapterRegistry {
         const descriptor = this.resolve(request);
         const key = this.key(descriptor);
         const validated = validateSourceBoundAttestation(descriptor, attestation);
-        this.registerExecutorInternal(request, executor, false);
+        this.registerExecutorInternal(request, executor);
         this.sourceBoundExecutors.set(key, validated);
     }
 
     private registerExecutorInternal<TStage extends P4ValidationStage>(
         request: P4ValidationAdapterRequest & { readonly stage: TStage },
-        executor: P4ValidationStageExecutorMap[TStage],
-        sourceBound: boolean
+        executor: P4ValidationStageExecutorMap[TStage]
     ): void {
         const descriptor = this.resolve(request);
         const key = this.key(descriptor);
@@ -213,7 +212,7 @@ export class P4ValidationAdapterRegistry {
             throw new Error("P4 adapter executor must be a function.");
         }
         this.executors.set(key, executor as P4ValidationStageExecutorMap[P4ValidationStage]);
-        if (sourceBound) throw new Error("Source-bound registration must use a validated attestation.");
+");
     }
 
     assertSourceBoundExecutorForStage<TStage extends P4ValidationStage>(stage: TStage): void {
