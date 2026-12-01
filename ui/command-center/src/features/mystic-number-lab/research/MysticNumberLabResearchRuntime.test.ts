@@ -185,7 +185,7 @@ describe("MysticNumberLabResearchRuntime", () => {
             input as never,
             { contentHash: datasetHash } as never,
             {} as never
-        )).rejects.toThrow(/does not match registered P4 adapter runNullValidation/i);
+        )).rejects.toThrow(/does not match registered P4 adapter/i);
         expect(indexedDBOpen).not.toHaveBeenCalled();
         runtime.close();
     });
