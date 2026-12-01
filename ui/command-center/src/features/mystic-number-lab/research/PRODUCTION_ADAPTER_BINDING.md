@@ -522,3 +522,36 @@ No production adapter, approved preregistration, production dataset or real
 research run is created by this checkpoint. All test fixtures remain
 synthetic and test-only. Máy 2 focused tests and production build verification
 are pending.
+
+
+## P5.8.19 implementation checkpoint — source-bound executor attestation and implementation identity binding
+
+The source-bound production registration API now requires a structured
+attestation in addition to the executor callback. The attestation pins the
+adapter ID, version, stage, implementation SHA-256 and a stage-specific
+source-sequence entrypoint identifier. The registry validates the attestation
+against the immutable descriptor before binding the executor; malformed,
+mismatched or incorrect-stage attestations fail before the callback is
+registered.
+
+The required entrypoint identifiers are fixed per stage:
+
+- null validation: `p4-null-from-source-sequence-v1`
+- walk-forward validation: `p4-walk-forward-from-source-sequence-v1`
+- conformal validation: `p4-conformal-from-source-sequence-v1`
+
+The registry retains the normalized attestation for inspection. Tests cover
+correct identity pinning and reject implementation-hash and entrypoint
+mismatches. Runtime fixtures now provide the attestation when registering
+source-bound executors.
+
+**Evidence boundary:** this is an identity-consistency and configuration
+attestation, not a cryptographic proof that the callback's runtime behavior
+matches the claimed implementation. The attestation helper constructs a
+declarative record from the supplied descriptor; it does not hash the deployed
+JavaScript function or verify a signed build artifact. Production still
+requires independently computed artifact hashes, reviewed source-to-build
+mapping, code review, deterministic adapter tests and controlled release
+approval. No production adapter, approved preregistration, production dataset
+or real research run is enabled. All test fixtures remain synthetic and
+test-only. Máy 2 focused tests and production build verification are pending.
