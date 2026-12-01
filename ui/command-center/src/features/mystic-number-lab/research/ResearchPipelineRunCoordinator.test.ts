@@ -152,12 +152,36 @@ async function registeredP4Evidence(
 ) {
     const sourceProjection = buildP4CanonicalSourceProjection(sourceDataset, researchContext);
     const sourceProjectionHash = await hashExperimentSnapshotPayload(sourceProjection);
+    const selectedSequence = sourceProjection.sequences[0];
+    const observations = selectedSequence.observations.map(observation => {
+        if (stage === "p4_null_validation") return observation.value;
+        if (stage === "p4_walk_forward_validation") {
+            return { observedAt: observation.drawDate, value: observation.value };
+        }
+        return { actualCandidateId: observation.value };
+    });
+    const mappingId = stage === "p4_null_validation"
+        ? "categorical-values-v1"
+        : stage === "p4_walk_forward_validation"
+            ? "dated-categorical-values-v1"
+            : "actual-candidate-ids-v1";
+    const sourceObservationHash = await hashExperimentSnapshotPayload(observations);
     const input = {
         datasetContentHash: researchContext.datasetIdentity.contentHash,
         contextHash: await hashExperimentSnapshotPayload(researchContext),
         sourceProjection,
         sourceProjectionHash,
-        observations: [stage]
+        sourceSequenceSelection: {
+            stationId: selectedSequence.stationId,
+            tierId: selectedSequence.tierId,
+            withinDrawPosition: selectedSequence.withinDrawPosition
+        },
+        sourceProjectionConsumption: {
+            schemaVersion: 1,
+            mappingId,
+            sourceObservationHash
+        },
+        observations
     };
     return {
         passed: true,
