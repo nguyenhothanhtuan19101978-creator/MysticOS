@@ -122,6 +122,14 @@ export function createP3TestBundle(
                 parameterSetId: "test-hmm-" + index,
                 parameterSetVersion: "1.0.0",
                 parameterSetHash: TEST_HMM_PARAMETER_HASH,
+                parameters: {
+                    initialProbabilities: [0.5, 0.5],
+                    transitionMatrix: [[0.8, 0.2], [0.2, 0.8]],
+                    emissionMatrix: [
+                        Array.from({ length: 100 }, () => 0.01),
+                        Array.from({ length: 100 }, () => 0.01)
+                    ]
+                },
                 provenance: {
                     datasetContentHash: dataset.contentHash,
                     scopeId,
