@@ -236,6 +236,23 @@ describe("RegionalP3ProductionAdapter", () => {
         })).rejects.toThrow(/hash does not match/i);
     });
 
+    it("rejects a tier sequence whose values were altered after consensus validation", async () => {
+        const altered = tierSeries().map(series => series.tierId === "special"
+            ? {
+                ...series,
+                values: ["07", "99"],
+                observations: series.observations.map((item, index) =>
+                    index === 1 ? { ...item, value: "99" } : item
+                )
+            }
+            : series);
+        await expect((await adapter()).run({
+            dataset: dataset(),
+            context: context(),
+            tierSeries: altered
+        })).rejects.toThrow(/exactly match the validated consensus draw records/i);
+    });
+
     it("rejects a context whose station does not match the validated draw sequence", async () => {
         const wrongStation = {
             ...context(),
