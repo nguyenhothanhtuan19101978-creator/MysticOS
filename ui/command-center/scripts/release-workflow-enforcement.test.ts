@@ -1,12 +1,13 @@
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const workflow = await readFile(
-  new URL("../../../.github/workflows/mysticos-signed-release-provenance.yml", import.meta.url),
+  resolve(process.cwd(), "../../.github/workflows/mysticos-signed-release-provenance.yml"),
   "utf8",
 );
 const verifier = await readFile(
-  new URL("./verify-release-provenance-signature.mjs", import.meta.url),
+  resolve(process.cwd(), "scripts/verify-release-provenance-signature.mjs"),
   "utf8",
 );
 
