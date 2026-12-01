@@ -394,11 +394,11 @@ describe("ResearchPipelineRunService", () => {
         expect(payload.datasetId).toBe(dataset().datasetId);
         expect(payload.datasetContentHash).toBe(hash);
         expect(payload.measurements.csi).toHaveLength(2);
-        expect(payload.measurements.csi.every(item =>
-            item.result.datasetIdentity.contentHash === hash &&
-            JSON.stringify(item.result.scope) === JSON.stringify(expectedContext.scope) &&
-            JSON.stringify(item.result.window) === JSON.stringify(expectedContext.window)
-        )).toBe(true);
+        for (const item of payload.measurements.csi) {
+            expect(item.result.datasetIdentity.contentHash).toBe(hash);
+            expect(item.result.scope).toEqual(expectedContext.scope);
+            expect(item.result.window).toEqual(expectedContext.window);
+        }
         expect(payload.measurements.hmm).toHaveLength(2);
         expect(payload.measurements.hmm.every(item =>
             item.parameterSetHash === TEST_HMM_PARAMETER_HASH &&
