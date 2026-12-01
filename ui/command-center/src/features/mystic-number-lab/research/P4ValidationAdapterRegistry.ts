@@ -90,6 +90,7 @@ function validateDescriptor(value: P4ValidationAdapterDescriptor): P4ValidationA
 export class P4ValidationAdapterRegistry {
     private readonly entries = new Map<string, P4ValidationAdapterDescriptor>();
     private readonly executors = new Map<string, P4ValidationStageExecutorMap[P4ValidationStage]>();
+    private readonly sourceBoundExecutors = new Set<string>();
 
     register(descriptor: P4ValidationAdapterDescriptor): void {
         const entry = validateDescriptor(descriptor);
@@ -112,6 +113,25 @@ export class P4ValidationAdapterRegistry {
         request: P4ValidationAdapterRequest & { readonly stage: TStage },
         executor: P4ValidationStageExecutorMap[TStage]
     ): void {
+        this.registerExecutorInternal(request, executor, false);
+    }
+
+    /**
+     * Explicit production registration path for reviewed adapters that invoke
+     * the stage-specific P5.8.17 source-sequence entrypoint.
+     */
+    registerSourceBoundExecutor<TStage extends P4ValidationStage>(
+        request: P4ValidationAdapterRequest & { readonly stage: TStage },
+        executor: P4ValidationStageExecutorMap[TStage]
+    ): void {
+        this.registerExecutorInternal(request, executor, true);
+    }
+
+    private registerExecutorInternal<TStage extends P4ValidationStage>(
+        request: P4ValidationAdapterRequest & { readonly stage: TStage },
+        executor: P4ValidationStageExecutorMap[TStage],
+        sourceBound: boolean
+    ): void {
         const descriptor = this.resolve(request);
         const key = this.key(descriptor);
         if (this.executors.has(key)) {
@@ -121,6 +141,27 @@ export class P4ValidationAdapterRegistry {
             throw new Error("P4 adapter executor must be a function.");
         }
         this.executors.set(key, executor as P4ValidationStageExecutorMap[P4ValidationStage]);
+        if (sourceBound) this.sourceBoundExecutors.add(key);
+    }
+
+    assertSourceBoundExecutorForStage<TStage extends P4ValidationStage>(stage: TStage): void {
+        const matches = this.list().filter(entry => entry.stage === stage);
+        if (matches.length !== 1) {
+            throw new Error("Production P4 registry requires exactly one adapter for stage " + stage + ".");
+        }
+        const descriptor = matches[0];
+        const key = this.key(descriptor);
+        if (!this.executors.has(key) || !this.sourceBoundExecutors.has(key)) {
+            throw new Error(
+                "Production P4 adapter " + descriptor.adapterId +
+                " must be registered through registerSourceBoundExecutor."
+            );
+        }
+    }
+
+    isSourceBoundExecutor(request: P4ValidationAdapterRequest): boolean {
+        const descriptor = this.resolve(request);
+        return this.sourceBoundExecutors.has(this.key(descriptor));
     }
 
     resolveExecutor<TStage extends P4ValidationStage>(
