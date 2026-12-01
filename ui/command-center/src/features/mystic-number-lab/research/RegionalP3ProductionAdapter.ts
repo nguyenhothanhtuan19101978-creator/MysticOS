@@ -114,7 +114,7 @@ function selectedWindow(input: P3MeasurementAdapterInput) {
     for (let index = 0; index < stationDraws.length; index += 1) {
         const draw = stationDraws[index];
         if (draw.status !== "validated" ||
-            !/^\\d{4}-\\d{2}-\\d{2}$/.test(draw.drawDate) ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate) ||
             !SHA256_PATTERN.test(draw.provenance?.consensusHash ?? "") ||
             seenDrawIds.has(draw.drawId) ||
             (index > 0 && draw.drawDate <= stationDraws[index - 1].drawDate)) {
