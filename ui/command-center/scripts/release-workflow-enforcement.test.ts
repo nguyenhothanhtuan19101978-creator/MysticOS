@@ -14,6 +14,7 @@ describe("signed release workflow enforcement", () => {
   it("runs a separate verifier after the protected signing job", () => {
     expect(workflow).toMatch(/verify:\s*[\s\S]*?needs:\s*\[build, sign\]/);
     expect(workflow).toContain("mysticos-signed-release-${{ inputs.release_tag }}-${{ github.run_id }}");
+    expect(workflow).toContain("environment:\n      name: mysticos-release-signing");
   });
 
   it("requires externally provisioned keyring and expected source revision", () => {
