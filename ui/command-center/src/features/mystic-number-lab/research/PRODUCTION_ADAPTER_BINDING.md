@@ -675,12 +675,14 @@ private key and key ID only through
 `dist/mysticos-build-provenance-attestation.json` and refuses to overwrite an
 existing attestation. The private key must remain in a separate, access-
 controlled release-signing environment; it must never be committed, bundled
-into the application, or stored beside the generated artifacts.
+into the application, or stored beside the generated artifacts. That isolated
+environment runs `npm run sign:release-provenance` after receiving the
+provenance artifact. It then publishes the detached attestation separately
+from the build output.
 
-After the signing environment publishes the detached attestation, a verifier
-can check it using the independently provisioned
-`MYSTICOS_TRUSTED_RELEASE_PUBLIC_KEY_PEM` and
-`MYSTICOS_TRUSTED_RELEASE_KEY_ID`, then run
+A verifier provisions `MYSTICOS_TRUSTED_RELEASE_PUBLIC_KEY_PEM` and
+`MYSTICOS_TRUSTED_RELEASE_KEY_ID` independently, places the detached
+attestation beside the provenance file under `dist`, and runs
 `npm run verify:release-provenance`. Setting
 `MYSTICOS_REQUIRE_SIGNED_PROVENANCE=1` makes missing trusted key configuration
 or a missing detached attestation fail closed. The release-signature verifier
