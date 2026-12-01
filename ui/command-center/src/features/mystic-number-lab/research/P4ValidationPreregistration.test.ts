@@ -31,7 +31,7 @@ function validInput(): P4ValidationPreregistrationInput {
                 }
             }],
             familyId: "fixture-family",
-            familyTestIds: ["fixture-test-1", "fixture-test-2"],
+            familyTestIds: ["fixture-statistic"],
             multiplicityMethod: "holm",
             alpha: 0.05
         },
