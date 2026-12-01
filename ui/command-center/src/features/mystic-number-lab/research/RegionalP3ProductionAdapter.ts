@@ -9,6 +9,7 @@ import {
     type CategoricalHMMParameters
 } from "./CategoricalHMM";
 import { sha256CanonicalResearchValue } from "./DeterministicResearch";
+import { hashExperimentSnapshotPayload } from "./ImmutableSnapshotStore";
 import {
     getP3ResearchScopeId,
     type P3CategoricalCSIMeasurement,
@@ -83,11 +84,12 @@ function buildProvenance(input: P3MeasurementAdapterInput): P3MeasurementProvena
     };
 }
 
-function selectedWindow(input: P3MeasurementAdapterInput) {
+async function selectedWindow(input: P3MeasurementAdapterInput) {
     const { dataset, context } = input;
     if (context.domain !== "regional") {
         throw new Error("The regional P3 production adapter requires an explicit regional research context.");
     }
+    requireText(dataset.datasetId, "datasetId");
     if (!SHA256_PATTERN.test(dataset.contentHash) ||
         !dataset.consensus ||
         !Array.isArray(dataset.consensus.validatedDraws) ||
@@ -103,6 +105,14 @@ function selectedWindow(input: P3MeasurementAdapterInput) {
         summary.pendingDrawCount !== 0 ||
         summary.disputedDrawCount !== 0) {
         throw new Error("Regional P3 is blocked unless the complete consensus batch is fully validated with no quarantined draws.");
+    }
+    const verifiedHash = await hashExperimentSnapshotPayload({
+        schemaVersion: 1,
+        datasetId: dataset.datasetId,
+        consensus: dataset.consensus
+    });
+    if (verifiedHash.toLowerCase() !== dataset.contentHash.toLowerCase()) {
+        throw new Error("Regional P3 dataset hash does not match the complete consensus batch.");
     }
     const stationDraws = validatedDraws.filter(
         draw => draw.stationId === context.scope.stationId
@@ -241,7 +251,7 @@ export function createRegionalP3ProductionAdapter(
                 input.context.researchStage !== "descriptive_measurement") {
                 throw new Error("Regional P3 production measurements require a descriptive research context.");
             }
-            const draws = selectedWindow(input);
+            const draws = await selectedWindow(input);
             const seriesList = validateSeries(input);
             const selectedDrawIds = new Set(draws.map(draw => draw.drawId));
             const provenance = buildProvenance(input);
