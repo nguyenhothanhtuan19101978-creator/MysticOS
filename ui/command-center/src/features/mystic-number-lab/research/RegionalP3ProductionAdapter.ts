@@ -306,6 +306,7 @@ export function createRegionalP3ProductionAdapter(
                     parameterSetId: parameterSet.parameterSetId,
                     parameterSetVersion: parameterSet.parameterSetVersion,
                     parameterSetHash: actualParameterHash,
+                    parameters: parameterSet.parameters,
                     inference: inferCategoricalHMM(hmmInput),
                     decoding: decodeCategoricalHMM(hmmInput),
                     provenance
