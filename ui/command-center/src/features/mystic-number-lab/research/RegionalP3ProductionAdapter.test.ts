@@ -7,6 +7,7 @@ import {
 } from "./P3MeasurementAdapterContract";
 import { createRegionalP3ProductionAdapter, type RegionalP3HMMParameterSet } from "./RegionalP3ProductionAdapter";
 import { sha256CanonicalResearchValue } from "./DeterministicResearch";
+import { createConsensusResearchDataset } from "./ConsensusResearchDataset";
 import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
 import type { RegionalStructuralResearchContext } from "./StructuralResearchContext";
 import type { CategoricalHMMParameters } from "./CategoricalHMM";
@@ -52,11 +53,11 @@ function consensus(): ConsensusBatchResult {
     };
 }
 
-function dataset(): ResearchPipelineDataset {
-    return { datasetId: "regional-dataset-1", contentHash: hash, consensus: consensus() };
+async function dataset(): Promise<ResearchPipelineDataset> {
+    return createConsensusResearchDataset("regional-dataset-1", consensus());
 }
 
-function context(): RegionalStructuralResearchContext {
+function context(contentHash = hash): RegionalStructuralResearchContext {
     return {
         schemaVersion: 1,
         domain: "regional",
@@ -99,7 +100,7 @@ function context(): RegionalStructuralResearchContext {
             tierIds: ["first", "special"],
             drawCount: 2,
             resultCount: 6,
-            contentHash: hash
+            contentHash
         },
         completeness: {
             suppliedDrawCount: 2,
@@ -110,8 +111,7 @@ function context(): RegionalStructuralResearchContext {
     };
 }
 
-function tierSeries(): readonly ConsensusTierSeries[] {
-    const source = dataset();
+function tierSeries(source: ResearchPipelineDataset): readonly ConsensusTierSeries[] {
     return [
         {
             datasetId: source.datasetId,
@@ -180,9 +180,9 @@ async function adapter(parameterSets?: readonly RegionalP3HMMParameterSet[]) {
 
 describe("RegionalP3ProductionAdapter", () => {
     it("measures each selected tier independently over the exact draw window", async () => {
-        const source = dataset();
-        const researchContext = context();
-        const series = tierSeries();
+        const source = await dataset();
+        const researchContext = context(source.contentHash);
+        const series = tierSeries(source);
         const result = await (await adapter()).run({
             dataset: source,
             context: researchContext,
@@ -215,10 +215,11 @@ describe("RegionalP3ProductionAdapter", () => {
 
     it("fails closed when any selected tier lacks an externally supplied HMM parameter set", async () => {
         const onlyOneTier = [await parameterSet("first")];
+        const source = await dataset();
         await expect((await adapter(onlyOneTier)).run({
-            dataset: dataset(),
-            context: context(),
-            tierSeries: tierSeries()
+            dataset: source,
+            context: context(source.contentHash),
+            tierSeries: tierSeries(source)
         })).rejects.toThrow(/Missing externally specified HMM parameter set/i);
     });
 
@@ -229,15 +230,17 @@ describe("RegionalP3ProductionAdapter", () => {
             tampered,
             await parameterSet("special")
         ]);
+        const source = await dataset();
         await expect(configured.run({
-            dataset: dataset(),
-            context: context(),
-            tierSeries: tierSeries()
+            dataset: source,
+            context: context(source.contentHash),
+            tierSeries: tierSeries(source)
         })).rejects.toThrow(/hash does not match/i);
     });
 
     it("rejects a tier sequence whose values were altered after consensus validation", async () => {
-        const altered = tierSeries().map(series => series.tierId === "special"
+        const source = await dataset();
+        const altered = tierSeries(source).map(series => series.tierId === "special"
             ? {
                 ...series,
                 values: ["07", "99"],
@@ -247,30 +250,33 @@ describe("RegionalP3ProductionAdapter", () => {
             }
             : series);
         await expect((await adapter()).run({
-            dataset: dataset(),
-            context: context(),
+            dataset: source,
+            context: context(source.contentHash),
             tierSeries: altered
         })).rejects.toThrow(/exactly match the validated consensus draw records/i);
     });
 
     it("rejects a context whose station does not match the validated draw sequence", async () => {
+        const source = await dataset();
+        const baseContext = context(source.contentHash);
         const wrongStation = {
-            ...context(),
-            scope: { ...context().scope, stationId: "station-b" }
+            ...baseContext,
+            scope: { ...baseContext.scope, stationId: "station-b" }
         } as RegionalStructuralResearchContext;
         await expect((await adapter()).run({
-            dataset: dataset(),
+            dataset: source,
             context: wrongStation,
-            tierSeries: tierSeries()
+            tierSeries: tierSeries(source)
         })).rejects.toThrow(/station draw sequence/i);
     });
 
     it("binds all P3 artifacts to the context scope and exact window", async () => {
-        const researchContext = context();
+        const source = await dataset();
+        const researchContext = context(source.contentHash);
         const result = await (await adapter()).run({
-            dataset: dataset(),
+            dataset: source,
             context: researchContext,
-            tierSeries: tierSeries()
+            tierSeries: tierSeries(source)
         });
         const expectedScope = getP3ResearchScopeId(researchContext);
         expect(result.csi.every(item => item.provenance.scopeId === expectedScope &&
