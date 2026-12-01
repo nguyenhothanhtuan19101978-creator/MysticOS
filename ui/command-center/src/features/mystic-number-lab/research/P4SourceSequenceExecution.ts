@@ -20,6 +20,14 @@ export interface P4SourceSequenceExecution {
     readonly sourceSequenceHash: string;
     readonly observationsHash: string;
     readonly executionContractHash: string;
+    readonly sourceProjectionConsumption: Readonly<{
+        readonly schemaVersion: 1;
+        readonly mappingId: P4SourceSequenceExecution["mappingId"];
+        readonly sourceObservationHash: string;
+        readonly sourceSequenceHash: string;
+        readonly observationsHash: string;
+        readonly executionContractHash: string;
+    }>;
     readonly observations: readonly unknown[];
 }
 
@@ -81,9 +89,18 @@ export async function createP4SourceSequenceExecution(input: {
         observationsHash
     };
     const executionContractHash = await hashExperimentSnapshotPayload(contract);
+    const sourceProjectionConsumption = Object.freeze({
+        schemaVersion: 1 as const,
+        mappingId,
+        sourceObservationHash: observationsHash,
+        sourceSequenceHash,
+        observationsHash,
+        executionContractHash
+    });
     return Object.freeze({
         ...contract,
         executionContractHash,
+        sourceProjectionConsumption,
         observations
     });
 }
