@@ -25,7 +25,16 @@ export function buildP4CanonicalSourceProjection(dataset:ResearchPipelineDataset
  if(draws.length!==context.eligibleDrawCount||context.window.endExclusive>draws.length||context.window.startInclusive<0||context.window.endExclusive<=context.window.startInclusive) throw new Error("P4 source projection draw sequence does not match the regional eligible-draw window.");
  const ids=new Set<string>();
  let previousDate="";
- for(const draw of draws){if(draw.status!=="validated"||!/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate)||ids.has(draw.drawId)) throw new Error("P4 source projection requires unique, validated, chronologically identified draws.");if(previousDate===draw.drawDate) throw new Error("P4 source projection rejects ambiguous same-station same-date draw ordering.");previousDate=draw.drawDate;ids.add(draw.drawId);}
+ let actualResultCount=0;
+ for(const draw of draws){
+  if(draw.status!=="validated"||!isRealIsoDate(draw.drawDate)||!/^sha256:[a-f0-9]{64}$/i.test(draw.provenance?.consensusHash??"")||ids.has(draw.drawId)) throw new Error("P4 source projection requires unique, validated, provenance-hashed chronological draws.");
+  if(previousDate===draw.drawDate) throw new Error("P4 source projection rejects ambiguous same-station same-date draw ordering.");
+  previousDate=draw.drawDate;ids.add(draw.drawId);
+  const drawTierIds=Object.keys(draw.results).sort(compareText);
+  if(drawTierIds.length!==scopeTiers.length||drawTierIds.some((tier,index)=>tier!==scopeTiers[index])) throw new Error("P4 source projection requires the exact declared tier set on every eligible draw.");
+  for(const tier of drawTierIds){const values=draw.results[tier];if(!Array.isArray(values)||values.length===0)throw new Error("P4 source projection contains a missing tier result sequence.");actualResultCount+=values.length;}
+ }
+ if(actualResultCount!==identity.resultCount) throw new Error("P4 source projection result cardinality does not match the regional dataset identity.");
  const selectedDraws=draws.slice(context.window.startInclusive,context.window.endExclusive);
  const sequences:P4SourceSequence[]=[];
  for(const tierId of [...scope.tierIds].sort(compareText)){
