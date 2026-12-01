@@ -95,6 +95,59 @@ async function verifyTerminalArtifactIntegrity(
     }
 }
 
+function bindP4StageExecutor<TStage extends
+    "p4_null_validation" | "p4_walk_forward_validation" | "p4_conformal_validation">(
+    stage: TStage,
+    executor: import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage]
+): import("./ResearchPipelineOrchestrator").ResearchPipelineAdapters[
+    TStage extends "p4_null_validation" ? "runNullValidation" :
+    TStage extends "p4_walk_forward_validation" ? "runWalkForwardValidation" :
+    "runConformalValidation"
+] {
+    return (async (...args: Parameters<typeof executor>) => {
+        const evidence = await executor(...args);
+        const artifact = evidence?.artifact as {
+            schemaVersion?: unknown;
+            stage?: unknown;
+            inputHash?: unknown;
+            resultHash?: unknown;
+            preregistration?: {
+                id?: unknown;
+                version?: unknown;
+                configurationHash?: unknown;
+                datasetContentHash?: unknown;
+                contextHash?: unknown;
+            };
+            result?: unknown;
+        } | null;
+        const hashPattern = /^sha256:[a-f0-9]{64}$/i;
+        if (!artifact || artifact.schemaVersion !== 1 || artifact.stage !== stage ||
+            !hashPattern.test(String(artifact.inputHash ?? "")) ||
+            !hashPattern.test(String(artifact.resultHash ?? "")) ||
+            !artifact.preregistration ||
+            typeof artifact.preregistration.id !== "string" ||
+            artifact.preregistration.id.trim().length === 0 ||
+            typeof artifact.preregistration.version !== "string" ||
+            artifact.preregistration.version.trim().length === 0 ||
+            !hashPattern.test(String(artifact.preregistration.configurationHash ?? "")) ||
+            !hashPattern.test(String(artifact.preregistration.datasetContentHash ?? "")) ||
+            !hashPattern.test(String(artifact.preregistration.contextHash ?? ""))) {
+            throw new Error("Registered P4 executor must return a complete, stage-matched P4 validation artifact.");
+        }
+        const actualResultHash = await hashExperimentSnapshotPayload(artifact.result);
+        if (actualResultHash.toLowerCase() !== String(artifact.resultHash).toLowerCase()) {
+            throw new Error("Registered P4 executor resultHash does not match its result payload.");
+        }
+        return evidence;
+    }) as typeof executor extends (...args: never[]) => infer TResult
+        ? import("./ResearchPipelineOrchestrator").ResearchPipelineAdapters[
+            TStage extends "p4_null_validation" ? "runNullValidation" :
+            TStage extends "p4_walk_forward_validation" ? "runWalkForwardValidation" :
+            "runConformalValidation"
+        ]
+        : never;
+}
+
 export class ResearchPipelineRunCoordinator {
     private readonly runStore: ExperimentRunStore;
     private readonly snapshotStore: ExperimentSnapshotStore;
@@ -132,9 +185,9 @@ export class ResearchPipelineRunCoordinator {
             const conformalExecutor = registry.resolveExecutorForStage("p4_conformal_validation").execute;
             executionAdapters = {
                 ...adapters,
-                runNullValidation: nullExecutor,
-                runWalkForwardValidation: walkForwardExecutor,
-                runConformalValidation: conformalExecutor
+                runNullValidation: bindP4StageExecutor("p4_null_validation", nullExecutor),
+                runWalkForwardValidation: bindP4StageExecutor("p4_walk_forward_validation", walkForwardExecutor),
+                runConformalValidation: bindP4StageExecutor("p4_conformal_validation", conformalExecutor)
             };
         }
         const deterministicProvenance = queued.configuration.deterministicProvenance;
