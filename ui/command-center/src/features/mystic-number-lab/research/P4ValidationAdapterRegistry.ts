@@ -37,7 +37,8 @@ type P4WalkForwardStageExecutor = (
     context: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[1],
     measurements: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[2],
     nullEvidence: Parameters<ResearchPipelineAdapters["runWalkForwardValidation"]>[3],
-    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection
+    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection,
+    createSourceSequenceExecution: P4SourceSequenceExecutionFactory
 ) => ReturnType<ResearchPipelineAdapters["runWalkForwardValidation"]>;
 
 type P4ConformalStageExecutor = (
@@ -46,7 +47,8 @@ type P4ConformalStageExecutor = (
     measurements: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[2],
     nullEvidence: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[3],
     walkForwardEvidence: Parameters<ResearchPipelineAdapters["runConformalValidation"]>[4],
-    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection
+    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection,
+    createSourceSequenceExecution: P4SourceSequenceExecutionFactory
 ) => ReturnType<ResearchPipelineAdapters["runConformalValidation"]>;
 
 export interface P4ValidationStageExecutorMap {
