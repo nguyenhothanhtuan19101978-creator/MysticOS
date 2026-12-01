@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
     P4ValidationAdapterRegistry,
-    persistP4ValidationArtifact,
-    type P4ValidationArtifact
+    persistP4ValidationArtifact
 } from "./P4ValidationAdapterRegistry";
+import type { P4ValidationArtifact } from "./P4ValidationAdapters";
 import { InMemoryExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 
 const HASH_A = "sha256:" + "a".repeat(64);
