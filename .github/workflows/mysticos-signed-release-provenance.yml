@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mysticos-signed-release-\${{ inputs.release_tag }}
+  group: mysticos-signed-release-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
-      source_revision: \${{ steps.revision.outputs.sha }}
+      source_revision: ${{ steps.revision.outputs.sha }}
     defaults:
       run:
         working-directory: ui/command-center
@@ -29,14 +29,14 @@ jobs:
       - name: Checkout requested release tag
         uses: actions/checkout@v4
         with:
-          ref: \${{ inputs.release_tag }}
+          ref: ${{ inputs.release_tag }}
           fetch-depth: 0
 
       - name: Validate protected release tag and capture revision
         id: revision
         working-directory: .
         env:
-          RELEASE_TAG: \${{ inputs.release_tag }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
           set -euo pipefail
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || {
@@ -66,7 +66,7 @@ jobs:
       - name: Upload unsigned build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mysticos-release-dist-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: mysticos-release-dist-${{ github.run_id }}-${{ github.run_attempt }}
           path: ui/command-center/dist/
           if-no-files-found: error
           retention-days: 7
@@ -88,7 +88,7 @@ jobs:
       - name: Checkout exact built source revision
         uses: actions/checkout@v4
         with:
-          ref: \${{ needs.build.outputs.source_revision }}
+          ref: ${{ needs.build.outputs.source_revision }}
           fetch-depth: 1
 
       - name: Set up Node.js 24
@@ -99,15 +99,15 @@ jobs:
       - name: Download unsigned build artifact
         uses: actions/download-artifact@v4
         with:
-          name: mysticos-release-dist-\${{ github.run_id }}-\${{ github.run_attempt }}
+          name: mysticos-release-dist-${{ github.run_id }}-${{ github.run_attempt }}
           path: ui/command-center/dist
 
       - name: Sign and verify release provenance
         env:
-          MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM: \${{ secrets.MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM }}
-          MYSTICOS_RELEASE_SIGNING_KEY_ID: \${{ vars.MYSTICOS_RELEASE_SIGNING_KEY_ID }}
-          MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON: \${{ secrets.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON }}
-          MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION: \${{ needs.build.outputs.source_revision }}
+          MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM }}
+          MYSTICOS_RELEASE_SIGNING_KEY_ID: ${{ vars.MYSTICOS_RELEASE_SIGNING_KEY_ID }}
+          MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON: ${{ secrets.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON }}
+          MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION: ${{ needs.build.outputs.source_revision }}
           MYSTICOS_REQUIRE_SIGNED_PROVENANCE: "1"
         run: |
           set -euo pipefail
@@ -117,7 +117,7 @@ jobs:
       - name: Upload signed release artifact
         uses: actions/upload-artifact@v4
         with:
-          name: mysticos-signed-release-\${{ inputs.release_tag }}-\${{ github.run_id }}
+          name: mysticos-signed-release-${{ inputs.release_tag }}-${{ github.run_id }}
           path: ui/command-center/dist/
           if-no-files-found: error
           retention-days: 30
