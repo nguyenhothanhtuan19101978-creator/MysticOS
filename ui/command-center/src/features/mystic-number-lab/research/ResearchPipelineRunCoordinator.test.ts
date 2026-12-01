@@ -20,6 +20,7 @@ import { buildConsensusTierSeries } from "./ConsensusTierSeries";
 import { createP3TestBundle, createP3TestContext, TEST_DATASET_HASH } from "./ResearchPipelineTestFixtures";
 import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 import { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
+import { buildP4CanonicalSourceProjection } from "./P4SourceProjection";
 
 const hash = TEST_DATASET_HASH;
 
@@ -86,6 +87,47 @@ function runInput(): ResearchPipelineRunInput {
     };
 }
 
+
+function regionalTestContext(): import("./ResearchPipelineOrchestrator").ResearchPipelineContext {
+    return {
+        schemaVersion: 1,
+        domain: "regional",
+        scope: {
+            domain: "regional",
+            lotteryTypeId: "lotto",
+            issuerId: "issuer-1",
+            issuanceId: "issuance-1",
+            regionId: "north",
+            definitionVersion: "1",
+            stationId: "station-1",
+            tierIds: ["first", "special"]
+        },
+        symbolEncoding: { domain: "regional", kind: "exact-digit-string", preservesLeadingZeroes: true },
+        observationOrdering: { domain: "regional", field: "drawDate", direction: "ascending", tieBreak: "none" },
+        method: { methodId: "p4-test", methodVersion: "1.0.0" },
+        window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 1 },
+        observationUnit: "eligible-draw",
+        researchStage: "descriptive_measurement",
+        validationPolicyVersion: "p4-test-policy-v1",
+        eligibleDrawCount: 1,
+        windowObservationCount: 1,
+        datasetIdentity: {
+            datasetVersion: "dataset-v1",
+            lotteryTypeId: "lotto",
+            issuerId: "issuer-1",
+            issuanceId: "issuance-1",
+            regionId: "north",
+            definitionVersion: "1",
+            stationId: "station-1",
+            tierIds: ["first", "special"],
+            resultCount: 3,
+            drawCount: 1,
+            contentHash: hash
+        },
+        completeness: { suppliedDrawCount: 1, eligibleDrawCount: 1, calendarDateGaps: [], limitations: [] }
+    } as unknown as import("./ResearchPipelineOrchestrator").ResearchPipelineContext;
+}
+
 function validationEvidence(
     passed: boolean,
     researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext,
@@ -104,9 +146,19 @@ function validationEvidence(
 
 async function registeredP4Evidence(
     stage: "p4_null_validation" | "p4_walk_forward_validation" | "p4_conformal_validation",
+    sourceDataset: ResearchPipelineDataset,
     researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext,
     result: unknown
 ) {
+    const sourceProjection = buildP4CanonicalSourceProjection(sourceDataset, researchContext);
+    const sourceProjectionHash = await hashExperimentSnapshotPayload(sourceProjection);
+    const input = {
+        datasetContentHash: researchContext.datasetIdentity.contentHash,
+        contextHash: await hashExperimentSnapshotPayload(researchContext),
+        sourceProjection,
+        sourceProjectionHash,
+        observations: [stage]
+    };
     return {
         passed: true,
         artifact: {
@@ -119,16 +171,8 @@ async function registeredP4Evidence(
                 datasetContentHash: researchContext.datasetIdentity.contentHash,
                 contextHash: await hashExperimentSnapshotPayload(researchContext)
             },
-            input: {
-                datasetContentHash: researchContext.datasetIdentity.contentHash,
-                contextHash: await hashExperimentSnapshotPayload(researchContext),
-                observations: [stage]
-            },
-            inputHash: await hashExperimentSnapshotPayload({
-                datasetContentHash: researchContext.datasetIdentity.contentHash,
-                contextHash: await hashExperimentSnapshotPayload(researchContext),
-                observations: [stage]
-            }),
+            input,
+            inputHash: await hashExperimentSnapshotPayload(input),
             resultHash: await hashExperimentSnapshotPayload(result),
             result
         },
@@ -148,7 +192,7 @@ function adapters(options: {
     onP3Started?: () => void;
 } = {}): ResearchPipelineAdapters {
     return {
-        buildContext: async () => createP3TestContext(hash),
+        buildContext: async () => regionalTestContext(),
         runP3Measurements: async ({ dataset: source, context: researchContext, tierSeries }) => {
             options.onP3Started?.();
             if (options.p3WaitForRelease) await options.p3WaitForRelease;
@@ -206,9 +250,9 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (_source, researchContext, _measurements) => {
+        }, async (source, researchContext, _measurements) => {
             calls.push("null");
-            return registeredP4Evidence("p4_null_validation", researchContext, {
+            return registeredP4Evidence("p4_null_validation", source, researchContext, {
                 statisticId: "declared-statistic",
                 pValue: 0.12
             });
@@ -217,9 +261,9 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (_source, researchContext, _measurements, _nullEvidence) => {
+        }, async (source, researchContext, _measurements, _nullEvidence) => {
             calls.push("walk-forward");
-            return registeredP4Evidence("p4_walk_forward_validation", researchContext, {
+            return registeredP4Evidence("p4_walk_forward_validation", source, researchContext, {
                 foldCount: 4,
                 aggregateScore: 0.25
             });
@@ -228,9 +272,9 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (_source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) => {
+        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) => {
             calls.push("conformal");
-            return registeredP4Evidence("p4_conformal_validation", researchContext, {
+            return registeredP4Evidence("p4_conformal_validation", source, researchContext, {
                 empiricalCoverage: 0.91
             });
         });
@@ -293,19 +337,19 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (_source, researchContext, _measurements) =>
+        }, async (source, researchContext, _measurements) =>
             registeredP4Evidence("p4_null_validation", researchContext, { pValue: 0.1 }));
         registry.registerExecutor({
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (_source, researchContext, _measurements, _nullEvidence) =>
+        }, async (source, researchContext, _measurements, _nullEvidence) =>
             registeredP4Evidence("p4_null_validation", researchContext, { wrongStage: true }));
         registry.registerExecutor({
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (_source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) =>
+        }, async (source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) =>
             registeredP4Evidence("p4_conformal_validation", researchContext, { coverage: 0.9 }));
         const runStore = new InMemoryExperimentRunStore();
         const snapshotStore = new InMemoryExperimentSnapshotStore();
