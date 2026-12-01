@@ -114,6 +114,35 @@ describe("P4ValidationAdapterRegistry", () => {
         }, executor)).toThrow(/cannot be replaced/i);
     });
 
+    it("requires the explicit source-bound registration path for production stages", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const entry = descriptor();
+        registry.register(entry);
+        const executor = (async () => ({}) as never) as never;
+        registry.registerExecutor({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage
+        }, executor);
+        expect(registry.isSourceBoundExecutor(entry)).toBe(false);
+        expect(() => registry.assertSourceBoundExecutorForStage(entry.stage))
+            .toThrow(/registerSourceBoundExecutor/i);
+    });
+
+    it("marks only source-bound registrations as eligible for production", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const entry = descriptor();
+        registry.register(entry);
+        const executor = (async () => ({}) as never) as never;
+        registry.registerSourceBoundExecutor({
+            adapterId: entry.adapterId,
+            adapterVersion: entry.adapterVersion,
+            stage: entry.stage
+        }, executor);
+        expect(registry.isSourceBoundExecutor(entry)).toBe(true);
+        expect(() => registry.assertSourceBoundExecutorForStage(entry.stage)).not.toThrow();
+    });
+
     it("fails closed when a registered descriptor has no executable handler", () => {
         const registry = new P4ValidationAdapterRegistry();
         registry.register(descriptor());
