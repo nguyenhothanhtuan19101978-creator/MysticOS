@@ -7,7 +7,7 @@ import {
     createDeterministicPipelineProvenance,
     createDeterministicSeedSpec
 } from "./DeterministicResearch";
-import { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
+import { P4ValidationAdapterRegistry, createP4SourceBoundExecutorAttestation } from "./P4ValidationAdapterRegistry";
 
 const indexedDBOpen = vi.fn();
 const datasetHash = "sha256:" + "a".repeat(64);
@@ -180,7 +180,7 @@ describe("MysticNumberLabResearchRuntime", () => {
                 adapterId: entry.adapterId,
                 adapterVersion: entry.adapterVersion,
                 stage: entry.stage
-            }, (async () => ({}) as never) as never);
+            }, (async () => ({}) as never) as never, createP4SourceBoundExecutorAttestation(entry));
         }
         const runtime = createMysticNumberLabResearchRuntime({
             p4ValidationRegistry: registry
