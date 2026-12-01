@@ -34,7 +34,6 @@ export function createReleaseAttestationMessage(provenanceBytes, sourceRevision)
 
 export function verifyReleaseProvenanceSignature({
   provenanceBytes,
-  provenance,
   attestation,
   trustedPublicKeyPem,
   expectedKeyId,
@@ -51,9 +50,17 @@ export function verifyReleaseProvenanceSignature({
     throw new Error("Trusted release key configuration is invalid.");
   }
   if (!ArrayBuffer.isView(provenanceBytes) || provenanceBytes.BYTES_PER_ELEMENT !== 1 ||
-      provenanceBytes.byteLength === 0 || !provenance || typeof provenance !== "object" ||
-      Array.isArray(provenance)) {
-    throw new Error("Valid provenance bytes and parsed provenance are required.");
+      provenanceBytes.byteLength === 0) {
+    throw new Error("Non-empty provenance bytes are required.");
+  }
+  let provenance;
+  try {
+    provenance = JSON.parse(Buffer.from(provenanceBytes).toString("utf8"));
+  } catch {
+    throw new Error("Provenance bytes must contain valid JSON.");
+  }
+  if (!provenance || typeof provenance !== "object" || Array.isArray(provenance)) {
+    throw new Error("Parsed provenance must be an object.");
   }
 
   exactKeys(attestation, [
