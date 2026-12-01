@@ -1,0 +1,30 @@
+import type { ResearchPipelineDataset, ResearchPipelineContext } from "./ResearchPipelineOrchestrator";
+import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
+export interface P4SourceObservation { readonly sequenceIndex: number; readonly drawId: string; readonly drawDate: string; readonly value: string; }
+export interface P4SourceSequence { readonly stationId: string; readonly tierId: string; readonly withinDrawPosition: number; readonly observationCount: number; readonly observations: readonly P4SourceObservation[]; }
+export interface P4CanonicalSourceProjection {
+ readonly schemaVersion: 1; readonly projectionId: "consensus-tier-position-sequences-v1";
+ readonly datasetId: string; readonly datasetContentHash: string; readonly scopeId: string;
+ readonly window: ResearchPipelineContext["window"]; readonly eligibleDrawCount: number;
+ readonly sequences: readonly P4SourceSequence[];
+}
+function compareText(a:string,b:string):number{return a<b?-1:a>b?1:0;}
+/** One independent chronological stream per regional station/tier/result position. */
+export function buildP4CanonicalSourceProjection(dataset:ResearchPipelineDataset,context:ResearchPipelineContext):P4CanonicalSourceProjection{
+ if(!dataset||!context||context.domain!=="regional") throw new Error("P4 consensus source projection requires an explicit regional research context.");
+ if(dataset.contentHash.toLowerCase()!==context.datasetIdentity.contentHash.toLowerCase()||!dataset.datasetId.trim()||!/^sha256:[a-f0-9]{64}$/i.test(dataset.contentHash)) throw new Error("P4 source projection dataset identity does not match the regional research context.");
+ const {scope}=context;
+ const draws=[...dataset.consensus.validatedDraws].filter(d=>d.stationId===scope.stationId).sort((a,b)=>compareText(a.drawDate,b.drawDate));
+ if(draws.length!==context.eligibleDrawCount||context.window.endExclusive>draws.length||context.window.startInclusive<0||context.window.endExclusive<=context.window.startInclusive) throw new Error("P4 source projection draw sequence does not match the regional eligible-draw window.");
+ const ids=new Set<string>();
+ for(const draw of draws){if(draw.status!=="validated"||!/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate)||ids.has(draw.drawId)) throw new Error("P4 source projection requires unique, validated, chronologically identified draws.");ids.add(draw.drawId);}
+ const sequences:P4SourceSequence[]=[];
+ for(const tierId of [...scope.tierIds].sort(compareText)){
+  const perDraw=draws.map(draw=>{const values=draw.results[tierId];if(!Array.isArray(values)||values.length===0||values.some(v=>typeof v!=="string"||!/^\d{2}$/.test(v)))throw new Error("P4 source projection contains a missing or malformed tier result sequence.");return values;});
+  const count=perDraw[0].length;
+  if(perDraw.some(values=>values.length!==count))throw new Error("P4 source projection rejects missing result positions; each tier position must exist in every eligible draw.");
+  for(let position=0;position<count;position++){const observations=draws.map((draw,sequenceIndex)=>Object.freeze({sequenceIndex,drawId:draw.drawId,drawDate:draw.drawDate,value:perDraw[sequenceIndex][position]}));sequences.push(Object.freeze({stationId:scope.stationId,tierId,withinDrawPosition:position,observationCount:observations.length,observations:Object.freeze(observations)}));}
+ }
+ if(!sequences.length)throw new Error("P4 source projection requires at least one selected tier-position sequence.");
+ return Object.freeze({schemaVersion:1,projectionId:"consensus-tier-position-sequences-v1",datasetId:dataset.datasetId,datasetContentHash:dataset.contentHash,scopeId:getP3ResearchScopeId(context),window:Object.freeze({...context.window}),eligibleDrawCount:context.eligibleDrawCount,sequences:Object.freeze(sequences)});
+}
