@@ -251,7 +251,8 @@ then resolves exactly one executable handler for each P4 stage and replaces
 the caller-supplied P4 callbacks with those registry-bound handlers. A
 metadata-only registry cannot claim a run. The P4 executor's result must be a
 schema-versioned artifact for the exact stage, with SHA-256 input/result and
-preregistration identities; its result hash is independently recomputed
+preregistration identities; the artifact's dataset hash must equal the
+claimed run dataset hash, and its result hash is independently recomputed
 before the stage is accepted.
 
 The existing `ResearchPipelineRunService` remains the single lifecycle writer:
