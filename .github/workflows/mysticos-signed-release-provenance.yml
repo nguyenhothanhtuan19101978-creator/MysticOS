@@ -127,6 +127,8 @@ jobs:
     needs: [build, sign]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: mysticos-release-signing
     permissions:
       contents: read
       actions: read
