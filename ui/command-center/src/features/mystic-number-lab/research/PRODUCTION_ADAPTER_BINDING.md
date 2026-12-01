@@ -339,3 +339,4 @@ constructed directly from the selected projection sequence and that any
 transformation is deterministic, versioned and retained in the artifact.
 No production adapter, approved preregistration or real research run is
 created by this checkpoint. Test data remains synthetic and test-only.
+Targeted Máy 2 Vitest and production build verification are pending.
