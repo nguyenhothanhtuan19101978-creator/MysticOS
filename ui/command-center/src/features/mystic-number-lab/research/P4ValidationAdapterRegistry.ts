@@ -1,9 +1,6 @@
 import { hashExperimentSnapshotPayload, type ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import type { P4ValidationArtifact } from "./P4ValidationAdapters";
-import type {
-    ResearchPipelineAdapters,
-    ValidationStageEvidence
-} from "./ResearchPipelineOrchestrator";
+import type { ResearchPipelineAdapters } from "./ResearchPipelineOrchestrator";
 
 export type P4ValidationStage =
     | "p4_null_validation"
@@ -30,7 +27,6 @@ export interface P4ValidationStageExecutorMap {
     readonly p4_conformal_validation: ResearchPipelineAdapters["runConformalValidation"];
 }
 
-export type P4ValidationStageEvidence = ValidationStageEvidence;
 
 const HASH_PATTERN = /^sha256:[a-f0-9]{64}$/i;
 
