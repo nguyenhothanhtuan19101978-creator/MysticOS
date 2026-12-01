@@ -192,10 +192,10 @@ export class P4ValidationAdapterRegistry {
         executor: P4ValidationStageExecutorMap[TStage],
         attestation: P4SourceBoundExecutorAttestation
     ): void {
-        this.registerExecutorInternal(request, executor, false);
         const descriptor = this.resolve(request);
         const key = this.key(descriptor);
         const validated = validateSourceBoundAttestation(descriptor, attestation);
+        this.registerExecutorInternal(request, executor, false);
         this.sourceBoundExecutors.set(key, validated);
     }
 
