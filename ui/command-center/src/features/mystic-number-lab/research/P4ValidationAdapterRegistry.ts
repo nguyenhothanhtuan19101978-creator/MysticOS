@@ -16,6 +16,73 @@ export interface P4ValidationAdapterDescriptor {
     readonly sourceRevision: string;
 }
 
+export type P4SourceBoundEntrypointId =
+    | "p4-null-from-source-sequence-v1"
+    | "p4-walk-forward-from-source-sequence-v1"
+    | "p4-conformal-from-source-sequence-v1";
+
+export interface P4SourceBoundExecutorAttestation {
+    readonly adapterId: string;
+    readonly adapterVersion: string;
+    readonly stage: P4ValidationStage;
+    readonly implementationHash: string;
+    readonly entrypointId: P4SourceBoundEntrypointId;
+}
+
+const SOURCE_BOUND_ENTRYPOINT_BY_STAGE: Readonly<Record<P4ValidationStage, P4SourceBoundEntrypointId>> = Object.freeze({
+    p4_null_validation: "p4-null-from-source-sequence-v1",
+    p4_walk_forward_validation: "p4-walk-forward-from-source-sequence-v1",
+    p4_conformal_validation: "p4-conformal-from-source-sequence-v1"
+});
+
+/** Creates a normalized attestation record. This record is declarative, not a cryptographic proof. */
+export function createP4SourceBoundExecutorAttestation(
+    descriptor: P4ValidationAdapterDescriptor
+): P4SourceBoundExecutorAttestation {
+    const normalized = validateDescriptor(descriptor);
+    return Object.freeze({
+        adapterId: normalized.adapterId,
+        adapterVersion: normalized.adapterVersion,
+        stage: normalized.stage,
+        implementationHash: normalized.implementationHash,
+        entrypointId: SOURCE_BOUND_ENTRYPOINT_BY_STAGE[normalized.stage]
+    });
+}
+
+function validateSourceBoundAttestation(
+    descriptor: P4ValidationAdapterDescriptor,
+    attestation: P4SourceBoundExecutorAttestation
+): P4SourceBoundExecutorAttestation {
+    if (!attestation || typeof attestation !== "object") {
+        throw new Error("A source-bound executor attestation is required.");
+    }
+    const normalized = validateDescriptor({
+        adapterId: attestation.adapterId,
+        adapterVersion: attestation.adapterVersion,
+        stage: attestation.stage,
+        implementationHash: attestation.implementationHash,
+        sourceRevision: descriptor.sourceRevision
+    });
+    if (normalized.adapterId !== descriptor.adapterId ||
+        normalized.adapterVersion !== descriptor.adapterVersion ||
+        normalized.stage !== descriptor.stage) {
+        throw new Error("Source-bound attestation identity/version/stage does not match the registered adapter.");
+    }
+    if (normalized.implementationHash !== descriptor.implementationHash) {
+        throw new Error("Source-bound attestation implementation hash does not match the registered descriptor.");
+    }
+    if (attestation.entrypointId !== SOURCE_BOUND_ENTRYPOINT_BY_STAGE[descriptor.stage]) {
+        throw new Error("Source-bound attestation entrypoint does not match the required stage-specific entrypoint.");
+    }
+    return Object.freeze({
+        adapterId: normalized.adapterId,
+        adapterVersion: normalized.adapterVersion,
+        stage: normalized.stage,
+        implementationHash: normalized.implementationHash,
+        entrypointId: attestation.entrypointId
+    });
+}
+
 export interface P4ValidationAdapterRequest {
     readonly adapterId: string;
     readonly adapterVersion: string;
@@ -90,7 +157,7 @@ function validateDescriptor(value: P4ValidationAdapterDescriptor): P4ValidationA
 export class P4ValidationAdapterRegistry {
     private readonly entries = new Map<string, P4ValidationAdapterDescriptor>();
     private readonly executors = new Map<string, P4ValidationStageExecutorMap[P4ValidationStage]>();
-    private readonly sourceBoundExecutors = new Set<string>();
+    private readonly sourceBoundExecutors = new Map<string, P4SourceBoundExecutorAttestation>();
 
     register(descriptor: P4ValidationAdapterDescriptor): void {
         const entry = validateDescriptor(descriptor);
@@ -122,9 +189,14 @@ export class P4ValidationAdapterRegistry {
      */
     registerSourceBoundExecutor<TStage extends P4ValidationStage>(
         request: P4ValidationAdapterRequest & { readonly stage: TStage },
-        executor: P4ValidationStageExecutorMap[TStage]
+        executor: P4ValidationStageExecutorMap[TStage],
+        attestation: P4SourceBoundExecutorAttestation
     ): void {
-        this.registerExecutorInternal(request, executor, true);
+        this.registerExecutorInternal(request, executor, false);
+        const descriptor = this.resolve(request);
+        const key = this.key(descriptor);
+        const validated = validateSourceBoundAttestation(descriptor, attestation);
+        this.sourceBoundExecutors.set(key, validated);
     }
 
     private registerExecutorInternal<TStage extends P4ValidationStage>(
@@ -141,7 +213,7 @@ export class P4ValidationAdapterRegistry {
             throw new Error("P4 adapter executor must be a function.");
         }
         this.executors.set(key, executor as P4ValidationStageExecutorMap[P4ValidationStage]);
-        if (sourceBound) this.sourceBoundExecutors.add(key);
+        if (sourceBound) throw new Error("Source-bound registration must use a validated attestation.");
     }
 
     assertSourceBoundExecutorForStage<TStage extends P4ValidationStage>(stage: TStage): void {
@@ -202,6 +274,11 @@ export class P4ValidationAdapterRegistry {
             a.adapterVersion.localeCompare(b.adapterVersion) ||
             a.stage.localeCompare(b.stage)
         ));
+    }
+
+    sourceBoundAttestation(request: P4ValidationAdapterRequest): P4SourceBoundExecutorAttestation | undefined {
+        const descriptor = this.resolve(request);
+        return this.sourceBoundExecutors.get(this.key(descriptor));
     }
 
     async manifestHash(): Promise<string> {
