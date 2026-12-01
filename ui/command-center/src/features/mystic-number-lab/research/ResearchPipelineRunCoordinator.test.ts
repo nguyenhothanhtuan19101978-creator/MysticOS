@@ -194,7 +194,12 @@ async function registeredP4Evidence(
                 version: "1.0.0",
                 configurationHash: "sha256:" + "a".repeat(64),
                 datasetContentHash: researchContext.datasetIdentity.contentHash,
-                contextHash: await hashExperimentSnapshotPayload(researchContext)
+                contextHash: await hashExperimentSnapshotPayload(researchContext),
+                sourceSequenceSelection: {
+                    stationId: selectedSequence.stationId,
+                    tierId: selectedSequence.tierId,
+                    withinDrawPosition: selectedSequence.withinDrawPosition
+                }
             },
             input,
             inputHash: await hashExperimentSnapshotPayload(input),
