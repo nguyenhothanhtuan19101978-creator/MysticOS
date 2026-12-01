@@ -168,8 +168,9 @@ The first production-binding slice is now committed on `main`:
 - HMM parameter sets are explicit external registry entries keyed by
   station/tier. Their exact initial, transition and emission matrices are
   SHA-256 checked before inference and decoding. The registry takes immutable
-  copies of those matrices. Missing or mismatched parameters fail closed; no
-  training or default matrix is generated.
+  copies of those matrices, and the exact matrices are retained in the P3
+  measurement artifact for reproducibility. Missing or mismatched parameters
+  fail closed; no training or default matrix is generated.
 - TIR is emitted through the existing evaluator with no standardized lenses,
   and the adapter asserts the resulting state remains `not_scored`.
 
