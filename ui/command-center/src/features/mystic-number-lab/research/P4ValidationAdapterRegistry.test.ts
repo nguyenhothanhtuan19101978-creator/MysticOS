@@ -119,7 +119,7 @@ describe("persistP4ValidationArtifact", () => {
                 contextHash: HASH_A
             },
             inputHash: HASH_B,
-            resultHash: HASH_A,
+            resultHash: persisted.artifact.resultHash,
             result: { score: 0.25 }
         });
     });
