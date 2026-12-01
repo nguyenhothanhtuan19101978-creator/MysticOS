@@ -99,6 +99,7 @@ describe("P4ValidationAdapters", () => {
         expect(artifact.inputHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(artifact.resultHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(artifact.result.evaluation.surrogateStatistics).toHaveLength(12);
+        expect(artifact.result.multiplicity.rejectNull).toBe(false);
         expect(Object.isFrozen(artifact.result)).toBe(true);
     });
 
