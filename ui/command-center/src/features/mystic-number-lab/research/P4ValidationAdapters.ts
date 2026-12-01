@@ -76,6 +76,19 @@ async function assertPreregistration(preregistration: P4ValidationPreregistratio
     }
 }
 
+function assertContextIdentity(
+    preregistration: P4ValidationPreregistration,
+    datasetContentHash: string,
+    contextHash: string
+): void {
+    assertHash(datasetContentHash, "datasetContentHash");
+    assertHash(contextHash, "contextHash");
+    if (datasetContentHash.toLowerCase() !== preregistration.datasetContentHash.toLowerCase() ||
+        contextHash.toLowerCase() !== preregistration.contextHash.toLowerCase()) {
+        throw new Error("P4 adapter dataset/context identities do not match the preregistered identities.");
+    }
+}
+
 function freezeDeep<T>(value: T): T {
     if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
         Object.values(value as Record<string, unknown>).forEach(child => freezeDeep(child));
@@ -140,6 +153,8 @@ export interface P4NullValidationResult {
  */
 export async function executeP4NullValidation(input: {
     readonly preregistration: P4ValidationPreregistration;
+    readonly datasetContentHash: string;
+    readonly contextHash: string;
     readonly modelId: P4NullModelSpecification["modelId"];
     readonly observations: readonly string[];
     readonly metric: MetricAdapter<string>;
@@ -147,6 +162,7 @@ export async function executeP4NullValidation(input: {
 }): Promise<P4ValidationArtifact<"p4_null_validation", P4NullValidationResult>> {
     const preregistration = input.preregistration;
     await assertPreregistration(preregistration);
+    assertContextIdentity(preregistration, input.datasetContentHash, input.contextHash);
     const protocol = preregistration.nullValidation;
     if (protocol.familyTestIds.length !== 1 || protocol.familyTestIds[0] !== input.testId ||
         input.testId !== protocol.statisticId) {
@@ -245,6 +261,8 @@ export async function executeP4NullValidation(input: {
     };
     return createArtifact("p4_null_validation", preregistration, {
         model: specification,
+        datasetContentHash: input.datasetContentHash,
+        contextHash: input.contextHash,
         observations: input.observations,
         metric: { id: input.metric.id, version: input.metric.version },
         testId: input.testId
@@ -300,6 +318,8 @@ function aggregateFoldScores(
 
 export async function executeP4WalkForwardValidation<TObservation, TModel>(input: {
     readonly preregistration: P4ValidationPreregistration;
+    readonly datasetContentHash: string;
+    readonly contextHash: string;
     readonly observations: readonly WalkForwardObservation<TObservation>[];
     readonly target: P4WalkForwardTargetAdapter<TObservation, TModel>;
     readonly scoringRule: P4WalkForwardScoringAdapter<TObservation, TModel>;
@@ -307,6 +327,7 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
 }): Promise<P4ValidationArtifact<"p4_walk_forward_validation", P4WalkForwardResult>> {
     const preregistration = input.preregistration;
     await assertPreregistration(preregistration);
+    assertContextIdentity(preregistration, input.datasetContentHash, input.contextHash);
     const protocol = preregistration.walkForward;
     if (input.target.id !== protocol.targetId || input.target.version !== protocol.targetVersion) {
         throw new Error("Walk-forward target identity/version does not match preregistration.");
@@ -352,6 +373,8 @@ export async function executeP4WalkForwardValidation<TObservation, TModel>(input
     return createArtifact("p4_walk_forward_validation", preregistration, {
         target: { id: input.target.id, version: input.target.version },
         scoringRule: { id: input.scoringRule.id, version: input.scoringRule.version },
+        datasetContentHash: input.datasetContentHash,
+        contextHash: input.contextHash,
         aggregation: protocol.aggregation,
         forecastHorizon: protocol.forecastHorizon,
         observations: input.observations
@@ -376,6 +399,8 @@ export interface P4ConformalResult {
 
 export async function executeP4ConformalValidation<TObservation extends { readonly actualCandidateId: string }>(input: {
     readonly preregistration: P4ValidationPreregistration;
+    readonly datasetContentHash: string;
+    readonly contextHash: string;
     readonly observations: readonly TObservation[];
     readonly candidateUniverse: {
         readonly id: string;
@@ -386,6 +411,7 @@ export async function executeP4ConformalValidation<TObservation extends { readon
 }): Promise<P4ValidationArtifact<"p4_conformal_validation", P4ConformalResult>> {
     const preregistration = input.preregistration;
     await assertPreregistration(preregistration);
+    assertContextIdentity(preregistration, input.datasetContentHash, input.contextHash);
     const protocol = preregistration.conformal;
     if (input.candidateUniverse.id !== protocol.candidateUniverseId ||
         input.candidateUniverse.version !== protocol.candidateUniverseVersion) {
@@ -469,6 +495,8 @@ export async function executeP4ConformalValidation<TObservation extends { readon
             candidates: input.candidateUniverse.candidates
         },
         scoring: { id: input.scoring.id, version: input.scoring.version },
+        datasetContentHash: input.datasetContentHash,
+        contextHash: input.contextHash,
         calibrationRange: {
             startInclusive: protocol.calibrationStartInclusive,
             endExclusive: protocol.calibrationEndExclusive
