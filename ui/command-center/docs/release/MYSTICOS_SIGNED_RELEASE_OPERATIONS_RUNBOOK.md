@@ -20,23 +20,33 @@ workflow run has succeeded.
 - The current workflow creates and retains an artifact; it does not publish a
   GitHub Release or deploy the application.
 
-## 2. Create and protect the GitHub Environment
+## 2. GitHub Free + private repository limitation
 
-In repository Settings → Environments:
+MysticOS currently uses a private repository on GitHub Free. Under GitHub's
+current plan rules, Environments, Environment secrets, deployment branch/tag
+policies and deployment protection rules are not available for this
+combination. A workflow job that references `mysticos-release-signing` may
+cause GitHub to create an unprotected Environment implicitly; that does not
+create an approval gate and does not make Environment secrets available.
 
-1. Create an environment named exactly `mysticos-release-signing`.
-2. Configure required reviewers and prevent self-review where the repository
-   plan/settings support it. Select the smallest responsible reviewer group.
-3. Restrict deployment branches/tags to approved release tags (for example
-   `v*`) where the environment rules support that restriction.
-4. Do not allow arbitrary branches or pull-request refs to receive signing
-   secrets.
-5. Record the environment owner, security approver, reviewer group and
-   emergency contact in the organization's access-control record.
+Repository-level Actions secrets are available, but they can be referenced by
+any workflow in the repository. Therefore they are not an acceptable storage
+location for the long-lived production signing private key in this design.
+Do not create `MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM` as a repository
+secret. Organization-level secrets are also not available to private
+repositories on GitHub Free.
 
-The workflow currently references this exact environment in both `sign` and
-`verify`. Both jobs therefore require the environment to be available and
-approved according to its protection rules.
+The current workflow still contains `environment: mysticos-release-signing`
+and expects Environment secrets/variables. It is intentionally NOT ready for
+a signed release on this plan. Do not run the signing workflow or interpret
+an implicitly created Environment as protected.
+
+The approved path for this plan is external KMS/HSM signing with GitHub OIDC:
+GitHub Actions receives short-lived identity credentials, while the private
+key remains non-exportable in the external key service. The exact provider,
+OIDC trust conditions, signing API adapter and independent verifier integration
+must be selected and reviewed before changing the workflow. Until then, keep
+production signing disabled and fail-closed.
 
 ## 3. Generate and register the Ed25519 key
 
@@ -86,24 +96,34 @@ never accepted. Only retired keys may define `verifyUntil`.
 The public key in the keyring must correspond to the private key. The signing
 script checks this before it creates an attestation.
 
-## 5. Configure Environment secrets and variables
+## 5. Signing configuration — blocked pending external KMS/HSM
 
-In Settings → Environments → `mysticos-release-signing`:
+Do not configure signing secrets on GitHub Free for this private repository.
+In particular, do not store the Ed25519 private key as a repository secret:
+repository secrets are available to all workflows in the repository and do
+not provide an Environment approval boundary.
 
-**Environment secrets**
+Before enabling signing, select an external KMS/HSM provider that supports
+the required Ed25519 signing operation and GitHub Actions OIDC federation.
+Then implement and test all of the following:
 
-- `MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM`: complete private PKCS#8 PEM.
-- `MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON`: complete JSON keyring containing
-  public keys only.
+- A narrowly scoped OIDC trust policy bound to this repository, the exact
+  workflow identity, and the approved release tag/ref conditions.
+- A signer adapter that requests a short-lived cloud identity and asks the
+  KMS/HSM to sign the exact attestation bytes without exporting the private
+  key.
+- A key ID/public-key mapping that remains independently trusted by the
+  verifier, with lifecycle checks for active, retired and revoked keys.
+- An independent verification job that downloads the transferred artifact
+  and verifies the signature, expected source revision, integrity manifest
+  and every emitted asset.
+- Negative tests proving that untrusted refs, other workflows, missing OIDC
+  claims, wrong key IDs and tampered artifacts fail closed.
 
-**Environment variable**
-
-- `MYSTICOS_RELEASE_SIGNING_KEY_ID`: exact active key ID from the keyring.
-
-Do not put the private key in an Environment variable, repository variable,
-repository secret shared with unprotected workflows, or plaintext file in
-the repository. The workflow supplies the expected source revision from the
-build job; operators must not override it manually.
+The expected source revision must continue to come from the build job and
+must not be operator-overridable. Do not weaken strict mode to make a dry-run
+pass. Provider-specific setup instructions belong in a follow-up runbook
+revision after the provider is selected.
 
 ## 6. Protect release tags
 
@@ -122,15 +142,15 @@ rule must be configured in GitHub; the YAML workflow cannot create that rule.
 
 ## 7. First signed dry-run
 
-After the environment, secrets, variable, reviewer protection and tag rules
-have been independently checked:
+Only after the external KMS/HSM integration, OIDC trust policy, independent
+verifier and tag governance have been implemented and independently reviewed:
 
 1. Select a reviewed release candidate commit.
 2. Create an approved pre-release tag such as `v0.0.0-rc.1` (use the next
    unused version in the repository; do not overwrite an existing tag).
 3. Open Actions → MysticOS Signed Release Provenance → Run workflow.
 4. Supply the exact existing pre-release tag.
-5. Approve the protected environment deployment when requested.
+5. Confirm the workflow identity is accepted by the external KMS/HSM trust policy; there is no GitHub Environment approval gate on GitHub Free + private.
 6. Confirm all three jobs pass:
    - `build`: validates the tag, builds and uploads the immutable unsigned
      artifact.
@@ -173,11 +193,10 @@ and do not silently re-sign or overwrite an existing attestation.
 P5.8.27 operational dry-run is complete only when all of the following are
 recorded:
 
-- Environment exists with required protection and restricted deployment refs.
-- Release tag ruleset is active and tested.
-- Private key custody and recovery owner are documented outside the repository.
-- Environment secrets and key ID variable are provisioned and independently
-  reviewed without exposing their values.
+- External KMS/HSM is provisioned with non-exportable Ed25519 private key custody and a documented recovery owner.
+- GitHub OIDC trust is restricted to the exact repository, workflow identity and approved release refs, and negative tests prove unrelated workflows/refs cannot sign.
+- Release tag governance is active and tested independently of GitHub Environment rules.
+- Public keyring and key lifecycle policy are independently trusted by the verifier.
 - A real workflow run for an approved pre-release tag passes `build`, `sign`
   and the independent `verify` job.
 - The signed artifact and workflow evidence are retained under the release
