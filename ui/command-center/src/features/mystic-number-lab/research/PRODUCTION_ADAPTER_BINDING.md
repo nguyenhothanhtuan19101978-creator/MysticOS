@@ -194,3 +194,17 @@ two-digit regional categories as generic numeric observations.
 The companion test file uses test-only protocol fixtures and checks hash/freeze behavior, missing or unsupported null-model declarations, multiplicity family integrity, invalid alpha, conformal partition overlap, invalid walk-forward schedule, timestamps and dataset/window bounds. These fixtures are not production protocols or evidence of scientific approval.
 
 **Remaining in P5.8.6:** implement null, walk-forward and conformal execution adapters that consume this preregistered contract, emit inspectable artifacts with matching dataset/scope/window provenance, and test both passing and non-passing outcomes. The contract does not choose a production statistic, null model, target, score, candidate universe, HMM parameter or approval authority. No production run, registry activation, automatic execution or P4 validation claim is enabled by this slice.
+
+## P5.8.6 implementation checkpoint — P4 execution adapters
+
+`P4ValidationAdapters.ts` adds three opt-in execution adapters:
+
+- `executeP4NullValidation`: runs one preregistered null sampler and one declared statistic, evaluates the observed and surrogate series, applies the preregistered multiplicity correction, and retains sampler assumptions and limitations.
+- `executeP4WalkForwardValidation`: checks target/scoring-rule identities and versions, supplies the preregistered forecast horizon to both callbacks, evaluates chronological folds, aggregates them using the preregistered mean/median/worst-fold rule, and compares the aggregate with the declared threshold.
+- `executeP4ConformalValidation`: checks candidate-universe and nonconformity-score identities, slices the disjoint calibration/evaluation ranges, calibrates only on the former, evaluates candidate sets on the latter, and reports empirical coverage without upgrading the preregistered exchangeability claim.
+
+Each adapter verifies that the preregistration payload still matches its configuration hash and emits a stage-specific artifact carrying the preregistration, dataset and context identities plus SHA-256 hashes of the adapter input and result. Results are detached and deeply frozen before being returned.
+
+**Deliberate limits of this slice:** null validation currently accepts a singleton test family only; a multi-test family adapter is not yet implemented and preregistration rejects such a family. Only the currently implemented sampler version `1.0.0` is executable. Walk-forward target and scoring logic, and conformal candidate/nonconformity scoring, must be supplied as explicitly versioned adapters; this layer does not invent them. Conformal observations must carry their actual candidate identity. The adapters do not create or approve a production preregistration, register themselves in a production pipeline, persist run snapshots, or trigger automatic execution.
+
+Tests use synthetic fixtures solely to verify adapter mechanics. They are not production data, approved statistical protocols, or evidence of research performance.
