@@ -9,9 +9,9 @@ Status: implementation-readiness design; no production adapter or statistical po
 Map the existing P3/P4 research modules to the five roles required by
 `ResearchPipelineAdapters`. The runtime and persistence path already require
 all five roles, a complete adapter manifest, dataset-bound deterministic
-provenance and durable snapshots. The remaining gap is the production binding:
-the repository has algorithms and test fixtures, but no production adapter
-registry or application-owned workflow.
+provenance and durable snapshots. A regional P3 adapter implementation is now
+committed, but local verification, an independently reviewed HMM parameter
+registry, the P4 adapters and an application-owned run workflow remain open.
 
 ## Adapter role map
 
