@@ -656,3 +656,51 @@ private signing key, self-issued signature, trusted timestamp or external
 attestation service is introduced. Production adapters, approved
 preregistration, production datasets and real research execution remain
 disabled. Máy 2 tests and production build verification are pending.
+
+## P5.8.24 — external Ed25519 release provenance attestation
+
+A detached release-attestation contract now verifies the exact bytes of
+`mysticos-build-provenance.json` against an externally trusted Ed25519 public
+key. The signed message is domain-separated and binds both the SHA-256 digest
+of the exact provenance bytes and the provenance source revision. The
+attestation schema fixes the algorithm to Ed25519 and rejects unknown fields,
+wrong key IDs, malformed/non-canonical base64 signatures, digest drift,
+revision substitution and invalid key types.
+
+The isolated release-signing utility
+`scripts/create-release-provenance-attestation.mjs` accepts its Ed25519
+private key and key ID only through
+`MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM` and
+`MYSTICOS_RELEASE_SIGNING_KEY_ID`. It writes a detached
+`dist/mysticos-build-provenance-attestation.json` and refuses to overwrite an
+existing attestation. The private key must remain in a separate, access-
+controlled release-signing environment; it must never be committed, bundled
+into the application, or stored beside the generated artifacts.
+
+After the signing environment publishes the detached attestation, a verifier
+can check it using the independently provisioned
+`MYSTICOS_TRUSTED_RELEASE_PUBLIC_KEY_PEM` and
+`MYSTICOS_TRUSTED_RELEASE_KEY_ID`, then run
+`npm run verify:release-provenance`. Setting
+`MYSTICOS_REQUIRE_SIGNED_PROVENANCE=1` makes missing trusted key configuration
+or a missing detached attestation fail closed. The release-signature verifier
+is intentionally a separate post-signing command rather than part of
+`npm run build`: a clean build deletes/recreates `dist`, so a detached
+signature can only be checked after the isolated signer has produced and
+delivered it.
+
+The default local build remains independent of release signing. A missing
+signature is not reported as a verified release. The Ed25519 tests use
+ephemeral in-memory keypairs and synthetic provenance only; no production
+private key or trusted public key is embedded in the repository.
+
+**Evidence boundary:** this implements signature creation and verification
+protocol code, not a deployed signing service, key-management system, key
+rotation/revocation policy, CI identity attestation, trusted timestamp or
+proof that the signer reviewed the build. Trust depends on independent
+custody and distribution of the public key and protection of the private key.
+The signature proves that the holder of the corresponding private key signed
+the bound provenance digest and revision; it does not independently prove
+the source was safe or the build process uncompromised. Production adapters,
+approved preregistration, production datasets and real research execution
+remain disabled. Máy 2 verification is pending.
