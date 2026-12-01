@@ -320,7 +320,8 @@ digest before accepting the P4 artifact. A self-consistent but altered
 projection is rejected before that stage's snapshot is written.
 
 The projection fails closed for non-regional contexts, dataset/context
-identity mismatch, unclean consensus batches, invalid chronology, duplicate
+identity mismatch, unclean consensus batches, invalid chronology, invalid
+per-draw consensus hashes, mismatched tier sets/result cardinality, duplicate
 or ambiguous same-station same-date draws, malformed tier values, and
 inconsistent result-position cardinality across eligible draws. A missing
 position is not silently omitted or shifted into another position's stream.
