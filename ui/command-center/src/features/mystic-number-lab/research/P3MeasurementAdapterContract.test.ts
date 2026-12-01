@@ -229,8 +229,12 @@ describe("P3MeasurementAdapterContract", () => {
             ...value.series,
             stationId: "station-b"
         };
+        const extraCsi = {
+            ...value.bundle.csi[0]!,
+            stationId: "station-b"
+        };
         expect(() => validateP3MeasurementAdapterBundle({
-            bundle: value.bundle,
+            bundle: { ...value.bundle, csi: [...value.bundle.csi, extraCsi] },
             dataset: value.dataset,
             context: value.context,
             tierSeries: [value.series, extraSeries]
