@@ -197,7 +197,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (source, researchContext, measurements) => {
+        }, async (_source, researchContext, _measurements) => {
             calls.push("null");
             return registeredP4Evidence("p4_null_validation", researchContext, {
                 statisticId: "declared-statistic",
@@ -208,7 +208,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (source, researchContext, measurements, nullEvidence) => {
+        }, async (_source, researchContext, _measurements, _nullEvidence) => {
             calls.push("walk-forward");
             return registeredP4Evidence("p4_walk_forward_validation", researchContext, {
                 foldCount: 4,
@@ -219,7 +219,7 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (source, researchContext, measurements, nullEvidence, walkForwardEvidence) => {
+        }, async (_source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) => {
             calls.push("conformal");
             return registeredP4Evidence("p4_conformal_validation", researchContext, {
                 empiricalCoverage: 0.91
