@@ -65,6 +65,33 @@ describe("MysticNumberLabResearchRuntime", () => {
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
 
+    it("rejects a complete metadata registry unless every stage uses source-bound registration", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const stages = [
+            ["p4-null", "p4_null_validation"],
+            ["p4-walk-forward", "p4_walk_forward_validation"],
+            ["p4-conformal", "p4_conformal_validation"]
+        ] as const;
+        for (const [adapterId, stage] of stages) {
+            registry.register({
+                adapterId,
+                adapterVersion: "1.0.0",
+                stage,
+                implementationHash: "sha256:" + "a".repeat(64),
+                sourceRevision: "git:registry"
+            });
+            registry.registerExecutor({
+                adapterId,
+                adapterVersion: "1.0.0",
+                stage
+            }, (async () => ({}) as never) as never);
+        }
+        expect(() => createMysticNumberLabResearchRuntime({
+            p4ValidationRegistry: registry
+        })).toThrow(/registerSourceBoundExecutor/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+    });
+
     it("rejects an incomplete P4 runtime registry before constructing durable stores", () => {
         const registry = new P4ValidationAdapterRegistry();
         registry.register({
@@ -148,6 +175,13 @@ describe("MysticNumberLabResearchRuntime", () => {
             implementationHash,
             sourceRevision: "git:registry"
         });
+        for (const entry of registry.list()) {
+            registry.registerSourceBoundExecutor({
+                adapterId: entry.adapterId,
+                adapterVersion: entry.adapterVersion,
+                stage: entry.stage
+            }, (async () => ({}) as never) as never);
+        }
         const runtime = createMysticNumberLabResearchRuntime({
             p4ValidationRegistry: registry
         });
