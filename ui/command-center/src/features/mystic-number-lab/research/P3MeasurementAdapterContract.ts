@@ -119,7 +119,7 @@ function validateProvenance(
 function validateCsi(
     measurement: P3CategoricalCSIMeasurement,
     context: P3MeasurementContext,
-    knownSeries: ReadonlyMap<string, ConsensusTierSeries>,
+    knownSeries: ReadonlyMap<string, { series: ConsensusTierSeries; expectedObservationCount: number }>,
     seenSeries: Set<string>
 ): void {
     if (!measurement) throw new Error("A station/tier CSI measurement is required.");
@@ -199,10 +199,11 @@ function validateHmm(
     if (seenSeries.has(key)) throw new Error("P3 HMM bundle contains a duplicate station/tier sequence.");
     seenSeries.add(key);
 
-    const series = knownSeries.get(key);
-    if (!series || series.datasetContentHash !== dataset.contentHash) {
+    const selected = knownSeries.get(key);
+    if (!selected || selected.series.datasetContentHash !== dataset.contentHash) {
         throw new Error("HMM measurement must reference one verified station/tier sequence from the supplied dataset.");
     }
+    const { series, expectedObservationCount } = selected;
     validateProvenance(measurement.provenance, context, "HMM");
 
     const { inference, decoding } = measurement;
@@ -213,10 +214,10 @@ function validateHmm(
         inference.version !== decoding.version ||
         !Number.isSafeInteger(inference.stateCount) || inference.stateCount < 2 ||
         inference.stateCount !== decoding.stateCount ||
-        inference.observationCount !== series.observationCount ||
-        !Array.isArray(decoding.statePath) || decoding.statePath.length !== series.observationCount ||
-        !Array.isArray(inference.filteredProbabilities) || inference.filteredProbabilities.length !== series.observationCount ||
-        !Array.isArray(inference.posteriorProbabilities) || inference.posteriorProbabilities.length !== series.observationCount ||
+        inference.observationCount !== expectedObservationCount ||
+        !Array.isArray(decoding.statePath) || decoding.statePath.length !== expectedObservationCount ||
+        !Array.isArray(inference.filteredProbabilities) || inference.filteredProbabilities.length !== expectedObservationCount ||
+        !Array.isArray(inference.posteriorProbabilities) || inference.posteriorProbabilities.length !== expectedObservationCount ||
         decoding.statePath.some(state => !Number.isSafeInteger(state) || state < 0 || state >= inference.stateCount) ||
         !Number.isFinite(inference.logLikelihood) ||
         !Number.isFinite(decoding.pathLogProbability)) {
@@ -255,7 +256,7 @@ export function validateP3MeasurementAdapterBundle(input: {
 
     validateTir(bundle.tir, context);
 
-    const knownSeries = new Map<string, ConsensusTierSeries>();
+    const allSeries = new Map<string, ConsensusTierSeries>();
     for (const series of tierSeries) {
         if (series.datasetId !== dataset.datasetId ||
             series.datasetContentHash !== dataset.contentHash ||
@@ -264,12 +265,45 @@ export function validateP3MeasurementAdapterBundle(input: {
             !Array.isArray(series.observations) ||
             !Array.isArray(series.values) ||
             series.observations.length !== series.observationCount ||
-            series.values.length !== series.observationCount) {
+            series.values.length !== series.observationCount ||
+            series.observations.some((item, index) =>
+                item.sequenceIndex !== index || item.value !== series.values[index])) {
             throw new Error("P3 tier series must be complete and belong to the supplied consensus dataset.");
         }
         const key = JSON.stringify([series.stationId, series.tierId]);
-        if (knownSeries.has(key)) throw new Error("P3 input contains duplicate station/tier sequences.");
-        knownSeries.set(key, series);
+        if (allSeries.has(key)) throw new Error("P3 input contains duplicate station/tier sequences.");
+        allSeries.set(key, series);
+    }
+
+    const knownSeries = new Map<string, {
+        series: ConsensusTierSeries;
+        expectedObservationCount: number;
+    }>();
+    if (context.domain === "regional") {
+        const scopedDraws = dataset.consensus.validatedDraws
+            .filter(draw => draw.stationId === context.scope.stationId)
+            .sort((left, right) => left.drawDate < right.drawDate ? -1 : left.drawDate > right.drawDate ? 1 : 0);
+        if (scopedDraws.length !== context.eligibleDrawCount ||
+            context.window.endExclusive > scopedDraws.length) {
+            throw new Error("P3 regional series window does not match the validated station draw sequence.");
+        }
+        const selectedDrawIds = new Set(scopedDraws
+            .slice(context.window.startInclusive, context.window.endExclusive)
+            .map(draw => draw.drawId));
+        for (const tierId of context.scope.tierIds) {
+            const key = JSON.stringify([context.scope.stationId, tierId]);
+            const series = allSeries.get(key);
+            if (!series) throw new Error("P3 input is missing a selected regional station/tier sequence.");
+            const expectedObservationCount = series.observations.filter(item => selectedDrawIds.has(item.drawId)).length;
+            if (expectedObservationCount < 1) {
+                throw new Error("P3 selected regional station/tier window contains no observations.");
+            }
+            knownSeries.set(key, { series, expectedObservationCount });
+        }
+    } else {
+        for (const [key, series] of allSeries) {
+            knownSeries.set(key, { series, expectedObservationCount: series.observationCount });
+        }
     }
 
     if (!Array.isArray(bundle.csi) || bundle.csi.length !== knownSeries.size) {
@@ -277,7 +311,11 @@ export function validateP3MeasurementAdapterBundle(input: {
     }
     const seenCsiSeries = new Set<string>();
     for (const measurement of bundle.csi) {
-        validateCsi(measurement, context, knownSeries, seenCsiSeries);
+        const key = measurement ? JSON.stringify([measurement.stationId, measurement.tierId]) : "";
+        if (!knownSeries.has(key)) {
+            throw new Error("CSI measurement must reference one supplied station/tier sequence.");
+        }
+        validateCsi(measurement, context, new Map([[key, knownSeries.get(key)!.series]]), seenCsiSeries);
     }
     if (seenCsiSeries.size !== knownSeries.size ||
         [...knownSeries.keys()].some(key => !seenCsiSeries.has(key))) {
