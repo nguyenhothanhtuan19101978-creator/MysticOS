@@ -82,6 +82,11 @@ function selectedWindow(input: P3MeasurementAdapterInput) {
         draw => draw.stationId === context.scope.stationId
     );
     if (stationDraws.length !== context.eligibleDrawCount ||
+        context.window.unit !== "eligible-draws" ||
+        !Number.isSafeInteger(context.window.startInclusive) ||
+        !Number.isSafeInteger(context.window.endExclusive) ||
+        context.window.startInclusive < 0 ||
+        context.window.endExclusive <= context.window.startInclusive ||
         context.window.endExclusive > stationDraws.length) {
         throw new Error("Regional P3 station draw sequence does not match the validated context bounds.");
     }
@@ -165,6 +170,14 @@ export function createRegionalP3ProductionAdapter(
     requireText(configuration?.adapterVersion, "adapterVersion");
     if (!Array.isArray(configuration.hmmParameterSets)) {
         throw new Error("An explicit HMM parameter-set registry is required.");
+    }
+    const tirConfiguration = Object.freeze({
+        gate: Object.freeze({ ...configuration.tirConfiguration.gate }),
+        aggregation: Object.freeze({ ...configuration.tirConfiguration.aggregation })
+    });
+    const tirValidation = evaluateTirV0({ lenses: {}, config: tirConfiguration });
+    if (tirValidation.status !== "not_scored" || tirValidation.gatePassed !== false) {
+        throw new Error("P3 TIR configuration must produce a strictly not_scored result.");
     }
     const parameterSets = new Map<string, RegionalP3HMMParameterSet>();
     for (const parameterSet of configuration.hmmParameterSets) {
@@ -294,7 +307,7 @@ export function createRegionalP3ProductionAdapter(
 
             const tir = evaluateTirV0({
                 lenses: {},
-                config: configuration.tirConfiguration
+                config: tirConfiguration
             });
             if (tir.status !== "not_scored" || tir.gatePassed !== false) {
                 throw new Error("P3 TIR must remain strictly not_scored until validated null-standardized lenses exist.");
