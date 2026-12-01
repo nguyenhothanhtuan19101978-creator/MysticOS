@@ -14,6 +14,17 @@ function requireByteView(value, label) {
   }
 }
 
+function requireExactKeys(value, expected, label) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error(label + " must be an object.");
+  }
+  const actual = Object.keys(value).sort();
+  const wanted = [...expected].sort();
+  if (actual.length !== wanted.length || actual.some((key, index) => key !== wanted[index])) {
+    throw new Error(label + " contains missing or unexpected fields.");
+  }
+}
+
 function requireRevision(value, label) {
   if (typeof value !== "string" || !/^[a-f0-9]{40,64}$/i.test(value)) {
     throw new Error(label + " must be a resolved Git revision.");
@@ -32,6 +43,15 @@ export async function verifyIndependentBuildProvenance({
       provenance.schemaVersion !== 1 || provenance.attestationType !== PROVENANCE_TYPE) {
     throw new Error("Unsupported provenance record.");
   }
+
+  requireExactKeys(provenance, [
+    "schemaVersion", "attestationType", "sourceRevision",
+    "buildEnvironment", "buildCommand", "integrityManifest",
+  ], "Provenance record");
+  requireExactKeys(provenance.buildEnvironment,
+    ["nodeVersion", "platform", "architecture"], "Provenance build environment");
+  requireExactKeys(provenance.integrityManifest,
+    ["file", "sha256", "verifiedAssetCount"], "Provenance integrity reference");
 
   requireRevision(expectedSourceRevision, "Expected source revision");
   requireRevision(provenance.sourceRevision, "Provenance source revision");
@@ -62,7 +82,7 @@ export async function verifyIndependentBuildProvenance({
     throw new Error("Integrity manifest byte digest does not match provenance.");
   }
 
-  if (!integrityManifest || typeof integrityManifest !== "object" ||
+  if (!integrityManifest || typeof integrityManifest !== "object" || Array.isArray(integrityManifest) ||
       integrityManifest.schemaVersion !== 1 || integrityManifest.algorithm !== "sha256" ||
       integrityManifest.sourceRevision !== provenance.sourceRevision ||
       !Array.isArray(integrityManifest.assets) ||
