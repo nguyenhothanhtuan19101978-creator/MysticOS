@@ -105,6 +105,7 @@ function bindP4StageExecutor<TStage extends
         const evidence = await (executor as (...input: Parameters<Executor>) =>
             ReturnType<Executor>)(...args);
         const datasetContentHash = (args[0] as { readonly contentHash?: unknown } | undefined)?.contentHash;
+        const actualContextHash = await hashExperimentSnapshotPayload(args[1]);
         const artifact = evidence?.artifact as {
             schemaVersion?: unknown;
             stage?: unknown;
@@ -132,7 +133,8 @@ function bindP4StageExecutor<TStage extends
             !hashPattern.test(String(artifact.preregistration.datasetContentHash ?? "")) ||
             String(artifact.preregistration.datasetContentHash).toLowerCase() !==
                 String(datasetContentHash ?? "").toLowerCase() ||
-            !hashPattern.test(String(artifact.preregistration.contextHash ?? ""))) {
+            !hashPattern.test(String(artifact.preregistration.contextHash ?? "")) ||
+            String(artifact.preregistration.contextHash).toLowerCase() !== actualContextHash.toLowerCase()) {
             throw new Error("Registered P4 executor must return a complete, stage-matched P4 validation artifact.");
         }
         const actualResultHash = await hashExperimentSnapshotPayload(artifact.result);
