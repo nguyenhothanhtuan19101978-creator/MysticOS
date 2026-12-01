@@ -168,6 +168,9 @@ function validateInput(input: P4ValidationPreregistrationInput): void {
         new Set(nullSpec.familyTestIds).size !== nullSpec.familyTestIds.length) {
         throw new Error("Null validation requires a fixed, non-empty family of unique test IDs.");
     }
+    if (nullSpec.familyTestIds.length !== 1 || nullSpec.familyTestIds[0] !== nullSpec.statisticId) {
+        throw new Error("P5.8.6 currently requires a singleton null-test family matching statisticId; multi-test family execution is not yet registered.");
+    }
     if (!Array.isArray(nullSpec.nullModels) || nullSpec.nullModels.length === 0) {
         throw new Error("At least one explicitly selected null model is required.");
     }
