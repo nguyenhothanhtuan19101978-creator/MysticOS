@@ -21,6 +21,7 @@ import { createP3TestBundle, TEST_DATASET_HASH } from "./ResearchPipelineTestFix
 import { getP3ResearchScopeId } from "./P3MeasurementAdapterContract";
 import { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 import { buildP4CanonicalSourceProjection } from "./P4SourceProjection";
+import { createP4SourceSequenceExecution } from "./P4SourceSequenceExecution";
 
 const hash = TEST_DATASET_HASH;
 
@@ -154,33 +155,27 @@ async function registeredP4Evidence(
     const sourceProjection = sourceProjectionOverride ?? buildP4CanonicalSourceProjection(sourceDataset, researchContext);
     const sourceProjectionHash = await hashExperimentSnapshotPayload(sourceProjection);
     const selectedSequence = sourceProjection.sequences[0];
-    const observations = selectedSequence.observations.map(observation => {
-        if (stage === "p4_null_validation") return observation.value;
-        if (stage === "p4_walk_forward_validation") {
-            return { observedAt: observation.drawDate, value: observation.value };
-        }
-        return { actualCandidateId: observation.value };
-    });
-    const mappingId = stage === "p4_null_validation"
-        ? "categorical-values-v1"
-        : stage === "p4_walk_forward_validation"
-            ? "dated-categorical-values-v1"
-            : "actual-candidate-ids-v1";
-    const sourceObservationHash = await hashExperimentSnapshotPayload(observations);
+    const selection = {
+        stationId: selectedSequence.stationId,
+        tierId: selectedSequence.tierId,
+        withinDrawPosition: selectedSequence.withinDrawPosition
+    };
+    const execution = await createP4SourceSequenceExecution({ stage, projection: sourceProjection, selection });
+    const observations = execution.observations;
+    const sourceObservationHash = execution.observationsHash;
     const input = {
         datasetContentHash: researchContext.datasetIdentity.contentHash,
         contextHash: await hashExperimentSnapshotPayload(researchContext),
         sourceProjection,
         sourceProjectionHash,
-        sourceSequenceSelection: {
-            stationId: selectedSequence.stationId,
-            tierId: selectedSequence.tierId,
-            withinDrawPosition: selectedSequence.withinDrawPosition
-        },
+        sourceSequenceSelection: selection,
         sourceProjectionConsumption: {
-            schemaVersion: 1,
-            mappingId,
-            sourceObservationHash
+            schemaVersion: execution.schemaVersion,
+            mappingId: execution.mappingId,
+            sourceObservationHash,
+            sourceSequenceHash: execution.sourceSequenceHash,
+            observationsHash: execution.observationsHash,
+            executionContractHash: execution.executionContractHash
         },
         observations
     };
