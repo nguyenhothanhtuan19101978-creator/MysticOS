@@ -147,7 +147,7 @@ describe("P3MeasurementAdapterContract", () => {
         })).toThrow(/exactly one result for every supplied station\/tier/i);
 
         expect(() => validateP3MeasurementAdapterBundle({
-            bundle: { ...value.bundle, csi: [value.bundle.csi[0], value.bundle.csi[0]] },
+            bundle: { ...value.bundle, csi: [value.bundle.csi[0]!, value.bundle.csi[0]!] },
             dataset: value.dataset,
             context: value.context,
             tierSeries: [value.series]
@@ -159,7 +159,7 @@ describe("P3MeasurementAdapterContract", () => {
         expect(() => validateP3MeasurementAdapterBundle({
             bundle: {
                 ...value.bundle,
-                csi: [{ ...value.bundle.csi[0], tierId: "other-tier" }]
+                csi: [{ ...value.bundle.csi[0]!, tierId: "other-tier" }]
             },
             dataset: value.dataset,
             context: value.context,
