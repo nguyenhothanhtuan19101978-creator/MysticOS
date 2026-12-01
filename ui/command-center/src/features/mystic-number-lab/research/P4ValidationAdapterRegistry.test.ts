@@ -31,7 +31,12 @@ async function artifact(): Promise<P4ValidationArtifact<"p4_walk_forward_validat
             version: "1.0.0",
             configurationHash: HASH_A,
             datasetContentHash: HASH_B,
-            contextHash: HASH_A
+            contextHash: HASH_A,
+            sourceSequenceSelection: {
+                stationId: "station-fixture",
+                tierId: "tier-fixture",
+                withinDrawPosition: 0
+            }
         },
         inputHash: await hashExperimentSnapshotPayload(input),
         input,
