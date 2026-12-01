@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { resolve } from "node:path";
 import { verifyIndependentBuildProvenance } from "./independent-build-provenance.mjs";
 
@@ -16,7 +16,7 @@ try {
     integrityManifestBytes,
     integrityManifest,
     expectedSourceRevision,
-    readAsset: file => readFile(resolve(dist, file)),
+    readAsset: file => readFile(resolve(dist, file)),\n    listAssets: async () => (await readdir(resolve(dist, "assets")))\n      .filter(file => /\\.(?:js|css)$/.test(file))\n      .map(file => "assets/" + file),
   });
 
   console.log("[build-provenance-independent] PASS: independently verified " +
