@@ -72,7 +72,7 @@ export async function createP4SourceSequenceExecution(input: {
             observation.sequenceIndex !== index || typeof observation.value !== "string")) {
         throw new Error("Canonical source sequence ordering or cardinality is invalid.");
     }
-    const mappingId = stage === "p4_null_validation"
+    const mappingId: P4SourceSequenceExecution["mappingId"] = stage === "p4_null_validation"
         ? "categorical-values-v1"
         : stage === "p4_walk_forward_validation"
             ? "dated-categorical-values-v1"
