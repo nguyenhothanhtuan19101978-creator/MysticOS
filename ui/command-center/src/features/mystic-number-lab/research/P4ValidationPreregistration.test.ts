@@ -127,6 +127,29 @@ describe("P4ValidationPreregistration", () => {
             .rejects.toThrow(/unregistered null model/i);
     });
 
+
+    it("hashes the explicit source sequence selection and rejects malformed selectors", async () => {
+        const base = validInput();
+        const first = await createP4ValidationPreregistration(base);
+        const otherSequence = await createP4ValidationPreregistration({
+            ...base,
+            sourceSequenceSelection: {
+                ...base.sourceSequenceSelection,
+                withinDrawPosition: 1
+            }
+        });
+        expect(otherSequence.configurationHash).not.toBe(first.configurationHash);
+
+        await expect(createP4ValidationPreregistration({
+            ...base,
+            sourceSequenceSelection: { ...base.sourceSequenceSelection, stationId: " " }
+        })).rejects.toThrow(/stationId must be a non-empty string/i);
+        await expect(createP4ValidationPreregistration({
+            ...base,
+            sourceSequenceSelection: { ...base.sourceSequenceSelection, withinDrawPosition: -1 }
+        })).rejects.toThrow(/non-negative safe integer/i);
+    });
+
     it("requires a fixed multiplicity family and valid alpha", async () => {
         const base = validInput();
         const duplicateIds = {
