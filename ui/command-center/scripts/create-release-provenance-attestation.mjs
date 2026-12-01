@@ -59,7 +59,7 @@ try {
     { encoding: "utf8", flag: "wx" },
   );
   console.log("[build-provenance-release] SIGNED: detached Ed25519 attestation created for " +
-    provenance.sourceRevision + "; key " + keyId);
+    provenance.sourceRevision + "; assets " + verified.verifiedAssetCount + "; key " + keyId);
 } catch (error) {
   console.error("[build-provenance-release] SIGNING FAILED:", error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
