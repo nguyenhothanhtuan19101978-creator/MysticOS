@@ -23,6 +23,7 @@ export * from "./MetricFamilyEvaluation";
 export * from "./WalkForwardEvaluation";
 export * from "./ConditionalMonteCarloRollout";
 export * from "./ConformalPrediction";
+export * from "./P4ValidationPreregistration";
 export * from "./HiddenMarkovRegimeSwitching";
 export * from "./ResearchPipelineRunService";
 export * from "./ExperimentRunContracts";
