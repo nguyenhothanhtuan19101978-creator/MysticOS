@@ -96,13 +96,20 @@ async function verifyTerminalArtifactIntegrity(
     }
 }
 
+type P4PipelineStageCallbackMap = {
+    readonly p4_null_validation: ResearchPipelineAdapters["runNullValidation"];
+    readonly p4_walk_forward_validation: ResearchPipelineAdapters["runWalkForwardValidation"];
+    readonly p4_conformal_validation: ResearchPipelineAdapters["runConformalValidation"];
+};
+
 function bindP4StageExecutor<TStage extends
     "p4_null_validation" | "p4_walk_forward_validation" | "p4_conformal_validation">(
     stage: TStage,
     executor: import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage]
-): import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage] {
+): P4PipelineStageCallbackMap[TStage] {
     type Executor = import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage];
-    return (async (...args: Parameters<Executor>) => {
+    type Callback = P4PipelineStageCallbackMap[TStage];
+    return (async (...args: Parameters<Callback>) => {
         const sourceDataset = args[0] as ResearchPipelineDataset;
         const sourceContext = args[1] as import("./ResearchPipelineOrchestrator").ResearchPipelineContext;
         const expectedSourceProjection = buildP4CanonicalSourceProjection(sourceDataset, sourceContext);
@@ -208,7 +215,7 @@ function bindP4StageExecutor<TStage extends
             throw new Error("Registered P4 executor resultHash does not match its result payload.");
         }
         return evidence;
-    }) as Executor;
+    }) as Callback;
 }
 
 export class ResearchPipelineRunCoordinator {
