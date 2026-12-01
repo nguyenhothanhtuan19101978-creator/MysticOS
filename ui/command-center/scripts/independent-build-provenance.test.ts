@@ -33,7 +33,8 @@ function verify(overrides = {}) {
     integrityManifestBytes,
     integrityManifest,
     expectedSourceRevision: sourceRevision,
-    readAsset: async file => file === "assets/app.js" ? assetBytes : undefined,\n    listAssets: async () => ["assets/app.js"],
+    readAsset: async file => file === "assets/app.js" ? assetBytes : undefined,
+    listAssets: async () => ["assets/app.js"],
     ...overrides,
   });
 }
