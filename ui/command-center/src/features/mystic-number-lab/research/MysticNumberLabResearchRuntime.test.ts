@@ -65,6 +65,21 @@ describe("MysticNumberLabResearchRuntime", () => {
         expect(indexedDBOpen).not.toHaveBeenCalled();
     });
 
+    it("rejects an incomplete P4 runtime registry before constructing durable stores", () => {
+        const registry = new P4ValidationAdapterRegistry();
+        registry.register({
+            adapterId: "p4-null",
+            adapterVersion: "1.0.0",
+            stage: "p4_null_validation",
+            implementationHash: "sha256:" + "a".repeat(64),
+            sourceRevision: "git:registry"
+        });
+        expect(() => createMysticNumberLabResearchRuntime({
+            p4ValidationRegistry: registry
+        })).toThrow(/exactly one adapter for each null, walk-forward and conformal/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+    });
+
     it("fails fast for every public read API after close", async () => {
         const runtime = createRuntime();
         runtime.close();
