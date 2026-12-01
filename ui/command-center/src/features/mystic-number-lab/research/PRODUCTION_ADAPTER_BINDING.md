@@ -272,3 +272,21 @@ fixtures only; they do not represent production research results.
 Máy 2 focused tests and production build are pending. No production adapter
 manifest, approved P4 preregistration or real consensus research run is
 declared by this implementation checkpoint.
+
+## P5.8.11 implementation checkpoint — P4 research-context provenance binding
+
+The coordinator now computes the canonical SHA-256 identity of the exact
+research context passed to each registered P4 executor and requires the
+artifact's preregistration `contextHash` to match it. This is checked in
+addition to the existing dataset identity, stage identity, hash-format and
+result-payload digest checks. A syntactically valid but unrelated context hash
+is rejected before the corresponding P4 evidence snapshot is captured.
+
+The registered-executor integration fixture now derives its context hash
+from the actual test research context. A negative coordinator test supplies
+a different well-formed SHA-256 context hash while retaining otherwise valid
+stage evidence; the run fails and only the preceding P3 snapshot remains.
+Fixtures are synthetic protocol tests, not production research data.
+
+Máy 2 focused tests and production build are pending. This change does not
+approve preregistration or activate a production research run.
