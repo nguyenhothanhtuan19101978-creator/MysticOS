@@ -591,3 +591,33 @@ proof that the declared environment is uncompromised. The provenance file
 does not hash itself and is not intended to. Production research adapters,
 approved preregistration, production datasets and real research execution
 remain outside this checkpoint. Máy 2 verification is pending.
+
+## P5.8.22 — independent build provenance verification
+
+A second verifier now validates the provenance record without importing or
+calling the provenance-generation module or the first provenance verifier.
+It independently checks the provenance schema, checked-out Git revision,
+build-environment metadata, declared build command, exact integrity-manifest
+byte digest and asset count.
+
+The independent verifier also revalidates every listed emitted JavaScript and
+CSS asset directly from disk: it rejects malformed or duplicate entries,
+unsafe paths, missing/non-byte asset reads, byte-length mismatches and
+SHA-256 mismatches. This repeats the artifact checks through a separate
+implementation rather than treating the first verifier's PASS output as
+trusted input. The production build now runs this verifier after the original
+provenance verifier.
+
+Focused tests cover a valid record, source-revision drift, changed manifest
+bytes, manifest metadata disagreement, tampered asset bytes, duplicate
+entries, unsafe paths, unsupported build commands and malformed environment
+metadata.
+
+**Evidence boundary:** both verifiers still execute on the same local machine
+and consume locally generated files and the local Git checkout. Independent
+implementation reduces common-code coupling but does not create an external
+trust anchor, signature, trusted timestamp, reproducible-build guarantee or
+proof that the host is uncompromised. No production adapter, approved
+preregistration, production dataset or real research run is enabled. All
+verification fixtures are synthetic and test-only. Máy 2 focused tests and
+production build verification are pending.
