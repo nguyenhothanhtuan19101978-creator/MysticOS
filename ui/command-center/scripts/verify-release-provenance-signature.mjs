@@ -11,7 +11,6 @@ const requireTrusted = process.env.MYSTICOS_REQUIRE_SIGNED_PROVENANCE === "1";
 
 try {
   const provenanceBytes = await readFile(provenancePath);
-  const provenance = JSON.parse(provenanceBytes.toString("utf8"));
   let attestation;
   let attestationFound = false;
 
