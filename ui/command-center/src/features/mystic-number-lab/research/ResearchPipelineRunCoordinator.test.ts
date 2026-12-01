@@ -269,6 +269,60 @@ describe("ResearchPipelineRunCoordinator", () => {
         expect(await snapshotStore.listByRun(result.run.runId)).toHaveLength(4);
     });
 
+    it("fails the run when a registered P4 executor returns an artifact for another stage", async () => {
+        const registry = new P4ValidationAdapterRegistry();
+        const implementationHash = "sha256:" + "f".repeat(64);
+        const descriptors = [
+            { adapterId: "runNullValidation", adapterVersion: "1.0.0", stage: "p4_null_validation" as const },
+            { adapterId: "runWalkForwardValidation", adapterVersion: "1.0.0", stage: "p4_walk_forward_validation" as const },
+            { adapterId: "runConformalValidation", adapterVersion: "1.0.0", stage: "p4_conformal_validation" as const }
+        ];
+        for (const descriptor of descriptors) {
+            registry.register({ ...descriptor, implementationHash, sourceRevision: "git:stage-check" });
+        }
+        registry.registerExecutor({
+            adapterId: "runNullValidation",
+            adapterVersion: "1.0.0",
+            stage: "p4_null_validation"
+        }, async (_source, researchContext, _measurements) =>
+            registeredP4Evidence("p4_null_validation", researchContext, { pValue: 0.1 }));
+        registry.registerExecutor({
+            adapterId: "runWalkForwardValidation",
+            adapterVersion: "1.0.0",
+            stage: "p4_walk_forward_validation"
+        }, async (_source, researchContext, _measurements, _nullEvidence) =>
+            registeredP4Evidence("p4_null_validation", researchContext, { wrongStage: true }));
+        registry.registerExecutor({
+            adapterId: "runConformalValidation",
+            adapterVersion: "1.0.0",
+            stage: "p4_conformal_validation"
+        }, async (_source, researchContext, _measurements, _nullEvidence, _walkForwardEvidence) =>
+            registeredP4Evidence("p4_conformal_validation", researchContext, { coverage: 0.9 }));
+        const runStore = new InMemoryExperimentRunStore();
+        const snapshotStore = new InMemoryExperimentSnapshotStore();
+        const { coordinator } = makeCoordinator(runStore, snapshotStore, registry);
+        const base = { ...runInput(), runId: "run-p4-stage-mismatch" };
+        const input = {
+            ...base,
+            configuration: {
+                ...base.configuration,
+                adapterManifestHash: await registry.manifestHash(),
+                adapters: registry.list().map(item => ({
+                    adapterId: item.adapterId,
+                    adapterVersion: item.adapterVersion,
+                    implementationHash: item.implementationHash,
+                    sourceRevision: item.sourceRevision
+                }))
+            }
+        };
+        const result = await coordinator.execute(input, dataset(), adapters());
+        expect(result.run.status).toBe("failed");
+        expect(result.error).toMatch(/stage-matched P4 validation artifact/i);
+        expect(result.snapshots).toHaveLength(2);
+        expect(await snapshotStore.listByRun(input.runId)).toHaveLength(2);
+        expect((await runStore.get(input.runId))?.artifacts).toHaveLength(2);
+    });
+
     it("rejects a metadata-only P4 registry before claiming a run", async () => {
         const registry = new P4ValidationAdapterRegistry();
         const implementationHash = "sha256:" + "e".repeat(64);
