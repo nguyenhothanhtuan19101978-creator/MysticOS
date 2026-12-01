@@ -38,6 +38,15 @@ describe("P4SourceSequenceExecution", () => {
         expect(execution.sourceSequenceHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(execution.observationsHash).toMatch(/^sha256:[a-f0-9]{64}$/);
         expect(execution.executionContractHash).toMatch(/^sha256:[a-f0-9]{64}$/);
+        expect(execution.sourceProjectionConsumption).toMatchObject({
+            schemaVersion: 1,
+            mappingId: "categorical-values-v1",
+            sourceObservationHash: execution.observationsHash,
+            sourceSequenceHash: execution.sourceSequenceHash,
+            observationsHash: execution.observationsHash,
+            executionContractHash: execution.executionContractHash
+        });
+        expect(Object.isFrozen(execution.sourceProjectionConsumption)).toBe(true);
         expect(Object.isFrozen(execution)).toBe(true);
         expect(Object.isFrozen(execution.observations)).toBe(true);
     });
