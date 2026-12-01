@@ -52,12 +52,11 @@ describe("Ed25519 external release provenance attestation", () => {
       .toThrow(/digest mismatch/i);
   });
 
-  it("rejects provenance whose source revision was changed after signing", () => {
-    const changedBytes = new TextEncoder().encode(
-      JSON.stringify({ ...provenance, sourceRevision: "c".repeat(40) }, null, 2) + "\n",
-    );
-    expect(() => verify({ provenanceBytes: changedBytes }))
-      .toThrow(/digest mismatch/i);
+  it("rejects a modified signature even when the provenance digest is unchanged", () => {
+    const invalidSignature = Buffer.alloc(64, 7).toString("base64");
+    expect(() => verify({
+      attestation: { ...attestation, signature: invalidSignature },
+    })).toThrow(/signature verification failed/i);
   });
 
   it("rejects a mismatched trusted key ID", () => {
