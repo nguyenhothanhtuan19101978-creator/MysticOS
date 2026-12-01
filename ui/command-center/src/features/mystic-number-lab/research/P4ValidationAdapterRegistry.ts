@@ -1,5 +1,6 @@
 import { hashExperimentSnapshotPayload, type ExperimentSnapshotStore } from "./ImmutableSnapshotStore";
 import type { P4ValidationArtifact } from "./P4ValidationAdapters";
+import type { P4SourceSequenceExecution, P4SourceSequenceSelection } from "./P4SourceSequenceExecution";
 import type { ResearchPipelineAdapters } from "./ResearchPipelineOrchestrator";
 
 export type P4ValidationStage =
@@ -21,11 +22,14 @@ export interface P4ValidationAdapterRequest {
     readonly stage: P4ValidationStage;
 }
 
+type P4SourceSequenceExecutionFactory = (selection: P4SourceSequenceSelection) => Promise<P4SourceSequenceExecution>;
+
 type P4NullStageExecutor = (
     dataset: Parameters<ResearchPipelineAdapters["runNullValidation"]>[0],
     context: Parameters<ResearchPipelineAdapters["runNullValidation"]>[1],
     measurements: Parameters<ResearchPipelineAdapters["runNullValidation"]>[2],
-    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection
+    sourceProjection: import("./P4SourceProjection").P4CanonicalSourceProjection,
+    createSourceSequenceExecution: P4SourceSequenceExecutionFactory
 ) => ReturnType<ResearchPipelineAdapters["runNullValidation"]>;
 
 type P4WalkForwardStageExecutor = (
