@@ -47,6 +47,12 @@ describe("independent build provenance verification", () => {
     expect(result.sourceRevision).toBe(sourceRevision);
   });
 
+  it("rejects unexpected provenance fields", async () => {
+    await expect(verify({
+      provenance: { ...provenance, unsignedClaim: "trusted" },
+    })).rejects.toThrow(/unexpected fields/i);
+  });
+
   it("rejects checked-out source revision drift", async () => {
     await expect(verify({ expectedSourceRevision: "c".repeat(40) }))
       .rejects.toThrow(/source revision/i);
