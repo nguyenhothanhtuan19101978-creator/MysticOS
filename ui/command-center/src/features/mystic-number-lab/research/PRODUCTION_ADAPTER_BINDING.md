@@ -237,3 +237,37 @@ still requires reviewed adapter implementations, approved method configuration,
 real consensus data and an explicit runtime invocation.
 
 Máy 2 focused tests and production build are pending for this checkpoint.
+
+## P5.8.10 implementation checkpoint — executable P4 dispatch and artifact lifecycle
+
+`P4ValidationAdapterRegistry` now binds each immutable descriptor to one typed
+stage executor through `registerExecutor`. The executor is keyed by the same
+adapter ID, version and stage triple as its descriptor. Registering a second
+executor for that identity is rejected; resolving a descriptor without an
+executable handler fails closed.
+
+`ResearchPipelineRunCoordinator` verifies the run's adapter manifest first,
+then resolves exactly one executable handler for each P4 stage and replaces
+the caller-supplied P4 callbacks with those registry-bound handlers. A
+metadata-only registry cannot claim a run. The P4 executor's result must be a
+schema-versioned artifact for the exact stage, with SHA-256 input/result and
+preregistration identities; its result hash is independently recomputed
+before the stage is accepted.
+
+The existing `ResearchPipelineRunService` remains the single lifecycle writer:
+it records the P3 measurement and each P4 evidence result as a run-scoped
+append-only snapshot, verifies the persisted snapshot after append, and adds
+the corresponding artifact reference to the run. The coordinator verifies
+terminal artifact/snapshot one-to-one correspondence and recomputes payload
+hashes on terminal replay. No parallel persistence path or mutable snapshot
+update was introduced.
+
+Tests now cover executable handler binding, immutable handler identity,
+metadata-only registry rejection before run claim, dispatch through all three
+registered P4 handlers, stage-specific artifact capture, and continued use
+of the append-only snapshot lifecycle. Test artifacts are synthetic protocol
+fixtures only; they do not represent production research results.
+
+Máy 2 focused tests and production build are pending. No production adapter
+manifest, approved P4 preregistration or real consensus research run is
+declared by this implementation checkpoint.
