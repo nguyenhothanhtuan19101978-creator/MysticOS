@@ -212,7 +212,6 @@ export class P4ValidationAdapterRegistry {
             throw new Error("P4 adapter executor must be a function.");
         }
         this.executors.set(key, executor as P4ValidationStageExecutorMap[P4ValidationStage]);
-");
     }
 
     assertSourceBoundExecutorForStage<TStage extends P4ValidationStage>(stage: TStage): void {
