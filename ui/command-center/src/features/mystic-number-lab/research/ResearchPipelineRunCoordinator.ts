@@ -181,13 +181,21 @@ function bindP4StageExecutor<TStage extends
             String(actualInput.sourceProjectionHash ?? "").toLowerCase() !== expectedSourceProjectionHash.toLowerCase()) {
             throw new Error("Registered P4 executor input must retain the exact canonical tier-position source projection and its digest.");
         }
-        const selection = actualInput.sourceSequenceSelection as {
-            readonly stationId?: unknown;
-            readonly tierId?: unknown;
-            readonly withinDrawPosition?: unknown;
-        } | undefined;
-        const preregisteredSelection = artifact.preregistration.sourceSequenceSelection;
-        const selectionMatchesPreregistration = Boolean(preregisteredSelection) &&
+        const selectionCandidate = actualInput.sourceSequenceSelection;
+        const isValidSelection = (value: unknown): value is import("./P4SourceSequenceExecution").P4SourceSequenceSelection => {
+            if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+            const candidate = value as Record<string, unknown>;
+            return typeof candidate.stationId === "string" && candidate.stationId.trim().length > 0 &&
+                typeof candidate.tierId === "string" && candidate.tierId.trim().length > 0 &&
+                Number.isSafeInteger(candidate.withinDrawPosition) &&
+                (candidate.withinDrawPosition as number) >= 0;
+        };
+        const selection = isValidSelection(selectionCandidate) ? selectionCandidate : undefined;
+        const preregisteredSelectionCandidate = artifact.preregistration.sourceSequenceSelection;
+        const preregisteredSelection = isValidSelection(preregisteredSelectionCandidate)
+            ? preregisteredSelectionCandidate
+            : undefined;
+        const selectionMatchesPreregistration = Boolean(selection && preregisteredSelection) &&
             preregisteredSelection?.stationId === selection?.stationId &&
             preregisteredSelection?.tierId === selection?.tierId &&
             preregisteredSelection?.withinDrawPosition === selection?.withinDrawPosition;
