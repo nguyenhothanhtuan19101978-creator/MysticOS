@@ -300,3 +300,40 @@ The append-only P4 snapshot payload now includes both the canonical input and it
 The input envelope is the adapter's declared canonical input payload; it does not independently prove that an arbitrary external callback honestly derived every observation from the source dataset. Production approval still requires reviewed adapters that construct their input from approved dataset/context projections and explicit preregistration. Tests use synthetic fixtures only.
 
 Máy 2 focused tests and production build are pending. No production run is activated by this checkpoint.
+
+
+## P5.8.13 implementation checkpoint — canonical P4 tier-position source binding
+
+P4 registered-executor dispatch now derives a canonical source projection from
+the active regional consensus dataset and research context before accepting
+stage evidence. The projection uses the explicit regional station and tier
+scope and creates one independent chronological categorical sequence for
+each `(stationId, tierId, withinDrawPosition)`. Each observation retains its
+sequence index, draw ID, draw date and original two-character value. Leading
+zeroes are preserved; tiers, positions and stations are never concatenated.
+
+The projection is included in each registered P4 artifact's canonical
+`input` as `sourceProjection`, with `sourceProjectionHash`. The coordinator
+recomputes the expected projection from the dataset/context passed to that
+executor and independently verifies both the retained projection and its
+digest before accepting the P4 artifact. A self-consistent but altered
+projection is rejected before that stage's snapshot is written.
+
+The projection fails closed for non-regional contexts, dataset/context
+identity mismatch, unclean consensus batches, invalid chronology, duplicate
+or ambiguous same-station same-date draws, malformed tier values, and
+inconsistent result-position cardinality across eligible draws. A missing
+position is not silently omitted or shifted into another position's stream.
+The projection retains the full eligible station sequence and its explicit
+research window so P4 preregistration can select a chronological subrange
+without changing the source sequence identity.
+
+**Evidence boundary:** this binds the artifact's retained canonical source
+projection to the exact dataset/context supplied to the registered executor.
+It does not, by itself, prove that arbitrary third-party executor code used
+that projection rather than a different in-memory array when calculating its
+result. Production executor review must verify that stage observations are
+constructed directly from the selected projection sequence and that any
+transformation is deterministic, versioned and retained in the artifact.
+No production adapter, approved preregistration or real research run is
+created by this checkpoint. Test data remains synthetic and test-only.
