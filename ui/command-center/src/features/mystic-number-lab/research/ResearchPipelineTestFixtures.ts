@@ -60,30 +60,52 @@ export function createP3TestBundle(
 ): P3MeasurementBundle {
     const scopeId = getP3ResearchScopeId(context);
     const window = context.window;
-    const csiResult = {
-        methodId: "composite-structural-index-v1" as const,
-        methodVersion: "1.0.0" as const,
-        status: "provisional" as const,
-        score: csiScore,
-        unit: "normalized-descriptive-index-0-to-1" as const,
-        domain: context.domain,
-        datasetIdentity: context.datasetIdentity,
-        scope: context.scope,
-        window,
-        researchStage: "descriptive_measurement" as const,
-        validationPolicyVersion: context.validationPolicyVersion
-    };
     return {
-        csi: tierSeries.map(series => ({
-            stationId: series.stationId,
-            tierId: series.tierId,
-            result: csiResult,
-            provenance: {
+        csi: tierSeries.map(series => {
+            const provenance = {
                 datasetContentHash: dataset.contentHash,
                 scopeId,
                 window
-            }
-        })),
+            };
+            return {
+                stationId: series.stationId,
+                tierId: series.tierId,
+                result: {
+                    methodId: "composite-structural-index-v1" as const,
+                    methodVersion: "1.0.0" as const,
+                    status: "provisional" as const,
+                    score: csiScore,
+                    unit: "normalized-descriptive-index-0-to-1" as const,
+                    domain: context.domain,
+                    datasetIdentity: context.datasetIdentity,
+                    scope: context.scope,
+                    window,
+                    researchStage: "descriptive_measurement" as const,
+                    validationPolicyVersion: context.validationPolicyVersion,
+                    componentVector: {
+                        symbolicEntropy: {
+                            methodId: "empirical-shannon-entropy",
+                            methodVersion: "1.0.0",
+                            rawValue: 0.5,
+                            normalizedValue: 0.5,
+                            normalization: "divide-by-log2-declared-alphabet-size",
+                            sampleSize: series.observationCount,
+                            provenance
+                        },
+                        graphTopology: {
+                            methodId: "same-draw-undirected-weighted-cooccurrence",
+                            methodVersion: "1.0.0",
+                            rawValue: 0.4,
+                            normalizedValue: 0.4,
+                            normalization: "average-local-clustering-already-bounded-0-to-1",
+                            sampleSize: context.windowObservationCount,
+                            provenance
+                        }
+                    }
+                },
+                provenance
+            };
+        }),
         tir: {
             methodId: "topological-information-resonance",
             methodVersion: "0.1.0",
