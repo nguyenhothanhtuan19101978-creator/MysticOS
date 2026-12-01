@@ -451,3 +451,43 @@ pinning, deterministic transformation review or independent adapter testing.
 No production adapter, approved preregistration, production dataset or real
 research run is created by this change. All fixtures remain synthetic and
 test-only. Máy 2 targeted tests and production build are pending.
+
+
+## P5.8.17 implementation checkpoint — source-sequence-bound P4 adapter entrypoints
+
+`P4ValidationAdapters.ts` now exposes a source-sequence-bound entrypoint for
+each P4 stage:
+
+- `executeP4NullValidationFromSourceSequence` accepts only a null-validation
+  execution envelope and derives the categorical observations directly from
+  its immutable `observations` field.
+- `executeP4WalkForwardValidationFromSourceSequence` accepts only the dated
+  walk-forward envelope and derives chronological observations directly from
+  that envelope.
+- `executeP4ConformalValidationFromSourceSequence` accepts only the conformal
+  envelope and derives actual candidate IDs directly from its observations.
+
+These entrypoints do not accept a second caller-supplied observations array.
+They reject a stage/mapping mismatch or malformed mapped observations before
+calling the existing statistical adapter. Each resulting artifact retains the
+exact `sourceProjectionConsumption` receipt alongside the observations, and
+the artifact input hash is recomputed over that combined payload. This provides
+a supported, testable adapter path in which the observations actually passed
+to the statistical routines are the ones carried by the coordinator-created
+execution envelope.
+
+The adapter tests now exercise all three entrypoints using synthetic,
+test-only canonical projections. They compare the exact observations retained
+in each artifact with the immutable execution envelope and verify that the
+consumption receipt is retained unchanged.
+
+**Evidence boundary:** these entrypoints are the trusted integration path, but
+the registry still permits custom executor callbacks. A custom executor can
+continue to bypass these entrypoints, so production registry activation must
+bind reviewed implementations that call the stage-appropriate entrypoint.
+This is stronger executable evidence than a self-declared receipt alone, but
+it is not a cryptographic attestation of arbitrary callback control flow.
+Implementation hashes, source review and independent adapter tests remain
+required. No production adapter, approved preregistration, production dataset
+or real research run is created by this checkpoint. All fixtures remain
+synthetic and test-only. Máy 2 targeted tests and production build are pending.
