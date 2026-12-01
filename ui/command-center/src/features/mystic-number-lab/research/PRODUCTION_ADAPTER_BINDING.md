@@ -162,9 +162,12 @@ The first production-binding slice is now committed on `main`:
   same-draw co-occurrence graph and CSI v1 independently for each selected tier.
   Entropy uses the fixed categorical alphabet `00..99`; graph nodes are the
   observed symbols in that tier's selected window.
-- The adapter verifies each selected tier sequence against the original
-  consensus draw records before measuring it. It does not trust caller-mutated
-  observation values merely because the dataset ID/hash fields match.
+- Before measurement, the adapter independently recomputes the complete
+  consensus dataset digest, rejects quarantined/pending/disputed batches, and
+  verifies selected station chronology and consensus hashes. It then verifies
+  each selected tier sequence against the original consensus draw records; it
+  does not trust caller-mutated observation values merely because dataset
+  ID/hash fields match.
 - HMM parameter sets are explicit external registry entries keyed by
   station/tier. Their exact initial, transition and emission matrices are
   SHA-256 checked before inference and decoding. The registry takes immutable
