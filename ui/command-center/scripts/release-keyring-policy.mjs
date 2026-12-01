@@ -45,6 +45,10 @@ export function parseTrustedReleaseKeyring(keyringJson) {
   }
 
   const seen = new Set();
+  const activeCount = keyring.keys.filter(entry => entry && entry.status === "active").length;
+  if (activeCount > 1) {
+    throw new Error("Trusted release keyring may contain only one active signing key.");
+  }
   const entries = keyring.keys.map(entry => {
     exactKeys(entry, ENTRY_KEYS, "Trusted release key entry");
     if (typeof entry.keyId !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._-]{2,127}$/.test(entry.keyId) ||
