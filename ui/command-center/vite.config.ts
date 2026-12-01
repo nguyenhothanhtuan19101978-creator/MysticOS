@@ -3,6 +3,8 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 
 import { NodeCouncilBicanhCodeEvidenceProvider } from "./src/core/bicanh/evidence/retrieval/NodeCouncilBicanhCodeEvidenceProvider.js";
 
@@ -12,6 +14,47 @@ import { CouncilRealityInspectionFileIdempotencyStore } from "./src/core/bicanh/
 
 const MAX_CODE_EVIDENCE_REQUEST_BYTES = 8 * 1024;
 const PUBLIC_RELEASE_ASSETS = ["favicon.svg", "icons.svg"] as const;
+
+function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
+  return {
+    name: "mysticos-build-integrity",
+    apply: "build",
+    generateBundle(_options, bundle) {
+      const assets = Object.values(bundle)
+        .filter((entry) => entry.type === "asset" || entry.type === "chunk")
+        .filter((entry) => /\\.(?:js|css)$/.test(entry.fileName))
+        .map((entry) => {
+          const bytes = typeof entry.type === "asset"
+            ? (typeof entry.source === "string" ? Buffer.from(entry.source) : Buffer.from(entry.source))
+            : Buffer.from(entry.code);
+          return {
+            file: entry.fileName,
+            hash: "sha256:" + createHash("sha256").update(bytes).digest("hex"),
+            bytes: bytes.byteLength,
+          };
+        })
+        .sort((a, b) => a.file.localeCompare(b.file));
+      let sourceRevision = process.env.MYSTICOS_SOURCE_REVISION?.trim();
+      if (!sourceRevision) {
+        try {
+          sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+        } catch {
+          sourceRevision = "unresolved";
+        }
+      }
+      this.emitFile({
+        type: "asset",
+        fileName: "mysticos-build-integrity.json",
+        source: JSON.stringify({
+          schemaVersion: 1,
+          algorithm: "sha256",
+          sourceRevision,
+          assets,
+        }, null, 2) + "\\n",
+      });
+    },
+  };
+}
 
 function mysticosStaticPublicAssetsPlugin(): import("vite").Plugin {
   return {
@@ -194,6 +237,7 @@ export default defineConfig({
     councilCodeEvidencePlugin(),
     councilRealityInspectionPlugin(),
     mysticosStaticPublicAssetsPlugin(),
+    mysticosBuildIntegrityPlugin(),
   ],
 
   build: {
