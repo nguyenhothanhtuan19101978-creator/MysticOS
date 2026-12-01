@@ -162,7 +162,6 @@ async function registeredP4Evidence(
     };
     const execution = await createP4SourceSequenceExecution({ stage, projection: sourceProjection, selection });
     const observations = execution.observations;
-    const sourceObservationHash = execution.observationsHash;
     const input = {
         datasetContentHash: researchContext.datasetIdentity.contentHash,
         contextHash: await hashExperimentSnapshotPayload(researchContext),
