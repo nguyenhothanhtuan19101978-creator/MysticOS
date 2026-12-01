@@ -11,6 +11,7 @@ import {
 import { sha256CanonicalResearchValue } from "./DeterministicResearch";
 import {
     getP3ResearchScopeId,
+    type P3CategoricalCSIMeasurement,
     type P3CategoricalHMMMeasurement,
     type P3MeasurementAdapter,
     type P3MeasurementAdapterInput,
@@ -60,8 +61,11 @@ function validateParameterSetIdentity(parameterSet: RegionalP3HMMParameterSet): 
     if (!SHA256_PATTERN.test(parameterSet.parameterSetHash)) {
         throw new Error("HMM parameterSetHash must be a SHA-256 digest.");
     }
-    if (!parameterSet.parameters || typeof parameterSet.parameters !== "object") {
-        throw new Error("Externally specified HMM parameters are required.");
+    if (!parameterSet.parameters || typeof parameterSet.parameters !== "object" ||
+        !Array.isArray(parameterSet.parameters.initialProbabilities) ||
+        !Array.isArray(parameterSet.parameters.transitionMatrix) ||
+        !Array.isArray(parameterSet.parameters.emissionMatrix)) {
+        throw new Error("Externally specified HMM probability matrices are required.");
     }
 }
 
@@ -171,6 +175,9 @@ export function createRegionalP3ProductionAdapter(
     if (!Array.isArray(configuration.hmmParameterSets)) {
         throw new Error("An explicit HMM parameter-set registry is required.");
     }
+    if (!configuration.tirConfiguration?.gate || !configuration.tirConfiguration?.aggregation) {
+        throw new Error("An explicit versioned TIR configuration is required, even though P3 will not score TIR.");
+    }
     const tirConfiguration = Object.freeze({
         gate: Object.freeze({ ...configuration.tirConfiguration.gate }),
         aggregation: Object.freeze({ ...configuration.tirConfiguration.aggregation })
@@ -214,7 +221,7 @@ export function createRegionalP3ProductionAdapter(
                 window: { ...provenance.window }
             };
             const scopeId = provenance.scopeId;
-            const csi = [];
+            const csi: P3CategoricalCSIMeasurement[] = [];
             const hmm: P3CategoricalHMMMeasurement[] = [];
 
             for (const series of seriesList) {
