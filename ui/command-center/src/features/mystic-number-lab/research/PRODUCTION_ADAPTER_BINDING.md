@@ -684,8 +684,8 @@ environment runs `npm run sign:release-provenance` after receiving the
 complete build artifact. It then publishes the detached attestation separately
 from the build output.
 
-A verifier provisions `MYSTICOS_TRUSTED_RELEASE_PUBLIC_KEY_PEM` and
-`MYSTICOS_TRUSTED_RELEASE_KEY_ID` independently, places the detached
+A verifier provisions the externally maintained
+`MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON` independently, places the detached
 attestation beside the provenance file under `dist`, and runs
 `npm run verify:release-provenance`. Setting
 `MYSTICOS_REQUIRE_SIGNED_PROVENANCE=1` makes missing trusted key configuration
@@ -710,3 +710,84 @@ the bound provenance digest and revision; it does not independently prove
 the source was safe or the build process uncompromised. Production adapters,
 approved preregistration, production datasets and real research execution
 remain disabled. Máy 2 verification is pending.
+
+## P5.8.25 — protected release workflow and external key lifecycle
+
+The release verifier and signer now resolve attestation key IDs through an
+externally provisioned, exact-schema Ed25519 keyring
+(`MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON`). Each entry has a unique key ID,
+algorithm, public key, status, not-before and optional not-after timestamps.
+Active keys may sign and verify. Retired keys may verify historical
+attestations only until their explicit `verifyUntil` deadline and cannot sign
+new releases. Revoked keys are rejected for both operations. Unknown key IDs,
+duplicate IDs, malformed timestamps, invalid key types, unknown fields and
+invalid status transitions fail closed. The isolated signer also proves that
+the supplied private key corresponds to the active public key registered
+under the requested key ID before it signs.
+
+Key lifecycle procedure:
+1. Generate a new Ed25519 key pair in an approved secret-management system;
+   never generate or persist the private key in this repository or build job.
+2. Add the new public key as `active` in the externally distributed keyring
+   and provision the matching private key only to the protected signing
+   environment.
+3. Rotate by activating the replacement key and changing the previous key to
+   `retired` with an explicit historical verification deadline. Only one
+   active key should be designated for a release channel at a time.
+4. Revoke a compromised key by changing its status to `revoked` in the
+   independently distributed keyring. Verification rejects it immediately;
+   releases signed by it require incident review and re-signing with a new key.
+5. Retain old public keys and attestations only according to the stated
+   verification and retention policy. A retired key is not equivalent to a
+   revoked key.
+
+Keyring schema (timestamps must be canonical UTC ISO strings; nullable fields
+must be explicit):
+```json
+{
+  "schemaVersion": 1,
+  "keys": [
+    {
+      "keyId": "release-key-2026-a",
+      "algorithm": "Ed25519",
+      "publicKeyPem": "-----BEGIN PUBLIC KEY-----\\n...\\n-----END PUBLIC KEY-----\\n",
+      "status": "active",
+      "notBefore": "2026-01-01T00:00:00.000Z",
+      "notAfter": null,
+      "verifyUntil": null
+    }
+  ]
+}
+```
+
+The new manual workflow
+`.github/workflows/mysticos-signed-release-provenance.yml` builds an existing
+protected semantic-version tag in a build job, uploads the unsigned artifact,
+then checks out the exact same source revision in a separate signing job.
+The signing job runs only in the GitHub Environment
+`mysticos-release-signing`, receives the private key and public keyring
+through environment-scoped secrets, signs and verifies the detached
+attestation, and uploads a distinct signed artifact. It does not publish a
+GitHub Release or deploy the application.
+
+Repository administration is still required before this workflow can sign:
+create the `mysticos-release-signing` Environment; configure required
+reviewers and tag-only deployment restrictions; add
+`MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM` and
+`MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON` as Environment secrets; and set
+`MYSTICOS_RELEASE_SIGNING_KEY_ID` as an Environment variable. The keyring
+must be independently controlled and updated during rotation or revocation.
+Do not run the workflow until these controls and the protected release tag
+rules have been configured.
+
+Focused tests:
+`npm run test:release-provenance`.
+
+**Evidence boundary:** repository code and a manual two-job workflow are
+implemented, but no GitHub Environment, reviewer policy, environment secret,
+real key pair, protected tag rule, workflow run or signed production artifact
+is provisioned or verified by this commit. GitHub Environment protection
+settings and external keyring distribution remain operator-controlled trust
+anchors. A successful local test does not establish release authenticity.
+Production adapters, approved preregistration, production datasets and real
+research execution remain disabled. Máy 2 verification is pending.
