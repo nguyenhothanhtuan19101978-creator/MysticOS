@@ -91,6 +91,11 @@ export interface P4ValidationPreregistrationInput {
         readonly startInclusive: number;
         readonly endExclusive: number;
     };
+    readonly sourceSequenceSelection: {
+        readonly stationId: string;
+        readonly tierId: string;
+        readonly withinDrawPosition: number;
+    };
     readonly nullValidation: P4NullValidationPreregistration;
     readonly walkForward: P4WalkForwardPreregistration;
     readonly conformal: P4ConformalPreregistration;
@@ -152,6 +157,13 @@ function validateInput(input: P4ValidationPreregistrationInput): void {
         !Number.isSafeInteger(window.endExclusive) || window.startInclusive < 0 ||
         window.endExclusive <= window.startInclusive || window.endExclusive > input.eligibleDrawCount) {
         throw new Error("analysisWindow must be a non-empty range inside eligibleDrawCount.");
+    }
+
+    const selection = input.sourceSequenceSelection;
+    requireText(selection?.stationId, "sourceSequenceSelection.stationId");
+    requireText(selection?.tierId, "sourceSequenceSelection.tierId");
+    if (!Number.isSafeInteger(selection.withinDrawPosition) || selection.withinDrawPosition < 0) {
+        throw new Error("sourceSequenceSelection.withinDrawPosition must be a non-negative safe integer.");
     }
 
     const nullSpec = input.nullValidation;
