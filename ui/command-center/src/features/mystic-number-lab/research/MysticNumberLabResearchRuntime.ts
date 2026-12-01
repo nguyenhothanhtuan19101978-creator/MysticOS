@@ -10,6 +10,7 @@ import {
     type ResearchPipelineRunCoordinatorOptions
 } from "./ResearchPipelineRunCoordinator";
 import type { ExperimentRunRecord } from "./ExperimentRunContracts";
+import type { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 import { hashExperimentSnapshotPayload, type ExperimentSnapshot } from "./ImmutableSnapshotStore";
 import {
     REQUIRED_PIPELINE_ADAPTER_ROLES,
@@ -27,6 +28,8 @@ import type {
 export interface MysticNumberLabResearchRuntimeOptions {
     readonly persistence?: IndexedDbExperimentPersistenceOptions;
     readonly coordinator?: ResearchPipelineRunCoordinatorOptions;
+    /** First-class production binding for preregistered P4 stage implementations. */
+    readonly p4ValidationRegistry?: P4ValidationAdapterRegistry;
 }
 
 /**
@@ -44,12 +47,22 @@ export class MysticNumberLabResearchRuntime {
     private activeExecutions = 0;
 
     constructor(options: MysticNumberLabResearchRuntimeOptions = {}) {
+        const coordinatorRegistry = options.coordinator?.p4ValidationRegistry;
+        if (options.p4ValidationRegistry && coordinatorRegistry &&
+            options.p4ValidationRegistry !== coordinatorRegistry) {
+            throw new Error(
+                "Mystic Number Lab runtime and coordinator must use the same P4 validation registry instance."
+            );
+        }
+        const coordinatorOptions = options.p4ValidationRegistry
+            ? { ...options.coordinator, p4ValidationRegistry: options.p4ValidationRegistry }
+            : options.coordinator;
         this.snapshots = new IndexedDbExperimentPersistence(options.persistence);
         this.runs = new IndexedDbExperimentRunStore(options.persistence);
         this.coordinator = new ResearchPipelineRunCoordinator(
             this.runs,
             this.snapshots,
-            options.coordinator
+            coordinatorOptions
         );
     }
 
