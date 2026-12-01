@@ -602,16 +602,16 @@ byte digest and asset count.
 
 The independent verifier also revalidates every listed emitted JavaScript and
 CSS asset directly from disk: it rejects malformed or duplicate entries,
-unsafe paths, missing/non-byte asset reads, byte-length mismatches and
-SHA-256 mismatches. This repeats the artifact checks through a separate
+unsafe paths, missing/non-byte asset reads, byte-length mismatches,
+SHA-256 mismatches and any emitted JS/CSS file omitted from the manifest. This repeats the artifact checks through a separate
 implementation rather than treating the first verifier's PASS output as
 trusted input. The production build now runs this verifier after the original
 provenance verifier.
 
 Focused tests cover a valid record, source-revision drift, changed manifest
 bytes, manifest metadata disagreement, tampered asset bytes, duplicate
-entries, unsafe paths, unsupported build commands and malformed environment
-metadata.
+entries, unsafe paths, unlisted emitted assets, unsupported build commands and
+malformed environment metadata.
 
 **Evidence boundary:** both verifiers still execute on the same local machine
 and consume locally generated files and the local Git checkout. Independent
