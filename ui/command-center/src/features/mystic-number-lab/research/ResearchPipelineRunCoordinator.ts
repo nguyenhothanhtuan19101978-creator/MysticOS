@@ -31,7 +31,9 @@ export interface ResearchPipelineRunCoordinatorOptions {
     readonly now?: () => Date;
     readonly leaseMilliseconds?: number;
     readonly createLeaseToken?: () => string;
-    readonly serviceOptions?: Omit<ResearchPipelineRunServiceOptions, "now" | "onRunUpdate">;\n    /** When supplied, P4 runs must bind their immutable config to this exact registry manifest. */\n    readonly p4ValidationRegistry?: P4ValidationAdapterRegistry;
+    readonly serviceOptions?: Omit<ResearchPipelineRunServiceOptions, "now" | "onRunUpdate">;
+    /** When supplied, P4 runs must bind their immutable config to this exact registry manifest. */
+    readonly p4ValidationRegistry?: P4ValidationAdapterRegistry;
 }
 
 export class RunIdempotencyConflictError extends Error {
@@ -119,7 +121,10 @@ export class ResearchPipelineRunCoordinator {
         if (queued.dataset.contentHash.toLowerCase() !== dataset.contentHash.toLowerCase()) {
             throw new Error("Experiment run dataset hash does not match the pipeline dataset.");
         }
-        const p4RegistryBinding = this.options.p4ValidationRegistry\n            ? await verifyP4ValidationRunBinding(queued.configuration, this.options.p4ValidationRegistry)\n            : null;\n        const deterministicProvenance = queued.configuration.deterministicProvenance;
+        const p4RegistryBinding = this.options.p4ValidationRegistry
+            ? await verifyP4ValidationRunBinding(queued.configuration, this.options.p4ValidationRegistry)
+            : null;
+        const deterministicProvenance = queued.configuration.deterministicProvenance;
         if (deterministicProvenance) {
             if (!queued.configuration.pipelineVersion) {
                 throw new Error("Deterministic pipeline provenance requires a pipeline version.");
