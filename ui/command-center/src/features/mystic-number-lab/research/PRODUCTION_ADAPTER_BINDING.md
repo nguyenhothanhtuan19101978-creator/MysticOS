@@ -324,9 +324,11 @@ identity mismatch, unclean consensus batches, invalid chronology, duplicate
 or ambiguous same-station same-date draws, malformed tier values, and
 inconsistent result-position cardinality across eligible draws. A missing
 position is not silently omitted or shifted into another position's stream.
-The projection retains the full eligible station sequence and its explicit
-research window so P4 preregistration can select a chronological subrange
-without changing the source sequence identity.
+The projection slices each eligible station/tier-position stream to the exact
+context window and renumbers sequence indexes from zero within that selected
+window. The artifact also retains the original global draw-window boundaries,
+so P4 preregistration must use the selected-window observation count and may
+not reach outside the declared context window.
 
 **Evidence boundary:** this binds the artifact's retained canonical source
 projection to the exact dataset/context supplied to the registered executor.
