@@ -13,9 +13,11 @@ try {
   const provenanceBytes = await readFile(provenancePath);
   const provenance = JSON.parse(provenanceBytes.toString("utf8"));
   let attestation;
+  let attestationFound = false;
 
   try {
     attestation = JSON.parse(await readFile(attestationPath, "utf8"));
+    attestationFound = true;
   } catch (error) {
     if (error && error.code === "ENOENT" && !requireTrusted &&
         !trustedPublicKeyPem && !expectedKeyId) {
@@ -28,10 +30,9 @@ try {
     }
   }
 
-  if (attestation) {
+  if (attestationFound) {
     const result = verifyReleaseProvenanceSignature({
       provenanceBytes,
-      provenance,
       attestation,
       trustedPublicKeyPem,
       expectedKeyId,
