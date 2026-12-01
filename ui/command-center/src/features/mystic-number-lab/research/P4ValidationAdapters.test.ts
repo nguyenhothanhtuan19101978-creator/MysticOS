@@ -21,6 +21,7 @@ async function createProtocol() {
         contextHash: "sha256:" + "b".repeat(64),
         eligibleDrawCount: 20,
         analysisWindow: { startInclusive: 0, endExclusive: 20 },
+        sourceSequenceSelection: { stationId: "station-fixture", tierId: "tier-fixture", withinDrawPosition: 0 },
         nullValidation: {
             statisticId: "count-a",
             statisticVersion: "1.0.0",
