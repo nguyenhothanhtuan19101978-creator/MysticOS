@@ -60,20 +60,30 @@ export function createP3TestBundle(
 ): P3MeasurementBundle {
     const scopeId = getP3ResearchScopeId(context);
     const window = context.window;
+    const csiResult = {
+        methodId: "composite-structural-index-v1" as const,
+        methodVersion: "1.0.0" as const,
+        status: "provisional" as const,
+        score: csiScore,
+        unit: "normalized-descriptive-index-0-to-1" as const,
+        domain: context.domain,
+        datasetIdentity: context.datasetIdentity,
+        scope: context.scope,
+        window,
+        researchStage: "descriptive_measurement" as const,
+        validationPolicyVersion: context.validationPolicyVersion
+    };
     return {
-        csi: {
-            methodId: "composite-structural-index-v1",
-            methodVersion: "1.0.0",
-            status: "provisional",
-            score: csiScore,
-            unit: "normalized-descriptive-index-0-to-1",
-            domain: context.domain,
-            datasetIdentity: context.datasetIdentity,
-            scope: context.scope,
-            window,
-            researchStage: "descriptive_measurement",
-            validationPolicyVersion: context.validationPolicyVersion
-        },
+        csi: tierSeries.map(series => ({
+            stationId: series.stationId,
+            tierId: series.tierId,
+            result: csiResult,
+            provenance: {
+                datasetContentHash: dataset.contentHash,
+                scopeId,
+                window
+            }
+        })),
         tir: {
             methodId: "topological-information-resonance",
             methodVersion: "0.1.0",
