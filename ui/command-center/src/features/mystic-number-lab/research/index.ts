@@ -14,6 +14,7 @@ export * from "./CooccurrenceGraph";
 export * from "./TemporalTransitionGraph";
 export * from "./CompositeStructuralIndexV1";
 export * from "./P3MeasurementAdapterContract";
+export * from "./RegionalP3ProductionAdapter";
 export * from "./HypothesisEvolutionEngine";
 export * from "./StatisticalValidation";
 export * from "./NullModels";
