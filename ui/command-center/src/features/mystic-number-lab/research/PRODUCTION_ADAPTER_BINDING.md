@@ -382,3 +382,26 @@ fixtures only, not production data or evidence of research performance.
 Máy 2 targeted Vitest and production build verification are pending. No
 production adapter, approved preregistration or real research run is created
 by this checkpoint.
+
+
+## P5.8.15 implementation checkpoint — preregistered source-sequence selection binding
+
+P4 preregistration schema v1 now requires an explicit source-sequence selection:
+station ID, tier ID and within-draw result position. The selection is included
+in the canonical preregistration payload and therefore covered by its
+configuration hash and deep freeze. Missing identifiers or an invalid position
+fail closed; no source sequence is selected by default.
+
+P4 validation artifacts retain that exact preregistered selection in their
+preregistration identity block. The run coordinator compares it with the
+selection used to construct the stage observations and independently confirms
+that the selected sequence exists in the active dataset/context projection.
+An executor cannot switch tier or result position while keeping the same
+preregistration identity, even if it recomputes the artifact input and
+observation hashes.
+
+The current contract intentionally uses one explicit source sequence shared by
+the three P4 stages. A protocol requiring different sequences per stage needs a
+future schema version with three separately approved selections. Synthetic
+fixtures only verify the contract; they are not approved production protocols
+or real research data. Máy 2 targeted tests and production build are pending.
