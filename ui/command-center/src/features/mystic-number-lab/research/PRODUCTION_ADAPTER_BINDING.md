@@ -562,3 +562,32 @@ test-only. Máy 2 focused tests and production build verification are pending.
 The command-center production build now emits `dist/mysticos-build-integrity.json` containing the source revision and SHA-256 digest/byte length for each emitted JavaScript and CSS asset. The build command runs a post-build verifier that checks the manifest schema, rejects an unresolved source revision, re-hashes the actual files on disk, checks byte lengths, rejects duplicate entries, and requires complete coverage of emitted JS/CSS files. A focused test fixture suite covers matching assets, tampering, missing files, uncovered files and duplicate manifest entries.
 
 This establishes local build-output integrity checking against a generated manifest, not a signed attestation or trusted external provenance. The manifest itself is not signed, hashes are not independently anchored, and no deployed runtime verification or production P4 execution is enabled. Local Máy 2 tests and build verification remain pending until executed and reported.
+
+
+## P5.8.21 — build provenance attestation
+
+The command-center build now creates
+`dist/mysticos-build-provenance.json` only after the build-integrity verifier
+has passed. The provenance record binds the resolved Git source revision,
+Node.js version, operating-system platform, architecture, declared build
+command, SHA-256 digest of the exact build-integrity manifest bytes, and the
+number of assets covered by that manifest.
+
+A second verifier checks the provenance schema, source-revision agreement with
+the checked-out Git revision, required environment fields, declared build
+command, integrity-manifest digest, and asset-count agreement. The build
+pipeline runs in this order: TypeScript build, Vite build, artifact integrity
+verification, provenance generation, provenance verification. Any failed
+step fails the npm build command.
+
+Focused tests cover valid binding, modified manifest bytes, source-revision
+drift, manifest disagreement, unresolved revisions and unsupported build
+metadata. These tests validate the provenance contract; they do not replace
+the preceding on-disk asset integrity verifier.
+
+**Evidence boundary:** this is a local, unsigned provenance record. It is not
+a cryptographic signature, trusted timestamp, independent CI attestation or
+proof that the declared environment is uncompromised. The provenance file
+does not hash itself and is not intended to. Production research adapters,
+approved preregistration, production datasets and real research execution
+remain outside this checkpoint. Máy 2 verification is pending.
