@@ -8,7 +8,7 @@ const projection: P4CanonicalSourceProjection = Object.freeze({
     datasetId: "fixture-dataset",
     datasetContentHash: "sha256:" + "a".repeat(64),
     scopeId: "fixture-scope",
-    window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 2 },
+    window: { unit: "eligible-draws" as const, startInclusive: 0, endExclusive: 2 },
     eligibleDrawCount: 2,
     sequences: Object.freeze([Object.freeze({
         stationId: "station-fixture",
