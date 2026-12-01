@@ -102,6 +102,35 @@ function validationEvidence(
     };
 }
 
+async function registeredP4Evidence(
+    stage: "p4_null_validation" | "p4_walk_forward_validation" | "p4_conformal_validation",
+    researchContext: import("./ResearchPipelineOrchestrator").ResearchPipelineContext,
+    result: unknown
+) {
+    return {
+        passed: true,
+        artifact: {
+            schemaVersion: 1,
+            stage,
+            preregistration: {
+                id: "protocol-" + stage,
+                version: "1.0.0",
+                configurationHash: "sha256:" + "a".repeat(64),
+                datasetContentHash: researchContext.datasetIdentity.contentHash,
+                contextHash: "sha256:" + "b".repeat(64)
+            },
+            inputHash: "sha256:" + "c".repeat(64),
+            resultHash: await hashExperimentSnapshotPayload(result),
+            result
+        },
+        provenance: {
+            datasetContentHash: researchContext.datasetIdentity.contentHash,
+            scopeId: getP3ResearchScopeId(researchContext),
+            window: researchContext.window
+        }
+    };
+}
+
 function adapters(options: {
     failWalkForward?: boolean;
     waitForRelease?: Promise<void>;
@@ -168,25 +197,33 @@ describe("ResearchPipelineRunCoordinator", () => {
             adapterId: "runNullValidation",
             adapterVersion: "1.0.0",
             stage: "p4_null_validation"
-        }, async (...args) => {
+        }, async (source, researchContext, measurements) => {
             calls.push("null");
-            return actual.runNullValidation(...args);
+            return registeredP4Evidence("p4_null_validation", researchContext, {
+                statisticId: "declared-statistic",
+                pValue: 0.12
+            });
         });
         registry.registerExecutor({
             adapterId: "runWalkForwardValidation",
             adapterVersion: "1.0.0",
             stage: "p4_walk_forward_validation"
-        }, async (...args) => {
+        }, async (source, researchContext, measurements, nullEvidence) => {
             calls.push("walk-forward");
-            return actual.runWalkForwardValidation(...args);
+            return registeredP4Evidence("p4_walk_forward_validation", researchContext, {
+                foldCount: 4,
+                aggregateScore: 0.25
+            });
         });
         registry.registerExecutor({
             adapterId: "runConformalValidation",
             adapterVersion: "1.0.0",
             stage: "p4_conformal_validation"
-        }, async (...args) => {
+        }, async (source, researchContext, measurements, nullEvidence, walkForwardEvidence) => {
             calls.push("conformal");
-            return actual.runConformalValidation(...args);
+            return registeredP4Evidence("p4_conformal_validation", researchContext, {
+                empiricalCoverage: 0.91
+            });
         });
         const { coordinator, snapshotStore } = makeCoordinator(
             new InMemoryExperimentRunStore(),
