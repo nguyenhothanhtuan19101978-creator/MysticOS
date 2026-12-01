@@ -70,7 +70,9 @@ export async function verifyIndependentBuildProvenance({
       integrityManifest.assets.length === 0) {
     throw new Error("Integrity manifest metadata does not match provenance.");
   }
-  if (typeof readAsset !== "function" || typeof listAssets !== "function") {\n    throw new Error("Independent asset reader and inventory functions are required.");\n  }
+  if (typeof readAsset !== "function" || typeof listAssets !== "function") {
+    throw new Error("Independent asset reader and inventory functions are required.");
+  }
 
   const seen = new Set();
   for (const entry of integrityManifest.assets) {
@@ -91,6 +93,20 @@ export async function verifyIndependentBuildProvenance({
     if (assetBytes.byteLength !== entry.bytes || digest(assetBytes) !== entry.hash) {
       throw new Error("Independent asset verification failed for " + entry.file + ".");
     }
+  }
+
+  const emittedAssets = await listAssets();
+  if (!Array.isArray(emittedAssets)) throw new Error("Emitted asset inventory is invalid.");
+  const emitted = new Set();
+  for (const file of emittedAssets) {
+    if (typeof file !== "string" || !/^assets\/[A-Za-z0-9._-]+\.(?:js|css)$/.test(file) ||
+        file.includes("..") || emitted.has(file)) {
+      throw new Error("Emitted asset inventory contains an invalid or duplicate path.");
+    }
+    emitted.add(file);
+  }
+  if (emitted.size !== seen.size || [...emitted].some(file => !seen.has(file))) {
+    throw new Error("Integrity manifest does not cover every emitted JavaScript and CSS asset.");
   }
 
   return Object.freeze({
