@@ -26,6 +26,7 @@ import type {
 } from "./ResearchPipelineOrchestrator";
 import type { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 import { verifyP4ValidationRunBinding } from "./P4ValidationRunBinding";
+import { buildP4CanonicalSourceProjection } from "./P4SourceProjection";
 
 export interface ResearchPipelineRunCoordinatorOptions {
     readonly now?: () => Date;
@@ -102,6 +103,10 @@ function bindP4StageExecutor<TStage extends
 ): import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage] {
     type Executor = import("./P4ValidationAdapterRegistry").P4ValidationStageExecutorMap[TStage];
     return (async (...args: Parameters<Executor>) => {
+        const sourceDataset = args[0] as ResearchPipelineDataset;
+        const sourceContext = args[1] as import("./ResearchPipelineOrchestrator").ResearchPipelineContext;
+        const expectedSourceProjection = buildP4CanonicalSourceProjection(sourceDataset, sourceContext);
+        const expectedSourceProjectionHash = await hashExperimentSnapshotPayload(expectedSourceProjection);
         const evidence = await (executor as (...input: Parameters<Executor>) =>
             ReturnType<Executor>)(...args);
         const datasetContentHash = (args[0] as { readonly contentHash?: unknown } | undefined)?.contentHash;
@@ -139,12 +144,24 @@ function bindP4StageExecutor<TStage extends
             String(artifact.preregistration.contextHash).toLowerCase() !== actualContextHash.toLowerCase()) {
             throw new Error("Registered P4 executor must return a complete, stage-matched P4 validation artifact.");
         }
-        const actualInput = artifact.input as { readonly datasetContentHash?: unknown; readonly contextHash?: unknown };
+        const actualInput = artifact.input as {
+            readonly datasetContentHash?: unknown;
+            readonly contextHash?: unknown;
+            readonly sourceProjection?: unknown;
+            readonly sourceProjectionHash?: unknown;
+        };
         const actualInputHash = await hashExperimentSnapshotPayload(artifact.input);
+        const actualSourceProjectionHash = actualInput.sourceProjection
+            ? await hashExperimentSnapshotPayload(actualInput.sourceProjection)
+            : "";
         if (actualInputHash.toLowerCase() !== String(artifact.inputHash).toLowerCase() ||
             String(actualInput.datasetContentHash ?? "").toLowerCase() !== String(datasetContentHash ?? "").toLowerCase() ||
             String(actualInput.contextHash ?? "").toLowerCase() !== actualContextHash.toLowerCase()) {
             throw new Error("Registered P4 executor inputHash or input dataset/context identity does not match its execution payload.");
+        }
+        if (actualSourceProjectionHash.toLowerCase() !== expectedSourceProjectionHash.toLowerCase() ||
+            String(actualInput.sourceProjectionHash ?? "").toLowerCase() !== expectedSourceProjectionHash.toLowerCase()) {
+            throw new Error("Registered P4 executor input must retain the exact canonical tier-position source projection and its digest.");
         }
         const actualResultHash = await hashExperimentSnapshotPayload(artifact.result);
         if (actualResultHash.toLowerCase() !== String(artifact.resultHash).toLowerCase()) {
