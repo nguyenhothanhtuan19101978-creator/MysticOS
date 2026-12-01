@@ -73,6 +73,14 @@ function fixture() {
         parameterSetId: "hmm-parameters-a",
         parameterSetVersion: "1.0.0",
         parameterSetHash: hash,
+        parameters: {
+            initialProbabilities: [0.5, 0.5],
+            transitionMatrix: [[0.8, 0.2], [0.2, 0.8]],
+            emissionMatrix: [
+                Array.from({ length: 100 }, () => 0.01),
+                Array.from({ length: 100 }, () => 0.01)
+            ]
+        },
         provenance: { datasetContentHash: hash, scopeId, window },
         inference: {
             evaluationId: "eval-a",
