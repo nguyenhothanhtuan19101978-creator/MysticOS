@@ -95,19 +95,24 @@ function fixture() {
     };
 
     const bundle = {
-        csi: {
-            methodId: "composite-structural-index-v1",
-            methodVersion: "1.0.0",
-            status: "deferred",
-            score: null,
-            unit: "normalized-descriptive-index-0-to-1",
-            domain: "generic",
-            datasetIdentity: context.datasetIdentity,
-            scope: context.scope,
-            window,
-            researchStage: "descriptive_measurement",
-            validationPolicyVersion: context.validationPolicyVersion
-        },
+        csi: [{
+            stationId: "station-a",
+            tierId: "special",
+            result: {
+                methodId: "composite-structural-index-v1",
+                methodVersion: "1.0.0",
+                status: "deferred",
+                score: null,
+                unit: "normalized-descriptive-index-0-to-1",
+                domain: "generic",
+                datasetIdentity: context.datasetIdentity,
+                scope: context.scope,
+                window,
+                researchStage: "descriptive_measurement",
+                validationPolicyVersion: context.validationPolicyVersion
+            },
+            provenance: { datasetContentHash: hash, scopeId, window }
+        }],
         tir: {
             methodId: "topological-information-resonance",
             methodVersion: "0.1.0",
@@ -130,6 +135,36 @@ describe("P3MeasurementAdapterContract", () => {
             context: value.context,
             tierSeries: [value.series]
         })).toBe(value.bundle);
+    });
+
+    it("rejects missing or duplicate station/tier CSI measurements", () => {
+        const value = fixture();
+        expect(() => validateP3MeasurementAdapterBundle({
+            bundle: { ...value.bundle, csi: [] },
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/exactly one result for every supplied station\/tier/i);
+
+        expect(() => validateP3MeasurementAdapterBundle({
+            bundle: { ...value.bundle, csi: [value.bundle.csi[0], value.bundle.csi[0]] },
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/duplicate station\/tier/i);
+    });
+
+    it("rejects CSI whose station/tier identity is not present in the supplied sequence set", () => {
+        const value = fixture();
+        expect(() => validateP3MeasurementAdapterBundle({
+            bundle: {
+                ...value.bundle,
+                csi: [{ ...value.bundle.csi[0], tierId: "other-tier" }]
+            },
+            dataset: value.dataset,
+            context: value.context,
+            tierSeries: [value.series]
+        })).toThrow(/supplied station\/tier sequence/i);
     });
 
     it("rejects HMM outputs whose observation count differs from the source tier series", () => {
