@@ -24,6 +24,7 @@ export * from "./WalkForwardEvaluation";
 export * from "./ConditionalMonteCarloRollout";
 export * from "./ConformalPrediction";
 export * from "./P4ValidationPreregistration";
+export * from "./P4ValidationAdapters";
 export * from "./HiddenMarkovRegimeSwitching";
 export * from "./ResearchPipelineRunService";
 export * from "./ExperimentRunContracts";
