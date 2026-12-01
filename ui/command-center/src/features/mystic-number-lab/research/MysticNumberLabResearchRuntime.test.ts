@@ -7,6 +7,7 @@ import {
     createDeterministicPipelineProvenance,
     createDeterministicSeedSpec
 } from "./DeterministicResearch";
+import { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 
 const indexedDBOpen = vi.fn();
 const datasetHash = "sha256:" + "a".repeat(64);
@@ -104,6 +105,89 @@ describe("MysticNumberLabResearchRuntime", () => {
         await expect(execution).rejects.toThrow();
         expect(() => runtime.close()).not.toThrow();
         expect(indexedDBOpen).not.toHaveBeenCalled();
+    });
+
+    it("wires the first-class P4 registry into the coordinator and rejects source-revision drift before storage opens", async () => {
+        stubSha256();
+        vi.stubGlobal("indexedDB", { open: indexedDBOpen } as unknown as IDBFactory);
+        const registry = new P4ValidationAdapterRegistry();
+        const implementationHash = "sha256:" + "a".repeat(64);
+        registry.register({
+            adapterId: "runNullValidation",
+            adapterVersion: "1",
+            stage: "p4_null_validation",
+            implementationHash,
+            sourceRevision: "git:registry"
+        });
+        registry.register({
+            adapterId: "runWalkForwardValidation",
+            adapterVersion: "1",
+            stage: "p4_walk_forward_validation",
+            implementationHash,
+            sourceRevision: "git:registry"
+        });
+        registry.register({
+            adapterId: "runConformalValidation",
+            adapterVersion: "1",
+            stage: "p4_conformal_validation",
+            implementationHash,
+            sourceRevision: "git:registry"
+        });
+        const runtime = createMysticNumberLabResearchRuntime({
+            p4ValidationRegistry: registry
+        });
+        const deterministic = await deterministicProvenance();
+        const adapters = [
+            "buildContext",
+            "runP3Measurements",
+            "runNullValidation",
+            "runWalkForwardValidation",
+            "runConformalValidation"
+        ].map(adapterId => ({
+            adapterId,
+            adapterVersion: "1",
+            implementationHash,
+            sourceRevision: "git:a"
+        }));
+        const input = {
+            schemaVersion: 1,
+            runId: "runtime-p4-registry-binding",
+            experimentId: "runtime-p4-registry-binding",
+            status: "queued",
+            createdAt: "2026-11-29T03:00:00.000Z",
+            dataset: {
+                datasetVersion: "dataset-v1",
+                lotteryTypeId: "lotto",
+                regionId: "north",
+                definitionVersion: "1",
+                drawCount: 20,
+                contentHash: datasetHash
+            },
+            codeVersion: { gitSha: "a".repeat(40), applicationVersion: "1.0.0" },
+            runtime: {
+                runtimeName: "node",
+                runtimeVersion: "24.18.0",
+                dependencyLockHash: "sha256:" + "c".repeat(64)
+            },
+            configuration: {
+                window: { unit: "eligible-draws", startInclusive: 0, endExclusive: 20 },
+                methods: [{ methodId: "csi-v1", methodVersion: "1.0.0" }],
+                nullModels: [],
+                hypothesis: { hypothesisId: "hypothesis-runtime", hypothesisVersion: "1.0.0" },
+                pipelineVersion: "p5.8.3",
+                adapterManifestHash: "sha256:" + "0".repeat(64),
+                adapters,
+                deterministicProvenance: deterministic
+            },
+            artifacts: []
+        };
+        await expect(runtime.execute(
+            input as never,
+            { contentHash: datasetHash } as never,
+            {} as never
+        )).rejects.toThrow(/does not match registered P4 adapter runNullValidation/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
     });
 
     it("requires pipeline version and adapter provenance before opening durable storage", async () => {
