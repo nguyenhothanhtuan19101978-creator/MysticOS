@@ -40,8 +40,16 @@ export interface P3CategoricalHMMMeasurement {
     readonly provenance: P3MeasurementProvenance;
 }
 
+export interface P3CategoricalCSIMeasurement {
+    readonly stationId: string;
+    readonly tierId: string;
+    readonly result: CompositeStructuralIndexV1Result;
+    readonly provenance: P3MeasurementProvenance;
+}
+
 export interface P3MeasurementAdapterBundle {
-    readonly csi: CompositeStructuralIndexV1Result;
+    /** One independent CSI result for every station/tier sequence; never pool tiers. */
+    readonly csi: readonly P3CategoricalCSIMeasurement[];
     readonly tir: TirV0Result;
     /** One independent HMM result per station/tier sequence; never concatenate tiers. */
     readonly hmm: readonly P3CategoricalHMMMeasurement[];
@@ -109,9 +117,22 @@ function validateProvenance(
 }
 
 function validateCsi(
-    result: CompositeStructuralIndexV1Result,
-    context: P3MeasurementContext
+    measurement: P3CategoricalCSIMeasurement,
+    context: P3MeasurementContext,
+    knownSeries: ReadonlyMap<string, ConsensusTierSeries>,
+    seenSeries: Set<string>
 ): void {
+    if (!measurement) throw new Error("A station/tier CSI measurement is required.");
+    requireText(measurement.stationId, "CSI stationId");
+    requireText(measurement.tierId, "CSI tierId");
+    const key = JSON.stringify([measurement.stationId, measurement.tierId]);
+    if (seenSeries.has(key)) throw new Error("P3 CSI bundle contains a duplicate station/tier sequence.");
+    seenSeries.add(key);
+    if (!knownSeries.has(key)) {
+        throw new Error("CSI measurement must reference one supplied station/tier sequence.");
+    }
+    validateProvenance(measurement.provenance, context, "CSI");
+    const result = measurement.result;
     if (!result ||
         result.methodId !== "composite-structural-index-v1" ||
         result.methodVersion !== "1.0.0" ||
@@ -232,7 +253,6 @@ export function validateP3MeasurementAdapterBundle(input: {
         throw new Error("P3 measurement bundle must include HMM results and explicit limitations.");
     }
 
-    validateCsi(bundle.csi, context);
     validateTir(bundle.tir, context);
 
     const knownSeries = new Map<string, ConsensusTierSeries>();
@@ -250,6 +270,18 @@ export function validateP3MeasurementAdapterBundle(input: {
         const key = JSON.stringify([series.stationId, series.tierId]);
         if (knownSeries.has(key)) throw new Error("P3 input contains duplicate station/tier sequences.");
         knownSeries.set(key, series);
+    }
+
+    if (!Array.isArray(bundle.csi) || bundle.csi.length !== knownSeries.size) {
+        throw new Error("P3 CSI bundle must provide exactly one result for every supplied station/tier sequence.");
+    }
+    const seenCsiSeries = new Set<string>();
+    for (const measurement of bundle.csi) {
+        validateCsi(measurement, context, knownSeries, seenCsiSeries);
+    }
+    if (seenCsiSeries.size !== knownSeries.size ||
+        [...knownSeries.keys()].some(key => !seenCsiSeries.has(key))) {
+        throw new Error("P3 CSI bundle must provide exactly one result for every supplied station/tier sequence.");
     }
 
     const seenSeries = new Set<string>();
