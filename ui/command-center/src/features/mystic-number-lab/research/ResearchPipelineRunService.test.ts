@@ -379,6 +379,11 @@ describe("ResearchPipelineRunService", () => {
                 }[];
                 hmm: readonly {
                     parameterSetHash: string;
+                    parameters: {
+                        initialProbabilities: readonly number[];
+                        transitionMatrix: readonly (readonly number[])[];
+                        emissionMatrix: readonly (readonly number[])[];
+                    };
                     inference: { algorithm: string };
                     provenance: { datasetContentHash: string; scopeId: string; window: unknown };
                 }[];
@@ -397,6 +402,10 @@ describe("ResearchPipelineRunService", () => {
         expect(payload.measurements.hmm).toHaveLength(2);
         expect(payload.measurements.hmm.every(item =>
             item.parameterSetHash === TEST_HMM_PARAMETER_HASH &&
+            item.parameters.initialProbabilities.length === 2 &&
+            item.parameters.transitionMatrix.length === 2 &&
+            item.parameters.emissionMatrix.length === 2 &&
+            item.parameters.emissionMatrix.every(row => row.length === 100) &&
             item.inference.algorithm === CATEGORICAL_HMM_ALGORITHM &&
             item.provenance.datasetContentHash === hash &&
             item.provenance.scopeId === expectedScopeId
