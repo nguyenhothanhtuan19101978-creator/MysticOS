@@ -208,3 +208,31 @@ Each adapter verifies that the preregistration payload still matches its configu
 **Deliberate limits of this slice:** null validation currently accepts a singleton test family only; a multi-test family adapter is not yet implemented and preregistration rejects such a family. Only the currently implemented sampler version `1.0.0` is executable. Walk-forward target and scoring logic, and conformal candidate/nonconformity scoring, must be supplied as explicitly versioned adapters; this layer does not invent them. Conformal observations must carry their actual candidate identity. The adapters do not create or approve a production preregistration, register themselves in a production pipeline, persist run snapshots, or trigger automatic execution.
 
 Tests use synthetic fixtures solely to verify adapter mechanics. They are not production data, approved statistical protocols, or evidence of research performance.
+
+## P5.8.9 implementation checkpoint — runtime-level P4 registry binding
+
+`MysticNumberLabResearchRuntimeOptions` now accepts a first-class
+`p4ValidationRegistry`. The runtime forwards that exact registry instance to
+the run coordinator, so callers do not need to reach into the lower-level
+coordinator options to activate the P4 manifest gate. If both runtime and
+coordinator options provide registries, they must be the same object; a
+conflicting pair is rejected at construction rather than silently choosing
+one.
+
+The runtime test adds a three-stage P4 registry and deliberately supplies a
+different source revision in the run's adapter manifest. The expected behavior
+is fail-closed before the IndexedDB run store is opened. This checks the
+runtime-to-coordinator wiring and source-revision comparison without creating
+a synthetic research run or writing snapshots.
+
+**Scope boundary:** `P4ValidationAdapterRegistry` remains an immutable
+provenance/manifest registry, not a callable implementation container. The
+actual null, walk-forward and conformal stage functions are still supplied
+through the caller's `ResearchPipelineAdapters`; this change does not invent
+production statistics, target/scoring rules, conformal candidate semantics,
+or approved preregistration. The existing run service captures the returned
+P4 evidence in the run's append-only stage snapshots. A real production run
+still requires reviewed adapter implementations, approved method configuration,
+real consensus data and an explicit runtime invocation.
+
+Máy 2 focused tests and production build are pending for this checkpoint.
