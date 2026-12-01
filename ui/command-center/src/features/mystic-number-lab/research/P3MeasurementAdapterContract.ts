@@ -119,7 +119,7 @@ function validateProvenance(
 function validateCsi(
     measurement: P3CategoricalCSIMeasurement,
     context: P3MeasurementContext,
-    knownSeries: ReadonlyMap<string, { series: ConsensusTierSeries; expectedObservationCount: number }>,
+    knownSeries: ReadonlyMap<string, ConsensusTierSeries>,
     seenSeries: Set<string>
 ): void {
     if (!measurement) throw new Error("A station/tier CSI measurement is required.");
@@ -177,7 +177,7 @@ function validateHmm(
     measurement: P3CategoricalHMMMeasurement,
     context: P3MeasurementContext,
     dataset: ResearchPipelineDataset,
-    knownSeries: ReadonlyMap<string, ConsensusTierSeries>,
+    knownSeries: ReadonlyMap<string, { series: ConsensusTierSeries; expectedObservationCount: number }>,
     seenSeries: Set<string>
 ): void {
     if (!measurement || measurement.parameterSource !== "externally-specified") {
@@ -315,7 +315,7 @@ export function validateP3MeasurementAdapterBundle(input: {
         if (!knownSeries.has(key)) {
             throw new Error("CSI measurement must reference one supplied station/tier sequence.");
         }
-        validateCsi(measurement, context, new Map([[key, knownSeries.get(key)!.series]]), seenCsiSeries);
+        validateCsi(measurement, context, knownSeries, seenCsiSeries);
     }
     if (seenCsiSeries.size !== knownSeries.size ||
         [...knownSeries.keys()].some(key => !seenCsiSeries.has(key))) {
