@@ -40,15 +40,11 @@ export function verifyReleaseProvenanceSignature({
   expectedKeyId,
   requireTrusted = false,
 }) {
-  const configured = Boolean(trustedPublicKeyPem && expectedKeyId);
-  if (!configured) {
-    if (requireTrusted) {
-      throw new Error("Trusted Ed25519 release public key and key ID are required.");
-    }
-    return Object.freeze({
-      trustStatus: "UNANCHORED",
-      externallyAnchored: false,
-    });
+  if (!trustedPublicKeyPem && !expectedKeyId && !requireTrusted) {
+    throw new Error("A detached attestation cannot be accepted without an externally trusted release key.");
+  }
+  if (!trustedPublicKeyPem || !expectedKeyId) {
+    throw new Error("Trusted Ed25519 release public key and key ID are required.");
   }
   if (typeof trustedPublicKeyPem !== "string" || !trustedPublicKeyPem.trim() ||
       typeof expectedKeyId !== "string" || !expectedKeyId.trim()) {
