@@ -22,7 +22,7 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
     generateBundle(_options, bundle) {
       const assets = Object.values(bundle)
         .filter((entry) => entry.type === "asset" || entry.type === "chunk")
-        .filter((entry) => /\./(?:js|css)$/.test(entry.fileName))
+        .filter((entry) => /\.(?:js|css)$/.test(entry.fileName))
         .map((entry) => {
           const bytes = typeof entry.type === "asset"
             ? (typeof entry.source === "string" ? Buffer.from(entry.source) : Buffer.from(entry.source))
