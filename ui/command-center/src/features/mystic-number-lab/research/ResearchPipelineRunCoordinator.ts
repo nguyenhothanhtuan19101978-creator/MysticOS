@@ -110,6 +110,7 @@ function bindP4StageExecutor<TStage extends
             schemaVersion?: unknown;
             stage?: unknown;
             inputHash?: unknown;
+            input?: unknown;
             resultHash?: unknown;
             preregistration?: {
                 id?: unknown;
@@ -123,6 +124,7 @@ function bindP4StageExecutor<TStage extends
         const hashPattern = /^sha256:[a-f0-9]{64}$/i;
         if (!artifact || artifact.schemaVersion !== 1 || artifact.stage !== stage ||
             !hashPattern.test(String(artifact.inputHash ?? "")) ||
+            !artifact.input || typeof artifact.input !== "object" || Array.isArray(artifact.input) ||
             !hashPattern.test(String(artifact.resultHash ?? "")) ||
             !artifact.preregistration ||
             typeof artifact.preregistration.id !== "string" ||
@@ -136,6 +138,13 @@ function bindP4StageExecutor<TStage extends
             !hashPattern.test(String(artifact.preregistration.contextHash ?? "")) ||
             String(artifact.preregistration.contextHash).toLowerCase() !== actualContextHash.toLowerCase()) {
             throw new Error("Registered P4 executor must return a complete, stage-matched P4 validation artifact.");
+        }
+        const actualInput = artifact.input as { readonly datasetContentHash?: unknown; readonly contextHash?: unknown };
+        const actualInputHash = await hashExperimentSnapshotPayload(artifact.input);
+        if (actualInputHash.toLowerCase() !== String(artifact.inputHash).toLowerCase() ||
+            String(actualInput.datasetContentHash ?? "").toLowerCase() !== String(datasetContentHash ?? "").toLowerCase() ||
+            String(actualInput.contextHash ?? "").toLowerCase() !== actualContextHash.toLowerCase()) {
+            throw new Error("Registered P4 executor inputHash or input dataset/context identity does not match its execution payload.");
         }
         const actualResultHash = await hashExperimentSnapshotPayload(artifact.result);
         if (actualResultHash.toLowerCase() !== String(artifact.resultHash).toLowerCase()) {
