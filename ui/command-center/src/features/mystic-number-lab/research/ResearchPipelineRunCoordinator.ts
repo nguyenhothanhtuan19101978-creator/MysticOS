@@ -156,12 +156,15 @@ export class ResearchPipelineRunCoordinator {
         }
         // Keep the role-keyed pipeline hash explicit in the reservation fingerprint.
         // The full queued record is also hashed, so changing any provenance detail conflicts.
-        const requestHash = deterministicProvenance
-            ? await hashExperimentSnapshotPayload({
-                run: queued,
-                pipelineRequestHash: deterministicProvenance.pipelineRequestHash
-            })
-            : await hashExperimentSnapshotPayload(queued);
+        const requestHash = await hashExperimentSnapshotPayload({
+            run: queued,
+            ...(deterministicProvenance
+                ? { pipelineRequestHash: deterministicProvenance.pipelineRequestHash }
+                : {}),
+            ...(p4RegistryBinding
+                ? { p4RegistryBinding }
+                : {})
+        });
         const tokenFactory = this.options.createLeaseToken ?? defaultLeaseToken;
         const claim: ExperimentRunClaim = await this.runStore.claim({
             run: queued,
