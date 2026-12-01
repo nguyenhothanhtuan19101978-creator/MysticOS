@@ -26,7 +26,7 @@ import type {
 } from "./ResearchPipelineOrchestrator";
 import type { P4ValidationAdapterRegistry } from "./P4ValidationAdapterRegistry";
 import { verifyP4ValidationRunBinding } from "./P4ValidationRunBinding";
-import { buildP4CanonicalSourceProjection, type P4CanonicalSourceProjection } from "./P4SourceProjection";
+import { buildP4CanonicalSourceProjection } from "./P4SourceProjection";
 
 export interface ResearchPipelineRunCoordinatorOptions {
     readonly now?: () => Date;
