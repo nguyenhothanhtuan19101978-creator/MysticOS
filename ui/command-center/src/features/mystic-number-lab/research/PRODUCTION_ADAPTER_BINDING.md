@@ -217,7 +217,8 @@ the run coordinator, so callers do not need to reach into the lower-level
 coordinator options to activate the P4 manifest gate. If both runtime and
 coordinator options provide registries, they must be the same object; a
 conflicting pair is rejected at construction rather than silently choosing
-one.
+one. The runtime rejects a partial registry: production binding requires exactly
+one descriptor for each of the null, walk-forward and conformal stages.
 
 The runtime test adds a three-stage P4 registry and deliberately supplies a
 different source revision in the run's adapter manifest. The expected behavior
