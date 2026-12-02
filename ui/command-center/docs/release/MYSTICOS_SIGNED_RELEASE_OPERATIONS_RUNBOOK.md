@@ -182,7 +182,7 @@ requested existing tag. These checks do not make the tag immutable.
 The candidate contract now uses a dist-wide integrity inventory:
 
 - **release-metadata/mysticos-build-integrity.json** has schemaVersion 2, algorithm sha256, sourceRevision, coverage, and files.
-- coverage is exactly { root: "dist", excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"], fileCount }.
+- coverage is exactly { root: "dist", fileCount }; there is no exclusion list because both metadata files are stored outside dist/.
 - Each files[] entry is exactly { file, hash, bytes }; file is a normalized relative path beneath dist/, hash is sha256:<64 lowercase hex>, and bytes is the exact byte length.
 - The inventory recursively includes every regular file beneath dist/, including nested directories, JS, CSS, SVG, fonts, images, JSON, text and binary files. It rejects symlinks and non-regular filesystem entries.
 - Integrity and provenance metadata live outside `dist/`, so the manifest covers every regular file in `dist/` without exclusions. Provenance binds the exact integrity-manifest bytes.
