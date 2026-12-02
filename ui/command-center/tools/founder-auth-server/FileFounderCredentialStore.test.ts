@@ -68,15 +68,15 @@ describe("FileFounderCredentialStore", () => {
   it(
     "persists and reloads a verifier without storing the plaintext secret",
     async () => {
-    const { filePath, store } = await createStore();
-    const record = makeRecord();
+      const { filePath, store } = await createStore();
+      const record = makeRecord();
 
-    await store.provision(record);
+      await store.provision(record);
 
-    await expect(store.load()).resolves.toEqual(record);
-    const persisted = await readFile(filePath, "utf8");
-    expect(persisted).not.toContain(SECRET);
-    expect(persisted).toContain(verifier);
+      await expect(store.load()).resolves.toEqual(record);
+      const persisted = await readFile(filePath, "utf8");
+      expect(persisted).not.toContain(SECRET);
+      expect(persisted).toContain(verifier);
     },
   );
 
@@ -95,51 +95,51 @@ describe("FileFounderCredentialStore", () => {
   it(
     "allows only one concurrent create-only provisioning operation",
     async () => {
-    const { store, filePath } = await createStore();
-    const otherStore = new FileFounderCredentialStore({ filePath });
+      const { store, filePath } = await createStore();
+      const otherStore = new FileFounderCredentialStore({ filePath });
 
-    const results = await Promise.allSettled([
-      store.provision(makeRecord()),
-      otherStore.provision(makeRecord({ founderId: "FOUNDER-002" })),
-    ]);
+      const results = await Promise.allSettled([
+        store.provision(makeRecord()),
+        otherStore.provision(makeRecord({ founderId: "FOUNDER-002" })),
+      ]);
 
-    expect(
-      results.filter((result) => result.status === "fulfilled"),
-    ).toHaveLength(1);
-    expect(
-      results.filter((result) => result.status === "rejected"),
-    ).toHaveLength(1);
-    await expect(store.load()).resolves.toMatchObject({
-      schemaVersion: 1,
-      verifier,
-    });
+      expect(
+        results.filter((result) => result.status === "fulfilled"),
+      ).toHaveLength(1);
+      expect(
+        results.filter((result) => result.status === "rejected"),
+      ).toHaveLength(1);
+      await expect(store.load()).resolves.toMatchObject({
+        schemaVersion: 1,
+        verifier,
+      });
     },
   );
 
   it(
     "fails closed when an exclusive writer lock already exists",
     async () => {
-    const { filePath, store } = await createStore();
-    const directory = join(filePath, "..");
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    await writeFile(`${filePath}.lock`, "operator-owned lock", {
-      mode: 0o600,
-    });
+      const { filePath, store } = await createStore();
+      const directory = join(filePath, "..");
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      await writeFile(`${filePath}.lock`, "operator-owned lock", {
+        mode: 0o600,
+      });
 
-    await expect(store.provision(makeRecord())).rejects.toThrow(
-      "inspect the lock before recovery",
-    );
+      await expect(store.provision(makeRecord())).rejects.toThrow(
+        "inspect the lock before recovery",
+      );
     },
   );
 
   it(
     "rejects malformed JSON instead of silently treating it as absent",
     async () => {
-    const { filePath, store } = await createStore();
-    await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
-    await writeFile(filePath, "{not-json", { mode: 0o600 });
+      const { filePath, store } = await createStore();
+      await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
+      await writeFile(filePath, "{not-json", { mode: 0o600 });
 
-    await expect(store.load()).rejects.toThrow("malformed");
+      await expect(store.load()).rejects.toThrow("malformed");
     },
   );
 
