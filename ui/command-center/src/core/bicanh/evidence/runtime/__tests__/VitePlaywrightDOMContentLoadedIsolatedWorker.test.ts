@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chromium, type Response } from "playwright";
+import { chromium, type Page, type Response } from "playwright";
 import { createServer } from "vite";
 
 describe("Vite Playwright DOMContentLoaded diagnostic", () => {
@@ -25,10 +25,8 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
     });
 
     const pendingModuleReads = new Set<Promise<void>>();
-    let page: import("playwright").Page | undefined;
-    let handleModuleResponse:
-      | ((response: Response) => void)
-      | undefined;
+    let page: Page | undefined;
+    let handleModuleResponse: ((response: Response) => void) | undefined;
 
     try {
       const context = await browser.newContext();
