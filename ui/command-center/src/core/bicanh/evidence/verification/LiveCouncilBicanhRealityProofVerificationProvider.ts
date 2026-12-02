@@ -109,6 +109,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
   }
 
   async verify(_untrustedResource?: string): Promise<DurableRealityProofVerification | null> {
+    void _untrustedResource;
     if (this.expectedFingerprint === null) {
       return null;
     }
