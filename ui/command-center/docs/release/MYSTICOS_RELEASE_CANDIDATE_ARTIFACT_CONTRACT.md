@@ -10,7 +10,7 @@ Workflow: `.github/workflows/mysticos-signed-release-provenance.yml`
 
 Trigger: manual `workflow_dispatch` with an existing `vX.Y.Z` release tag.
 
-The workflow checks out the requested tag, confirms that the tag resolves to the exact checked-out commit, captures the full source SHA, runs `npm ci` and `npm run build`, then uploads an unsigned candidate. The build continues to generate and verify the existing integrity manifest and build provenance.
+The workflow checks out the requested tag, confirms that the tag resolves to the exact checked-out commit, captures the full source SHA, runs `npm ci` and `npm run build`, then uploads an unsigned candidate. The build writes integrity and provenance metadata to `release-metadata/`, outside `dist/`. The schema-v2 manifest hashes every regular file in `dist/` with no exclusions; provenance binds the exact manifest bytes.
 
 ## Artifact layout
 
@@ -20,6 +20,7 @@ release-candidate/
   dist/
     index.html
     assets/...
+  release-metadata/
     mysticos-build-integrity.json
     mysticos-build-provenance.json
 ```

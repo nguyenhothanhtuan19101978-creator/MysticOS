@@ -81,8 +81,9 @@ jobs:
         run: |
           set -euo pipefail
           candidate_dir="release-candidate"
-          mkdir -p "$candidate_dir/dist"
+          mkdir -p "$candidate_dir/dist" "$candidate_dir/release-metadata"
           cp -a ui/command-center/dist/. "$candidate_dir/dist/"
+          cp -a ui/command-center/release-metadata/. "$candidate_dir/release-metadata/"
           node - "$candidate_dir/release-candidate.json" <<'NODE'
           const { writeFileSync } = require("node:fs");
           const [output] = process.argv.slice(2);
@@ -106,8 +107,8 @@ jobs:
           NODE
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           test -s "$candidate_dir/release-candidate.json"
-          test -s "$candidate_dir/dist/mysticos-build-integrity.json"
-          test -s "$candidate_dir/dist/mysticos-build-provenance.json"
+          test -s "$candidate_dir/release-metadata/mysticos-build-integrity.json"
+          test -s "$candidate_dir/release-metadata/mysticos-build-provenance.json"
 
       - name: Upload unsigned release candidate
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

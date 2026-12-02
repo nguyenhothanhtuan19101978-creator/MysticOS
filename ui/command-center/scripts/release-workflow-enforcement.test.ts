@@ -33,8 +33,8 @@ describe("signed release workflow enforcement", () => {
       "workflowRunAttempt: Number(process.env.GITHUB_RUN_ATTEMPT)",
       "workflowSha: process.env.GITHUB_WORKFLOW_SHA",
       "artifactName: process.env.ARTIFACT_NAME",
-      "mysticos-build-integrity.json",
-      "mysticos-build-provenance.json",
+      "release-metadata/mysticos-build-integrity.json",
+      "release-metadata/mysticos-build-provenance.json",
       "actions/upload-artifact@",
       "retention-days: 14",
     ]) {

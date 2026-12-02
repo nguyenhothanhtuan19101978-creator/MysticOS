@@ -133,12 +133,12 @@ These values are examples, not a real release. The Signer must not trust the can
 
 The candidate contract now uses a dist-wide integrity inventory:
 
-- **dist/mysticos-build-integrity.json** has schemaVersion 2, algorithm sha256, sourceRevision, coverage, and files.
+- **release-metadata/mysticos-build-integrity.json** has schemaVersion 2, algorithm sha256, sourceRevision, coverage, and files.
 - coverage is exactly { root: "dist", excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"], fileCount }.
 - Each files[] entry is exactly { file, hash, bytes }; file is a normalized relative path beneath dist/, hash is sha256:<64 lowercase hex>, and bytes is the exact byte length.
 - The inventory recursively includes every regular file beneath dist/, including nested directories, JS, CSS, SVG, fonts, images, JSON, text and binary files. It rejects symlinks and non-regular filesystem entries.
-- The integrity and provenance JSON files are the only excluded files: integrity cannot hash itself, and provenance binds the exact integrity-manifest bytes. No other emitted file is excluded.
-- **dist/mysticos-build-provenance.json** is schema v2 (mysticos-build-provenance-v2) and binds the manifest digest plus verifiedFileCount.
+- Integrity and provenance metadata live outside `dist/`, so the manifest covers every regular file in `dist/` without exclusions. Provenance binds the exact integrity-manifest bytes.
+- **release-metadata/mysticos-build-provenance.json** is schema v2 (mysticos-build-provenance-v2) and binds the manifest digest plus verifiedFileCount.
 - Repo B accepts only schema v2, validates every listed file's digest and byte count, then compares the manifest set with every regular file in the archive's dist/ tree. Missing, extra, duplicate, unsafe, case-colliding, symlink and special-file entries fail closed.
 
 The detached Ed25519 release-attestation envelope and signing context remain v1 for compatibility; the signed provenance payload is now v2. The detached attestation is stored under release-output/ outside dist/ and must be transferred alongside the dist payload; it is not a third exclusion from the complete dist inventory. Set MYSTICOS_RELEASE_ATTESTATION_PATH=release-output/mysticos-build-provenance-attestation.json when explicitly verifying it. This schema upgrade does not create a release tag or sign/publish an artifact. Existing v1 candidate artifacts are intentionally rejected by the new intake validator.
