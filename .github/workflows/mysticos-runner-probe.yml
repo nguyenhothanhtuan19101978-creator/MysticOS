@@ -1,11 +1,8 @@
 name: MysticOS Runner Connectivity Probe
-
 on:
   workflow_dispatch:
-
 permissions:
   contents: read
-
 jobs:
   runner-probe:
     name: Verify standard GitHub-hosted runner
