@@ -111,13 +111,7 @@ export function SharedNotesFeature() {
     const readers: FileReader[] = [];
 
     (selectedNote?.images ?? []).forEach(image => {
-      if (!(image.blob instanceof Blob)) {
-        setImagePreviewErrors(current => ({
-          ...current,
-          [image.id]: "Dữ liệu ảnh đã lưu không đọc được.",
-        }));
-        return;
-      }
+      if (!(image.blob instanceof Blob)) return;
 
       const reader = new FileReader();
       readers.push(reader);
@@ -312,7 +306,7 @@ export function SharedNotesFeature() {
                               {imageUrls[image.id]
                                 ? <button type="button" className="shared-notes-image-open" aria-label={`Xem ảnh ${image.name}`} onClick={() => { setActiveImageId(image.id); setImageZoom(1); }}><img src={imageUrls[image.id]} alt={image.name} /></button>
                                 : <div className="shared-notes-image-placeholder" role="status">
-                                    {imagePreviewErrors[image.id] ?? "Đang tạo ảnh xem trước…"}
+                                    {imagePreviewErrors[image.id] ?? (!(image.blob instanceof Blob) ? "Dữ liệu ảnh đã lưu không đọc được." : "Đang tạo ảnh xem trước…")}
                                   </div>}
                               <figcaption title={image.name}>{image.name}</figcaption>
                               <button type="button" aria-label={`Xóa ảnh ${image.name}`} onClick={() => void removeImage(image)}>×</button>
