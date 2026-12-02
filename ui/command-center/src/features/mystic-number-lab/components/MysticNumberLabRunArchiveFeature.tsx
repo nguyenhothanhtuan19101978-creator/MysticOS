@@ -73,17 +73,22 @@ export function MysticNumberLabRunArchiveFeature() {
     const [loading, setLoading] = useState(false);
     const [exportingRunId, setExportingRunId] = useState<string | null>(null);
     const [error, setError] = useState("");
+    const [runtimeInitialization] = useState(() => {
+        try {
+            return { runtime: createMysticNumberLabResearchRuntime(), error: "" };
+        } catch (cause) {
+            return {
+                runtime: null,
+                error: cause instanceof Error ? cause.message : "IndexedDB không khả dụng trong trình duyệt này."
+            };
+        }
+    });
     const [notice, setNotice] = useState("");
     const sessionRef = useRef<RuntimeSession | null>(null);
 
     useEffect(() => {
-        let runtime: MysticNumberLabResearchRuntime;
-        try {
-            runtime = createMysticNumberLabResearchRuntime();
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "IndexedDB không khả dụng trong trình duyệt này.");
-            return;
-        }
+        const runtime = runtimeInitialization.runtime;
+        if (!runtime) return;
         let activeOperations = 0;
         let disposeRequested = false;
         let closed = false;
@@ -117,7 +122,7 @@ export function MysticNumberLabRunArchiveFeature() {
                 runtime.close();
             }
         };
-    }, []);
+    }, [runtimeInitialization]);
 
     async function refreshHistory() {
         const session = sessionRef.current;
@@ -199,7 +204,7 @@ export function MysticNumberLabRunArchiveFeature() {
                         </div>
                     </header>
 
-                    {error && <p role="alert" style={{ color: "#fca5a5", fontSize: 12, overflowWrap: "anywhere" }}>{error}</p>}
+                    {(error || runtimeInitialization.error) && <p role="alert" style={{ color: "#fca5a5", fontSize: 12, overflowWrap: "anywhere" }}>{error || runtimeInitialization.error}</p>}
                     {notice && <p role="status" style={{ color: "#86efac", fontSize: 12 }}>{notice}</p>}
 
                     {!runs.length && !error && (
