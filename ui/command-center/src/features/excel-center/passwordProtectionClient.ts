@@ -40,10 +40,10 @@ async function request(
         });
     } catch (cause) {
         if (cause instanceof DOMException && cause.name === "TimeoutError") {
-            throw new Error("Xử lý tệp Excel vượt quá thời gian chờ 3 phút. Hãy kiểm tra tệp và thử lại.");
+            throw new Error("Xử lý tệp Excel vượt quá thời gian chờ 3 phút. Hãy kiểm tra tệp và thử lại.", { cause });
         }
         if (cause instanceof TypeError) {
-            throw new Error("Không kết nối được dịch vụ bảo vệ Excel. Hãy khởi động lại MysticOS rồi thử lại.");
+            throw new Error("Không kết nối được dịch vụ bảo vệ Excel. Hãy khởi động lại MysticOS rồi thử lại.", { cause });
         }
         throw cause;
     }
