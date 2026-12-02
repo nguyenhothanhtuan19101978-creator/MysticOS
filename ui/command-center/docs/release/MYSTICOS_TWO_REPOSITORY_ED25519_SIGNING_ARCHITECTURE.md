@@ -125,6 +125,20 @@ Illustrative release-candidate.json:
 
 These values are examples, not a real release. The Signer must not trust the candidate's self-declared repository, run ID, tag or source revision. It must independently query GitHub and compare those authoritative values with the candidate metadata and the operator-supplied expected values.
 
+### Integrity and provenance schema v2
+
+The candidate contract now uses a dist-wide integrity inventory:
+
+- **dist/mysticos-build-integrity.json** has schemaVersion 2, algorithm sha256, sourceRevision, coverage, and files.
+- coverage is exactly { root: "dist", excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"], fileCount }.
+- Each files[] entry is exactly { file, hash, bytes }; file is a normalized relative path beneath dist/, hash is sha256:<64 lowercase hex>, and bytes is the exact byte length.
+- The inventory recursively includes every regular file beneath dist/, including nested directories, JS, CSS, SVG, fonts, images, JSON, text and binary files. It rejects symlinks and non-regular filesystem entries.
+- The integrity and provenance JSON files are the only excluded files: integrity cannot hash itself, and provenance binds the exact integrity-manifest bytes. No other emitted file is excluded.
+- **dist/mysticos-build-provenance.json** is schema v2 (mysticos-build-provenance-v2) and binds the manifest digest plus verifiedFileCount.
+- Repo B accepts only schema v2, validates every listed file's digest and byte count, then compares the manifest set with every regular file in the archive's dist/ tree. Missing, extra, duplicate, unsafe, case-colliding, symlink and special-file entries fail closed.
+
+The detached Ed25519 release-attestation envelope and signing context remain v1 for compatibility; the signed provenance payload is now v2. This schema upgrade does not create a release tag or sign/publish an artifact. Existing v1 candidate artifacts are intentionally rejected by the new intake validator.
+
 ### Candidate build responsibilities
 
 The MysticOS workflow must:
