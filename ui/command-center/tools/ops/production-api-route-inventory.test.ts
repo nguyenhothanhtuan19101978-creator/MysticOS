@@ -6,7 +6,6 @@ import { validateProductionApiRouteInventory } from "../../scripts/validate-prod
 
 const testDirectory = dirname(fileURLToPath(import.meta.url));
 const inventory = readFileSync(resolve(testDirectory, "../../docs/PRODUCTION_API_ROUTE_INVENTORY.md"), "utf8");
-const tick = String.fromCharCode(96);
 
 describe("production API route inventory validator", () => {
   it("accepts the current source-mapped inventory while preserving deny-by-default", () => {
