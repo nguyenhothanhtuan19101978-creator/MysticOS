@@ -21,19 +21,33 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
     apply: "build",
     closeBundle() {
       const distDirectory = resolve(process.cwd(), "dist");
-      const assetsDirectory = resolve(distDirectory, "assets");
-      const assets = readdirSync(assetsDirectory)
-        .filter((fileName) => /\.(?:js|css)$/.test(fileName))
-        .map((fileName) => {
-          const file = "assets/" + fileName;
-          const bytes = readFileSync(resolve(distDirectory, file));
-          return {
-            file,
+      const excluded = new Set([
+        "mysticos-build-integrity.json",
+        "mysticos-build-provenance.json",
+      ]);
+      const files: Array<{ file: string; hash: string; bytes: number }> = [];
+      const walk = (directory: string, prefix = "") => {
+        for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+          const absolute = resolve(directory, entry.name);
+          const relative = [prefix, entry.name].filter(Boolean).join("/");
+          if (entry.isSymbolicLink()) throw new Error("Build output contains a symbolic link: " + relative);
+          if (entry.isDirectory()) {
+            walk(absolute, relative);
+            continue;
+          }
+          if (!entry.isFile()) throw new Error("Build output contains a non-regular file: " + relative);
+          if (excluded.has(relative)) continue;
+          const bytes = readFileSync(absolute);
+          files.push({
+            file: relative,
             hash: "sha256:" + createHash("sha256").update(bytes).digest("hex"),
             bytes: bytes.byteLength,
-          };
-        })
-        .sort((a, b) => a.file.localeCompare(b.file));
+          });
+        }
+      };
+      walk(distDirectory);
+      files.sort((a, b) => a.file.localeCompare(b.file));
+      if (files.length === 0) throw new Error("Build output contains no payload files.");
       let sourceRevision = process.env.MYSTICOS_SOURCE_REVISION?.trim();
       if (!sourceRevision) {
         try {
@@ -45,10 +59,15 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
       writeFileSync(
         resolve(distDirectory, "mysticos-build-integrity.json"),
         JSON.stringify({
-          schemaVersion: 1,
+          schemaVersion: 2,
           algorithm: "sha256",
           sourceRevision,
-          assets,
+          coverage: {
+            root: "dist",
+            excludes: [...excluded].sort(),
+            fileCount: files.length,
+          },
+          files,
         }, null, 2) + "\n",
       );
     }
