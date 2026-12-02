@@ -37,7 +37,7 @@ async function requestHealth(port: number, path: string) {
 async function startFounderAuth(directory: string, provisioned: boolean) {
   const port = await reserveLoopbackPort();
   const credentialPath = join(directory, "synthetic-founder-credential.json");
-  if (provisioned) await writeFile(credentialPath, "synthetic-only-not-a-real-credential", { flag: "wx" });
+  if (provisioned) await writeFile(credentialPath, "synthetic-only-not-a-real-credential", { flag: "wx", mode: 0o600 });
   const child = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", START_SCRIPT], {
     cwd: process.cwd(),
     env: {
