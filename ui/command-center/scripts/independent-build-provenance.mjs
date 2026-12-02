@@ -4,7 +4,7 @@ const PROVENANCE_TYPE = "mysticos-build-provenance-v2";
 const INTEGRITY_FILE = "mysticos-build-integrity.json";
 const BUILD_COMMAND = "npm run build";
 const EXCLUDED_FILES = ["mysticos-build-integrity.json", "mysticos-build-provenance.json"];
-const SAFE_PATH = /^(?!\\/)(?![A-Za-z]:)(?!.*(?:^|\\/)\\.\\.?\\/)[A-Za-z0-9._@+/-]+$/;
+
 
 function digest(bytes) {
   return "sha256:" + createHash("sha256").update(bytes).digest("hex");
