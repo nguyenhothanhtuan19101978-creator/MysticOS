@@ -1,14 +1,9 @@
 import { createHash } from "node:crypto";
-
 const PROVENANCE_TYPE = "mysticos-build-provenance-v2";
 const INTEGRITY_FILE = "mysticos-build-integrity.json";
 const BUILD_COMMAND = "npm run build";
 const EXCLUDED_FILES = ["mysticos-build-integrity.json", "mysticos-build-provenance.json"];
-
-
-function digest(bytes) {
-  return "sha256:" + createHash("sha256").update(bytes).digest("hex");
-}
+const digest = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 function requireByteView(value, label) {
   if (!ArrayBuffer.isView(value) || value.BYTES_PER_ELEMENT !== 1 || value.byteLength === 0) throw new Error(label + " must be non-empty bytes.");
 }
@@ -21,13 +16,12 @@ function requireRevision(value, label) {
   if (typeof value !== "string" || !/^[a-f0-9]{40,64}$/i.test(value)) throw new Error(label + " must be a resolved Git revision.");
 }
 function safePath(value) {
-  return typeof value === "string" && value.length > 0 && SAFE_PATH.test(value) &&
-    !value.includes("\\\\") && !value.split("/").some(part => !part || part === "." || part === "..");
+  return typeof value === "string" && value.length > 0 && !value.startsWith("/") &&
+    !value.includes("\\") && !/^[A-Za-z]:/.test(value) &&
+    /^[A-Za-z0-9._@+/-]+$/.test(value) &&
+    !value.split("/").some(part => !part || part === "." || part === "..");
 }
-
-export async function verifyIndependentBuildProvenance({
-  provenance, integrityManifestBytes, integrityManifest, expectedSourceRevision, readAsset, listAssets,
-}) {
+export async function verifyIndependentBuildProvenance({ provenance, integrityManifestBytes, integrityManifest, expectedSourceRevision, readAsset, listAssets }) {
   if (!provenance || typeof provenance !== "object" || Array.isArray(provenance) ||
       provenance.schemaVersion !== 2 || provenance.attestationType !== PROVENANCE_TYPE) throw new Error("Unsupported provenance record.");
   requireExactKeys(provenance, ["schemaVersion", "attestationType", "sourceRevision", "buildEnvironment", "buildCommand", "integrityManifest"], "Provenance record");
@@ -37,7 +31,7 @@ export async function verifyIndependentBuildProvenance({
   requireRevision(provenance.sourceRevision, "Provenance source revision");
   if (provenance.sourceRevision !== expectedSourceRevision) throw new Error("Provenance source revision does not match the checked-out revision.");
   const environment = provenance.buildEnvironment;
-  if (typeof environment.nodeVersion !== "string" || !/^v\\d+\\.\\d+\\.\\d+/.test(environment.nodeVersion) ||
+  if (typeof environment.nodeVersion !== "string" || !/^v\d+\.\d+\.\d+/.test(environment.nodeVersion) ||
       typeof environment.platform !== "string" || !environment.platform.trim() ||
       typeof environment.architecture !== "string" || !environment.architecture.trim()) throw new Error("Provenance build environment is invalid.");
   if (provenance.buildCommand !== BUILD_COMMAND) throw new Error("Provenance build command is not supported.");
@@ -56,7 +50,7 @@ export async function verifyIndependentBuildProvenance({
       !Array.isArray(integrityManifest.files) || integrityManifest.files.length === 0 ||
       integrityManifest.coverage.fileCount !== integrityManifest.files.length ||
       integrityManifest.files.length !== reference.verifiedFileCount) throw new Error("Integrity manifest metadata does not match provenance.");
-  if (typeof readAsset !== "function" || typeof listAssets !== "function") throw new Error("Independent asset reader and inventory functions are required.");
+  if (typeof readAsset !== "function" || typeof listAssets !== "function") throw new Error("Independent file reader and inventory functions are required.");
   const seen = new Set();
   for (const entry of integrityManifest.files) {
     requireExactKeys(entry, ["file", "hash", "bytes"], "Integrity file entry");
