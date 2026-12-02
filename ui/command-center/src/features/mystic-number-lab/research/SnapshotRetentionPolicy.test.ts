@@ -150,8 +150,8 @@ describe("P5 snapshot retention policy", () => {
             archive,
             approval: { ...approval, archiveContentHash: "sha256:" + "f".repeat(64) }
         })).rejects.toThrow(/approval/i);
-        const runWithoutCompletion = { ...run };
-        delete (runWithoutCompletion as Partial<ExperimentRunRecord>).completedAt;
+        const { completedAt: _completedAt, ...runWithoutCompletion } = run;
+        void _completedAt;
         const runningRun: ExperimentRunRecord = {
             ...runWithoutCompletion,
             status: "running"
