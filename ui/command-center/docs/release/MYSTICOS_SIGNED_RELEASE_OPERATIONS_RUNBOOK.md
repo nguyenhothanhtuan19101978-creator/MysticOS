@@ -189,7 +189,7 @@ The candidate contract now uses a dist-wide integrity inventory:
 - **dist/mysticos-build-provenance.json** is schema v2 (mysticos-build-provenance-v2) and binds the manifest digest plus verifiedFileCount.
 - Repo B accepts only schema v2, validates every listed file's digest and byte count, then compares the manifest set with every regular file in the archive's dist/ tree. Missing, extra, duplicate, unsafe, case-colliding, symlink and special-file entries fail closed.
 
-The detached Ed25519 release-attestation envelope and signing context remain v1 for compatibility; the signed provenance payload is now v2. This schema upgrade does not create a release tag or sign/publish an artifact. Existing v1 candidate artifacts are intentionally rejected by the new intake validator.
+The detached Ed25519 release-attestation envelope and signing context remain v1 for compatibility; the signed provenance payload is now v2. The detached attestation is stored under release-output/ outside dist/ and must be transferred alongside the dist payload; it is not a third exclusion from the complete dist inventory. Set MYSTICOS_RELEASE_ATTESTATION_PATH=release-output/mysticos-build-provenance-attestation.json when explicitly verifying it. This schema upgrade does not create a release tag or sign/publish an artifact. Existing v1 candidate artifacts are intentionally rejected by the new intake validator.
 
 ## 7. First signed dry-run
 
