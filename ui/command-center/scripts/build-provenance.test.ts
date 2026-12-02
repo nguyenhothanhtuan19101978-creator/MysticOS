@@ -6,7 +6,15 @@ const integrityManifest = {
   schemaVersion: 2,
   algorithm: "sha256",
   sourceRevision,
-  coverage: { root: "dist", excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"], fileCount: 2 },\n  files: [\n    { file: "assets/app.js", hash: "sha256:" + "b".repeat(64), bytes: 12 },\n    { file: "favicon.svg", hash: "sha256:" + "c".repeat(64), bytes: 8 },\n  ],
+  coverage: {
+    root: "dist",
+    excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"],
+    fileCount: 2,
+  },
+  files: [
+    { file: "assets/app.js", hash: "sha256:" + "b".repeat(64), bytes: 12 },
+    { file: "favicon.svg", hash: "sha256:" + "c".repeat(64), bytes: 8 },
+  ],
 };
 const integrityManifestBytes = new TextEncoder().encode(JSON.stringify(integrityManifest));
 
@@ -17,18 +25,19 @@ function createFixture() {
   });
 }
 
-describe("build provenance attestation", () => {
-  it("creates a record bound to the exact integrity manifest", () => {
+describe("build provenance attestation v2", () => {
+  it("creates a record bound to the complete integrity manifest", () => {
     const provenance = createFixture();
+    expect(provenance.schemaVersion).toBe(2);
     expect(provenance.attestationType).toBe("mysticos-build-provenance-v2");
     expect(provenance.integrityManifest.sha256).toBe(sha256(integrityManifestBytes));
-    expect(provenance.integrityManifest.verifiedFileCount).toBe(1);
+    expect(provenance.integrityManifest.verifiedFileCount).toBe(2);
   });
   it("verifies matching source revision and integrity manifest", () => {
     expect(() => verifyBuildProvenance(createFixture(), integrityManifestBytes, integrityManifest, sourceRevision)).not.toThrow();
   });
   it("rejects a changed integrity manifest", () => {
-    const changed = new TextEncoder().encode(JSON.stringify({ ...integrityManifest, assets: [] }));
+    const changed = new TextEncoder().encode(JSON.stringify({ ...integrityManifest, files: [] }));
     expect(() => verifyBuildProvenance(createFixture(), changed, integrityManifest, sourceRevision)).toThrow(/digest mismatch/i);
   });
   it("rejects source revision drift", () => {
