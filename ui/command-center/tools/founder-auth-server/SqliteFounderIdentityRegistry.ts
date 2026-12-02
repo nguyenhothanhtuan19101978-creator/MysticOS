@@ -78,7 +78,10 @@ function validateText(value: string, label: string, maximum: number, minimum = 1
     value.length < minimum ||
     value.length > maximum ||
     value.trim() !== value ||
-    /[\u0000-\u001f\u007f]/.test(value)
+    Array.from(value).some(character => {
+      const code = character.codePointAt(0) ?? 0;
+      return code <= 0x1f || code === 0x7f;
+    })
   ) {
     throw new Error(`${label} must be a bounded printable value without surrounding whitespace`);
   }
@@ -343,7 +346,7 @@ export class SqliteFounderIdentityRegistry implements FounderStepUpIdentityResol
     } catch (error) {
       this.database.exec("ROLLBACK");
       if (error instanceof Error && error.message.startsWith("Founder identity")) throw error;
-      throw new Error("Founder identity could not be provisioned; the ID may already exist");
+      throw new Error("Founder identity could not be provisioned; the ID may already exist", { cause: error });
     }
   }
 
