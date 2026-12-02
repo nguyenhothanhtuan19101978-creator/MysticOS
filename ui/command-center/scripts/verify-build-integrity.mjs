@@ -7,7 +7,7 @@ const excluded = new Set(["mysticos-build-integrity.json", "mysticos-build-prove
 const fail = message => { console.error("[build-integrity] FAIL:", message); process.exitCode = 1; };
 const digest = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const safe = value => typeof value === "string" && value.length > 0 &&
-  !value.startsWith("/") && !value.includes("\\\\") &&
+  !value.startsWith("/") && !value.includes("\\") &&
   !/^[A-Za-z]:/.test(value) && !value.split("/").some(part => !part || part === "." || part === "..");
 
 async function inventory(directory, prefix = "") {
