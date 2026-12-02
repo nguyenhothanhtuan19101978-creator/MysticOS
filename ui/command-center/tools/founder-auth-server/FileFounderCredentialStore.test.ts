@@ -101,7 +101,7 @@ describe("FileFounderCredentialStore", () => {
   it("fails closed when an exclusive writer lock already exists", async () => {
     const { filePath, store } = await createStore();
     const directory = join(filePath, "..");
-    await mkdir(directory, { recursive: true });
+    await mkdir(directory, { recursive: true, mode: 0o700 });
     await writeFile(`${filePath}.lock`, "operator-owned lock", { mode: 0o600 });
 
     await expect(store.provision(makeRecord())).rejects.toThrow(
@@ -111,7 +111,7 @@ describe("FileFounderCredentialStore", () => {
 
   it("rejects malformed JSON instead of silently treating it as absent", async () => {
     const { filePath, store } = await createStore();
-    await mkdir(join(filePath, ".."), { recursive: true });
+    await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
     await writeFile(filePath, "{not-json", { mode: 0o600 });
 
     await expect(store.load()).rejects.toThrow("malformed");
@@ -119,7 +119,7 @@ describe("FileFounderCredentialStore", () => {
 
   it("rejects unknown schema fields", async () => {
     const { filePath, store } = await createStore();
-    await mkdir(join(filePath, ".."), { recursive: true });
+    await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
     await writeFile(
       filePath,
       JSON.stringify({
@@ -135,7 +135,7 @@ describe("FileFounderCredentialStore", () => {
 
   it("rejects a legacy 32-bit hash even when the record schema is otherwise valid", async () => {
     const { filePath, store } = await createStore();
-    await mkdir(join(filePath, ".."), { recursive: true });
+    await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
     await writeFile(
       filePath,
       JSON.stringify(makeRecord({ verifier: "739064462" })),
