@@ -114,7 +114,9 @@ describe("FileFounderCredentialStore", () => {
     const { filePath, store } = await createStore();
     const directory = join(filePath, "..");
     await mkdir(directory, { recursive: true, mode: 0o700 });
-    await writeFile(`${filePath}.lock`, "operator-owned lock", { mode: 0o600 });
+    await writeFile(`${filePath}.lock`, "operator-owned lock", {
+      mode: 0o600,
+    });
 
     await expect(store.provision(makeRecord())).rejects.toThrow(
       "inspect the lock before recovery",
@@ -144,7 +146,9 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.load()).rejects.toThrow("schema validation");
   });
 
-  it("rejects a legacy 32-bit hash even when the record schema is otherwise valid", async () => {
+  it(
+    "rejects a legacy 32-bit hash even when the record schema is otherwise valid",
+    async () => {
     const { filePath, store } = await createStore();
     await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
     await writeFile(
@@ -180,7 +184,9 @@ describe("FileFounderCredentialStore", () => {
       await mkdir(directory, { recursive: true, mode: 0o700 });
       await chmod(directory, 0o755);
 
-      await expect(store.load()).rejects.toThrow("permissions must be private");
+        await expect(store.load()).rejects.toThrow(
+        "permissions must be private",
+      );
     },
   );
 
