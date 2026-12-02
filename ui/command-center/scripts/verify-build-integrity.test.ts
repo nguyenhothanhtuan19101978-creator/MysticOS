@@ -22,7 +22,7 @@ function verifyManifest(manifest: ReturnType<typeof makeManifest>, actual: Recor
   if (JSON.stringify(manifest.coverage.excludes) !== JSON.stringify(excluded) || manifest.coverage.fileCount !== manifest.files.length) throw new Error("Invalid coverage.");
   const seen = new Set<string>();
   for (const entry of manifest.files) {
-    if (!entry.file || entry.file.startsWith("/") || entry.file.includes("\\\\") || entry.file.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid path.");
+    if (!entry.file || entry.file.startsWith("/") || entry.file.includes("\\") || entry.file.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid path.");
     if (seen.has(entry.file)) throw new Error("Duplicate file.");
     seen.add(entry.file);
     const bytes = actual[entry.file];
