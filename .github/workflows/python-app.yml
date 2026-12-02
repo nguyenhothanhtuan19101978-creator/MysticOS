@@ -38,17 +38,21 @@ jobs:
         working-directory: ui/command-center
     steps:
       - uses: actions/checkout@v4
-      - name: Set up Node.js
+      - name: Set up Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           cache: "npm"
           cache-dependency-path: ui/command-center/package-lock.json
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
+      - name: Install Excel Encryption service dependency
+        run: npm install --prefix ./tools/excel-encryption-server --package-lock=false
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Build
+        run: npm run build
       - name: Run tests
         run: npm test
       - name: Run lint
         run: npm run lint
-      - name: Build
-        run: npm run build
