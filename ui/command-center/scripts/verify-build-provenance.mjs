@@ -15,7 +15,7 @@ try {
 
   verifyBuildProvenance(provenance, integrityBytes, integrityManifest, sourceRevision);
   console.log("[build-provenance] PASS: source revision, build environment and integrity manifest bound; " +
-    integrityManifest.assets.length + " assets; " + sourceRevision);
+    integrityManifest.files.length + " dist files; " + sourceRevision);
 } catch (error) {
   console.error("[build-provenance] FAIL:", error instanceof Error ? error.message : String(error));
   process.exitCode = 1;
