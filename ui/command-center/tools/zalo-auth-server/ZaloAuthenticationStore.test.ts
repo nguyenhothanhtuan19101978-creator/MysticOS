@@ -372,18 +372,19 @@ describe("SqliteZaloAuthenticationStore", () => {
     const migrated = new SqliteZaloAuthenticationStore(path, Buffer.alloc(32, 7));
     stores.push(migrated);
     const check = new DatabaseSync(path);
-    let tableNames: string[] = [];
-    let pendingColumns: string[] = [];
-    let schemaVersion = 0;
-    try {
-      schemaVersion = (check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version;
-      tableNames = (check.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as
-        Array<{ name: string }>).map(row => row.name);
-      pendingColumns = (check.prepare("PRAGMA table_info(zalo_pending_authorizations)").all() as
-        Array<{ name: string }>).map(row => row.name);
-    } finally {
-      check.close();
-    }
+    const { tableNames, pendingColumns, schemaVersion } = (() => {
+      try {
+        return {
+          schemaVersion: (check.prepare("PRAGMA user_version").get() as { user_version: number }).user_version,
+          tableNames: (check.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all() as
+            Array<{ name: string }>).map(row => row.name),
+          pendingColumns: (check.prepare("PRAGMA table_info(zalo_pending_authorizations)").all() as
+            Array<{ name: string }>).map(row => row.name),
+        };
+      } finally {
+        check.close();
+      }
+    })();
     expect(schemaVersion).toBe(6);
     expect(tableNames).toContain("zalo_founder_step_up_nonces");
     expect(tableNames).toContain("zalo_founder_identity_links");
