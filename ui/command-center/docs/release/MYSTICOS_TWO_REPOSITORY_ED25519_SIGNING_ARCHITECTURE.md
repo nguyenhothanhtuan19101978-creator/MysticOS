@@ -1,10 +1,10 @@
 # MysticOS Two-Repository Ed25519 Release Signing Architecture
 
-Status: **PARTIALLY IMPLEMENTED — P5.8.28 repository bootstrap and P5.8.29 build-only candidate workflow committed; end-to-end operation NOT VERIFIED**
+Status: **PARTIALLY IMPLEMENTED — P5.8.28 Repo B bootstrap and P5.8.29 Repo A build-only candidate workflow committed; documentation now selects Repo B repository-level Actions secrets (Option A); signer and end-to-end operation NOT VERIFIED**
 
-Scope: preserve MysticOS's existing Ed25519 detached-attestation format and verifier while moving the private signing key and signing operation into a separate private GitHub repository. Target constraint: GitHub Free + private repositories; no AWS account and no external KMS/HSM.
+Scope: preserve MysticOS's existing Ed25519 detached-attestation format and verifier while moving the private signing key and signing operation into a separate private GitHub repository. Selected custody model: Repo B repository-level GitHub Actions secrets (Option A), with GitHub Free + private repository limitations explicitly accepted and documented. No external KMS/HSM or OIDC integration is in scope for this P5 implementation.
 
-This document records the architecture and migration evidence. The private Signer repository and MysticOS build-only candidate workflow have been created/committed. No keys or secrets have been generated/configured, no candidate workflow run has yet been operationally verified, and no artifact has been signed or published.
+This document records the architecture and migration evidence. Baseline reviewed: Repo A main at 730d632c75939957e4b23e4dbfac7cb96462d59b. On Máy 2, the focused SQLite permissions suite passed 5/5 and the candidate workflow Prettier check passed. CI for that baseline has not been independently confirmed. The private Signer repository and MysticOS build-only candidate workflow exist; no signer workflow, PAT, private key, production trust anchor or candidate run has been operationally verified, and no artifact has been signed or published. No release tag has been created.
 
 ## 1. Goals and non-goals
 
@@ -20,7 +20,7 @@ This document records the architecture and migration evidence. The private Signe
 
 ### Non-goals
 
-- No AWS KMS, Cloud HSM, Google Cloud KMS, Azure Key Vault or Vault integration.
+- No external KMS/HSM, cloud signing service or OIDC integration in this selected implementation.
 - No change from Ed25519 to ECDSA or RSA.
 - No claim that GitHub Free + private provides protected branches, repository rulesets, Environment protection, required reviewers or enforced two-person approval.
 - No automatic deployment or GitHub Release publication in the first migration.
@@ -44,11 +44,12 @@ GitHub Free + private repositories do not provide the protected-branch/ruleset a
 - Do not rely on Environment as an approval gate or as a source of Environment secrets.
 - Do not claim that main or release tags are technically immutable.
 - Do not claim that GitHub enforces two-person approval.
-- Repository-level Actions secrets are available to workflows in that repository; a separate Signer repository reduces exposure to MysticOS workflows but does not isolate the secret from other workflows in the Signer repository.
+- The selected Option A stores the Ed25519 private key as a repository-level Actions secret in Repo B. Such secrets are available to any workflow in Repo B that can reference them; they are not isolated to one workflow and do not provide an Environment approval boundary.
+- A separate Signer repository reduces exposure to MysticOS workflows but does not isolate the secret from other workflows in the Signer repository. This is an accepted security limitation, not HSM-equivalent custody.
 - Keep the Signer repository minimal, limit write access to trusted maintainers, and review every workflow change before using the signing key.
 - Manual confirmation by a second person outside GitHub can be recorded as process evidence, but it is not equivalent to GitHub-enforced required review.
 
-This is a meaningful separation of key exposure from the build repository, not an HSM-equivalent or malicious-maintainer-proof system.
+This is a meaningful separation of key exposure from the build repository, not an HSM-equivalent or malicious-maintainer-proof system. Repo B must therefore remain minimal: restrict write access, avoid unrelated or untrusted-trigger workflows, pin Actions, review all workflow changes, and never expose repository secrets to candidate-controlled code.
 
 ## 3. High-level architecture
 
@@ -233,7 +234,7 @@ Configure these in Repo B → Settings → Secrets and variables → Actions.
 
 The public keyring may be stored in Repo B as reviewed trust configuration. The consumer verifier must obtain its trusted public keyring independently of the signed bundle. Never accept a public key supplied only by the artifact being verified.
 
-Repository Actions secrets are not Environment secrets and are not isolated to a single workflow. Any workflow in Repo B that can reference repository secrets is within the secret exposure boundary. This is why Repo B must remain small and tightly controlled.
+Repository Actions secrets are not Environment secrets and are not isolated to a single workflow. Any workflow in Repo B that can reference repository secrets is within the secret exposure boundary. This is why Repo B must remain small and tightly controlled. The selected model intentionally accepts this limitation instead of claiming protected Environment approval or HSM custody. Do not add the private-key secret until the signer implementation, negative tests, collaborator review and workflow inventory are complete.
 
 Never request or send private keys, PATs or other credentials through ChatGPT, issues, commits, logs or artifacts.
 
@@ -395,15 +396,16 @@ Exit evidence: test-key signing and verification pass without changing the exist
 
 Exit evidence: independent verify passes for valid bundle and fails for tampered/invalid bundles.
 
-### P5.8.33 — Access, secret and manual approval procedure
+### P5.8.33 — Access, repository-secret and manual approval procedure
 
-- Review Repo B collaborators and workflows.
-- Add the minimum read-only source token and signing key only after prior tests pass.
-- Verify no unrelated workflow can be triggered to expose secrets.
+- Review Repo B collaborators and every workflow that can reference repository Actions secrets.
+- Keep the signer repository minimal; do not add PR-, issue-comment- or candidate-triggered workflows with access to signing secrets.
+- Add the fine-grained read-only source token and Ed25519 private-key repository secret only after P5.8.30–P5.8.32 tests pass.
+- Verify the source token is limited to Repo A and only the required read permissions.
 - Document operator and optional external second-person confirmation.
-- Record the limits of GitHub Free + private.
+- Record that repository-level secrets are not workflow-isolated and GitHub Free + private does not provide protected Environment approval or enforced tag governance.
 
-Exit evidence: access inventory, workflow inventory, secret inventory and operator procedure reviewed.
+Exit evidence: reviewed collaborator/workflow inventory, secret inventory, least-privilege source-token scope and operator procedure.
 
 ### P5.8.34 — Pre-release dry-run
 
@@ -436,6 +438,8 @@ For planned rotation, add the new active public key, retire the old key with a d
 
 The workflow at `.github/workflows/mysticos-signed-release-provenance.yml` has been converted to one build-only candidate job. It validates the requested tag against the checked-out commit, runs the existing locked build and integrity/provenance checks, writes `release-candidate.json`, and uploads an unsigned artifact. Third-party actions are pinned to full commit SHAs. The workflow has `contents: read`, does not persist checkout credentials, and contains no signing job, private-key reference, trusted-keyring secret or signing Environment. The workflow commit is present, but a real `workflow_dispatch` run and artifact inspection are still required.
 
+The migration uses the explicitly selected Option A: Repo B repository-level Actions secrets. This is not an assertion that repository secrets are isolated to one workflow; the wider Repo B workflow exposure boundary is accepted and must be mitigated through a minimal repository and strict workflow review.
+
 The migration must be architectural, not a simple substitution of Environment secrets with repository secrets:
 
 - Repo A retains only the build/candidate job.
@@ -445,6 +449,7 @@ The migration must be architectural, not a simple substitution of Environment se
 - Repo B independently verifies the transferred signed bundle.
 - No signing private key is stored in Repo A.
 - No write credential to Repo A is needed for the first version.
+- The private-key secret is configured only in Repo B and only after intake, signing and independent verification code plus negative tests have been reviewed.
 
 The existing release-workflow-enforcement.test.ts has been updated to assert exact tag/commit validation, candidate metadata and upload, absence of signing jobs/secrets/Environment in Repo A, and continued strict verifier expectations. The test has not yet been run on Máy 2.
 
