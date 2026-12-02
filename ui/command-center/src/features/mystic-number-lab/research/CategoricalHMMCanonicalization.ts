@@ -45,7 +45,7 @@ function quantizeDistribution(values: readonly number[], field: string): number[
     const total = values.reduce((sum, value) => sum + value, 0);
     const scaled = values.map(value => value / total * SNAPSHOT_SCALE);
     const units = scaled.map(Math.floor);
-    let remainder = SNAPSHOT_SCALE - units.reduce((sum, value) => sum + value, 0);
+    const remainder = SNAPSHOT_SCALE - units.reduce((sum, value) => sum + value, 0);
     const order = scaled.map((value, index) => ({ index, fraction: value - units[index] }))
         .sort((left, right) => right.fraction - left.fraction || left.index - right.index);
     for (let index = 0; index < remainder; index += 1) units[order[index].index] += 1;
