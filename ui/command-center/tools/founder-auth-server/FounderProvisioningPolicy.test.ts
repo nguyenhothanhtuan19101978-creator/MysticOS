@@ -32,7 +32,12 @@ describe("Founder provisioning policy", () => {
   );
 
   it("rejects an empty, padded, or oversized device fingerprint", () => {
-    for (const deviceFingerprint of ["", " DEVICE", "DEVICE ", "x".repeat(257)]) {
+    for (const deviceFingerprint of [
+      "",
+      " DEVICE",
+      "DEVICE ",
+      "x".repeat(257),
+    ]) {
       expect(() =>
         validateFounderProvisioningMetadata({
           founderId: "FOUNDER-001",

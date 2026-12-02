@@ -19,7 +19,11 @@ describe("SqliteFounderStepUpServiceNonceStore", () => {
     );
     directories.push(directory);
     const path = join(directory, "service-nonces.sqlite");
-    return { directory, path, store: new SqliteFounderStepUpServiceNonceStore(path) };
+    return {
+      directory,
+      path,
+      store: new SqliteFounderStepUpServiceNonceStore(path),
+    };
   }
 
   it("consumes a signed request nonce only once", () => {
