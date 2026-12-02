@@ -36,7 +36,6 @@ try {
   if (privateKey.asymmetricKeyType !== "ed25519") throw new Error("Release signing private key must use Ed25519.");
   const trustedKey = resolveTrustedReleaseKey({ keyringJson: trustedKeyringJson, keyId, operation: "sign" });
   assertReleasePrivateKeyMatchesTrustedKey(privateKey, trustedKey);
-
   const provenanceBytes = await readFile(resolve(dist, "mysticos-build-provenance.json"));
   verifyProvenanceTrustAnchor({ provenanceBytes });
   const provenance = JSON.parse(provenanceBytes.toString("utf8"));
@@ -58,7 +57,9 @@ try {
     provenanceSha256: "sha256:" + createHash("sha256").update(provenanceBytes).digest("hex"),
     signature: signature.toString("base64"),
   };
-  await writeFile(resolve(process.cwd(), "mysticos-build-provenance-attestation.json"),
+  const attestationDirectory = resolve(process.cwd(), "release-output");
+  await mkdir(attestationDirectory, { recursive: true });
+  await writeFile(resolve(attestationDirectory, "mysticos-build-provenance-attestation.json"),
     JSON.stringify(attestation, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
   console.log("[build-provenance-release] SIGNED: detached Ed25519 attestation created for " +
     provenance.sourceRevision + "; dist files " + verified.verifiedFileCount + "; key " + keyId);
