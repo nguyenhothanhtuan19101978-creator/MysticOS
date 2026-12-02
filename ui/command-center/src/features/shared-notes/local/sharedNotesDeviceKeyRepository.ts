@@ -711,6 +711,8 @@ export class SharedNotesDeviceKeyRepository {
 
   /** Direct status promotion is disabled; only a verified receipt can approve. */
   async markEnrollmentApproved(_hubDeviceId: string, _workspaceId: string): Promise<LocalDeviceIdentity> {
+    void _hubDeviceId;
+    void _workspaceId;
     throw new DeviceKeyRepositoryError("Direct approval is disabled. Verify a Hub receipt and call acceptVerifiedEnrollmentReceipt().");
   }
 
