@@ -62,7 +62,7 @@ export class FounderAuthenticationRuntime {
             return false;
         }
 
-        let assertion: Awaited<ReturnType<FounderAuthenticationSource["authenticate"]>> = null;
+        let assertion: Awaited<ReturnType<FounderAuthenticationSource["authenticate"]>> | null;
         try {
             assertion = await this.source.authenticate();
         } catch {
