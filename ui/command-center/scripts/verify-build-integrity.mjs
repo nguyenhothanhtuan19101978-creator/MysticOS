@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 const dist = resolve(process.cwd(), "dist");
-const excluded = new Set(["mysticos-build-integrity.json", "mysticos-build-provenance.json"]);
+const metadataDirectory = resolve(process.cwd(), "release-metadata");
 const fail = message => { console.error("[build-integrity] FAIL:", message); process.exitCode = 1; };
 const digest = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 const safe = value => typeof value === "string" && value.length > 0 &&
@@ -19,27 +19,26 @@ async function inventory(directory, prefix = "") {
     if (entry.isSymbolicLink()) throw new Error("Symbolic link in dist: " + relative);
     if (entry.isDirectory()) result.push(...await inventory(join(directory, entry.name), relative));
     else if (entry.isFile()) {
-      if (!excluded.has(relative)) result.push(relative);
+      result.push(relative);
     } else throw new Error("Non-regular dist entry: " + relative);
   }
   return result;
 }
 try {
-  const manifest = JSON.parse(await readFile(join(dist, "mysticos-build-integrity.json"), "utf8"));
+  const manifest = JSON.parse(await readFile(join(metadataDirectory, "mysticos-build-integrity.json"), "utf8"));
   const expectedKeys = ["algorithm", "coverage", "files", "schemaVersion", "sourceRevision"];
   if (!manifest || typeof manifest !== "object" || Array.isArray(manifest) ||
       JSON.stringify(Object.keys(manifest).sort()) !== JSON.stringify(expectedKeys)) throw new Error("Manifest fields are invalid.");
   if (manifest.schemaVersion !== 2 || manifest.algorithm !== "sha256" ||
       typeof manifest.sourceRevision !== "string" || !/^[a-f0-9]{40,64}$/i.test(manifest.sourceRevision) ||
-      !manifest.coverage || JSON.stringify(Object.keys(manifest.coverage).sort()) !== JSON.stringify(["excludes", "fileCount", "root"]) ||
+      !manifest.coverage || JSON.stringify(Object.keys(manifest.coverage).sort()) !== JSON.stringify(["fileCount", "root"]) ||
       manifest.coverage.root !== "dist" ||
-      JSON.stringify(manifest.coverage.excludes) !== JSON.stringify([...excluded].sort()) ||
       !Array.isArray(manifest.files) || manifest.files.length === 0 ||
       manifest.coverage.fileCount !== manifest.files.length) throw new Error("Manifest schema, coverage or source revision is invalid.");
   const seen = new Set();
   for (const entry of manifest.files) {
     if (!entry || JSON.stringify(Object.keys(entry).sort()) !== JSON.stringify(["bytes", "file", "hash"]) ||
-        !safe(entry.file) || excluded.has(entry.file) ||
+        !safe(entry.file) ||
         typeof entry.hash !== "string" || !/^sha256:[a-f0-9]{64}$/.test(entry.hash) ||
         !Number.isSafeInteger(entry.bytes) || entry.bytes < 0 || seen.has(entry.file)) throw new Error("Invalid or duplicate file entry.");
     seen.add(entry.file);

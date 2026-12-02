@@ -2,7 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 
@@ -21,10 +21,8 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
     apply: "build",
     closeBundle() {
       const distDirectory = resolve(process.cwd(), "dist");
-      const excluded = new Set([
-        "mysticos-build-integrity.json",
-        "mysticos-build-provenance.json",
-      ]);
+      const metadataDirectory = resolve(process.cwd(), "release-metadata");
+      mkdirSync(metadataDirectory, { recursive: true });
       const files: Array<{ file: string; hash: string; bytes: number }> = [];
       const walk = (directory: string, prefix = "") => {
         for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
@@ -36,7 +34,6 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
             continue;
           }
           if (!entry.isFile()) throw new Error("Build output contains a non-regular file: " + relative);
-          if (excluded.has(relative)) continue;
           const bytes = readFileSync(absolute);
           files.push({
             file: relative,
@@ -57,14 +54,13 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
         }
       }
       writeFileSync(
-        resolve(distDirectory, "mysticos-build-integrity.json"),
+        resolve(metadataDirectory, "mysticos-build-integrity.json"),
         JSON.stringify({
           schemaVersion: 2,
           algorithm: "sha256",
           sourceRevision,
           coverage: {
             root: "dist",
-            excludes: [...excluded].sort(),
             fileCount: files.length,
           },
           files,

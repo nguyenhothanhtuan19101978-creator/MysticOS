@@ -5,11 +5,11 @@ import {
   BUILD_INTEGRITY_FILE, BUILD_PROVENANCE_FILE, verifyBuildProvenance,
 } from "./build-provenance.mjs";
 
-const dist = resolve(process.cwd(), "dist");
+const metadataDirectory = resolve(process.cwd(), "release-metadata");
 
 try {
-  const provenance = JSON.parse(await readFile(resolve(dist, BUILD_PROVENANCE_FILE), "utf8"));
-  const integrityBytes = await readFile(resolve(dist, BUILD_INTEGRITY_FILE));
+  const provenance = JSON.parse(await readFile(resolve(metadataDirectory, BUILD_PROVENANCE_FILE), "utf8"));
+  const integrityBytes = await readFile(resolve(metadataDirectory, BUILD_INTEGRITY_FILE));
   const integrityManifest = JSON.parse(integrityBytes.toString("utf8"));
   const sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
 
