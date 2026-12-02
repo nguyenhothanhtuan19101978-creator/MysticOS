@@ -36,6 +36,9 @@ export class CouncilAutonomousActivation {
   /** A specific resumable continuation is queued at most once per runtime instance. */
   private checkpointResumeKey: string | null = null;
 
+  /** Serializes direct activation callers that share this activation instance. */
+  private activationPromise: Promise<CouncilAutonomousActivationResult> | null = null;
+
   constructor(
     intentSource: CouncilWorkIntentSource = councilWorkIntentQueue,
 
@@ -299,7 +302,22 @@ export class CouncilAutonomousActivation {
    * Security MUST be validated before consuming
    * an autonomous intent from the producer.
    */
-  async activateNext(): Promise<CouncilAutonomousActivationResult> {
+  activateNext(): Promise<CouncilAutonomousActivationResult> {
+    if (this.activationPromise !== null) {
+      return this.activationPromise;
+    }
+
+    const activation = this.activateNextOnce().finally(() => {
+      if (this.activationPromise === activation) {
+        this.activationPromise = null;
+      }
+    });
+
+    this.activationPromise = activation;
+    return activation;
+  }
+
+  private async activateNextOnce(): Promise<CouncilAutonomousActivationResult> {
     console.log("[TRACE ACTIVATION] ENTER", {
       queueSize: this.intentSource.size?.(),
     });
