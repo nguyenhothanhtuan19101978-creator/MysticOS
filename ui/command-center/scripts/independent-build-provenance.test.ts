@@ -12,7 +12,6 @@ const integrityManifest = {
   sourceRevision,
   coverage: {
     root: "dist",
-    excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"],
     fileCount: 2,
   },
   files: [

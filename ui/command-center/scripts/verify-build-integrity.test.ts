@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 
 const digest = (bytes: Uint8Array) => "sha256:" + createHash("sha256").update(bytes).digest("hex");
-const excluded = ["mysticos-build-integrity.json", "mysticos-build-provenance.json"];
 const payload = {
   "assets/app.js": new TextEncoder().encode("fixture asset"),
   "favicon.svg": new TextEncoder().encode("<svg/>"),
@@ -14,12 +13,12 @@ function makeManifest(files = payload) {
   }));
   return {
     schemaVersion: 2, algorithm: "sha256", sourceRevision: "a".repeat(40),
-    coverage: { root: "dist", excludes, fileCount: entries.length }, files: entries,
+    coverage: { root: "dist", fileCount: entries.length }, files: entries,
   };
 }
 function verifyManifest(manifest: ReturnType<typeof makeManifest>, actual: Record<string, Uint8Array>) {
   if (manifest.schemaVersion !== 2 || manifest.algorithm !== "sha256" || manifest.coverage.root !== "dist") throw new Error("Invalid manifest.");
-  if (JSON.stringify(manifest.coverage.excludes) !== JSON.stringify(excluded) || manifest.coverage.fileCount !== manifest.files.length) throw new Error("Invalid coverage.");
+  if (manifest.coverage.fileCount !== manifest.files.length) throw new Error("Invalid coverage.");
   const seen = new Set<string>();
   for (const entry of manifest.files) {
     if (!entry.file || entry.file.startsWith("/") || entry.file.includes("\\") || entry.file.split("/").some(part => !part || part === "." || part === "..")) throw new Error("Invalid path.");
@@ -29,7 +28,7 @@ function verifyManifest(manifest: ReturnType<typeof makeManifest>, actual: Recor
     if (!bytes) throw new Error("Missing file.");
     if (bytes.byteLength !== entry.bytes || digest(bytes) !== entry.hash) throw new Error("Integrity mismatch.");
   }
-  const inventory = Object.keys(actual).filter(file => !excluded.includes(file)).sort();
+  const inventory = Object.keys(actual).sort();
   if (inventory.length !== seen.size || inventory.some(file => !seen.has(file))) throw new Error("Incomplete dist coverage.");
 }
 describe("build artifact integrity manifest v2", () => {
