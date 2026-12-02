@@ -65,7 +65,9 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.load()).resolves.toBeNull();
   });
 
-  it("persists and reloads a verifier without storing the plaintext secret", async () => {
+  it(
+    "persists and reloads a verifier without storing the plaintext secret",
+    async () => {
     const { filePath, store } = await createStore();
     const record = makeRecord();
 
@@ -75,7 +77,8 @@ describe("FileFounderCredentialStore", () => {
     const persisted = await readFile(filePath, "utf8");
     expect(persisted).not.toContain(SECRET);
     expect(persisted).toContain(verifier);
-  });
+    },
+  );
 
   it("refuses to overwrite an existing Founder credential", async () => {
     const { store } = await createStore();
@@ -89,7 +92,9 @@ describe("FileFounderCredentialStore", () => {
     });
   });
 
-  it("allows only one concurrent create-only provisioning operation", async () => {
+  it(
+    "allows only one concurrent create-only provisioning operation",
+    async () => {
     const { store, filePath } = await createStore();
     const otherStore = new FileFounderCredentialStore({ filePath });
 
@@ -108,9 +113,12 @@ describe("FileFounderCredentialStore", () => {
       schemaVersion: 1,
       verifier,
     });
-  });
+    },
+  );
 
-  it("fails closed when an exclusive writer lock already exists", async () => {
+  it(
+    "fails closed when an exclusive writer lock already exists",
+    async () => {
     const { filePath, store } = await createStore();
     const directory = join(filePath, "..");
     await mkdir(directory, { recursive: true, mode: 0o700 });
@@ -121,15 +129,19 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.provision(makeRecord())).rejects.toThrow(
       "inspect the lock before recovery",
     );
-  });
+    },
+  );
 
-  it("rejects malformed JSON instead of silently treating it as absent", async () => {
+  it(
+    "rejects malformed JSON instead of silently treating it as absent",
+    async () => {
     const { filePath, store } = await createStore();
     await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
     await writeFile(filePath, "{not-json", { mode: 0o600 });
 
     await expect(store.load()).rejects.toThrow("malformed");
-  });
+    },
+  );
 
   it("rejects unknown schema fields", async () => {
     const { filePath, store } = await createStore();
