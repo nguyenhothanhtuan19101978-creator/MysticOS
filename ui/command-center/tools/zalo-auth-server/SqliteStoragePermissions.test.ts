@@ -13,6 +13,7 @@ describe("restrictWindowsSqliteAcl", () => {
 
   it("replaces inherited and stale ACLs with the service, SYSTEM, and Administrators", () => {
     const run = vi.fn((executable: string, _args: string[]) => {
+      void _args;
       if (executable.endsWith("whoami.exe")) {
         return '"MYSTICOS\\service","S-1-5-21-111-222-333-1001"';
       }
@@ -48,8 +49,10 @@ describe("restrictWindowsSqliteAcl", () => {
   });
 
   it("uses file-only grants for the database and fails closed when ACL tools cannot identify the service", () => {
-    const run = vi.fn((executable: string, _args: string[]) =>
-      executable.endsWith("whoami.exe") ? "unparseable identity" : "",
+    const run = vi.fn((executable: string, _args: string[]) => {
+      void _args;
+      return executable.endsWith("whoami.exe") ? "unparseable identity" : "";
+    },
     );
 
     expect(() => restrictWindowsSqliteAcl("C:\\auth.sqlite", "file", {
