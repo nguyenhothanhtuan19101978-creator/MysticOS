@@ -1,5 +1,5 @@
 import { createHash, createPrivateKey, sign } from "node:crypto";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { createReleaseAttestationMessage } from "./release-provenance-signature.mjs";
 import { verifyProvenanceTrustAnchor } from "./provenance-trust-policy.mjs";
