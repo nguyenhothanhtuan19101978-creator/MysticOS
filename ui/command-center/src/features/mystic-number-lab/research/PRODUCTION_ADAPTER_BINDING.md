@@ -676,7 +676,7 @@ private key, key ID and independently supplied release commit SHA only through
 canonical provenance bytes, requires the provenance revision to equal the
 release workflow's expected revision, and independently re-verifies the
 integrity manifest and every emitted JS/CSS asset. It writes a detached
-`dist/mysticos-build-provenance-attestation.json` and refuses to overwrite an
+`release-output/mysticos-build-provenance-attestation.json` and refuses to overwrite an
 existing attestation. The private key must remain in a separate, access-
 controlled release-signing environment; it must never be committed, bundled
 into the application, or stored beside the generated artifacts. That isolated
