@@ -6,7 +6,7 @@ import { resolveTrustedReleaseKey } from "./release-keyring-policy.mjs";
 
 const dist = resolve(process.cwd(), "dist");
 const provenancePath = resolve(dist, "mysticos-build-provenance.json");
-const attestationPath = resolve(dist, "mysticos-build-provenance-attestation.json");
+const attestationPath = resolve(process.cwd(), "mysticos-build-provenance-attestation.json");
 const trustedKeyringJson = process.env.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON;
 const requireTrusted = process.env.MYSTICOS_REQUIRE_SIGNED_PROVENANCE === "1";
 const excluded = new Set(["mysticos-build-integrity.json", "mysticos-build-provenance.json"]);
