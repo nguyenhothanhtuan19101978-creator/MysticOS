@@ -380,14 +380,14 @@ class FormulaParser {
         if (token.text === "{") {
             const arrayValues: Scalar[] = [];
             if (!this.accept("}")) {
-                do {
+                for (;;) {
                     const value = this.parseComparison();
                     arrayValues.push(...flatten([value]));
                     if (this.accept("}")) break;
                     if (!this.accept(",") && !this.accept(";")) {
                         throw new FormulaError("#VALUE!");
                     }
-                } while (true);
+                }
             }
             return { __range: true, values: arrayValues };
         }
@@ -438,7 +438,7 @@ class FormulaParser {
             const args: FormulaValue[] = [];
 
             if (!this.accept(")")) {
-                do {
+                for (;;) {
                     args.push(this.parseComparison());
 
                     if (this.accept(")")) break;
@@ -449,7 +449,7 @@ class FormulaParser {
                     ) {
                         throw new FormulaError("#VALUE!");
                     }
-                } while (true);
+                }
             }
 
             return this.callFunction(name, args);
