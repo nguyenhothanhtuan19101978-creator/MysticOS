@@ -6,24 +6,24 @@ const sourceRevision = "a".repeat(40);
 const assetBytes = new TextEncoder().encode("independent fixture asset");
 const assetHash = "sha256:" + createHash("sha256").update(assetBytes).digest("hex");
 const integrityManifest = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   algorithm: "sha256",
   sourceRevision,
-  assets: [{ file: "assets/app.js", hash: assetHash, bytes: assetBytes.byteLength }],
+  coverage: { root: "dist", excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"], fileCount: 2 },\n  files: [\n    { file: "assets/app.js", hash: assetHash, bytes: assetBytes.byteLength },\n    { file: "favicon.svg", hash: "sha256:" + "c".repeat(64), bytes: 8 },\n  ],
 };
 const integrityManifestBytes = new TextEncoder().encode(JSON.stringify(integrityManifest));
 const manifestDigest = "sha256:" + createHash("sha256").update(integrityManifestBytes).digest("hex");
 
 const provenance = {
-  schemaVersion: 1,
-  attestationType: "mysticos-build-provenance-v1",
+  schemaVersion: 2,
+  attestationType: "mysticos-build-provenance-v2",
   sourceRevision,
   buildEnvironment: { nodeVersion: "v24.18.0", platform: "win32", architecture: "x64" },
   buildCommand: "npm run build",
   integrityManifest: {
     file: "mysticos-build-integrity.json",
     sha256: manifestDigest,
-    verifiedAssetCount: 1,
+    verifiedFileCount: 1,
   },
 };
 
@@ -43,7 +43,7 @@ describe("independent build provenance verification", () => {
   it("independently verifies provenance, manifest bytes and emitted asset bytes", async () => {
     const result = await verify();
     expect(result.verified).toBe(true);
-    expect(result.verifiedAssetCount).toBe(1);
+    expect(result.verifiedFileCount).toBe(1);
     expect(result.sourceRevision).toBe(sourceRevision);
   });
 
@@ -76,12 +76,12 @@ describe("independent build provenance verification", () => {
   });
 
   it("rejects duplicate asset entries", async () => {
-    const duplicate = { ...integrityManifest, assets: [...integrityManifest.assets, ...integrityManifest.assets] };
+    const duplicate = { ...integrityManifest, assets: [...integrityManifest.files, ...integrityManifest.files] };
     const duplicateBytes = new TextEncoder().encode(JSON.stringify(duplicate));
     const duplicateDigest = "sha256:" + createHash("sha256").update(duplicateBytes).digest("hex");
     const duplicateProvenance = {
       ...provenance,
-      integrityManifest: { ...provenance.integrityManifest, sha256: duplicateDigest, verifiedAssetCount: 2 },
+      integrityManifest: { ...provenance.integrityManifest, sha256: duplicateDigest, verifiedFileCount: 2 },
     };
     await expect(verify({
       provenance: duplicateProvenance,
@@ -93,7 +93,7 @@ describe("independent build provenance verification", () => {
   it("rejects unsafe asset paths", async () => {
     const unsafe = {
       ...integrityManifest,
-      assets: [{ ...integrityManifest.assets[0], file: "assets/../outside.js" }],
+      assets: [{ ...integrityManifest.files[0], file: "../outside.js" }],
     };
     const unsafeBytes = new TextEncoder().encode(JSON.stringify(unsafe));
     const unsafeDigest = "sha256:" + createHash("sha256").update(unsafeBytes).digest("hex");
@@ -109,7 +109,7 @@ describe("independent build provenance verification", () => {
 
   it("rejects emitted assets omitted from the integrity manifest", async () => {
     await expect(verify({
-      listAssets: async () => ["assets/app.js", "assets/extra.css"],
+      listAssets: async () => ["assets/app.js", "favicon.svg", "assets/extra.css"],
     })).rejects.toThrow(/does not cover every emitted/i);
   });
 
