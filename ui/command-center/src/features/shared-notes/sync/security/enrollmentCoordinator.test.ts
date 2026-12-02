@@ -85,7 +85,11 @@ async function fixture() {
   const trustState = { stateVersion: 7 } as HubTrustStateV1;
   const identityStore: EnrollmentIdentityStore = {
     getEnrollmentReceiptBinding: vi.fn(async () => binding),
-    acceptVerifiedEnrollmentReceipt: vi.fn(async (_verified, _guard) => identity)
+    acceptVerifiedEnrollmentReceipt: vi.fn(async (_verified, _guard) => {
+      void _verified;
+      void _guard;
+      return identity;
+    })
   };
   const trustStore: EnrollmentTrustStore = {
     getAnchorForHistoricalReceipt: vi.fn(async () => anchor),
