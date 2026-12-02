@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { NoteConflictRecord, NoteConflictResolutionChoice } from "../local/sharedNotesConflictRepository";
 
 interface Props {
@@ -14,11 +14,6 @@ interface Props {
 export function SharedNotesConflictReview({ conflict, busy = false, onResolve, onCancel }: Props) {
   const [mergeTitle, setMergeTitle] = useState(conflict.localCandidate.title);
   const [mergeContent, setMergeContent] = useState(conflict.localCandidate.content);
-
-  useEffect(() => {
-    setMergeTitle(conflict.localCandidate.title);
-    setMergeContent(conflict.localCandidate.content);
-  }, [conflict.conflictId, conflict.localCandidate.title, conflict.localCandidate.content]);
 
   return (
     <section className="shared-notes-conflict-review" aria-labelledby="shared-notes-conflict-heading">
