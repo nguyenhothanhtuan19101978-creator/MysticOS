@@ -6,7 +6,9 @@ import { resolveTrustedReleaseKey } from "./release-keyring-policy.mjs";
 
 const dist = resolve(process.cwd(), "dist");
 const provenancePath = resolve(dist, "mysticos-build-provenance.json");
-const attestationPath = process.env.MYSTICOS_RELEASE_ATTESTATION_PATH\n  ? resolve(process.cwd(), process.env.MYSTICOS_RELEASE_ATTESTATION_PATH)\n  : undefined;
+const attestationPath = process.env.MYSTICOS_RELEASE_ATTESTATION_PATH
+  ? resolve(process.cwd(), process.env.MYSTICOS_RELEASE_ATTESTATION_PATH)
+  : undefined;
 const trustedKeyringJson = process.env.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON;
 const requireTrusted = process.env.MYSTICOS_REQUIRE_SIGNED_PROVENANCE === "1";
 const excluded = new Set(["mysticos-build-integrity.json", "mysticos-build-provenance.json"]);
@@ -25,19 +27,11 @@ async function listDistFiles(directory = dist, prefix = "") {
 }
 try {
   const provenanceBytes = await readFile(provenancePath);
-  let attestation;
-  let attestationFound = false;
-  try {
-    attestation = JSON.parse(await readFile(attestationPath, "utf8"));
-    attestationFound = true;
-  } catch (error) {
-    if (error && error.code === "ENOENT" && !requireTrusted && !trustedKeyringJson) {
-      console.warn("[build-provenance-release] UNANCHORED: no detached release attestation or trusted key configured.");
-      process.exitCode = 0;
-    } else if (error && error.code === "ENOENT") throw new Error("Detached release attestation is missing.");
-    else throw error;
-  }
-  if (attestationFound) {
+  if (!attestationPath) {
+    if (requireTrusted || trustedKeyringJson) throw new Error("MYSTICOS_RELEASE_ATTESTATION_PATH is required when strict signature verification is enabled.");
+    console.warn("[build-provenance-release] UNANCHORED: set MYSTICOS_RELEASE_ATTESTATION_PATH to verify a detached attestation stored outside dist/.");
+  } else {
+    const attestation = JSON.parse(await readFile(attestationPath, "utf8"));
     const expectedSourceRevision = process.env.MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION;
     if (typeof expectedSourceRevision !== "string" || !/^[a-f0-9]{40,64}$/i.test(expectedSourceRevision)) {
       throw new Error("An independently supplied expected release source revision is required to verify a signed artifact.");
