@@ -13,6 +13,10 @@ candidate workflow passed. CI for that commit has not been independently
 confirmed. No release tag has been created and no candidate/signature has
 been operationally verified.
 
+## 2026-12-02 schema v2 implementation evidence
+
+Repo A main now generates integrity manifest schema v2 by recursively inventorying every regular file under dist/, and emits provenance schema v2 bound to the manifest bytes and complete file count. Repo A's local and independent verifiers, plus the existing signing/verification entry points, consume the same complete inventory. Repo B main now rejects schema v1, verifies every dist file and rejects any missing or unlisted file. Repo B Candidate Intake Validation CI passed 13 Python tests, including static SVG and nested non-JS/CSS files. Repo A CI for the schema-v2 change is still running at the time of this note. No real Repo A candidate artifact has been dispatched or intake-verified; no PAT, signing key or signing secret has been configured; no release tag or signed release has been created.
+
 ## 1. Security boundaries
 
 - Never commit, paste into chat, print in CI logs, or store in a repository
