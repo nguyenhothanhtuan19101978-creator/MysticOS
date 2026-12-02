@@ -1,15 +1,25 @@
 # MysticOS Signed Release Operations Runbook
 
-Status: operator procedure for P5.8.27. This document does not provision GitHub
-settings, create secrets, generate keys, publish releases or prove that a
-workflow run has succeeded.
+Status: operator procedure for the P5 two-repository Ed25519 release flow.
+Documentation decision: use Repo B repository-level GitHub Actions secrets
+(Option A), not GitHub Environments and not external KMS/HSM. This document
+does not provision GitHub settings, create secrets, generate keys, publish
+releases or prove that a workflow run has succeeded.
+
+Last reviewed against Repo A main baseline
+730d632c75939957e4b23e4dbfac7cb96462d59b. On Máy 2, the focused
+SqliteStoragePermissions suite passed 5/5 and the Prettier check for the
+candidate workflow passed. CI for that commit has not been independently
+confirmed. No release tag has been created and no candidate/signature has
+been operationally verified.
 
 ## 1. Security boundaries
 
 - Never commit, paste into chat, print in CI logs, or store in a repository
   variable the Ed25519 private key.
-- The private key is used only by the protected
-  `mysticos-release-signing` GitHub Environment.
+- The private key is stored only as the
+  `MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM` repository Actions secret in
+  Repo B. Do not use a GitHub Environment for this design.
 - The trusted keyring contains public keys only. Maintain it independently
   from the artifact being verified.
 - Do not use a production signing key for local experimentation or test
@@ -29,24 +39,24 @@ combination. A workflow job that references `mysticos-release-signing` may
 cause GitHub to create an unprotected Environment implicitly; that does not
 create an approval gate and does not make Environment secrets available.
 
-Repository-level Actions secrets are available, but they can be referenced by
-any workflow in the repository. Therefore they are not an acceptable storage
-location for the long-lived production signing private key in this design.
-Do not create `MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM` as a repository
-secret. Organization-level secrets are also not available to private
-repositories on GitHub Free.
+The selected design deliberately uses Repo B repository-level Actions
+secrets. Such secrets may be referenced by any workflow in Repo B; they are
+not isolated to one workflow and do not provide an Environment approval
+boundary. This is an accepted limitation of Option A, mitigated by keeping
+Repo B minimal, restricting write access to trusted maintainers, avoiding
+unrelated workflows and reviewing every workflow change before signing.
+This is not equivalent to HSM custody or protection against a malicious
+repository writer.
 
-The current workflow still contains `environment: mysticos-release-signing`
-and expects Environment secrets/variables. It is intentionally NOT ready for
-a signed release on this plan. Do not run the signing workflow or interpret
-an implicitly created Environment as protected.
+Never create either signing secret in Repo A. Do not use GitHub Environment
+secrets or imply that an Environment is protected on this plan. Do not add
+the private-key secret until the signer implementation, negative tests,
+workflow inventory and access review are complete.
 
-The approved path for this plan is external KMS/HSM signing with GitHub OIDC:
-GitHub Actions receives short-lived identity credentials, while the private
-key remains non-exportable in the external key service. The exact provider,
-OIDC trust conditions, signing API adapter and independent verifier integration
-must be selected and reviewed before changing the workflow. Until then, keep
-production signing disabled and fail-closed.
+The approved operational design is Repo B repository-level Actions secrets:
+the Ed25519 private key and a narrowly scoped read-only token for Repo A.
+Signing remains disabled until the staged signer and independent verifier
+are implemented and reviewed.
 
 ## 3. Generate and register the Ed25519 key
 
@@ -62,7 +72,7 @@ backup and document the recovery owner before enabling production signing.
 
 Choose a stable key ID, for example
 `mysticos-release-ed25519-2026-01`. The ID must match the keyring entry and
-the Environment variable exactly.
+the `MYSTICOS_RELEASE_SIGNING_KEY_ID` repository variable exactly.
 
 ## 4. Build the trusted keyring
 
@@ -96,61 +106,85 @@ never accepted. Only retired keys may define `verifyUntil`.
 The public key in the keyring must correspond to the private key. The signing
 script checks this before it creates an attestation.
 
-## 5. Signing configuration — blocked pending external KMS/HSM
+## 5. Repo B signing configuration — blocked until implementation is reviewed
 
-Do not configure signing secrets on GitHub Free for this private repository.
-In particular, do not store the Ed25519 private key as a repository secret:
-repository secrets are available to all workflows in the repository and do
-not provide an Environment approval boundary.
+The selected Option A configuration uses two repository-level Actions secrets
+in Repo B only:
 
-Before enabling signing, select an external KMS/HSM provider that supports
-the required Ed25519 signing operation and GitHub Actions OIDC federation.
-Then implement and test all of the following:
+- `MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM`: Ed25519 PKCS#8 private key.
+- `MYSTICOS_SOURCE_REPO_READ_TOKEN`: fine-grained PAT limited to Repo A with
+  only the read permissions required for Actions run/artifact metadata and
+  Contents/tag/commit metadata.
 
-- A narrowly scoped OIDC trust policy bound to this repository, the exact
-  workflow identity, and the approved release tag/ref conditions.
-- A signer adapter that requests a short-lived cloud identity and asks the
-  KMS/HSM to sign the exact attestation bytes without exporting the private
-  key.
-- A key ID/public-key mapping that remains independently trusted by the
-  verifier, with lifecycle checks for active, retired and revoked keys.
-- An independent verification job that downloads the transferred artifact
-  and verifies the signature, expected source revision, integrity manifest
-  and every emitted asset.
-- Negative tests proving that untrusted refs, other workflows, missing OIDC
-  claims, wrong key IDs and tampered artifacts fail closed.
+Use these Repo B variables for fixed policy:
 
-The expected source revision must continue to come from the build job and
-must not be operator-overridable. Do not weaken strict mode to make a dry-run
-pass. Provider-specific setup instructions belong in a follow-up runbook
-revision after the provider is selected.
+- `MYSTICOS_SOURCE_REPOSITORY`: exact Repo A full name.
+- `MYSTICOS_RELEASE_SIGNING_KEY_ID`: key ID corresponding to the public key.
+- `MYSTICOS_ALLOWED_BUILD_WORKFLOW`: exact Repo A candidate workflow path.
+
+The public keyring is reviewed public trust material in Repo B. It must be
+loaded independently by the verifier and must never be accepted solely from
+the candidate or signed artifact.
+
+Before adding either secret, complete all of the following:
+
+- Implement the intake job without access to the private-key secret.
+- Implement the signing job using only the validated handoff; do not checkout
+  or execute Repo A code and do not run candidate package scripts in this job.
+- Implement a separate fresh-runner verification job without the private key.
+- Verify the existing Ed25519 attestation bytes, signature encoding and
+  key-lifecycle contract remain compatible with MysticOS.
+- Add positive and negative tests for wrong repository/run/workflow/tag/SHA,
+  unsafe archives, manifest or asset tampering, unknown/revoked keys and
+  invalid signatures.
+- Review Repo B collaborators and every workflow that could access repository
+  secrets. Keep the workflow inventory minimal and pin third-party Actions
+  to full commit SHAs.
+- Document secret rotation, incident response and recovery ownership.
+
+Repository-level secrets are exposed to any workflow in Repo B that can
+reference them. Do not add pull-request, issue-comment or general-purpose
+workflows that can expose these secrets. Never paste private keys or PATs into
+ChatGPT, commits, issues, logs or artifacts.
+
+The expected source revision must come from authoritative Repo A run/tag
+metadata and be independently checked; it must not be trusted merely because
+it was supplied as a workflow input. Do not weaken strict mode to make a
+dry-run pass.
 
 ## 6. Protect release tags
 
-Create a repository ruleset or equivalent tag protection for the release tag
-pattern `v*`:
+GitHub Free + private does not provide enforceable repository rulesets or
+protected-tag controls for this setup. Therefore use an explicit manual
+governance procedure and do not claim tags are technically immutable:
 
-- Restrict tag creation to the release-authorized maintainers or automation.
-- Block tag updates and deletion after creation.
-- Require review/approval for changes to release workflow and signing policy.
-- Ensure the workflow is run against an existing tag that resolves to the
-  intended reviewed commit.
+- Restrict repository write access to trusted maintainers.
+- Review the exact source commit and tag name before creating a release tag.
+- Record the operator and an independent second-person confirmation outside
+  GitHub when that process is required.
+- Never move or delete a release tag after it has been used; if it is wrong,
+  stop and document the incident rather than silently replacing it.
+- The signer must resolve the tag through GitHub at signing time and compare
+  its commit with the expected full source SHA.
 
-The workflow independently checks the v-prefixed semantic-version format and
-that the checked-out commit is exactly the requested tag. A protected tag
-rule must be configured in GitHub; the YAML workflow cannot create that rule.
+The Repo A candidate workflow independently validates the v-prefixed
+semantic-version format and that the checked-out commit exactly matches the
+requested existing tag. These checks do not make the tag immutable.
 
 ## 7. First signed dry-run
 
-Only after the external KMS/HSM integration, OIDC trust policy, independent
-verifier and tag governance have been implemented and independently reviewed:
+Only after the Repo B signer, repository-secret handling, independent
+verifier, negative tests and manual tag-governance procedure have been
+implemented and independently reviewed:
 
 1. Select a reviewed release candidate commit.
 2. Create an approved pre-release tag such as `v0.0.0-rc.1` (use the next
    unused version in the repository; do not overwrite an existing tag).
 3. Open Actions → MysticOS Signed Release Provenance → Run workflow.
 4. Supply the exact existing pre-release tag.
-5. Confirm the workflow identity is accepted by the external KMS/HSM trust policy; there is no GitHub Environment approval gate on GitHub Free + private.
+5. Confirm the manually dispatched Repo B workflow is running from its
+   trusted default branch. Repository secrets are available to Repo B
+   workflows and are not protected by an Environment approval gate.
 6. Confirm all three jobs pass:
    - `build`: validates the tag, builds and uploads the immutable unsigned
      artifact.
@@ -164,17 +198,18 @@ verifier and tag governance have been implemented and independently reviewed:
    approver and all three job results in the release evidence record.
 8. Confirm that no GitHub Release was published and no deployment occurred.
 
-A failed or skipped job means the dry-run failed. Do not bypass environment
-approval, weaken strict mode, replace the keyring with an artifact-supplied
-key, or manually mark the release as verified.
+A failed or skipped job means the dry-run failed. Do not treat a manual
+operator check as a GitHub-enforced approval, weaken strict mode, replace the
+keyring with an artifact-supplied key, or manually mark the release verified.
 
 ## 8. Rotation and incident response
 
 For planned rotation:
 
 1. Generate a new Ed25519 pair in the approved key-management system.
-2. Add the new public key as the only `active` key and change the Environment
-   key ID and private-key secret together under an approved change.
+2. Add the new public key as the only `active` key and update the
+   `MYSTICOS_RELEASE_SIGNING_KEY_ID` variable and private-key repository
+   secret together under an approved change.
 3. Change the previous key to `retired` with a documented `verifyUntil`
    deadline if historical signatures must remain verifiable.
 4. Run the full signed dry-run and verify both current and retained historical
@@ -182,26 +217,31 @@ For planned rotation:
 5. Remove retired public keys only after the retention and evidence policy
    permits it.
 
-For suspected private-key compromise, stop signing immediately, revoke the
-affected key in the externally controlled keyring, replace the signing secret,
-and investigate all artifacts signed by that key. Revoked keys are rejected
+For suspected private-key compromise, stop signing immediately, remove or
+rotate the Repo B private-key secret, revoke the affected key in the reviewed
+public keyring, and investigate all artifacts signed by that key. Revoked keys are rejected
 even if their former validity period has not ended. Preserve incident evidence
 and do not silently re-sign or overwrite an existing attestation.
 
 ## 9. Exit criteria and evidence boundary
 
-P5.8.27 operational dry-run is complete only when all of the following are
-recorded:
+The P5 two-repository signed dry-run is complete only when all of the
+following are recorded:
 
-- External KMS/HSM is provisioned with non-exportable Ed25519 private key custody and a documented recovery owner.
-- GitHub OIDC trust is restricted to the exact repository, workflow identity and approved release refs, and negative tests prove unrelated workflows/refs cannot sign.
-- Release tag governance is active and tested independently of GitHub Environment rules.
+- Repo B signer workflow, intake validation, signing job and independent
+  verification job are implemented and reviewed.
+- Repo B collaborator and workflow inventory has been reviewed; repository
+  secrets exist only in Repo B and are not exposed to untrusted triggers.
+- The read-only source PAT is restricted to Repo A and only the API permissions
+  required by the implemented intake are granted.
+- Manual release-tag governance is documented and followed; no claim is made
+  that GitHub Free enforces tag immutability or required approvals.
 - Public keyring and key lifecycle policy are independently trusted by the verifier.
 - A real workflow run for an approved pre-release tag passes `build`, `sign`
   and the independent `verify` job.
 - The signed artifact and workflow evidence are retained under the release
   evidence policy.
 
-Until those items are evidenced, status remains **IMPLEMENTED / NOT
+Until those items are evidenced, status remains **PARTIALLY IMPLEMENTED / NOT
 OPERATIONALLY VERIFIED**. Local tests and unsigned local builds do not satisfy
 these exit criteria.
