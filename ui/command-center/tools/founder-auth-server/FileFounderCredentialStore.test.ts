@@ -1,4 +1,12 @@
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile, chmod } from "node:fs/promises";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+  chmod,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -90,8 +98,12 @@ describe("FileFounderCredentialStore", () => {
       otherStore.provision(makeRecord({ founderId: "FOUNDER-002" })),
     ]);
 
-    expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
-    expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "rejected"),
+    ).toHaveLength(1);
     await expect(store.load()).resolves.toMatchObject({
       schemaVersion: 1,
       verifier,
@@ -132,7 +144,6 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.load()).rejects.toThrow("schema validation");
   });
 
-
   it("rejects a legacy 32-bit hash even when the record schema is otherwise valid", async () => {
     const { filePath, store } = await createStore();
     await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
@@ -145,16 +156,21 @@ describe("FileFounderCredentialStore", () => {
     await expect(store.load()).rejects.toThrow("schema validation");
   });
 
-  it.runIf(process.platform !== "win32")("rejects a credential path that resolves to a symbolic link", async () => {
-    const { root, filePath, store } = await createStore();
-    const directory = join(filePath, "..");
-    await mkdir(directory, { recursive: true });
-    const targetPath = join(root, "outside.json");
-    await writeFile(targetPath, JSON.stringify(makeRecord()), { mode: 0o600 });
-    await symlink(targetPath, filePath);
+  it.runIf(process.platform !== "win32")(
+    "rejects a credential path that resolves to a symbolic link",
+    async () => {
+      const { root, filePath, store } = await createStore();
+      const directory = join(filePath, "..");
+      await mkdir(directory, { recursive: true });
+      const targetPath = join(root, "outside.json");
+      await writeFile(targetPath, JSON.stringify(makeRecord()), {
+        mode: 0o600,
+      });
+      await symlink(targetPath, filePath);
 
-    await expect(store.load()).rejects.toBeDefined();
-  });
+      await expect(store.load()).rejects.toBeDefined();
+    },
+  );
 
   it.runIf(process.platform !== "win32")(
     "rejects a credential directory with group or world permissions",
