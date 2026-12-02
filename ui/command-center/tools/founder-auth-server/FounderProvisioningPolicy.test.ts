@@ -1,3 +1,5 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   resolveFounderCredentialFilePath,
@@ -47,8 +49,7 @@ describe("Founder provisioning policy", () => {
     expect(() => resolveFounderCredentialFilePath("credentials.json")).toThrow(
       "absolute",
     );
-    expect(resolveFounderCredentialFilePath(String.raw`T:\private\founder.json`)).toBe(
-      String.raw`T:\private\founder.json`,
-    );
+    const absolutePath = join(tmpdir(), "founder.json");
+    expect(resolveFounderCredentialFilePath(absolutePath)).toBe(absolutePath);
   });
 });
