@@ -43,7 +43,7 @@ describe("signed release workflow enforcement", () => {
   });
 
   it("contains no signing job, signing secret, keyring secret or signing Environment", () => {
-    expect(workflow).not.toMatch(/^  (sign|verify):/m);
+    expect(workflow).not.toMatch(/^ {2}(sign|verify):/m);
     expect(workflow).not.toContain("MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM");
     expect(workflow).not.toContain("MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON");
     expect(workflow).not.toContain("mysticos-release-signing");
