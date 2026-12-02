@@ -149,16 +149,17 @@ describe("FileFounderCredentialStore", () => {
   it(
     "rejects a legacy 32-bit hash even when the record schema is otherwise valid",
     async () => {
-    const { filePath, store } = await createStore();
-    await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
-    await writeFile(
-      filePath,
-      JSON.stringify(makeRecord({ verifier: "739064462" })),
-      { mode: 0o600 },
-    );
+      const { filePath, store } = await createStore();
+      await mkdir(join(filePath, ".."), { recursive: true, mode: 0o700 });
+      await writeFile(
+        filePath,
+        JSON.stringify(makeRecord({ verifier: "739064462" })),
+        { mode: 0o600 },
+      );
 
-    await expect(store.load()).rejects.toThrow("schema validation");
-  });
+      await expect(store.load()).rejects.toThrow("schema validation");
+    },
+  );
 
   it.runIf(process.platform !== "win32")(
     "rejects a credential path that resolves to a symbolic link",
@@ -184,7 +185,7 @@ describe("FileFounderCredentialStore", () => {
       await mkdir(directory, { recursive: true, mode: 0o700 });
       await chmod(directory, 0o755);
 
-        await expect(store.load()).rejects.toThrow(
+      await expect(store.load()).rejects.toThrow(
         "permissions must be private",
       );
     },
