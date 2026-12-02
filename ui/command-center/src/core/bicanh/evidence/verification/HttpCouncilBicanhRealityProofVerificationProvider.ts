@@ -74,6 +74,7 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
   }
 
   async verify(_untrustedResource?: string): Promise<DurableRealityProofVerification | null> {
+    void _untrustedResource;
     const response = await this.fetchImpl(this.endpoint, {
       method: "POST",
       headers: {
