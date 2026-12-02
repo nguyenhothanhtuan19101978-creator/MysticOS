@@ -65,7 +65,6 @@ describe("independent build provenance verification v2", () => {
   });
   it("rejects duplicate file entries", async () => {
     const duplicate = { ...integrityManifest, files: [...integrityManifest.files, integrityManifest.files[0]] };
-    duplicate.files = [...integrityManifest.files, integrityManifest.files[0]];
     duplicate.coverage = { ...duplicate.coverage, fileCount: 3 };
     const bytes = new TextEncoder().encode(JSON.stringify(duplicate));
     await expect(verify({
