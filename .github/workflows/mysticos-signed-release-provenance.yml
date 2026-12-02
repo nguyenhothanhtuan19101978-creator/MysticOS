@@ -4,7 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing v-prefixed semantic release tag to build (for example v1.2.3)
+        description: >-
+          Existing v-prefixed semantic release tag to build (for example v1.2.3)
         required: true
         type: string
 
