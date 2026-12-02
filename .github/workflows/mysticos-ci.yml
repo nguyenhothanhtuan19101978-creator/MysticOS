@@ -112,7 +112,8 @@ jobs:
                 }
             )
 
-            & .\node_modules\.bin\prettier.cmd --check $batch
+            # Preserve the checked-out line-ending convention across Windows environments.
+            & .\node_modules\.bin\prettier.cmd --check --end-of-line auto $batch
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
