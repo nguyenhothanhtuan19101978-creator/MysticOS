@@ -41,12 +41,6 @@ export function SharedNotesFeature() {
   const selectedNote = notes.find(note => note.id === selectedId && (filter === "deleted" ? Boolean(note.deletedAt) : !note.deletedAt));
   const activeConflict = conflicts.find(conflict => conflict.conflictId === activeConflictId) ?? null;
 
-  useEffect(() => {
-    if (activeConflictId && !conflicts.some(item => item.conflictId === activeConflictId)) {
-      setActiveConflictId(null);
-    }
-  }, [activeConflictId, conflicts]);
-
   const refresh = useCallback(async (preferredId?: string | null, filterOverride?: NoteFilter) => {
     try {
       const [next, nextConflicts] = await Promise.all([
@@ -54,6 +48,9 @@ export function SharedNotesFeature() {
         sharedNotesConflictRepository.listAllUnresolved(),
       ]);
       setConflicts(nextConflicts);
+      if (activeConflictId && !nextConflicts.some(item => item.conflictId === activeConflictId)) {
+        setActiveConflictId(null);
+      }
       const activeFilter = filterOverride ?? filter;
       setNotes(next);
       const candidate = preferredId === undefined ? selectedId : preferredId;
@@ -67,12 +64,11 @@ export function SharedNotesFeature() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Không thể tải ghi chú.");
     }
-  }, [filter, selectedId]);
+  }, [activeConflictId, filter, selectedId]);
 
   useEffect(() => {
     if (!open) {
       launcherRef.current?.focus();
-      setActiveImageId(null);
       return;
     }
     void refresh();
@@ -102,6 +98,7 @@ export function SharedNotesFeature() {
       }
       if (event.key === "Escape") {
         event.preventDefault();
+        setActiveImageId(null);
         setOpen(false);
       }
     };
@@ -110,20 +107,8 @@ export function SharedNotesFeature() {
   }, [activeImageId, open, selectedNote?.images]);
 
   useEffect(() => {
-    if (!selectedNote) {
-      setTitle("");
-      setContent("");
-      return;
-    }
-    setTitle(selectedNote.title);
-    setContent(selectedNote.content);
-  }, [selectedId, selectedNote?.updatedAt, selectedNote?.title, selectedNote?.content]);
-
-  useEffect(() => {
     let cancelled = false;
     const readers: FileReader[] = [];
-    setImageUrls({});
-    setImagePreviewErrors({});
 
     (selectedNote?.images ?? []).forEach(image => {
       if (!(image.blob instanceof Blob)) {
@@ -261,7 +246,7 @@ export function SharedNotesFeature() {
               </div>
               <div className="shared-notes-header-actions">
                 <span className="shared-notes-local-state"><i /> {status}</span>
-                <button type="button" className="shared-notes-icon-button" aria-label="Đóng Ghi Chú Chung" onClick={() => setOpen(false)}>×</button>
+                <button type="button" className="shared-notes-icon-button" aria-label="Đóng Ghi Chú Chung" onClick={() => { setActiveImageId(null); setOpen(false); }}>×</button>
               </div>
             </header>
 
@@ -270,8 +255,8 @@ export function SharedNotesFeature() {
                 <button type="button" className="shared-notes-primary-button" onClick={() => void createNote()}>＋ Ghi chú mới</button>
                 <input className="shared-notes-search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Tìm trong ghi chú…" aria-label="Tìm ghi chú" />
                 <div className="shared-notes-filters" aria-label="Lọc ghi chú">
-                  <button type="button" aria-pressed={filter === "active"} onClick={() => { setFilter("active"); setSelectedId(null); }}>Đang dùng</button>
-                  <button type="button" aria-pressed={filter === "deleted"} onClick={() => { setFilter("deleted"); setSelectedId(null); }}>Đã xóa</button>
+                  <button type="button" aria-pressed={filter === "active"} onClick={() => { setFilter("active"); setSelectedId(null); setTitle(""); setContent(""); }}>Đang dùng</button>
+                  <button type="button" aria-pressed={filter === "deleted"} onClick={() => { setFilter("deleted"); setSelectedId(null); setTitle(""); setContent(""); }}>Đã xóa</button>
                 </div>
                 {conflicts.length > 0 && (
                   <div className="shared-notes-conflict-list" aria-label="Xung đột cần giải quyết">
@@ -287,7 +272,7 @@ export function SharedNotesFeature() {
                 )}
                 <div className="shared-notes-items">
                   {visibleNotes.map(note => (
-                    <button type="button" key={note.id} className={note.id === selectedId ? "shared-notes-item is-selected" : "shared-notes-item"} onClick={() => setSelectedId(note.id)}>
+                    <button type="button" key={note.id} className={note.id === selectedId ? "shared-notes-item is-selected" : "shared-notes-item"} onClick={() => { setSelectedId(note.id); setTitle(note.title); setContent(note.content); }}>
                       <strong>{note.title || "Không có tiêu đề"}</strong>
                       <span>{note.content.trim().slice(0, 72) || (note.images.length ? `${note.images.length} hình ảnh` : "Chưa có nội dung")}</span>
                       <small>{new Date(note.updatedAt).toLocaleString()}</small>
@@ -300,6 +285,7 @@ export function SharedNotesFeature() {
               <main className="shared-notes-editor">
                 {activeConflict ? (
                   <SharedNotesConflictReview
+                    key={`${activeConflict.conflictId}:${activeConflict.localCandidate.title}:${activeConflict.localCandidate.content}`}
                     conflict={activeConflict}
                     busy={resolvingConflict}
                     onResolve={(choice, candidate) => void resolveActiveConflict(choice, candidate)}
