@@ -55,7 +55,7 @@ describe("signed release workflow enforcement", () => {
     expect(verifier).toContain("verifyIndependentBuildProvenance");
     expect(verifier).toContain("resolveTrustedReleaseKey");
     expect(verifier).toContain("MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION");
-    expect(verifier).toContain("Detached release attestation is missing.");
+    expect(verifier).toContain("MYSTICOS_RELEASE_ATTESTATION_PATH is required when strict signature verification is enabled.");
     expect(verifier).toContain("An independently supplied expected release source revision is required");
   });
 });
