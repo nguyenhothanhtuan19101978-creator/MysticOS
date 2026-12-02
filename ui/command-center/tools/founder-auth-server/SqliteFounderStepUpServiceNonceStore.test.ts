@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -57,6 +57,9 @@ describe("SqliteFounderStepUpServiceNonceStore", () => {
     const database = new DatabaseSync(path);
     database.exec("PRAGMA user_version = 99");
     database.close();
-    expect(() => new SqliteFounderStepUpServiceNonceStore(path)).toThrow(/newer than this application/);
+    if (process.platform !== "win32") chmodSync(path, 0o600);
+    expect(() => new SqliteFounderStepUpServiceNonceStore(path)).toThrow(
+      /newer than this application/,
+    );
   });
 });
