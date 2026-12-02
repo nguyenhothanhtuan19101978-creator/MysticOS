@@ -1358,7 +1358,7 @@ async function main(): Promise<void> {
         let enrollmentReceiptLedgerPersistsAcrossRestart = false;
         try {
           const transaction = ledgerDb.transaction("deviceKeys", "readonly");
-          const ledgerRecord = await new Promise<any>((resolve, reject) => {
+          const ledgerRecord = await new Promise<{ recordKind?: unknown; receiptDigest?: unknown; requestId?: unknown } | undefined>((resolve, reject) => {
             const request = transaction.objectStore("deviceKeys").get("enrollment-receipt:" + verifiedReceipt.receiptId);
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
@@ -1386,7 +1386,7 @@ async function main(): Promise<void> {
         try {
           const transaction = tamperDb.transaction("deviceKeys", "readwrite");
           const store = transaction.objectStore("deviceKeys");
-          const current = await new Promise<any>((resolve, reject) => {
+          const current = await new Promise<Record<string, unknown> | undefined>((resolve, reject) => {
             const request = store.get("local-device-identity");
             request.onsuccess = () => resolve(request.result);
             request.onerror = () => reject(request.error);
