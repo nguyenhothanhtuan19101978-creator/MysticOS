@@ -6,8 +6,8 @@ import {
 } from "./release-provenance-signature.mjs";
 
 const provenance = {
-  schemaVersion: 1,
-  attestationType: "mysticos-build-provenance-v1",
+  schemaVersion: 2,
+  attestationType: "mysticos-build-provenance-v2",
   sourceRevision: "a".repeat(40),
 };
 const provenanceBytes = new TextEncoder().encode(JSON.stringify(provenance, null, 2) + "\n");
