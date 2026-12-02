@@ -41,8 +41,8 @@ describe("local snapshot resync boundary validation", () => {
       .toThrow(/cấu trúc/);
     expect(() => validateRemoteNoteSnapshot({ ...note, content: 42 }, note.workspaceId))
       .toThrow(/cấu trúc/);
-    const missingTitle = { ...note } as Partial<typeof note>;
-    delete missingTitle.title;
+    const { title: _title, ...missingTitle } = note;
+    void _title;
     expect(() => validateRemoteNoteSnapshot(missingTitle, note.workspaceId))
       .toThrow(/cấu trúc/);
   });
