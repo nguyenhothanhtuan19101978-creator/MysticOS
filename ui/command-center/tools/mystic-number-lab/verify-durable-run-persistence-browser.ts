@@ -1052,6 +1052,8 @@ async function main(): Promise<void> {
                 completedAt: _historyCompletedAt,
                 ...historyRunIdentity
             } = run;
+            void _historyStartedAt;
+            void _historyCompletedAt;
             const historyQueued = validateExperimentRunRecord({
                 ...historyRunIdentity,
                 status: "queued",
@@ -1224,6 +1226,8 @@ async function main(): Promise<void> {
                 completedAt: _completedRunCompletedAt,
                 ...corruptRunIdentity
             } = run;
+            void _completedRunStartedAt;
+            void _completedRunCompletedAt;
             const corruptQueued = validateExperimentRunRecord({
                 ...corruptRunIdentity,
                 status: "queued",
