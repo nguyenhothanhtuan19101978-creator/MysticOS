@@ -9,7 +9,7 @@ export default defineConfig({
 
     environmentOptions: {
       jsdom: {
-        url: "http://localhost:5173/",
+        url: "http://127.0.0.1:5173/",
       },
     },
 
