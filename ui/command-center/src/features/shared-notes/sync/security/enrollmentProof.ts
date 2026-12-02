@@ -2,7 +2,10 @@ import { sha256Hex } from "./canonicalRequest";
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const BASE64URL_32_BYTES = /^[A-Za-z0-9_-]{43}$/;
-const CONTROL = /[\u0000-\u001f\u007f-\u009f]/u;
+const CONTROL = (value: string): boolean => Array.from(value).some(character => {
+  const code = character.codePointAt(0) ?? 0;
+  return code <= 0x1f || (code >= 0x7f && code <= 0x9f);
+});
 const BIDI_FORMAT = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/u;
 
 export interface EnrollmentPublicKeys {
