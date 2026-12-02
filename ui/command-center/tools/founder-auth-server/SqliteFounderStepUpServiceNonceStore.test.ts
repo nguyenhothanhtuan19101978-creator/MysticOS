@@ -7,10 +7,16 @@ import { SqliteFounderStepUpServiceNonceStore } from "./SqliteFounderStepUpServi
 
 describe("SqliteFounderStepUpServiceNonceStore", () => {
   const directories: string[] = [];
-  afterEach(() => directories.splice(0).forEach(path => rmSync(path, { recursive: true, force: true })));
+  afterEach(() => {
+    directories.splice(0).forEach((path) => {
+      rmSync(path, { recursive: true, force: true });
+    });
+  });
 
   function createStore() {
-    const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-service-nonce-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mysticos-founder-service-nonce-"),
+    );
     directories.push(directory);
     const path = join(directory, "service-nonces.sqlite");
     return { directory, path, store: new SqliteFounderStepUpServiceNonceStore(path) };
@@ -51,7 +57,9 @@ describe("SqliteFounderStepUpServiceNonceStore", () => {
   });
 
   it("refuses a database schema newer than the application", () => {
-    const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-service-nonce-future-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mysticos-founder-service-nonce-future-"),
+    );
     directories.push(directory);
     const path = join(directory, "future.sqlite");
     const database = new DatabaseSync(path);
