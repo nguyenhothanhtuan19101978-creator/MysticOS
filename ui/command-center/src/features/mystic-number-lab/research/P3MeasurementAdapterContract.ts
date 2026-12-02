@@ -202,6 +202,7 @@ function validateTir(
     result: TirV0Result,
     _context: P3MeasurementContext
 ): void {
+    void _context;
     if (!result ||
         result.methodId !== "topological-information-resonance" ||
         result.methodVersion !== "0.1.0") {
