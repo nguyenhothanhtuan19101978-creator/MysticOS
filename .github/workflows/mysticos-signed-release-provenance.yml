@@ -1,10 +1,10 @@
-name: MysticOS Signed Release Provenance
+name: MysticOS Release Candidate Build
 
 on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: Existing protected release tag to build and sign (for example v1.2.3)
+        description: Existing v-prefixed semantic release tag to build (for example v1.2.3)
         required: true
         type: string
 
@@ -12,27 +12,29 @@ permissions:
   contents: read
 
 concurrency:
-  group: mysticos-signed-release-${{ inputs.release_tag }}
+  group: mysticos-release-candidate-${{ inputs.release_tag }}
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build immutable release artifact
+  build-candidate:
+    name: Build and upload unsigned release candidate
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
       source_revision: ${{ steps.revision.outputs.sha }}
+      candidate_artifact_name: ${{ steps.candidate.outputs.artifact_name }}
     defaults:
       run:
         working-directory: ui/command-center
     steps:
       - name: Checkout requested release tag
-        uses: actions/checkout@v4
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           ref: ${{ inputs.release_tag }}
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Validate protected release tag and capture revision
+      - name: Validate release tag and capture exact source revision
         id: revision
         working-directory: .
         env:
@@ -43,15 +45,20 @@ jobs:
             echo "Release tag must use a v-prefixed semantic version." >&2
             exit 1
           }
-          actual_tag="$(git describe --tags --exact-match HEAD)"
-          [[ "$actual_tag" == "$RELEASE_TAG" ]] || {
-            echo "Checked-out commit is not exactly the requested release tag." >&2
+          git show-ref --verify --quiet "refs/tags/$RELEASE_TAG" || {
+            echo "Requested release tag does not exist in the checkout." >&2
             exit 1
           }
-          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          tag_commit="$(git rev-parse "refs/tags/$RELEASE_TAG^{commit}")"
+          head_commit="$(git rev-parse HEAD)"
+          [[ "$tag_commit" == "$head_commit" ]] || {
+            echo "Checked-out commit does not match the requested release tag." >&2
+            exit 1
+          }
+          echo "sha=$head_commit" >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -60,102 +67,52 @@ jobs:
       - name: Install locked dependencies
         run: npm ci
 
-      - name: Build and verify provenance
+      - name: Build and verify integrity and provenance
         run: npm run build
 
-      - name: Upload unsigned build artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: mysticos-release-dist-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ui/command-center/dist/
-          if-no-files-found: error
-          retention-days: 7
-
-  sign:
-    name: Sign release in protected environment
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: mysticos-release-signing
-    permissions:
-      contents: read
-      actions: read
-    defaults:
-      run:
-        working-directory: ui/command-center
-    steps:
-      - name: Checkout exact built source revision
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.build.outputs.source_revision }}
-          fetch-depth: 1
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Download unsigned build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: mysticos-release-dist-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ui/command-center/dist
-
-      - name: Sign and verify release provenance
+      - name: Assemble unsigned candidate and run metadata
+        id: candidate
+        working-directory: .
         env:
-          MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM: ${{ secrets.MYSTICOS_RELEASE_SIGNING_PRIVATE_KEY_PEM }}
-          MYSTICOS_RELEASE_SIGNING_KEY_ID: ${{ vars.MYSTICOS_RELEASE_SIGNING_KEY_ID }}
-          MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON: ${{ secrets.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON }}
-          MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION: ${{ needs.build.outputs.source_revision }}
-          MYSTICOS_REQUIRE_SIGNED_PROVENANCE: "1"
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          SOURCE_REVISION: ${{ steps.revision.outputs.sha }}
+          ARTIFACT_NAME: mysticos-candidate-${{ inputs.release_tag }}-${{ github.run_id }}-${{ github.run_attempt }}
         run: |
           set -euo pipefail
-          npm run sign:release-provenance
-          npm run verify:release-provenance
+          candidate_dir="release-candidate"
+          mkdir -p "$candidate_dir/dist"
+          cp -a ui/command-center/dist/. "$candidate_dir/dist/"
+          node - "$candidate_dir/release-candidate.json" <<'NODE'
+          const { writeFileSync } = require("node:fs");
+          const [output] = process.argv.slice(2);
+          const metadata = {
+            schemaVersion: 1,
+            repository: process.env.GITHUB_REPOSITORY,
+            tag: process.env.RELEASE_TAG,
+            sourceRef: `refs/tags/${process.env.RELEASE_TAG}`,
+            sourceRevision: process.env.SOURCE_REVISION,
+            workflowPath: ".github/workflows/mysticos-signed-release-provenance.yml",
+            workflowRunId: process.env.GITHUB_RUN_ID,
+            workflowRunAttempt: Number(process.env.GITHUB_RUN_ATTEMPT),
+            workflowSha: process.env.GITHUB_WORKFLOW_SHA,
+            artifactName: process.env.ARTIFACT_NAME,
+            createdAt: new Date().toISOString(),
+          };
+          if (!/^[a-f0-9]{40}$/i.test(metadata.sourceRevision)) {
+            throw new Error("Expected a full 40-character source commit SHA.");
+          }
+          writeFileSync(output, JSON.stringify(metadata, null, 2) + "\n", { flag: "wx" });
+          NODE
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+          test -s "$candidate_dir/release-candidate.json"
+          test -s "$candidate_dir/dist/mysticos-build-integrity.json"
+          test -s "$candidate_dir/dist/mysticos-build-provenance.json"
 
-      - name: Upload signed release artifact
-        uses: actions/upload-artifact@v4
+      - name: Upload unsigned release candidate
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: mysticos-signed-release-${{ inputs.release_tag }}-${{ github.run_id }}
-          path: ui/command-center/dist/
+          name: ${{ steps.candidate.outputs.artifact_name }}
+          path: release-candidate/
           if-no-files-found: error
-          retention-days: 30
-
-  verify:
-    name: Independently verify transferred signed artifact
-    needs: [build, sign]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment:
-      name: mysticos-release-signing
-    permissions:
-      contents: read
-      actions: read
-    defaults:
-      run:
-        working-directory: ui/command-center
-    steps:
-      - name: Checkout exact built source revision
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ needs.build.outputs.source_revision }}
-          fetch-depth: 1
-
-      - name: Set up Node.js 24
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-
-      - name: Download signed release artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: mysticos-signed-release-${{ inputs.release_tag }}-${{ github.run_id }}
-          path: ui/command-center/dist
-
-      - name: Enforce trusted signature and independently verify all build assets
-        env:
-          MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON: ${{ secrets.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON }}
-          MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION: ${{ needs.build.outputs.source_revision }}
-          MYSTICOS_REQUIRE_SIGNED_PROVENANCE: "1"
-        run: node ./scripts/verify-release-provenance-signature.mjs
+          retention-days: 14
+          compression-level: 6
