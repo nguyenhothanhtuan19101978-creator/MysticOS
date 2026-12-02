@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { win32 as pathWin32 } from "node:path";
 
 type SqlitePathKind = "directory" | "file";
 type CommandRunner = (executable: string, args: string[]) => string;
@@ -34,7 +34,7 @@ export function restrictWindowsSqliteAcl(
   const run = options.run ?? ((executable: string, args: string[]) =>
     execFileSync(executable, args, { encoding: "utf8", windowsHide: true }));
 
-  const identityOutput = run(join(systemRoot, "System32", "whoami.exe"), [
+  const identityOutput = run(pathWin32.join(systemRoot, "System32", "whoami.exe"), [
     "/user", "/fo", "csv", "/nh",
   ]);
   const identityMatch = identityOutput.match(/"(S-\d+(?:-\d+)+)"/);
@@ -43,7 +43,7 @@ export function restrictWindowsSqliteAcl(
   }
 
   const rights = kind === "directory" ? "(OI)(CI)F" : "F";
-  const icacls = join(systemRoot, "System32", "icacls.exe");
+  const icacls = pathWin32.join(systemRoot, "System32", "icacls.exe");
 
   // Reset removes stale explicit ACEs; disabling inheritance prevents broad
   // parent-folder grants from reappearing. Only the service identity, SYSTEM,
