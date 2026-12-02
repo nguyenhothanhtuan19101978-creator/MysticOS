@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { verifyProvenanceTrustAnchor } from "./provenance-trust-policy.mjs";
 
-const provenancePath = resolve(process.cwd(), "dist", "mysticos-build-provenance.json");
+const provenancePath = resolve(process.cwd(), "release-metadata", "mysticos-build-provenance.json");
 const requireTrusted = process.env.MYSTICOS_REQUIRE_TRUSTED_PROVENANCE === "1";
 const expectedSha256 = process.env.MYSTICOS_EXPECTED_PROVENANCE_SHA256;
 

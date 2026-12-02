@@ -5,7 +5,8 @@ import { verifyReleaseProvenanceSignature } from "./release-provenance-signature
 import { resolveTrustedReleaseKey } from "./release-keyring-policy.mjs";
 
 const dist = resolve(process.cwd(), "dist");
-const provenancePath = resolve(dist, "mysticos-build-provenance.json");
+const metadataDirectory = resolve(process.cwd(), "release-metadata");
+const provenancePath = resolve(metadataDirectory, "mysticos-build-provenance.json");
 const attestationPath = process.env.MYSTICOS_RELEASE_ATTESTATION_PATH
   ? resolve(process.cwd(), process.env.MYSTICOS_RELEASE_ATTESTATION_PATH)
   : undefined;
@@ -37,7 +38,7 @@ try {
       throw new Error("An independently supplied expected release source revision is required to verify a signed artifact.");
     }
     const provenance = JSON.parse(provenanceBytes.toString("utf8"));
-    const integrityManifestBytes = await readFile(resolve(dist, "mysticos-build-integrity.json"));
+    const integrityManifestBytes = await readFile(resolve(metadataDirectory, "mysticos-build-integrity.json"));
     const integrityManifest = JSON.parse(integrityManifestBytes.toString("utf8"));
     const independent = await verifyIndependentBuildProvenance({
       provenance, integrityManifestBytes, integrityManifest, expectedSourceRevision,

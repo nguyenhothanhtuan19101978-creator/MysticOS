@@ -12,6 +12,7 @@ const expectedSourceRevision = process.env.MYSTICOS_EXPECTED_RELEASE_SOURCE_REVI
 const trustedKeyringJson = process.env.MYSTICOS_TRUSTED_RELEASE_KEYRING_JSON;
 const excluded = new Set(["mysticos-build-integrity.json", "mysticos-build-provenance.json"]);
 const dist = resolve(process.cwd(), "dist");
+const metadataDirectory = resolve(process.cwd(), "release-metadata");
 async function listDistFiles(directory = dist, prefix = "") {
   const result = [];
   const entries = await readdir(directory, { withFileTypes: true });
@@ -36,11 +37,11 @@ try {
   if (privateKey.asymmetricKeyType !== "ed25519") throw new Error("Release signing private key must use Ed25519.");
   const trustedKey = resolveTrustedReleaseKey({ keyringJson: trustedKeyringJson, keyId, operation: "sign" });
   assertReleasePrivateKeyMatchesTrustedKey(privateKey, trustedKey);
-  const provenanceBytes = await readFile(resolve(dist, "mysticos-build-provenance.json"));
+  const provenanceBytes = await readFile(resolve(metadataDirectory, "mysticos-build-provenance.json"));
   verifyProvenanceTrustAnchor({ provenanceBytes });
   const provenance = JSON.parse(provenanceBytes.toString("utf8"));
   if (provenance.sourceRevision !== expectedSourceRevision) throw new Error("Provenance source revision does not match the release workflow revision.");
-  const integrityManifestBytes = await readFile(resolve(dist, "mysticos-build-integrity.json"));
+  const integrityManifestBytes = await readFile(resolve(metadataDirectory, "mysticos-build-integrity.json"));
   const integrityManifest = JSON.parse(integrityManifestBytes.toString("utf8"));
   const verified = await verifyIndependentBuildProvenance({
     provenance, integrityManifestBytes, integrityManifest, expectedSourceRevision,

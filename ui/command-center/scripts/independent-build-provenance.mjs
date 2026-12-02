@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 const PROVENANCE_TYPE = "mysticos-build-provenance-v2";
 const INTEGRITY_FILE = "mysticos-build-integrity.json";
 const BUILD_COMMAND = "npm run build";
-const EXCLUDED_FILES = ["mysticos-build-integrity.json", "mysticos-build-provenance.json"];
 const digest = bytes => "sha256:" + createHash("sha256").update(bytes).digest("hex");
 function requireByteView(value, label) {
   if (!ArrayBuffer.isView(value) || value.BYTES_PER_ELEMENT !== 1 || value.byteLength === 0) throw new Error(label + " must be non-empty bytes.");
@@ -42,11 +41,10 @@ export async function verifyIndependentBuildProvenance({ provenance, integrityMa
   requireByteView(integrityManifestBytes, "Integrity manifest");
   if (digest(integrityManifestBytes) !== reference.sha256) throw new Error("Integrity manifest byte digest does not match provenance.");
   requireExactKeys(integrityManifest, ["schemaVersion", "algorithm", "sourceRevision", "coverage", "files"], "Integrity manifest");
-  requireExactKeys(integrityManifest.coverage, ["root", "excludes", "fileCount"], "Integrity coverage");
+  requireExactKeys(integrityManifest.coverage, ["root", "fileCount"], "Integrity coverage");
   if (integrityManifest.schemaVersion !== 2 || integrityManifest.algorithm !== "sha256" ||
       integrityManifest.sourceRevision !== provenance.sourceRevision ||
       integrityManifest.coverage.root !== "dist" ||
-      JSON.stringify(integrityManifest.coverage.excludes) !== JSON.stringify([...EXCLUDED_FILES].sort()) ||
       !Array.isArray(integrityManifest.files) || integrityManifest.files.length === 0 ||
       integrityManifest.coverage.fileCount !== integrityManifest.files.length ||
       integrityManifest.files.length !== reference.verifiedFileCount) throw new Error("Integrity manifest metadata does not match provenance.");
@@ -54,7 +52,7 @@ export async function verifyIndependentBuildProvenance({ provenance, integrityMa
   const seen = new Set();
   for (const entry of integrityManifest.files) {
     requireExactKeys(entry, ["file", "hash", "bytes"], "Integrity file entry");
-    if (!safePath(entry.file) || EXCLUDED_FILES.includes(entry.file) ||
+    if (!safePath(entry.file) ||
         typeof entry.hash !== "string" || !/^sha256:[a-f0-9]{64}$/.test(entry.hash) ||
         !Number.isSafeInteger(entry.bytes) || entry.bytes < 0) throw new Error("Integrity manifest contains an invalid file entry.");
     if (seen.has(entry.file)) throw new Error("Integrity manifest contains a duplicate file.");
@@ -67,7 +65,7 @@ export async function verifyIndependentBuildProvenance({ provenance, integrityMa
   if (!Array.isArray(inventory)) throw new Error("Dist file inventory is invalid.");
   const emitted = new Set();
   for (const file of inventory) {
-    if (!safePath(file) || EXCLUDED_FILES.includes(file) || emitted.has(file)) throw new Error("Dist file inventory contains an invalid or duplicate path.");
+    if (!safePath(file) || emitted.has(file)) throw new Error("Dist file inventory contains an invalid or duplicate path.");
     emitted.add(file);
   }
   if (emitted.size !== seen.size || [...emitted].some(file => !seen.has(file))) throw new Error("Integrity manifest does not cover every file in dist.");

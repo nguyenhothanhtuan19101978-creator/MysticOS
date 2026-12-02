@@ -4,7 +4,7 @@ import { join, resolve } from "node:path";
 import { verifyIndependentBuildProvenance } from "./independent-build-provenance.mjs";
 
 const dist = resolve(process.cwd(), "dist");
-const excluded = new Set(["mysticos-build-integrity.json", "mysticos-build-provenance.json"]);
+const metadataDirectory = resolve(process.cwd(), "release-metadata");
 async function listDistFiles(directory = dist, prefix = "") {
   const result = [];
   const entries = await readdir(directory, { withFileTypes: true });
@@ -13,14 +13,14 @@ async function listDistFiles(directory = dist, prefix = "") {
     const relative = [prefix, entry.name].filter(Boolean).join("/");
     if (entry.isSymbolicLink()) throw new Error("Symbolic link in dist: " + relative);
     if (entry.isDirectory()) result.push(...await listDistFiles(join(directory, entry.name), relative));
-    else if (entry.isFile() && !excluded.has(relative)) result.push(relative);
+    else if (entry.isFile()) result.push(relative);
     else if (!entry.isFile()) throw new Error("Non-regular file in dist: " + relative);
   }
   return result;
 }
 try {
-  const provenance = JSON.parse(await readFile(resolve(dist, "mysticos-build-provenance.json"), "utf8"));
-  const integrityManifestBytes = await readFile(resolve(dist, "mysticos-build-integrity.json"));
+  const provenance = JSON.parse(await readFile(resolve(metadataDirectory, "mysticos-build-provenance.json"), "utf8"));
+  const integrityManifestBytes = await readFile(resolve(metadataDirectory, "mysticos-build-integrity.json"));
   const integrityManifest = JSON.parse(integrityManifestBytes.toString("utf8"));
   const expectedSourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const result = await verifyIndependentBuildProvenance({
