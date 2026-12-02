@@ -60,8 +60,10 @@ are implemented and reviewed.
 
 ## 3. Generate and register the Ed25519 key
 
-Generate the key pair using an approved key-management process on a trusted
-operator machine or KMS/HSM workflow. The required encodings are:
+Generate the key pair using an approved offline key-generation process
+on a trusted operator machine. Keep the private key under encrypted,
+access-controlled custody and make only the public key available for the
+reviewed Repo B trust keyring. The required encodings are:
 
 - Private key: Ed25519 PKCS#8 PEM.
 - Public key: Ed25519 SubjectPublicKeyInfo (SPKI) PEM.
