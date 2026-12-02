@@ -25,7 +25,10 @@ export function getLocalOperatorId(): string {
     username.length === 0 ||
     username.length > 128 ||
     username.trim() !== username ||
-    /[\u0000-\u001f\u007f]/.test(username)
+    Array.from(username).some(character => {
+      const code = character.codePointAt(0) ?? 0;
+      return code <= 0x1f || code === 0x7f;
+    })
   ) {
     throw new Error("The current operating-system account could not be identified safely");
   }
