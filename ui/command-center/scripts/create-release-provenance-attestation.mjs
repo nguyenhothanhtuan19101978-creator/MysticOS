@@ -58,7 +58,7 @@ try {
     provenanceSha256: "sha256:" + createHash("sha256").update(provenanceBytes).digest("hex"),
     signature: signature.toString("base64"),
   };
-  await writeFile(resolve(dist, "mysticos-build-provenance-attestation.json"),
+  await writeFile(resolve(process.cwd(), "mysticos-build-provenance-attestation.json"),
     JSON.stringify(attestation, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
   console.log("[build-provenance-release] SIGNED: detached Ed25519 attestation created for " +
     provenance.sourceRevision + "; dist files " + verified.verifiedFileCount + "; key " + keyId);
