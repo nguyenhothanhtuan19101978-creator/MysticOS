@@ -351,10 +351,10 @@ describe("Zalo authentication HTTP handler", () => {
         : null,
     );
     const base = await start({}, Date.now, { adapter: { verify }, requestProof });
-    const store = stores[stores.length - 1];
+    const storeRef.current = stores[stores.length - 1];
     const sessionToken = randomBytes(32).toString("base64url");
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
-    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+    storeRef.current!.createSession(sessionDigest, profile, Date.now() + 60_000);
 
     const response = await fetch(base + "/__mysticos/zalo/founder-step-up", {
       method: "POST",
@@ -408,17 +408,17 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
   it("does not consume a Founder proof if the Zalo session is revoked during the issuer exchange", async () => {
-    let store: SqliteZaloAuthenticationStore | undefined;
+    const storeRef: { current: SqliteZaloAuthenticationStore | undefined } = { current: undefined };
     const requestProof = vi.fn(async (_secret: string, digest: string) => {
-      store!.deleteSession(digest);
+      storeRef.current!.deleteSession(digest);
       return "server-signed-proof";
     });
     const verify = vi.fn(async () => "FOUNDER-001");
     const base = await start({}, Date.now, { adapter: { verify }, requestProof });
-    store = stores[stores.length - 1];
+    storeRef.current = stores[stores.length - 1];
     const sessionToken = randomBytes(32).toString("base64url");
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
-    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+    storeRef.current!.createSession(sessionDigest, profile, Date.now() + 60_000);
 
     const response = await fetch(base + "/__mysticos/zalo/founder-step-up", {
       method: "POST",
@@ -434,17 +434,17 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
   it("does not report step-up success if the Zalo session is revoked during proof verification", async () => {
-    let store: SqliteZaloAuthenticationStore | undefined;
+    const storeRef: { current: SqliteZaloAuthenticationStore | undefined } = { current: undefined };
     const requestProof = vi.fn(async () => "server-signed-proof");
     const verify = vi.fn(async (_proof: string, digest: string) => {
-      store!.deleteSession(digest);
+      storeRef.current!.deleteSession(digest);
       return "FOUNDER-001";
     });
     const base = await start({}, Date.now, { adapter: { verify }, requestProof });
-    store = stores[stores.length - 1];
+    storeRef.current = stores[stores.length - 1];
     const sessionToken = randomBytes(32).toString("base64url");
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
-    store.createSession(sessionDigest, profile, Date.now() + 60_000);
+    storeRef.current!.createSession(sessionDigest, profile, Date.now() + 60_000);
 
     const response = await fetch(base + "/__mysticos/zalo/founder-step-up", {
       method: "POST",
@@ -460,7 +460,7 @@ describe("Zalo authentication HTTP handler", () => {
   });
 
   it("revokes a newly minted Founder session if the Zalo session expires during handoff", async () => {
-    let store: SqliteZaloAuthenticationStore | undefined;
+    const storeRef: { current: SqliteZaloAuthenticationStore | undefined } = { current: undefined };
     const sessionToken = randomBytes(32).toString("base64url");
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
     const revokeFounderSession = vi.fn(async () => {});
@@ -468,14 +468,14 @@ describe("Zalo authentication HTTP handler", () => {
       adapter: { verify: async () => null },
       requestProof: async () => null,
       requestFounderSession: async () => {
-        store!.deleteSession(sessionDigest);
+        storeRef.current!.deleteSession(sessionDigest);
         return "f".repeat(64);
       },
       revokeFounderSession,
     });
-    store = stores[stores.length - 1];
-    store.createSession(sessionDigest, profile, Date.now() + 60_000);
-    store.linkFounderIdentity(profile.id, "FOUNDER-001", Date.now());
+    storeRef.current = stores[stores.length - 1];
+    storeRef.current!.createSession(sessionDigest, profile, Date.now() + 60_000);
+    storeRef.current!.linkFounderIdentity(profile.id, "FOUNDER-001", Date.now());
 
     const response = await fetch(base + "/__mysticos/zalo/founder-login", {
       method: "POST",
@@ -807,10 +807,10 @@ describe("Zalo authentication HTTP handler", () => {
       adapter: { verify: async () => null },
       requestProof,
     });
-    const store = stores[stores.length - 1];
+    const storeRef.current = stores[stores.length - 1];
     const sessionToken = randomBytes(32).toString("base64url");
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
-    store.createSession(sessionDigest, profile, timestamp + 60 * 60 * 1000);
+    storeRef.current!.createSession(sessionDigest, profile, timestamp + 60 * 60 * 1000);
 
     const attempt = (token = sessionToken) => fetch(base + "/__mysticos/zalo/founder-step-up", {
       method: "POST",
@@ -834,7 +834,7 @@ describe("Zalo authentication HTTP handler", () => {
     // A fresh Zalo session for the same Zalo identity cannot bypass the persisted lock.
     const secondToken = randomBytes(32).toString("base64url");
     const secondDigest = createHash("sha256").update(secondToken).digest("hex");
-    store.createSession(secondDigest, profile, timestamp + 60 * 60 * 1000);
+    storeRef.current!.createSession(secondDigest, profile, timestamp + 60 * 60 * 1000);
     expect((await attempt(secondToken)).status).toBe(429);
     expect(requestProof).toHaveBeenCalledTimes(5);
 
@@ -857,10 +857,10 @@ describe("Zalo authentication HTTP handler", () => {
       requestProof,
       requestFounderSession: async () => "a".repeat(64),
     });
-    const store = stores[stores.length - 1];
+    const storeRef.current = stores[stores.length - 1];
     const sessionToken = randomBytes(32).toString("base64url");
     const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
-    store.createSession(sessionDigest, profile, Date.now() + 60 * 60 * 1000);
+    storeRef.current!.createSession(sessionDigest, profile, Date.now() + 60 * 60 * 1000);
 
     const linkAttempt = () => fetch(base + "/__mysticos/zalo/founder-step-up", {
       method: "POST",
