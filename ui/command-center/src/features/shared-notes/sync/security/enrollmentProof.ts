@@ -49,7 +49,7 @@ function decodeBase64Url(value: string): Uint8Array {
 function normalizeDeviceLabel(value: string): string {
   if (typeof value !== "string") throw new Error("Device label is required.");
   const label = value.normalize("NFC").trim();
-  if (!label || Array.from(label).length > 64 || CONTROL.test(label) || BIDI_FORMAT.test(label)) {
+  if (!label || Array.from(label).length > 64 || CONTROL(label) || BIDI_FORMAT.test(label)) {
     throw new Error("Device label must contain 1–64 safe Unicode code points.");
   }
   return label;
