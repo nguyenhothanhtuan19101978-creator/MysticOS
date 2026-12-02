@@ -14,17 +14,17 @@ export function createBuildProvenance({
   if (typeof sourceRevision !== "string" || !/^[a-f0-9]{40,64}$/i.test(sourceRevision)) {
     throw new Error("A resolved Git source revision is required.");
   }
-  if (typeof nodeVersion !== "string" || !/^v\d+\.\d+\.\d+/.test(nodeVersion)) {
+  if (typeof nodeVersion !== "string" || !/^v\\d+\\.\\d+\\.\\d+/.test(nodeVersion)) {
     throw new Error("A valid Node.js version is required.");
   }
   if (typeof platform !== "string" || !platform.trim() ||
       typeof architecture !== "string" || !architecture.trim()) {
     throw new Error("Build platform and architecture are required.");
   }
-  if (!integrityManifest || integrityManifest.schemaVersion !== 1 ||
-      integrityManifest.sourceRevision !== sourceRevision ||
-      !Array.isArray(integrityManifest.assets) || integrityManifest.assets.length === 0) {
-    throw new Error("A matching, verified build integrity manifest is required.");
+  if (!integrityManifest || integrityManifest.schemaVersion !== 2 ||
+      integrityManifest.algorithm !== "sha256" || integrityManifest.sourceRevision !== sourceRevision ||
+      !Array.isArray(integrityManifest.files) || integrityManifest.files.length === 0) {
+    throw new Error("A matching schema v2 build integrity manifest is required.");
   }
   if (!ArrayBuffer.isView(integrityManifestBytes) || integrityManifestBytes.BYTES_PER_ELEMENT !== 1 || integrityManifestBytes.byteLength === 0) {
     throw new Error("Build integrity manifest bytes are required.");
@@ -32,23 +32,23 @@ export function createBuildProvenance({
   if (buildCommand !== "npm run build") throw new Error("Unexpected build command.");
 
   return Object.freeze({
-    schemaVersion: 1,
-    attestationType: "mysticos-build-provenance-v1",
+    schemaVersion: 2,
+    attestationType: "mysticos-build-provenance-v2",
     sourceRevision,
     buildEnvironment: Object.freeze({ nodeVersion, platform, architecture }),
     buildCommand,
     integrityManifest: Object.freeze({
       file: BUILD_INTEGRITY_FILE,
       sha256: sha256(integrityManifestBytes),
-      verifiedAssetCount: integrityManifest.assets.length,
+      verifiedFileCount: integrityManifest.files.length,
     }),
   });
 }
 
 export function verifyBuildProvenance(provenance, integrityManifestBytes, integrityManifest, expectedSourceRevision) {
   if (!provenance || typeof provenance !== "object" ||
-      provenance.schemaVersion !== 1 ||
-      provenance.attestationType !== "mysticos-build-provenance-v1") {
+      provenance.schemaVersion !== 2 ||
+      provenance.attestationType !== "mysticos-build-provenance-v2") {
     throw new Error("Unsupported build provenance schema.");
   }
   if (typeof provenance.sourceRevision !== "string" ||
@@ -58,7 +58,7 @@ export function verifyBuildProvenance(provenance, integrityManifestBytes, integr
   }
   const environment = provenance.buildEnvironment;
   if (!environment || typeof environment.nodeVersion !== "string" ||
-      !/^v\d+\.\d+\.\d+/.test(environment.nodeVersion) ||
+      !/^v\\d+\\.\\d+\\.\\d+/.test(environment.nodeVersion) ||
       typeof environment.platform !== "string" || !environment.platform ||
       typeof environment.architecture !== "string" || !environment.architecture) {
     throw new Error("Invalid build environment metadata.");
@@ -67,17 +67,18 @@ export function verifyBuildProvenance(provenance, integrityManifestBytes, integr
   const integrity = provenance.integrityManifest;
   if (!integrity || integrity.file !== BUILD_INTEGRITY_FILE ||
       typeof integrity.sha256 !== "string" || !/^sha256:[a-f0-9]{64}$/.test(integrity.sha256) ||
-      !Number.isSafeInteger(integrity.verifiedAssetCount) || integrity.verifiedAssetCount < 1) {
+      !Number.isSafeInteger(integrity.verifiedFileCount) || integrity.verifiedFileCount < 1) {
     throw new Error("Invalid integrity manifest reference.");
   }
   if (!ArrayBuffer.isView(integrityManifestBytes) || integrityManifestBytes.BYTES_PER_ELEMENT !== 1 ||
       sha256(integrityManifestBytes) !== integrity.sha256) {
     throw new Error("Build integrity manifest digest mismatch.");
   }
-  if (!integrityManifest || integrityManifest.schemaVersion !== 1 ||
+  if (!integrityManifest || integrityManifest.schemaVersion !== 2 ||
+      integrityManifest.algorithm !== "sha256" ||
       integrityManifest.sourceRevision !== provenance.sourceRevision ||
-      !Array.isArray(integrityManifest.assets) ||
-      integrityManifest.assets.length !== integrity.verifiedAssetCount) {
+      !Array.isArray(integrityManifest.files) ||
+      integrityManifest.files.length !== integrity.verifiedFileCount) {
     throw new Error("Build provenance does not match the integrity manifest.");
   }
   return true;
