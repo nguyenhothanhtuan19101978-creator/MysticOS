@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chromium } from "playwright";
+import { chromium, type Response } from "playwright";
 import { createServer } from "vite";
 
 describe("Vite Playwright DOMContentLoaded diagnostic", () => {
@@ -9,14 +9,12 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
 
     const server = await createServer({
       root: process.cwd(),
-
       server: {
         host,
         port,
         strictPort: true,
         hmr: false,
       },
-
       logLevel: "info",
     });
 
@@ -28,27 +26,33 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
 
     try {
       const context = await browser.newContext();
-
       const page = await context.newPage();
       const pageErrors: string[] = [];
+      const pendingModuleReads = new Set<Promise<void>>();
 
       page.on("console", (message) => {
         console.log("=== BROWSER CONSOLE ===", message.type(), message.text());
       });
 
-      page.on("response", async (response) => {
+      const handleModuleResponse = (response: Response) => {
         if (
-          response.url().includes("/src/main.tsx") ||
-          response.url().includes("/src/App.tsx") ||
-          response.url().includes("MysticOSApplicationBootstrap")
+          !response.url().includes("/src/main.tsx") &&
+          !response.url().includes("/src/App.tsx") &&
+          !response.url().includes("MysticOSApplicationBootstrap")
         ) {
-          console.log(
-            "=== MODULE RESPONSE ===",
-            response.status(),
-            response.url(),
-          );
+          return;
+        }
 
-          if (response.ok()) {
+        const read = (async () => {
+          try {
+            console.log(
+              "=== MODULE RESPONSE ===",
+              response.status(),
+              response.url(),
+            );
+
+            if (!response.ok()) return;
+
             const body = await response.text();
 
             console.log(
@@ -63,9 +67,19 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
                 )
                 .slice(0, 30),
             );
+          } catch (error) {
+            console.log("=== MODULE RESPONSE BODY READ SKIPPED ===", {
+              url: response.url(),
+              error: error instanceof Error ? error.message : String(error),
+            });
           }
-        }
-      });
+        })();
+
+        pendingModuleReads.add(read);
+        void read.then(() => pendingModuleReads.delete(read));
+      };
+
+      page.on("response", handleModuleResponse);
       page.on("request", (request) => {
         console.log("=== DOM REQUEST ===", request.url());
       });
@@ -84,7 +98,6 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
 
       page.on("pageerror", (error) => {
         pageErrors.push(error.message);
-
         console.log("=== DOM PAGE ERROR ===", error.message);
       });
 
@@ -93,7 +106,6 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
       console.log("=== DOM GOTO START ===", targetUrl);
 
       const started = Date.now();
-
       const navigationStarted = Date.now();
 
       const response = await page.goto(targetUrl, {
@@ -109,7 +121,6 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
 
       console.log("=== COMMIT OK ===", {
         status: response?.status(),
-
         url: page.url(),
       });
 
@@ -135,15 +146,10 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
 
       const diagnostic = await page.evaluate(() => ({
         readyState: document.readyState,
-
         url: window.location.href,
-
         title: document.title,
-
         body: document.body.innerHTML.slice(0, 500),
-
         scripts: Array.from(document.scripts).map((script) => script.src),
-
         scriptCount: document.scripts.length,
       }));
 
@@ -151,9 +157,7 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
 
       console.log("=== DOM GOTO COMPLETE ===", {
         elapsed: Date.now() - started,
-
         status: response?.status(),
-
         url: page.url(),
       });
 
@@ -163,8 +167,9 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
         `Browser JavaScript errors:\n${pageErrors.join("\n")}`,
       ).toEqual([]);
     } finally {
+      page.off("response", handleModuleResponse);
+      await Promise.all([...pendingModuleReads]);
       await browser.close();
-
       await server.close();
     }
   }, 30000);
