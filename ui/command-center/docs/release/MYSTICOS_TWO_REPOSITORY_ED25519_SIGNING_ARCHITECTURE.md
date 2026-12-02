@@ -1,10 +1,10 @@
 # MysticOS Two-Repository Ed25519 Release Signing Architecture
 
-Status: **PROPOSED DESIGN — NOT IMPLEMENTED / NOT OPERATIONALLY VERIFIED**
+Status: **PARTIALLY IMPLEMENTED — P5.8.28 repository bootstrap and P5.8.29 build-only candidate workflow committed; end-to-end operation NOT VERIFIED**
 
 Scope: preserve MysticOS's existing Ed25519 detached-attestation format and verifier while moving the private signing key and signing operation into a separate private GitHub repository. Target constraint: GitHub Free + private repositories; no AWS account and no external KMS/HSM.
 
-This document is an architecture and migration plan. It does not create a repository, configure GitHub permissions, generate keys, create secrets, change workflows, sign artifacts, publish a release, or prove an operational dry-run.
+This document records the architecture and migration evidence. The private Signer repository and MysticOS build-only candidate workflow have been created/committed. No keys or secrets have been generated/configured, no candidate workflow run has yet been operationally verified, and no artifact has been signed or published.
 
 ## 1. Goals and non-goals
 
@@ -99,12 +99,12 @@ The candidate is a versioned archive with a stable layout. The exact existing My
 Illustrative layout:
 
 ~~~text
-mysticos-candidate/
+release-candidate/
+  release-candidate.json
   dist/
     ... emitted assets ...
-    build-provenance.json
-    integrity-manifest.json
-  release-candidate.json
+    mysticos-build-provenance.json
+    mysticos-build-integrity.json
 ~~~
 
 Illustrative release-candidate.json:
@@ -138,7 +138,7 @@ The MysticOS workflow must:
 8. Never access or reference a signing private key.
 9. Never sign or publish the release.
 
-Candidate artifact retention must be long enough for manual signing. The existing workflow's 7-day retention is a starting point, not an assumption that it is sufficient for the release process.
+The implemented candidate workflow retains artifacts for 14 days. The operator must dispatch the Signer before the artifact expires.
 
 ## 5. Artifact transfer
 
@@ -434,11 +434,7 @@ For planned rotation, add the new active public key, retire the old key with a d
 
 ## 14. Current MysticOS workflow migration notes
 
-The current workflow at:
-
-.github/workflows/mysticos-signed-release-provenance.yml
-
-currently contains build, sign and verify jobs and references the mysticos-release-signing Environment. That Environment is not an approval or secret boundary on GitHub Free + private.
+The workflow at `.github/workflows/mysticos-signed-release-provenance.yml` has been converted to one build-only candidate job. It validates the requested tag against the checked-out commit, runs the existing locked build and integrity/provenance checks, writes `release-candidate.json`, and uploads an unsigned artifact. Third-party actions are pinned to full commit SHAs. The workflow has `contents: read`, does not persist checkout credentials, and contains no signing job, private-key reference, trusted-keyring secret or signing Environment. The workflow commit is present, but a real `workflow_dispatch` run and artifact inspection are still required.
 
 The migration must be architectural, not a simple substitution of Environment secrets with repository secrets:
 
@@ -450,7 +446,7 @@ The migration must be architectural, not a simple substitution of Environment se
 - No signing private key is stored in Repo A.
 - No write credential to Repo A is needed for the first version.
 
-The existing release-workflow-enforcement.test.ts currently asserts an Environment-based workflow shape. Update the test to enforce the new two-repository contract, secret boundary and independent verification requirements; do not merely delete the test or weaken its assertions.
+The existing release-workflow-enforcement.test.ts has been updated to assert exact tag/commit validation, candidate metadata and upload, absence of signing jobs/secrets/Environment in Repo A, and continued strict verifier expectations. The test has not yet been run on Máy 2.
 
 Before changing code, fetch and inspect the current signer, verifier, manifest, provenance and test implementations to preserve their exact contracts.
 
@@ -469,4 +465,4 @@ The two-repository signing design is operational only when all of the following 
 - A real pre-release dry-run has a retained evidence record.
 - No unapproved deployment or release publication occurs.
 
-Until these conditions are evidenced, report the design as **PROPOSED / NOT OPERATIONALLY VERIFIED**. A documentation commit, local test run or unsigned build alone does not complete the migration.
+Until all conditions are evidenced, report the migration as **PARTIALLY IMPLEMENTED / NOT OPERATIONALLY VERIFIED**. The candidate workflow commit and local test alone do not complete the migration.
