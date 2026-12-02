@@ -173,6 +173,20 @@ The Repo A candidate workflow independently validates the v-prefixed
 semantic-version format and that the checked-out commit exactly matches the
 requested existing tag. These checks do not make the tag immutable.
 
+## 6A. Integrity and provenance schema v2
+
+The candidate contract now uses a dist-wide integrity inventory:
+
+- **dist/mysticos-build-integrity.json** has schemaVersion 2, algorithm sha256, sourceRevision, coverage, and files.
+- coverage is exactly { root: "dist", excludes: ["mysticos-build-integrity.json", "mysticos-build-provenance.json"], fileCount }.
+- Each files[] entry is exactly { file, hash, bytes }; file is a normalized relative path beneath dist/, hash is sha256:<64 lowercase hex>, and bytes is the exact byte length.
+- The inventory recursively includes every regular file beneath dist/, including nested directories, JS, CSS, SVG, fonts, images, JSON, text and binary files. It rejects symlinks and non-regular filesystem entries.
+- The integrity and provenance JSON files are the only excluded files: integrity cannot hash itself, and provenance binds the exact integrity-manifest bytes. No other emitted file is excluded.
+- **dist/mysticos-build-provenance.json** is schema v2 (mysticos-build-provenance-v2) and binds the manifest digest plus verifiedFileCount.
+- Repo B accepts only schema v2, validates every listed file's digest and byte count, then compares the manifest set with every regular file in the archive's dist/ tree. Missing, extra, duplicate, unsafe, case-colliding, symlink and special-file entries fail closed.
+
+The detached Ed25519 release-attestation envelope and signing context remain v1 for compatibility; the signed provenance payload is now v2. This schema upgrade does not create a release tag or sign/publish an artifact. Existing v1 candidate artifacts are intentionally rejected by the new intake validator.
+
 ## 7. First signed dry-run
 
 Only after the Repo B signer, repository-secret handling, independent
@@ -195,7 +209,7 @@ implemented and independently reviewed:
      detached attestation, then uploads the signed artifact.
    - `verify`: on a separate runner, downloads the transferred signed
      artifact and independently checks the trusted signature, source revision,
-     integrity manifest, asset inventory and every emitted JS/CSS asset.
+     integrity manifest, asset inventory and every regular file in dist/.
 7. Record the workflow URL, run ID, tag, source commit, key ID, artifact name,
    approver and all three job results in the release evidence record.
 8. Confirm that no GitHub Release was published and no deployment occurred.
