@@ -24,17 +24,22 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
       headless: true,
     });
 
+    const pendingModuleReads = new Set<Promise<void>>();
+    let page: import("playwright").Page | undefined;
+    let handleModuleResponse:
+      | ((response: Response) => void)
+      | undefined;
+
     try {
       const context = await browser.newContext();
-      const page = await context.newPage();
+      page = await context.newPage();
       const pageErrors: string[] = [];
-      const pendingModuleReads = new Set<Promise<void>>();
 
       page.on("console", (message) => {
         console.log("=== BROWSER CONSOLE ===", message.type(), message.text());
       });
 
-      const handleModuleResponse = (response: Response) => {
+      handleModuleResponse = (response: Response) => {
         if (
           !response.url().includes("/src/main.tsx") &&
           !response.url().includes("/src/App.tsx") &&
@@ -167,7 +172,9 @@ describe("Vite Playwright DOMContentLoaded diagnostic", () => {
         `Browser JavaScript errors:\n${pageErrors.join("\n")}`,
       ).toEqual([]);
     } finally {
-      page.off("response", handleModuleResponse);
+      if (page && handleModuleResponse) {
+        page.off("response", handleModuleResponse);
+      }
       await Promise.all([...pendingModuleReads]);
       await browser.close();
       await server.close();
