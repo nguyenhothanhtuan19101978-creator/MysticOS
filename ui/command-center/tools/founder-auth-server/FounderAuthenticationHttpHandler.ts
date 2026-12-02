@@ -217,7 +217,7 @@ export function createFounderAuthenticationHttpServer(
         return;
       }
       const timestampMs = Number(timestamp);
-      let nonceAccepted = false;
+      let nonceAccepted: boolean;
       try {
         nonceAccepted = options.stepUpNonces!.consumeOnce(
           nonce, timestampMs + FOUNDER_STEP_UP_SERVICE_MAX_SKEW_MS, now(),
