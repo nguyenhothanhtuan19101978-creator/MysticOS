@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AZ24_XSMB_RESULT_CAPTURE_PROFILE } from "../contracts/LotteryDrawResultCaptureContracts";
+import { AZ24_XSMB_PARSER_ID, AZ24_XSMB_PARSER_VERSION, AZ24_XSMB_RESULT_CAPTURE_PROFILE } from "../contracts/LotteryDrawResultCaptureContracts";
 import type { LotteryDrawResultCaptureRequest } from "../contracts/LotteryDrawResultCaptureContracts";
 import { validateLotteryDrawResultCaptureRequest } from "./validateLotteryDrawResultCaptureRequest";
 
@@ -20,6 +20,8 @@ const request: LotteryDrawResultCaptureRequest = {
 describe("AZ24 XSMB draw-result capture request", () => {
     it("accepts the narrowly scoped secondary HTML capture request", () => {
         expect(validateLotteryDrawResultCaptureRequest(request).valid).toBe(true);
+        expect(request.parserId).toBe(AZ24_XSMB_PARSER_ID);
+        expect(request.parserVersion).toBe(AZ24_XSMB_PARSER_VERSION);
     });
 
     it("rejects official authority or a source outside the approved AZ24 page", () => {
@@ -36,6 +38,7 @@ describe("AZ24 XSMB draw-result capture request", () => {
     it("rejects invalid draw dates and missing parser provenance", () => {
         expect(validateLotteryDrawResultCaptureRequest({ ...request, drawDate: "2026-02-30", targetId: "xsmb-2026-02-30" }).valid).toBe(false);
         expect(validateLotteryDrawResultCaptureRequest({ ...request, parserVersion: "" }).valid).toBe(false);
+        expect(validateLotteryDrawResultCaptureRequest({ ...request, parserVersion: "2" }).valid).toBe(false);
         expect(validateLotteryDrawResultCaptureRequest({ ...request, parserId: "unknown-parser" }).valid).toBe(false);
     });
 
