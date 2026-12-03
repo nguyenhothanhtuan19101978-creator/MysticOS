@@ -85,6 +85,19 @@ export function validateLotteryEvidenceCapturePair(
             parserId: request.parserId,
             parserVersion: request.parserVersion
         };
+        const allowedHosts = new Set(["az24.vn", "www.az24.vn"]);
+        const resultPageDestinations = [manifest.finalUrl, ...manifest.redirectChain];
+        if (resultPageDestinations.some(destination => {
+            try { return !allowedHosts.has(new URL(destination).hostname.toLowerCase()); }
+            catch { return true; }
+        })) {
+            issues.push({
+                code: "AZ24_DRAW_RESULT_REDIRECT_HOST_NOT_ALLOWED",
+                path: "manifest.redirectChain",
+                message: "AZ24 result captures may redirect only within the approved AZ24 hostnames.",
+                severity: "error"
+            });
+        }
         if (!context || context.captureKind !== expected.captureKind ||
             context.lotteryTypeId !== expected.lotteryTypeId ||
             context.drawDate !== expected.drawDate ||
