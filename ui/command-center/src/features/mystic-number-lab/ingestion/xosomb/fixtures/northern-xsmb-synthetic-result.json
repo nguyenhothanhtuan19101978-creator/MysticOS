@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "lotteryTypeId": "xsmb",
+  "drawDate": "2026-12-02",
+  "prizes": [
+    { "tierId": "special", "sourceLabel": "ĐB", "values": ["08371"] },
+    { "tierId": "first", "sourceLabel": "G1", "values": ["60429"] },
+    { "tierId": "second", "sourceLabel": "G2", "values": ["10583", "97014"] },
+    { "tierId": "third", "sourceLabel": "G3", "values": ["38472", "01635", "72940", "55108", "29361", "84705"] },
+    { "tierId": "fourth", "sourceLabel": "G4", "values": ["6812", "0475", "9301", "2268"] },
+    { "tierId": "fifth", "sourceLabel": "G5", "values": ["5140", "0836", "7921", "3605", "1489", "6273"] },
+    { "tierId": "sixth", "sourceLabel": "G6", "values": ["074", "519", "203"] },
+    { "tierId": "seventh", "sourceLabel": "G7", "values": ["08", "41", "76", "93"] }
+  ],
+  "specialTicketSymbol": "7",
+  "source": {
+    "sourceId": "xosomb-candidate",
+    "sourceRecordId": "synthetic-xsmb-20261202-001",
+    "contentHash": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "retrievedAt": "2026-12-03T04:00:00+07:00",
+    "publisherVerification": "unverified",
+    "reviewStatus": "pending_review"
+  },
+  "status": "pending"
+}
