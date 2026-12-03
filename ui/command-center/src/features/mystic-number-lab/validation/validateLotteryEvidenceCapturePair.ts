@@ -75,5 +75,37 @@ export function validateLotteryEvidenceCapturePair(
     }
 
     if (issues.length) return validationFailure(issues);
+
+    if (request.targetType === "draw_result") {
+        const context = manifest.drawResultContext;
+        const expected = {
+            captureKind: request.captureKind,
+            lotteryTypeId: request.lotteryTypeId,
+            drawDate: request.drawDate,
+            parserId: request.parserId,
+            parserVersion: request.parserVersion
+        };
+        if (!context || context.captureKind !== expected.captureKind ||
+            context.lotteryTypeId !== expected.lotteryTypeId ||
+            context.drawDate !== expected.drawDate ||
+            context.parserId !== expected.parserId ||
+            context.parserVersion !== expected.parserVersion) {
+            issues.push({
+                code: "LOTTERY_DRAW_RESULT_CAPTURE_CONTEXT_MISMATCH",
+                path: "manifest.drawResultContext",
+                message: "Draw-result manifest context must exactly match the authorized request and parser version.",
+                severity: "error"
+            });
+        }
+    } else if (manifest.drawResultContext !== undefined) {
+        issues.push({
+            code: "UNEXPECTED_LOTTERY_DRAW_RESULT_CAPTURE_CONTEXT",
+            path: "manifest.drawResultContext",
+            message: "A non-result capture request cannot produce draw-result parser context.",
+            severity: "error"
+        });
+    }
+
+    if (issues.length) return validationFailure(issues);
     return validationSuccess({ request, manifest });
 }
