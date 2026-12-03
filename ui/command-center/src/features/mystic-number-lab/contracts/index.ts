@@ -9,3 +9,4 @@ export * from "./LotteryEvidenceCaptureManifestContracts";
 export * from "./NorthernXsmbResultContracts";
 export * from "./XosombCaptureAuthorizationContracts";
 export * from "./XosombAuthorizedCaptureContracts";
+export * from "./XosombCaptureExecutionContracts";
