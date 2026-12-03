@@ -101,6 +101,26 @@ export function validateLotteryEvidenceCaptureManifest(value: unknown): Validati
         }
     }
 
+    if (record.drawResultContext !== undefined) {
+        const context = record.drawResultContext;
+        if (!context || typeof context !== "object" || Array.isArray(context)) {
+            issues.push({ code: "INVALID_DRAW_RESULT_CAPTURE_CONTEXT", path: "drawResultContext", message: "drawResultContext must be an object when provided.", severity: "error" });
+        } else {
+            const draw = context as Record<string, unknown>;
+            if (draw.captureKind !== "draw_result" || draw.lotteryTypeId !== "xsmb" ||
+                typeof draw.drawDate !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(draw.drawDate) ||
+                !Number.isFinite(Date.parse(draw.drawDate + "T00:00:00.000Z")) ||
+                new Date(draw.drawDate + "T00:00:00.000Z").toISOString().slice(0, 10) !== draw.drawDate ||
+                typeof draw.parserId !== "string" || !ID.test(draw.parserId) ||
+                typeof draw.parserVersion !== "string" || !ID.test(draw.parserVersion)) {
+                issues.push({ code: "INVALID_DRAW_RESULT_CAPTURE_CONTEXT", path: "drawResultContext", message: "drawResultContext must contain a valid XSMB draw date and stable parser provenance.", severity: "error" });
+            }
+            if (record.declaredAuthority !== "secondary" || record.mediaType !== "text/html") {
+                issues.push({ code: "INVALID_DRAW_RESULT_CAPTURE_EVIDENCE_CLASS", path: "drawResultContext", message: "XSMB result-page snapshots must remain secondary text/html evidence.", severity: "error" });
+            }
+        }
+    }
+
     if (record.reviewStatus !== "pending_review") {
         issues.push({ code: "INVALID_LOTTERY_EVIDENCE_CAPTURE_REVIEW_STATUS", path: "reviewStatus", message: "A new capture manifest must remain pending_review until independent review.", severity: "error" });
     }
