@@ -85,6 +85,7 @@ export function validateXosombAuthorizedCaptureRequest(
     if (typeof request.publisherId !== "string" || !ID.test(request.publisherId)) issues.push(issue("INVALID_XOSOMB_PUBLISHER_ID", "publisherId", "publisherId must be a stable identifier."));
     if (typeof request.sourceUrl !== "string") issues.push(issue("INVALID_XOSOMB_REQUEST_URL", "sourceUrl", "sourceUrl must be a URL authorized by the permission gate."));
     if (!isOffsetTimestamp(request.requestedAt)) issues.push(issue("INVALID_XOSOMB_REQUESTED_AT", "requestedAt", "requestedAt must be timezone-aware."));
+    else if (request.requestedAt.slice(0, 10) !== input.asOfDate) issues.push(issue("XOSOMB_REQUEST_DATE_MISMATCH", "requestedAt", "The request timestamp local date must match the authorization evaluation date."));
     if (request.purpose !== "draw_result") issues.push(issue("INVALID_XOSOMB_REQUEST_PURPOSE", "purpose", "XOSOMB request purpose must be draw_result."));
     if (!Array.isArray(request.expectedMediaTypes) || request.expectedMediaTypes.length !== 1 || request.expectedMediaTypes[0] !== "text/html") {
         issues.push(issue("INVALID_XOSOMB_REQUEST_MEDIA_TYPES", "expectedMediaTypes", "XOSOMB result requests authorize text/html only."));
