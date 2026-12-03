@@ -1,3 +1,4 @@
+export { AZ24_XSMB_PARSER_ID, AZ24_XSMB_PARSER_VERSION } from "../../contracts/LotteryDrawResultCaptureContracts";
 export const AZ24_XSMB_SOURCE_URL = "https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html" as const;
 export const AZ24_XSMB_SOURCE_ID = "az24-xsmb" as const;
 
