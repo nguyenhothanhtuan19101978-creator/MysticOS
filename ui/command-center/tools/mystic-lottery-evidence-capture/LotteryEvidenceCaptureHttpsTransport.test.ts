@@ -103,6 +103,21 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     expect(requestHop).toHaveBeenCalledOnce();
   });
 
+  it("cancels a stalled DNS lookup when the overall deadline expires", async () => {
+    let receivedSignal: AbortSignal | undefined;
+    const dnsLookup: LotteryEvidenceCaptureDnsLookup = (_hostname, signal) => {
+      receivedSignal = signal;
+      return new Promise(() => undefined);
+    };
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn();
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, { ...policy, timeoutMs: 15 }))
+      .rejects.toThrow(/overall deadline/i);
+    expect(receivedSignal?.aborted).toBe(true);
+    expect(requestHop).not.toHaveBeenCalled();
+  });
+
   it("rejects invalid limits before performing DNS or opening a request", async () => {
     const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>();
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn();
