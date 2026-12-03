@@ -4,6 +4,14 @@ export const MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS = 5 as const;
 
 export type LotteryEvidenceCaptureReviewStatus = "pending_review";
 
+export interface LotteryDrawResultCaptureContext {
+    readonly captureKind: "draw_result";
+    readonly lotteryTypeId: string;
+    readonly drawDate: string;
+    readonly parserId: string;
+    readonly parserVersion: string;
+}
+
 export interface LotteryEvidenceCaptureManifest {
     readonly schemaVersion: typeof MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MANIFEST_SCHEMA_VERSION;
     /** Stable identity for this individual capture attempt. */
@@ -26,6 +34,8 @@ export interface LotteryEvidenceCaptureManifest {
     readonly contentLengthBytes: number;
     /** SHA-256 of the exact response bytes, not decoded or normalized content. */
     readonly contentHash: string;
+    /** Present for result-page captures so parser provenance survives beyond the request ledger. */
+    readonly drawResultContext?: LotteryDrawResultCaptureContext;
     readonly etag?: string;
     readonly lastModified?: string;
     readonly captureWorkerVersion: string;
