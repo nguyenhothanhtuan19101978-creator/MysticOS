@@ -1,0 +1,133 @@
+# XOSOMB Production Readiness Review
+
+Status: **NOT APPROVED FOR LIVE CAPTURE OR PRODUCTION**
+Review scope: P5.DO.3c.14, based on the implementation on `main` and the Machine 1 test result reported on 2026-12-03.
+This review is an engineering readiness assessment. It does not approve the publisher, permission evidence, source registry activation, live capture, result validation, or research activation.
+
+## Evidence reviewed
+
+The review inspected the XOSOMB authorization contracts and validators, capture adapter, XOSOMB HTTPS transport, shared DNS resolver and pinned HTTPS hop, attempt ledger, filesystem immutable store, SQLite audit sink, orphan reconciler, test fixtures, and current worker/persistence documentation.
+
+Machine 1 reported the following targeted run after P5.DO.3c.13:
+
+- 7 test files passed.
+- 117 tests passed.
+- 0 failed and 0 skipped.
+- Duration: 25.17 seconds.
+
+The run covered:
+
+- `LotteryEvidenceCaptureDnsResolver.test.ts`
+- `LotteryEvidenceCaptureHttpsAdapter.test.ts`
+- `LotteryEvidenceCaptureHttpsTransport.test.ts`
+- `XosombLotteryEvidenceCaptureHttpsTransport.test.ts`
+- `LotteryEvidenceCaptureNetworkPolicy.test.ts`
+- `XosombCaptureExecutionAdapter.test.ts`
+- `XosombCaptureExecutionWorker.test.ts`
+
+This is targeted test evidence, not a full repository build, production deployment test, or live-source test.
+
+## Controls implemented and supported by current tests
+
+| Area | Review result | Evidence boundary |
+|---|---|---|
+| Authorization gate | Implemented | Exact origin/path/method/media type, source registry and permission-evidence binding are validated. Fixtures are synthetic. |
+| Trusted authorization date | Implemented | Evaluation date derives from the runtime clock in `Asia/Ho_Chi_Minh`; caller-supplied backdating is rejected. |
+| Redirect handling | Implemented | XOSOMB transport authorizes initial and redirected URLs before DNS and enforces redirect limits. |
+| DNS policy | Implemented | A and AAAA are resolved independently; the complete answer set is checked and a selected address is pinned. |
+| DNS cancellation | Implemented | Per-host resolver instances receive the overall deadline AbortSignal and call `Resolver.cancel()`. |
+| Socket peer | Implemented | Shared HTTPS hop observes `response.socket.remoteAddress` and rejects a peer that differs from the validated pin. |
+| TLS identity | Tested at shared-hop boundary | Original hostname is retained for SNI/certificate verification; deterministic local certificate tests replace OpenSSL-generated fixtures. |
+| Response bounds | Implemented | Overall deadline and streaming byte ceiling are enforced; compressed content encodings are rejected for XOSOMB. |
+| Evidence integrity | Implemented | Exact response bytes are hashed; manifest remains `pending_review`; storage key is content-addressed. |
+| Attempt idempotency | Implemented | Stable attempt ID, request fingerprint, lease fencing, stored-state audit replay and audited retry are implemented. |
+| Audit persistence | Implemented | SQLite append-only event table, idempotency, chronological hash chain and signed Merkle checkpoint primitives exist. |
+| Orphan inventory | Implemented | Read-only comparison reports orphaned and missing object keys; it does not delete or re-hash objects. |
+
+## Blocking items before any live capture
+
+### B1. Publisher and permission approval are absent
+
+The code and test fixtures do not establish that XOSOMB has granted crawler/capture permission. Public accessibility is not permission. The synthetic authorization and synthetic registry entries used in tests must not be promoted into production configuration.
+
+Required before live capture:
+
+- Obtain and preserve the original written permission, license, or applicable publisher terms.
+- Independently verify the publisher identity, scope, effective period, allowed paths, methods, media types, rate limits and retention restrictions.
+- Review the actual source registry entry and access policy under the approved governance process.
+- Keep the candidate source pending until that evidence and review are complete.
+
+### B2. No production composition root or service is wired
+
+The repository documentation states that no production route, scheduler, UI action or service composition is registered. The transport, adapter, worker, SQLite ledger, filesystem store and audit sink are reusable implementation components, not an enabled service.
+
+Required before deployment:
+
+- Create a separately reviewed composition root with explicit, fail-closed configuration.
+- Wire the real XOSOMB HTTPS transport, the shared address validator, persistent ledger, immutable store and audit sink.
+- Ensure the configured lease duration exceeds the bounded transport timeout with an operational margin.
+- Keep AZ24's existing validator and worker allowlist unchanged.
+- Do not expose an endpoint or scheduler until authorization and operational controls are approved.
+
+### B3. XOSOMB-specific process-crash recovery is not yet demonstrated
+
+The XOSOMB worker tests exercise synthetic failure/retry and a real local SQLite/filesystem/audit integration. The shared generic worker has separate child-process crash-recovery coverage, but that is not a substitute for terminating and restarting the XOSOMB-specific worker at its own storage/audit boundaries.
+
+Required test:
+
+- Terminate a child process after the XOSOMB adapter has published the object and the ledger has reached `stored`, but before audit completion.
+- Start a fresh XOSOMB worker process using the same persistent adapters.
+- Prove it replays audit without invoking transport or rewriting the object, then reaches `audited`.
+- Also cover the crash window after audit append but before `markAudited`, proving the audit idempotency key prevents a duplicate event.
+
+### B4. Filesystem crash durability needs an explicit directory-durability decision
+
+The filesystem store flushes the temporary file and publishes it with a same-directory hard link. The implementation does not currently fsync the containing shard directory after publishing the hard link. File-content fsync alone does not establish that the new directory entry survives every power-loss/filesystem crash scenario.
+
+Required before production:
+
+- Define the supported operating systems and filesystems.
+- Implement and test directory-entry durability where the platform supports it, or document and approve an alternative durability guarantee.
+- Perform process-crash and host/power-loss recovery tests on the actual deployment filesystem.
+- Validate backup/restore of the object root together with the SQLite ledger and audit database.
+
+### B5. Audit checkpoints have no independent operational archive
+
+The code can sign and verify Ed25519 Merkle checkpoints, but it does not provision keys, publish checkpoints, retain them externally, rotate keys, or establish independent timestamping.
+
+Required before production:
+
+- Store private signing keys outside the database host and protect them with a defined key-management procedure.
+- Export signed checkpoints to a separately controlled append-only archive or independent timestamping service.
+- Define public-key trust, key rotation, retention, restore and verification procedures.
+- Test recovery when the SQLite database is replaced or rolled back.
+
+### B6. Deployment operations and environment conformance are not complete
+
+The current local tests do not establish production DNS behavior, egress firewall policy, certificate trust configuration, disk capacity, filesystem semantics, SQLite backup/restore, monitoring or incident response.
+
+Required before production:
+
+- Validate DNS, TLS, egress allowlists and redirect behavior in the actual deployment environment.
+- Configure service-account ACLs for database, object root, signing keys and checkpoint archive.
+- Define retention, backup, restore, disk-full handling, monitoring, alerting, reconciliation cadence and operator runbooks.
+- Run deployment-specific crash/durability and restore drills before enabling traffic.
+
+## Additional integration coverage recommended
+
+The XOSOMB-specific transport tests use an injected hop requester for deterministic redirect/DNS tests. The local TLS tests exercise the shared pinned HTTPS hop. Add one end-to-end local loopback test that wires the XOSOMB-specific transport to the real shared pinned HTTPS hop, and then through the XOSOMB adapter, to verify the complete composition (authorization gate → DNS pin → TLS peer → exact bytes → manifest).
+
+## Explicit safety invariants
+
+- Every captured manifest remains `pending_review`.
+- Successful HTTPS retrieval does not authenticate the publisher or prove that the content is a true draw result.
+- No parser output is promoted to a validated domain draw by capture alone.
+- No issuer, station, draw identity, dataset publication or research activation follows automatically from capture.
+- The AZ24-specific source identity, validator literals and worker allowlist remain unchanged.
+- No live XOSOMB request is authorized by this review.
+
+## Decision
+
+**Engineering components: substantially implemented; targeted Machine 1 regression: passed 117/117.**
+
+**Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B3–B6 are operational assurance blockers to close and verify before production. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
