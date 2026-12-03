@@ -62,19 +62,18 @@ These earlier results do not replace CI verification for the latest commit.
 - Reuse the existing evidence-capture worker, immutable store, attempt ledger, audit sink, and network policy; do not create a second capture worker.
 
 ## Machine and environment notes
-- Machine 2 checkout path previously used:
-  `T:\\MysticOs Máy 2\\ui\\command-center`
-- Machine 1 checkout path previously used:
-  `D:\\MysticOs-Máy 1\\ui\\command-center`
+- Machine 2 checkout path previously used: `T:\MysticOs Máy 2\ui\command-center`
+- Machine 1 checkout path previously used: `D:\MysticOs-Máy 1\ui\command-center`
 - Node: `v24.18.0`
 - npm: `11.16.0`
 - Vitest: `4.1.10`
-- Daily environment check from `ui/command-center`:
-  `npm ls vitest`
-- In this PowerShell environment, `npx vitest` and `npm exec -- vitest` were not resolving the executable reliably. Use:
-  ` .\\node_modules\\.bin\\vitest.cmd `
-  (remove the leading space when running), e.g.:
-  ` .\\node_modules\\.bin\\vitest.cmd run tools\\mystic-lottery-evidence-capture\\LotteryEvidenceCaptureWorker.test.ts`
+- Daily environment check from `ui/command-center`: `npm ls vitest`
+- In this PowerShell environment, `npx vitest` and `npm exec -- vitest` were not resolving the executable reliably. Use the local binary:
+  `.
+ode_modules\.bin\vitest.cmd`
+  Example:
+  `.
+ode_modules\.bin\vitest.cmd run tools\mystic-lottery-evidence-capture\LotteryEvidenceCaptureWorker.test.ts`
 
 Machine 2 has local-only exclusions in `.git/info/exclude` for:
 - `ui/command-center/scripts/pre-push-p5.ps1`
@@ -105,8 +104,8 @@ Then enter `ui/command-center` and verify the toolchain:
 node --version
 npm --version
 npm ls vitest
-.\\node_modules\\.bin\\prettier.cmd --check --end-of-line auto tools\\mystic-lottery-evidence-capture\\LotteryEvidenceCaptureWorker.test.ts
-.\\node_modules\\.bin\\vitest.cmd run tools\\mystic-lottery-evidence-capture\\LotteryEvidenceCaptureWorker.test.ts
+.\node_modules\.bin\prettier.cmd --check --end-of-line auto tools\mystic-lottery-evidence-capture\LotteryEvidenceCaptureWorker.test.ts
+.\node_modules\.bin\vitest.cmd run tools\mystic-lottery-evidence-capture\LotteryEvidenceCaptureWorker.test.ts
 ```
 
 Expected local toolchain: Node `v24.18.0`, npm `11.16.0`, Vitest `4.1.10`. Expected targeted test result: 1 file / 14 tests passed. Check the GitHub Actions run above separately; do not infer CI status from local tests.
@@ -114,7 +113,7 @@ Expected local toolchain: Node `v24.18.0`, npm `11.16.0`, Vitest `4.1.10`. Expec
 ## Next action
 1. Check whether CI run `47041834168` has completed; inspect the formatting step first.
 2. If formatting passes, review the remaining CI jobs and fix any independently reported failures.
-3. On the destination machine, confirm a clean `main) checkout at the latest `origin/main`.
+3. On the destination machine, confirm a clean `main` checkout at the latest `origin/main`.
 4. Resume P5 evidence-ingestion work only after confirming the current CI and repository state.
 
 ## Stop point
