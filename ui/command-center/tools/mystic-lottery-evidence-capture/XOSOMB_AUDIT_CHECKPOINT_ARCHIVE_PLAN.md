@@ -1,0 +1,81 @@
+# XOSOMB Independent Signed Audit Checkpoint Archive Plan
+
+Status: **DESIGN SCOPE RECORDED; IMPLEMENTATION NOT STARTED**
+Milestone: P5.DO.3c.17
+Date: 2026-12-03
+
+## Goal
+
+Close the gap between the existing Ed25519/Merkle checkpoint primitive and an independently retained, verifiable audit checkpoint archive.
+
+The SQLite audit database is not an independent trust domain. A checkpoint stored only beside that database does not protect against an operator or attacker able to replace both. The signing private key and archive write authority must also be separated from the capture database host.
+
+## Existing capability
+
+- `LotteryEvidenceCaptureAuditCheckpoint.ts` builds deterministic domain-separated SHA-256 Merkle roots and Ed25519-signed checkpoint documents.
+- `SqliteLotteryEvidenceCaptureAuditSink.createCheckpoint(privateKey)` refuses to checkpoint an invalid chronological chain.
+- `verifyCheckpoint(checkpoint, publicKey)` checks the signature and the checkpoint's historical prefix against the local audit chain.
+- These are primitives only. There is currently no external archive publisher, trusted public-key registry, key lifecycle, independent timestamp, retention policy or production schedule.
+
+## Required architecture
+
+Implement a provider-neutral archive boundary before selecting or wiring a storage vendor:
+
+1. **Checkpoint document** — persist the complete canonical checkpoint payload, not a lossy projection. Include schema/algorithm version, sequence, Merkle root, chain head, issuedAt and signature.
+2. **Archive record envelope** — bind the checkpoint to an archive record ID, key ID, signing-key version, archive creation time and canonical payload digest. Do not alter the signed checkpoint payload.
+3. **Append-only publisher port** — publish only new records; reject overwrite, delete, duplicate record IDs with different bytes, invalid signatures, unsupported algorithms and non-monotonic sequence numbers.
+4. **Independent verifier port** — retrieve records and verify signature, trusted key ID, canonical payload digest, monotonic archive sequence, and local audit-chain prefix. Verification must not trust a public key supplied only by the archive record itself.
+5. **Trust configuration** — trusted public keys and key IDs are provisioned out of band. A private signing key is not stored on the SQLite/database host. A compromised writer cannot replace the trust root.
+6. **Retention/export** — define independent retention, immutable/WORM policy, off-host replication, backup/restore and export format. The archive must remain recoverable if the application host and its SQLite database are lost.
+7. **Operational cadence** — define when checkpoints are created, minimum sequence advancement, alerting for missed publication, retry semantics, and a documented operator recovery procedure.
+
+## Security invariants
+
+- A checkpoint is not considered independently archived until a separately controlled archive confirms durable append and returns a stable record identity.
+- Never trust a public key embedded in the same untrusted record being verified. Resolve key ID against an independently provisioned trust set.
+- Never replace an existing checkpoint at the same archive identity. A retry of identical bytes may be idempotent; different bytes for the same identity must fail.
+- Sequence rollback, gaps, forked history, invalid signature, unknown key ID, digest mismatch and unsupported schema/algorithm fail closed.
+- A valid signature alone does not establish trusted issuance time. If trusted time is required, use a separately governed timestamping mechanism; do not infer it from the local host clock.
+- Key rotation must preserve verification of historical checkpoints. Retain old public keys and key status/revocation metadata for the full evidence-retention period.
+- A compromised signing key remains a trust incident. Define revocation and re-issuance; do not silently rewrite old checkpoints.
+- No archive operation changes evidence manifest review status or promotes captured evidence.
+
+## Implementation sequence
+
+### 3c.17a — contract and canonical archive envelope
+- Define versioned archive envelope and strict parser/validator.
+- Define append-only publisher and independent reader interfaces.
+- Define trusted-key resolver contract; no self-trust from record payload.
+- Add deterministic unit tests for canonical serialization, malformed fields and unsupported versions.
+
+### 3c.17b — local contract tests with adversarial fake provider
+- Verify idempotent retry of byte-identical records.
+- Reject overwrite, deletion, duplicate identity with changed payload, sequence rollback and gaps.
+- Reject unknown/revoked key IDs, invalid signatures, tampered payload digests and unsupported algorithms.
+- Verify historical checkpoint after later audit events are appended.
+- Verify a rewritten SQLite chain is detected against an independently retained checkpoint.
+- Clearly label fake provider tests as contract tests, not proof of off-host durability or WORM semantics.
+
+### 3c.17c — provider selection and deployment integration (separate approval)
+- Select an independently administered archive service/object store and key-management boundary.
+- Validate append-only/WORM controls, access separation, audit logging, replication, retention, restore and export on the target platform.
+- Provision keys and trusted public-key metadata out of band.
+- Add production publisher only after a provider-specific security review and deployment test.
+- No scheduler, live capture or production composition-root activation is implied by this plan.
+
+## Acceptance criteria
+
+- [ ] Versioned archive envelope and canonical serialization are implemented and strictly validated.
+- [ ] Publisher and reader ports are defined with explicit append-only semantics.
+- [ ] Trust resolver uses an out-of-band trusted-key set.
+- [ ] Adversarial contract tests cover tampering, overwrite, rollback, sequence gaps and key rotation.
+- [ ] Historical checkpoint verification remains valid after subsequent audit appends.
+- [ ] Fake provider limitations are explicit; no claim of independent durability is made.
+- [ ] Provider-specific off-host/WORM/retention/restore evidence exists before production approval.
+
+## Explicit non-goals
+
+- No production archive provider is selected in this milestone.
+- No private signing key is provisioned or stored by the application.
+- No claim of trusted timestamping, WORM retention, off-host durability or legal non-repudiation.
+- No live XOSOMB access, capture scheduler, endpoint, production composition root or research activation.
