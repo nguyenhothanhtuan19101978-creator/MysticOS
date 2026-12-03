@@ -1,0 +1,212 @@
+import { createHash } from "node:crypto";
+import {
+    MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS
+} from "../../contracts/LotteryEvidenceCaptureManifestContracts";
+import type {
+    XosombCaptureExecutionAdapterOptions,
+    XosombCaptureExecutionInput,
+    XosombCaptureExecutionResult
+} from "../../contracts/XosombCaptureExecutionContracts";
+import { XosombCaptureExecutionError } from "../../contracts/XosombCaptureExecutionContracts";
+import type { XosombAuthorizedCaptureManifest } from "../../contracts/XosombAuthorizedCaptureContracts";
+import { validateXosombAuthorizedCaptureManifest, validateXosombAuthorizedCaptureRequest } from "../../validation/validateXosombAuthorizedCapture";
+import { validateXosombCaptureAuthorization } from "../../validation/validateXosombCaptureAuthorization";
+
+const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
+
+function headerValue(headers: Readonly<Record<string, string | undefined>>, name: string): string | undefined {
+    const key = Object.keys(headers).find(candidate => candidate.toLowerCase() === name);
+    return key === undefined ? undefined : headers[key];
+}
+
+function authorizationAllows(
+    destinationUrl: string,
+    input: XosombCaptureExecutionInput
+): boolean {
+    const result = validateXosombCaptureAuthorization({
+        authorization: input.authorization,
+        sourceRegistryEntries: input.sourceRegistryEntries,
+        sourceEvidenceRecords: input.sourceEvidenceRecords,
+        asOfDate: input.asOfDate,
+        requestedUrl: destinationUrl,
+        requestedMethod: "GET",
+        requestedMediaType: "text/html"
+    });
+    return result.valid;
+}
+
+function fail(code: string, message: string): never {
+    throw new XosombCaptureExecutionError(code, message);
+}
+
+/**
+ * Isolated XOSOMB execution core. It does not use the AZ24 worker, create
+ * network clients, schedule work, or approve a source. Transport and immutable
+ * storage are injected so tests can exercise the complete flow offline.
+ *
+ * Durable attempt leasing, retry/recovery orchestration and audit delivery are
+ * intentionally outside this adapter and remain prerequisites for production.
+ */
+export class XosombCaptureExecutionAdapter {
+    private readonly options: XosombCaptureExecutionAdapterOptions;
+
+    constructor(options: XosombCaptureExecutionAdapterOptions) {
+        this.options = options;
+        if (!Number.isSafeInteger(options.maxResponseBytes) || options.maxResponseBytes < 1) {
+            throw new Error("maxResponseBytes must be a positive safe integer");
+        }
+        if (!Number.isSafeInteger(options.maxRedirects) || options.maxRedirects < 0 ||
+            options.maxRedirects > MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS) {
+            throw new Error("maxRedirects must be between zero and the shared capture redirect limit");
+        }
+        if (!Number.isSafeInteger(options.timeoutMs) || options.timeoutMs < 1) {
+            throw new Error("timeoutMs must be a positive safe integer");
+        }
+        if (!ID.test(options.workerVersion) || !ID.test(options.policyVersion)) {
+            throw new Error("workerVersion and policyVersion must be stable identifiers");
+        }
+        if (typeof options.now !== "function") throw new Error("now must be a clock function");
+    }
+
+    async execute(input: XosombCaptureExecutionInput): Promise<XosombCaptureExecutionResult> {
+        if (!input || typeof input !== "object") fail("INVALID_XOSOMB_EXECUTION_INPUT", "Execution input must be an object.");
+        if (typeof input.captureId !== "string" || !ID.test(input.captureId)) {
+            fail("INVALID_XOSOMB_CAPTURE_ID", "captureId must be a stable identifier.");
+        }
+
+        const requestResult = validateXosombAuthorizedCaptureRequest({
+            request: input.request,
+            authorization: input.authorization,
+            sourceRegistryEntries: input.sourceRegistryEntries,
+            sourceEvidenceRecords: input.sourceEvidenceRecords,
+            asOfDate: input.asOfDate
+        });
+        if (!requestResult.valid) {
+            fail("XOSOMB_CAPTURE_REQUEST_REJECTED", "Authorized XOSOMB request rejected: " + requestResult.issues.map(item => item.code).join(", "));
+        }
+        const request = requestResult.value;
+        const requestUrl = new URL(request.sourceUrl);
+        const authorizeRedirect = (destinationUrl: string): boolean =>
+            typeof destinationUrl === "string" && authorizationAllows(destinationUrl, input);
+
+        const response = await this.options.transport.capture(request, {
+            maxResponseBytes: this.options.maxResponseBytes,
+            maxRedirects: this.options.maxRedirects,
+            timeoutMs: this.options.timeoutMs,
+            allowedOrigin: requestUrl.origin,
+            authorizeRedirect
+        });
+
+        if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
+            fail("XOSOMB_HTTP_STATUS_REJECTED", "Only successful 2xx responses may produce evidence.");
+        }
+        if (!(response.body instanceof Uint8Array) || response.body.byteLength < 1) {
+            fail("XOSOMB_RESPONSE_BYTES_INVALID", "Transport must return a non-empty Uint8Array of exact response bytes.");
+        }
+        if (response.body.byteLength > this.options.maxResponseBytes) {
+            fail("XOSOMB_RESPONSE_TOO_LARGE", "Response exceeded the configured byte limit.");
+        }
+        if (!Array.isArray(response.redirectChain) || response.redirectChain.length > this.options.maxRedirects) {
+            fail("XOSOMB_REDIRECT_LIMIT_EXCEEDED", "Response redirect chain exceeded the configured limit.");
+        }
+
+        const seenDestinations = new Set<string>([request.sourceUrl]);
+        for (const destination of response.redirectChain) {
+            if (typeof destination !== "string" || seenDestinations.has(destination) || !authorizeRedirect(destination)) {
+                fail("XOSOMB_REDIRECT_NOT_AUTHORIZED", "Every redirect must be unique and remain inside the exact approved origin and path scope.");
+            }
+            seenDestinations.add(destination);
+        }
+        if (typeof response.finalUrl !== "string" || !authorizeRedirect(response.finalUrl)) {
+            fail("XOSOMB_FINAL_URL_NOT_AUTHORIZED", "Final response URL is outside the approved origin or path scope.");
+        }
+        const expectedFinalUrl = response.redirectChain.length
+            ? response.redirectChain[response.redirectChain.length - 1]
+            : request.sourceUrl;
+        if (response.finalUrl !== expectedFinalUrl) {
+            fail("XOSOMB_FINAL_URL_CHAIN_MISMATCH", "finalUrl must equal the last redirect destination, or the request URL when there were no redirects.");
+        }
+
+        const contentType = (headerValue(response.headers, "content-type") ?? "").split(";")[0].trim().toLowerCase();
+        if (contentType !== "text/html") {
+            fail("XOSOMB_MEDIA_TYPE_REJECTED", "XOSOMB capture only accepts text/html response bodies.");
+        }
+        const contentEncoding = (headerValue(response.headers, "content-encoding") ?? "identity").trim().toLowerCase();
+        if (contentEncoding !== "" && contentEncoding !== "identity") {
+            fail("XOSOMB_CONTENT_ENCODING_REJECTED", "Transport must provide unencoded HTML entity bytes; compressed content encodings are not accepted.");
+        }
+        const contentLength = headerValue(response.headers, "content-length");
+        if (contentLength !== undefined && (!/^\d+$/.test(contentLength) || Number(contentLength) !== response.body.byteLength)) {
+            fail("XOSOMB_CONTENT_LENGTH_MISMATCH", "Declared Content-Length does not match the exact response byte length.");
+        }
+
+        const bytes = Uint8Array.from(response.body);
+        const digest = createHash("sha256").update(bytes).digest("hex");
+        const contentHash = "sha256:" + digest;
+        const sourceRecordId = "sha256-" + digest;
+        const capturedAtDate = this.options.now();
+        if (!(capturedAtDate instanceof Date) || !Number.isFinite(capturedAtDate.getTime())) {
+            fail("XOSOMB_CAPTURE_CLOCK_INVALID", "Capture clock returned an invalid date.");
+        }
+
+        const binding = request.authorizationBinding;
+        const manifest: XosombAuthorizedCaptureManifest = Object.freeze({
+            schemaVersion: 1,
+            captureId: input.captureId,
+            requestId: request.requestId,
+            sourceId: request.sourceId,
+            sourceRecordId,
+            publisherId: request.publisherId,
+            declaredAuthority: "official_regional_council",
+            requestedUrl: request.sourceUrl,
+            finalUrl: response.finalUrl,
+            redirectChain: Object.freeze([...response.redirectChain]),
+            capturedAt: capturedAtDate.toISOString(),
+            httpStatus: response.status,
+            mediaType: "text/html",
+            contentLengthBytes: bytes.byteLength,
+            contentHash,
+            ...(headerValue(response.headers, "etag") ? { etag: headerValue(response.headers, "etag") } : {}),
+            ...(headerValue(response.headers, "last-modified") ? { lastModified: headerValue(response.headers, "last-modified") } : {}),
+            captureWorkerVersion: this.options.workerVersion,
+            capturePolicyVersion: this.options.policyVersion,
+            reviewStatus: "pending_review",
+            authorizationBinding: Object.freeze({
+                authorizationId: binding.authorizationId,
+                permissionEvidence: Object.freeze({ ...binding.permissionEvidence })
+            }),
+            xosombDrawResultContext: Object.freeze({
+                captureKind: "draw_result",
+                lotteryTypeId: "xsmb",
+                drawDate: request.drawDate,
+                parserId: request.parserId,
+                parserVersion: request.parserVersion
+            })
+        });
+
+        const manifestResult = validateXosombAuthorizedCaptureManifest({
+            request,
+            manifest,
+            authorization: input.authorization,
+            sourceRegistryEntries: input.sourceRegistryEntries,
+            sourceEvidenceRecords: input.sourceEvidenceRecords,
+            asOfDate: input.asOfDate
+        });
+        if (!manifestResult.valid) {
+            fail("XOSOMB_GENERATED_MANIFEST_REJECTED", "Generated manifest failed validation: " + manifestResult.issues.map(item => item.code).join(", "));
+        }
+
+        const storageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
+        const stored = await this.options.store.putIfAbsent({
+            key: storageKey,
+            bytes,
+            contentHash,
+            manifest
+        });
+        if (!stored || stored.storageKey !== storageKey) {
+            fail("XOSOMB_IMMUTABLE_STORE_KEY_MISMATCH", "Immutable store did not confirm the content-addressed storage key.");
+        }
+
+        return Object.freeze({ manifest, storageKey: stored.storageKey });
+    }
+}
