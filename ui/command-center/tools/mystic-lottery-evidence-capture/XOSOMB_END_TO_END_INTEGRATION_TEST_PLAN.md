@@ -1,7 +1,7 @@
 # XOSOMB End-to-End Transport Integration Test Plan
 
-Status: **IMPLEMENTED ON MAIN; MACHINE 1 TEST VERIFICATION PENDING; OFFLINE TEST ONLY**
-Milestone: P5.DO.3c.15 / 14c.1
+Status: **IMPLEMENTED ON MAIN; MACHINE 1 TARGETED VERIFICATION PASSED; OFFLINE TEST ONLY**
+Milestone: P5.DO.3c.15 / 14c.2
 Date: 2026-12-03
 
 ## Goal
@@ -82,7 +82,20 @@ This test proves a local deterministic composition path through the real Node TL
 
 Keep AZ24 contracts, validators, parser, worker allowlist and runtime behavior unchanged.
 
-## Implementation status (2026-12-03)\n\n- Added the optional `resolveDestination` constructor seam. If omitted, the transport still calls `resolveLotteryEvidenceCaptureDestination` with its existing DNS lookup and abort signal.\n- Added `XosombCaptureEndToEnd.integration.test.ts`, which runs the real shared pinned HTTPS hop against a loopback TLS server using the static test certificate and private key.\n- The test-only request wrapper changes only the TCP port to the ephemeral local listener and supplies the test CA; it preserves the URL hostname, Host header, SNI and default TLS hostname verification.\n- The injected resolver pins `127.0.0.1`; the test-specific address validator accepts exactly that single address. The shared production public-IP policy is not changed.\n- The shared HTTPS helper reads the actual socket peer and rejects it unless it equals the pin; the test asserts the peer, Host header, SNI, exact bytes, SHA-256, content-addressed key and `pending_review` manifest.\n- Test execution has not yet been run by the operator on Machine 1. Do not mark this milestone verified until the targeted suite passes there.\n\n## Implementation acceptance
+## Implementation status (2026-12-03)
+
+- Added the optional `resolveDestination` constructor seam. If omitted, the transport still calls `resolveLotteryEvidenceCaptureDestination` with its existing DNS lookup and abort signal.
+- Added `XosombCaptureEndToEnd.integration.test.ts`, which runs the real shared pinned HTTPS hop against a loopback TLS server using the static test certificate and private key.
+- The test-only request wrapper changes only the TCP port to the ephemeral local listener and supplies the test CA; it preserves the URL hostname, Host header, SNI and default TLS hostname verification.
+- The injected resolver pins `127.0.0.1`; the test-specific address validator accepts exactly that single address. The shared production public-IP policy is not changed.
+- The shared HTTPS helper reads the actual socket peer and rejects it unless it equals the pin; the test asserts the peer, Host header, SNI, exact bytes, SHA-256, content-addressed key and `pending_review` manifest.
+- Machine 1 verification passed on 2026-12-03:
+  - Standalone E2E test: 1 file passed, 1 test passed.
+  - Targeted regression suite: 6 files passed, 48 tests passed (23.07s).
+  - Covered the E2E composition, XOSOMB HTTPS transport, capture execution worker, XOSOMB execution adapter, shared HTTPS transport and DNS resolver.
+- Verification is limited to deterministic offline loopback integration and the listed targeted tests. It does not establish live XOSOMB connectivity, production DNS/egress behavior, production deployment readiness, or external publisher authorization.
+  
+## Implementation acceptance
 
 - The optional resolver seam defaults to the existing shared resolver and does not change production behavior.
 - The new integration test is offline, deterministic, and uses only loopback.
