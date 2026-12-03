@@ -69,13 +69,18 @@ Required before deployment:
 - Keep AZ24's existing validator and worker allowlist unchanged.
 - Do not expose an endpoint or scheduler until authorization and operational controls are approved.
 
-### B3. XOSOMB-specific process-crash recovery is not yet demonstrated
+### B3. XOSOMB-specific process-crash recovery — verified
 
-The XOSOMB worker tests exercise synthetic failure/retry and a real local SQLite/filesystem/audit integration. The shared generic worker has separate child-process crash-recovery coverage, but that is not a substitute for terminating and restarting the XOSOMB-specific worker at its own storage/audit boundaries.
+Machine 1 verified the XOSOMB-specific child-process crash/restart tests on 2026-12-03:
 
-Implementation added in `XosombCaptureExecutionWorker.process-fixture.ts` and the XOSOMB worker test suite; Machine 1 verification is pending.
+- `XosombCaptureExecutionWorker.test.ts`: 1 file, 10 tests passed, 0 failed.
+- Both `first-before-audit` and `first-after-audit` process termination windows passed.
+- Recovery used the same SQLite ledger, SQLite audit database and filesystem object root.
+- Assertions confirmed one adapter execution, one stored object, one valid audit-chain event, and final ledger status `audited`.
 
-Two child-process crash windows are covered by the new test:
+This closes the XOSOMB-specific **process-crash recovery** evidence gap. It does not establish host/power-loss durability or deployment filesystem behavior.
+
+Two child-process crash windows are covered by the test:
 
 - Terminate after the XOSOMB adapter has published the synthetic immutable object and the ledger has reached `stored`, before audit append.
 - Terminate after the SQLite audit append commits but before the worker calls `markAudited`.
@@ -134,4 +139,4 @@ The XOSOMB-specific transport tests use an injected hop requester for determinis
 
 **Engineering components: substantially implemented; targeted Machine 1 regression: passed 117/117.**
 
-**Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B3–B6 are operational assurance blockers to close and verify before production. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
+**Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B4–B6 remain operational assurance blockers to close and verify before production. B3 process-crash recovery is verified, but does not close B4 host/power-loss durability. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
