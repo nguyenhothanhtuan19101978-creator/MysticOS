@@ -18,10 +18,13 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       statusCode: number;
       headers: Record<string, string>;
       destroy: () => void;
+      socket: { remoteAddress?: string };
     };
     response.statusCode = 200;
     response.headers = { "content-type": "application/pdf", "content-length": "3" };
     response.destroy = vi.fn();
+    response.socket = { remoteAddress: "8.8.8.8" };
+    response.socket = { remoteAddress: "8.8.8.8" };
 
     const requestMock = vi.fn((options: Record<string, unknown>, callback: (value: typeof response) => void) => {
       requestOptions = options;
@@ -92,6 +95,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     expect(resolvedAll).toEqual([{ address: "8.8.8.8", family: 4 }]);
     expect(result).toMatchObject({
       status: 200,
+      connectedAddress: "8.8.8.8",
       body: new Uint8Array([1, 2, 3]),
     });
   });
@@ -127,6 +131,39 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       )).rejects.toThrow(/hostname|altname|certificate/i);
     }),
   );
+
+
+  it("rejects when the established socket peer differs from the pinned IP", async () => {
+    const req = new EventEmitter() as EventEmitter & { end: () => void };
+    const response = new EventEmitter() as EventEmitter & {
+      statusCode: number;
+      headers: Record<string, string>;
+      socket: { remoteAddress?: string };
+      destroy: () => void;
+    };
+    response.statusCode = 200;
+    response.headers = {};
+    response.socket = { remoteAddress: "1.1.1.1" };
+    response.destroy = vi.fn();
+    const requestMock = vi.fn((_options: unknown, callback: (value: typeof response) => void) => {
+      req.end = () => callback(response);
+      return req;
+    });
+    await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
+      new URL("https://issuer-one.example.vn/peer"),
+      {
+        hostname: "issuer-one.example.vn",
+        port: 443,
+        addresses: [{ address: "8.8.8.8", family: 4 }],
+        pinnedAddress: "8.8.8.8",
+        family: 4,
+        tlsServername: "issuer-one.example.vn",
+      },
+      { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 1000 },
+      requestMock as never,
+    )).rejects.toThrow(/socket peer does not match/i);
+    expect(response.destroy).toHaveBeenCalledOnce();
+  });
 
   it("aborts oversized streamed responses", async () => {
     const req = new EventEmitter() as EventEmitter & { end: () => void };
