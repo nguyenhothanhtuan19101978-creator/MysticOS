@@ -73,12 +73,16 @@ Required before deployment:
 
 The XOSOMB worker tests exercise synthetic failure/retry and a real local SQLite/filesystem/audit integration. The shared generic worker has separate child-process crash-recovery coverage, but that is not a substitute for terminating and restarting the XOSOMB-specific worker at its own storage/audit boundaries.
 
-Required test:
+Implementation added in `XosombCaptureExecutionWorker.process-fixture.ts` and the XOSOMB worker test suite; Machine 1 verification is pending.
 
-- Terminate a child process after the XOSOMB adapter has published the object and the ledger has reached `stored`, but before audit completion.
-- Start a fresh XOSOMB worker process using the same persistent adapters.
-- Prove it replays audit without invoking transport or rewriting the object, then reaches `audited`.
-- Also cover the crash window after audit append but before `markAudited`, proving the audit idempotency key prevents a duplicate event.
+Two child-process crash windows are covered by the new test:
+
+- Terminate after the XOSOMB adapter has published the synthetic immutable object and the ledger has reached `stored`, before audit append.
+- Terminate after the SQLite audit append commits but before the worker calls `markAudited`.
+- Restart a fresh XOSOMB worker process against the same SQLite ledger, SQLite audit database and filesystem object root.
+- Assert the recovery process does not execute the adapter or rewrite the object, reaches `audited`, and leaves exactly one valid audit-chain event.
+
+The fixture uses synthetic offline evidence and a deterministic adapter port. It does not perform a live HTTP request or prove deployment durability. B3 remains open until Machine 1 runs and passes the new child-process tests.
 
 ### B4. Filesystem crash durability needs an explicit directory-durability decision
 
