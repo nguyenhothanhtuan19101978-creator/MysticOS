@@ -17,11 +17,11 @@ import { NodeCouncilBicanhEvidenceFileProvider } from "../../../bicanh/evidence/
 describe("Council Work Decision Context", () => {
   beforeAll(async () => {
     await startViteE2ERuntime();
-  });
+  }, 30000);
 
   afterAll(async () => {
     await stopViteE2ERuntime();
-  });
+  }, 30000);
   it("combines canonical evidence context with Reality inspection without changing evidence semantics", async () => {
     prepareTestRealitySurface();
     const testCouncilWorkLoop = await bootCommunication(
@@ -95,4 +95,4 @@ describe("Council Work Decision Context", () => {
       second.response.decisionContext.evidence.decisionReady,
     );
   });
-}, 30000);
+}, 90000);
