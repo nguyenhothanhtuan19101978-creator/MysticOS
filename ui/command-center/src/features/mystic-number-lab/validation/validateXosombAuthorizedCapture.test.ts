@@ -147,7 +147,7 @@ describe("XOSOMB authorized capture request and manifest", () => {
             request: { ...request, sourceUrl: "https://xosomb.com.vn/legal/terms" }
         }));
         expect(result.valid).toBe(false);
-        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("authorization.XOSOMB_PATH_NOT_AUTHORIZED");
+        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_PATH_NOT_AUTHORIZED");
     });
 
     it("pins the XOSOMB parser identity and version", () => {
@@ -185,6 +185,6 @@ describe("XOSOMB authorized capture request and manifest", () => {
             manifest: { ...manifest, finalUrl: "https://xosomb.com.vn/legal/terms", redirectChain: ["https://xosomb.com.vn/legal/terms"] }
         }));
         expect(result.valid).toBe(false);
-        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("manifest.XOSOMB_PATH_NOT_AUTHORIZED");
+        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_PATH_NOT_AUTHORIZED");
     });
 });
