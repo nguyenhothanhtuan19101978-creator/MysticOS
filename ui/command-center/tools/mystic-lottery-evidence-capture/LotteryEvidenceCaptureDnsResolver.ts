@@ -1,4 +1,4 @@
-import { lookup } from "node:dns/promises";
+import { Resolver } from "node:dns/promises";
 import { isIP } from "node:net";
 import {
   isPublicLotteryEvidenceCaptureIp,
@@ -13,6 +13,7 @@ export interface LotteryEvidenceCaptureDnsAnswer {
 
 export type LotteryEvidenceCaptureDnsLookup = (
   hostname: string,
+  signal?: AbortSignal,
 ) => Promise<readonly LotteryEvidenceCaptureDnsAnswer[]>;
 
 export interface LotteryEvidenceCaptureResolvedDestination {
@@ -29,8 +30,56 @@ export interface LotteryEvidenceCaptureResolvedDestination {
   readonly tlsServername?: string;
 }
 
-const systemDnsLookup: LotteryEvidenceCaptureDnsLookup = async hostname =>
-  lookup(hostname, { all: true, verbatim: true });
+function isNoDnsRecordError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null || !("code" in error)) return false;
+  const code = (error as { code?: unknown }).code;
+  return code === "ENODATA" || code === "ENOTFOUND" || code === "EAI_NODATA";
+}
+
+/**
+ * Resolve A and AAAA records with a per-capture Resolver instance. Unlike
+ * dns.lookup(), Resolver.cancel() can actively cancel outstanding DNS queries
+ * when the caller's overall capture deadline expires.
+ */
+const systemDnsLookup: LotteryEvidenceCaptureDnsLookup = async (hostname, signal) => {
+  const resolver = new Resolver();
+  const cancel = () => resolver.cancel();
+
+  if (signal?.aborted) {
+    cancel();
+    throw new Error("Evidence destination DNS resolution was cancelled");
+  }
+  signal?.addEventListener("abort", cancel, { once: true });
+
+  try {
+    const [ipv4, ipv6] = await Promise.allSettled([
+      resolver.resolve4(hostname),
+      resolver.resolve6(hostname),
+    ]);
+
+    if (signal?.aborted) {
+      throw new Error("Evidence destination DNS resolution was cancelled");
+    }
+
+    const unexpectedFailure = [ipv4, ipv6].find(result =>
+      result.status === "rejected" && !isNoDnsRecordError(result.reason),
+    );
+    if (unexpectedFailure?.status === "rejected") {
+      throw unexpectedFailure.reason;
+    }
+
+    const answers: LotteryEvidenceCaptureDnsAnswer[] = [];
+    if (ipv4.status === "fulfilled") {
+      answers.push(...ipv4.value.map(address => ({ address, family: 4 })));
+    }
+    if (ipv6.status === "fulfilled") {
+      answers.push(...ipv6.value.map(address => ({ address, family: 6 })));
+    }
+    return answers;
+  } finally {
+    signal?.removeEventListener("abort", cancel);
+  }
+};
 
 /**
  * Resolve and validate a single HTTPS destination.
@@ -42,6 +91,7 @@ const systemDnsLookup: LotteryEvidenceCaptureDnsLookup = async hostname =>
 export async function resolveLotteryEvidenceCaptureDestination(
   rawUrl: string,
   dnsLookup: LotteryEvidenceCaptureDnsLookup = systemDnsLookup,
+  signal?: AbortSignal,
 ): Promise<LotteryEvidenceCaptureResolvedDestination> {
   const urlPolicy = validateLotteryEvidenceCaptureHttpsUrl(rawUrl);
   if (urlPolicy.valid === false) {
@@ -57,7 +107,7 @@ export async function resolveLotteryEvidenceCaptureDestination(
     answers = [{ address: hostname, family: literalFamily }];
   } else {
     try {
-      answers = await dnsLookup(hostname);
+      answers = await dnsLookup(hostname, signal);
     } catch {
       throw new Error("Evidence destination DNS resolution failed");
     }
