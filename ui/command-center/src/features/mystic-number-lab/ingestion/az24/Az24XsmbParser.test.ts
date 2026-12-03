@@ -1,13 +1,16 @@
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
     AZ24_XSMB_SOURCE_ID,
     AZ24_XSMB_SOURCE_URL,
-    Az24XsmbParseError,
     parseAz24XsmbHtml
 } from "./Az24XsmbParser";
 
-const fixture = readFileSync(new URL("./fixtures/xsmb-page-sample.html", import.meta.url), "utf8");
+const fixture = readFileSync(
+    resolve(process.cwd(), "src/features/mystic-number-lab/ingestion/az24/fixtures/xsmb-page-sample.html"),
+    "utf8"
+);
 const snapshot = {
     sourceRecordId: "az24-xsmb-snapshot-20261202",
     contentHash: "sha256:" + "a".repeat(64),
