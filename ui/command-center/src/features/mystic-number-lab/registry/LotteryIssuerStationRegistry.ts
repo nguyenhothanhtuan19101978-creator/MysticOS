@@ -161,3 +161,64 @@ export function validateLotteryIssuerStationEvidenceIntegrity(
         stations: stationRegistry.value
     });
 }
+
+
+import type { LotterySourceRegistryEntry } from "../contracts/LotterySourceRegistryContracts";
+import { resolveApprovedLotterySource } from "./LotterySourceRegistry";
+
+/**
+ * Stronger catalogue gate: every issuer/station evidence reference must also
+ * be backed by a source that is approved for the exact region/station and
+ * effective date in the governed Source Registry.
+ *
+ * The legacy integrity function remains available for validating historical
+ * snapshot references without asserting that the publisher has been approved.
+ */
+export function validateLotteryIssuerStationGovernedEvidenceIntegrity(
+    issuers: unknown,
+    stations: unknown,
+    evidenceRecords: unknown,
+    sourceRegistry: readonly LotterySourceRegistryEntry[]
+): ValidationResult<LotteryIssuerStationEvidenceIntegrity> {
+    const integrity = validateLotteryIssuerStationEvidenceIntegrity(issuers, stations, evidenceRecords);
+    if (!integrity.valid) return integrity;
+
+    if (!Array.isArray(evidenceRecords)) {
+        return validationFailure([{ code: "LOTTERY_GOVERNED_CATALOGUE_EVIDENCE_NOT_ARRAY", path: "evidenceRecords", message: "Evidence records must be an array.", severity: "error" }]);
+    }
+    const snapshots = evidenceRecords as LotterySourceEvidenceRecord[];
+    const issues: ValidationIssue[] = [];
+
+    const check = (
+        entries: readonly (LotteryIssuerCatalogueEntry | LotteryStationCatalogueEntry)[],
+        collection: "issuers" | "stations"
+    ): void => {
+        entries.forEach((entry, entryIndex) => {
+            const scopes = collection === "issuers"
+                ? (entry as LotteryIssuerCatalogueEntry).regions.map(region => ({ regionId: region }))
+                : [{ regionId: (entry as LotteryStationCatalogueEntry).regionId, stationId: (entry as LotteryStationCatalogueEntry).stationId }];
+            for (const reference of entry.evidence) {
+                for (const scope of scopes) {
+                    const approved = resolveApprovedLotterySource(sourceRegistry, {
+                        sourceId: reference.sourceId,
+                        asOfDate: entry.effectiveFrom,
+                        regionId: scope.regionId,
+                        ...(scope.stationId ? { stationId: scope.stationId } : {})
+                    }, snapshots);
+                    if (!approved.valid) {
+                        issues.push({
+                            code: "LOTTERY_CATALOGUE_SOURCE_NOT_APPROVED_FOR_SCOPE",
+                            path: collection + "[" + entryIndex + "].evidence",
+                            message: "Catalogue evidence must come from an approved source effective for the catalogue date and exact region/station scope.",
+                            severity: "error"
+                        });
+                    }
+                }
+            }
+        });
+    };
+
+    check(integrity.value.issuers, "issuers");
+    check(integrity.value.stations, "stations");
+    return issues.length ? validationFailure(issues) : validationSuccess(integrity.value);
+}
