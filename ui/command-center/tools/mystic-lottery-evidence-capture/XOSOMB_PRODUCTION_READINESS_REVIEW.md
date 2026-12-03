@@ -2,7 +2,7 @@
 
 Status: **NOT APPROVED FOR LIVE CAPTURE OR PRODUCTION**
 Review scope: P5.DO.3c.14, based on the implementation on `main` and the Machine 1 test result reported on 2026-12-03.
-This review is an engineering readiness assessment. It does not approve the publisher, permission evidence, source registry activation, live capture, result validation, or research activation.
+This review is an engineering readiness assessment. It does not approve the publisher, permission evidence, source registry activation, live capture, result validation, or research activation. The filesystem durability decision was updated on 2026-12-03 after confirmation that the production volume is Windows NTFS.
 
 ## Evidence reviewed
 
@@ -87,7 +87,7 @@ Two child-process crash windows are covered by the test:
 - Restart a fresh XOSOMB worker process against the same SQLite ledger, SQLite audit database and filesystem object root.
 - Assert the recovery process does not execute the adapter or rewrite the object, reaches `audited`, and leaves exactly one valid audit-chain event.
 
-The fixture uses synthetic offline evidence and a deterministic adapter port. It does not perform a live HTTP request or prove deployment durability. B3 remains open until Machine 1 runs and passes the new child-process tests.
+The fixture uses synthetic offline evidence and a deterministic adapter port. It does not perform a live HTTP request or prove deployment durability. B3 is verified by the Machine 1 result recorded above; it remains limited to process-crash recovery and does not close host/power-loss durability.
 
 ### B4. Filesystem crash durability — limitation explicitly accepted; production gate remains
 
