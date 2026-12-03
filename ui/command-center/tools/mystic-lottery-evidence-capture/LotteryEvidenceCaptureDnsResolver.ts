@@ -120,6 +120,9 @@ export async function resolveLotteryEvidenceCaptureDestination(
     try {
       answers = await dnsLookup(hostname, signal);
     } catch {
+      if (signal?.aborted) {
+        throw new Error("Evidence destination DNS resolution was cancelled");
+      }
       throw new Error("Evidence destination DNS resolution failed");
     }
   }
