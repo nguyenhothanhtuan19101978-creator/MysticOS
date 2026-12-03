@@ -14,8 +14,8 @@ export interface XosombCaptureAuthorizationBinding {
 }
 
 /**
- * XOSOMB-specific request envelope. It is intentionally not accepted by the
- * AZ24-only shared draw-result worker until a separately reviewed adapter exists.
+ * XOSOMB-specific request envelope. It is consumed only by the isolated
+ * XOSOMB execution adapter and is never accepted by the AZ24-only shared worker.
  */
 export interface XosombAuthorizedCaptureRequest extends LotteryEvidenceCaptureRequest {
     readonly sourceId: "xosomb-candidate";
