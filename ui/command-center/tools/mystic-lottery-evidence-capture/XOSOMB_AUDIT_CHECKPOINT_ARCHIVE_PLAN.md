@@ -116,3 +116,14 @@ Added deterministic adversarial contract coverage:
 The fake provider is in-memory test code only. It does not prove independent administration, WORM, off-host durability, independent timestamping or production key custody.
 
 Machine 1 verification: pending targeted execution; do not mark this milestone verified until both targeted test files pass.
+
+
+## Machine 1 verification record — 3c.17b
+
+Verified on Machine 1 (2026-12-03):
+- `LotteryEvidenceCaptureAuditCheckpointArchive.test.ts`: 11 tests passed.
+- `SqliteLotteryEvidenceCaptureAuditSink.test.ts`: 15 tests passed.
+- Total: 2 test files, 26 tests passed, 0 failed.
+- Duration: 7.68s.
+
+This confirms the local adversarial contract suite and historical-checkpoint regression only. It does not establish production archive durability, WORM enforcement, independent administration, off-host replication, trusted timestamping or production key custody.
