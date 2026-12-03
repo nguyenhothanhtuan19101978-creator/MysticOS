@@ -158,6 +158,10 @@ describe("XosombCaptureExecutionAdapter", () => {
     it("supplies the transport with an exact-origin policy and an authorization callback", async () => {
         const transport: XosombCaptureTransport = {
             capture: vi.fn(async (_request, policy) => {
+                expect(Object.isFrozen(_request)).toBe(true);
+                expect(Object.isFrozen(_request.authorizationBinding)).toBe(true);
+                expect(Object.isFrozen(_request.authorizationBinding.permissionEvidence)).toBe(true);
+                expect(Reflect.set(_request, "publisherId", "attacker")).toBe(false);
                 expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
                 expect(policy.maxRedirects).toBe(5);
                 expect(policy.authorizeRedirect(sourceUrl)).toBe(true);
@@ -232,6 +236,17 @@ describe("XosombCaptureExecutionAdapter", () => {
         await expect(mismatch.adapter.execute(mismatch.input)).rejects.toMatchObject({
             code: "XOSOMB_FINAL_URL_CHAIN_MISMATCH"
         });
+    });
+
+    it("rejects malformed transport response objects", async () => {
+        const transport: XosombCaptureTransport = {
+            capture: vi.fn(async () => null as unknown as XosombCaptureHttpResponse)
+        };
+        const harness = createHarness({ transport });
+        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+            code: "XOSOMB_RESPONSE_SHAPE_INVALID"
+        });
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
     });
 
     it("rejects non-success HTTP statuses and empty or oversized bodies", async () => {
