@@ -180,6 +180,29 @@ describe("XosombCaptureExecutionAdapter", () => {
         expect(transport.capture).toHaveBeenCalledOnce();
     });
 
+    it("rejects a backdated request that would otherwise reuse an expired authorization period", async () => {
+        const expiredAuthorization = { ...authorization, effectiveTo: "2026-12-02" };
+        const requestResult = createXosombAuthorizedCaptureRequest({
+            authorization: expiredAuthorization,
+            sourceRegistryEntries: [registry],
+            sourceEvidenceRecords: [evidence],
+            requestId: "xosomb-xsmb-backdated-2026-12-02",
+            requestedBy: "research-operator",
+            requestedAt: "2026-12-02T09:00:00+07:00",
+            drawDate: "2026-12-02",
+            requestedPath: "/results/xsmb/2026-12-02"
+        });
+        if (!requestResult.valid) throw new Error("Backdated request fixture invalid: " + requestResult.issues.map(item => item.code).join(", "));
+        const harness = createHarness({ authorization: expiredAuthorization });
+        await expect(harness.adapter.execute({
+            ...harness.input,
+            request: requestResult.value,
+            asOfDate: "2026-12-02"
+        })).rejects.toMatchObject({ code: "XOSOMB_CAPTURE_DATE_NOT_CURRENT" });
+        expect(harness.capture).not.toHaveBeenCalled();
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    });
+
     it("rejects pending authorization before invoking transport or storage", async () => {
         const harness = createHarness({ authorization: { ...authorization, status: "pending_review" } });
         await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
