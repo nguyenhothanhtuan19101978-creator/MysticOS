@@ -153,7 +153,7 @@ function createHarness(overrides: {
   audit?: LotteryEvidenceCaptureAuditSink;
   transport?: LotteryEvidenceCaptureTransport;
 } = {}) {
-  let clock = new Date("2026-11-26T03:00:00.000Z").getTime();
+  let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
   const now = () => {
     clock += 1_000;
     return new Date(clock);
