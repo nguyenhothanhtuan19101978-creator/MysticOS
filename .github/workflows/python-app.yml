@@ -1,18 +1,43 @@
-name: MysticOS CI
+name: MysticOS Python CI
 
 on:
   push:
     branches: ["main"]
+    paths:
+      - "**/*.py"
+      - "**/requirements*.txt"
+      - "**/pyproject.toml"
+      - "**/pytest.ini"
+      - "**/conftest.py"
+      - "tests/**"
+      - "services/**"
+      - "scripts/**"
+      - ".github/workflows/python-app.yml"
   pull_request:
     branches: ["main"]
+    paths:
+      - "**/*.py"
+      - "**/requirements*.txt"
+      - "**/pyproject.toml"
+      - "**/pytest.ini"
+      - "**/conftest.py"
+      - "tests/**"
+      - "services/**"
+      - "scripts/**"
+      - ".github/workflows/python-app.yml"
 
 permissions:
   contents: read
+
+concurrency:
+  group: mysticos-python-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   python:
     name: Python tests and lint
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up Python
@@ -29,30 +54,3 @@ jobs:
         run: flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
       - name: Run Python tests
         run: python -m pytest -q
-
-  command-center:
-    name: Command Center tests, lint and build
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ui/command-center
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Set up Node.js 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: "24"
-          cache: "npm"
-          cache-dependency-path: ui/command-center/package-lock.json
-      - name: Install locked dependencies
-        run: npm ci
-      - name: Install Excel Encryption service dependency
-        run: npm install --prefix ./tools/excel-encryption-server --package-lock=false
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Build
-        run: npm run build
-      - name: Run tests
-        run: npm test
-      - name: Run lint
-        run: npm run lint
