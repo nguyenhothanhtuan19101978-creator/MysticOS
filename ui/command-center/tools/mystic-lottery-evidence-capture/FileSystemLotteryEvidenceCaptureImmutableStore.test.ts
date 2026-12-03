@@ -76,6 +76,36 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
     await expect(store.listObjectKeys()).rejects.toThrow("unexpected root entry");
   });
 
+  it("verifies every published object's bytes against its content-addressed key", async () => {
+    const { store } = await createStore();
+    await store.putIfAbsent({ key, bytes, contentHash });
+    const report = await store.verifyObjectIntegrity();
+    expect(report.verifiedObjectKeys).toEqual([key]);
+    expect(report.findings).toEqual([]);
+    expect(Number.isFinite(Date.parse(report.scannedAt))).toBe(true);
+  });
+
+  it("reports tampered object bytes without changing or deleting the evidence", async () => {
+    const { directory, store } = await createStore();
+    await store.putIfAbsent({ key, bytes, contentHash });
+    const objectPath = join(directory, ...key.split("/"));
+    const { chmod } = await import("node:fs/promises");
+    await chmod(objectPath, 0o600);
+    await writeFile(objectPath, "tampered bytes");
+    const before = await readFile(objectPath);
+
+    const report = await store.verifyObjectIntegrity();
+
+    expect(report.verifiedObjectKeys).toEqual([]);
+    expect(report.findings).toEqual([{
+      storageKey: key,
+      status: "corrupt",
+      expectedSha256: digest,
+      actualSha256: createHash("sha256").update("tampered bytes").digest("hex"),
+    }]);
+    expect(await readFile(objectPath)).toEqual(before);
+  });
+
   it("rejects bytes whose digest does not match the declared key", async () => {
     const { store } = await createStore();
     await expect(store.putIfAbsent({
