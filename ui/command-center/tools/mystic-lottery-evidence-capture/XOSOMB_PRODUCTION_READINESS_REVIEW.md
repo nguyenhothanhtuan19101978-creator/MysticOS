@@ -89,18 +89,18 @@ Two child-process crash windows are covered by the test:
 
 The fixture uses synthetic offline evidence and a deterministic adapter port. It does not perform a live HTTP request or prove deployment durability. B3 remains open until Machine 1 runs and passes the new child-process tests.
 
-### B4. Filesystem crash durability needs an explicit directory-durability decision
+### B4. Filesystem crash durability — limitation explicitly accepted; production gate remains
 
-The filesystem store flushes the temporary file and publishes it with a same-directory hard link. The implementation does not currently fsync the containing shard directory after publishing the hard link. File-content fsync alone does not establish that the new directory entry survives every power-loss/filesystem crash scenario.
+The confirmed production target is Windows on NTFS. By explicit operator decision (P5.DO.3c.14b.3), retain the current file-handle sync followed by same-directory hard-link publication, preserving atomic no-overwrite behavior. Do not add an unverified directory-flush workaround. The adapter reports `directoryEntrySync: not-provided` and `hostPowerLossDurability: not-proven`; NTFS selection does not change those guarantees. File-content sync and process-crash recovery do not establish that the new hard-link directory entry survives sudden host/power loss.
 
-The detailed P5.DO.3c.14b findings are recorded in `XOSOMB_FILESYSTEM_DURABILITY_REVIEW.md`. The SQLite attempt ledger now explicitly sets `PRAGMA synchronous = FULL`; the audit sink already does so. This does not close the filesystem directory-entry durability gap.
+The detailed decision and Windows API boundary are recorded in `XOSOMB_FILESYSTEM_DURABILITY_REVIEW.md`. The SQLite attempt ledger explicitly sets `PRAGMA synchronous = FULL`; the audit sink also does so. Neither setting closes the filesystem directory-entry durability gap.
 
-Required before production:
+Remaining production gates:
 
-- Define the supported operating systems and filesystems.
-- Implement and test directory-entry durability where the platform supports it, or document and approve an alternative durability guarantee.
-- Perform process-crash and host/power-loss recovery tests on the actual deployment filesystem.
-- Validate backup/restore of the object root together with the SQLite ledger and audit database.
+- Explicitly document and approve this residual durability limitation in deployment risk acceptance and operator runbooks.
+- Perform deployment-specific restart/recovery validation on the actual NTFS volume and storage stack; do not describe process-crash tests as power-loss tests.
+- Validate coordinated backup/restore of the object root together with the SQLite ledger and audit database.
+- Define operator handling for ledger references whose object keys are missing after restart.
 
 ### B5. Audit checkpoints have no independent operational archive
 
