@@ -120,3 +120,6 @@ jobs:
       - name: Run existing verification suite
         if: success() || steps.changed_file_format.outcome == 'failure'
         run: npm run verify
+
+      - name: Run lint
+        run: npm run lint
