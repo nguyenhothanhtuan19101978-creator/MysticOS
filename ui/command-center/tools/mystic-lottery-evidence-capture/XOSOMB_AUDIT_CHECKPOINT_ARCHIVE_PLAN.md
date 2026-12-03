@@ -177,3 +177,12 @@ Key conclusions:
 Decision gates D1–D6 and proposed 3c.18a–3c.18e sequence are defined in the provider review document. All gates remain pending because MysticOS retention, residency, budget, RPO/RTO, existing cloud tenancy and administrator model have not yet been confirmed.
 
 No cloud resources were created or changed. No credentials, keys, SDKs, provider adapters, production publisher, scheduler, endpoint or live capture were added. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.18a — requirements baseline
+
+Created `XOSOMB_INDEPENDENT_ARCHIVE_REQUIREMENTS_BASELINE.md` as an operator-input decision record. It captures the currently unknown cloud account/tenant/project, independent administration domains, retention, residency, RPO/RTO, budget, expected volume, key custody, timestamping, operational ownership and provider-exit requirements.
+
+The baseline also defines non-negotiable security constraints, evidence-pack requirements, evidence-based candidate scoring states (Evidenced / Partial / Absent / TBD), and stop conditions. Unknown values remain TBD; no cloud provider or region is inferred.
+
+Documentation-only milestone. Operator input and governance approval remain pending. No provider selection, cloud resource, key, credential, SDK, adapter, publisher or live capture was created or enabled. B5 remains open; production readiness remains BLOCKED.
