@@ -155,7 +155,7 @@ export class XosombCaptureExecutionWorker {
         this.now(),
       );
       if (input.asOfDate !== trustedAsOfDate) {
-        throw new Error("XOSOMB authorization must be evaluated against the trusted current date in the request timezone");
+        throw new Error("XOSOMB authorization must be evaluated against the trusted current date in the source timezone");
       }
       const requestResult = validateXosombAuthorizedCaptureRequest({
         request: input.request,
