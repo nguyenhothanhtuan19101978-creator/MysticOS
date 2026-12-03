@@ -1,0 +1,61 @@
+# XOSOMB transport security contract audit
+
+Status: contract hardening implemented; concrete XOSOMB transport integration remains pending.
+Scope: P5.DO.3c.10. This document does not authorize live capture or source activation.
+
+## Existing shared network primitives
+
+The repository already contains reusable shared HTTPS primitives:
+
+- `LotteryEvidenceCaptureNetworkPolicy.ts` rejects unsafe HTTPS destinations and validates the complete DNS answer set. The address policy rejects the configured non-public, special-use, malformed and reserved ranges.
+- `LotteryEvidenceCaptureDnsResolver.ts` resolves A/AAAA answers with `lookup(..., { all: true, verbatim: true })`, validates every answer, and returns an immutable destination with a deterministic `pinnedAddress`.
+- `requestLotteryEvidenceCapturePinnedHttpsHop` passes a custom Node HTTPS lookup callback that returns only that pinned address. It preserves the original hostname for Host, TLS SNI and default certificate verification; it does not disable `rejectUnauthorized`.
+- `LotteryEvidenceCaptureHttpsTransport` manually follows the supported redirect statuses, resolves and pins each destination again, enforces the redirect limit, and uses the single-hop request adapter's streaming byte limit and timeout.
+
+These primitives are useful shared infrastructure and must be reused rather than duplicated.
+
+## XOSOMB-specific contract gap
+
+The generic HTTPS transport is not yet a drop-in implementation of `XosombCaptureTransport`:
+
+1. Its current policy has a hostname allowlist, but no per-hop `authorizeRedirect(url)` callback. Host-level allowlisting is not equivalent to the XOSOMB authorization's exact origin + path + method + media-type scope.
+2. Its generic response does not expose the DNS answer set and selected pinned address for each hop. The XOSOMB adapter therefore cannot independently validate a per-hop connection receipt.
+3. The DNS resolver call itself has no explicit bounded timeout in its interface. The HTTPS socket timeout does not prove DNS resolution is bounded.
+4. The socket helper applies a timeout per hop. A future transport must define whether the configured timeout is a per-hop or whole-capture deadline and enforce the chosen semantics consistently.
+
+Do not wire this generic transport directly into XOSOMB until these gaps are addressed.
+
+## Contract hardening in this change
+
+`XosombCaptureHttpResponse` now requires `transportTrace`, with exactly one receipt for the initial request and every followed redirect. Each receipt contains:
+
+- the exact URL for that hop;
+- the complete DNS answer set;
+- the numeric address used by the connection.
+
+The XOSOMB adapter checks that trace length and URL sequence match the redirect chain, rejects empty or malformed DNS sets, validates every full answer set with the injected shared address policy, and requires the connected address to be one of the validated answers.
+
+The transport contract continues to require manual redirects, per-hop authorization before network access, complete DNS-set validation, pinning the selected address to the socket, TLS hostname verification, streaming byte limits and timeout enforcement.
+
+**Important assurance boundary:** the trace is an auditable transport assertion, not cryptographic proof of the socket's remote address. Production approval still requires a concrete implementation and conformance tests that observe the actual connected peer, TLS verification, DNS behavior, redirect gating, timeout and streaming-abort behavior.
+
+## Explicitly not approved by this audit
+
+- No live XOSOMB request or network capture.
+- No approval of the XOSOMB publisher or permission evidence.
+- No registry/access-policy change.
+- No AZ24 validator, worker or allowlist change.
+- No parser promotion, result validation or research activation.
+- No production route, scheduler or deployment enablement.
+
+## Acceptance criteria for the concrete XOSOMB transport
+
+1. Reuse `resolveLotteryEvidenceCaptureDestination` and `requestLotteryEvidenceCapturePinnedHttpsHop`; do not implement a second DNS/IP classifier or socket pinning mechanism.
+2. Invoke `authorizeRedirect` on the initial URL and each resolved redirect destination before DNS or socket activity.
+3. Resolve every hop independently, reject the entire DNS answer set if any answer is non-public, and connect only to the selected validated address without a second lookup.
+4. Retain hostname-based TLS SNI, Host header and default certificate verification.
+5. Manually process redirects only; enforce both the redirect count and XOSOMB exact-origin/path authorization.
+6. Enforce a clearly defined overall deadline (including DNS) and a streaming byte ceiling; do not transparently decompress response bytes.
+7. Return a complete per-hop transport trace matching the actual resolution and socket pin.
+8. Add deterministic tests plus local-socket conformance tests for success, TLS hostname mismatch, redirect authorization before DNS, DNS rebinding, malformed/mixed DNS answers, timeout and oversized streaming bodies.
+9. Keep the resulting evidence manifest `pending_review`; a successful HTTPS capture is not source authenticity or draw-result validation.
