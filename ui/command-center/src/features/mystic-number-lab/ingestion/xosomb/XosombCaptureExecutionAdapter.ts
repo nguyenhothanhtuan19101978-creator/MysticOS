@@ -194,12 +194,20 @@ export class XosombCaptureExecutionAdapter {
         for (let index = 0; index < expectedHopUrls.length; index += 1) {
             const hop = response.transportTrace[index];
             if (!hop || typeof hop !== "object" || hop.url !== expectedHopUrls[index] ||
-                !Array.isArray(hop.resolvedAddresses) || typeof hop.connectedAddress !== "string") {
+                !Array.isArray(hop.resolvedAddresses) || hop.resolvedAddresses.length === 0 ||
+                !hop.resolvedAddresses.every(address => typeof address === "string") ||
+                typeof hop.connectedAddress !== "string") {
                 fail("XOSOMB_TRANSPORT_TRACE_INVALID", "Transport hop receipt is malformed or does not match the redirect sequence.");
             }
-            if (!this.options.validateResolvedAddresses(hop.resolvedAddresses) ||
-                !hop.resolvedAddresses.includes(hop.connectedAddress) ||
-                !this.options.validateResolvedAddresses([hop.connectedAddress])) {
+            let addressesValid = false;
+            let connectedAddressValid = false;
+            try {
+                addressesValid = this.options.validateResolvedAddresses(hop.resolvedAddresses);
+                connectedAddressValid = this.options.validateResolvedAddresses([hop.connectedAddress]);
+            } catch {
+                fail("XOSOMB_TRANSPORT_TRACE_INVALID", "Transport hop receipt contains invalid address data.");
+            }
+            if (!addressesValid || !hop.resolvedAddresses.includes(hop.connectedAddress) || !connectedAddressValid) {
                 fail("XOSOMB_TRANSPORT_ADDRESS_REJECTED", "Every hop must use an address from its complete validated public DNS answer set.");
             }
         }
