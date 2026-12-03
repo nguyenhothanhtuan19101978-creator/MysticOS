@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -15,6 +15,9 @@ import { createXosombAuthorizedCaptureRequest } from "../../src/features/mystic-
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
 import { XosombCaptureExecutionWorker } from "./XosombCaptureExecutionWorker.js";
+import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
+import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
+import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 
 const permissionHash = "sha256:" + "b".repeat(64);
 const evidence: LotterySourceEvidenceRecord = {
@@ -269,6 +272,85 @@ describe("XosombCaptureExecutionWorker", () => {
       expect(append).toHaveBeenCalledOnce();
     } finally {
       harness.close();
+    }
+  });
+
+
+  it("integrates the XOSOMB adapter with the real immutable filesystem store, SQLite ledger, and SQLite audit chain", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "xosomb-worker-integration-"));
+    tempDirectories.push(directory);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"));
+    const storeRoot = join(directory, "evidence");
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(storeRoot);
+    const input = makeInput();
+    let clock = Date.parse("2026-12-03T02:00:00.000Z");
+    let token = 0;
+    const transportCapture = vi.fn(async (_request, policy) => {
+      expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
+      expect(policy.authorizeRedirect("https://xosomb.com.vn/results/xsmb/2026-12-02")).toBe(true);
+      expect(policy.validateResolvedAddresses(["203.0.113.10"])).toBe(true);
+      return {
+        status: 200,
+        body: bytes,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "content-length": String(bytes.byteLength),
+          "content-encoding": "identity",
+          etag: '"synthetic-etag"',
+        },
+        redirectChain: [],
+        finalUrl: String((input.request as Record<string, unknown>).sourceUrl),
+      };
+    });
+    const adapter = new XosombCaptureExecutionAdapter({
+      transport: { capture: transportCapture },
+      store,
+      maxResponseBytes: 1024 * 1024,
+      maxRedirects: 5,
+      timeoutMs: 5_000,
+      validateResolvedAddresses: addresses => addresses.length > 0,
+      workerVersion: "xosomb-integration-worker-1",
+      policyVersion: "xosomb-integration-policy-1",
+      now: () => new Date(clock),
+    });
+    const worker = new XosombCaptureExecutionWorker({
+      adapter,
+      ledger,
+      audit,
+      leaseOwner: "xosomb-integration-worker",
+      createLeaseToken: () => "integration-lease-" + (++token),
+      leaseDurationMs: 60_000,
+      now: () => new Date(clock),
+    });
+    try {
+      const first = await worker.execute(input, captureAttemptId);
+      const persisted = await ledger.get(captureAttemptId);
+      const auditChain = await audit.verifyChain();
+      const storedBytes = readFileSync(join(storeRoot, "sha256", digest.slice(0, 2), digest));
+      expect(first.storageKey).toBe(storageKey);
+      expect(first.manifest).toMatchObject({
+        captureId: captureAttemptId,
+        requestId: "xosomb-xsmb-2026-12-02",
+        contentHash,
+        contentLengthBytes: bytes.byteLength,
+        reviewStatus: "pending_review",
+        authorizationBinding: {
+          authorizationId: "xosomb-permission-v1",
+        },
+      });
+      expect(persisted?.status).toBe("audited");
+      expect(storedBytes.equals(Buffer.from(bytes))).toBe(true);
+      expect(auditChain).toMatchObject({ valid: true, verifiedEventCount: 1, headSequence: 1 });
+      expect(transportCapture).toHaveBeenCalledOnce();
+
+      const retry = await worker.execute(input, captureAttemptId);
+      expect(retry).toEqual(first);
+      expect(transportCapture).toHaveBeenCalledOnce();
+      expect(await audit.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1 });
+    } finally {
+      ledger.close();
+      audit.close();
     }
   });
 
