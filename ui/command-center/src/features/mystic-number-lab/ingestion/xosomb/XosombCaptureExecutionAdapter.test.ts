@@ -312,6 +312,19 @@ describe("XosombCaptureExecutionAdapter", () => {
             code: "XOSOMB_TRANSPORT_ADDRESS_REJECTED"
         });
 
+        const malformedAddress = createHarness({
+            response: response({
+                transportTrace: [{
+                    url: sourceUrl,
+                    resolvedAddresses: [123 as unknown as string],
+                    connectedAddress: "1.1.1.1"
+                }]
+            })
+        });
+        await expect(malformedAddress.adapter.execute(malformedAddress.input)).rejects.toMatchObject({
+            code: "XOSOMB_TRANSPORT_TRACE_INVALID"
+        });
+
         const unpinnedAddress = createHarness({
             response: response({
                 transportTrace: [{
@@ -324,6 +337,30 @@ describe("XosombCaptureExecutionAdapter", () => {
         await expect(unpinnedAddress.adapter.execute(unpinnedAddress.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_ADDRESS_REJECTED"
         });
+    });
+
+    it("requires a matching validated connection receipt for every redirect hop", async () => {
+        const redirectedUrl = "https://xosomb.com.vn/results/xsmb/2026-12-02/page-two";
+        const harness = createHarness({
+            response: response({
+                redirectChain: [redirectedUrl],
+                finalUrl: redirectedUrl,
+                transportTrace: [
+                    {
+                        url: sourceUrl,
+                        resolvedAddresses: ["1.1.1.1", "8.8.8.8"],
+                        connectedAddress: "1.1.1.1"
+                    },
+                    {
+                        url: redirectedUrl,
+                        resolvedAddresses: ["9.9.9.9"],
+                        connectedAddress: "9.9.9.9"
+                    }
+                ]
+            })
+        });
+        const result = await harness.adapter.execute(harness.input);
+        expect(result.manifest.redirectChain).toEqual([redirectedUrl]);
     });
 
     it("rejects malformed transport response objects", async () => {
