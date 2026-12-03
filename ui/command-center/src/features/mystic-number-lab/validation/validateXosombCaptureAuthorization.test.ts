@@ -119,6 +119,19 @@ describe("validateXosombCaptureAuthorization", () => {
         if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_ORIGIN_NOT_AUTHORIZED");
     });
 
+    it("rejects insecure URLs, embedded credentials, non-standard ports and fragments", () => {
+        for (const requestedUrl of [
+            "http://xosomb.com.vn/results/xsmb/2026-12-02",
+            "https://user:secret@xosomb.com.vn/results/xsmb/2026-12-02",
+            "https://xosomb.com.vn:8443/results/xsmb/2026-12-02",
+            "https://xosomb.com.vn/results/xsmb/2026-12-02#fragment"
+        ]) {
+            const result = validate({ requestedUrl });
+            expect(result.valid).toBe(false);
+            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_REQUEST_URL");
+        }
+    });
+
     it("blocks a path outside the explicitly authorized path prefixes", () => {
         const result = validate({ requestedUrl: "https://xosomb.com.vn/legal/terms" });
         expect(result.valid).toBe(false);
