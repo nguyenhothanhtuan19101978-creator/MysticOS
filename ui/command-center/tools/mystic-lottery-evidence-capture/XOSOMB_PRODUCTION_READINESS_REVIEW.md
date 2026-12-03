@@ -1,7 +1,7 @@
 # XOSOMB Production Readiness Review
 
 Status: **NOT APPROVED FOR LIVE CAPTURE OR PRODUCTION**
-Review scope: P5.DO.3c.14–3c.16, based on the implementation on `main` and Machine 1 targeted test results reported on 2026-12-03.
+Review scope: P5.DO.3c.14–3c.17c, based on the implementation on `main` and Machine 1 targeted test results reported on 2026-12-03.
 This review is an engineering readiness assessment. It does not approve the publisher, permission evidence, source registry activation, live capture, result validation, or research activation. The filesystem durability decision was updated on 2026-12-03 after confirmation that the production volume is Windows NTFS.
 
 ## Evidence reviewed
@@ -127,7 +127,7 @@ Required before production:
 ## Additional integration coverage status
 
 - **Offline XOSOMB transport-to-adapter E2E:** implemented and verified on Machine 1 (6 files / 48 tests passed). The test uses a loopback TLS server and the real shared pinned HTTPS hop; it does not contact a live source or exercise production DNS/egress.
-- **Independent signed checkpoint archive:** P5.DO.3c.17a contract and canonical envelope are implemented on `main` and verified on Machine 1 (2 files / 22 tests passed, including 8 archive contract tests). No provider, independent retention, WORM guarantee, trusted timestamp or production key custody is implemented. This does not close the archive assurance gate. No provider, independent retention, WORM guarantee, trusted timestamp or production key custody is implemented. This does not close the archive assurance gate.
+- **Independent signed checkpoint archive:** P5.DO.3c.17a contract and canonical envelope are implemented on `main` and verified on Machine 1 (2 files / 22 tests passed, including 8 archive contract tests). No production provider, independent retention, WORM guarantee, trusted timestamp or production key custody is implemented. The 3c.17c provider-neutral assessment helper is only a technical screening boundary and cannot authorize activation. This does not close the archive assurance gate.
 - **Coordinated backup/restore:** implemented and verified on Machine 1 under P5.DO.3c.16 (5 files / 37 tests passed). The quiesced local test copies the object root, attempt ledger and audit database as one recovery set, then verifies the restored attempt, audit chain, exact object bytes, full object integrity and orphan reconciliation.
 - The backup/restore test is not a live snapshot, deployment-volume drill, or host/power-loss durability test. The accepted NTFS directory-entry limitation remains unchanged.
 
@@ -155,3 +155,18 @@ The adversarial archive contract and SQLite historical-checkpoint regression pas
 - Duration: 7.68s.
 
 This remains deterministic in-memory/test-level verification. Production readiness remains BLOCKED pending independent archive provider, trust/key governance, off-host retention/replication, recovery evidence and remaining governance/operational controls.
+
+
+## P5.DO.3c.17c provider selection and deployment boundary
+
+Implemented on `main`:
+- Added a provider-neutral candidate assessment helper with an explicit minimum-retention policy and evidence references for append-only controls, retention lock, off-host replication, independent IAM, immutable audit logs, export, restore drill, encryption at rest, TLS in transit, out-of-band trusted public keys and signing-key separation.
+- The assessment rejects missing capabilities/evidence, invalid metadata, a provider administration domain equal to the application administration domain, and retention below policy.
+- The result can indicate eligibility for formal review only. `productionActivationAllowed` is always `false`; no local assessment can approve production activation.
+
+Not implemented / still requiring separate approval:
+- No provider/vendor has been selected, and no cloud SDK, endpoint, credential, private key, trust material or network adapter has been added.
+- No provider-specific WORM/retention lock, IAM separation, audit log, replication, restore/export, key custody or trusted timestamp evidence has been reviewed or tested.
+- No production publisher, runtime loader, composition root, scheduler, endpoint, live capture or research ingestion has been enabled.
+
+Machine 1 verification of `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts` is pending. The source commit alone is not test evidence. B5 remains open and production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unaffected.
