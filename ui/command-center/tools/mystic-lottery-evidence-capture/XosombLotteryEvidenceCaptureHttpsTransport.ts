@@ -18,8 +18,15 @@ import {
   type LotteryEvidenceCaptureHttpsHopResult,
 } from "./LotteryEvidenceCaptureHttpsTransport.js";
 
+export type XosombLotteryEvidenceCaptureDestinationResolver = (
+  url: string,
+  signal?: AbortSignal,
+) => Promise<LotteryEvidenceCaptureResolvedDestination>;
+
 export interface XosombLotteryEvidenceCaptureHttpsTransportOptions {
   readonly dnsLookup?: LotteryEvidenceCaptureDnsLookup;
+  /** Test seam; production composition must omit this and use the shared public-IP resolver. */
+  readonly resolveDestination?: XosombLotteryEvidenceCaptureDestinationResolver;
   readonly requestHop?: LotteryEvidenceCaptureHttpsHop;
 }
 
@@ -40,10 +47,12 @@ function remainingMs(deadline: number): number {
  */
 export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCaptureTransport {
   private readonly dnsLookup?: LotteryEvidenceCaptureDnsLookup;
+  private readonly resolveDestination?: XosombLotteryEvidenceCaptureDestinationResolver;
   private readonly requestHop: LotteryEvidenceCaptureHttpsHop;
 
   constructor(options: XosombLotteryEvidenceCaptureHttpsTransportOptions = {}) {
     this.dnsLookup = options.dnsLookup;
+    this.resolveDestination = options.resolveDestination;
     this.requestHop = options.requestHop ?? requestLotteryEvidenceCapturePinnedHttpsHop;
   }
 
@@ -89,11 +98,13 @@ export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCapture
         }
 
         const destination: LotteryEvidenceCaptureResolvedDestination = await withinDeadline(
-          resolveLotteryEvidenceCaptureDestination(
-            currentUrlString,
-            this.dnsLookup,
-            dnsAbortController.signal,
-          ),
+          this.resolveDestination
+            ? this.resolveDestination(currentUrlString, dnsAbortController.signal)
+            : resolveLotteryEvidenceCaptureDestination(
+                currentUrlString,
+                this.dnsLookup,
+                dnsAbortController.signal,
+              ),
         );
         const resolvedAddresses = destination.addresses.map(answer => answer.address);
         if (!policy.validateResolvedAddresses(resolvedAddresses)) {
