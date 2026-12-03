@@ -94,10 +94,6 @@ export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCapture
         if (!policy.validateResolvedAddresses(resolvedAddresses)) {
           throw new Error("XOSOMB HTTPS DNS answer set was rejected by shared network policy");
         }
-        const connectedAddress = result.connectedAddress;
-        if (connectedAddress !== destination.pinnedAddress) {
-          throw new Error("XOSOMB HTTPS socket peer differs from the validated pinned address");
-        }
         const hopPolicy = {
           maxResponseBytes: policy.maxResponseBytes,
           maxRedirects: policy.maxRedirects,
@@ -106,6 +102,10 @@ export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCapture
         const result: LotteryEvidenceCaptureHttpsHopResult = await withinDeadline(
           this.requestHop(currentUrl, destination, hopPolicy),
         );
+        const connectedAddress = result.connectedAddress;
+        if (connectedAddress !== destination.pinnedAddress) {
+          throw new Error("XOSOMB HTTPS socket peer differs from the validated pinned address");
+        }
         transportTrace.push(Object.freeze({
           url: currentUrlString,
           resolvedAddresses: Object.freeze([...resolvedAddresses]),
