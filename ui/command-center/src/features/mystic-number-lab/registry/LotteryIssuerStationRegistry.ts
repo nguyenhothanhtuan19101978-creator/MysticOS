@@ -205,11 +205,12 @@ export function validateLotteryIssuerStationGovernedEvidenceIntegrity(
                         regionId: scope.regionId,
                         ...(scope.stationId ? { stationId: scope.stationId } : {})
                     }, snapshots);
-                    if (!approved.valid) {
+                    if (!approved.valid || (entry.effectiveTo !== undefined &&
+                        approved.value.effectiveTo !== undefined && approved.value.effectiveTo < entry.effectiveTo)) {
                         issues.push({
                             code: "LOTTERY_CATALOGUE_SOURCE_NOT_APPROVED_FOR_SCOPE",
                             path: collection + "[" + entryIndex + "].evidence",
-                            message: "Catalogue evidence must come from an approved source effective for the catalogue date and exact region/station scope.",
+                            message: "Catalogue evidence must come from one approved source version covering the full catalogue effective range and exact region/station scope.",
                             severity: "error"
                         });
                     }
