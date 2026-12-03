@@ -19,6 +19,21 @@ export interface XosombCaptureTransportPolicy {
     readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
 }
 
+/**
+ * Per-hop connection receipt returned by the transport. This is auditable
+ * evidence of the DNS answer set and the address selected for the socket.
+ * A production transport must additionally pin the socket to connectedAddress
+ * and preserve normal TLS certificate/hostname verification.
+ */
+export interface XosombCaptureTransportHopReceipt {
+    /** Exact URL requested for this hop, before receiving its response. */
+    readonly url: string;
+    /** Complete DNS answer set observed immediately before connecting. */
+    readonly resolvedAddresses: readonly string[];
+    /** Numeric IP actually used by the connection; must be in resolvedAddresses. */
+    readonly connectedAddress: string;
+}
+
 export interface XosombCaptureHttpResponse {
     readonly status: number;
     /** Exact response entity bytes; do not decode, normalize, or re-encode. */
@@ -27,6 +42,8 @@ export interface XosombCaptureHttpResponse {
     /** Ordered redirect destinations, excluding the original request URL. */
     readonly redirectChain: readonly string[];
     readonly finalUrl: string;
+    /** One receipt for the initial request and each followed redirect, in order. */
+    readonly transportTrace: readonly XosombCaptureTransportHopReceipt[];
 }
 
 export interface XosombCaptureTransport {
