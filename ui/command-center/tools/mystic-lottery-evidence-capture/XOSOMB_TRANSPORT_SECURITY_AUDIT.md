@@ -101,3 +101,14 @@ run. Those tests must execute (or be replaced with an equivalent deterministic
 local certificate fixture) before production approval. DNS cancellation is
 also still outstanding: the overall deadline bounds caller wait but does not
 cancel the underlying system resolver operation.
+
+
+## P5.DO.3c.13 DNS cancellation and deterministic TLS fixtures
+
+The shared DNS resolver now uses a fresh `node:dns/promises.Resolver` per hostname and issues A and AAAA queries through that resolver. The resolver accepts an `AbortSignal`; abort invokes `Resolver.cancel()`, cancelling outstanding c-ares DNS queries for that capture without affecting other captures. Both the shared transport and XOSOMB transport propagate their single overall deadline signal into DNS resolution. The shared transport also passes only the remaining deadline to each HTTPS hop.
+
+A resolver-factory seam supports deterministic cancellation tests. Tests assert that abort calls the resolver's cancellation method and that both shared and XOSOMB transports abort a stalled DNS operation when the overall deadline expires.
+
+The local TLS conformance tests no longer invoke the external OpenSSL executable. They use a static, test-only self-signed CA/server certificate fixture with SAN `issuer-one.example.vn`, trusted only by the injected test request. The same fixture exercises successful hostname verification and rejection of a mismatched hostname. The fixture private key is test-only and must never be reused outside tests.
+
+This closes the implementation gaps identified in 3c.12, subject to Machine 1 test execution. A passing deterministic fixture verifies Node TLS behavior against the local test server; it does not establish that a particular production deployment's CA store, DNS environment, or network egress configuration is correct. No live capture or production approval is implied.
