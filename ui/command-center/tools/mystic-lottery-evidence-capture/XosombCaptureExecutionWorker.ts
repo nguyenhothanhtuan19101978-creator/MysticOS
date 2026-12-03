@@ -14,6 +14,7 @@ import type {
   LotteryEvidenceCaptureAttemptRecord,
 } from "./LotteryEvidenceCaptureAttemptLedger.js";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
+import { getXosombAuthorizationEvaluationDate } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureClock.js";
 
 const ATTEMPT_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 
@@ -149,6 +150,13 @@ export class XosombCaptureExecutionWorker {
       requestId = existing.requestId;
       requestFingerprint = existing.requestFingerprint;
     } else {
+      const trustedAsOfDate = getXosombAuthorizationEvaluationDate(
+        (input.request as Record<string, unknown> | null)?.requestedAt,
+        this.now(),
+      );
+      if (input.asOfDate !== trustedAsOfDate) {
+        throw new Error("XOSOMB authorization must be evaluated against the trusted current date in the request timezone");
+      }
       const requestResult = validateXosombAuthorizedCaptureRequest({
         request: input.request,
         authorization: input.authorization,
