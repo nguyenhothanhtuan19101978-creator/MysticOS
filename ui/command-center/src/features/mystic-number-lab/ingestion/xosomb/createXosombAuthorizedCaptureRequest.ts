@@ -131,7 +131,17 @@ export function createXosombAuthorizedCaptureRequest(
         }
     };
 
-    const frozenPermissionEvidence = Object.freeze({\n        sourceId: permissionEvidence.sourceId,\n        sourceRecordId: permissionEvidence.sourceRecordId,\n        contentHash: permissionEvidence.contentHash\n    });\n    const frozenBinding: XosombCaptureAuthorizationBinding = Object.freeze({\n        authorizationId: approvedAuthorization.authorizationId,\n        permissionEvidence: frozenPermissionEvidence\n    });\n\n    const request: XosombAuthorizedCaptureRequest = {
+    const frozenPermissionEvidence = Object.freeze({
+        sourceId: permissionEvidence.sourceId,
+        sourceRecordId: permissionEvidence.sourceRecordId,
+        contentHash: permissionEvidence.contentHash
+    });
+    const frozenBinding: XosombCaptureAuthorizationBinding = Object.freeze({
+        authorizationId: approvedAuthorization.authorizationId,
+        permissionEvidence: frozenPermissionEvidence
+    });
+
+    const request: XosombAuthorizedCaptureRequest = {
         schemaVersion: 1,
         requestId: input.requestId,
         sourceId: "xosomb-candidate",
@@ -152,7 +162,9 @@ export function createXosombAuthorizedCaptureRequest(
         authorizationBinding
     };
 
-    Object.freeze(request);\n\n    return validateXosombAuthorizedCaptureRequest({
+    Object.freeze(request);
+
+    return validateXosombAuthorizedCaptureRequest({
         request,
         authorization: input.authorization,
         sourceRegistryEntries: input.sourceRegistryEntries,
