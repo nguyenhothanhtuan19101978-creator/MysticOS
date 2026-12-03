@@ -1,7 +1,7 @@
 # XOSOMB Production Readiness Review
 
 Status: **NOT APPROVED FOR LIVE CAPTURE OR PRODUCTION**
-Review scope: P5.DO.3c.14, based on the implementation on `main` and the Machine 1 test result reported on 2026-12-03.
+Review scope: P5.DO.3c.14–3c.16, based on the implementation on `main` and Machine 1 targeted test results reported on 2026-12-03.
 This review is an engineering readiness assessment. It does not approve the publisher, permission evidence, source registry activation, live capture, result validation, or research activation. The filesystem durability decision was updated on 2026-12-03 after confirmation that the production volume is Windows NTFS.
 
 ## Evidence reviewed
@@ -124,9 +124,11 @@ Required before production:
 - Define retention, backup, restore, disk-full handling, monitoring, alerting, reconciliation cadence and operator runbooks.
 - Run deployment-specific crash/durability and restore drills before enabling traffic.
 
-## Additional integration coverage recommended
+## Additional integration coverage status
 
-The XOSOMB-specific transport tests use an injected hop requester for deterministic redirect/DNS tests. The local TLS tests exercise the shared pinned HTTPS hop. Add one end-to-end local loopback test that wires the XOSOMB-specific transport to the real shared pinned HTTPS hop, and then through the XOSOMB adapter, to verify the complete composition (authorization gate → DNS pin → TLS peer → exact bytes → manifest).
+- **Offline XOSOMB transport-to-adapter E2E:** implemented and verified on Machine 1 (6 files / 48 tests passed). The test uses a loopback TLS server and the real shared pinned HTTPS hop; it does not contact a live source or exercise production DNS/egress.
+- **Coordinated backup/restore:** a new quiesced local integration test and operator plan were added under P5.DO.3c.16. Machine 1 verification is pending. The test copies the object root, attempt ledger and audit database as one recovery set, then verifies the restored attempt, audit chain, exact object bytes, full object integrity and orphan reconciliation.
+- The backup/restore test is not a live snapshot, deployment-volume drill, or host/power-loss durability test. The accepted NTFS directory-entry limitation remains unchanged.
 
 ## Explicit safety invariants
 
@@ -139,6 +141,6 @@ The XOSOMB-specific transport tests use an injected hop requester for determinis
 
 ## Decision
 
-**Engineering components: substantially implemented; targeted Machine 1 regression: passed 117/117.**
+**Engineering components: substantially implemented. Machine 1 has verified the offline XOSOMB E2E targeted regression (6 files / 48 tests passed); P5.DO.3c.16 coordinated backup/restore verification is pending.**
 
-**Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B4–B6 remain operational assurance blockers to close and verify before production. B3 process-crash recovery is verified, but does not close B4 host/power-loss durability. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
+**Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B4–B6 remain operational assurance blockers to close and verify before production. B3 process-crash recovery is verified, but does not close B4 host/power-loss durability. The offline E2E result does not change these gates. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
