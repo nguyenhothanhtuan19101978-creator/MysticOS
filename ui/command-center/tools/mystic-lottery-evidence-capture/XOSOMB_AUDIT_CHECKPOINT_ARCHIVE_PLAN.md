@@ -101,3 +101,18 @@ Result: **2 test files passed / 22 tests passed / 0 failed**, duration **7.36s**
 - No private signing key is provisioned or stored by the application.
 - No claim of trusted timestamping, WORM retention, off-host durability or legal non-repudiation.
 - No live XOSOMB access, capture scheduler, endpoint, production composition root or research activation.
+
+
+## 3c.17b implementation record (2026-12-03)
+
+Added deterministic adversarial contract coverage:
+- Byte-identical append retries are idempotent; changed bytes under an existing identity are rejected.
+- Fake-provider delete is rejected.
+- Sequence gaps and rollback are rejected before archive mutation.
+- Unsupported algorithms and invalid Ed25519 signatures fail closed; existing tests cover unknown and revoked trusted keys.
+- Added a regression proving a sequence-1 checkpoint remains valid after sequence-2 audit data is appended.
+- Existing regression verifies a fully recomputed SQLite rewrite fails comparison against the independently retained signed checkpoint.
+
+The fake provider is in-memory test code only. It does not prove independent administration, WORM, off-host durability, independent timestamping or production key custody.
+
+Machine 1 verification: pending targeted execution; do not mark this milestone verified until both targeted test files pass.
