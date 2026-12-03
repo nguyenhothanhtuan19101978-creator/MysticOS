@@ -388,6 +388,33 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     }
   });
 
+
+  it("verifies a historical checkpoint after later audit events are appended", async () => {
+    const { sink } = createSink();
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    try {
+      await sink.append(event);
+      const checkpoint = sink.createCheckpoint(privateKey, "2026-11-27T10:00:00.000Z");
+      const digest = "b".repeat(64);
+      await sink.append({
+        ...event, idempotencyKey: "capture-audit-002", requestId: "request-audit-002",
+        captureId: "capture-audit-002", sourceRecordId: "sha256-" + digest,
+        contentHash: "sha256:" + digest, storageKey: "sha256/bb/" + digest,
+        occurredAt: "2026-11-26T03:01:00.000Z",
+        manifest: {
+          ...event.manifest, captureId: "capture-audit-002", requestId: "request-audit-002",
+          sourceRecordId: "sha256-" + digest, contentHash: "sha256:" + digest,
+          capturedAt: "2026-11-26T03:01:00.000Z",
+        },
+      });
+      expect(await sink.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 2 });
+      expect(sink.verifyCheckpoint(checkpoint, publicKey)).toEqual({
+        valid: true, signatureValid: true, chainValid: true, matches: true, errors: [],
+      });
+    } finally { sink.close(); }
+  });
+
+
   it("requires a persistent database path", () => {
     expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:"))
       .toThrow("requires a persistent SQLite path");
