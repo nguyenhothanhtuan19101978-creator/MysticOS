@@ -106,12 +106,21 @@ describe("XosombLotteryEvidenceCaptureHttpsTransport", () => {
     expect(requestHop).not.toHaveBeenCalled();
   });
 
-  it("enforces one overall deadline including a stalled DNS lookup", async () => {
-    const dnsLookup: LotteryEvidenceCaptureDnsLookup = () => new Promise(() => undefined);
+  it("cancels an outstanding DNS lookup when the overall deadline expires", async () => {
+    let receivedSignal: AbortSignal | undefined;
+    let wasAborted = false;
+    const dnsLookup: LotteryEvidenceCaptureDnsLookup = (_hostname, signal) => {
+      receivedSignal = signal;
+      signal?.addEventListener("abort", () => { wasAborted = true; }, { once: true });
+      return new Promise(() => undefined);
+    };
     const transport = new XosombLotteryEvidenceCaptureHttpsTransport({ dnsLookup });
 
     await expect(transport.capture(request, policy({ timeoutMs: 15 })))
       .rejects.toThrow(/overall deadline/i);
+    expect(receivedSignal).toBeDefined();
+    expect(receivedSignal?.aborted).toBe(true);
+    expect(wasAborted).toBe(true);
   });
 
   it("rejects a redirect to a different origin before resolving it", async () => {
