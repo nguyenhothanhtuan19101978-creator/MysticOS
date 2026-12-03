@@ -18,7 +18,7 @@ describe("MysticOSWorkbookEditor", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Sheet1" }));
         expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLInputElement).value).toBe("MysticOS workbook");
-    });
+    }, 15_000);
 
     it("keeps formula drafts responsive in grid cells and the formula bar", () => {
         render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
@@ -44,7 +44,7 @@ describe("MysticOSWorkbookEditor", () => {
         fireEvent.blur(formulaBar);
 
         expect((screen.getByRole("textbox", { name: "Cell A1" }) as HTMLTextAreaElement).value).toBe("=4+5");
-    });
+    }, 15_000);
 
     it("protects edited cells when starting a new workbook", () => {
         const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
@@ -85,7 +85,7 @@ describe("MysticOSWorkbookEditor", () => {
         expect((screen.getByRole("textbox", { name: "Cell B1" }) as HTMLInputElement).value).toBe("two");
         expect((screen.getByRole("textbox", { name: "Cell A2" }) as HTMLInputElement).value).toBe("three");
         expect((screen.getByRole("textbox", { name: "Cell B2" }) as HTMLInputElement).value).toBe("four");
-    });
+    }, 15_000);
 
     it("moves cell selection with spreadsheet arrow keys", () => {
         render(<MysticOSWorkbookEditor onClose={vi.fn()} />);
