@@ -41,7 +41,8 @@ function safeCanonicalOrigin(value: unknown): string | undefined {
 
 function safeRequestedPath(value: unknown): value is string {
     return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") &&
-        !value.includes("\\") && !value.includes("?") && !value.includes("#") &&
+        !value.includes("\\") && !value.includes("?") && !value.includes("#") && !value.includes("%") &&
+        !/[\u0000-\u0020\u007f]/.test(value) &&
         !value.split("/").some(segment => segment === "." || segment === "..");
 }
 
@@ -130,7 +131,7 @@ export function createXosombAuthorizedCaptureRequest(
         }
     };
 
-    const request: XosombAuthorizedCaptureRequest = {
+    const frozenPermissionEvidence = Object.freeze({\n        sourceId: permissionEvidence.sourceId,\n        sourceRecordId: permissionEvidence.sourceRecordId,\n        contentHash: permissionEvidence.contentHash\n    });\n    const frozenBinding: XosombCaptureAuthorizationBinding = Object.freeze({\n        authorizationId: approvedAuthorization.authorizationId,\n        permissionEvidence: frozenPermissionEvidence\n    });\n\n    const request: XosombAuthorizedCaptureRequest = {
         schemaVersion: 1,
         requestId: input.requestId,
         sourceId: "xosomb-candidate",
@@ -142,7 +143,7 @@ export function createXosombAuthorizedCaptureRequest(
         purpose: "draw_result",
         targetType: "draw_result",
         targetId: "xsmb-" + input.drawDate,
-        expectedMediaTypes: ["text/html"],
+        expectedMediaTypes: Object.freeze(["text/html"]),
         captureKind: "draw_result",
         lotteryTypeId: "xsmb",
         drawDate: input.drawDate,
@@ -151,7 +152,7 @@ export function createXosombAuthorizedCaptureRequest(
         authorizationBinding
     };
 
-    return validateXosombAuthorizedCaptureRequest({
+    Object.freeze(request);\n\n    return validateXosombAuthorizedCaptureRequest({
         request,
         authorization: input.authorization,
         sourceRegistryEntries: input.sourceRegistryEntries,
