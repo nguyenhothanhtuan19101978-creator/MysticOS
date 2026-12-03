@@ -122,7 +122,7 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - directory-entry sync is **not provided** by this adapter;
 - host/power-loss durability is **not proven**.
 
-Windows is the confirmed production OS target, but the production filesystem/volume and storage-controller guarantees still need confirmation. Do not interpret file-handle sync as a flush of the hard-link directory entry. Do not enable live capture on the assumption that this adapter is power-loss durable. See `XOSOMB_FILESYSTEM_DURABILITY_REVIEW.md` for the Windows API boundary and remaining validation gates.
+Windows with an NTFS production volume is confirmed. By the P5.DO.3c.14b.3 operator decision, retain the current file-handle sync plus same-directory atomic hard-link no-overwrite implementation; do not add an unverified directory-flush workaround. The production capability report remains `directoryEntrySync: not-provided` and `hostPowerLossDurability: not-proven`. NTFS and process-crash recovery do not prove directory-entry survival after sudden power loss. Do not enable live capture on the assumption that this adapter is power-loss durable. See `XOSOMB_FILESYSTEM_DURABILITY_REVIEW.md` and `XOSOMB_PRODUCTION_READINESS_REVIEW.md` for the accepted limitation and remaining production gates.
 
 ## Read-only orphan reconciliation
 
