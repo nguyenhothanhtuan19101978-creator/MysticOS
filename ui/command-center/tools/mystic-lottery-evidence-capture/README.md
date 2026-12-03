@@ -164,9 +164,4 @@ The SQLite audit sink now commits each audit event and its chronological chain r
 
 ## XOSOMB production readiness decision
 
-The targeted transport/security regression is verified on Machine 1 (7 files,
-117 tests passed, 0 skipped). This is not production approval. See
-`XOSOMB_PRODUCTION_READINESS_REVIEW.md` for the current blockers, including
-publisher permission, production service wiring, XOSOMB-specific process-crash
-recovery, filesystem directory-entry durability, external audit checkpoint
-retention, and deployment operations. Live capture remains disabled.
+Machine 1 has separately verified the XOSOMB child-process recovery suite (10/10) and the persistence/durability regression suite (5 files, 33 tests passed). Earlier transport/security regression evidence is 7 files / 117 tests passed / 0 skipped. These are targeted test results, not production approval. See `XOSOMB_PRODUCTION_READINESS_REVIEW.md` for current blockers: publisher permission, production service wiring, accepted-but-unproven NTFS directory-entry durability, coordinated backup/restore, external audit checkpoint retention, and deployment operations. Live capture remains disabled.
