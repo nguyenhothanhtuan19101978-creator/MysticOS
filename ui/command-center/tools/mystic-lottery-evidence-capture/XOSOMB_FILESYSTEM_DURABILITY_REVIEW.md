@@ -1,7 +1,7 @@
 # XOSOMB Filesystem Crash Durability Review
 
 Status: **PROCESS-CRASH RECOVERY VERIFIED; HOST/POWER-LOSS DURABILITY NOT PROVEN**
-Scope: P5.DO.3c.14b read-only review plus explicit SQLite attempt-ledger sync policy.
+Scope: P5.DO.3c.14b–14b.3 filesystem durability review, Windows NTFS target decision, and explicit SQLite attempt-ledger sync policy.
 Review date: 2026-12-03.
 
 ## Evidence reviewed
@@ -36,7 +36,7 @@ The current tests cover process restart and ordinary filesystem behavior; they d
 
 ## Windows production target decision (2026-12-03)
 
-The operator has confirmed **Windows** as the intended MysticOS production OS. The current filesystem adapter remains a Node.js implementation using file-handle `sync()` followed by a same-directory hard link; it does not perform a directory metadata flush.
+The operator has confirmed **Windows with an NTFS production volume** as the intended MysticOS deployment target. The current filesystem adapter remains a Node.js implementation using file-handle `sync()` followed by a same-directory hard link; it does not perform a directory metadata flush.
 
 The adapter now exposes `getDurabilityCapabilities()`. Its explicit report is:
 
@@ -47,6 +47,17 @@ The adapter now exposes `getDurabilityCapabilities()`. Its explicit report is:
 
 This report is deliberately conservative and is not a production-readiness signal. It prevents callers and diagnostics from interpreting the existing file flush as proof that the published directory entry is power-loss durable.
 
+### Windows NTFS decision (P5.DO.3c.14b.3, 2026-12-03)
+
+The operator explicitly confirmed NTFS for the production volume and chose to retain the current publication implementation. No native Windows directory-flush implementation will be added in this milestone.
+
+- Keep same-directory hard-link publication for atomic no-overwrite semantics.
+- Keep file-handle `sync()` before publication.
+- Keep the capability report unchanged: directory-entry sync is not provided; host/power-loss durability is not proven.
+- Do not claim that NTFS, file-content sync, or process-crash recovery proves the newly linked directory entry survives sudden power loss.
+- Treat the weaker guarantee as an explicit deployment limitation. Before production approval, document and approve the residual risk and validate coordinated backup/restore and recovery procedures on the actual host/storage stack.
+
+This is a deliberate decision not to implement an unverified Win32 workaround. The existing implementation is retained; this decision does not upgrade its durability guarantee or close the production-readiness gate.
 ### Windows API boundary
 
 Microsoft documents that a directory handle is obtained with `CreateFile` plus `FILE_FLAG_BACKUP_SEMANTICS`, and documents a limited set of APIs that accept directory handles. The `FlushFileBuffers` contract describes flushing an open file handle with `GENERIC_WRITE`; the documentation does not establish that calling it on a directory handle flushes the directory entry created by this adapter. Separately, `FILE_FLAG_WRITE_THROUGH` can flush metadata changes resulting from processing a file write request, including certain rename operations, but the current Node implementation publishes via a separate hard-link operation and does not set this flag on a native Windows handle.
@@ -56,7 +67,7 @@ References:
 - https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers
 - https://learn.microsoft.com/en-us/windows/win32/api/fileapi/ns-fileapi-createfile3_extended_parameters
 
-**Decision:** do not add a guessed `fsync(directory)` call, swallow an unsupported error, or label the current hard-link publication as host-crash durable. A future Windows-specific implementation must select and document a supported publication primitive, preserve atomic no-overwrite semantics, surface native errors, and prove the behavior on the actual NTFS/storage configuration. Even then, deployment hardware/controller flush behavior and coordinated backup/restore remain separate validation gates.
+**Decision:** do not add a guessed `fsync(directory)` call, swallow an unsupported error, or label the current hard-link publication as host-crash durable. For the confirmed NTFS target, retain the current atomic hard-link no-overwrite implementation and explicitly accept that directory-entry durability is not proven. Deployment hardware/controller flush behavior and coordinated backup/restore remain separate validation gates.
 
 ## SQLite durability
 
@@ -92,9 +103,7 @@ Do not assume POSIX directory fsync is portable to Windows. Do not silently igno
 
 ## Required next work
 
-1. Define deployment target OS, filesystem, mount/options and storage guarantees.
-2. Design a platform-specific directory sync abstraction and error policy.
-3. Add deterministic tests for supported and unsupported directory-sync behavior.
-4. Add a full object integrity scan that hashes bytes and reports corruption without mutation.
-5. Test backup/restore of object root, ledger and audit DB as a coordinated recovery set.
-6. Keep live XOSOMB capture, scheduler and research activation disabled until governance and operational blockers are closed.
+1. Record the accepted NTFS durability limitation in deployment risk acceptance and operator runbooks; do not represent it as directory-entry durability.
+2. Test backup/restore of object root, ledger and audit DB as a coordinated recovery set on the actual deployment host/storage stack.
+3. Define monitoring and recovery handling for ledger references whose object keys are missing after restart.
+4. Keep live XOSOMB capture, scheduler and research activation disabled until governance and operational blockers are closed.
