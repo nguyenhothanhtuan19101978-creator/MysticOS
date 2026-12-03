@@ -169,6 +169,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     const response = new EventEmitter() as EventEmitter & {
       statusCode: number;
       headers: Record<string, string>;
+      socket: { remoteAddress?: string };
       destroy: () => void;
     };
     response.statusCode = 200;
