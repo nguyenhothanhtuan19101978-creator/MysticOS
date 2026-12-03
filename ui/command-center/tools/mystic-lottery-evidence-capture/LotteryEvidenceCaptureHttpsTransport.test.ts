@@ -55,6 +55,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     expect(seenPins).toEqual(["8.8.8.8", "1.1.1.1"]);
     expect(result).toMatchObject({
       status: 200,
+      connectedAddress: "8.8.8.8",
       finalUrl: "https://issuer-two.example.vn/final.pdf",
       redirectChain: ["https://issuer-two.example.vn/final.pdf"],
       body: new Uint8Array([1, 2, 3]),
