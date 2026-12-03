@@ -56,7 +56,7 @@ The orphan reconciler is read-only and compares ledger references with published
 - does not re-hash object contents, so key presence is not byte-integrity verification;
 - can report a transient orphan if run concurrently between object publication and the ledger's stored transition.
 
-A separate integrity scan that re-hashes every object is not currently provided by this reconciler.
+A separate integrity scan that re-hashes every object is not currently provided by this reconciler. The filesystem immutable store now exposes `verifyObjectIntegrity()` as a separate read-only full-byte SHA-256 scan; it reports corruption/unreadable objects without modifying them. This is not automatically invoked by orphan reconciliation and can be I/O-intensive.
 
 ## Decision
 
