@@ -1,6 +1,6 @@
 # XOSOMB transport security contract audit
 
-Status: concrete XOSOMB transport, socket-peer verification, cancellable DNS, and deterministic local TLS fixtures implemented; Machine 1 verification pending.
+Status: P5.DO.3c.13 implementation verified on Machine 1 (7 files / 117 tests passed, 0 skipped). P5.DO.3c.14 readiness review completed; production remains blocked.
 Scope: P5.DO.3c.10–3c.13. This document does not authorize live capture or source activation.
 
 ## Existing shared network primitives
@@ -112,3 +112,22 @@ A resolver-factory seam supports deterministic cancellation tests. Tests assert 
 The local TLS conformance tests no longer invoke the external OpenSSL executable. They use a static, test-only self-signed CA/server certificate fixture with SAN `issuer-one.example.vn`, trusted only by the injected test request. The same fixture exercises successful hostname verification and rejection of a mismatched hostname. The fixture private key is test-only and must never be reused outside tests.
 
 This closes the implementation gaps identified in 3c.12, subject to Machine 1 test execution. A passing deterministic fixture verifies Node TLS behavior against the local test server; it does not establish that a particular production deployment's CA store, DNS environment, or network egress configuration is correct. No live capture or production approval is implied.
+
+
+## P5.DO.3c.14 production readiness review
+
+The P5.DO.3c.13 targeted Machine 1 regression was reported as 7 test files and
+117 tests passed, with zero failures and zero skips. The test result closes the
+implementation-verification condition for the transport hardening slice; it
+does not establish production readiness.
+
+The full readiness decision and blocking conditions are recorded in
+`XOSOMB_PRODUCTION_READINESS_REVIEW.md`. In brief, publisher permission and
+source approval are not established, no production composition root or service
+is enabled, XOSOMB-specific child-process crash recovery remains to be proven,
+filesystem directory-entry crash durability needs an explicit guarantee, signed
+audit checkpoints have no independent operational archive, and deployment
+environment/operations controls remain unverified.
+
+No live capture, source activation, scheduler, route, parser promotion or
+research activation is authorized by this review.
