@@ -1,6 +1,6 @@
 # XOSOMB End-to-End Transport Integration Test Plan
 
-Status: **DESIGN APPROVED FOR IMPLEMENTATION; OFFLINE TEST ONLY**
+Status: **IMPLEMENTED ON MAIN; MACHINE 1 TEST VERIFICATION PENDING; OFFLINE TEST ONLY**
 Milestone: P5.DO.3c.15 / 14c.1
 Date: 2026-12-03
 
@@ -25,7 +25,7 @@ Do not duplicate production DNS/IP classification, TLS verification, socket pinn
 
 The shared DNS resolver intentionally rejects loopback and all non-public addresses. Therefore, a real local TLS server cannot be reached through the production DNS resolver without weakening the production network policy.
 
-Add one optional, constructor-injected destination-resolver seam to `XosombLotteryEvidenceCaptureHttpsTransport`:
+Implemented as an optional, constructor-injected destination-resolver seam on `XosombLotteryEvidenceCaptureHttpsTransport`:
 
 - Production default remains `resolveLotteryEvidenceCaptureDestination` unchanged.
 - Test override returns a frozen, deterministic destination for the synthetic hostname, pinned to `127.0.0.1`, with the expected family and TLS server name.
@@ -82,7 +82,7 @@ This test proves a local deterministic composition path through the real Node TL
 
 Keep AZ24 contracts, validators, parser, worker allowlist and runtime behavior unchanged.
 
-## Implementation acceptance
+## Implementation status (2026-12-03)\n\n- Added the optional `resolveDestination` constructor seam. If omitted, the transport still calls `resolveLotteryEvidenceCaptureDestination` with its existing DNS lookup and abort signal.\n- Added `XosombCaptureEndToEnd.integration.test.ts`, which runs the real shared pinned HTTPS hop against a loopback TLS server using the static test certificate and private key.\n- The test-only request wrapper changes only the TCP port to the ephemeral local listener and supplies the test CA; it preserves the URL hostname, Host header, SNI and default TLS hostname verification.\n- The injected resolver pins `127.0.0.1`; the test-specific address validator accepts exactly that single address. The shared production public-IP policy is not changed.\n- The shared HTTPS helper reads the actual socket peer and rejects it unless it equals the pin; the test asserts the peer, Host header, SNI, exact bytes, SHA-256, content-addressed key and `pending_review` manifest.\n- Test execution has not yet been run by the operator on Machine 1. Do not mark this milestone verified until the targeted suite passes there.\n\n## Implementation acceptance
 
 - The optional resolver seam defaults to the existing shared resolver and does not change production behavior.
 - The new integration test is offline, deterministic, and uses only loopback.
