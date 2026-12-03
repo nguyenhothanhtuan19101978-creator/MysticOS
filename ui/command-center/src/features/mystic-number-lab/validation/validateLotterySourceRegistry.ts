@@ -143,13 +143,10 @@ export function validateLotterySourceRegistry(
             if (upstreamId === entry.sourceId) issues.push(issue("LOTTERY_SOURCE_SELF_REFERENCE", "sources." + entry.sourceId + ".upstreamSourceIds", "A source cannot depend on itself."));
             else if (!byId.has(upstreamId)) issues.push(issue("LOTTERY_SOURCE_UPSTREAM_NOT_FOUND", "sources." + entry.sourceId + ".upstreamSourceIds", "Every upstream source must exist in the same registry."));
         }
-        if (entry.sourceFamily === "mirror" || entry.sourceFamily === "syndicated" || entry.sourceFamily === "secondary") {
+        if (entry.sourceFamily === "mirror" || entry.sourceFamily === "syndicated") {
             const upstream = entry.upstreamSourceIds.map(id => byId.get(id)).filter((item): item is LotterySourceRegistryEntry => item !== undefined);
             if (upstream.length > 0 && upstream.some(item => item.independenceGroupId !== entry.independenceGroupId)) {
-                issues.push(issue("LOTTERY_SOURCE_INDEPENDENCE_GROUP_MISMATCH", "sources." + entry.sourceId + ".independenceGroupId", "A republished or derived source must share its upstream source independence group."));
-            }
-            if ((entry.sourceFamily === "mirror" || entry.sourceFamily === "syndicated") && upstream.length !== entry.upstreamSourceIds.length) {
-                // Missing upstream references are already reported; do not infer independence.
+                issues.push(issue("LOTTERY_SOURCE_INDEPENDENCE_GROUP_MISMATCH", "sources." + entry.sourceId + ".independenceGroupId", "A mirror or syndicated source must share its upstream source independence group."));
             }
         }
         if (entry.reviewStatus === "approved") {
