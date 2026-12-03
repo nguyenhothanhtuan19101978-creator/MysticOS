@@ -187,6 +187,23 @@ export class XosombCaptureExecutionAdapter {
             fail("XOSOMB_FINAL_URL_CHAIN_MISMATCH", "finalUrl must equal the last redirect destination, or the request URL when there were no redirects.");
         }
 
+        const expectedHopUrls = [request.sourceUrl, ...response.redirectChain];
+        if (!Array.isArray(response.transportTrace) || response.transportTrace.length !== expectedHopUrls.length) {
+            fail("XOSOMB_TRANSPORT_TRACE_INVALID", "Transport must provide exactly one DNS/connection receipt for the initial request and every redirect hop.");
+        }
+        for (let index = 0; index < expectedHopUrls.length; index += 1) {
+            const hop = response.transportTrace[index];
+            if (!hop || typeof hop !== "object" || hop.url !== expectedHopUrls[index] ||
+                !Array.isArray(hop.resolvedAddresses) || typeof hop.connectedAddress !== "string") {
+                fail("XOSOMB_TRANSPORT_TRACE_INVALID", "Transport hop receipt is malformed or does not match the redirect sequence.");
+            }
+            if (!this.options.validateResolvedAddresses(hop.resolvedAddresses) ||
+                !hop.resolvedAddresses.includes(hop.connectedAddress) ||
+                !this.options.validateResolvedAddresses([hop.connectedAddress])) {
+                fail("XOSOMB_TRANSPORT_ADDRESS_REJECTED", "Every hop must use an address from its complete validated public DNS answer set.");
+            }
+        }
+
         const contentType = (headerValue(response.headers, "content-type") ?? "").split(";")[0].trim().toLowerCase();
         if (contentType !== "text/html") {
             fail("XOSOMB_MEDIA_TYPE_REJECTED", "XOSOMB capture only accepts text/html response bodies.");
