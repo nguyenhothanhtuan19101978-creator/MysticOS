@@ -78,7 +78,7 @@ const authorization: XosombCaptureAuthorization = {
   },
 };
 const asOfDate = "2026-12-03";
-const bytes = new TextEncoder().encode("<html>synthetic XOSOMB evidence</html>");
+const bytes = new TextEncoder().encode("<html>synthetic XOSOMB process recovery</html>");
 const digest = createHash("sha256").update(bytes).digest("hex");
 const contentHash = "sha256:" + digest;
 const storageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
