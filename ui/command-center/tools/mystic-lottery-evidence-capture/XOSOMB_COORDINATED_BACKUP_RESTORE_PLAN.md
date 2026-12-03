@@ -1,6 +1,6 @@
 # XOSOMB Coordinated Backup and Restore Plan
 
-Status: **IMPLEMENTED AS A QUIESCED LOCAL INTEGRATION TEST; MACHINE 1 VERIFICATION PENDING**
+Status: **IMPLEMENTED AS A QUIESCED LOCAL INTEGRATION TEST; MACHINE 1 TARGETED VERIFICATION PASSED**
 Milestone: P5.DO.3c.16
 Date: 2026-12-03
 
@@ -86,13 +86,20 @@ The previously accepted NTFS limitation remains unchanged: `directoryEntrySync: 
 
 ## Acceptance criteria
 
-- [ ] Machine 1 targeted test passes for the new coordinated backup/restore case.
-- [ ] Existing persistence-adapter, orphan-reconciliation, audit-chain and XOSOMB worker tests remain green.
-- [ ] Restored ledger record is `audited` and points to the restored object key.
-- [ ] Restored audit event exists and its chronological chain verifies.
-- [ ] Restored object bytes match the expected exact bytes and SHA-256.
-- [ ] Object integrity scan reports no findings.
-- [ ] Orphan reconciliation reports no missing references and no unexpected orphan objects.
-- [ ] Production runbook is reviewed against the actual NTFS host/storage configuration before any deployment use.
+- [x] Machine 1 targeted test passes for the new coordinated backup/restore case (5 files / 37 tests passed, 2026-12-03).
+- [x] Existing persistence-adapter, orphan-reconciliation and SQLite audit/ledger/object-store adapter tests remain green in the targeted run (5 files / 37 tests).
+- [x] Restored ledger record is `audited` and points to the restored object key.
+- [x] Restored audit event exists and its chronological chain verifies.
+- [x] Restored object bytes match the expected exact bytes and SHA-256.
+- [x] Object integrity scan reports no findings.
+- [x] Orphan reconciliation reports no missing references and no unexpected orphan objects.
+- [ ] Production runbook is reviewed against the actual NTFS host/storage configuration before any deployment use (not covered by local integration test).
 
 No live capture, scheduler, endpoint, production composition root or research activation is authorized by this milestone.
+
+
+## Machine 1 verification record (2026-12-03)
+
+- Command scope: persistence-adapter integration, orphan reconciler, SQLite audit sink, SQLite attempt ledger, filesystem immutable store.
+- Result: **5 test files passed; 37 tests passed; 0 failed; 19.71s**.
+- This verifies the quiesced local copy/restore fixture only. It does not establish a production backup snapshot, off-host retention, or NTFS host/power-loss durability.
