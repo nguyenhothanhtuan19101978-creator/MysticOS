@@ -170,6 +170,14 @@ describe("governed issuer and station catalogue evidence", () => {
         expect(result.valid).toBe(false);
     });
 
+    it("rejects an open-ended catalogue backed by a source with a finite approval period", () => {
+        const shortLivedSource = { ...approvedSource, effectiveTo: "2026-12-31" };
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [station], [sourceSnapshot], [shortLivedSource]
+        );
+        expect(result.valid).toBe(false);
+    });
+
     it("rejects secondary sources even if their registry status is approved", () => {
         const secondaryEvidence = { ...sourceSnapshot, authority: "secondary" as const };
         const secondarySource: LotterySourceRegistryEntry = {
