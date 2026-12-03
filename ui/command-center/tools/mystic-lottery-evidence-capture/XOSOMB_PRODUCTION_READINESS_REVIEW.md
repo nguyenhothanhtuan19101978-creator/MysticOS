@@ -93,6 +93,8 @@ The fixture uses synthetic offline evidence and a deterministic adapter port. It
 
 The filesystem store flushes the temporary file and publishes it with a same-directory hard link. The implementation does not currently fsync the containing shard directory after publishing the hard link. File-content fsync alone does not establish that the new directory entry survives every power-loss/filesystem crash scenario.
 
+The detailed P5.DO.3c.14b findings are recorded in `XOSOMB_FILESYSTEM_DURABILITY_REVIEW.md`. The SQLite attempt ledger now explicitly sets `PRAGMA synchronous = FULL`; the audit sink already does so. This does not close the filesystem directory-entry durability gap.
+
 Required before production:
 
 - Define the supported operating systems and filesystems.
