@@ -1,13 +1,13 @@
 import { EventEmitter } from "node:events";
 import type { IncomingMessage } from "node:http";
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { createServer, request as httpsRequest, type RequestOptions } from "node:https";
 import { describe, expect, it, vi } from "vitest";
 
 import { requestLotteryEvidenceCapturePinnedHttpsHop } from "./LotteryEvidenceCaptureHttpsTransport.js";
+import {
+  TEST_TLS_CERTIFICATE,
+  TEST_TLS_PRIVATE_KEY,
+} from "./LotteryEvidenceCaptureTestTlsFixtures.js";
 import type { LotteryEvidenceCaptureResolvedDestination } from "./LotteryEvidenceCaptureDnsResolver.js";
 
 describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
@@ -99,7 +99,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     });
   });
 
-  it.skipIf(!opensslAvailable)(
+  it(
     "completes a real TLS handshake using the pinned socket and trusted hostname certificate",
     async () => withLocalTlsServer(async (_port, trustedRequest) => {
       const hostname = "issuer-one.example.vn";
@@ -118,7 +118,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     }),
   );
 
-  it.skipIf(!opensslAvailable)(
+  it(
     "rejects a trusted certificate whose SAN does not match the requested hostname",
     async () => withLocalTlsServer(async (_port, trustedRequest) => {
       const hostname = "issuer-two.example.vn";
@@ -204,30 +204,15 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
 });
 
 
-const opensslAvailable = spawnSync("openssl", ["version"], { stdio: "ignore" }).status === 0;
-
 async function withLocalTlsServer<T>(
   run: (port: number, trustedRequest: typeof httpsRequest) => Promise<T>,
 ): Promise<T> {
-  const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-tls-"));
-  const keyPath = join(directory, "server.key");
-  const certificatePath = join(directory, "server.crt");
   let server: ReturnType<typeof createServer> | undefined;
 
   try {
-    execFileSync("openssl", [
-      "req", "-x509", "-newkey", "rsa:2048", "-nodes",
-      "-keyout", keyPath, "-out", certificatePath, "-days", "2",
-      "-subj", "/CN=issuer-one.example.vn",
-      "-addext", "subjectAltName=DNS:issuer-one.example.vn",
-      "-addext", "basicConstraints=critical,CA:TRUE",
-      "-addext", "keyUsage=critical,digitalSignature,keyEncipherment,keyCertSign,cRLSign",
-      "-addext", "extendedKeyUsage=serverAuth",
-    ], { stdio: "ignore" });
-
     server = createServer({
-      key: readFileSync(keyPath),
-      cert: readFileSync(certificatePath),
+      key: TEST_TLS_PRIVATE_KEY,
+      cert: TEST_TLS_CERTIFICATE,
     }, (_request, response) => {
       response.writeHead(200, {
         "content-type": "application/pdf",
@@ -250,10 +235,9 @@ async function withLocalTlsServer<T>(
       callback: (response: IncomingMessage) => void,
     ) => httpsRequest({
       ...options,
-      // Trust only this ephemeral test CA; normal production requests use Node's defaults.
-      ca: readFileSync(certificatePath),
-      // The production adapter correctly fixes the HTTPS destination to port 443.
-      // Redirect only this test socket to the ephemeral loopback listener.
+      // Trust only the static test CA; normal production requests use Node defaults.
+      ca: TEST_TLS_CERTIFICATE,
+      // Redirect only the test socket to the ephemeral loopback listener.
       port,
     }, callback)) as typeof httpsRequest;
 
@@ -262,7 +246,6 @@ async function withLocalTlsServer<T>(
     if (server?.listening) {
       await new Promise<void>(resolve => server?.close(() => resolve()));
     }
-    rmSync(directory, { recursive: true, force: true });
   }
 }
 
