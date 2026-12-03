@@ -52,6 +52,14 @@ describe("AZ24 XSMB HTML parser", () => {
         );
     });
 
+    it("splits whitespace-delimited values when the source omits per-value elements", () => {
+        const compact = fixture.replace(
+            "<td><span>64570</span><span>43007</span></td>",
+            "<td>64570 43007</td>"
+        );
+        expect(parseAz24XsmbHtml(compact, snapshot).prizes[2].values).toEqual(["64570", "43007"]);
+    });
+
     it("rejects malformed prize cardinality", () => {
         const malformed = fixture.replace("<span>43007</span>", "");
         expect(() => parseAz24XsmbHtml(malformed, snapshot)).toThrowError(
