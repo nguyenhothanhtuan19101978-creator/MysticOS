@@ -11,6 +11,7 @@ import {
 import type { XosombCaptureAuthorization } from "../../contracts/XosombCaptureAuthorizationContracts";
 import { validationFailure, type ValidationIssue, type ValidationResult } from "../../validation/ValidationIssue";
 import { validateXosombAuthorizedCaptureRequest } from "../../validation/validateXosombAuthorizedCapture";
+import { validateXosombCaptureAuthorization } from "../../validation/validateXosombCaptureAuthorization";
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 const OFFSET_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/;
@@ -102,13 +103,27 @@ export function createXosombAuthorizedCaptureRequest(
         return validationFailure([issue("INVALID_XOSOMB_FACTORY_PATH", "requestedPath", "requestedPath could not be resolved against the approved authorization origin.")]);
     }
 
-    const permissionEvidence = authorization.permissionEvidence;
+    const authorizationResult = validateXosombCaptureAuthorization({
+        authorization: input.authorization,
+        sourceRegistryEntries: input.sourceRegistryEntries,
+        sourceEvidenceRecords: input.sourceEvidenceRecords,
+        asOfDate,
+        requestedUrl: sourceUrl,
+        requestedMethod: "GET",
+        requestedMediaType: "text/html"
+    });
+    if (!authorizationResult.valid) {
+        return validationFailure(authorizationResult.issues.map(item => ({ ...item, path: "authorization." + item.path })));
+    }
+
+    const approvedAuthorization = authorizationResult.value;
+    const permissionEvidence = approvedAuthorization.permissionEvidence;
     const authorizationBinding: XosombCaptureAuthorizationBinding = {
-        authorizationId: authorization.authorizationId,
+        authorizationId: approvedAuthorization.authorizationId,
         permissionEvidence: {
-            sourceId: permissionEvidence?.sourceId,
-            sourceRecordId: permissionEvidence?.sourceRecordId,
-            contentHash: permissionEvidence?.contentHash
+            sourceId: permissionEvidence.sourceId,
+            sourceRecordId: permissionEvidence.sourceRecordId,
+            contentHash: permissionEvidence.contentHash
         }
     };
 
@@ -116,7 +131,7 @@ export function createXosombAuthorizedCaptureRequest(
         schemaVersion: 1,
         requestId: input.requestId,
         sourceId: "xosomb-candidate",
-        publisherId: authorization.publisherId,
+        publisherId: approvedAuthorization.publisherId,
         authority: "official_regional_council",
         sourceUrl,
         requestedBy: input.requestedBy,
