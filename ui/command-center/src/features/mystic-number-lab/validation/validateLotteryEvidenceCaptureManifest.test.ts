@@ -74,6 +74,34 @@ describe("lottery evidence capture manifest validation", () => {
         expect(validateLotteryEvidenceCaptureManifest({ ...manifest, reviewStatus: "approved" }).valid).toBe(false);
     });
 
+    it("validates optional draw-result parser provenance as secondary HTML evidence", () => {
+        const drawResultContext = {
+            captureKind: "draw_result" as const,
+            lotteryTypeId: "xsmb",
+            drawDate: "2026-12-02",
+            parserId: "az24-xsmb-html",
+            parserVersion: "1"
+        };
+        expect(validateLotteryEvidenceCaptureManifest({
+            ...manifest,
+            declaredAuthority: "secondary",
+            mediaType: "text/html",
+            drawResultContext
+        }).valid).toBe(true);
+        expect(validateLotteryEvidenceCaptureManifest({
+            ...manifest,
+            declaredAuthority: "official_issuer",
+            mediaType: "text/html",
+            drawResultContext
+        }).valid).toBe(false);
+        expect(validateLotteryEvidenceCaptureManifest({
+            ...manifest,
+            declaredAuthority: "secondary",
+            mediaType: "text/html",
+            drawResultContext: { ...drawResultContext, drawDate: "2026-02-30" }
+        }).valid).toBe(false);
+    });
+
     it("keeps declared authority as metadata and validates required worker provenance", () => {
         expect(validateLotteryEvidenceCaptureManifest({ ...manifest, declaredAuthority: "unknown" }).valid).toBe(false);
         expect(validateLotteryEvidenceCaptureManifest({ ...manifest, captureWorkerVersion: "" }).valid).toBe(false);
