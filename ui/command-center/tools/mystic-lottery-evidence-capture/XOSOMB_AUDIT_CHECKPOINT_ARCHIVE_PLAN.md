@@ -1,6 +1,6 @@
 # XOSOMB Independent Signed Audit Checkpoint Archive Plan
 
-Status: **3c.17a/3c.17b VERIFIED ON MACHINE 1; 3c.17c PROVIDER-NEUTRAL SCREENING BOUNDARY IMPLEMENTED — VERIFICATION PENDING**
+Status: **3c.17a/3c.17b/3c.17c VERIFIED ON MACHINE 1; PROVIDER-SPECIFIC DEPLOYMENT REMAINS PENDING**
 Milestone: P5.DO.3c.17
 Date: 2026-12-03
 
@@ -77,7 +77,7 @@ Deployment boundary and exclusions:
 - Provider capability claims must be checked against independently obtained contracts, configuration exports, audit evidence and deployment drills. A passing local assessment is not evidence of WORM enforcement, independent durability, off-host restore or trusted timestamping.
 - Provider selection, key custody, trusted-key provisioning, production publisher implementation and activation require separate documented approval and provider-specific security/deployment review.
 
-Machine 1 verification for 3c.17c: **pending**. Run the targeted test command below and record only the observed result; do not infer a pass from source review.
+Machine 1 verification for 3c.17c (2026-12-03): `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts` — **1 test file passed / 4 tests passed / 0 failed**, duration **3.43s**. Command: `vitest.cmd run tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts`. This verifies the local screening helper only; it is not provider-specific deployment or durability evidence.
 
 
 ## 3c.17a implementation record (2026-12-03)
@@ -150,7 +150,7 @@ This confirms the local adversarial contract suite and historical-checkpoint reg
 - [x] Provider-neutral capability checklist and minimum-retention policy input are defined.
 - [x] Candidate assessment fails closed for missing controls, missing evidence, same administration domain and insufficient retention.
 - [x] Technical screening cannot authorize production activation (`productionActivationAllowed: false`).
-- [ ] Machine 1 targeted tests pass and are recorded.
+- [x] Machine 1 targeted tests pass and are recorded (1 file / 4 tests / 0 failed; 3.43s, 2026-12-03).
 - [ ] A real provider is selected through separate review using independently verified evidence.
 - [ ] Provider-specific append-only/WORM, IAM separation, off-host replication, retention, export and restore drills are completed.
 - [ ] Signing-key custody and out-of-band trusted-key provisioning are approved and tested.
