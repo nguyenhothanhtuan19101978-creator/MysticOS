@@ -1,6 +1,6 @@
 # XOSOMB Independent Signed Audit Checkpoint Archive Plan
 
-Status: **3c.17a CONTRACT IMPLEMENTED ON MAIN; MACHINE 1 VERIFICATION PENDING**
+Status: **3c.17a IMPLEMENTED AND VERIFIED ON MACHINE 1**
 Milestone: P5.DO.3c.17
 Date: 2026-12-03
 
@@ -77,14 +77,22 @@ Boundaries:
 - No chain-prefix verification is performed by this envelope verifier; callers must additionally verify the checkpoint against the audit history using the audit sink's checkpoint verification method.
 - The contract does not prove append-only enforcement, independent retention, off-host durability, WORM semantics or trusted timestamping.
 
+## Machine 1 verification record (2026-12-03)
+
+Command executed from `ui/command-center`:
+
+`vitest.cmd run LotteryEvidenceCaptureAuditCheckpointArchive.test.ts SqliteLotteryEvidenceCaptureAuditSink.test.ts`
+
+Result: **2 test files passed / 22 tests passed / 0 failed**, duration **7.36s**. The run covered 8 archive-envelope contract tests and 14 existing SQLite audit sink/checkpoint tests. This is targeted unit-test evidence, not provider durability or production deployment evidence.
+
 ## Acceptance criteria
 
-- [x] Versioned archive envelope and canonical serialization are implemented and strictly validated (Machine 1 verification pending).
+- [x] Versioned archive envelope and canonical serialization are implemented and strictly validated (Machine 1: 8 archive contract tests passed).
 - [x] Publisher and reader ports are defined with explicit append-only semantics over exact canonical record bytes.
 - [x] Trust resolver contract uses an out-of-band trusted-key set and rejects unknown/revoked keys.
 - [ ] Adversarial contract tests cover tampering, overwrite, rollback, sequence gaps and key rotation.
 - [ ] Historical checkpoint verification remains valid after subsequent audit appends.
-- [ ] Fake provider limitations are explicit; no claim of independent durability is made.
+- [x] Fake provider limitations are explicit; no claim of independent durability is made.
 - [ ] Provider-specific off-host/WORM/retention/restore evidence exists before production approval.
 
 ## Explicit non-goals
