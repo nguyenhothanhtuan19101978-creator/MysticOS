@@ -248,13 +248,26 @@ describe(
            * ====================================================
            */
 
-          await page.waitForFunction(
-            () => document.body.innerText.trim().length > 0,
-            undefined,
-            {
+          await page
+            .locator(
+              '[data-council-consultation-layer] h2',
+            )
+            .filter({
+              hasText: "Council → Bí Cảnh",
+            })
+            .waitFor({
+              state: "visible",
               timeout: 15000,
-            },
-          );
+            });
+
+          await page
+            .locator(
+              '[data-council-consultation-layer] input[placeholder="Hỏi Bí Cảnh..."]',
+            )
+            .waitFor({
+              state: "visible",
+              timeout: 15000,
+            });
 
           /*
            * ====================================================
