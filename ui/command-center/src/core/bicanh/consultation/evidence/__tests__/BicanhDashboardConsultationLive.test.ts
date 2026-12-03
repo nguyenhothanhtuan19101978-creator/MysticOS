@@ -252,9 +252,7 @@ describe(
             .locator(
               '[data-council-consultation-layer] h2',
             )
-            .filter({
-              hasText: "Council → Bí Cảnh",
-            })
+            .filter({ hasText: "Council → Bí Cảnh" })
             .waitFor({
               state: "visible",
               timeout: 15000,
