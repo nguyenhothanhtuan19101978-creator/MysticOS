@@ -59,6 +59,52 @@ describe("lottery evidence capture request/manifest binding", () => {
         expect(validateLotteryEvidenceCapturePair(request, { ...manifest, requestedUrl: "https://other.example/file.pdf", finalUrl: "https://other.example/file.pdf" }).valid).toBe(false);
     });
 
+    it("binds draw-result parser provenance to the exact authorized capture request", () => {
+        const drawRequest = {
+            ...request,
+            requestId: "az24-xsmb-2026-12-02",
+            sourceId: "az24-xsmb",
+            publisherId: "az24",
+            authority: "secondary" as const,
+            sourceUrl: "https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html",
+            purpose: "Capture secondary XSMB results for review.",
+            targetType: "draw_result" as const,
+            targetId: "xsmb-2026-12-02",
+            expectedMediaTypes: ["text/html"],
+            captureKind: "draw_result" as const,
+            lotteryTypeId: "xsmb",
+            drawDate: "2026-12-02",
+            parserId: "az24-xsmb-html",
+            parserVersion: "1"
+        };
+        const drawManifest = {
+            ...manifest,
+            requestId: drawRequest.requestId,
+            sourceId: drawRequest.sourceId,
+            publisherId: drawRequest.publisherId,
+            declaredAuthority: "secondary" as const,
+            requestedUrl: drawRequest.sourceUrl,
+            finalUrl: drawRequest.sourceUrl,
+            mediaType: "text/html",
+            drawResultContext: {
+                captureKind: "draw_result" as const,
+                lotteryTypeId: "xsmb",
+                drawDate: "2026-12-02",
+                parserId: "az24-xsmb-html",
+                parserVersion: "1"
+            }
+        };
+        expect(validateLotteryEvidenceCapturePair(drawRequest, drawManifest).valid).toBe(true);
+        expect(validateLotteryEvidenceCapturePair(drawRequest, {
+            ...drawManifest,
+            drawResultContext: { ...drawManifest.drawResultContext, parserVersion: "2" }
+        }).valid).toBe(false);
+        expect(validateLotteryEvidenceCapturePair(drawRequest, {
+            ...drawManifest,
+            drawResultContext: undefined
+        }).valid).toBe(false);
+    });
+
     it("rejects media types that the request did not authorize", () => {
         expect(validateLotteryEvidenceCapturePair(request, { ...manifest, mediaType: "text/html" }).valid).toBe(false);
     });
