@@ -11,7 +11,6 @@ import type {
 } from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
 import { createXosombAuthorizedCaptureRequest } from "../../src/features/mystic-number-lab/ingestion/xosomb/createXosombAuthorizedCaptureRequest.js";
 import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
-import { validateLotteryEvidenceCaptureResolvedAddresses } from "./LotteryEvidenceCaptureNetworkPolicy.js";
 import {
   requestLotteryEvidenceCapturePinnedHttpsHop,
   type LotteryEvidenceCaptureHttpsHop,
@@ -114,7 +113,7 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
   });
 
   it("runs authorization, pinned real TLS socket, exact-byte hashing and pending immutable storage together", async () => {
-    const observed: { host?: string; servername?: string; requests: number } = { requests: 0 };
+    const observed: { host?: string; servername?: string; requests: number; peer?: string } = { requests: 0 };
     const server = createServer(
       { key: TEST_TLS_PRIVATE_KEY, cert: TEST_TLS_CERTIFICATE },
       (incoming, outgoing) => {
@@ -155,8 +154,8 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       });
     });
 
-    const requestHop: LotteryEvidenceCaptureHttpsHop = (url, destination, hopPolicy) =>
-      requestLotteryEvidenceCapturePinnedHttpsHop(
+    const requestHop: LotteryEvidenceCaptureHttpsHop = async (url, destination, hopPolicy) => {
+      const hopResult = await requestLotteryEvidenceCapturePinnedHttpsHop(
         url,
         destination,
         hopPolicy,
@@ -166,6 +165,9 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
           ca: TEST_TLS_CERTIFICATE,
         }, callback),
       );
+      observed.peer = hopResult.connectedAddress;
+      return hopResult;
+    };
 
     const transport = new XosombLotteryEvidenceCaptureHttpsTransport({
       resolveDestination,
@@ -216,6 +218,7 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     expect(observed.requests).toBe(1);
     expect(observed.host).toBe(hostname);
     expect(observed.servername).toBe(hostname);
+    expect(observed.peer).toBe("127.0.0.1");
     expect(policyAddresses).toEqual([["127.0.0.1"], ["127.0.0.1"], ["127.0.0.1"]]);
 
     expect(result.storageKey).toBe(expectedKey);
