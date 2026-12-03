@@ -137,7 +137,9 @@ describe("validateXosombCaptureAuthorization", () => {
             "https://xosomb.com.vn/results/xsmb%2f..%2flegal",
             "https://xosomb.com.vn/results/xsmb/%2e%2e/legal",
             "https://xosomb.com.vn/results/xsmb%5c..%5clegal",
-            "https://xosomb.com.vn/results/xsmb%252f..%252flegal"
+            "https://xosomb.com.vn/results/xsmb%252f..%252flegal",
+            "https://xosomb.com.vn/results\\xsmb/2026-12-02",
+            "https://xosomb.com.vn/results/xsmb/2026-12-02?format=json"
         ]) {
             const result = validate({ requestedUrl });
             expect(result.valid).toBe(false);
