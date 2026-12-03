@@ -1,9 +1,8 @@
 /**
- * Derives the authorization evaluation date from the trusted runtime clock,
- * expressed in the timezone offset carried by the immutable capture request.
- *
- * The request's own date is not trusted as "today": otherwise a caller could
- * backdate both requestedAt and asOfDate to reuse an expired permission.
+ * Derives the authorization evaluation date from the trusted runtime clock
+ * in the source's operating timezone. The request's own date/offset is not
+ * trusted as "today": otherwise a caller could backdate both requestedAt and
+ * asOfDate, or choose an arbitrary timezone, to reuse an expired permission.
  */
 export function getXosombAuthorizationEvaluationDate(
     requestedAt: unknown,
@@ -15,22 +14,21 @@ export function getXosombAuthorizationEvaluationDate(
     if (!(now instanceof Date) || !Number.isFinite(now.getTime())) {
         throw new Error("XOSOMB authorization clock returned an invalid date.");
     }
-    const requestedAtMs = Date.parse(requestedAt);
-    if (requestedAtMs > now.getTime()) {
+    if (Date.parse(requestedAt) > now.getTime()) {
         throw new Error("XOSOMB request timestamp cannot be in the future.");
     }
 
-    const zone = /(?:Z|([+-])(\d{2}):(\d{2}))$/.exec(requestedAt);
-    if (!zone) throw new Error("XOSOMB requestedAt must include a timezone offset.");
-    let offsetMinutes = 0;
-    if (zone[1]) {
-        const hours = Number(zone[2]);
-        const minutes = Number(zone[3]);
-        if (hours > 14 || minutes > 59 || (hours === 14 && minutes !== 0)) {
-            throw new Error("XOSOMB requestedAt contains an invalid timezone offset.");
-        }
-        offsetMinutes = (hours * 60 + minutes) * (zone[1] === "+" ? 1 : -1);
+    const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "Asia/Ho_Chi_Minh",
+        calendar: "iso8601",
+        numberingSystem: "latn",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(now);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    if (!values.year || !values.month || !values.day) {
+        throw new Error("Unable to derive the XOSOMB source-local authorization date.");
     }
-
-    return new Date(now.getTime() + offsetMinutes * 60_000).toISOString().slice(0, 10);
+    return values.year + "-" + values.month + "-" + values.day;
 }
