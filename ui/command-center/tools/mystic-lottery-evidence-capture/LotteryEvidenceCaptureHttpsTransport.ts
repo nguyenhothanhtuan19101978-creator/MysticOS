@@ -21,6 +21,7 @@ export interface LotteryEvidenceCaptureHttpsTransportPolicy {
   readonly maxResponseBytes: number;
   readonly maxRedirects: number;
   readonly timeoutMs: number;
+  readonly allowedHosts?: readonly string[];
 }
 
 export type LotteryEvidenceCaptureHttpsHop = (
@@ -182,6 +183,9 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
     const redirectChain: string[] = [];
 
     for (let hop = 0; hop <= policy.maxRedirects; hop += 1) {
+      if (policy.allowedHosts && !policy.allowedHosts.some(host => host.toLowerCase() === currentUrl.hostname.toLowerCase())) {
+        throw new Error("Evidence transport destination hostname is not in the request allowlist");
+      }
       // Each hop resolves the current URL once, then the request adapter receives that
       // exact immutable pin. The adapter must never perform a second hostname lookup.
       const destination = await resolveLotteryEvidenceCaptureDestination(
