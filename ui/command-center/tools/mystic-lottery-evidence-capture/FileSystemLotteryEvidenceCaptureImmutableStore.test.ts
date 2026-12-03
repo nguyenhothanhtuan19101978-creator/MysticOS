@@ -22,6 +22,17 @@ afterEach(async () => {
 });
 
 describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
+  it("reports file sync and atomic publication without overstating directory or power-loss durability", async () => {
+    const { store } = await createStore();
+    const capabilities = store.getDurabilityCapabilities();
+
+    expect(capabilities.fileContentSync).toBe("file-handle-sync");
+    expect(capabilities.atomicNoOverwritePublication).toBe("same-directory-hard-link");
+    expect(capabilities.directoryEntrySync).toBe("not-provided");
+    expect(capabilities.hostPowerLossDurability).toBe("not-proven");
+    expect(["win32", "linux", "darwin", "freebsd", "openbsd", "sunos", "aix", "android", "cygwin", "netbsd", "haiku"].includes(capabilities.platform)).toBe(true);
+  });
+
   it("writes exact bytes at the content-addressed key", async () => {
     const { directory, store } = await createStore();
     const result = await store.putIfAbsent({ key, bytes, contentHash });
