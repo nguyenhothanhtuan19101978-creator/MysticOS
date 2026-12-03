@@ -57,6 +57,20 @@ function fingerprintRequest(request: XosombAuthorizedCaptureRequest): string {
   return "sha256:" + createHash("sha256").update(canonicalJson(request), "utf8").digest("hex");
 }
 
+function fingerprintRequestValue(value: unknown): { readonly requestId: string; readonly fingerprint: string } {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("XOSOMB request must be an object when recovering a durable attempt");
+  }
+  const requestId = (value as Record<string, unknown>).requestId;
+  if (typeof requestId !== "string" || !requestId.trim()) {
+    throw new Error("XOSOMB recovery request must include its original requestId");
+  }
+  return {
+    requestId,
+    fingerprint: "sha256:" + createHash("sha256").update(canonicalJson(value), "utf8").digest("hex"),
+  };
+}
+
 export class XosombCaptureExecutionWorker {
   private readonly options: XosombCaptureExecutionWorkerOptions;
 
@@ -106,9 +120,18 @@ export class XosombCaptureExecutionWorker {
   ): Promise<XosombCaptureExecutionWorkerResult> {
     if (!ATTEMPT_ID.test(captureAttemptId)) throw new Error("captureAttemptId must be a stable identifier");
 
-    // A durable stored attempt must be recoverable even after its source permission
-    // expires: this path performs no source access, only idempotent audit replay.
+    // Compare the caller's original request identity even when authorization has
+    // expired. Recovery must never let a reused attempt ID return another request's
+    // stored result.
     const existing = await this.options.ledger.get(captureAttemptId);
+    if (existing && (existing.status === "stored" || existing.status === "audited")) {
+      const supplied = fingerprintRequestValue(input.request);
+      if (supplied.requestId !== existing.requestId || supplied.fingerprint !== existing.requestFingerprint) {
+        throw new Error("XOSOMB capture attempt ID is already bound to a different authorized request");
+      }
+    }
+    // An audited retry is a read-only return after identity matching; no source
+    // permission revalidation, transport, storage, or duplicate audit is needed.
     if (existing?.status === "audited") {
       if (!existing.manifest || !existing.storageKey) {
         throw new Error("Audited XOSOMB attempt is missing its persisted manifest or storage key");
