@@ -70,21 +70,24 @@ describe("Lottery evidence concrete persistence adapters", () => {
       now: () => new Date(clock += 1000),
     });
 
-    const first = await worker.capture(request, "capture-backup-restore");
-    const second = await worker.capture(request, "capture-backup-restore");
-    expect(first).toEqual(second);
-    expect(first.manifest.contentHash).toBe(contentHash);
-    expect(first.storageKey).toBe(storageKey);
-    expect(transportCapture).toHaveBeenCalledOnce();
-    expect(await ledger.get("capture-backup-restore")).toMatchObject({
-      status: "audited",
-      revision: 3,
-    });
+    try {
+      const first = await worker.capture(request, "capture-backup-restore");
+      const second = await worker.capture(request, "capture-backup-restore");
+      expect(first).toEqual(second);
+      expect(first.manifest.contentHash).toBe(contentHash);
+      expect(first.storageKey).toBe(storageKey);
+      expect(transportCapture).toHaveBeenCalledOnce();
+      expect(await ledger.get("capture-backup-restore")).toMatchObject({
+        status: "audited",
+        revision: 3,
+      });
+    } finally {
+      audit.close();
+      ledger.close();
+    }
 
     // Quiesce all writers and close both SQLite connections before copying the
     // complete recovery set. This is a controlled offline copy, not a live snapshot.
-    audit.close();
-    ledger.close();
     cpSync(sourceDirectory, backupDirectory, { recursive: true });
     cpSync(backupDirectory, restoredDirectory, { recursive: true });
 
