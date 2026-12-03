@@ -13,3 +13,4 @@ export * from "./validateLotteryEvidenceCaptureManifest";
 export * from "./validateLotteryEvidenceCapturePair";
 export * from "./validateXosombCaptureAuthorization";
 export * from "./ResearchEligibility";
+export * from "./validateXosombAuthorizedCapture";
