@@ -97,6 +97,17 @@ function extractDrawDate(document: Document): string {
     throw new Az24XsmbParseError("XSMB_DRAW_DATE_NOT_FOUND", "Could not identify an XSMB draw date from a result heading.");
 }
 
+function extractCellValues(cell: Element): string[] {
+    // Adjacent result elements can have no whitespace between them in textContent.
+    // Read numeric leaf elements separately before falling back to delimited text.
+    const numericLeaves = Array.from(cell.querySelectorAll("*"))
+        .filter(element => element.children.length === 0)
+        .map(element => (element.textContent ?? "").trim())
+        .filter(value => /^\d+$/.test(value));
+    if (numericLeaves.length > 0) return numericLeaves;
+    return (cell.textContent ?? "").match(/\d+/g) ?? [];
+}
+
 function extractPrizeRows(document: Document): Map<string, string[]> {
     const rows = new Map<string, string[]>();
     for (const table of Array.from(document.querySelectorAll("table"))) {
@@ -108,7 +119,7 @@ function extractPrizeRows(document: Document): Map<string, string[]> {
             if (rows.has(label)) {
                 throw new Az24XsmbParseError("XSMB_DUPLICATE_PRIZE_TIER", "AZ24 result table contains a duplicate " + label + " row.");
             }
-            const values = cells.slice(1).flatMap(cell => (cell.textContent ?? "").match(/\d+/g) ?? []);
+            const values = cells.slice(1).flatMap(extractCellValues);
             rows.set(label, values);
         }
     }
