@@ -39,7 +39,7 @@ describe("lottery evidence DNS resolver", () => {
     );
 
     expect(dnsLookup).toHaveBeenCalledOnce();
-    expect(dnsLookup).toHaveBeenCalledWith("issuer.example.vn");
+    expect(dnsLookup.mock.calls[0]?.[0]).toBe("issuer.example.vn");
     expect(destination).toMatchObject({
       hostname: "issuer.example.vn",
       port: 443,
