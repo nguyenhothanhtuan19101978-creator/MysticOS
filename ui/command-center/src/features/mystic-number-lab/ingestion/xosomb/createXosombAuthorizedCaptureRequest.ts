@@ -66,9 +66,12 @@ export interface CreateXosombAuthorizedCaptureRequestInput {
 export function createXosombAuthorizedCaptureRequest(
     input: CreateXosombAuthorizedCaptureRequestInput
 ): ValidationResult<XosombAuthorizedCaptureRequest> {
+    if (!input || typeof input !== "object") {
+        return validationFailure([issue("INVALID_XOSOMB_FACTORY_INPUT", "$", "Factory input must be an object.")]);
+    }
     const issues: ValidationIssue[] = [];
-    if (!ID.test(input.requestId)) issues.push(issue("INVALID_XOSOMB_FACTORY_REQUEST_ID", "requestId", "requestId must be a stable identifier."));
-    if (!ID.test(input.requestedBy)) issues.push(issue("INVALID_XOSOMB_FACTORY_REQUESTED_BY", "requestedBy", "requestedBy must be a stable identifier."));
+    if (typeof input.requestId !== "string" || !ID.test(input.requestId)) issues.push(issue("INVALID_XOSOMB_FACTORY_REQUEST_ID", "requestId", "requestId must be a stable identifier."));
+    if (typeof input.requestedBy !== "string" || !ID.test(input.requestedBy)) issues.push(issue("INVALID_XOSOMB_FACTORY_REQUESTED_BY", "requestedBy", "requestedBy must be a stable identifier."));
     if (typeof input.requestedAt !== "string" || !OFFSET_TIMESTAMP.test(input.requestedAt) ||
         !Number.isFinite(Date.parse(input.requestedAt))) {
         issues.push(issue("INVALID_XOSOMB_FACTORY_REQUESTED_AT", "requestedAt", "requestedAt must be a real timezone-aware timestamp."));
