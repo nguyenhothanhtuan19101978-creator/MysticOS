@@ -90,6 +90,11 @@ function response(overrides: Partial<XosombCaptureHttpResponse> = {}): XosombCap
         headers: { "content-type": "text/html; charset=utf-8", "content-length": String(bytes.byteLength) },
         redirectChain: [],
         finalUrl: sourceUrl,
+        transportTrace: [{
+            url: sourceUrl,
+            resolvedAddresses: ["1.1.1.1"],
+            connectedAddress: "1.1.1.1"
+        }],
         ...overrides
     };
 }
@@ -263,6 +268,61 @@ describe("XosombCaptureExecutionAdapter", () => {
         });
         await expect(mismatch.adapter.execute(mismatch.input)).rejects.toMatchObject({
             code: "XOSOMB_FINAL_URL_CHAIN_MISMATCH"
+        });
+    });
+
+    it("requires a complete per-hop DNS and connected-address receipt", async () => {
+        const missing = createHarness({
+            response: response({ transportTrace: undefined as unknown as XosombCaptureHttpResponse["transportTrace"] })
+        });
+        await expect(missing.adapter.execute(missing.input)).rejects.toMatchObject({
+            code: "XOSOMB_TRANSPORT_TRACE_INVALID"
+        });
+
+        const missingHop = createHarness({
+            response: response({ transportTrace: [] })
+        });
+        await expect(missingHop.adapter.execute(missingHop.input)).rejects.toMatchObject({
+            code: "XOSOMB_TRANSPORT_TRACE_INVALID"
+        });
+
+        const mismatchedUrl = createHarness({
+            response: response({
+                transportTrace: [{
+                    url: "https://xosomb.com.vn/other-path",
+                    resolvedAddresses: ["1.1.1.1"],
+                    connectedAddress: "1.1.1.1"
+                }]
+            })
+        });
+        await expect(mismatchedUrl.adapter.execute(mismatchedUrl.input)).rejects.toMatchObject({
+            code: "XOSOMB_TRANSPORT_TRACE_INVALID"
+        });
+
+        const privateDnsAnswer = createHarness({
+            response: response({
+                transportTrace: [{
+                    url: sourceUrl,
+                    resolvedAddresses: ["1.1.1.1", "10.0.0.7"],
+                    connectedAddress: "1.1.1.1"
+                }]
+            })
+        });
+        await expect(privateDnsAnswer.adapter.execute(privateDnsAnswer.input)).rejects.toMatchObject({
+            code: "XOSOMB_TRANSPORT_ADDRESS_REJECTED"
+        });
+
+        const unpinnedAddress = createHarness({
+            response: response({
+                transportTrace: [{
+                    url: sourceUrl,
+                    resolvedAddresses: ["1.1.1.1"],
+                    connectedAddress: "8.8.8.8"
+                }]
+            })
+        });
+        await expect(unpinnedAddress.adapter.execute(unpinnedAddress.input)).rejects.toMatchObject({
+            code: "XOSOMB_TRANSPORT_ADDRESS_REJECTED"
         });
     });
 
