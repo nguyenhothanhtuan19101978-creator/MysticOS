@@ -192,20 +192,42 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
       throw new Error("Evidence transport policy limits are invalid");
     }
 
-    let currentUrl = new URL(request.sourceUrl);
-    const redirectChain: string[] = [];
+    const deadline = Date.now() + policy.timeoutMs;
+    const dnsAbortController = new AbortController();
+    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+    const deadlinePromise = new Promise<never>((_, reject) => {
+      timeoutHandle = setTimeout(() => {
+        dnsAbortController.abort();
+        reject(new Error("Evidence transport exceeded its overall deadline"));
+      }, policy.timeoutMs);
+    });
+    const withinDeadline = async <T>(operation: Promise<T>): Promise<T> =>
+      Promise.race([operation, deadlinePromise]);
+    const remainingMs = () => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error("Evidence transport exceeded its overall deadline");
+      return remaining;
+    };
 
-    for (let hop = 0; hop <= policy.maxRedirects; hop += 1) {
+    try {
+      let currentUrl = new URL(request.sourceUrl);
+      const redirectChain: string[] = [];
+
+      for (let hop = 0; hop <= policy.maxRedirects; hop += 1) {
       if (policy.allowedHosts && !policy.allowedHosts.some(host => host.toLowerCase() === currentUrl.hostname.toLowerCase())) {
         throw new Error("Evidence transport destination hostname is not in the request allowlist");
       }
       // Each hop resolves the current URL once, then the request adapter receives that
       // exact immutable pin. The adapter must never perform a second hostname lookup.
-      const destination = await resolveLotteryEvidenceCaptureDestination(
+      const destination = await withinDeadline(resolveLotteryEvidenceCaptureDestination(
         currentUrl.toString(),
         this.dnsLookup,
-      );
-      const result = await this.requestHop(currentUrl, destination, policy);
+        dnsAbortController.signal,
+      ));
+      const result = await withinDeadline(this.requestHop(currentUrl, destination, {
+        ...policy,
+        timeoutMs: remainingMs(),
+      }));
 
       if (!isRedirect(result.status)) {
         return {
@@ -235,6 +257,10 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
       currentUrl = nextUrl;
     }
 
-    throw new Error("Evidence source exceeded the redirect limit");
+      throw new Error("Evidence source exceeded the redirect limit");
+      }
+    } finally {
+      if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
+    }
   }
 }
