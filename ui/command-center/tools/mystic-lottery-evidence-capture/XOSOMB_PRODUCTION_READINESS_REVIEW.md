@@ -145,3 +145,13 @@ Required before production:
 **Engineering components: substantially implemented. Machine 1 has verified the offline XOSOMB E2E targeted regression (6 files / 48 tests passed) and the quiesced coordinated backup/restore regression (5 files / 37 tests passed). The 3c.17a checkpoint archive contract is implemented and verified on Machine 1 (2 files / 22 tests passed).**
 
 **Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B4–B6 remain operational assurance blockers to close and verify before production. B3 process-crash recovery is verified, but does not close B4 host/power-loss durability. The offline E2E result does not change these gates. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
+
+
+## 3c.17b Machine 1 verification (2026-12-03)
+
+The adversarial archive contract and SQLite historical-checkpoint regression passed on Machine 1:
+- 2 test files passed.
+- 26 tests passed, 0 failed.
+- Duration: 7.68s.
+
+This remains deterministic in-memory/test-level verification. Production readiness remains BLOCKED pending independent archive provider, trust/key governance, off-host retention/replication, recovery evidence and remaining governance/operational controls.
