@@ -146,7 +146,7 @@ describe("validateXosombCaptureAuthorization", () => {
     });
 
     it("blocks an authorization outside its effective period", () => {
-        const result = validate({ asOfDate: "2025-12-31" });
+        const result = validate({ asOfDate: "2026-11-30" });
         expect(result.valid).toBe(false);
         if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_CAPTURE_AUTHORIZATION_OUT_OF_DATE");
     });
