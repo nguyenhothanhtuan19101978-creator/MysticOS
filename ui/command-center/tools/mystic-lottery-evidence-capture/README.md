@@ -113,6 +113,17 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 `LotteryEvidenceCapturePersistenceAdapters.integration.test.ts` exercises the real worker with the SQLite attempt ledger, filesystem object store and SQLite audit sink together. These adapters are concrete local implementations, not proof of deployment readiness: the service still needs secure configuration, backup/restore and retention procedures, access controls, monitoring, disk-capacity handling, reconciliation for orphaned objects, and deployment-specific crash/durability validation. No production route, scheduler or UI entry point is enabled.
 
 
+### Filesystem durability capability report (Windows target)
+
+`FileSystemLotteryEvidenceCaptureImmutableStore.getDurabilityCapabilities()` reports the adapter's implemented guarantees without overstating them:
+
+- file contents are flushed through the opened file handle's `sync()`;
+- publication uses a same-directory hard link for atomic no-overwrite behavior on supported filesystems;
+- directory-entry sync is **not provided** by this adapter;
+- host/power-loss durability is **not proven**.
+
+Windows is the confirmed production OS target, but the production filesystem/volume and storage-controller guarantees still need confirmation. Do not interpret file-handle sync as a flush of the hard-link directory entry. Do not enable live capture on the assumption that this adapter is power-loss durable. See `XOSOMB_FILESYSTEM_DURABILITY_REVIEW.md` for the Windows API boundary and remaining validation gates.
+
 ## Read-only orphan reconciliation
 
 `LotteryEvidenceCaptureOrphanReconciler.ts` compares a complete SQLite attempt inventory with the published filesystem object inventory:
