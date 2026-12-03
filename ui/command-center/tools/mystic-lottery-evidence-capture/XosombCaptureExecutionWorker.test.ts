@@ -6,7 +6,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LotterySourceEvidenceRecord } from "../../src/features/mystic-number-lab/contracts/LotterySourceEvidenceContracts.js";
 import type { LotterySourceRegistryEntry } from "../../src/features/mystic-number-lab/contracts/LotterySourceRegistryContracts.js";
 import type { XosombCaptureAuthorization } from "../../src/features/mystic-number-lab/contracts/XosombCaptureAuthorizationContracts.js";
-import type { XosombAuthorizedCaptureManifest } from "../../src/features/mystic-number-lab/contracts/XosombAuthorizedCaptureContracts.js";
+import type {
+  XosombAuthorizedCaptureManifest,
+  XosombAuthorizedCaptureRequest,
+} from "../../src/features/mystic-number-lab/contracts/XosombAuthorizedCaptureContracts.js";
+import type { XosombCaptureTransportPolicy } from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
 import type {
   XosombCaptureExecutionInput,
   XosombCaptureExecutionResult,
@@ -286,7 +290,7 @@ describe("XosombCaptureExecutionWorker", () => {
     const input = makeInput();
     let clock = Date.parse("2026-12-03T02:00:00.000Z");
     let token = 0;
-    const transportCapture = vi.fn(async (_request, policy) => {
+    const transportCapture = vi.fn(async (_request: XosombAuthorizedCaptureRequest, policy: XosombCaptureTransportPolicy) => {
       expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
       expect(policy.authorizeRedirect("https://xosomb.com.vn/results/xsmb/2026-12-02")).toBe(true);
       expect(policy.validateResolvedAddresses(["203.0.113.10"])).toBe(true);
