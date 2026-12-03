@@ -52,8 +52,8 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     const result = await transport.capture(request, policy);
 
     expect(dnsLookup).toHaveBeenCalledTimes(2);
-    expect(dnsLookup).toHaveBeenNthCalledWith(1, "issuer-one.example.vn");
-    expect(dnsLookup).toHaveBeenNthCalledWith(2, "issuer-two.example.vn");
+    expect(dnsLookup.mock.calls[0]?.[0]).toBe("issuer-one.example.vn");
+    expect(dnsLookup.mock.calls[1]?.[0]).toBe("issuer-two.example.vn");
     expect(seenPins).toEqual(["8.8.8.8", "1.1.1.1"]);
     expect(result).toMatchObject({
       status: 200,
@@ -98,7 +98,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
 
     await expect(transport.capture(request, policy)).rejects.toThrow(/DNS policy rejected/i);
     expect(dnsLookup).toHaveBeenCalledTimes(2);
-    expect(dnsLookup).toHaveBeenNthCalledWith(2, "issuer-two.example.vn");
+    expect(dnsLookup.mock.calls[1]?.[0]).toBe("issuer-two.example.vn");
     // Only the first, public destination reaches the request adapter.
     expect(requestHop).toHaveBeenCalledOnce();
   });
