@@ -11,6 +11,7 @@ import { XosombCaptureExecutionError } from "../../contracts/XosombCaptureExecut
 import type { XosombAuthorizedCaptureManifest } from "../../contracts/XosombAuthorizedCaptureContracts";
 import { validateXosombAuthorizedCaptureManifest, validateXosombAuthorizedCaptureRequest } from "../../validation/validateXosombAuthorizedCapture";
 import { validateXosombCaptureAuthorization } from "../../validation/validateXosombCaptureAuthorization";
+import { getXosombAuthorizationEvaluationDate } from "./XosombCaptureClock";
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 
@@ -104,6 +105,18 @@ export class XosombCaptureExecutionAdapter {
         }
 
         const requestSnapshot = immutableJsonSnapshot(input.request);
+        let trustedAsOfDate: string;
+        try {
+            trustedAsOfDate = getXosombAuthorizationEvaluationDate(
+                (requestSnapshot as Record<string, unknown>).requestedAt,
+                this.options.now()
+            );
+        } catch (error) {
+            fail("XOSOMB_CAPTURE_CLOCK_REJECTED", error instanceof Error ? error.message : "Unable to evaluate authorization date.");
+        }
+        if (input.asOfDate !== trustedAsOfDate) {
+            fail("XOSOMB_CAPTURE_DATE_NOT_CURRENT", "Authorization must be evaluated against the trusted current date in the request timezone.");
+        }
         const authorizationSnapshot = immutableJsonSnapshot(input.authorization);
         const sourceRegistryEntries = immutableJsonSnapshot(input.sourceRegistryEntries);
         const sourceEvidenceRecords = immutableJsonSnapshot(input.sourceEvidenceRecords);
