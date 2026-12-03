@@ -37,12 +37,17 @@ const request: LotteryEvidenceCaptureRequest = {
 
 const bytes = new TextEncoder().encode("%PDF-1.7 synthetic evidence bytes");
 
-function response(overrides: Partial<LotteryEvidenceCaptureHttpResponse> = {}): LotteryEvidenceCaptureHttpResponse {
+function response(
+  overrides: Partial<LotteryEvidenceCaptureHttpResponse> = {},
+): LotteryEvidenceCaptureHttpResponse {
   return {
     status: 200,
     finalUrl: request.sourceUrl,
     redirectChain: [],
-    headers: { "content-type": "application/pdf; charset=binary", etag: '"synthetic-v1"' },
+    headers: {
+      "content-type": "application/pdf; charset=binary",
+      etag: '"synthetic-v1"',
+    },
     body: bytes,
     ...overrides,
   };
@@ -51,7 +56,9 @@ function response(overrides: Partial<LotteryEvidenceCaptureHttpResponse> = {}): 
 class MemoryAttemptLedger implements LotteryEvidenceCaptureAttemptLedger {
   private record: LotteryEvidenceCaptureAttemptRecord | null = null;
 
-  async reserve(input: Parameters<LotteryEvidenceCaptureAttemptLedger["reserve"]>[0]): Promise<LotteryEvidenceCaptureAttemptReservation> {
+  async reserve(
+    input: Parameters<LotteryEvidenceCaptureAttemptLedger["reserve"]>[0],
+  ): Promise<LotteryEvidenceCaptureAttemptReservation> {
     if (!this.record) {
       this.record = {
         captureAttemptId: input.captureAttemptId,
@@ -66,12 +73,15 @@ class MemoryAttemptLedger implements LotteryEvidenceCaptureAttemptLedger {
       };
       return { disposition: "acquired", record: this.record };
     }
-    if (this.record.captureAttemptId !== input.captureAttemptId ||
-        this.record.requestId !== input.requestId ||
-        this.record.requestFingerprint !== input.requestFingerprint) {
+    if (
+      this.record.captureAttemptId !== input.captureAttemptId ||
+      this.record.requestId !== input.requestId ||
+      this.record.requestFingerprint !== input.requestFingerprint
+    ) {
       return { disposition: "conflict", record: this.record };
     }
-    if (this.record.status === "audited") return { disposition: "completed", record: this.record };
+    if (this.record.status === "audited")
+      return { disposition: "completed", record: this.record };
     if (Date.parse(this.record.leaseExpiresAt) > Date.parse(input.reservedAt)) {
       return { disposition: "in_progress", record: this.record };
     }
@@ -85,30 +95,44 @@ class MemoryAttemptLedger implements LotteryEvidenceCaptureAttemptLedger {
     return { disposition: "acquired", record: this.record };
   }
 
-  async renewLease(input: Parameters<LotteryEvidenceCaptureAttemptLedger["renewLease"]>[0]) {
+  async renewLease(
+    input: Parameters<LotteryEvidenceCaptureAttemptLedger["renewLease"]>[0],
+  ) {
     if (!this.record) throw new Error("missing record");
-    if (this.record.revision !== input.expectedRevision ||
-        this.record.leaseToken !== input.leaseToken ||
-        this.record.status === "audited" ||
-        Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.renewedAt) ||
-        Date.parse(input.leaseExpiresAt) <= Date.parse(this.record.leaseExpiresAt)) {
+    if (
+      this.record.revision !== input.expectedRevision ||
+      this.record.leaseToken !== input.leaseToken ||
+      this.record.status === "audited" ||
+      Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.renewedAt) ||
+      Date.parse(input.leaseExpiresAt) <= Date.parse(this.record.leaseExpiresAt)
+    ) {
       return { disposition: "conflict" as const, record: this.record };
     }
     this.record = { ...this.record, leaseExpiresAt: input.leaseExpiresAt };
     return { disposition: "advanced" as const, record: this.record };
   }
 
-  async markStored(input: Parameters<LotteryEvidenceCaptureAttemptLedger["markStored"]>[0]) {
+  async markStored(
+    input: Parameters<LotteryEvidenceCaptureAttemptLedger["markStored"]>[0],
+  ) {
     if (!this.record) throw new Error("missing record");
     if (this.record.status === "stored" || this.record.status === "audited") {
-      const identical = this.record.contentHash === input.contentHash &&
+      const identical =
+        this.record.contentHash === input.contentHash &&
         this.record.storageKey === input.storageKey &&
         JSON.stringify(this.record.manifest) === JSON.stringify(input.manifest);
-      return { disposition: identical ? "already_applied" as const : "conflict" as const, record: this.record };
+      return {
+        disposition: identical
+          ? ("already_applied" as const)
+          : ("conflict" as const),
+        record: this.record,
+      };
     }
-    if (this.record.revision !== input.expectedRevision ||
-        this.record.leaseToken !== input.leaseToken ||
-        Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.storedAt)) {
+    if (
+      this.record.revision !== input.expectedRevision ||
+      this.record.leaseToken !== input.leaseToken ||
+      Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.storedAt)
+    ) {
       return { disposition: "conflict" as const, record: this.record };
     }
     this.record = {
@@ -123,13 +147,18 @@ class MemoryAttemptLedger implements LotteryEvidenceCaptureAttemptLedger {
     return { disposition: "advanced" as const, record: this.record };
   }
 
-  async markAudited(input: Parameters<LotteryEvidenceCaptureAttemptLedger["markAudited"]>[0]) {
+  async markAudited(
+    input: Parameters<LotteryEvidenceCaptureAttemptLedger["markAudited"]>[0],
+  ) {
     if (!this.record) throw new Error("missing record");
-    if (this.record.status === "audited") return { disposition: "already_applied" as const, record: this.record };
-    if (this.record.status !== "stored" ||
-        this.record.revision !== input.expectedRevision ||
-        this.record.leaseToken !== input.leaseToken ||
-        Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.auditedAt)) {
+    if (this.record.status === "audited")
+      return { disposition: "already_applied" as const, record: this.record };
+    if (
+      this.record.status !== "stored" ||
+      this.record.revision !== input.expectedRevision ||
+      this.record.leaseToken !== input.leaseToken ||
+      Date.parse(this.record.leaseExpiresAt) <= Date.parse(input.auditedAt)
+    ) {
       return { disposition: "conflict" as const, record: this.record };
     }
     this.record = {
@@ -146,24 +175,34 @@ class MemoryAttemptLedger implements LotteryEvidenceCaptureAttemptLedger {
   }
 }
 
-function createHarness(overrides: {
-  transportResponse?: LotteryEvidenceCaptureHttpResponse;
-  maxResponseBytes?: number;
-  store?: LotteryEvidenceCaptureImmutableStore;
-  audit?: LotteryEvidenceCaptureAuditSink;
-  transport?: LotteryEvidenceCaptureTransport;
-} = {}) {
+function createHarness(
+  overrides: {
+    transportResponse?: LotteryEvidenceCaptureHttpResponse;
+    maxResponseBytes?: number;
+    store?: LotteryEvidenceCaptureImmutableStore;
+    audit?: LotteryEvidenceCaptureAuditSink;
+    transport?: LotteryEvidenceCaptureTransport;
+  } = {},
+) {
   let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
   const now = () => {
     clock += 1_000;
     return new Date(clock);
   };
-  const advanceTime = (milliseconds: number) => { clock += milliseconds; };
+  const advanceTime = (milliseconds: number) => {
+    clock += milliseconds;
+  };
   const capture = vi.fn(async () => overrides.transportResponse ?? response());
-  const putIfAbsent = vi.fn(async (input: { key: string }) => ({ storageKey: input.key }));
+  const putIfAbsent = vi.fn(async (input: { key: string }) => ({
+    storageKey: input.key,
+  }));
   const append = vi.fn(async () => undefined);
-  const transport: LotteryEvidenceCaptureTransport = overrides.transport ?? { capture };
-  const store: LotteryEvidenceCaptureImmutableStore = overrides.store ?? { putIfAbsent };
+  const transport: LotteryEvidenceCaptureTransport = overrides.transport ?? {
+    capture,
+  };
+  const store: LotteryEvidenceCaptureImmutableStore = overrides.store ?? {
+    putIfAbsent,
+  };
   const audit: LotteryEvidenceCaptureAuditSink = overrides.audit ?? { append };
   const ledger = new MemoryAttemptLedger();
   let leaseTokenSequence = 0;
@@ -175,7 +214,7 @@ function createHarness(overrides: {
     maxResponseBytes: overrides.maxResponseBytes ?? 1024,
     timeoutMs: 5_000,
     leaseOwner: "worker-test-1",
-    createLeaseToken: () => "lease-token-test-" + (++leaseTokenSequence),
+    createLeaseToken: () => "lease-token-test-" + ++leaseTokenSequence,
     leaseDurationMs: 60_000,
     workerVersion: "mystic-capture-worker-test-1",
     policyVersion: "mystic-capture-policy-test-1",
@@ -195,16 +234,20 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect(result.manifest.contentLengthBytes).toBe(bytes.byteLength);
     expect(result.manifest.sourceRecordId).toBe("sha256-" + digest);
     expect(result.manifest.reviewStatus).toBe("pending_review");
-    expect(harness.putIfAbsent).toHaveBeenCalledWith(expect.objectContaining({
-      key: "sha256/" + digest.slice(0, 2) + "/" + digest,
-      contentHash: "sha256:" + digest,
-      bytes: expect.any(Uint8Array),
-    }));
+    expect(harness.putIfAbsent).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "sha256/" + digest.slice(0, 2) + "/" + digest,
+        contentHash: "sha256:" + digest,
+        bytes: expect.any(Uint8Array),
+      }),
+    );
     expect(harness.append).toHaveBeenCalledOnce();
-    expect(harness.append).toHaveBeenCalledWith(expect.objectContaining({
-      idempotencyKey: "capture-001",
-      captureId: "capture-001",
-    }));
+    expect(harness.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        idempotencyKey: "capture-001",
+        captureId: "capture-001",
+      }),
+    );
     expect((await harness.ledger.get())?.status).toBe("audited");
     expect(harness.capture).toHaveBeenCalledWith(request, {
       maxResponseBytes: 1024,
@@ -231,29 +274,39 @@ describe("LotteryEvidenceCaptureWorker", () => {
       lotteryTypeId: "xsmb",
       drawDate: "2026-12-02",
       parserId: "az24-xsmb-html",
-      parserVersion: "1"
+      parserVersion: "1",
     };
-    const htmlBytes = new TextEncoder().encode("<html><h1>Kết quả xổ số miền Bắc</h1></html>");
+    const htmlBytes = new TextEncoder().encode(
+      "<html><h1>Kết quả xổ số miền Bắc</h1></html>",
+    );
     const harness = createHarness({
       transportResponse: response({
         finalUrl: sourceUrl,
         headers: { "content-type": "text/html; charset=utf-8" },
-        body: htmlBytes
-      })
+        body: htmlBytes,
+      }),
     });
 
-    const result = await harness.worker.capture(drawRequest, "az24-capture-2026-12-02");
+    const result = await harness.worker.capture(
+      drawRequest,
+      "az24-capture-2026-12-02",
+    );
     expect(result.manifest.declaredAuthority).toBe("secondary");
     expect(result.manifest.mediaType).toBe("text/html");
-    expect(result.manifest.contentHash).toBe("sha256:" + createHash("sha256").update(htmlBytes).digest("hex"));
+    expect(result.manifest.contentHash).toBe(
+      "sha256:" + createHash("sha256").update(htmlBytes).digest("hex"),
+    );
     expect(result.manifest.reviewStatus).toBe("pending_review");
-    expect(harness.capture).toHaveBeenCalledWith(drawRequest, expect.objectContaining({ allowedHosts: ["az24.vn", "www.az24.vn"] }));
+    expect(harness.capture).toHaveBeenCalledWith(
+      drawRequest,
+      expect.objectContaining({ allowedHosts: ["az24.vn", "www.az24.vn"] }),
+    );
     expect(result.manifest.drawResultContext).toEqual({
       captureKind: "draw_result",
       lotteryTypeId: "xsmb",
       drawDate: "2026-12-02",
       parserId: "az24-xsmb-html",
-      parserVersion: "1"
+      parserVersion: "1",
     });
   });
 
@@ -268,26 +321,34 @@ describe("LotteryEvidenceCaptureWorker", () => {
   });
 
   it("rejects a duplicate invocation while another worker holds the live attempt lease", async () => {
-    let releaseResponse: ((value: LotteryEvidenceCaptureHttpResponse) => void) | undefined;
+    let releaseResponse:
+      ((value: LotteryEvidenceCaptureHttpResponse) => void) | undefined;
     const transport: LotteryEvidenceCaptureTransport = {
-      capture: () => new Promise<LotteryEvidenceCaptureHttpResponse>(resolve => { releaseResponse = resolve; }),
+      capture: () =>
+        new Promise<LotteryEvidenceCaptureHttpResponse>((resolve) => {
+          releaseResponse = resolve;
+        }),
     };
     const harness = createHarness({ transport });
     const first = harness.worker.capture(request, "capture-lease-live");
     await Promise.resolve();
-    await expect(harness.worker.capture(request, "capture-lease-live"))
-      .rejects.toThrow("already in progress");
+    await expect(
+      harness.worker.capture(request, "capture-lease-live"),
+    ).rejects.toThrow("already in progress");
     expect(releaseResponse).toBeTypeOf("function");
     releaseResponse!(response());
     await first;
   });
 
   it("replays audit from persisted stored state after a failed audit without refetching", async () => {
-    const append = vi.fn()
+    const append = vi
+      .fn()
       .mockRejectedValueOnce(new Error("audit unavailable"))
       .mockResolvedValueOnce(undefined);
     const harness = createHarness({ audit: { append } });
-    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("audit unavailable");
+    await expect(
+      harness.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("audit unavailable");
     expect((await harness.ledger.get())?.status).toBe("stored");
 
     harness.advanceTime(61_000);
@@ -301,59 +362,88 @@ describe("LotteryEvidenceCaptureWorker", () => {
 
   it("recovers a stored attempt through the real SQLite ledger without refetching after worker restart", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-worker-recovery-"));
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      join(directory, "attempts.sqlite"),
+    );
     let clock = new Date("2026-11-26T03:00:00.000Z").getTime();
-    const now = () => { clock += 1_000; return new Date(clock); };
+    const now = () => {
+      clock += 1_000;
+      return new Date(clock);
+    };
     const transportCapture = vi.fn(async () => response());
-    const storePut = vi.fn(async (input: { key: string }) => ({ storageKey: input.key }));
-    const auditAppend = vi.fn()
+    const storePut = vi.fn(async (input: { key: string }) => ({
+      storageKey: input.key,
+    }));
+    const auditAppend = vi
+      .fn()
       .mockRejectedValueOnce(new Error("audit unavailable"))
       .mockResolvedValueOnce(undefined);
-    const createWorker = (leaseOwner: string) => new LotteryEvidenceCaptureWorker({
-      transport: { capture: transportCapture },
-      store: { putIfAbsent: storePut },
-      audit: { append: auditAppend },
-      ledger,
-      maxResponseBytes: 1024,
-      timeoutMs: 5_000,
-      leaseOwner,
-      createLeaseToken: () => "lease-" + leaseOwner,
-      leaseDurationMs: 60_000,
-      workerVersion: "mystic-capture-worker-test-1",
-      policyVersion: "mystic-capture-policy-test-1",
-      now,
-    });
+    const createWorker = (leaseOwner: string) =>
+      new LotteryEvidenceCaptureWorker({
+        transport: { capture: transportCapture },
+        store: { putIfAbsent: storePut },
+        audit: { append: auditAppend },
+        ledger,
+        maxResponseBytes: 1024,
+        timeoutMs: 5_000,
+        leaseOwner,
+        createLeaseToken: () => "lease-" + leaseOwner,
+        leaseDurationMs: 60_000,
+        workerVersion: "mystic-capture-worker-test-1",
+        policyVersion: "mystic-capture-policy-test-1",
+        now,
+      });
     try {
       const firstWorker = createWorker("worker-before-restart");
-      await expect(firstWorker.capture(request, "capture-sqlite-recovery")).rejects.toThrow("audit unavailable");
-      expect(await ledger.get("capture-sqlite-recovery")).toMatchObject({ status: "stored", revision: 2 });
+      await expect(
+        firstWorker.capture(request, "capture-sqlite-recovery"),
+      ).rejects.toThrow("audit unavailable");
+      expect(await ledger.get("capture-sqlite-recovery")).toMatchObject({
+        status: "stored",
+        revision: 2,
+      });
       expect(transportCapture).toHaveBeenCalledOnce();
       expect(storePut).toHaveBeenCalledOnce();
 
       // Simulate downtime longer than the persisted lease, then create a fresh worker instance.
       clock += 61_000;
       const restartedWorker = createWorker("worker-after-restart");
-      const recovered = await restartedWorker.capture(request, "capture-sqlite-recovery");
+      const recovered = await restartedWorker.capture(
+        request,
+        "capture-sqlite-recovery",
+      );
 
       expect(recovered.manifest.captureId).toBe("capture-sqlite-recovery");
       expect(transportCapture).toHaveBeenCalledOnce();
       expect(storePut).toHaveBeenCalledOnce();
       expect(auditAppend).toHaveBeenCalledTimes(2);
-      expect(auditAppend).toHaveBeenLastCalledWith(expect.objectContaining({
-        idempotencyKey: "capture-sqlite-recovery",
-        contentHash: recovered.manifest.contentHash,
-        storageKey: recovered.storageKey,
-      }));
-      expect(await ledger.get("capture-sqlite-recovery")).toMatchObject({ status: "audited", revision: 4 });
+      expect(auditAppend).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          idempotencyKey: "capture-sqlite-recovery",
+          contentHash: recovered.manifest.contentHash,
+          storageKey: recovered.storageKey,
+        }),
+      );
+      expect(await ledger.get("capture-sqlite-recovery")).toMatchObject({
+        status: "audited",
+        revision: 4,
+      });
     } finally {
       ledger.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
   it("recovers a stored attempt after the owning worker process is killed before audit", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-process-crash-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-process-crash-"),
+    );
     const databasePath = join(directory, "attempts.sqlite");
-    const fixturePath = join(process.cwd(), "tools", "mystic-lottery-evidence-capture", "LotteryEvidenceCaptureWorker.process-fixture.ts");
+    const fixturePath = join(
+      process.cwd(),
+      "tools",
+      "mystic-lottery-evidence-capture",
+      "LotteryEvidenceCaptureWorker.process-fixture.ts",
+    );
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(databasePath);
     const startChild = (mode: "first" | "recover") => {
       const child = fork(fixturePath, [mode, databasePath, directory], {
@@ -362,20 +452,38 @@ describe("LotteryEvidenceCaptureWorker", () => {
       });
       let stderr = "";
       child.stderr?.setEncoding("utf8");
-      child.stderr?.on("data", chunk => { stderr += chunk; });
+      child.stderr?.on("data", (chunk) => {
+        stderr += chunk;
+      });
       return { child, getStderr: () => stderr };
     };
 
     try {
       const first = startChild("first");
-      const firstMessage = await new Promise<Record<string, unknown>>((resolve, reject) => {
-        first.child.once("message", message => resolve(message as Record<string, unknown>));
-        first.child.once("error", reject);
-        first.child.once("exit", (code, signal) => {
-          reject(new Error("First worker exited before the crash checkpoint (" + code + ", " + signal + "): " + first.getStderr()));
-        });
+      const firstMessage = await new Promise<Record<string, unknown>>(
+        (resolve, reject) => {
+          first.child.once("message", (message) =>
+            resolve(message as Record<string, unknown>),
+          );
+          first.child.once("error", reject);
+          first.child.once("exit", (code, signal) => {
+            reject(
+              new Error(
+                "First worker exited before the crash checkpoint (" +
+                  code +
+                  ", " +
+                  signal +
+                  "): " +
+                  first.getStderr(),
+              ),
+            );
+          });
+        },
+      );
+      expect(firstMessage).toMatchObject({
+        type: "stored-before-audit",
+        status: "stored",
       });
-      expect(firstMessage).toMatchObject({ type: "stored-before-audit", status: "stored" });
       expect(await ledger.get("capture-process-recovery")).toMatchObject({
         status: "stored",
         revision: 2,
@@ -383,26 +491,56 @@ describe("LotteryEvidenceCaptureWorker", () => {
       });
 
       first.child.kill("SIGKILL");
-      const [firstExitCode, firstExitSignal] = await once(first.child, "exit") as [number | null, NodeJS.Signals | null];
+      const [firstExitCode, firstExitSignal] = (await once(
+        first.child,
+        "exit",
+      )) as [number | null, NodeJS.Signals | null];
       expect(firstExitCode).not.toBe(0);
-      expect(firstExitSignal === "SIGKILL" || firstExitSignal === null).toBe(true);
+      expect(firstExitSignal === "SIGKILL" || firstExitSignal === null).toBe(
+        true,
+      );
 
       const recovery = startChild("recover");
-      const recoveryMessage = await new Promise<Record<string, unknown>>((resolve, reject) => {
-        recovery.child.once("message", message => resolve(message as Record<string, unknown>));
-        recovery.child.once("error", reject);
-        recovery.child.once("exit", (code, signal) => {
-          reject(new Error("Recovery worker exited before reporting completion (" + code + ", " + signal + "): " + recovery.getStderr()));
-        });
-      });
+      const recoveryMessage = await new Promise<Record<string, unknown>>(
+        (resolve, reject) => {
+          recovery.child.once("message", (message) =>
+            resolve(message as Record<string, unknown>),
+          );
+          recovery.child.once("error", reject);
+          recovery.child.once("exit", (code, signal) => {
+            reject(
+              new Error(
+                "Recovery worker exited before reporting completion (" +
+                  code +
+                  ", " +
+                  signal +
+                  "): " +
+                  recovery.getStderr(),
+              ),
+            );
+          });
+        },
+      );
       expect(recoveryMessage.type).toBe("completed");
-      const [recoveryExitCode] = await once(recovery.child, "exit") as [number | null, NodeJS.Signals | null];
+      const [recoveryExitCode] = (await once(recovery.child, "exit")) as [
+        number | null,
+        NodeJS.Signals | null,
+      ];
       expect(recoveryExitCode, recovery.getStderr()).toBe(0);
 
-      expect(await ledger.get("capture-process-recovery")).toMatchObject({ status: "audited", revision: 4 });
-      expect(readFileSync(join(directory, "transport.calls"), "utf8")).toBe("fetch\n");
-      expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe("put\n");
-      const auditEvent = JSON.parse(readFileSync(join(directory, "audit-event.json"), "utf8")) as {
+      expect(await ledger.get("capture-process-recovery")).toMatchObject({
+        status: "audited",
+        revision: 4,
+      });
+      expect(readFileSync(join(directory, "transport.calls"), "utf8")).toBe(
+        "fetch\n",
+      );
+      expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe(
+        "put\n",
+      );
+      const auditEvent = JSON.parse(
+        readFileSync(join(directory, "audit-event.json"), "utf8"),
+      ) as {
         idempotencyKey: string;
         captureId: string;
         contentHash: string;
@@ -421,29 +559,43 @@ describe("LotteryEvidenceCaptureWorker", () => {
   it("rejects a different request reusing the same attempt ID", async () => {
     const harness = createHarness();
     await harness.worker.capture(request, "capture-001");
-    await expect(harness.worker.capture({ ...request, purpose: "A different intent" }, "capture-001"))
-      .rejects.toThrow("already bound to a different request");
+    await expect(
+      harness.worker.capture(
+        { ...request, purpose: "A different intent" },
+        "capture-001",
+      ),
+    ).rejects.toThrow("already bound to a different request");
   });
 
   it("rejects invalid requests before reserving or calling the transport", async () => {
     const harness = createHarness();
-    await expect(harness.worker.capture({ ...request, sourceUrl: "http://127.0.0.1/" }, "capture-001"))
-      .rejects.toThrow("Invalid evidence capture request");
+    await expect(
+      harness.worker.capture(
+        { ...request, sourceUrl: "http://127.0.0.1/" },
+        "capture-001",
+      ),
+    ).rejects.toThrow("Invalid evidence capture request");
     expect(harness.capture).not.toHaveBeenCalled();
     expect(await harness.ledger.get()).toBeNull();
   });
 
   it("rejects private literal request destinations before reserving or invoking transport", async () => {
     const harness = createHarness();
-    await expect(harness.worker.capture({ ...request, sourceUrl: "https://127.0.0.1/private" }, "capture-001"))
-      .rejects.toThrow("Evidence request destination rejected");
+    await expect(
+      harness.worker.capture(
+        { ...request, sourceUrl: "https://127.0.0.1/private" },
+        "capture-001",
+      ),
+    ).rejects.toThrow("Evidence request destination rejected");
     expect(harness.capture).not.toHaveBeenCalled();
     expect(await harness.ledger.get()).toBeNull();
   });
 
   it("rejects responses that exceed the byte limit before storage", async () => {
     const harness = createHarness({ maxResponseBytes: 4 });
-    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("exceeded the configured byte limit");
+    await expect(
+      harness.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("exceeded the configured byte limit");
     expect(harness.putIfAbsent).not.toHaveBeenCalled();
     expect(harness.append).not.toHaveBeenCalled();
   });
@@ -452,7 +604,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
     const harness = createHarness({
       transportResponse: response({ headers: { "content-type": "text/html" } }),
     });
-    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("media type was not authorized");
+    await expect(
+      harness.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("media type was not authorized");
     expect(harness.putIfAbsent).not.toHaveBeenCalled();
   });
 
@@ -463,7 +617,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
         redirectChain: ["http://127.0.0.1/private"],
       }),
     });
-    await expect(insecure.worker.capture(request, "capture-001")).rejects.toThrow("final URL rejected");
+    await expect(
+      insecure.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("final URL rejected");
 
     const unsafePort = createHarness({
       transportResponse: response({
@@ -471,7 +627,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
         redirectChain: ["https://lottery.example.vn:8443/rules.pdf"],
       }),
     });
-    await expect(unsafePort.worker.capture(request, "capture-001")).rejects.toThrow("redirect destination rejected");
+    await expect(
+      unsafePort.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("redirect destination rejected");
 
     const mismatch = createHarness({
       transportResponse: response({
@@ -479,16 +637,22 @@ describe("LotteryEvidenceCaptureWorker", () => {
         redirectChain: [],
       }),
     });
-    await expect(mismatch.worker.capture(request, "capture-001")).rejects.toThrow("does not match its redirect chain");
+    await expect(
+      mismatch.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("does not match its redirect chain");
   });
 
   it("does not append a successful audit event when immutable storage fails", async () => {
     const append = vi.fn(async () => undefined);
     const store: LotteryEvidenceCaptureImmutableStore = {
-      putIfAbsent: vi.fn(async () => { throw new Error("storage unavailable"); }),
+      putIfAbsent: vi.fn(async () => {
+        throw new Error("storage unavailable");
+      }),
     };
     const harness = createHarness({ store, audit: { append } });
-    await expect(harness.worker.capture(request, "capture-001")).rejects.toThrow("storage unavailable");
+    await expect(
+      harness.worker.capture(request, "capture-001"),
+    ).rejects.toThrow("storage unavailable");
     expect(append).not.toHaveBeenCalled();
   });
 });
