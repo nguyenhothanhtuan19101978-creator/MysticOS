@@ -61,6 +61,25 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     });
   });
 
+  it("rejects a redirect outside the request hostname allowlist before DNS resolution", async () => {
+    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }]);
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
+      status: 302,
+      headers: { location: "https://untrusted.example/redirect" },
+      location: "https://untrusted.example/redirect",
+      body: new Uint8Array(),
+    }));
+    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+
+    await expect(transport.capture(request, {
+      ...policy,
+      allowedHosts: ["issuer-one.example.vn"]
+    })).rejects.toThrow(/hostname is not in the request allowlist/i);
+    expect(dnsLookup).toHaveBeenCalledOnce();
+    expect(requestHop).toHaveBeenCalledOnce();
+  });
+
   it("rejects a DNS-rebinding redirect target before opening its socket", async () => {
     const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
       .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
