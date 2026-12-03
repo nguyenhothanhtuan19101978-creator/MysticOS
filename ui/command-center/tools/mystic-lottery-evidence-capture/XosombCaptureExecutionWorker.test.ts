@@ -274,8 +274,7 @@ describe("XosombCaptureExecutionWorker", () => {
 
   it("does not audit or mark stored when the attempt lease is fenced before the durable transition", async () => {
     const harness = createHarness();
-    const originalRenew = harness.ledger.renewLease.bind(harness.ledger);
-    vi.spyOn(harness.ledger, "renewLease").mockImplementation(async input => {
+    const renewLeaseSpy = vi.spyOn(harness.ledger, "renewLease").mockImplementation(async input => {
       const current = await harness.ledger.get(input.captureAttemptId);
       return { disposition: "conflict" as const, record: current! };
     });
@@ -286,8 +285,7 @@ describe("XosombCaptureExecutionWorker", () => {
       expect(harness.adapterExecute).toHaveBeenCalledOnce();
       expect(harness.append).not.toHaveBeenCalled();
     } finally {
-      vi.mocked(harness.ledger.renewLease).mockRestore();
-      void originalRenew;
+      renewLeaseSpy.mockRestore();
       harness.close();
     }
   });
