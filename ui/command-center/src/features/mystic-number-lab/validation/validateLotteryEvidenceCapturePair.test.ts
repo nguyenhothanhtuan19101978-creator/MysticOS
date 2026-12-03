@@ -103,6 +103,11 @@ describe("lottery evidence capture request/manifest binding", () => {
             ...drawManifest,
             drawResultContext: undefined
         }).valid).toBe(false);
+        expect(validateLotteryEvidenceCapturePair(drawRequest, {
+            ...drawManifest,
+            redirectChain: ["https://untrusted.example/redirect"],
+            finalUrl: "https://untrusted.example/redirect"
+        }).valid).toBe(false);
     });
 
     it("rejects media types that the request did not authorize", () => {
