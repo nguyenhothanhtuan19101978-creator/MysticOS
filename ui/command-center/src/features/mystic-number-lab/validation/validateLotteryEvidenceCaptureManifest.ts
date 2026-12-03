@@ -108,7 +108,7 @@ export function validateLotteryEvidenceCaptureManifest(value: unknown): Validati
         } else {
             const draw = context as Record<string, unknown>;
             if (draw.captureKind !== "draw_result" || draw.lotteryTypeId !== "xsmb" ||
-                typeof draw.drawDate !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(draw.drawDate) ||
+                typeof draw.drawDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(draw.drawDate) ||
                 !Number.isFinite(Date.parse(draw.drawDate + "T00:00:00.000Z")) ||
                 new Date(draw.drawDate + "T00:00:00.000Z").toISOString().slice(0, 10) !== draw.drawDate ||
                 typeof draw.parserId !== "string" || !ID.test(draw.parserId) ||
