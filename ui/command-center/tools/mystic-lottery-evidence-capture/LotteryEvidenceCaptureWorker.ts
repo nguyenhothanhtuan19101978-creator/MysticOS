@@ -24,6 +24,8 @@ export interface LotteryEvidenceCaptureTransportPolicy {
   readonly maxResponseBytes: number;
   readonly maxRedirects: typeof MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS;
   readonly timeoutMs: number;
+  /** Optional exact hostname allowlist, checked before DNS for every redirect hop. */
+  readonly allowedHosts?: readonly string[];
 }
 
 /**
@@ -189,6 +191,7 @@ export class LotteryEvidenceCaptureWorker {
         maxResponseBytes: this.options.maxResponseBytes,
         maxRedirects: MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS,
         timeoutMs: this.options.timeoutMs,
+        ...(request.targetType === "draw_result" ? { allowedHosts: ["az24.vn", "www.az24.vn"] } : {}),
       });
 
       if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
