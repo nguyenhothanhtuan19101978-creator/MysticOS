@@ -8,6 +8,7 @@ import type {
     XosombCaptureImmutableStore,
     XosombCaptureTransport
 } from "../../contracts/XosombCaptureExecutionContracts";
+import { validateLotteryEvidenceCaptureResolvedAddresses } from "../../../../../tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureNetworkPolicy";
 import { createXosombAuthorizedCaptureRequest } from "./createXosombAuthorizedCaptureRequest";
 import { XosombCaptureExecutionAdapter } from "./XosombCaptureExecutionAdapter";
 
@@ -113,6 +114,7 @@ function createHarness(overrides: {
         maxResponseBytes: overrides.maxResponseBytes ?? 1024,
         maxRedirects: overrides.maxRedirects ?? 5,
         timeoutMs: 5_000,
+        validateResolvedAddresses: addresses => validateLotteryEvidenceCaptureResolvedAddresses(addresses).valid,
         workerVersion: "xosomb-capture-adapter-test-1",
         policyVersion: "xosomb-capture-policy-test-1",
         now: () => new Date("2026-12-03T02:00:00.000Z")
@@ -167,6 +169,9 @@ describe("XosombCaptureExecutionAdapter", () => {
                 expect(policy.authorizeRedirect(sourceUrl)).toBe(true);
                 expect(policy.authorizeRedirect("https://xosomb.com.vn/legal/terms")).toBe(false);
                 expect(policy.authorizeRedirect("https://attacker.example/results/xsmb")).toBe(false);
+                expect(policy.validateResolvedAddresses(["8.8.8.8"])).toBe(true);
+                expect(policy.validateResolvedAddresses(["127.0.0.1"])).toBe(false);
+                expect(policy.validateResolvedAddresses(["8.8.8.8", "10.0.0.1"])).toBe(false);
                 return response();
             })
         };
