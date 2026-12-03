@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { LotteryIssuerCatalogueEntry, LotteryStationCatalogueEntry } from "../contracts/LotteryIssuerStationContracts";
-import { resolveLotteryIssuer, resolveLotteryStation, validateLotteryIssuerRegistry, validateLotteryStationRegistry, validateLotteryIssuerStationEvidenceIntegrity } from "./LotteryIssuerStationRegistry";
+import { resolveLotteryIssuer, resolveLotteryStation, validateLotteryIssuerRegistry, validateLotteryStationRegistry, validateLotteryIssuerStationEvidenceIntegrity, validateLotteryIssuerStationGovernedEvidenceIntegrity } from "./LotteryIssuerStationRegistry";
 import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
 import type { LotterySourceRegistryEntry } from "../contracts/LotterySourceRegistryContracts";
-import { validateLotteryIssuerStationGovernedEvidenceIntegrity } from "./LotteryIssuerStationRegistry";
 
 const evidence = [{ sourceId: "regulator", sourceRecordId: "notice-2026", contentHash: "sha256:" + "a".repeat(64) }];
 const issuer: LotteryIssuerCatalogueEntry = {
@@ -161,9 +160,7 @@ describe("governed issuer and station catalogue evidence", () => {
             ...approvedSource,
             authority: "secondary",
             sourceFamily: "secondary",
-            upstreamSourceIds: ["regulator"],
-            reviewStatus: "pending_review",
-            reviewEvidence: []
+            reviewEvidence: [{ sourceId: "regulator", sourceRecordId: "notice-2026", contentHash: sourceSnapshot.contentHash }]
         };
         const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
             [issuer], [station], [secondaryEvidence], [secondarySource]
