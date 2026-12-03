@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { LotteryIssuerCatalogueEntry, LotteryStationCatalogueEntry } from "../contracts/LotteryIssuerStationContracts";
 import { resolveLotteryIssuer, resolveLotteryStation, validateLotteryIssuerRegistry, validateLotteryStationRegistry, validateLotteryIssuerStationEvidenceIntegrity } from "./LotteryIssuerStationRegistry";
 import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
+import type { LotterySourceRegistryEntry } from "../contracts/LotterySourceRegistryContracts";
+import { validateLotteryIssuerStationGovernedEvidenceIntegrity } from "./LotteryIssuerStationRegistry";
 
 const evidence = [{ sourceId: "regulator", sourceRecordId: "notice-2026", contentHash: "sha256:" + "a".repeat(64) }];
 const issuer: LotteryIssuerCatalogueEntry = {
@@ -109,5 +111,63 @@ describe("cross-registry evidence integrity", () => {
         const result = validateLotteryIssuerStationEvidenceIntegrity([issuer], [station], [secondarySnapshot]);
         expect(result.valid).toBe(false);
         if (!result.valid) expect(result.issues.some(issue => issue.code === "LOTTERY_CATALOGUE_SECONDARY_EVIDENCE_NOT_ALLOWED")).toBe(true);
+    });
+});
+
+
+describe("governed issuer and station catalogue evidence", () => {
+    const approvedSource: LotterySourceRegistryEntry = {
+        schemaVersion: 1,
+        sourceId: "regulator",
+        publisherId: "regulator-example",
+        authority: "regulator",
+        sourceFamily: "primary_official",
+        canonicalUrl: "https://regulator.example/catalogue",
+        upstreamSourceIds: [],
+        independenceGroupId: "regulator-origin",
+        supportedRegions: ["central"],
+        supportedStationIds: ["station-a"],
+        accessPolicy: "public",
+        reviewStatus: "approved",
+        effectiveFrom: "2026-01-01",
+        reviewEvidence: [{ sourceId: "regulator", sourceRecordId: "notice-2026", contentHash: sourceSnapshot.contentHash }]
+    };
+
+    it("requires approved source registry authority and exact region/station scope", () => {
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [station], [sourceSnapshot], [approvedSource]
+        );
+        expect(result.valid).toBe(true);
+    });
+
+    it("rejects pending sources even when their evidence snapshot exists and is official", () => {
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [station], [sourceSnapshot], [{ ...approvedSource, reviewStatus: "pending_review", reviewEvidence: [] }]
+        );
+        expect(result.valid).toBe(false);
+        if (!result.valid) expect(result.issues.some(issue => issue.code === "LOTTERY_CATALOGUE_SOURCE_NOT_APPROVED_FOR_SCOPE")).toBe(true);
+    });
+
+    it("rejects a source that is approved but not registered for the station scope", () => {
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [station], [sourceSnapshot], [{ ...approvedSource, supportedStationIds: [] }]
+        );
+        expect(result.valid).toBe(false);
+    });
+
+    it("rejects secondary sources even if their registry status is approved", () => {
+        const secondaryEvidence = { ...sourceSnapshot, authority: "secondary" as const };
+        const secondarySource: LotterySourceRegistryEntry = {
+            ...approvedSource,
+            authority: "secondary",
+            sourceFamily: "secondary",
+            upstreamSourceIds: ["regulator"],
+            reviewStatus: "pending_review",
+            reviewEvidence: []
+        };
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [station], [secondaryEvidence], [secondarySource]
+        );
+        expect(result.valid).toBe(false);
     });
 });
