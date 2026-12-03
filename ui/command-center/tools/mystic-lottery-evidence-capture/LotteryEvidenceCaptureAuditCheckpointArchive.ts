@@ -24,13 +24,14 @@ export interface LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver {
 }
 
 export interface LotteryEvidenceCaptureAuditCheckpointArchivePublisher {
-  /** Append a canonical record. Identical retries may be idempotent; replacement is forbidden. */
-  append(record: LotteryEvidenceCaptureAuditCheckpointArchiveRecord): Promise<{ readonly archiveRecordId: string }>;
+  /** Append the exact canonical UTF-8 JSON string. Identical retries may be idempotent; replacement is forbidden. */
+  append(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }>;
 }
 
 export interface LotteryEvidenceCaptureAuditCheckpointArchiveReader {
-  get(archiveRecordId: string): Promise<LotteryEvidenceCaptureAuditCheckpointArchiveRecord | null>;
-  list(): Promise<readonly LotteryEvidenceCaptureAuditCheckpointArchiveRecord[]>;
+  /** Return the exact stored canonical UTF-8 JSON string so callers can validate its bytes. */
+  get(archiveRecordId: string): Promise<string | null>;
+  list(): Promise<readonly string[]>;
 }
 
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
