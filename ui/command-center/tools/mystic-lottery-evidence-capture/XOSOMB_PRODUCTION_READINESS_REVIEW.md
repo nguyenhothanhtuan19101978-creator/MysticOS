@@ -127,7 +127,7 @@ Required before production:
 ## Additional integration coverage status
 
 - **Offline XOSOMB transport-to-adapter E2E:** implemented and verified on Machine 1 (6 files / 48 tests passed). The test uses a loopback TLS server and the real shared pinned HTTPS hop; it does not contact a live source or exercise production DNS/egress.
-- **Coordinated backup/restore:** a new quiesced local integration test and operator plan were added under P5.DO.3c.16. Machine 1 verification is pending. The test copies the object root, attempt ledger and audit database as one recovery set, then verifies the restored attempt, audit chain, exact object bytes, full object integrity and orphan reconciliation.
+- **Coordinated backup/restore:** implemented and verified on Machine 1 under P5.DO.3c.16 (5 files / 37 tests passed). The quiesced local test copies the object root, attempt ledger and audit database as one recovery set, then verifies the restored attempt, audit chain, exact object bytes, full object integrity and orphan reconciliation.
 - The backup/restore test is not a live snapshot, deployment-volume drill, or host/power-loss durability test. The accepted NTFS directory-entry limitation remains unchanged.
 
 ## Explicit safety invariants
@@ -141,6 +141,6 @@ Required before production:
 
 ## Decision
 
-**Engineering components: substantially implemented. Machine 1 has verified the offline XOSOMB E2E targeted regression (6 files / 48 tests passed); P5.DO.3c.16 coordinated backup/restore verification is pending.**
+**Engineering components: substantially implemented. Machine 1 has verified the offline XOSOMB E2E targeted regression (6 files / 48 tests passed) and the quiesced coordinated backup/restore regression (5 files / 37 tests passed).**
 
 **Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B4–B6 remain operational assurance blockers to close and verify before production. B3 process-crash recovery is verified, but does not close B4 host/power-loss durability. The offline E2E result does not change these gates. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
