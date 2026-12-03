@@ -57,10 +57,23 @@ describe("lottery source registry", () => {
         expect(result.valid).toBe(true);
     });
 
-    it("rejects duplicate source identities", () => {
+    it("rejects overlapping versions of the same source identity", () => {
         const result = validateLotterySourceRegistry([official, official], [evidence]);
         expect(result.valid).toBe(false);
-        if (!result.valid) expect(result.issues.some(item => item.code === "DUPLICATE_LOTTERY_SOURCE_ID")).toBe(true);
+        if (!result.valid) expect(result.issues.some(item => item.code === "OVERLAPPING_LOTTERY_SOURCE_EFFECTIVE_RANGES")).toBe(true);
+    });
+
+    it("preserves non-overlapping source versions when publisher and access policy change", () => {
+        const earlier = { ...official, effectiveFrom: "2025-01-01", effectiveTo: "2025-12-31" };
+        const later = {
+            ...official, publisherId: "new-official-publisher", accessPolicy: "licensed" as const,
+            effectiveFrom: "2026-01-01"
+        };
+        const result = validateLotterySourceRegistry([earlier, later], [evidence]);
+        expect(result.valid).toBe(true);
+        expect(resolveApprovedLotterySource([earlier, later], {
+            sourceId: "official-source", asOfDate: "2025-06-01", regionId: "south", stationId: "station-a"
+        }, [evidence]).valid).toBe(true);
     });
 
     it("rejects self references and missing upstream identities", () => {
