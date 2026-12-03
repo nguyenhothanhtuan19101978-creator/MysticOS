@@ -1,7 +1,7 @@
 # XOSOMB transport security contract audit
 
-Status: contract hardening implemented; concrete XOSOMB transport integration remains pending.
-Scope: P5.DO.3c.10. This document does not authorize live capture or source activation.
+Status: concrete XOSOMB transport, socket-peer verification, cancellable DNS, and deterministic local TLS fixtures implemented; Machine 1 verification pending.
+Scope: P5.DO.3c.10–3c.13. This document does not authorize live capture or source activation.
 
 ## Existing shared network primitives
 
