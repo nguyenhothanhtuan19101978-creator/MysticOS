@@ -108,8 +108,12 @@ export function validateXosombCaptureAuthorization(
     let requested: URL;
     try {
         requested = new URL(input.requestedUrl);
+        if (requested.protocol !== "https:" || !requested.hostname || requested.username || requested.password ||
+            (requested.port !== "" && requested.port !== "443") || requested.hash) {
+            throw new Error("Unsafe XOSOMB request URL");
+        }
     } catch {
-        return validationFailure([issue("INVALID_XOSOMB_REQUEST_URL", "requestedUrl", "Requested XOSOMB URL must be a valid HTTPS URL.")]);
+        return validationFailure([issue("INVALID_XOSOMB_REQUEST_URL", "requestedUrl", "Requested XOSOMB URL must use HTTPS, standard port 443, contain no credentials, and have no fragment.")]);
     }
     const authorizationOrigin = typeof record.canonicalOrigin === "string" ? record.canonicalOrigin : "";
     const pathPrefixes = record.allowedPathPrefixes as string[];
