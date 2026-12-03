@@ -153,7 +153,35 @@ describe("createXosombAuthorizedCaptureRequest", () => {
         }
     });
 
-    it("returns a deeply frozen request whose security-critical fields cannot be changed", () => {\n        const result = create();\n        expect(result.valid).toBe(true);\n        if (result.valid) {\n            expect(Object.isFrozen(result.value)).toBe(true);\n            expect(Object.isFrozen(result.value.expectedMediaTypes)).toBe(true);\n            expect(Object.isFrozen(result.value.authorizationBinding)).toBe(true);\n            expect(Object.isFrozen(result.value.authorizationBinding.permissionEvidence)).toBe(true);\n            expect(Reflect.set(result.value, "publisherId", "attacker")).toBe(false);\n            expect(Reflect.set(result.value.authorizationBinding, "authorizationId", "attacker")).toBe(false);\n            expect(Reflect.set(result.value.authorizationBinding.permissionEvidence, "contentHash", "sha256:" + "f".repeat(64))).toBe(false);\n            expect(result.value.publisherId).toBe("northern-council");\n        }\n    });\n\n    it("rejects encoded path separators, dot segments and double-encoding", () => {\n        for (const requestedPath of [\n            "/results/xsmb%2f..%2flegal",\n            "/results/xsmb/%2e%2e/legal",\n            "/results/xsmb%5c..%5clegal",\n            "/results/xsmb%252f..%252flegal"\n        ]) {\n            const result = create({ requestedPath });\n            expect(result.valid).toBe(false);\n            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_FACTORY_PATH");\n        }\n    });\n\n    it("rejects malformed request identity and dates", () => {
+    it("returns a deeply frozen request whose security-critical fields cannot be changed", () => {
+        const result = create();
+        expect(result.valid).toBe(true);
+        if (result.valid) {
+            expect(Object.isFrozen(result.value)).toBe(true);
+            expect(Object.isFrozen(result.value.expectedMediaTypes)).toBe(true);
+            expect(Object.isFrozen(result.value.authorizationBinding)).toBe(true);
+            expect(Object.isFrozen(result.value.authorizationBinding.permissionEvidence)).toBe(true);
+            expect(Reflect.set(result.value, "publisherId", "attacker")).toBe(false);
+            expect(Reflect.set(result.value.authorizationBinding, "authorizationId", "attacker")).toBe(false);
+            expect(Reflect.set(result.value.authorizationBinding.permissionEvidence, "contentHash", "sha256:" + "f".repeat(64))).toBe(false);
+            expect(result.value.publisherId).toBe("northern-council");
+        }
+    });
+
+    it("rejects encoded path separators, dot segments and double-encoding", () => {
+        for (const requestedPath of [
+            "/results/xsmb%2f..%2flegal",
+            "/results/xsmb/%2e%2e/legal",
+            "/results/xsmb%5c..%5clegal",
+            "/results/xsmb%252f..%252flegal"
+        ]) {
+            const result = create({ requestedPath });
+            expect(result.valid).toBe(false);
+            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_FACTORY_PATH");
+        }
+    });
+
+    it("rejects malformed request identity and dates", () => {
         expect(create({ requestId: "../bad" }).valid).toBe(false);
         expect(create({ requestedBy: "" }).valid).toBe(false);
         expect(create({ requestedAt: "2026-02-30T09:00:00+07:00" }).valid).toBe(false);
