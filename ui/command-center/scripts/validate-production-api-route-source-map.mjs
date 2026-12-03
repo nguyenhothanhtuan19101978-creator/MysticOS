@@ -5,6 +5,12 @@ import { fileURLToPath } from "node:url";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDirectory, "..");
 
+function includesSourceEvidence(source, evidence) {
+  const normalizedSource = source.replace(/\s+/g, " ");
+  const normalizedEvidence = evidence.replace(/\s+/g, " ").trim();
+  return normalizedSource.includes(normalizedEvidence);
+}
+
 export const routeSourceEvidence = [
   { route: "/__mysticos/founder-auth/login", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_LOGIN_PATH = "/__mysticos/founder-auth/login"' },
   { route: "/__mysticos/founder-auth/session", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_SESSION_PATH = "/__mysticos/founder-auth/session"' },
@@ -34,7 +40,7 @@ export function validateProductionApiRouteSourceMap(sourceFiles) {
     const source = sourceFiles[item.source];
     if (typeof source !== "string") {
       issues.push("source file unavailable for " + item.route + ": " + item.source);
-    } else if (!source.includes(item.evidence)) {
+    } else if (!includesSourceEvidence(source, item.evidence)) {
       issues.push("source evidence missing for " + item.route + " in " + item.source);
     }
   }
