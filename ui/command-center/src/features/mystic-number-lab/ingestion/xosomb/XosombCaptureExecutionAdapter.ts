@@ -39,6 +39,23 @@ function fail(code: string, message: string): never {
     throw new XosombCaptureExecutionError(code, message);
 }
 
+function deepFreeze<T>(value: T, seen = new WeakSet<object>()): T {
+    if (!value || typeof value !== "object") return value;
+    const objectValue = value as unknown as object;
+    if (seen.has(objectValue)) return value;
+    seen.add(objectValue);
+    for (const child of Object.values(objectValue)) deepFreeze(child, seen);
+    return Object.freeze(value);
+}
+
+function immutableJsonSnapshot<T>(value: T): T {
+    try {
+        return deepFreeze(JSON.parse(JSON.stringify(value)) as T);
+    } catch {
+        fail("XOSOMB_EXECUTION_INPUT_NOT_SERIALIZABLE", "Authorization, registry and evidence inputs must be plain serializable records.");
+    }
+}
+
 /**
  * Isolated XOSOMB execution core. It does not use the AZ24 worker, create
  * network clients, schedule work, or approve a source. Transport and immutable
@@ -74,20 +91,31 @@ export class XosombCaptureExecutionAdapter {
             fail("INVALID_XOSOMB_CAPTURE_ID", "captureId must be a stable identifier.");
         }
 
-        const requestResult = validateXosombAuthorizedCaptureRequest({
-            request: input.request,
-            authorization: input.authorization,
-            sourceRegistryEntries: input.sourceRegistryEntries,
-            sourceEvidenceRecords: input.sourceEvidenceRecords,
+        const requestSnapshot = immutableJsonSnapshot(input.request);
+        const authorizationSnapshot = immutableJsonSnapshot(input.authorization);
+        const sourceRegistryEntries = immutableJsonSnapshot(input.sourceRegistryEntries);
+        const sourceEvidenceRecords = immutableJsonSnapshot(input.sourceEvidenceRecords);
+        const validationInput = {
+            request: requestSnapshot,
+            authorization: authorizationSnapshot,
+            sourceRegistryEntries,
+            sourceEvidenceRecords,
             asOfDate: input.asOfDate
-        });
+        };
+        const requestResult = validateXosombAuthorizedCaptureRequest(validationInput);
         if (!requestResult.valid) {
             fail("XOSOMB_CAPTURE_REQUEST_REJECTED", "Authorized XOSOMB request rejected: " + requestResult.issues.map(item => item.code).join(", "));
         }
-        const request = requestResult.value;
+        const request = immutableJsonSnapshot(requestResult.value);
         const requestUrl = new URL(request.sourceUrl);
+        const authorizationInput: XosombCaptureExecutionInput = {
+            ...input,
+            authorization: authorizationSnapshot,
+            sourceRegistryEntries,
+            sourceEvidenceRecords
+        };
         const authorizeRedirect = (destinationUrl: string): boolean =>
-            typeof destinationUrl === "string" && authorizationAllows(destinationUrl, input);
+            typeof destinationUrl === "string" && authorizationAllows(destinationUrl, authorizationInput);
 
         const response = await this.options.transport.capture(request, {
             maxResponseBytes: this.options.maxResponseBytes,
@@ -187,9 +215,9 @@ export class XosombCaptureExecutionAdapter {
         const manifestResult = validateXosombAuthorizedCaptureManifest({
             request,
             manifest,
-            authorization: input.authorization,
-            sourceRegistryEntries: input.sourceRegistryEntries,
-            sourceEvidenceRecords: input.sourceEvidenceRecords,
+            authorization: authorizationSnapshot,
+            sourceRegistryEntries,
+            sourceEvidenceRecords,
             asOfDate: input.asOfDate
         });
         if (!manifestResult.valid) {
