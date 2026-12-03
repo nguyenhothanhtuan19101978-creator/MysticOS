@@ -5,10 +5,16 @@ import { fileURLToPath } from "node:url";
 const scriptDirectory = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(scriptDirectory, "..");
 
+function includesSourceEvidence(source, evidence) {
+  const normalizedSource = source.replace(/\s+/g, " ");
+  const normalizedEvidence = evidence.replace(/\s+/g, " ").trim();
+  return normalizedSource.includes(normalizedEvidence);
+}
+
 export const routeMethodEvidence = [
   { route: "/__mysticos/founder-auth/login", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/founder-auth/session", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'if (path === FOUNDER_AUTH_SESSION_PATH)', methodEvidence: 'if (req.method !== "POST")' },
-  { route: "/__mysticos/founder-auth/logout", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_LOGOUT_PATH].includes(target)', methodEvidence: 'if (req.method !== "POST")' },
+  { route: "/__mysticos/founder-auth/logout", methods: "POST", source: "tools/founder-auth-server/FounderAuthenticationHttpHandler.ts", evidence: 'FOUNDER_AUTH_LOGOUT_PATH, ].includes(target)', methodEvidence: 'if (req.method !== "POST")' },
   { route: "/__mysticos/zalo/login", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_LOGIN_PATH && req.method === "GET"' },
   { route: "/__mysticos/zalo/callback", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_CALLBACK_PATH && req.method === "GET"' },
   { route: "/__mysticos/zalo/session", methods: "GET", source: "tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts", evidence: 'url.pathname === ZALO_AUTH_SESSION_PATH && req.method === "GET"' },
@@ -63,7 +69,7 @@ export function validateProductionApiMethodContract({ inventory, sourceFiles, ma
 
     const source = sourceFiles[item.source];
     if (typeof source !== "string") issues.push("method source unavailable for " + item.route + ": " + item.source);
-    else if (!source.includes(item.evidence)) issues.push("route/source evidence missing for " + item.route + " in " + item.source);
+    else if (!includesSourceEvidence(source, item.evidence)) issues.push("route/source evidence missing for " + item.route + " in " + item.source);
     const methodSourcePath = item.methodSource ?? item.source;
     const methodSource = sourceFiles[methodSourcePath];
     if (item.methodEvidence && (typeof methodSource !== "string" || !methodSource.includes(item.methodEvidence))) {
