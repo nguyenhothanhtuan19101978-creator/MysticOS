@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -8,6 +8,7 @@ import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEviden
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
 import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
+import { LotteryEvidenceCaptureOrphanReconciler } from "./LotteryEvidenceCaptureOrphanReconciler.js";
 
 const directories: string[] = [];
 const request: LotteryEvidenceCaptureRequest = {
@@ -34,12 +35,17 @@ afterEach(() => {
 });
 
 describe("Lottery evidence concrete persistence adapters", () => {
-  it("stores exact bytes, appends one durable audit event, and completes the ledger", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-persistence-integration-"));
+  it("restores a quiesced coordinated backup of the object root, attempt ledger, and audit database", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-backup-restore-"));
     directories.push(directory);
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"));
-    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(join(directory, "objects"));
+    const sourceDirectory = join(directory, "source");
+    const backupDirectory = join(directory, "backup");
+    const restoredDirectory = join(directory, "restored");
+    mkdirSync(sourceDirectory);
+
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(sourceDirectory, "attempts.sqlite"));
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(sourceDirectory, "audit.sqlite"));
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(join(sourceDirectory, "objects"));
     const transportCapture = vi.fn(async () => ({
       status: 200,
       finalUrl: request.sourceUrl,
@@ -56,38 +62,78 @@ describe("Lottery evidence concrete persistence adapters", () => {
       ledger,
       maxResponseBytes: 1024,
       timeoutMs: 1000,
-      leaseOwner: "worker-persistence-integration",
-      createLeaseToken: () => "fresh-lease-token-persistence-integration-" + (++leaseTokenSequence),
+      leaseOwner: "worker-backup-restore-integration",
+      createLeaseToken: () => "fresh-lease-token-backup-restore-" + (++leaseTokenSequence),
       leaseDurationMs: 5000,
-      workerVersion: "mystic-capture-worker-integration-1",
-      policyVersion: "mystic-capture-policy-integration-1",
+      workerVersion: "mystic-capture-worker-backup-restore-1",
+      policyVersion: "mystic-capture-policy-backup-restore-1",
       now: () => new Date(clock += 1000),
     });
 
-    try {
-      const first = await worker.capture(request, "capture-persistence-adapters");
-      const second = await worker.capture(request, "capture-persistence-adapters");
-      const objectPath = join(directory, "objects", ...storageKey.split("/"));
-      const auditEvent = await audit.get("capture-persistence-adapters");
+    const first = await worker.capture(request, "capture-backup-restore");
+    const second = await worker.capture(request, "capture-backup-restore");
+    expect(first).toEqual(second);
+    expect(first.manifest.contentHash).toBe(contentHash);
+    expect(first.storageKey).toBe(storageKey);
+    expect(transportCapture).toHaveBeenCalledOnce();
+    expect(await ledger.get("capture-backup-restore")).toMatchObject({
+      status: "audited",
+      revision: 3,
+    });
 
-      expect(first).toEqual(second);
-      expect(first.manifest.contentHash).toBe(contentHash);
-      expect(first.storageKey).toBe(storageKey);
-      expect(readFileSync(objectPath)).toEqual(Buffer.from(bytes));
-      expect(auditEvent).toMatchObject({
-        idempotencyKey: "capture-persistence-adapters",
-        captureId: "capture-persistence-adapters",
+    // Quiesce all writers and close both SQLite connections before copying the
+    // complete recovery set. This is a controlled offline copy, not a live snapshot.
+    audit.close();
+    ledger.close();
+    cpSync(sourceDirectory, backupDirectory, { recursive: true });
+    cpSync(backupDirectory, restoredDirectory, { recursive: true });
+
+    const restoredLedger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(restoredDirectory, "attempts.sqlite"));
+    const restoredAudit = new SqliteLotteryEvidenceCaptureAuditSink(join(restoredDirectory, "audit.sqlite"));
+    const restoredStore = new FileSystemLotteryEvidenceCaptureImmutableStore(join(restoredDirectory, "objects"));
+    try {
+      const restoredAttempt = await restoredLedger.get("capture-backup-restore");
+      const restoredAuditEvent = await restoredAudit.get("capture-backup-restore");
+      const chain = await restoredAudit.verifyChain();
+      const integrity = await restoredStore.verifyObjectIntegrity();
+      const reconciliation = await new LotteryEvidenceCaptureOrphanReconciler(
+        restoredLedger,
+        restoredStore,
+        () => new Date("2026-11-26T03:10:00.000Z"),
+      ).reconcile();
+      const restoredObjectPath = join(restoredDirectory, "objects", ...storageKey.split("/"));
+
+      expect(restoredAttempt).toMatchObject({
+        status: "audited",
+        revision: 3,
         contentHash,
         storageKey,
       });
-      expect(await ledger.get("capture-persistence-adapters")).toMatchObject({
-        status: "audited",
-        revision: 3,
+      expect(restoredAuditEvent).toMatchObject({
+        idempotencyKey: "capture-backup-restore",
+        captureId: "capture-backup-restore",
+        contentHash,
+        storageKey,
       });
-      expect(transportCapture).toHaveBeenCalledOnce();
+      expect(chain).toMatchObject({
+        valid: true,
+        verifiedEventCount: 1,
+        headSequence: 1,
+      });
+      expect(readFileSync(restoredObjectPath)).toEqual(Buffer.from(bytes));
+      expect(integrity).toMatchObject({
+        verifiedObjectKeys: [storageKey],
+        findings: [],
+      });
+      expect(reconciliation).toMatchObject({
+        orphanedStorageKeys: [],
+        missingReferencedObjects: [],
+        referencedObjectCount: 1,
+        publishedObjectCount: 1,
+      });
     } finally {
-      audit.close();
-      ledger.close();
+      restoredAudit.close();
+      restoredLedger.close();
     }
   });
 });
