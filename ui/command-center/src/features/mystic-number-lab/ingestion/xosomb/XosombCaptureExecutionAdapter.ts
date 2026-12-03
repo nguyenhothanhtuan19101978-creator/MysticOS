@@ -115,7 +115,7 @@ export class XosombCaptureExecutionAdapter {
             fail("XOSOMB_CAPTURE_CLOCK_REJECTED", error instanceof Error ? error.message : "Unable to evaluate authorization date.");
         }
         if (input.asOfDate !== trustedAsOfDate) {
-            fail("XOSOMB_CAPTURE_DATE_NOT_CURRENT", "Authorization must be evaluated against the trusted current date in the request timezone.");
+            fail("XOSOMB_CAPTURE_DATE_NOT_CURRENT", "Authorization must be evaluated against the trusted current date in the XOSOMB source timezone.");
         }
         const authorizationSnapshot = immutableJsonSnapshot(input.authorization);
         const sourceRegistryEntries = immutableJsonSnapshot(input.sourceRegistryEntries);
