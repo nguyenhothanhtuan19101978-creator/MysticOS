@@ -1,0 +1,298 @@
+import { createHash } from "node:crypto";
+import { describe, expect, it, vi } from "vitest";
+import type { LotterySourceEvidenceRecord } from "../../contracts/LotterySourceEvidenceContracts";
+import type { LotterySourceRegistryEntry } from "../../contracts/LotterySourceRegistryContracts";
+import type { XosombCaptureAuthorization } from "../../contracts/XosombCaptureAuthorizationContracts";
+import type {
+    XosombCaptureHttpResponse,
+    XosombCaptureImmutableStore,
+    XosombCaptureTransport
+} from "../../contracts/XosombCaptureExecutionContracts";
+import { createXosombAuthorizedCaptureRequest } from "./createXosombAuthorizedCaptureRequest";
+import { XosombCaptureExecutionAdapter } from "./XosombCaptureExecutionAdapter";
+
+const permissionHash = "sha256:" + "b".repeat(64);
+const evidence: LotterySourceEvidenceRecord = {
+    schemaVersion: 1,
+    sourceId: "xosomb-candidate",
+    sourceRecordId: "permission-snapshot-01",
+    sourceVersion: "1",
+    publisherId: "northern-council",
+    authority: "official_regional_council",
+    title: "Synthetic written permission evidence",
+    sourceUrl: "https://xosomb.com.vn/legal/permission",
+    contentHash: permissionHash,
+    retrievedAt: "2026-12-01T10:00:00+07:00",
+    mediaType: "application/pdf",
+    language: "vi"
+};
+const registry: LotterySourceRegistryEntry = {
+    schemaVersion: 1,
+    sourceId: "xosomb-candidate",
+    publisherId: "northern-council",
+    authority: "official_regional_council",
+    sourceFamily: "official_regional",
+    canonicalUrl: "https://xosomb.com.vn/",
+    upstreamSourceIds: [],
+    independenceGroupId: "northern-council-origin",
+    supportedRegions: ["north"],
+    supportedStationIds: [],
+    accessPolicy: "public",
+    reviewStatus: "approved",
+    effectiveFrom: "2026-01-01",
+    reviewEvidence: [{ sourceId: evidence.sourceId, sourceRecordId: evidence.sourceRecordId, contentHash: evidence.contentHash }]
+};
+const authorization: XosombCaptureAuthorization = {
+    schemaVersion: 1,
+    authorizationId: "xosomb-permission-v1",
+    sourceId: "xosomb-candidate",
+    publisherId: "northern-council",
+    canonicalOrigin: "https://xosomb.com.vn",
+    allowedPathPrefixes: ["/results/xsmb"],
+    allowedMethods: ["GET"],
+    allowedMediaTypes: ["text/html"],
+    purpose: "draw_result",
+    permissionBasis: "written_permission",
+    status: "approved",
+    effectiveFrom: "2026-12-01",
+    reviewedAt: "2026-12-02T09:00:00+07:00",
+    reviewerId: "governance-reviewer",
+    permissionEvidence: {
+        sourceId: evidence.sourceId,
+        sourceRecordId: evidence.sourceRecordId,
+        contentHash: evidence.contentHash
+    }
+};
+const asOfDate = "2026-12-03";
+const bytes = new TextEncoder().encode("<html><h1>Synthetic XSMB</h1></html>");
+const sourceUrl = "https://xosomb.com.vn/results/xsmb/2026-12-02";
+
+function makeRequest() {
+    const result = createXosombAuthorizedCaptureRequest({
+        authorization,
+        sourceRegistryEntries: [registry],
+        sourceEvidenceRecords: [evidence],
+        requestId: "xosomb-xsmb-2026-12-02",
+        requestedBy: "research-operator",
+        requestedAt: "2026-12-03T09:00:00+07:00",
+        drawDate: "2026-12-02",
+        requestedPath: "/results/xsmb/2026-12-02"
+    });
+    if (!result.valid) throw new Error("Synthetic request fixture invalid: " + result.issues.map(item => item.code).join(", "));
+    return result.value;
+}
+
+function response(overrides: Partial<XosombCaptureHttpResponse> = {}): XosombCaptureHttpResponse {
+    return {
+        status: 200,
+        body: bytes,
+        headers: { "content-type": "text/html; charset=utf-8", "content-length": String(bytes.byteLength) },
+        redirectChain: [],
+        finalUrl: sourceUrl,
+        ...overrides
+    };
+}
+
+function createHarness(overrides: {
+    response?: XosombCaptureHttpResponse;
+    authorization?: unknown;
+    sourceRegistryEntries?: readonly LotterySourceRegistryEntry[];
+    sourceEvidenceRecords?: readonly LotterySourceEvidenceRecord[];
+    maxResponseBytes?: number;
+    maxRedirects?: number;
+    store?: XosombCaptureImmutableStore;
+    transport?: XosombCaptureTransport;
+} = {}) {
+    const capture = vi.fn(async () => overrides.response ?? response());
+    const putIfAbsent = vi.fn(async (input: { key: string }) => ({ storageKey: input.key }));
+    const transport = overrides.transport ?? { capture };
+    const store = overrides.store ?? { putIfAbsent };
+    const adapter = new XosombCaptureExecutionAdapter({
+        transport,
+        store,
+        maxResponseBytes: overrides.maxResponseBytes ?? 1024,
+        maxRedirects: overrides.maxRedirects ?? 5,
+        timeoutMs: 5_000,
+        workerVersion: "xosomb-capture-adapter-test-1",
+        policyVersion: "xosomb-capture-policy-test-1",
+        now: () => new Date("2026-12-03T02:00:00.000Z")
+    });
+    const input = {
+        request: makeRequest(),
+        captureId: "xosomb-capture-test-001",
+        authorization: overrides.authorization ?? authorization,
+        sourceRegistryEntries: overrides.sourceRegistryEntries ?? [registry],
+        sourceEvidenceRecords: overrides.sourceEvidenceRecords ?? [evidence],
+        asOfDate
+    };
+    return { adapter, input, capture, putIfAbsent };
+}
+
+describe("XosombCaptureExecutionAdapter", () => {
+    it("stores exact response bytes by SHA-256 and returns a pending manifest bound to authorization", async () => {
+        const harness = createHarness();
+        const result = await harness.adapter.execute(harness.input);
+        const digest = createHash("sha256").update(bytes).digest("hex");
+        expect(result.storageKey).toBe("sha256/" + digest.slice(0, 2) + "/" + digest);
+        expect(result.manifest.contentHash).toBe("sha256:" + digest);
+        expect(result.manifest.sourceRecordId).toBe("sha256-" + digest);
+        expect(result.manifest.contentLengthBytes).toBe(bytes.byteLength);
+        expect(result.manifest.reviewStatus).toBe("pending_review");
+        expect(result.manifest.authorizationBinding.authorizationId).toBe(authorization.authorizationId);
+        expect(result.manifest.xosombDrawResultContext).toEqual({
+            captureKind: "draw_result",
+            lotteryTypeId: "xsmb",
+            drawDate: "2026-12-02",
+            parserId: "xosomb-northern-xsmb-html",
+            parserVersion: "1"
+        });
+        expect(harness.putIfAbsent).toHaveBeenCalledWith(expect.objectContaining({
+            key: result.storageKey,
+            contentHash: "sha256:" + digest,
+            bytes: expect.any(Uint8Array),
+            manifest: result.manifest
+        }));
+        expect(harness.capture).toHaveBeenCalledOnce();
+    });
+
+    it("supplies the transport with an exact-origin policy and an authorization callback", async () => {
+        const transport: XosombCaptureTransport = {
+            capture: vi.fn(async (_request, policy) => {
+                expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
+                expect(policy.maxRedirects).toBe(5);
+                expect(policy.authorizeRedirect(sourceUrl)).toBe(true);
+                expect(policy.authorizeRedirect("https://xosomb.com.vn/legal/terms")).toBe(false);
+                expect(policy.authorizeRedirect("https://attacker.example/results/xsmb")).toBe(false);
+                return response();
+            })
+        };
+        const harness = createHarness({ transport });
+        await harness.adapter.execute(harness.input);
+        expect(transport.capture).toHaveBeenCalledOnce();
+    });
+
+    it("rejects pending authorization before invoking transport or storage", async () => {
+        const harness = createHarness({ authorization: { ...authorization, status: "pending_review" } });
+        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+            code: "XOSOMB_CAPTURE_REQUEST_REJECTED"
+        });
+        expect(harness.capture).not.toHaveBeenCalled();
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    });
+
+    it("rejects redirects outside the approved path before storage", async () => {
+        const harness = createHarness({
+            response: response({
+                redirectChain: ["https://xosomb.com.vn/legal/terms"],
+                finalUrl: "https://xosomb.com.vn/legal/terms"
+            })
+        });
+        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+            code: "XOSOMB_REDIRECT_NOT_AUTHORIZED"
+        });
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    });
+
+    it("rejects cross-origin redirects and final URLs", async () => {
+        const redirect = createHarness({
+            response: response({
+                redirectChain: ["https://attacker.example/results/xsmb"],
+                finalUrl: "https://attacker.example/results/xsmb"
+            })
+        });
+        await expect(redirect.adapter.execute(redirect.input)).rejects.toMatchObject({
+            code: "XOSOMB_REDIRECT_NOT_AUTHORIZED"
+        });
+
+        const final = createHarness({
+            response: response({ finalUrl: "https://attacker.example/results/xsmb" })
+        });
+        await expect(final.adapter.execute(final.input)).rejects.toMatchObject({
+            code: "XOSOMB_FINAL_URL_NOT_AUTHORIZED"
+        });
+    });
+
+    it("rejects duplicate redirect destinations and redirect-chain mismatches", async () => {
+        const duplicate = createHarness({
+            response: response({
+                redirectChain: [sourceUrl],
+                finalUrl: sourceUrl
+            })
+        });
+        await expect(duplicate.adapter.execute(duplicate.input)).rejects.toMatchObject({
+            code: "XOSOMB_REDIRECT_NOT_AUTHORIZED"
+        });
+
+        const mismatch = createHarness({
+            response: response({
+                redirectChain: ["https://xosomb.com.vn/results/xsmb/redirected"],
+                finalUrl: sourceUrl
+            })
+        });
+        await expect(mismatch.adapter.execute(mismatch.input)).rejects.toMatchObject({
+            code: "XOSOMB_FINAL_URL_CHAIN_MISMATCH"
+        });
+    });
+
+    it("rejects non-success HTTP statuses and empty or oversized bodies", async () => {
+        const status = createHarness({ response: response({ status: 503 }) });
+        await expect(status.adapter.execute(status.input)).rejects.toMatchObject({ code: "XOSOMB_HTTP_STATUS_REJECTED" });
+
+        const empty = createHarness({ response: response({ body: new Uint8Array() }) });
+        await expect(empty.adapter.execute(empty.input)).rejects.toMatchObject({ code: "XOSOMB_RESPONSE_BYTES_INVALID" });
+
+        const large = createHarness({ maxResponseBytes: 4 });
+        await expect(large.adapter.execute(large.input)).rejects.toMatchObject({ code: "XOSOMB_RESPONSE_TOO_LARGE" });
+    });
+
+    it("rejects unexpected media types, compressed bodies and inconsistent content length", async () => {
+        const media = createHarness({ response: response({ headers: { "content-type": "application/json" } }) });
+        await expect(media.adapter.execute(media.input)).rejects.toMatchObject({ code: "XOSOMB_MEDIA_TYPE_REJECTED" });
+
+        const compressed = createHarness({
+            response: response({ headers: { "content-type": "text/html", "content-encoding": "gzip" } })
+        });
+        await expect(compressed.adapter.execute(compressed.input)).rejects.toMatchObject({ code: "XOSOMB_CONTENT_ENCODING_REJECTED" });
+
+        const length = createHarness({
+            response: response({ headers: { "content-type": "text/html", "content-length": "1" } })
+        });
+        await expect(length.adapter.execute(length.input)).rejects.toMatchObject({ code: "XOSOMB_CONTENT_LENGTH_MISMATCH" });
+    });
+
+    it("rejects excessive redirects before storage", async () => {
+        const harness = createHarness({
+            maxRedirects: 1,
+            response: response({
+                redirectChain: [
+                    "https://xosomb.com.vn/results/xsmb/step-one",
+                    "https://xosomb.com.vn/results/xsmb/step-two"
+                ],
+                finalUrl: "https://xosomb.com.vn/results/xsmb/step-two"
+            })
+        });
+        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+            code: "XOSOMB_REDIRECT_LIMIT_EXCEEDED"
+        });
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    });
+
+    it("rejects a store result that does not match the content-addressed key", async () => {
+        const store: XosombCaptureImmutableStore = {
+            putIfAbsent: vi.fn(async () => ({ storageKey: "wrong-key" }))
+        };
+        const harness = createHarness({ store });
+        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+            code: "XOSOMB_IMMUTABLE_STORE_KEY_MISMATCH"
+        });
+    });
+
+    it("rejects an invalid capture identity and never performs external I/O", async () => {
+        const harness = createHarness();
+        await expect(harness.adapter.execute({ ...harness.input, captureId: "../bad" })).rejects.toMatchObject({
+            code: "INVALID_XOSOMB_CAPTURE_ID"
+        });
+        expect(harness.capture).not.toHaveBeenCalled();
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    });
+});
