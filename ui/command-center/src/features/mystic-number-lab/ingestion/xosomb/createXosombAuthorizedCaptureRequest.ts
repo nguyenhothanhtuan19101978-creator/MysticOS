@@ -122,15 +122,6 @@ export function createXosombAuthorizedCaptureRequest(
 
     const approvedAuthorization = authorizationResult.value;
     const permissionEvidence = approvedAuthorization.permissionEvidence;
-    const authorizationBinding: XosombCaptureAuthorizationBinding = {
-        authorizationId: approvedAuthorization.authorizationId,
-        permissionEvidence: {
-            sourceId: permissionEvidence.sourceId,
-            sourceRecordId: permissionEvidence.sourceRecordId,
-            contentHash: permissionEvidence.contentHash
-        }
-    };
-
     const frozenPermissionEvidence = Object.freeze({
         sourceId: permissionEvidence.sourceId,
         sourceRecordId: permissionEvidence.sourceRecordId,
@@ -159,7 +150,7 @@ export function createXosombAuthorizedCaptureRequest(
         drawDate: input.drawDate,
         parserId: XOSOMB_CAPTURE_PARSER_ID,
         parserVersion: XOSOMB_CAPTURE_PARSER_VERSION,
-        authorizationBinding
+        authorizationBinding: frozenBinding
     };
 
     Object.freeze(request);
