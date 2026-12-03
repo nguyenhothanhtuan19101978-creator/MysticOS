@@ -83,6 +83,9 @@ export class XosombCaptureExecutionAdapter {
             throw new Error("workerVersion and policyVersion must be stable identifiers");
         }
         if (typeof options.now !== "function") throw new Error("now must be a clock function");
+        if (typeof options.validateResolvedAddresses !== "function") {
+            throw new Error("validateResolvedAddresses must be wired to the shared DNS/IP network policy");
+        }
     }
 
     async execute(input: XosombCaptureExecutionInput): Promise<XosombCaptureExecutionResult> {
@@ -122,7 +125,8 @@ export class XosombCaptureExecutionAdapter {
             maxRedirects: this.options.maxRedirects,
             timeoutMs: this.options.timeoutMs,
             allowedOrigin: requestUrl.origin,
-            authorizeRedirect
+            authorizeRedirect,
+            validateResolvedAddresses: this.options.validateResolvedAddresses
         });
 
         if (!response || typeof response !== "object" || Array.isArray(response)) {
