@@ -122,6 +122,8 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - Ignores `reserved` attempts as references because they have not durably committed an object key.
 - The filesystem inventory fails closed on unexpected root entries, malformed shard/object names and symbolic links. Crash-left `.pending-<uuid>` temporary files are excluded from the published-object inventory and are never deleted by the scan.
 - Reconciliation is read-only: it does not delete, rewrite, quarantine, or repair evidence. It checks key presence only; it does not re-hash every object or establish byte integrity.
+
+For byte-level verification, `FileSystemLotteryEvidenceCaptureImmutableStore.verifyObjectIntegrity()` performs a separate read-only SHA-256 scan of every published object and reports verified keys plus `corrupt`/`unreadable` findings. It never repairs, deletes, or quarantines objects. Run it during a quiescent maintenance window; it is an I/O-intensive full read of the object store. Inventory-shape violations and symlinked entries still fail closed.
 - Run it against the same single-host persistent SQLite database and object root used by the worker. A live concurrent capture can make a point-in-time report temporarily show an object as orphaned between filesystem publication and the ledger's `stored` transition. Re-run after active workers settle before treating a finding as persistent.
 
 This is an inventory primitive, not an automatically scheduled production job. Findings require operator review and a separately authorized retention/recovery procedure.
