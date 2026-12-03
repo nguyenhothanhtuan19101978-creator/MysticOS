@@ -234,7 +234,7 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0]?.key).toBe(expectedKey);
     expect(stored[0]?.contentHash).toBe("sha256:" + digest);
-    expect(stored[0]?.bytes).toEqual(responseBytes);
+    expect(Array.from(stored[0]?.bytes ?? [])).toEqual(Array.from(responseBytes));
 
     // The real HTTPS helper only returns after checking the actual socket peer
     // against the injected loopback pin; the trace is validated again by adapter.
