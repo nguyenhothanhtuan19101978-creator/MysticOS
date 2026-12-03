@@ -19,5 +19,6 @@ export const AZ24_XSMB_RESULT_CAPTURE_PROFILE = {
     sourceUrl: "https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html",
     lotteryTypeId: "xsmb",
     parserId: "az24-xsmb-html",
+    parserVersion: "1",
     expectedMediaTypes: ["text/html"]
 } as const;
