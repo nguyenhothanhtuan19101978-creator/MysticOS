@@ -19,6 +19,15 @@ function headerValue(headers: Readonly<Record<string, string | undefined>>, name
     return key === undefined ? undefined : headers[key];
 }
 
+/** Cross-realm safe check: instanceof Uint8Array fails across Node/jsdom realms. */
+function isUint8Array(value: unknown): value is Uint8Array {
+    return value !== null &&
+        typeof value === "object" &&
+        Object.prototype.toString.call(value) === "[object Uint8Array]" &&
+        ArrayBuffer.isView(value) &&
+        (value as Uint8Array).BYTES_PER_ELEMENT === 1;
+}
+
 function authorizationAllows(
     destinationUrl: string,
     input: XosombCaptureExecutionInput
@@ -138,7 +147,7 @@ export class XosombCaptureExecutionAdapter {
         if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
             fail("XOSOMB_HTTP_STATUS_REJECTED", "Only successful 2xx responses may produce evidence.");
         }
-        if (!(response.body instanceof Uint8Array) || response.body.byteLength < 1) {
+        if (!isUint8Array(response.body) || response.body.byteLength < 1) {
             fail("XOSOMB_RESPONSE_BYTES_INVALID", "Transport must return a non-empty Uint8Array of exact response bytes.");
         }
         if (response.body.byteLength > this.options.maxResponseBytes) {
@@ -178,7 +187,8 @@ export class XosombCaptureExecutionAdapter {
             fail("XOSOMB_CONTENT_LENGTH_MISMATCH", "Declared Content-Length does not match the exact response byte length.");
         }
 
-        const bytes = Uint8Array.from(response.body);
+        // Copy the exact view window; do not accidentally include bytes outside byteOffset/byteLength.
+        const bytes = Uint8Array.from(response.body as Uint8Array);
         const digest = createHash("sha256").update(bytes).digest("hex");
         const contentHash = "sha256:" + digest;
         const sourceRecordId = "sha256-" + digest;
