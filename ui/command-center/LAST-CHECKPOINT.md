@@ -1,142 +1,121 @@
-﻿# MysticOS — LAST CHECKPOINT
+# MysticOS — LAST CHECKPOINT
 
 ## Date
-2026-09-01
+2026-12-03
 
-## Workspace
-T:\mysticos\mysticos\ui\command-center
+## Project
+MysticOS / Mystic Number Lab — P5 research and evidence-ingestion work.
 
-## Branch
-council-daily-work-016
+P3 is complete. Continue from P5; do not restart P3 work.
 
-## Checkpoint
-MCK-BI-CANH-CONSULTATION-016
+## Repository and branch
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`
+- Branch: `main`
+- Last verified application commit before this checkpoint update:
+  `1a8659ffe3b318b605eac0ad987e3b8ecf16cf9f`
+- Commit message: `fix(ci): format evidence capture worker tests`
+- Change pushed directly to `origin/main`.
 
-Status: COMPLETE / PUSHED / CLEAN
+## Current CI status
+- Workflow: MysticOS CI
+- Run: [47041834168](https://github.com/nguyenhothanhtuan19101978-creator/MysticOS/actions/runs/47041834168)
+- Run number: 3278
+- Trigger: push to `main`
+- Head SHA: `1a8659ffe3b318b605eac0ad987e3b8ecf16cf9f`
+- Last observed status: `pending`
+- Conclusion: not available yet. Do not record CI as passed until the run completes successfully.
 
-## Git
+## Latest local verification
+On Machine 2, after running Prettier on
+`tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureWorker.test.ts`:
 
-HEAD:
-386e47cf fix(security): add knowledge read capability
+- Prettier check: PASS — “All matched files use Prettier code style!”
+- `git diff --check`: no whitespace errors.
+- Targeted Vitest: 1 file passed, 14 tests passed.
+- The only local modified file reported was
+  `tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureWorker.test.ts`.
+- The line-ending LF/CRLF message was a Git warning, not a formatting failure.
+- That formatted file was then committed and pushed to `main` in
+  `1a8659ffe3b318b605eac0ad987e3b8ecf16cf9f`.
 
-Previous commit:
-12270fd0 feat(bicanh): complete governed knowledge graph decision context
+Earlier verification on the preceding evidence-capture revision
+`7ce68063278bb02b806ac7aff31434eef9ef1d78`:
+- 7 test files passed, 55 tests passed.
+- Production build passed.
+- Build integrity and independent provenance checks passed.
+- Trust anchor was `UNANCHORED`; local integrity is not an external authenticity guarantee.
+These earlier results do not replace CI verification for the latest commit.
 
-Remote:
-origin/council-daily-work-016
+## Work completed in P5
+- AZ24 XSMB draw-result capture request/manifest contracts are in place.
+- AZ24 is treated as a secondary source, for corroboration only.
+- Draw-result capture is constrained to the AZ24 XSMB profile and approved host allowlist.
+- Worker transport enforces the allowed redirect hosts before DNS resolution.
+- Capture manifests preserve draw date and parser provenance.
+- Review status remains `pending_review`; capture does not approve evidence or create an approved draw result.
+- Offline tests use synthetic fixtures. No live AZ24 collection was performed.
 
-Working tree:
-CLEAN
+## Safety and scope boundaries
+- Do not start live HTTP capture, approve candidates, or enable Production Research without separate explicit approval.
+- Do not treat AZ24 as an official or sole authoritative source.
+- Do not turn pending evidence into a `RegionalLotteryDraw` automatically.
+- Reuse the existing evidence-capture worker, immutable store, attempt ledger, audit sink, and network policy; do not create a second capture worker.
 
-## Verified
+## Machine and environment notes
+- Machine 2 checkout path previously used:
+  `T:\\MysticOs Máy 2\\ui\\command-center`
+- Machine 1 checkout path previously used:
+  `D:\\MysticOs-Máy 1\\ui\\command-center`
+- Node: `v24.18.0`
+- npm: `11.16.0`
+- Vitest: `4.1.10`
+- Daily environment check from `ui/command-center`:
+  `npm ls vitest`
+- In this PowerShell environment, `npx vitest` and `npm exec -- vitest` were not resolving the executable reliably. Use:
+  ` .\\node_modules\\.bin\\vitest.cmd `
+  (remove the leading space when running), e.g.:
+  ` .\\node_modules\\.bin\\vitest.cmd run tools\\mystic-lottery-evidence-capture\\LotteryEvidenceCaptureWorker.test.ts`
 
-### Tests
+Machine 2 has local-only exclusions in `.git/info/exclude` for:
+- `ui/command-center/scripts/pre-push-p5.ps1`
+- `ui/command-center/release-metadata/mysticos-build-integrity.json`
+- `ui/command-center/release-metadata/mysticos-build-provenance.json`
 
-6 test files passed
-19 tests passed
+Do not copy machine-generated release metadata from Machine 2 to Machine 1.
 
-Covered:
+## Resume / switch-machine procedure
+On the destination machine, open the existing checkout and run these commands from the repository root (adjust the path to that machine):
 
-- CouncilKnowledgeGraph
-- CouncilChallengeDecisionMemoryIntegration
-- CouncilDecisionMemoryStore
-- CouncilKnowledgeGraphLiveBridge
-- CouncilKnowledgeGraphRuntime
-- CouncilKnowledgeGraphGovernedQueryIntegration
-- CouncilKnowledgeDecisionContextProjector
+```powershell
+git status --short --branch
+git branch --show-current
+git remote -v
+git fetch origin
+git switch main
+git pull --ff-only
+git rev-parse HEAD
+git rev-parse origin/main
+```
 
-### Build
+Confirm the branch is `main`, the working tree is clean, and local `HEAD` matches `origin/main`. If there are local changes, inspect them before pulling; do not discard or overwrite them blindly.
 
-npm run build
+Then enter `ui/command-center` and verify the toolchain:
 
-PASS
+```powershell
+node --version
+npm --version
+npm ls vitest
+.\\node_modules\\.bin\\prettier.cmd --check --end-of-line auto tools\\mystic-lottery-evidence-capture\\LotteryEvidenceCaptureWorker.test.ts
+.\\node_modules\\.bin\\vitest.cmd run tools\\mystic-lottery-evidence-capture\\LotteryEvidenceCaptureWorker.test.ts
+```
 
-Vite emitted only the existing chunk-size warning:
-Some chunks are larger than 500 kB after minification.
+Expected local toolchain: Node `v24.18.0`, npm `11.16.0`, Vitest `4.1.10`. Expected targeted test result: 1 file / 14 tests passed. Check the GitHub Actions run above separately; do not infer CI status from local tests.
 
-This is a warning, not a build failure.
+## Next action
+1. Check whether CI run `47041834168` has completed; inspect the formatting step first.
+2. If formatting passes, review the remaining CI jobs and fix any independently reported failures.
+3. On the destination machine, confirm a clean `main) checkout at the latest `origin/main`.
+4. Resume P5 evidence-ingestion work only after confirming the current CI and repository state.
 
-## Completed Architecture
-
-Council Decision Memory
-    |
-    v
-CouncilKnowledgeGraphBuilder
-    |
-    v
-CouncilKnowledgeGraphRuntime
-    |
-    v
-CouncilKnowledgeGraphLiveBridge
-    |
-    +--> securityEnforcementChain
-    |       |
-    |       +--> KNOWLEDGE_READ
-    |       +--> default-deny
-    |
-    v
-queryBus
-    |
-    v
-CouncilKnowledgeGraphQueryService
-    |
-    v
-CouncilKnowledgeDecisionContextProjector
-    |
-    v
-Council Knowledge Decision Context
-
-## Security
-
-KNOWLEDGE_READ has been added to SecurityCapability.
-
-Governed Knowledge Graph queries require KNOWLEDGE_READ.
-
-Denied queries return no graph nodes or relations.
-
-SecurityEnforcementResult remains strongly typed.
-
-## Important Design Boundary
-
-Knowledge Graph projection MUST NOT manufacture a Council decision.
-
-CouncilKnowledgeDecisionContext currently uses:
-
-decisionReady: false
-
-The Knowledge Graph is evidence/context infrastructure, not an autonomous decision maker.
-
-## Next Step
-
-MCK-BI-CANH-CONSULTATION-016.5
-
-Next planned work:
-
-Create the official Council Knowledge Decision Context Invocation surface.
-
-Expected flow:
-
-Council
-    |
-    v
-Knowledge Decision Context Invocation
-    |
-    +--> governed query
-    |
-    +--> projection
-    |
-    v
-CouncilKnowledgeDecisionContext
-
-Do NOT modify the completed 016.2–016.4 pipeline unless a regression is discovered.
-
-## Stop Point
-
-This checkpoint is intentionally a REST POINT.
-
-Do not start 016.5 until the next work session.
-
-First action on resume:
-
-Read LAST-CHECKPOINT.md
-then inspect current git status.
+## Stop point
+This is a machine-switch checkpoint. Do not initiate live source capture or Production Research during the handoff.
