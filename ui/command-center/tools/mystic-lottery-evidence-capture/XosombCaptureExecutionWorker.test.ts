@@ -197,6 +197,35 @@ describe("XosombCaptureExecutionWorker", () => {
     }
   });
 
+  it("rejects a backdated request before reserving an attempt when permission has expired", async () => {
+    const harness = createHarness();
+    const expiredAuthorization = { ...authorization, effectiveTo: "2026-12-02" };
+    const requestResult = createXosombAuthorizedCaptureRequest({
+      authorization: expiredAuthorization,
+      sourceRegistryEntries: [registry],
+      sourceEvidenceRecords: [evidence],
+      requestId: "xosomb-xsmb-backdated-2026-12-02",
+      requestedBy: "research-operator",
+      requestedAt: "2026-12-02T09:00:00+07:00",
+      drawDate: "2026-12-02",
+      requestedPath: "/results/xsmb/2026-12-02",
+    });
+    if (!requestResult.valid) throw new Error("Backdated request fixture invalid: " + requestResult.issues.map(issue => issue.code).join(", "));
+    try {
+      await expect(harness.worker.execute({
+        ...harness.input,
+        request: requestResult.value,
+        authorization: expiredAuthorization,
+        asOfDate: "2026-12-02",
+      }, captureAttemptId)).rejects.toThrow("trusted current date");
+      expect(await harness.ledger.get(captureAttemptId)).toBeNull();
+      expect(harness.adapterExecute).not.toHaveBeenCalled();
+      expect(harness.append).not.toHaveBeenCalled();
+    } finally {
+      harness.close();
+    }
+  });
+
   it("returns an audited retry without recapturing, restorage, or duplicate audit", async () => {
     const harness = createHarness();
     try {
