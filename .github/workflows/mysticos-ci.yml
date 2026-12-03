@@ -48,7 +48,7 @@ jobs:
         run: npm install --prefix ./tools/excel-encryption-server --package-lock=false
 
       - name: Install Playwright Chromium
-        run: npm exec -- playwright install chromium
+        run: npm exec -- playwright install --only-shell chromium
 
       - name: Check formatting of changed files
         id: changed_file_format
