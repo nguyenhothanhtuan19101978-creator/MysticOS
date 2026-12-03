@@ -132,7 +132,28 @@ describe("validateXosombCaptureAuthorization", () => {
         }
     });
 
-    it("rejects encoded separators, dot segments and double-encoded URL paths", () => {\n        for (const requestedUrl of [\n            "https://xosomb.com.vn/results/xsmb%2f..%2flegal",\n            "https://xosomb.com.vn/results/xsmb/%2e%2e/legal",\n            "https://xosomb.com.vn/results/xsmb%5c..%5clegal",\n            "https://xosomb.com.vn/results/xsmb%252f..%252flegal"\n        ]) {\n            const result = validate({ requestedUrl });\n            expect(result.valid).toBe(false);\n            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_REQUEST_URL");\n        }\n    });\n\n    it("rejects encoded or whitespace-bearing authorization path prefixes", () => {\n        for (const prefix of ["/results/%78smb", "/results/xsmb%2f", "/results/xsmb\\\\"]) {\n            const result = validate({ authorization: { ...authorization, allowedPathPrefixes: [prefix] } });\n            expect(result.valid).toBe(false);\n            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_ALLOWED_PATHS");\n        }\n    });\n\n    it("blocks a path outside the explicitly authorized path prefixes", () => {
+    it("rejects encoded separators, dot segments and double-encoded URL paths", () => {
+        for (const requestedUrl of [
+            "https://xosomb.com.vn/results/xsmb%2f..%2flegal",
+            "https://xosomb.com.vn/results/xsmb/%2e%2e/legal",
+            "https://xosomb.com.vn/results/xsmb%5c..%5clegal",
+            "https://xosomb.com.vn/results/xsmb%252f..%252flegal"
+        ]) {
+            const result = validate({ requestedUrl });
+            expect(result.valid).toBe(false);
+            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_REQUEST_URL");
+        }
+    });
+
+    it("rejects encoded or whitespace-bearing authorization path prefixes", () => {
+        for (const prefix of ["/results/%78smb", "/results/xsmb%2f", "/results/xsmb\\"]) {
+            const result = validate({ authorization: { ...authorization, allowedPathPrefixes: [prefix] } });
+            expect(result.valid).toBe(false);
+            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("INVALID_XOSOMB_ALLOWED_PATHS");
+        }
+    });
+
+    it("blocks a path outside the explicitly authorized path prefixes", () => {
         const result = validate({ requestedUrl: "https://xosomb.com.vn/legal/terms" });
         expect(result.valid).toBe(false);
         if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_PATH_NOT_AUTHORIZED");
