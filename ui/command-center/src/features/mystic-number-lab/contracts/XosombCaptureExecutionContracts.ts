@@ -6,8 +6,11 @@ import type { XosombAuthorizedCaptureManifest, XosombAuthorizedCaptureRequest } 
  * for every hop, pin a validated address for the connection (DNS-rebinding
  * protection), and enforce timeout/byte limits while streaming.
  *
- * The adapter supplies policy and verifies the returned receipt, but cannot
- * make an unsafe transport implementation safe by itself.
+ * The per-hop receipt is an auditable claim, not cryptographic proof that the
+ * socket was pinned. Production approval still requires a concrete transport
+ * implementation plus conformance tests that observe the actual connected
+ * remote address, TLS hostname verification, redirect handling and streaming
+ * abort behavior. The adapter cannot make an unsafe transport safe by itself.
  */
 export interface XosombCaptureTransportPolicy {
     readonly maxResponseBytes: number;
