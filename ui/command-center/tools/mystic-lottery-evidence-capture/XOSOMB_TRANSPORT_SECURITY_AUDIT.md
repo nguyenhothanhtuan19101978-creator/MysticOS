@@ -82,3 +82,22 @@ socket's remote peer. Local-socket conformance tests are still required to
 verify the actual peer, TLS hostname mismatch rejection, response streaming
 abort and end-to-end deadline behavior. Do not enable live capture until these
 limitations are closed and the new tests pass on Machine 1.
+
+## P5.DO.3c.12 socket-peer verification
+
+The shared pinned HTTPS hop now reads the established TLS socket's
+`remoteAddress`, normalizes IPv4-mapped IPv6 notation, and rejects the response
+unless that observed peer is a valid IP equal to the prevalidated pinned
+address. The hop result carries this observed address; the XOSOMB transport
+uses it in the per-hop trace and independently checks it against the selected
+DNS pin. A regression test supplies a mismatched socket peer and requires the
+hop to fail before returning response bytes.
+
+This closes the previous gap where `connectedAddress` was merely copied from
+the selected DNS pin. It does not replace end-to-end local TLS conformance:
+the existing trusted-certificate and hostname-mismatch integration tests are
+conditional on OpenSSL availability and were skipped in the reported Machine 1
+run. Those tests must execute (or be replaced with an equivalent deterministic
+local certificate fixture) before production approval. DNS cancellation is
+also still outstanding: the overall deadline bounds caller wait but does not
+cancel the underlying system resolver operation.
