@@ -11,6 +11,9 @@ export interface LotteryDrawResultCaptureRequest extends LotteryEvidenceCaptureR
     readonly parserVersion: string;
 }
 
+export const AZ24_XSMB_PARSER_ID = "az24-xsmb-html" as const;
+export const AZ24_XSMB_PARSER_VERSION = "1" as const;
+
 /** Initial AZ24 scope: secondary XSMB HTML evidence only. */
 export const AZ24_XSMB_RESULT_CAPTURE_PROFILE = {
     sourceId: "az24-xsmb",
@@ -18,7 +21,7 @@ export const AZ24_XSMB_RESULT_CAPTURE_PROFILE = {
     authority: "secondary",
     sourceUrl: "https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html",
     lotteryTypeId: "xsmb",
-    parserId: "az24-xsmb-html",
-    parserVersion: "1",
+    parserId: AZ24_XSMB_PARSER_ID,
+    parserVersion: AZ24_XSMB_PARSER_VERSION,
     expectedMediaTypes: ["text/html"]
 } as const;
