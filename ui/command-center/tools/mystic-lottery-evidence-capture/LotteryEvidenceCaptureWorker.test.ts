@@ -213,6 +213,49 @@ describe("LotteryEvidenceCaptureWorker", () => {
     });
   });
 
+  it("persists the AZ24 draw date and parser provenance in the immutable capture manifest", async () => {
+    const sourceUrl = "https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html";
+    const drawRequest: LotteryEvidenceCaptureRequest = {
+      ...request,
+      requestId: "az24-xsmb-2026-12-02",
+      sourceId: "az24-xsmb",
+      publisherId: "az24",
+      authority: "secondary",
+      sourceUrl,
+      requestedAt: "2026-12-03T04:00:00+07:00",
+      purpose: "Capture secondary XSMB result evidence for review",
+      targetType: "draw_result",
+      targetId: "xsmb-2026-12-02",
+      expectedMediaTypes: ["text/html"],
+      captureKind: "draw_result",
+      lotteryTypeId: "xsmb",
+      drawDate: "2026-12-02",
+      parserId: "az24-xsmb-html",
+      parserVersion: "1"
+    };
+    const htmlBytes = new TextEncoder().encode("<html><h1>Kết quả xổ số miền Bắc</h1></html>");
+    const harness = createHarness({
+      transportResponse: response({
+        finalUrl: sourceUrl,
+        headers: { "content-type": "text/html; charset=utf-8" },
+        body: htmlBytes
+      })
+    });
+
+    const result = await harness.worker.capture(drawRequest, "az24-capture-2026-12-02");
+    expect(result.manifest.declaredAuthority).toBe("secondary");
+    expect(result.manifest.mediaType).toBe("text/html");
+    expect(result.manifest.contentHash).toBe("sha256:" + createHash("sha256").update(htmlBytes).digest("hex"));
+    expect(result.manifest.reviewStatus).toBe("pending_review");
+    expect(result.manifest.drawResultContext).toEqual({
+      captureKind: "draw_result",
+      lotteryTypeId: "xsmb",
+      drawDate: "2026-12-02",
+      parserId: "az24-xsmb-html",
+      parserVersion: "1"
+    });
+  });
+
   it("returns a completed attempt without refetching, storing or appending a duplicate audit", async () => {
     const harness = createHarness();
     const first = await harness.worker.capture(request, "capture-001");
