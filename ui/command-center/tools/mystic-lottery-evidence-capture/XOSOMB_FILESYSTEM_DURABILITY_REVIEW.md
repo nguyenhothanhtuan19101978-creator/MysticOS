@@ -34,6 +34,30 @@ Consequently, a successful process-level operation and a flushed file's contents
 
 The current tests cover process restart and ordinary filesystem behavior; they do not simulate power loss, storage-controller cache loss, filesystem journal replay, or actual deployment-volume semantics.
 
+## Windows production target decision (2026-12-03)
+
+The operator has confirmed **Windows** as the intended MysticOS production OS. The current filesystem adapter remains a Node.js implementation using file-handle `sync()` followed by a same-directory hard link; it does not perform a directory metadata flush.
+
+The adapter now exposes `getDurabilityCapabilities()`. Its explicit report is:
+
+- `fileContentSync: "file-handle-sync"`
+- `atomicNoOverwritePublication: "same-directory-hard-link"`
+- `directoryEntrySync: "not-provided"`
+- `hostPowerLossDurability: "not-proven"`
+
+This report is deliberately conservative and is not a production-readiness signal. It prevents callers and diagnostics from interpreting the existing file flush as proof that the published directory entry is power-loss durable.
+
+### Windows API boundary
+
+Microsoft documents that a directory handle is obtained with `CreateFile` plus `FILE_FLAG_BACKUP_SEMANTICS`, and documents a limited set of APIs that accept directory handles. The `FlushFileBuffers` contract describes flushing an open file handle with `GENERIC_WRITE`; the documentation does not establish that calling it on a directory handle flushes the directory entry created by this adapter. Separately, `FILE_FLAG_WRITE_THROUGH` can flush metadata changes resulting from processing a file write request, including certain rename operations, but the current Node implementation publishes via a separate hard-link operation and does not set this flag on a native Windows handle.
+
+References:
+- https://learn.microsoft.com/en-us/windows/win32/fileio/obtaining-a-handle-to-a-directory
+- https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-flushfilebuffers
+- https://learn.microsoft.com/en-us/windows/win32/api/fileapi/ns-fileapi-createfile3_extended_parameters
+
+**Decision:** do not add a guessed `fsync(directory)` call, swallow an unsupported error, or label the current hard-link publication as host-crash durable. A future Windows-specific implementation must select and document a supported publication primitive, preserve atomic no-overwrite semantics, surface native errors, and prove the behavior on the actual NTFS/storage configuration. Even then, deployment hardware/controller flush behavior and coordinated backup/restore remain separate validation gates.
+
 ## SQLite durability
 
 The audit sink explicitly configures WAL and `synchronous=FULL`.
