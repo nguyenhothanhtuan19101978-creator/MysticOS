@@ -77,7 +77,7 @@ export function validateLotteryEvidenceCaptureRequest(value: unknown): Validatio
         if (typeof record.parserId !== "string" || !ID.test(record.parserId) || record.parserId !== "az24-xsmb-html") {
             issues.push({ code: "INVALID_DRAW_RESULT_PARSER_ID", path: "parserId", message: "parserId must identify the approved AZ24 XSMB HTML parser.", severity: "error" });
         }
-        if (typeof record.parserVersion !== "string" || !ID.test(record.parserVersion)) {
+        if (typeof record.parserVersion !== "string" || !ID.test(record.parserVersion) || record.parserVersion !== "1") {
             issues.push({ code: "INVALID_DRAW_RESULT_PARSER_VERSION", path: "parserVersion", message: "parserVersion must be a stable parser version identifier.", severity: "error" });
         }
         if (!Array.isArray(record.expectedMediaTypes) || record.expectedMediaTypes.length !== 1 || record.expectedMediaTypes[0] !== "text/html") {
