@@ -1,6 +1,6 @@
 # XOSOMB Independent Signed Audit Checkpoint Archive Plan
 
-Status: **3c.17a/3c.17b/3c.17c VERIFIED ON MACHINE 1; PROVIDER-SPECIFIC DEPLOYMENT REMAINS PENDING**
+Status: **3c.17a/3c.17b/3c.17c VERIFIED ON MACHINE 1; 3c.18 PROVIDER LONG-LIST REVIEW DOCUMENTED; PROVIDER SELECTION/DEPLOYMENT PENDING**
 Milestone: P5.DO.3c.17
 Date: 2026-12-03
 
@@ -155,3 +155,25 @@ This confirms the local adversarial contract suite and historical-checkpoint reg
 - [ ] Provider-specific append-only/WORM, IAM separation, off-host replication, retention, export and restore drills are completed.
 - [ ] Signing-key custody and out-of-band trusted-key provisioning are approved and tested.
 
+
+
+## P5.DO.3c.18 — Independent Archive Provider Security Review
+
+Research record: `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_SECURITY_REVIEW.md`.
+
+A first-party-documentation long-list was completed for:
+- Amazon S3 Object Lock (Governance and Compliance modes; versioning requirement; Object Lock-aware replication).
+- Azure Blob immutable storage (time-based retention and legal holds; container/version scope; geo-replication considerations).
+- Google Cloud Storage Bucket Lock (bucket retention policy; irreversible lock; detailed audit logging considerations).
+
+This is documentation-level research only. It does not prove any tenant's configuration, independent administration, key custody, retention enforcement, replication health, export or restore capability. No provider is selected.
+
+Key conclusions:
+- WORM controls must be evaluated separately from administrative independence, audit-log custody, encryption-key custody and recovery.
+- Replication is not automatically an independent backup; test separate ownership, lag/failure alerts, metadata preservation and restore with the source host/database unavailable.
+- Ed25519 checkpoint signing keys and archive encryption keys are separate assets and require separate custody. Do not assume a cloud KMS supports the exact signing algorithm without verifying it.
+- An actual candidate must provide configuration exports, IAM policy evidence, audit evidence, replication proof, key policy and a successful independent restore/export drill.
+
+Decision gates D1–D6 and proposed 3c.18a–3c.18e sequence are defined in the provider review document. All gates remain pending because MysticOS retention, residency, budget, RPO/RTO, existing cloud tenancy and administrator model have not yet been confirmed.
+
+No cloud resources were created or changed. No credentials, keys, SDKs, provider adapters, production publisher, scheduler, endpoint or live capture were added. B5 remains open; production readiness remains BLOCKED.
