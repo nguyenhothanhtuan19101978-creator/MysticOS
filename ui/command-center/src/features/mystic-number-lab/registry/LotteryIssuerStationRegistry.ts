@@ -194,8 +194,8 @@ export function validateLotteryIssuerStationGovernedEvidenceIntegrity(
         collection: "issuers" | "stations"
     ): void => {
         entries.forEach((entry, entryIndex) => {
-            const scopes = collection === "issuers"
-                ? (entry as LotteryIssuerCatalogueEntry).regions.map(region => ({ regionId: region }))
+            const scopes: { regionId: LotteryIssuerCatalogueEntry["regions"][number]; stationId?: string }[] = collection === "issuers"
+                ? (entry as LotteryIssuerCatalogueEntry).regions.map(regionId => ({ regionId }))
                 : [{ regionId: (entry as LotteryStationCatalogueEntry).regionId, stationId: (entry as LotteryStationCatalogueEntry).stationId }];
             for (const reference of entry.evidence) {
                 for (const scope of scopes) {
