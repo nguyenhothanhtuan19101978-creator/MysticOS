@@ -27,7 +27,7 @@ The worker validates the returned URL/redirect metadata and byte count, but thos
 - returns an immutable destination containing the original TLS hostname, all validated answers, and a deterministic `pinnedAddress`;
 - handles public literal-IP destinations without a DNS lookup and normalizes resolver failures without leaking internal resolver details.
 
-This is still **not a production HTTP transport**. The eventual socket adapter must connect directly to `pinnedAddress` without resolving the hostname again, while using `tlsServername` for SNI and certificate hostname verification. It must repeat this resolution-and-validation boundary independently for every redirect. The DNS resolver tests use injected deterministic answers and do not access the network.
+The DNS resolver is a shared policy primitive, not a standalone HTTP client. The concrete shared and XOSOMB HTTPS transports consume its pinned destination and connect without resolving the hostname again, while retaining `tlsServername` for SNI and certificate hostname verification. Each redirect is independently resolved and validated. Resolver tests use deterministic injected answers; they do not query the public internet.
 
 ## Pinned HTTPS transport adapter
 
@@ -40,7 +40,7 @@ This is still **not a production HTTP transport**. The eventual socket adapter m
 - follows redirects manually, rejects unsafe schemes/ports before resolving the next host, and enforces the configured redirect count;
 - uses a total request timeout via `AbortSignal.timeout`, requests identity encoding, rejects oversized declared bodies, and enforces the byte ceiling while streaming.
 
-The production single-hop adapter is `requestLotteryEvidenceCapturePinnedHttpsHop`. Transport tests inject DNS answers and a fake hop requester to verify per-hop pin selection and redirect policy without opening internet connections. The adapter tests also include a real loopback TLS server: an ephemeral self-signed test certificate is trusted only by that test request, the socket lookup is pinned to 127.0.0.1, a matching SAN must complete the handshake, and a mismatched hostname must fail certificate verification. These socket tests use the OpenSSL CLI to generate an ephemeral test certificate and are skipped when OpenSSL is unavailable. This validates the Node HTTPS socket/TLS boundary, but it does not authorize production activation: a deployment-level test of its actual runtime/network environment and the production DNS resolver remains required. No route, scheduler, or production persistence adapter is registered.
+The production single-hop adapter is `requestLotteryEvidenceCapturePinnedHttpsHop`. Transport tests inject DNS answers and a fake hop requester to verify per-hop pin selection and redirect policy without opening internet connections. The adapter tests also include real loopback TLS handshakes using a static, test-only certificate fixture trusted only by the injected test request; a matching SAN succeeds and a mismatched hostname fails certificate verification. These deterministic TLS tests no longer depend on the OpenSSL executable. The XOSOMB-specific transport adds exact-origin/path authorization before DNS, a per-hop connection trace, and one overall deadline with cancellable DNS. Machine 1 reported the targeted 3c.13 regression at 7 files / 117 tests passed, 0 skipped. This does not authorize production activation: deployment-level DNS, egress, CA, persistence and recovery validation remain required. No route, scheduler or production service composition is registered.
 
 ## Persistence contract
 
@@ -57,11 +57,11 @@ The worker contract tests use synthetic bytes and in-memory fakes. Dedicated ada
 - rejects IPv4-mapped IPv6, malformed addresses and DNS answer sets containing even one non-public address;
 - requires HTTPS, rejects URL credentials, local/internal, reserved and onion hostnames (including trailing-dot localhost) and non-standard ports.
 
-These helpers are policy primitives, **not an HTTP transport**. A future adapter must call the URL check before DNS, validate the complete DNS answer set, pin a vetted address to the actual TLS connection while retaining hostname verification/SNI, and repeat the complete process for every redirect. It must also defend against DNS changes between validation and connection. The helper alone cannot enforce any of those connection-level guarantees.
+These helpers remain policy primitives rather than a complete transport by themselves. `LotteryEvidenceCaptureHttpsTransport.ts` and `XosombLotteryEvidenceCaptureHttpsTransport.ts` compose them with pinned TLS sockets, per-hop DNS validation and redirect handling. The XOSOMB transport additionally enforces its authorization callback before DNS and records the observed socket peer. A deployment must still wire the intended shared validator and verify the actual runtime/network environment.
 
 ## HTTPS adapter socket contract tests
 
-`LotteryEvidenceCaptureHttpsAdapter.test.ts` covers both the deterministic Node HTTPS request boundary and a real local socket. The mock-boundary tests verify the original DNS hostname for TLS SNI and the HTTP Host header, the pinned lookup result, default TLS verification settings, and rejection of oversized streamed bodies. The local integration tests start a loopback HTTPS server with an ephemeral certificate, inject trust for that certificate only into the test request, and exercise a real TLS handshake through the adapter's pinned lookup callback. They assert success for the matching SAN and rejection for a hostname mismatch. The local fixture is generated with the OpenSSL CLI; those two integration tests are skipped if OpenSSL is unavailable.
+`LotteryEvidenceCaptureHttpsAdapter.test.ts` covers both the deterministic Node HTTPS request boundary and a real local socket. The mock-boundary tests verify the original DNS hostname for TLS SNI and the HTTP Host header, the pinned lookup result, default TLS verification settings, and rejection of oversized streamed bodies. The local integration tests use a static, test-only certificate, inject trust for that certificate only into the test request, and exercise a real TLS handshake through the adapter's pinned lookup callback. They assert success for the matching SAN and rejection for a hostname mismatch. The fixture is deterministic and does not require the OpenSSL CLI.
 
 
 ## Capture-attempt idempotency and crash recovery
@@ -147,3 +147,13 @@ The SQLite audit sink now commits each audit event and its chronological chain r
 - A test rewrites a persisted event and recomputes both its event hash and chain hash. The ordinary SQLite chain verifier accepts the internally consistent rewrite, while the independently signed checkpoint detects the changed Merkle root and head hash.
 
 **Trust boundary and deployment requirements:** the returned checkpoint document MUST be retained outside the SQLite database (for example, in a separately permissioned append-only object store, offline evidence archive or independent timestamping service). The Ed25519 private key must be protected separately from the database host; verifiers need a trusted public key. Storing the checkpoint beside the database or allowing the same privileged actor to replace both does not create an independent trust boundary. The current code provides signing and verification primitives only: it does not provision keys, publish checkpoints, timestamp them with a trusted third party, rotate keys, or activate a production scheduler/service. A compromised signing key or an attacker able to rewrite the external checkpoint and its trust configuration remains outside this protection. The feature is not production-activated and must pass the dedicated tests and full build on the development machine before further layers are added.
+
+
+## XOSOMB production readiness decision
+
+The targeted transport/security regression is verified on Machine 1 (7 files,
+117 tests passed, 0 skipped). This is not production approval. See
+`XOSOMB_PRODUCTION_READINESS_REVIEW.md` for the current blockers, including
+publisher permission, production service wiring, XOSOMB-specific process-crash
+recovery, filesystem directory-entry durability, external audit checkpoint
+retention, and deployment operations. Live capture remains disabled.
