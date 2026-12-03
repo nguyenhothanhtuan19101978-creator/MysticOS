@@ -43,7 +43,7 @@ describe("Northern XSMB candidate result contract", () => {
             const tier = fixture.prizes.find(item => item.tierId === definition.tierId);
             expect(tier).toBeDefined();
             expect(tier?.values).toHaveLength(definition.resultCount);
-            expect(tier?.values.every(value => /^\\d+$/.test(value) && value.length === definition.digitLength)).toBe(true);
+            expect(tier?.values.every(value => /^\d+$/.test(value) && value.length === definition.digitLength)).toBe(true);
         }
     });
 });
