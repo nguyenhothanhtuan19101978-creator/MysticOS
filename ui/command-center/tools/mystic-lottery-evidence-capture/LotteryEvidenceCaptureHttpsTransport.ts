@@ -1,4 +1,5 @@
 import { request as httpsRequest, type RequestOptions } from "node:https";
+import { isIP } from "node:net";
 import type { IncomingHttpHeaders } from "node:http";
 import {
   resolveLotteryEvidenceCaptureDestination,
@@ -14,6 +15,8 @@ export interface LotteryEvidenceCaptureHttpsHopResult {
   readonly status: number;
   readonly headers: Readonly<Record<string, string | undefined>>;
   readonly body: Uint8Array;
+  /** Actual peer address observed from the established TLS socket. */
+  readonly connectedAddress: string;
   readonly location?: string;
 }
 
@@ -112,6 +115,15 @@ export function requestLotteryEvidenceCapturePinnedHttpsHop(
     const req = requestImplementation(requestOptions, response => {
       const headers = normalizedHeaders(response.headers);
       const location = headers.location;
+      const rawRemoteAddress = response.socket.remoteAddress;
+      const connectedAddress = rawRemoteAddress?.startsWith("::ffff:")
+        ? rawRemoteAddress.slice("::ffff:".length)
+        : rawRemoteAddress;
+      if (!connectedAddress || isIP(connectedAddress) === 0 || connectedAddress !== destination.pinnedAddress) {
+        response.destroy();
+        reject(new Error("Evidence socket peer does not match the validated pinned address"));
+        return;
+      }
       const chunks: Buffer[] = [];
       let totalBytes = 0;
       let settled = false;
@@ -146,6 +158,7 @@ export function requestLotteryEvidenceCapturePinnedHttpsHop(
           status: response.statusCode ?? 0,
           headers,
           body: new Uint8Array(Buffer.concat(chunks, totalBytes)),
+          connectedAddress,
           ...(location ? { location } : {}),
         });
       });
