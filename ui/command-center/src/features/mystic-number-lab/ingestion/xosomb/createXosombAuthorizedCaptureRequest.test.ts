@@ -105,29 +105,29 @@ describe("createXosombAuthorizedCaptureRequest", () => {
     });
 
     it("blocks pending and suspended authorizations", () => {
-        for (const status of ["pending_review", "suspended"] as const) {
+        for (const status of ["pending_review", "suspended", "expired"] as const) {
             const result = create({ authorization: { ...authorization, status } });
             expect(result.valid).toBe(false);
-            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("authorization.XOSOMB_CAPTURE_AUTHORIZATION_NOT_APPROVED");
+            if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_CAPTURE_AUTHORIZATION_NOT_APPROVED");
         }
     });
 
     it("blocks an authorization whose effective period has ended", () => {
         const result = create({ authorization: { ...authorization, effectiveTo: "2026-12-02" } });
         expect(result.valid).toBe(false);
-        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("authorization.XOSOMB_CAPTURE_AUTHORIZATION_OUT_OF_DATE");
+        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_CAPTURE_AUTHORIZATION_OUT_OF_DATE");
     });
 
     it("blocks an unapproved source registry entry", () => {
         const result = create({ sourceRegistryEntries: [{ ...registry, reviewStatus: "pending_review" }] });
         expect(result.valid).toBe(false);
-        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("authorization.sourceRegistry.APPROVED_LOTTERY_SOURCE_NOT_FOUND");
+        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("APPROVED_LOTTERY_SOURCE_NOT_FOUND");
     });
 
     it("blocks paths outside the approved prefix", () => {
         const result = create({ requestedPath: "/legal/terms" });
         expect(result.valid).toBe(false);
-        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("authorization.XOSOMB_PATH_NOT_AUTHORIZED");
+        if (!result.valid) expect(result.issues.map(item => item.code)).toContain("XOSOMB_PATH_NOT_AUTHORIZED");
     });
 
     it("rejects path traversal, query strings and authority-relative paths before URL construction", () => {
