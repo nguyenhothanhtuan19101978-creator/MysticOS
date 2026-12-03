@@ -7,9 +7,7 @@ import type { LotterySourceEvidenceRecord } from "../../src/features/mystic-numb
 import type { LotterySourceRegistryEntry } from "../../src/features/mystic-number-lab/contracts/LotterySourceRegistryContracts.js";
 import type { XosombCaptureAuthorization } from "../../src/features/mystic-number-lab/contracts/XosombCaptureAuthorizationContracts.js";
 import type {
-  XosombCaptureHttpResponse,
   XosombCaptureImmutableStore,
-  XosombCaptureTransportPolicy,
 } from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
 import { createXosombAuthorizedCaptureRequest } from "../../src/features/mystic-number-lab/ingestion/xosomb/createXosombAuthorizedCaptureRequest.js";
 import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
@@ -218,7 +216,7 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     expect(observed.requests).toBe(1);
     expect(observed.host).toBe(hostname);
     expect(observed.servername).toBe(hostname);
-    expect(policyAddresses).toEqual([["127.0.0.1"], ["127.0.0.1"]]);
+    expect(policyAddresses).toEqual([["127.0.0.1"], ["127.0.0.1"], ["127.0.0.1"]]);
 
     expect(result.storageKey).toBe(expectedKey);
     expect(result.manifest).toMatchObject({
@@ -235,19 +233,7 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     expect(stored[0]?.contentHash).toBe("sha256:" + digest);
     expect(stored[0]?.bytes).toEqual(responseBytes);
 
-    // The transport's real HTTPS helper observes socket.remoteAddress and only
-    // returns when it equals the injected, test-only 127.0.0.1 pin.
-    const policy: XosombCaptureTransportPolicy = {
-      maxResponseBytes: 1024,
-      maxRedirects: 5,
-      timeoutMs: 5_000,
-      allowedOrigin: origin,
-      authorizeRedirect: url => url === sourceUrl,
-      validateResolvedAddresses: addresses =>
-        addresses.length === 1 && addresses[0] === "127.0.0.1" &&
-        validateLotteryEvidenceCaptureResolvedAddresses(addresses).valid === false,
-    };
-    expect(policy.authorizeRedirect(sourceUrl)).toBe(true);
-    expect(policy.validateResolvedAddresses(["127.0.0.1"])).toBe(true);
+    // The real HTTPS helper only returns after checking the actual socket peer
+    // against the injected loopback pin; the trace is validated again by adapter.
   });
 });
