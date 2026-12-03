@@ -59,3 +59,26 @@ The transport contract continues to require manual redirects, per-hop authorizat
 7. Return a complete per-hop transport trace matching the actual resolution and socket pin.
 8. Add deterministic tests plus local-socket conformance tests for success, TLS hostname mismatch, redirect authorization before DNS, DNS rebinding, malformed/mixed DNS answers, timeout and oversized streaming bodies.
 9. Keep the resulting evidence manifest `pending_review`; a successful HTTPS capture is not source authenticity or draw-result validation.
+
+## P5.DO.3c.11 implementation status
+
+A concrete XOSOMB-specific transport has been added in
+`XosombLotteryEvidenceCaptureHttpsTransport.ts`. It reuses the shared DNS
+resolver and pinned HTTPS hop implementation, checks exact origin and the
+authorization callback for the initial URL and every redirect before DNS,
+revalidates every DNS answer set, applies one overall deadline across DNS and
+all HTTP hops, and returns the per-hop trace required by the XOSOMB adapter.
+Deterministic tests cover initial authorization, redirect authorization before
+DNS, origin changes, mixed DNS answers, trace generation and a stalled DNS
+deadline.
+
+This is an integration milestone, not production approval. The timeout race
+bounds how long the caller waits, but the DNS resolver API does not accept an
+AbortSignal, so a stalled system DNS operation itself cannot currently be
+cancelled. The shared pinned socket helper enforces a pinned lookup and normal
+TLS verification, but the returned connectedAddress is the selected pin
+reported by this transport; it is not independently observed from the kernel
+socket's remote peer. Local-socket conformance tests are still required to
+verify the actual peer, TLS hostname mismatch rejection, response streaming
+abort and end-to-end deadline behavior. Do not enable live capture until these
+limitations are closed and the new tests pass on Machine 1.
