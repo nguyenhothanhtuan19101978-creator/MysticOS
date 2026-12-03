@@ -6,3 +6,4 @@ export * from "./registry/RegionalLotteryDefinitionRegistry";
 export * from "./registry/LotterySourceEvidenceRegistry";
 export * from "./registry/LotterySourceRegistry";
 export * from "./registry/LotteryIssuerStationRegistry";
+export * from "./ingestion/xosomb/createXosombAuthorizedCaptureRequest";
