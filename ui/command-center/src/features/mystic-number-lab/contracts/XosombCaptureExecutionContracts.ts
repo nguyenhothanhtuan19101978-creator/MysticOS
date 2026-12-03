@@ -2,8 +2,8 @@ import type { XosombAuthorizedCaptureManifest, XosombAuthorizedCaptureRequest } 
 
 /**
  * The transport MUST manually follow redirects, invoke authorizeRedirect before
- * every hop, resolve DNS for every hop, reject the entire answer set if any IP
- * is non-public, pin the validated address for the connection (DNS-rebinding
+ * every hop, call validateResolvedAddresses with the complete DNS answer set
+ * for every hop, pin a validated address for the connection (DNS-rebinding
  * protection), and enforce timeout/byte limits while streaming.
  *
  * The adapter supplies policy and verifies the returned receipt, but cannot
@@ -15,6 +15,8 @@ export interface XosombCaptureTransportPolicy {
     readonly timeoutMs: number;
     readonly allowedOrigin: string;
     readonly authorizeRedirect: (destinationUrl: string) => boolean;
+    /** Must reject the entire DNS answer set if any address is non-public or malformed. */
+    readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
 }
 
 export interface XosombCaptureHttpResponse {
@@ -53,6 +55,8 @@ export interface XosombCaptureExecutionAdapterOptions {
     readonly maxResponseBytes: number;
     readonly maxRedirects: number;
     readonly timeoutMs: number;
+    /** Wire this to validateLotteryEvidenceCaptureResolvedAddresses from the shared network policy. */
+    readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
     readonly workerVersion: string;
     readonly policyVersion: string;
     readonly now: () => Date;
