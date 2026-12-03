@@ -1,6 +1,6 @@
 # XOSOMB Independent Signed Audit Checkpoint Archive Plan
 
-Status: **DESIGN SCOPE RECORDED; IMPLEMENTATION NOT STARTED**
+Status: **3c.17a CONTRACT IMPLEMENTED ON MAIN; MACHINE 1 VERIFICATION PENDING**
 Milestone: P5.DO.3c.17
 Date: 2026-12-03
 
@@ -63,11 +63,25 @@ Implement a provider-neutral archive boundary before selecting or wiring a stora
 - Add production publisher only after a provider-specific security review and deployment test.
 - No scheduler, live capture or production composition-root activation is implied by this plan.
 
+## 3c.17a implementation record (2026-12-03)
+
+Implemented:
+- `LotteryEvidenceCaptureAuditCheckpointArchive.ts` defines the version-1 envelope containing the complete signed checkpoint, archive record ID, key ID/version, canonical archive timestamp and SHA-256 digest of the canonical signed checkpoint.
+- Canonical serialization sorts object keys recursively. The parser rejects non-canonical JSON, unknown/missing fields, malformed IDs, invalid key versions/timestamps, unsupported checkpoint schema/algorithm and digest mismatch.
+- Publisher and reader ports exchange exact canonical UTF-8 JSON strings, so adapters cannot silently normalize or discard the archived bytes.
+- The trusted-key resolver contract resolves `keyId + keyVersion` against an independently provisioned trust source. Verification rejects unknown and revoked keys and checks the checkpoint Ed25519 signature; a key included in the record is never used as trust.
+- Unit tests cover deterministic serialization, parse round-trip, non-canonical/unknown fields, digest tampering, malformed metadata, trusted/unknown/revoked keys and wrong-key signatures.
+
+Boundaries:
+- No archive provider or persistence implementation is included.
+- No chain-prefix verification is performed by this envelope verifier; callers must additionally verify the checkpoint against the audit history using the audit sink's checkpoint verification method.
+- The contract does not prove append-only enforcement, independent retention, off-host durability, WORM semantics or trusted timestamping.
+
 ## Acceptance criteria
 
-- [ ] Versioned archive envelope and canonical serialization are implemented and strictly validated.
-- [ ] Publisher and reader ports are defined with explicit append-only semantics.
-- [ ] Trust resolver uses an out-of-band trusted-key set.
+- [x] Versioned archive envelope and canonical serialization are implemented and strictly validated (Machine 1 verification pending).
+- [x] Publisher and reader ports are defined with explicit append-only semantics over exact canonical record bytes.
+- [x] Trust resolver contract uses an out-of-band trusted-key set and rejects unknown/revoked keys.
 - [ ] Adversarial contract tests cover tampering, overwrite, rollback, sequence gaps and key rotation.
 - [ ] Historical checkpoint verification remains valid after subsequent audit appends.
 - [ ] Fake provider limitations are explicit; no claim of independent durability is made.
