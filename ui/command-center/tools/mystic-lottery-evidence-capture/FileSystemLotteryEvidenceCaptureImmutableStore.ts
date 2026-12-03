@@ -166,6 +166,77 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
     return keys.sort();
   }
 
+  /**
+   * Read-only byte-integrity scan of every published object.
+   * Inventory shape/symlink violations still fail closed via listObjectKeys().
+   * Per-object read/hash failures are returned as findings; nothing is repaired or deleted.
+   */
+  async verifyObjectIntegrity(): Promise<{
+    readonly scannedAt: string;
+    readonly verifiedObjectKeys: readonly string[];
+    readonly findings: readonly {
+      readonly storageKey: string;
+      readonly status: "corrupt" | "unreadable";
+      readonly expectedSha256: string;
+      readonly actualSha256?: string;
+      readonly error?: string;
+    }[];
+  }> {
+    const scannedAt = new Date().toISOString();
+    const keys = await this.listObjectKeys();
+    const verifiedObjectKeys: string[] = [];
+    const findings: Array<{
+      storageKey: string;
+      status: "corrupt" | "unreadable";
+      expectedSha256: string;
+      actualSha256?: string;
+      error?: string;
+    }> = [];
+
+    for (const storageKey of keys) {
+      const match = CONTENT_KEY_PATTERN.exec(storageKey);
+      if (!match) throw new Error("Object inventory returned a non-canonical storage key");
+      const objectPath = join(this.rootDirectory, ...storageKey.split("/"));
+      try {
+        const info = await lstat(objectPath);
+        if (!info.isFile() || info.isSymbolicLink()) {
+          findings.push({
+            storageKey,
+            status: "unreadable",
+            expectedSha256: match[2],
+            error: "Object is not a regular file",
+          });
+          continue;
+        }
+        const bytes = await readFile(objectPath);
+        const actualSha256 = sha256(bytes);
+        if (actualSha256 !== match[2]) {
+          findings.push({
+            storageKey,
+            status: "corrupt",
+            expectedSha256: match[2],
+            actualSha256,
+          });
+          continue;
+        }
+        verifiedObjectKeys.push(storageKey);
+      } catch (error) {
+        findings.push({
+          storageKey,
+          status: "unreadable",
+          expectedSha256: match[2],
+          error: error instanceof Error ? error.message : String(error),
+        });
+      }
+    }
+
+    return {
+      scannedAt,
+      verifiedObjectKeys,
+      findings,
+    };
+  }
+
   private async verifyExistingObject(targetPath: string, expectedBytes: Uint8Array, expectedDigest: string): Promise<void> {
     const info = await lstat(targetPath);
     if (!info.isFile() || info.isSymbolicLink()) {
