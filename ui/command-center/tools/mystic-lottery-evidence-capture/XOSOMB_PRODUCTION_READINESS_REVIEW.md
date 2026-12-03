@@ -188,3 +188,10 @@ A documentation-level long-list comparison is recorded in `XOSOMB_INDEPENDENT_AR
 This research does not establish a configured provider or close B5. No vendor is selected. No cloud resources, keys, credentials, provider SDK, publisher or production integration have been created. Provider choice is gated on confirmed retention/residency/budget/recovery requirements, independent administration, provider-specific configuration evidence, key-custody review, and an independently executed append/retention/replication/export/restore test.
 
 B5 remains **BLOCKED**. B1/B2 and B4/B6 remain unchanged. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
+
+
+## P5.DO.3c.18a requirements baseline
+
+Created `XOSOMB_INDEPENDENT_ARCHIVE_REQUIREMENTS_BASELINE.md` to capture operator decisions required before provider selection: existing cloud account boundary, separate archive administration, retention, residency, RPO/RTO, budget, expected volume, key custody, timestamp requirements and operational ownership.
+
+All environment-specific values remain TBD pending operator/governance input. The baseline is documentation-only and does not close B5. No cloud resources or production integrations were created. Production readiness remains **BLOCKED**.
