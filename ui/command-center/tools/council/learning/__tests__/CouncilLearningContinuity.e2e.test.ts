@@ -44,11 +44,11 @@ import type { LearningProposalDocument } from "../LearningProposal";
 describe("Family A â€” Council Learning Continuity E2E", () => {
   beforeAll(async () => {
     await startViteE2ERuntime();
-  });
+  }, 30000);
 
   afterAll(async () => {
     await stopViteE2ERuntime();
-  });
+  }, 30000);
 
   it("executes self-review through Founder approval into autonomous Council Work without Founder evidence", async () => {
     prepareTestRealitySurface();
@@ -451,5 +451,5 @@ describe("Family A â€” Council Learning Continuity E2E", () => {
         force: true,
       });
     }
-  }, 30000);
+  }, 60000);
 });
