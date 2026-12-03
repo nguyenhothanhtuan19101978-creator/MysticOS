@@ -125,6 +125,12 @@ export class XosombCaptureExecutionAdapter {
             authorizeRedirect
         });
 
+        if (!response || typeof response !== "object" || Array.isArray(response)) {
+            fail("XOSOMB_RESPONSE_SHAPE_INVALID", "Transport must return a response object.");
+        }
+        if (!response.headers || typeof response.headers !== "object" || Array.isArray(response.headers)) {
+            fail("XOSOMB_RESPONSE_HEADERS_INVALID", "Transport must return a response header record.");
+        }
         if (!Number.isInteger(response.status) || response.status < 200 || response.status >= 300) {
             fail("XOSOMB_HTTP_STATUS_REJECTED", "Only successful 2xx responses may produce evidence.");
         }
