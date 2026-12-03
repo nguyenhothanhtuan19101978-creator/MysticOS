@@ -132,4 +132,84 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchive", () => {
       trustedKeys: { resolve: async () => ({ publicKey: unrelatedPublicKey, status: "trusted" }) },
     })).resolves.toEqual({ valid: false, errors: ["checkpoint_signature_invalid"] });
   });
+
+  it("enforces append-only identity, exact-byte retries and delete rejection in the fake provider", async () => {
+    const { record, trustedKeys } = createFixture();
+    class FakeArchiveProvider {
+      private records = new Map<string, string>();
+      private lastSequence = -1;
+      async append(serialized: string): Promise<string> {
+        const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveRecord(serialized);
+        const checked = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveRecord({ record: parsed, trustedKeys });
+        if (!checked.valid) throw new Error("invalid archive checkpoint");
+        const existing = this.records.get(parsed.archiveRecordId);
+        if (existing !== undefined) {
+          if (existing !== serialized) throw new Error("archive overwrite forbidden");
+          return parsed.archiveRecordId;
+        }
+        if (parsed.checkpoint.sequence !== this.lastSequence + 1) throw new Error("sequence rollback or gap");
+        this.records.set(parsed.archiveRecordId, serialized);
+        this.lastSequence = parsed.checkpoint.sequence;
+        return parsed.archiveRecordId;
+      }
+      async get(id: string): Promise<string | null> { return this.records.get(id) ?? null; }
+      async delete(): Promise<never> { throw new Error("archive deletion forbidden"); }
+    }
+    const provider = new FakeArchiveProvider();
+    const canonical = serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(record);
+    await expect(provider.append(canonical)).resolves.toBe(record.archiveRecordId);
+    await expect(provider.append(canonical)).resolves.toBe(record.archiveRecordId);
+    await expect(provider.get(record.archiveRecordId)).resolves.toBe(canonical);
+    await expect(provider.delete()).rejects.toThrow("deletion forbidden");
+    const changed = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+      archiveRecordId: record.archiveRecordId, keyId: record.keyId, keyVersion: record.keyVersion,
+      archivedAt: "2026-12-03T10:02:00.000Z", checkpoint: record.checkpoint,
+    });
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(changed)))
+      .rejects.toThrow("overwrite forbidden");
+  });
+
+  it("rejects sequence gaps and rollback without mutating the fake archive", async () => {
+    const { record, trustedKeys } = createFixture();
+    class FakeArchiveProvider {
+      private records = new Map<string, string>();
+      private lastSequence = -1;
+      async append(serialized: string): Promise<void> {
+        const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveRecord(serialized);
+        const checked = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveRecord({ record: parsed, trustedKeys });
+        if (!checked.valid) throw new Error("invalid checkpoint");
+        if (parsed.checkpoint.sequence !== this.lastSequence + 1) throw new Error("sequence rollback or gap");
+        this.records.set(parsed.archiveRecordId, serialized);
+        this.lastSequence = parsed.checkpoint.sequence;
+      }
+      get size(): number { return this.records.size; }
+    }
+    const provider = new FakeArchiveProvider();
+    const gap = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+      archiveRecordId: "checkpoint-gap", keyId: record.keyId, keyVersion: record.keyVersion,
+      archivedAt: "2026-12-03T10:02:00.000Z",
+      checkpoint: { ...record.checkpoint, sequence: 2 },
+    });
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(gap)))
+      .rejects.toThrow("sequence rollback or gap");
+    expect(provider.size).toBe(0);
+    await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(record));
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(record)))
+      .rejects.toThrow("sequence rollback or gap");
+    expect(provider.size).toBe(1);
+  });
+
+  it("rejects unsupported algorithms and invalid signatures before archive append", async () => {
+    const { record, trustedKeys } = createFixture();
+    const unsupported = JSON.parse(serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(record)) as {
+      checkpoint: { algorithm: string };
+    };
+    unsupported.checkpoint.algorithm = "sha512-unknown";
+    expect(() => parseLotteryEvidenceCaptureAuditCheckpointArchiveRecord(JSON.stringify(unsupported)))
+      .toThrow("malformed or uses an unsupported version");
+    const badSignature = { ...record, checkpoint: { ...record.checkpoint, signature: Buffer.from("invalid").toString("base64") } };
+    await expect(verifyLotteryEvidenceCaptureAuditCheckpointArchiveRecord({ record: badSignature, trustedKeys }))
+      .resolves.toEqual({ valid: false, errors: ["checkpoint_signature_invalid"] });
+  });
+
 });
