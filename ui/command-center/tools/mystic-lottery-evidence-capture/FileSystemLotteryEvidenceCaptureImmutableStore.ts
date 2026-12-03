@@ -22,12 +22,37 @@ function isNodeError(error: unknown, code: string): boolean {
  * The configured root and its parent directories must be controlled by the
  * service account; the target filesystem must support atomic hard links.
  */
+export interface FileSystemLotteryEvidenceCaptureDurabilityCapabilities {
+  readonly platform: NodeJS.Platform;
+  readonly fileContentSync: "file-handle-sync";
+  readonly atomicNoOverwritePublication: "same-directory-hard-link";
+  readonly directoryEntrySync: "not-provided";
+  readonly hostPowerLossDurability: "not-proven";
+}
+
 export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEvidenceCaptureImmutableStore {
   private readonly rootDirectory: string;
 
   constructor(rootDirectory: string) {
     if (!rootDirectory.trim()) throw new Error("Evidence object store root directory is required");
     this.rootDirectory = resolve(rootDirectory);
+  }
+
+  /**
+   * Reports the durability guarantees this adapter actually implements.
+   *
+   * In particular, file-handle sync plus an atomic hard link is not a
+   * directory-entry durability guarantee. The current Node adapter does not
+   * provide a Windows directory-metadata flush implementation.
+   */
+  getDurabilityCapabilities(): FileSystemLotteryEvidenceCaptureDurabilityCapabilities {
+    return Object.freeze({
+      platform: process.platform,
+      fileContentSync: "file-handle-sync",
+      atomicNoOverwritePublication: "same-directory-hard-link",
+      directoryEntrySync: "not-provided",
+      hostPowerLossDurability: "not-proven",
+    });
   }
 
   async putIfAbsent(input: {
