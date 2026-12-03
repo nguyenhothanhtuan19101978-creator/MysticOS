@@ -247,6 +247,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect(result.manifest.mediaType).toBe("text/html");
     expect(result.manifest.contentHash).toBe("sha256:" + createHash("sha256").update(htmlBytes).digest("hex"));
     expect(result.manifest.reviewStatus).toBe("pending_review");
+    expect(harness.capture).toHaveBeenCalledWith(drawRequest, expect.objectContaining({ allowedHosts: ["az24.vn", "www.az24.vn"] }));
     expect(result.manifest.drawResultContext).toEqual({
       captureKind: "draw_result",
       lotteryTypeId: "xsmb",
