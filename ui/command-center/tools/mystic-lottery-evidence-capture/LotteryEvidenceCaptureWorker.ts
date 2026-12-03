@@ -251,6 +251,15 @@ export class LotteryEvidenceCaptureWorker {
         mediaType,
         contentLengthBytes: bytes.byteLength,
         contentHash,
+        ...(request.targetType === "draw_result" ? {
+          drawResultContext: {
+            captureKind: "draw_result" as const,
+            lotteryTypeId: request.lotteryTypeId!,
+            drawDate: request.drawDate!,
+            parserId: request.parserId!,
+            parserVersion: request.parserVersion!,
+          }
+        } : {}),
         ...(etag ? { etag } : {}),
         ...(lastModified ? { lastModified } : {}),
         captureWorkerVersion: this.options.workerVersion,
