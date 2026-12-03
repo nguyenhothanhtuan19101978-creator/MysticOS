@@ -70,6 +70,7 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
     }
     this.database = new DatabaseSync(databasePath);
     this.database.exec("PRAGMA journal_mode = WAL");
+    this.database.exec("PRAGMA synchronous = FULL");
     this.database.exec("PRAGMA busy_timeout = 5000");
     this.database.exec(`
       CREATE TABLE IF NOT EXISTS lottery_evidence_capture_attempts (
