@@ -94,7 +94,10 @@ export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCapture
         if (!policy.validateResolvedAddresses(resolvedAddresses)) {
           throw new Error("XOSOMB HTTPS DNS answer set was rejected by shared network policy");
         }
-        const connectedAddress = destination.pinnedAddress;
+        const connectedAddress = result.connectedAddress;
+        if (connectedAddress !== destination.pinnedAddress) {
+          throw new Error("XOSOMB HTTPS socket peer differs from the validated pinned address");
+        }
         const hopPolicy = {
           maxResponseBytes: policy.maxResponseBytes,
           maxRedirects: policy.maxRedirects,
