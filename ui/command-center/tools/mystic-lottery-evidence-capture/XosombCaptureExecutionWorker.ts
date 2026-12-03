@@ -106,22 +106,45 @@ export class XosombCaptureExecutionWorker {
   ): Promise<XosombCaptureExecutionWorkerResult> {
     if (!ATTEMPT_ID.test(captureAttemptId)) throw new Error("captureAttemptId must be a stable identifier");
 
-    const requestResult = validateXosombAuthorizedCaptureRequest({
-      request: input.request,
-      authorization: input.authorization,
-      sourceRegistryEntries: input.sourceRegistryEntries,
-      sourceEvidenceRecords: input.sourceEvidenceRecords,
-      asOfDate: input.asOfDate,
-    });
-    if (!requestResult.valid) {
-      throw new Error("Invalid authorized XOSOMB request: " + requestResult.issues.map(issue => issue.code).join(", "));
+    // A durable stored attempt must be recoverable even after its source permission
+    // expires: this path performs no source access, only idempotent audit replay.
+    const existing = await this.options.ledger.get(captureAttemptId);
+    if (existing?.status === "audited") {
+      if (!existing.manifest || !existing.storageKey) {
+        throw new Error("Audited XOSOMB attempt is missing its persisted manifest or storage key");
+      }
+      return {
+        manifest: existing.manifest as unknown as XosombAuthorizedCaptureManifest,
+        storageKey: existing.storageKey,
+      };
     }
-    const request = requestResult.value;
+
+    let request: XosombAuthorizedCaptureRequest | undefined;
+    let requestId: string;
+    let requestFingerprint: string;
+    if (existing?.status === "stored") {
+      requestId = existing.requestId;
+      requestFingerprint = existing.requestFingerprint;
+    } else {
+      const requestResult = validateXosombAuthorizedCaptureRequest({
+        request: input.request,
+        authorization: input.authorization,
+        sourceRegistryEntries: input.sourceRegistryEntries,
+        sourceEvidenceRecords: input.sourceEvidenceRecords,
+        asOfDate: input.asOfDate,
+      });
+      if (!requestResult.valid) {
+        throw new Error("Invalid authorized XOSOMB request: " + requestResult.issues.map(issue => issue.code).join(", "));
+      }
+      request = requestResult.value;
+      requestId = request.requestId;
+      requestFingerprint = fingerprintRequest(request);
+    }
     const reservedAt = this.now();
     const reservation = await this.options.ledger.reserve({
       captureAttemptId,
-      requestId: request.requestId,
-      requestFingerprint: fingerprintRequest(request),
+      requestId,
+      requestFingerprint,
       reservedAt: reservedAt.toISOString(),
       leaseOwner: this.options.leaseOwner,
       leaseToken: this.options.createLeaseToken(),
@@ -147,6 +170,7 @@ export class XosombCaptureExecutionWorker {
 
     let record = reservation.record;
     if (record.status === "reserved") {
+      if (!request) throw new Error("Reserved XOSOMB attempt requires a currently authorized request");
       const result = await this.options.adapter.execute({ ...input, captureId: captureAttemptId });
       record = await this.renewLease(record);
       const stored = await this.options.ledger.markStored({
