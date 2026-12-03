@@ -34,6 +34,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       if (url.hostname === "issuer-one.example.vn") {
         return {
           status: 302,
+          connectedAddress: "8.8.8.8",
           headers: { location: "https://issuer-two.example.vn/final.pdf" },
           location: "https://issuer-two.example.vn/final.pdf",
           body: new Uint8Array(),
@@ -41,6 +42,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       }
       return {
         status: 200,
+        connectedAddress: "8.8.8.8",
         headers: { "content-type": "application/pdf" },
         body: new Uint8Array([1, 2, 3]),
       };
@@ -67,6 +69,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
+      connectedAddress: "8.8.8.8",
       headers: { location: "https://untrusted.example/redirect" },
       location: "https://untrusted.example/redirect",
       body: new Uint8Array(),
@@ -87,6 +90,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       .mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
+      connectedAddress: "8.8.8.8",
       headers: { location: "https://issuer-two.example.vn/private" },
       location: "https://issuer-two.example.vn/private",
       body: new Uint8Array(),
@@ -116,6 +120,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       .mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
+      connectedAddress: "8.8.8.8",
       headers: { location: "http://127.0.0.1/private" },
       location: "http://127.0.0.1/private",
       body: new Uint8Array(),
@@ -133,6 +138,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     ];
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async url => ({
       status: 302,
+      connectedAddress: "8.8.8.8",
       headers: { location: url.hostname === "issuer-one.example.vn"
         ? "https://issuer-two.example.vn/a"
         : "https://issuer-three.example.vn/b" },
@@ -154,6 +160,7 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     ];
     const requestHop: LotteryEvidenceCaptureHttpsHop = async () => ({
       status: 301,
+      connectedAddress: "8.8.8.8",
       headers: {},
       body: new Uint8Array(),
     });
