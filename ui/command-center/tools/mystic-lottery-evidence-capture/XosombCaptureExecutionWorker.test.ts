@@ -22,6 +22,7 @@ import { XosombCaptureExecutionWorker } from "./XosombCaptureExecutionWorker.js"
 import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
 import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { validateLotteryEvidenceCaptureResolvedAddresses } from "./LotteryEvidenceCaptureNetworkPolicy.js";
 
 const permissionHash = "sha256:" + "b".repeat(64);
 const evidence: LotterySourceEvidenceRecord = {
@@ -322,7 +323,7 @@ describe("XosombCaptureExecutionWorker", () => {
     const transportCapture = vi.fn(async (_request: XosombAuthorizedCaptureRequest, policy: XosombCaptureTransportPolicy) => {
       expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
       expect(policy.authorizeRedirect("https://xosomb.com.vn/results/xsmb/2026-12-02")).toBe(true);
-      expect(policy.validateResolvedAddresses(["203.0.113.10"])).toBe(true);
+      expect(policy.validateResolvedAddresses(["1.1.1.1"])).toBe(true);
       return {
         status: 200,
         body: bytes,
@@ -334,6 +335,11 @@ describe("XosombCaptureExecutionWorker", () => {
         },
         redirectChain: [],
         finalUrl: String((input.request as Record<string, unknown>).sourceUrl),
+        transportTrace: [{
+          url: String((input.request as Record<string, unknown>).sourceUrl),
+          resolvedAddresses: ["1.1.1.1"],
+          connectedAddress: "1.1.1.1",
+        }],
       };
     });
     const adapter = new XosombCaptureExecutionAdapter({
@@ -342,7 +348,7 @@ describe("XosombCaptureExecutionWorker", () => {
       maxResponseBytes: 1024 * 1024,
       maxRedirects: 5,
       timeoutMs: 5_000,
-      validateResolvedAddresses: addresses => addresses.length > 0,
+      validateResolvedAddresses: addresses => validateLotteryEvidenceCaptureResolvedAddresses(addresses).valid,
       workerVersion: "xosomb-integration-worker-1",
       policyVersion: "xosomb-integration-policy-1",
       now: () => new Date(clock),
