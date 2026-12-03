@@ -121,21 +121,24 @@ export function validateLotterySourceRegistry(
     if (!Array.isArray(entries)) return validationFailure([issue("LOTTERY_SOURCE_REGISTRY_NOT_ARRAY", "$", "Source registry must be an array.")]);
     const issues: ValidationIssue[] = [];
     const valid: LotterySourceRegistryEntry[] = [];
-    const seen = new Set<string>();
     entries.forEach((entry, index) => {
         const result = validateEntry(entry);
         if (!result.valid) result.issues.forEach(item => issues.push({ ...item, path: "sources[" + index + "]." + item.path }));
-        else {
-            if (seen.has(result.value.sourceId)) issues.push(issue("DUPLICATE_LOTTERY_SOURCE_ID", "sources[" + index + "].sourceId", "A sourceId may identify only one registry entry."));
-            else {
-                seen.add(result.value.sourceId);
-                valid.push(result.value);
-            }
-        }
+        else valid.push(result.value);
     });
     if (issues.length) return validationFailure(issues);
 
-    const byId = new Map(valid.map(entry => [entry.sourceId, entry]));
+    const byId = new Map<string, LotterySourceRegistryEntry>();
+    for (const entry of valid) {
+        const existing = byId.get(entry.sourceId);
+        if (!existing) byId.set(entry.sourceId, entry);
+        else if (existing.sourceFamily !== entry.sourceFamily ||
+            existing.authority !== entry.authority ||
+            existing.independenceGroupId !== entry.independenceGroupId ||
+            existing.upstreamSourceIds.join("|") !== entry.upstreamSourceIds.join("|")) {
+            issues.push(issue("LOTTERY_SOURCE_IDENTITY_LINEAGE_CHANGED", "sources." + entry.sourceId, "Source lineage, authority family and independence group are stable identity attributes; create a new sourceId to change them."));
+        }
+    }
     const graph = new Map<string, readonly string[]>();
     for (const entry of valid) {
         graph.set(entry.sourceId, entry.upstreamSourceIds);
@@ -187,7 +190,7 @@ export function validateLotterySourceRegistry(
             if (left.sourceId === right.sourceId &&
                 left.effectiveFrom <= (right.effectiveTo ?? "9999-12-31") &&
                 right.effectiveFrom <= (left.effectiveTo ?? "9999-12-31")) {
-                issues.push(issue("OVERLAPPING_LOTTERY_SOURCE_EFFECTIVE_RANGES", "sources[" + j + "]", "A source identity cannot have overlapping effective registry periods."));
+                issues.push(issue("OVERLAPPING_LOTTERY_SOURCE_EFFECTIVE_RANGES", "sources[" + j + "]", "Versions of one source identity must have non-overlapping effective periods."));
             }
         }
     }
