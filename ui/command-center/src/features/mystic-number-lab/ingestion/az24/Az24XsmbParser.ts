@@ -46,12 +46,12 @@ export type Az24ParseErrorCode =
     | "INVALID_SOURCE_SNAPSHOT";
 
 export class Az24XsmbParseError extends Error {
-    constructor(
-        readonly code: Az24ParseErrorCode,
-        message: string
-    ) {
+    readonly code: Az24ParseErrorCode;
+
+    constructor(code: Az24ParseErrorCode, message: string) {
         super(message);
         this.name = "Az24XsmbParseError";
+        this.code = code;
     }
 }
 
