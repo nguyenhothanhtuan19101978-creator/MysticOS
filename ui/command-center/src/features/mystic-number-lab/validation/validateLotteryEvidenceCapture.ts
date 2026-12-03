@@ -2,13 +2,13 @@ import type { LotteryEvidenceCaptureRequest } from "../contracts/LotteryEvidence
 import { validationFailure, validationSuccess, type ValidationIssue, type ValidationResult } from "./ValidationIssue";
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
-const MEDIA_TYPE = /^[\\w.+-]+\\/[\\w.+-]+$/;
+const MEDIA_TYPE = /^[\w.+-]+\/[\w.+-]+$/;
 const AUTHORITIES = ["regulator", "official_issuer", "official_regional_council", "secondary"] as const;
 const TARGET_TYPES = ["issuer", "station", "regional_definition", "draw_result"] as const;
 
 function isOffsetTimestamp(value: unknown): value is string {
     if (typeof value !== "string") return false;
-    const match = /^(\\d{4}-\\d{2}-\\d{2})T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d{1,3})?(Z|[+-](?:0\\d|1[0-4]):[0-5]\\d)$/.exec(value);
+    const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(Z|[+-](?:0\d|1[0-4]):[0-5]\d)$/.exec(value);
     if (!match) return false;
     const date = new Date(match[1] + "T00:00:00.000Z");
     if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== match[1]) return false;
@@ -17,7 +17,7 @@ function isOffsetTimestamp(value: unknown): value is string {
 }
 
 function isCalendarDate(value: unknown): value is string {
-    if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return false;
+    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(value + "T00:00:00.000Z");
     return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
