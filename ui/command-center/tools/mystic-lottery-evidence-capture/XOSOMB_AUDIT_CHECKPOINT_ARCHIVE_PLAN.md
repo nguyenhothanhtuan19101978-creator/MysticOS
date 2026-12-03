@@ -1,6 +1,6 @@
 # XOSOMB Independent Signed Audit Checkpoint Archive Plan
 
-Status: **3c.17a IMPLEMENTED AND VERIFIED ON MACHINE 1**
+Status: **3c.17a/3c.17b VERIFIED ON MACHINE 1; 3c.17c PROVIDER-NEUTRAL SCREENING BOUNDARY IMPLEMENTED — VERIFICATION PENDING**
 Milestone: P5.DO.3c.17
 Date: 2026-12-03
 
@@ -62,6 +62,23 @@ Implement a provider-neutral archive boundary before selecting or wiring a stora
 - Provision keys and trusted public-key metadata out of band.
 - Add production publisher only after a provider-specific security review and deployment test.
 - No scheduler, live capture or production composition-root activation is implied by this plan.
+
+### 3c.17c implementation record (2026-12-03)
+
+Implemented a provider-neutral candidate assessment boundary:
+- `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.ts` evaluates candidate metadata against an explicit minimum-retention policy and required capability set: append-only publication, retention lock, off-host replication, independent IAM, immutable audit logs, export, restore drill, encryption at rest, TLS in transit, out-of-band trusted public keys and signing-key separation from the application host.
+- Provider administration and application administration domains must be distinct. Every asserted capability must have a non-empty evidence reference; missing controls, missing evidence, invalid identifiers and insufficient retention fail closed.
+- The assessment result is deliberately limited to `eligibleForFormalReview`. `productionActivationAllowed` is a literal `false` for every candidate, including a technically complete candidate. This is a screening aid, not provider certification, procurement approval, security approval or proof that referenced evidence is genuine.
+- `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts` adds deterministic coverage for a complete candidate, missing controls/evidence, same-domain administration, retention shortfall and malformed inputs.
+
+Deployment boundary and exclusions:
+- No provider/vendor is selected or named; no credentials, endpoints, private keys, public-key trust material or cloud SDK are added.
+- No provider adapter, network publisher, runtime configuration loader, production composition root, scheduler or activation switch is implemented.
+- Provider capability claims must be checked against independently obtained contracts, configuration exports, audit evidence and deployment drills. A passing local assessment is not evidence of WORM enforcement, independent durability, off-host restore or trusted timestamping.
+- Provider selection, key custody, trusted-key provisioning, production publisher implementation and activation require separate documented approval and provider-specific security/deployment review.
+
+Machine 1 verification for 3c.17c: **pending**. Run the targeted test command below and record only the observed result; do not infer a pass from source review.
+
 
 ## 3c.17a implementation record (2026-12-03)
 
@@ -127,3 +144,14 @@ Verified on Machine 1 (2026-12-03):
 - Duration: 7.68s.
 
 This confirms the local adversarial contract suite and historical-checkpoint regression only. It does not establish production archive durability, WORM enforcement, independent administration, off-host replication, trusted timestamping or production key custody.
+
+## 3c.17c acceptance criteria
+
+- [x] Provider-neutral capability checklist and minimum-retention policy input are defined.
+- [x] Candidate assessment fails closed for missing controls, missing evidence, same administration domain and insufficient retention.
+- [x] Technical screening cannot authorize production activation (`productionActivationAllowed: false`).
+- [ ] Machine 1 targeted tests pass and are recorded.
+- [ ] A real provider is selected through separate review using independently verified evidence.
+- [ ] Provider-specific append-only/WORM, IAM separation, off-host replication, retention, export and restore drills are completed.
+- [ ] Signing-key custody and out-of-band trusted-key provisioning are approved and tested.
+
