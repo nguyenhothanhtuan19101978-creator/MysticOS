@@ -41,6 +41,7 @@ describe("XosombLotteryEvidenceCaptureHttpsTransport", () => {
       .mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
+      connectedAddress: "8.8.8.8",
       headers: { location: "/private/path" },
       location: "/private/path",
       body: new Uint8Array(),
@@ -61,12 +62,14 @@ describe("XosombLotteryEvidenceCaptureHttpsTransport", () => {
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async url => url.pathname === "/results/today"
       ? {
           status: 302,
+          connectedAddress: "8.8.8.8",
           headers: { location: "/results/final" },
           location: "/results/final",
           body: new Uint8Array(),
         }
       : {
           status: 200,
+          connectedAddress: "1.1.1.1",
           headers: { "content-type": "text/html" },
           body: new Uint8Array([1, 2, 3]),
         });
@@ -116,6 +119,7 @@ describe("XosombLotteryEvidenceCaptureHttpsTransport", () => {
       .mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
+      connectedAddress: "8.8.8.8",
       headers: { location: "https://elsewhere.example/path" },
       location: "https://elsewhere.example/path",
       body: new Uint8Array(),
