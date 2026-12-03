@@ -6,3 +6,4 @@ export * from "./LotteryIssuerStationContracts";
 
 export * from "./LotteryEvidenceCaptureContracts";
 export * from "./LotteryEvidenceCaptureManifestContracts";
+export * from "./NorthernXsmbResultContracts";
