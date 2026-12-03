@@ -150,20 +150,16 @@ jobs:
             if ($LASTEXITCODE -ne 0 -or -not $base) {
               throw 'Cannot find merge base with origin/main for a new branch.'
             }
-
             $changed = @(git diff --name-only "$base...$head")
-            if ($LASTEXITCODE -ne 0) {
-              throw 'Cannot calculate branch-creation diff.'
-            }
+            if ($LASTEXITCODE -ne 0) { throw 'Cannot calculate branch-creation diff.' }
           } else {
             $changed = @(git diff --name-only "$($env:BEFORE_SHA)..$head")
             if ($LASTEXITCODE -ne 0) { throw 'Cannot calculate push diff.' }
           }
 
           $nonDocumentationFiles = @(
-            $changed |
-              Where-Object {
-                $_ -notmatch '(?i)(^|/)(README|CHANGELOG|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(\.[^/]*)?        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+            $changed | Where-Object {
+              $_ -notmatch '(?i)(^|/)(README|CHANGELOG|CONTRIBUTING|CODE_OF_CONDUCT|SECURITY)(\.[^/]*)?        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -252,7 +248,7 @@ jobs:
       - name: Run lint
         run: npm run lint
  -and
-                $_ -notmatch '(?i)\.(md|mdx|rst|adoc|txt)        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+              $_ -notmatch '(?i)\.(md|mdx|rst|adoc|txt)        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
           cache: npm
@@ -341,18 +337,15 @@ jobs:
       - name: Run lint
         run: npm run lint
 
-              }
+            }
           )
-
           if ($nonDocumentationFiles.Count -gt 0) {
-            Write-Host 'Relevant source/configuration changes detected:'
-            $nonDocumentationFiles | ForEach-Object { Write-Host " - $_" }
+            Write-Host 'Relevant source/configuration changes detected.'
             "run_checks=true" >> $env:GITHUB_OUTPUT
           } else {
-            Write-Host 'Documentation-only change; keeping required workflow check green without installing dependencies.'
+            Write-Host 'Documentation-only change; skipping dependency installation and heavy verification.'
             "run_checks=false" >> $env:GITHUB_OUTPUT
           }
-
       - name: Set up Node.js 24
         if: steps.change_scope.outputs.run_checks == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
