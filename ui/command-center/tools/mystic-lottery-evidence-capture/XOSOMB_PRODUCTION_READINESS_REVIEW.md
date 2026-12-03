@@ -1,7 +1,7 @@
 # XOSOMB Production Readiness Review
 
 Status: **NOT APPROVED FOR LIVE CAPTURE OR PRODUCTION**
-Review scope: P5.DO.3c.14–3c.17c, based on the implementation on `main` and Machine 1 targeted test results reported on 2026-12-03.
+Review scope: P5.DO.3c.14–3c.18, based on the implementation on `main` and Machine 1 targeted test results reported on 2026-12-03.
 This review is an engineering readiness assessment. It does not approve the publisher, permission evidence, source registry activation, live capture, result validation, or research activation. The filesystem durability decision was updated on 2026-12-03 after confirmation that the production volume is Windows NTFS.
 
 ## Evidence reviewed
@@ -179,3 +179,12 @@ Machine 1 verified `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.
 - Duration: 3.43s.
 
 The result verifies only the provider-neutral candidate screening logic. It is not evidence of an actual provider's controls or deployment behavior. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.18 provider security review
+
+A documentation-level long-list comparison is recorded in `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_SECURITY_REVIEW.md` for Amazon S3 Object Lock, Azure Blob immutable storage and Google Cloud Storage Bucket Lock.
+
+This research does not establish a configured provider or close B5. No vendor is selected. No cloud resources, keys, credentials, provider SDK, publisher or production integration have been created. Provider choice is gated on confirmed retention/residency/budget/recovery requirements, independent administration, provider-specific configuration evidence, key-custody review, and an independently executed append/retention/replication/export/restore test.
+
+B5 remains **BLOCKED**. B1/B2 and B4/B6 remain unchanged. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
