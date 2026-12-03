@@ -1,10 +1,32 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  createLotteryEvidenceCaptureSystemDnsLookup,
   resolveLotteryEvidenceCaptureDestination,
   type LotteryEvidenceCaptureDnsLookup,
 } from "./LotteryEvidenceCaptureDnsResolver.js";
 
 describe("lottery evidence DNS resolver", () => {
+  it("cancels both outstanding DNS queries when its AbortSignal is aborted", async () => {
+    let reject4: ((reason: Error) => void) | undefined;
+    let reject6: ((reason: Error) => void) | undefined;
+    const cancel = vi.fn(() => {
+      reject4?.(Object.assign(new Error("cancelled"), { code: "ECANCELLED" }));
+      reject6?.(Object.assign(new Error("cancelled"), { code: "ECANCELLED" }));
+    });
+    const lookup = createLotteryEvidenceCaptureSystemDnsLookup(() => ({
+      resolve4: () => new Promise<string[]>((_resolve, reject) => { reject4 = reject; }),
+      resolve6: () => new Promise<string[]>((_resolve, reject) => { reject6 = reject; }),
+      cancel,
+    }));
+    const controller = new AbortController();
+    const pending = lookup("issuer.example.vn", controller.signal);
+
+    controller.abort();
+
+    await expect(pending).rejects.toThrow(/resolution was cancelled/i);
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
   it("resolves all records and returns a deterministic pinned public address", async () => {
     const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>().mockResolvedValue([
       { address: "8.8.8.8", family: 4 },
