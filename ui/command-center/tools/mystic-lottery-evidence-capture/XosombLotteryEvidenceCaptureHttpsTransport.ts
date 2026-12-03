@@ -62,11 +62,12 @@ export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCapture
     const startedAt = Date.now();
     const deadline = startedAt + policy.timeoutMs;
     let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+    const dnsAbortController = new AbortController();
     const deadlinePromise = new Promise<never>((_, reject) => {
-      timeoutHandle = setTimeout(
-        () => reject(new Error("XOSOMB HTTPS capture exceeded its overall deadline")),
-        policy.timeoutMs,
-      );
+      timeoutHandle = setTimeout(() => {
+        dnsAbortController.abort();
+        reject(new Error("XOSOMB HTTPS capture exceeded its overall deadline"));
+      }, policy.timeoutMs);
     });
     const withinDeadline = async <T>(operation: Promise<T>): Promise<T> =>
       Promise.race([operation, deadlinePromise]);
@@ -88,7 +89,11 @@ export class XosombLotteryEvidenceCaptureHttpsTransport implements XosombCapture
         }
 
         const destination: LotteryEvidenceCaptureResolvedDestination = await withinDeadline(
-          resolveLotteryEvidenceCaptureDestination(currentUrlString, this.dnsLookup),
+          resolveLotteryEvidenceCaptureDestination(
+            currentUrlString,
+            this.dnsLookup,
+            dnsAbortController.signal,
+          ),
         );
         const resolvedAddresses = destination.addresses.map(answer => answer.address);
         if (!policy.validateResolvedAddresses(resolvedAddresses)) {
