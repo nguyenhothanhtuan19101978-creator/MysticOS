@@ -107,10 +107,11 @@ export function validateXosombCaptureAuthorization(
     const canonical = new URL(source.canonicalUrl);
     let requested: URL;
     try {
+        if (input.requestedUrl.includes("\\") || input.requestedUrl.includes("%")) throw new Error("Encoded or backslash URL paths are not accepted");
         requested = new URL(input.requestedUrl);
         if (requested.protocol !== "https:" || !requested.hostname || requested.username || requested.password ||
             (requested.port !== "" && requested.port !== "443") || requested.hash ||
-            requested.pathname.includes("%") || requested.pathname.includes("\\") || /[\\u0000-\\u0020\\u007f]/.test(requested.pathname)) {
+            requested.pathname.includes("%") || requested.pathname.includes("\\") || requested.search || /[\u0000-\u0020\u007f]/.test(requested.pathname)) {
             throw new Error("Unsafe XOSOMB request URL");
         }
     } catch {
