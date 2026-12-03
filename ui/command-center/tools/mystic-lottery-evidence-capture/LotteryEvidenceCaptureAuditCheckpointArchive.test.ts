@@ -30,7 +30,7 @@ function createFixture() {
       ? { publicKey, status: "trusted" }
       : null,
   };
-  return { record, publicKey, trustedKeys };
+  return { record, privateKey, publicKey, trustedKeys };
 }
 
 describe("LotteryEvidenceCaptureAuditCheckpointArchive", () => {
@@ -170,7 +170,7 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchive", () => {
   });
 
   it("rejects sequence gaps and rollback without mutating the fake archive", async () => {
-    const { record, trustedKeys } = createFixture();
+    const { record, privateKey, trustedKeys } = createFixture();
     class FakeArchiveProvider {
       private records = new Map<string, string>();
       private lastSequence = -1;
@@ -185,10 +185,13 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchive", () => {
       get size(): number { return this.records.size; }
     }
     const provider = new FakeArchiveProvider();
+    const gapCheckpoint = createLotteryEvidenceCaptureAuditCheckpoint([
+      { sequence: 1, idempotency_key: "audit-entry-1", event_hash: "a".repeat(64), previous_chain_hash: "0".repeat(64), chain_hash: "b".repeat(64), algorithm_version: 1 },
+      { sequence: 2, idempotency_key: "audit-entry-2", event_hash: "c".repeat(64), previous_chain_hash: "b".repeat(64), chain_hash: "d".repeat(64), algorithm_version: 1 },
+    ], privateKey, "2026-12-03T10:00:00.000Z");
     const gap = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
       archiveRecordId: "checkpoint-gap", keyId: record.keyId, keyVersion: record.keyVersion,
-      archivedAt: "2026-12-03T10:02:00.000Z",
-      checkpoint: { ...record.checkpoint, sequence: 2 },
+      archivedAt: "2026-12-03T10:02:00.000Z", checkpoint: gapCheckpoint,
     });
     await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveRecord(gap)))
       .rejects.toThrow("sequence rollback or gap");
@@ -207,7 +210,11 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchive", () => {
     unsupported.checkpoint.algorithm = "sha512-unknown";
     expect(() => parseLotteryEvidenceCaptureAuditCheckpointArchiveRecord(JSON.stringify(unsupported)))
       .toThrow("malformed or uses an unsupported version");
-    const badSignature = { ...record, checkpoint: { ...record.checkpoint, signature: Buffer.from("invalid").toString("base64") } };
+    const badSignature = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+      archiveRecordId: record.archiveRecordId, keyId: record.keyId, keyVersion: record.keyVersion,
+      archivedAt: record.archivedAt,
+      checkpoint: { ...record.checkpoint, signature: Buffer.from("invalid").toString("base64") },
+    });
     await expect(verifyLotteryEvidenceCaptureAuditCheckpointArchiveRecord({ record: badSignature, trustedKeys }))
       .resolves.toEqual({ valid: false, errors: ["checkpoint_signature_invalid"] });
   });
