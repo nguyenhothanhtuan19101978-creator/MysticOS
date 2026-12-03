@@ -169,4 +169,13 @@ Not implemented / still requiring separate approval:
 - No provider-specific WORM/retention lock, IAM separation, audit log, replication, restore/export, key custody or trusted timestamp evidence has been reviewed or tested.
 - No production publisher, runtime loader, composition root, scheduler, endpoint, live capture or research ingestion has been enabled.
 
-Machine 1 verification of `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts` is pending. The source commit alone is not test evidence. B5 remains open and production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unaffected.
+Machine 1 verified `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts` on 2026-12-03: **1 test file / 4 tests passed / 0 failed**, duration **3.43s**. This is local unit-test evidence for the fail-closed screening helper only. It does not validate any real provider, WORM/retention lock, independent IAM, off-host replication, restore/export, key custody or trusted timestamp. B5 remains open and production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unaffected.
+
+
+## P5.DO.3c.17c Machine 1 verification (2026-12-03)
+
+- `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts`: 4 tests passed.
+- Total: 1 test file, 4 tests passed, 0 failed.
+- Duration: 3.43s.
+
+The result verifies only the provider-neutral candidate screening logic. It is not evidence of an actual provider's controls or deployment behavior. Production readiness remains **BLOCKED**.
