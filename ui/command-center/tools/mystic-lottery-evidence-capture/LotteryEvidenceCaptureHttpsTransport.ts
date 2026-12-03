@@ -214,51 +214,51 @@ export class LotteryEvidenceCaptureHttpsTransport implements LotteryEvidenceCapt
       const redirectChain: string[] = [];
 
       for (let hop = 0; hop <= policy.maxRedirects; hop += 1) {
-      if (policy.allowedHosts && !policy.allowedHosts.some(host => host.toLowerCase() === currentUrl.hostname.toLowerCase())) {
-        throw new Error("Evidence transport destination hostname is not in the request allowlist");
-      }
-      // Each hop resolves the current URL once, then the request adapter receives that
-      // exact immutable pin. The adapter must never perform a second hostname lookup.
-      const destination = await withinDeadline(resolveLotteryEvidenceCaptureDestination(
-        currentUrl.toString(),
-        this.dnsLookup,
-        dnsAbortController.signal,
-      ));
-      const result = await withinDeadline(this.requestHop(currentUrl, destination, {
-        ...policy,
-        timeoutMs: remainingMs(),
-      }));
+        if (policy.allowedHosts && !policy.allowedHosts.some(
+          host => host.toLowerCase() === currentUrl.hostname.toLowerCase(),
+        )) {
+          throw new Error("Evidence transport destination hostname is not in the request allowlist");
+        }
+        // Resolve each hop once and pass that exact immutable pin to the socket adapter.
+        const destination = await withinDeadline(resolveLotteryEvidenceCaptureDestination(
+          currentUrl.toString(),
+          this.dnsLookup,
+          dnsAbortController.signal,
+        ));
+        const result = await withinDeadline(this.requestHop(currentUrl, destination, {
+          ...policy,
+          timeoutMs: remainingMs(),
+        }));
 
-      if (!isRedirect(result.status)) {
-        return {
-          status: result.status,
-          finalUrl: currentUrl.toString(),
-          redirectChain,
-          headers: result.headers,
-          body: result.body,
-        };
-      }
+        if (!isRedirect(result.status)) {
+          return {
+            status: result.status,
+            finalUrl: currentUrl.toString(),
+            redirectChain,
+            headers: result.headers,
+            body: result.body,
+          };
+        }
 
-      if (!result.location) {
-        throw new Error("Evidence redirect response is missing its Location header");
-      }
-      if (hop === policy.maxRedirects) {
-        throw new Error("Evidence source exceeded the redirect limit");
-      }
+        if (!result.location) {
+          throw new Error("Evidence redirect response is missing its Location header");
+        }
+        if (hop === policy.maxRedirects) {
+          throw new Error("Evidence source exceeded the redirect limit");
+        }
 
-      let nextUrl: URL;
-      try {
-        nextUrl = new URL(result.location, currentUrl);
-      } catch {
-        throw new Error("Evidence redirect destination URL is invalid");
+        let nextUrl: URL;
+        try {
+          nextUrl = new URL(result.location, currentUrl);
+        } catch {
+          throw new Error("Evidence redirect destination URL is invalid");
+        }
+        // The next loop validates URL policy before DNS and pins the next socket.
+        redirectChain.push(nextUrl.toString());
+        currentUrl = nextUrl;
       }
-      // The next loop validates URL policy before DNS and pins the next socket.
-      redirectChain.push(nextUrl.toString());
-      currentUrl = nextUrl;
-    }
 
       throw new Error("Evidence source exceeded the redirect limit");
-      }
     } finally {
       if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
     }
