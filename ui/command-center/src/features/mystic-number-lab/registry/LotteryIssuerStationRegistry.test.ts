@@ -154,6 +154,22 @@ describe("governed issuer and station catalogue evidence", () => {
         expect(result.valid).toBe(false);
     });
 
+    it("rejects an issuer source outside the issuer's declared region", () => {
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [station], [sourceSnapshot], [{ ...approvedSource, supportedRegions: ["south"] }]
+        );
+        expect(result.valid).toBe(false);
+    });
+
+    it("requires the approved source version to cover the catalogue's full effective range", () => {
+        const longLivedStation = { ...station, effectiveTo: "2027-12-31" };
+        const shortLivedSource = { ...approvedSource, effectiveTo: "2026-12-31" };
+        const result = validateLotteryIssuerStationGovernedEvidenceIntegrity(
+            [issuer], [longLivedStation], [sourceSnapshot], [shortLivedSource]
+        );
+        expect(result.valid).toBe(false);
+    });
+
     it("rejects secondary sources even if their registry status is approved", () => {
         const secondaryEvidence = { ...sourceSnapshot, authority: "secondary" as const };
         const secondarySource: LotterySourceRegistryEntry = {
