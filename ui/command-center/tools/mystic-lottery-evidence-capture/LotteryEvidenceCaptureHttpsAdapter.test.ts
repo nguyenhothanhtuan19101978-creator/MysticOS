@@ -24,7 +24,6 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     response.headers = { "content-type": "application/pdf", "content-length": "3" };
     response.destroy = vi.fn();
     response.socket = { remoteAddress: "8.8.8.8" };
-    response.socket = { remoteAddress: "8.8.8.8" };
 
     const requestMock = vi.fn((options: Record<string, unknown>, callback: (value: typeof response) => void) => {
       requestOptions = options;
@@ -175,6 +174,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     response.statusCode = 200;
     response.headers = {};
     response.destroy = vi.fn();
+    response.socket = { remoteAddress: "8.8.8.8" };
     const requestMock = vi.fn((_options: unknown, callback: (value: typeof response) => void) => {
       req.end = () => {
         callback(response);
