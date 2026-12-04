@@ -1,0 +1,126 @@
+# XOSOMB Personal Cloud Drive Alternative Assessment
+
+Status: **ASSESSMENT COMPLETE — SECONDARY COPY ONLY; NOT AN INDEPENDENT IMMUTABLE ARCHIVE**
+Milestone: P5.DO.3c.21
+Review date: 2026-12-04
+Owner constraints: personal account ownership, baseline encryption/private access, simplest solution, recurring USD 0/month target.
+
+## 1. Executive finding
+
+Consumer personal cloud drives are a simpler and potentially zero-recurring-cost way to keep an owner-controlled copy of signed checkpoint files. They are not equivalent to an independently administered append-only/WORM archive.
+
+**Recommended architecture disposition:** if the owner already has an eligible personal account with unused free quota, a manually controlled private folder in that account may be assessed as an additional export/continuity copy. Do not treat it as B5 closure, immutable archive, trusted timestamp, independent custody or a production archive provider.
+
+No account has been accessed, no quota checked, no file uploaded, and no provider selected.
+
+## 2. Provider comparison
+
+| Service | Published free capacity | Encryption at rest / transit | Personal/private model | Relevant limits and caveats |
+|---|---|---|---|---|
+| Google Drive personal | 15 GB shared across Google Drive, Gmail and Google Photos | Google states Drive files are AES-256 encrypted at rest and in transit | Personal My Drive; owner can keep a folder private and share only deliberately | Quota is shared with Gmail/Photos. Owner can edit/delete. Trash items are permanently deleted after 30 days unless restored. For non-Google files, older versions may be deleted after 30 days or 100 newer versions unless explicitly kept forever. |
+| OneDrive Personal | 5 GB shared Microsoft cloud storage across files/photos and Microsoft services | Microsoft states each file is AES-256 encrypted at rest and TLS protects transit | Personal Microsoft account; files can be kept private unless shared | Version history is finite and depends on service/configuration; not a retention lock. |
+| Dropbox Basic | 2 GB | Dropbox states AES-256 at rest and SSL/TLS in transit | Personal account; account content is private unless user shares it | Free capacity is small. Paid-plan version/recovery periods must not be assumed to apply to Basic. |
+
+### Official sources
+
+Google:
+- Storage quota (15 GB shared): https://support.google.com/googleone/answer/9312312
+- Drive encryption at rest/in transit: https://support.google.com/drive/answer/10519333
+- Trash deletion after 30 days: https://support.google.com/drive/answer/14933051
+- Version history and Keep forever behavior: https://support.google.com/drive/answer/2409045
+- Drive file spaces and appDataFolder: https://developers.google.com/workspace/drive/api/guides/about-files
+- appDataFolder is hidden, app-only, and deleted when the user uninstalls the app: https://developers.google.com/workspace/drive/api/guides/appdata
+
+Microsoft:
+- Free personal storage 5 GB: https://support.microsoft.com/en-au/onedrive/microsoft-storage-faqs
+- OneDrive encryption at rest and TLS: https://support.microsoft.com/en-au/onedrive/how-onedrive-safeguards-your-data-in-the-cloud
+- Version history depends on configuration and retention period: https://learn.microsoft.com/en-us/graph/api/driveitem-list-versions
+
+Dropbox:
+- Basic free 2 GB and plan comparison: https://www.dropbox.com/plans
+- Encryption and private-account description: https://www.dropbox.com/features/security
+- AES-256 at rest and SSL/TLS in transit: https://www.dropbox.com/business/trust/security/architecture
+
+Public vendor documentation establishes advertised product behavior only. It does not prove the owner's account eligibility, remaining quota, current security settings, residency selection or account recovery readiness.
+
+## 3. Security and integrity analysis
+
+### What personal cloud drives can provide
+- Personal-account control and ordinary account recovery options.
+- Provider-managed encryption at rest and TLS in transit.
+- Private-by-default file storage with deliberate sharing controls.
+- A convenient off-device copy and user-initiated download/export.
+- Some version history or recycle-bin recovery, subject to plan and finite retention.
+
+### What they do not establish
+- WORM/object-lock retention or protection from the account owner/admin deleting or replacing content.
+- An independent administrative domain separate from the personal account owner.
+- A separately administered immutable audit log.
+- Permanent retention of every historical version.
+- An independently trusted timestamp.
+- Protection against account takeover, owner credential compromise or provider account suspension.
+- A verified restore drill or guaranteed RPO/RTO.
+
+Google Drive's appDataFolder is specifically not recommended for this archive: it is hidden from the user interface, accessible only to the creating app, and deleted when that app is uninstalled. Use a user-visible personal folder if an owner-controlled export copy is ever approved.
+
+Provider-managed AES encryption is not the same as end-to-end/zero-knowledge encryption. The provider operates the service and its encryption infrastructure. Do not place secrets or private signing keys in the drive.
+
+## 4. Proposed minimal use, if separately approved
+
+Role: **owner-controlled secondary export copy only**.
+
+Suggested structure:
+```
+MysticOS-XOSOMB-Checkpoint-Export/
+  YYYY/
+    checkpoint-sequence-000001.json
+    checkpoint-sequence-000002.json
+    trust-material/
+    export-manifest.json
+```
+
+Operational constraints:
+1. Export only canonical signed checkpoint envelopes and the minimum public trust/revocation material required for independent verification.
+2. Do not upload private signing keys, credentials, MFA recovery codes, passwords or unrelated lottery evidence.
+3. Keep the destination folder private; no public or anyone-with-link sharing.
+4. Never overwrite an existing checkpoint filename. Use a new sequence-specific filename and preserve the original bytes.
+5. Generate/retain a local SHA-256 export manifest and verify the downloaded bytes after restore.
+6. Verify Ed25519 signatures, trusted key version/revocation status, sequence continuity and checkpoint payload digest after export and restore.
+7. Maintain a separate owner-controlled local copy; do not make the cloud drive the only copy.
+8. If free quota is near exhaustion, stop new exports and ask the owner. Do not buy more storage or delete old checkpoints automatically.
+9. Manual export is preferred for the initial zero-cost option. Do not create OAuth applications, long-lived tokens, automated sync services or application-host credentials in this milestone.
+
+The folder layout is illustrative only; no folder or files have been created.
+
+## 5. Candidate disposition
+
+| Candidate | Suitability as secondary export copy | Suitability as B5 independent archive |
+|---|---|---|
+| Google Drive personal | **Potentially suitable**, subject to owner account/quota/settings check | **Not suitable** — mutable owner-controlled drive, finite version/trash behavior, no independent archive admin/WORM evidence |
+| OneDrive Personal | **Potentially suitable**, subject to owner account/quota/settings check | **Not suitable** — finite/configuration-dependent version history, no demonstrated independent archive administration/WORM |
+| Dropbox Basic | **Potentially suitable**, but 2 GB cap is restrictive | **Not suitable** — no demonstrated WORM or independent archive administration |
+
+No candidate is selected. Google Drive has the largest published personal free quota among the three reviewed, but its 15 GB is shared with Gmail and Photos and is not confirmed as available to this owner.
+
+## 6. Decision boundary
+
+This assessment does not authorize:
+- connecting to or inspecting the owner's Google/Microsoft/Dropbox accounts;
+- choosing one provider for deployment;
+- creating folders, OAuth applications, tokens or service identities;
+- uploading, syncing or moving checkpoint files;
+- sharing any folder or file;
+- paying for additional storage;
+- replacing the independent signed checkpoint archive design with a consumer drive.
+
+A later owner decision is required before any account-specific inspection or upload. If selected, account security settings, MFA, recovery, remaining free quota, private sharing state and export/restore behavior must be verified first.
+
+## 7. Final disposition
+
+- P5.DO.3c.21 personal-drive comparison: **COMPLETE**.
+- Consumer cloud drive role: **secondary owner-controlled export copy only**.
+- B5 independent append-only archive: **NOT CLOSED**.
+- Provider selection: **NOT APPROVED**.
+- Account connection/upload/automation: **NOT AUTHORIZED**.
+- Spending: **NOT AUTHORIZED**.
+- Production readiness: **BLOCKED**.
