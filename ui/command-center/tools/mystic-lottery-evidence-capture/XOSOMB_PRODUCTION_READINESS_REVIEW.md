@@ -225,3 +225,10 @@ No provider is selected; no cloud account or resource is created; no expenditure
 Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md` defining the sole personal-owner boundary, separation from MysticOS application administration, owner-controlled primary/backup authentication and recovery, least-privilege workload access, and continuity scenarios including device loss, contact-channel compromise, MFA loss, incapacity/death and provider suspension.
 
 This is a governance design only. No provider-specific recovery capability has been validated, no owner recovery method has been approved or drilled, and no cloud account/resource, credential, MFA factor, recovery code, key or billable service was created. B5 remains open; production readiness remains BLOCKED. B1/B2 and B4/B6 are unchanged.
+
+
+## P5.DO.3c.18d — archive retention and recovery policy baseline
+
+Created `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` defining per-data-class retention, legal-hold and protected-expiry controls, independently recoverable copy requirements, replication monitoring, publication/archive recovery RPO/RTO, restore drills and provider exit/export.
+
+All retention durations, legal/data-residency decisions, recovery objectives, topology and cost approvals remain TBD and untested. This documentation-only milestone creates no cloud resources, keys, credentials or runtime integration and does not close B5. Production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unchanged.
