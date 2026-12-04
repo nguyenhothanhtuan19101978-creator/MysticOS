@@ -140,3 +140,18 @@ Consequences:
 - The future archive administration domain must be planned as a separate control boundary from MysticOS application administration from the beginning; do not assume that creating an account automatically makes it independent.
 
 All other R2–R14 decisions remain TBD unless separately approved. No credentials or secrets are requested or recorded.
+
+
+## 10. Operator decision — personal archive ownership (2026-12-04)
+
+The operator explicitly confirmed that the future cloud account and independent archive environment are to be personally owned and held under the operator's own individual authority. This is a confirmed ownership preference; it does not identify a provider, create an account, or authorize spending.
+
+Ownership and control interpretation:
+- The individual operator is the archive account owner and ultimate authority for account recovery and ownership decisions.
+- MysticOS application administrators and runtime identities receive only narrowly scoped application access; they do not become owners or archive administrators by virtue of operating MysticOS.
+- The personal archive administration boundary must remain separate from the application administration boundary. Account ownership alone is not sufficient evidence of independent operational control.
+- Do not share the owner's password, MFA factors, private keys or recovery codes with application operators.
+- Design a documented continuity path before deployment: securely escrow recovery material under the owner's control, use strong MFA and independently stored recovery methods, and define a tested emergency recovery procedure. Any helper/recovery contact, if later approved, must not silently become a co-owner or routine administrator.
+- Assess the single-owner risks (loss of access, incapacity, account suspension and death/continuity) and record the owner's accepted recovery arrangement before any account is created.
+
+R2 (archive ownership) is now confirmed as individual personal ownership. R4 (archive administration) is confirmed in principle as owner-controlled and separate from MysticOS application administration. R3 (application administration domain), recovery arrangement, retention, residency, RPO/RTO, budget and operational details remain TBD. No cloud account, resource or credential is created or authorized by this decision.
