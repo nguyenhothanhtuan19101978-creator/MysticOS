@@ -150,3 +150,9 @@ A budget alert is not a hard spend cap, and API request caps do not prove all bi
 The personal-drive comparison is recorded in `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md`. Google Drive, OneDrive Personal and Dropbox Basic may be evaluated as owner-controlled secondary export copies only. They are not accepted as independent append-only/WORM archives: owner mutability, finite version/trash recovery and lack of demonstrated separate archive administration prevent B5 closure.
 
 No provider selection, account connection, folder creation, OAuth credential, upload or spending is authorized.
+
+## 11. P5.DO.3c.22 — existing Google Drive use clarification
+
+The owner confirms their personal Google Drive was used by MysticOS for ordinary application data in the early project period, before GitHub was adopted. This is historical-use context only; current contents, ongoing integration, quota and backup status are unverified. Preserve existing Drive contents and do not repurpose, overwrite, reorganize or delete them for XOSOMB.
+
+The Google Drive connector is unavailable in this ChatGPT environment (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), so account-specific inspection was not performed. No connection, folder creation, upload, modification or spending occurred. Any future XOSOMB export must use a separately approved private destination and must not interfere with historical application data. B5 remains open; production readiness remains blocked.
