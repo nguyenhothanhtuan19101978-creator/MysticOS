@@ -162,3 +162,13 @@ The Google Drive connector is unavailable in this ChatGPT environment (`DISABLED
 Read-only GitHub `main` searches for `Google Drive`, `GoogleDrive`, `drive.google.com`, `googleapis.com/drive`, `google-auth-library`, `Google Workspace Connector` and `Drive API` found only conceptual legacy Plugin SDK and generic architecture references to Google Workspace/Drive. No direct Drive endpoint/library match was returned. These documents do not prove a deployed integration. This bounded search did not inspect local ignored files, environment values, deployment secrets, OAuth grants, runtime traffic or the owner's Drive. Record the result as **no direct integration evidence found in searched GitHub `main` text**, not as proof of disuse or migration completion.
 
 A read-only Machine 1 local audit is required before concluding whether application code still accesses Drive. Preserve existing Drive contents; no account access or file operation is authorized by this scan.
+
+
+
+## 11. P5.DO.3c.23 — free dual-provider proof-of-concept gate
+
+The proposed topology and acceptance gates are defined in `XOSOMB_FREE_DUAL_PROVIDER_CHECKPOINT_ARCHIVE_DESIGN.md`. This is a lower-cost **secondary-copy architecture proposal**, not a replacement for the independent WORM provider requirements in this approval gate.
+
+A separate GitHub Private repository and GitHub Releases may be evaluated as the primary owner-controlled archive/index; a newly created visible private Google Drive folder may be evaluated as a manually populated secondary copy. Neither service is treated as an independent administration domain from the same individual owner. GitHub immutable-release controls, if available, are defense-in-depth only and do not prevent deletion of the whole repository/account. Google Drive remains mutable with finite recovery. B5 therefore remains open.
+
+No repository, release, Drive folder, OAuth connection, token, automation, account setting or cloud resource is authorized or created by this design. A synthetic-only proof-of-concept requires separate explicit approval before creating either destination. Real checkpoint upload, automation, paid features, billing or production activation each require separate approval. Existing historical Drive application data must remain untouched.
