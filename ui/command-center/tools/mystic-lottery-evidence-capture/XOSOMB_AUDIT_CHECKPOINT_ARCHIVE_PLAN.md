@@ -234,3 +234,10 @@ All numeric values and approvals remain TBD. The policy is provider-neutral and 
 Created `XOSOMB_ARCHIVE_PROVIDER_SELECTION_APPROVAL_GATE.md` as the fail-closed decision gate before provider selection/account creation. It consolidates confirmed ownership/current tenancy facts, 20 outstanding decisions, mandatory provider evidence, rejection criteria and staged G0–G6 approval sequence.
 
 No provider is selected, no account or spending is authorized, and no resource, credential, key or runtime integration was created. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.19 — owner requirements decision
+
+Created `XOSOMB_OWNER_REQUIREMENTS_DECISION_RECORD.md` to record owner direction: non-Vietnam region acceptable, personal sole ownership, default encryption/TLS/private access, simplest major cloud provider and recurring USD 0/month target. Minimal profile limits archive scope to signed checkpoints/trust material, 5 GB initial ceiling, one region, no paid replication/compute, no automatic expiry and fail-closed pause on quota/provider failure.
+
+Public Free Tier review: Google Cloud Storage is closest to recurring free storage (5 GB-months in selected US regions) but billing account and overage risks remain; AWS and Azure paths reviewed are time-limited. No strict zero-charge provider has been proven. Provider selection, account creation and spending remain unauthorized. Numeric retention and RPO/RTO remain TBD. B5 remains open; production readiness remains BLOCKED.
