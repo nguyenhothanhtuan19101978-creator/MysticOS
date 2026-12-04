@@ -175,3 +175,15 @@ Official public evidence reviewed:
 - Azure: Blob Storage 5 GB LRS Hot for 12 months for eligible new customers; free-account credit lasts 30 days and continuation requires upgrade. Sources: https://azure.microsoft.com/en-us/pricing/free-services/ and https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/avoid-charges-free-account
 
 These are public product terms, not account-specific eligibility or configuration proof. No candidate is selected. Strict zero-charge behavior remains unproven for all candidates; provider evidence statuses remain pending pending account-specific validation and owner approval.
+
+
+## 9. P5.DO.3c.20 — public Free Tier terms reviewed
+
+See `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` for source links, candidate comparison and ZB1–ZB8 gate results.
+
+Summary:
+- Google Cloud Storage: closest recurring published allowance, 5 GB-months in selected US regions; Cloud Billing account required and paid-account overages are billable. Strict zero-charge gate not passed.
+- AWS: Free account plan ends after up to six months or credit exhaustion; not a permanent free-account commitment.
+- Azure: free-account credit expires after 30 days; free services are limited to 12 months; continuation requires upgrade and overages can be billed.
+
+These are public product terms, not account-specific eligibility or configuration evidence. No candidate passes strict zero-billing verification. No provider is selected; all account/resource/billing actions remain unauthorized.
