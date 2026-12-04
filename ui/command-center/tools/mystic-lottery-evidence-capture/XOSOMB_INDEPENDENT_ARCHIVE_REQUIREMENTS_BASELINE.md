@@ -155,3 +155,12 @@ Ownership and control interpretation:
 - Assess the single-owner risks (loss of access, incapacity, account suspension and death/continuity) and record the owner's accepted recovery arrangement before any account is created.
 
 R2 (archive ownership) is now confirmed as individual personal ownership. R4 (archive administration) is confirmed in principle as owner-controlled and separate from MysticOS application administration. R3 (application administration domain), recovery arrangement, retention, residency, RPO/RTO, budget and operational details remain TBD. No cloud account, resource or credential is created or authorized by this decision.
+
+
+## 11. P5.DO.3c.18c — personal account governance and recovery design
+
+Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md`. The design preserves the operator as sole personal account owner while separating account ownership, recovery, archive retention administration, workload write access, restore access, signing-key custody and audit review.
+
+The plan defines owner-controlled primary and backup authentication, offline recovery material where supported, independent contact-channel recovery, least-privilege workload identities, threat/recovery scenarios (device loss, email compromise, MFA loss, incapacity/death, account suspension and service outage), periodic assurance and production gates. Provider-specific capabilities must be verified; no universal provider feature is assumed.
+
+This is a documentation-only design, not owner approval of a provider or recovery method. No account, resource, credential, MFA factor, recovery code, key or billable service was created. R2 remains confirmed as personal ownership; recovery details and all remaining infrastructure requirements remain pending. B5 remains open; production readiness remains BLOCKED.
