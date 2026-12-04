@@ -202,3 +202,10 @@ All environment-specific values remain TBD pending operator/governance input. Th
 Created `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_EVIDENCE_REGISTER.md` with a common E01–E14 evidence matrix for AWS, Azure and GCP, provenance requirements, evidence status definitions and required witnessed operational tests.
 
 No candidate-specific evidence or approved operator baseline has been supplied. All candidate controls remain TBD; no provider is scored, ranked, selected or approved. This documentation-only preparation does not close B5 or change any production gate. No cloud resource or production integration was created or enabled. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.18b operator input — cloud tenancy status (2026-12-04)
+
+The operator confirmed that MysticOS currently has no AWS, Azure or Google Cloud account. This is now recorded as a confirmed environment fact in the archive requirements baseline and provider evidence register. No tenant-specific provider evidence is available; all candidate controls remain TBD.
+
+No account or billable resource is authorized or created by this update. Provider selection and account creation remain gated on approved ownership/admin separation, data residency, retention, recovery objectives, budget and operational ownership. B5 remains open. Production readiness remains **BLOCKED**.
