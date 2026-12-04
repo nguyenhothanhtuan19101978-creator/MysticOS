@@ -246,3 +246,12 @@ The gate explicitly does not authorize provider selection, account creation, pay
 Owner direction is recorded: non-Vietnam storage regions acceptable; personal sole account ownership; provider-default encryption, TLS and private-only access mandatory; simplest major-provider option and recurring USD 0/month target; no paid upgrade or unapproved charge. The minimal profile is checkpoint/trust material only, 5 GB initial ceiling, one region, no paid replication/compute, no automatic expiry, owner-controlled export and fail-closed pause before quota overrun.
 
 Public Free Tier review does not prove strict zero-charge operation for any candidate. Google Cloud Storage has the closest recurring allowance but requires billing and can bill overages on paid billing; AWS/Azure options reviewed are time-limited. No provider/account/resource/billing is approved. Numeric retention, volume/growth, legal hold, trusted timestamp and RPO/RTO remain TBD. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.20 — Free Tier and zero-billing feasibility
+
+Created `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` comparing official Google Cloud Storage, AWS and Azure terms against the owner's strict USD 0/month requirement.
+
+No candidate passes the strict zero-charge gate. Google Cloud Storage is closest to recurring free storage but requires Cloud Billing and paid-account overages are possible. AWS Free account plan and Azure free-account paths are time-limited; continued use/overages may require paid service. Public terms do not prove account-specific no-charge behavior.
+
+Provider selection, account creation, billing activation and payment remain unauthorized. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
