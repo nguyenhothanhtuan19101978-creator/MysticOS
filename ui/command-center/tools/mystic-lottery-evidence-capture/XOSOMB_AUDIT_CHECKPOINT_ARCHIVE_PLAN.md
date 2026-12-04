@@ -248,3 +248,10 @@ Public Free Tier review: Google Cloud Storage is closest to recurring free stora
 Created `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` comparing official Google Cloud Storage, AWS and Azure free-tier terms and strict ZB1–ZB8 zero-billing checks.
 
 Google Cloud Storage is closest to a recurring free storage allowance but requires Cloud Billing and exposes paid overage risk. AWS Free account plan and Azure free-account paths are time-limited. No candidate passes strict USD 0/month verification. The owner's no-charge requirement is unchanged; no provider/account/resource/billing is approved. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.21 — personal cloud drive alternatives
+
+Created `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md` comparing Google Drive personal (15 GB shared account quota), OneDrive Personal (5 GB shared quota) and Dropbox Basic (2 GB). Vendor documentation confirms provider-managed encryption at rest/in transit, but each service remains a mutable consumer file drive with finite deletion/version recovery behavior and no demonstrated WORM/independent archive administration.
+
+Disposition: a private personal-drive folder may be considered only as a secondary owner-controlled export copy, subject to a separate owner decision and account-specific quota/security/restore checks. Do not use Google Drive appDataFolder for this purpose; it is hidden, app-only and deleted when the app is uninstalled. No account was accessed, no files uploaded and no provider selected. B5 remains open; production readiness remains BLOCKED.
