@@ -272,3 +272,11 @@ ChatGPT's Google Drive connector is unavailable in this environment (`DISABLED_B
 ## P5.DO.3c.22 — bounded GitHub repository scan
 
 Read-only searches on GitHub `main` for common Google Drive integration identifiers found only conceptual references in the legacy Plugin SDK and generic architecture blueprint. No direct Drive endpoint/library match was returned. This is not a complete audit: local ignored files, environment configuration, deployment secrets, OAuth grants, runtime traffic and owner Drive contents were not inspected. Do not conclude Drive is unused or that historical data has been migrated. A read-only Machine 1 local audit remains necessary. No Drive files were accessed or changed. B5 remains open and production readiness remains **BLOCKED**.
+
+
+
+## P5.DO.3c.23 — free dual-provider archive design recorded (2026-12-04)
+
+Created `XOSOMB_FREE_DUAL_PROVIDER_CHECKPOINT_ARCHIVE_DESIGN.md` to evaluate a personal GitHub Private repository with checkpoint packages in GitHub Releases as the proposed primary owner-controlled archive/index, plus a manually copied secondary package in a separate new private Google Drive folder. The design keeps all historical MysticOS Drive application-data folders untouched, prohibits use of `appDataFolder`, and requires a local verified copy, synthetic-only proof-of-concept, exact-byte/hash/signature/sequence checks and a zero-charge stop condition.
+
+This does not establish account-specific GitHub/Drive quota, private visibility, immutable-release availability, restore capability or successful upload/download. No repository, release, Drive folder, account connection, OAuth grant, file transfer, automation or billing action was performed or authorized. GitHub and personal Drive remain owner-controlled services, not independent WORM custody; B5 remains open. This proposal does not close B1/B2, B4 or B6 and does not authorize live capture, scheduler, production publisher or research ingestion. Production readiness remains **BLOCKED**.
