@@ -220,3 +220,10 @@ Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md` to def
 The plan covers owner-controlled MFA and backup recovery, independent contact-channel recovery, offline recovery material where supported, least-privilege workload access, device/email/MFA compromise, incapacity/death, account suspension and service-outage scenarios, periodic access review and witnessed recovery drills. A recovery helper, if later approved, is not automatically a co-owner or routine administrator.
 
 Documentation-only design. No provider selected, no account/resource or billable service created, no credentials or recovery secrets handled, and no runtime integration enabled. Provider-specific validation and owner approval remain required. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.18d — archive retention and recovery policy baseline
+
+Created `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` to define retention by data class, legal-hold and protected-expiry rules, primary/recovery-copy separation, replication assurance, publication RPO, archive recovery RPO/RTO, witnessed restore drills and provider exit/export requirements.
+
+All numeric values and approvals remain TBD. The policy is provider-neutral and does not create or configure cloud resources, select a vendor, authorize expenditure or enable publication/live capture. B5 remains open; production readiness remains BLOCKED.
