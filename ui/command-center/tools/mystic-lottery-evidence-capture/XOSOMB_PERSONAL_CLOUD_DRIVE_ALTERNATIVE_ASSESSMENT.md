@@ -124,3 +124,13 @@ A later owner decision is required before any account-specific inspection or upl
 - Account connection/upload/automation: **NOT AUTHORIZED**.
 - Spending: **NOT AUTHORIZED**.
 - Production readiness: **BLOCKED**.
+
+## 8. P5.DO.3c.22 — owner account history clarification
+
+The owner confirms that their existing personal Google Drive was used by MysticOS for ordinary application data during the project's early period, before GitHub was adopted. This confirms historical application use only; it does not establish that the Drive currently contains active application data, that it is a current backup, or that it contains XOSOMB checkpoints/trust material.
+
+Preservation boundary: treat existing Drive contents as potentially valuable historical application data. Do not delete, rename, reorganize, overwrite, sync against, or repurpose existing folders/files for the XOSOMB export without a separate inventory and explicit owner approval. Keep any future XOSOMB export in a separately approved private location and use new sequence-specific names.
+
+The Google Drive connector is unavailable in the current ChatGPT environment (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), so account quota, contents, sharing permissions and active MysticOS integration cannot be inspected here. No account access or file operation occurred. The earlier owner approval to inspect was not executable through this unavailable connector; it does not authorize writes.
+
+Current disposition: Google Drive is a historically used personal application-data location and only a *potential* secondary export destination. It is not verified as a current backup and is not an independent B5 archive.
