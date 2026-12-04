@@ -239,3 +239,10 @@ All retention durations, legal/data-residency decisions, recovery objectives, to
 Created `XOSOMB_ARCHIVE_PROVIDER_SELECTION_APPROVAL_GATE.md` with 20 decision fields, mandatory provider evidence, fail-closed selection rules and G0–G6 approval stages. Personal ownership and no existing cloud tenancy are confirmed; provider, residency, retention, RPO/RTO, budget, key custody, operations and provider-specific evidence remain pending.
 
 The gate explicitly does not authorize provider selection, account creation, payment, cloud resource provisioning or production integration. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.19 — owner requirements decision
+
+Owner direction is recorded: non-Vietnam storage regions acceptable; personal sole account ownership; provider-default encryption, TLS and private-only access mandatory; simplest major-provider option and recurring USD 0/month target; no paid upgrade or unapproved charge. The minimal profile is checkpoint/trust material only, 5 GB initial ceiling, one region, no paid replication/compute, no automatic expiry, owner-controlled export and fail-closed pause before quota overrun.
+
+Public Free Tier review does not prove strict zero-charge operation for any candidate. Google Cloud Storage has the closest recurring allowance but requires billing and can bill overages on paid billing; AWS/Azure options reviewed are time-limited. No provider/account/resource/billing is approved. Numeric retention, volume/growth, legal hold, trusted timestamp and RPO/RTO remain TBD. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
