@@ -81,3 +81,12 @@ The owner has not supplied a numeric retention period, expected checkpoint volum
 - Live publisher, scheduler, endpoint, capture or research ingestion: **NOT AUTHORIZED**.
 - B5 independent archive/key custody: **OPEN**.
 - Production readiness: **BLOCKED**.
+
+
+## 7. P5.DO.3c.20 — free-tier zero-billing feasibility outcome
+
+Created `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` after reviewing current official public terms for Google Cloud Storage, AWS Free account plan and Azure Blob Storage/free account.
+
+Finding: Google Cloud Storage is the closest published recurring free storage allowance (5 GB-months in selected US regions), but it requires a Cloud Billing account and paid billing overages are possible. AWS Free account plan is time-limited to up to six months or credit exhaustion. Azure free account credit is 30 days, with limited free services for 12 months; continuation requires upgrade and overages can be billed.
+
+No candidate passes the strict zero-charge gate. This does not change the owner's USD 0/month requirement. Provider selection, account creation, billing activation and payment remain unauthorized.
