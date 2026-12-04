@@ -156,3 +156,9 @@ No provider selection, account connection, folder creation, OAuth credential, up
 The owner confirms their personal Google Drive was used by MysticOS for ordinary application data in the early project period, before GitHub was adopted. This is historical-use context only; current contents, ongoing integration, quota and backup status are unverified. Preserve existing Drive contents and do not repurpose, overwrite, reorganize or delete them for XOSOMB.
 
 The Google Drive connector is unavailable in this ChatGPT environment (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), so account-specific inspection was not performed. No connection, folder creation, upload, modification or spending occurred. Any future XOSOMB export must use a separately approved private destination and must not interfere with historical application data. B5 remains open; production readiness remains blocked.
+
+## 12. P5.DO.3c.22 — bounded repository scan result
+
+Read-only GitHub `main` searches for `Google Drive`, `GoogleDrive`, `drive.google.com`, `googleapis.com/drive`, `google-auth-library`, `Google Workspace Connector` and `Drive API` found only conceptual legacy Plugin SDK and generic architecture references to Google Workspace/Drive. No direct Drive endpoint/library match was returned. These documents do not prove a deployed integration. This bounded search did not inspect local ignored files, environment values, deployment secrets, OAuth grants, runtime traffic or the owner's Drive. Record the result as **no direct integration evidence found in searched GitHub `main` text**, not as proof of disuse or migration completion.
+
+A read-only Machine 1 local audit is required before concluding whether application code still accesses Drive. Preserve existing Drive contents; no account access or file operation is authorized by this scan.
