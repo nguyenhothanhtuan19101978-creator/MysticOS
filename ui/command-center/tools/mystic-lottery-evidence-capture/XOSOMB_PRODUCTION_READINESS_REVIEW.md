@@ -218,3 +218,10 @@ The operator confirmed the intended future archive/cloud account ownership model
 Before any account creation or production use, the design must document and test owner-controlled recovery and continuity safeguards for loss of access, device failure, incapacity and account suspension. Credentials, MFA factors, private keys and recovery codes must not be shared. This ownership preference does not itself prove independent administration or close B5.
 
 No provider is selected; no cloud account or resource is created; no expenditure is authorized. B5 remains open and production readiness remains BLOCKED. B1/B2 and B4/B6 are unchanged.
+
+
+## P5.DO.3c.18c — personal archive account governance and recovery design
+
+Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md` defining the sole personal-owner boundary, separation from MysticOS application administration, owner-controlled primary/backup authentication and recovery, least-privilege workload access, and continuity scenarios including device loss, contact-channel compromise, MFA loss, incapacity/death and provider suspension.
+
+This is a governance design only. No provider-specific recovery capability has been validated, no owner recovery method has been approved or drilled, and no cloud account/resource, credential, MFA factor, recovery code, key or billable service was created. B5 remains open; production readiness remains BLOCKED. B1/B2 and B4/B6 are unchanged.
