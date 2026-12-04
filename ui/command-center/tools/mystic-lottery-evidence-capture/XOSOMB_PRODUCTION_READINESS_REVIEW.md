@@ -262,3 +262,9 @@ Provider selection, account creation, billing activation and payment remain unau
 Created `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md` comparing Google Drive, OneDrive Personal and Dropbox Basic. Consumer drives offer personal-account storage and provider-managed encryption/TLS, but are mutable, have finite version/trash recovery and do not demonstrate WORM or independent archive administration.
 
 A personal cloud drive may be considered only as a secondary owner-controlled export copy, not as the B5 independent signed archive. No account was accessed, connected or provisioned; no file was uploaded. Provider selection remains unapproved. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
+
+## P5.DO.3c.22 — existing personal Google Drive clarification
+
+Owner confirms their personal Google Drive was used for ordinary MysticOS application data in the early project period, before GitHub was adopted. This does not prove the Drive is currently active, a complete backup, or an XOSOMB archive. Existing contents must be preserved; no repurposing, deletion, overwrite, reorganization or sync is authorized.
+
+ChatGPT's Google Drive connector is unavailable in this environment (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), so quota, contents, permissions and current integration could not be inspected. No account connection or file operation occurred. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
