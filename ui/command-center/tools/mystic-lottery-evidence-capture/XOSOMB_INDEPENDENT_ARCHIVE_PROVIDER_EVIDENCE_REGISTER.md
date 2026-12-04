@@ -156,3 +156,10 @@ The operator confirmed that the future cloud account/archive is to be personally
 This is an ownership decision, not provider evidence. E01 remains TBD for every provider until an actual account and its administrative boundary exist and can be reviewed. The intended design must keep MysticOS application administrators/runtime identities outside the personal owner's root/owner control, prohibit credential/MFA/recovery-secret sharing, and define a tested owner-controlled account recovery and continuity procedure. Any future recovery delegate must be separately scoped and must not be treated as a co-owner without a new explicit decision.
 
 No cloud account or billable resource is authorized or created. AWS/Azure/GCP remain unselected; all E01–E14 candidate evidence cells remain TBD. B5 remains open and production readiness remains BLOCKED.
+
+
+## 13. P5.DO.3c.18d — retention and recovery evidence prerequisites
+
+The new `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` defines the policy baseline that must be approved before provider-specific evidence can be scored: per-data-class retention, legal hold, protected expiry, independent recovery copy, replication monitoring, three distinct RPO/RTO objectives, restore drills and provider exit/export.
+
+No numeric target or retention duration has been approved. All AWS/Azure/GCP evidence remains TBD; no candidate is ranked or selected. Documentation-only update; no cloud resources or production integrations were created. B5 remains open and production readiness remains BLOCKED.
