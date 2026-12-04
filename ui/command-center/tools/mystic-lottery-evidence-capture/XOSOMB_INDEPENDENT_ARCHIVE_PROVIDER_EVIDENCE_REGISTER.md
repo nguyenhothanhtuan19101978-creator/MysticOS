@@ -147,3 +147,12 @@ B5 remains open. Production readiness remains **BLOCKED**. No live capture, sche
 ## 11. Operator update — no existing cloud account
 
 R1 is confirmed as "none" for AWS, Azure and Google Cloud. This removes the possibility of gathering tenant-specific evidence from an existing account. It does not justify creating a new account or selecting a vendor. Before account creation, approve the ownership model, independent administration boundary, residency, retention, recovery objectives, budget and accountable operations owner. All provider evidence cells remain TBD.
+
+
+## 12. Operator decision — individual personal ownership (2026-12-04)
+
+The operator confirmed that the future cloud account/archive is to be personally owned and controlled by the operator as one individual, rather than owned by an organization or shared account.
+
+This is an ownership decision, not provider evidence. E01 remains TBD for every provider until an actual account and its administrative boundary exist and can be reviewed. The intended design must keep MysticOS application administrators/runtime identities outside the personal owner's root/owner control, prohibit credential/MFA/recovery-secret sharing, and define a tested owner-controlled account recovery and continuity procedure. Any future recovery delegate must be separately scoped and must not be treated as a co-owner without a new explicit decision.
+
+No cloud account or billable resource is authorized or created. AWS/Azure/GCP remain unselected; all E01–E14 candidate evidence cells remain TBD. B5 remains open and production readiness remains BLOCKED.
