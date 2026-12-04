@@ -232,3 +232,10 @@ This is a governance design only. No provider-specific recovery capability has b
 Created `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` defining per-data-class retention, legal-hold and protected-expiry controls, independently recoverable copy requirements, replication monitoring, publication/archive recovery RPO/RTO, restore drills and provider exit/export.
 
 All retention durations, legal/data-residency decisions, recovery objectives, topology and cost approvals remain TBD and untested. This documentation-only milestone creates no cloud resources, keys, credentials or runtime integration and does not close B5. Production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unchanged.
+
+
+## P5.DO.3c.18e — provider selection approval gate
+
+Created `XOSOMB_ARCHIVE_PROVIDER_SELECTION_APPROVAL_GATE.md` with 20 decision fields, mandatory provider evidence, fail-closed selection rules and G0–G6 approval stages. Personal ownership and no existing cloud tenancy are confirmed; provider, residency, retention, RPO/RTO, budget, key custody, operations and provider-specific evidence remain pending.
+
+The gate explicitly does not authorize provider selection, account creation, payment, cloud resource provisioning or production integration. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
