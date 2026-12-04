@@ -211,3 +211,12 @@ The operator confirmed that the future cloud account/archive will be personally 
 The design must address the single-owner continuity risk before deployment through a documented, tested recovery arrangement controlled by the owner. Do not share passwords, MFA factors, private keys or recovery codes. A recovery delegate, if later approved, is not automatically a co-owner or routine administrator.
 
 This records the ownership preference only. It does not select AWS, Azure or GCP, create an account/resource, authorize expenditure, or close B5. Provider evidence and remaining governance decisions stay pending. Production readiness remains BLOCKED.
+
+
+## P5.DO.3c.18c — personal archive account governance and recovery
+
+Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md` to define the personal-owner governance boundary and continuity design. The operator remains the sole account owner; application administrators and runtime identities do not receive account ownership, retention administration, key custody or unrestricted recovery authority.
+
+The plan covers owner-controlled MFA and backup recovery, independent contact-channel recovery, offline recovery material where supported, least-privilege workload access, device/email/MFA compromise, incapacity/death, account suspension and service-outage scenarios, periodic access review and witnessed recovery drills. A recovery helper, if later approved, is not automatically a co-owner or routine administrator.
+
+Documentation-only design. No provider selected, no account/resource or billable service created, no credentials or recovery secrets handled, and no runtime integration enabled. Provider-specific validation and owner approval remain required. B5 remains open; production readiness remains BLOCKED.
