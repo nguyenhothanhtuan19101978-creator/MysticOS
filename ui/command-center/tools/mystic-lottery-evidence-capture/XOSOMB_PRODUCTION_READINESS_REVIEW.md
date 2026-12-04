@@ -195,3 +195,10 @@ B5 remains **BLOCKED**. B1/B2 and B4/B6 remain unchanged. Production readiness r
 Created `XOSOMB_INDEPENDENT_ARCHIVE_REQUIREMENTS_BASELINE.md` to capture operator decisions required before provider selection: existing cloud account boundary, separate archive administration, retention, residency, RPO/RTO, budget, expected volume, key custody, timestamp requirements and operational ownership.
 
 All environment-specific values remain TBD pending operator/governance input. The baseline is documentation-only and does not close B5. No cloud resources or production integrations were created. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.18b — provider evidence intake scaffold
+
+Created `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_EVIDENCE_REGISTER.md` with a common E01–E14 evidence matrix for AWS, Azure and GCP, provenance requirements, evidence status definitions and required witnessed operational tests.
+
+No candidate-specific evidence or approved operator baseline has been supplied. All candidate controls remain TBD; no provider is scored, ranked, selected or approved. This documentation-only preparation does not close B5 or change any production gate. No cloud resource or production integration was created or enabled. Production readiness remains **BLOCKED**.
