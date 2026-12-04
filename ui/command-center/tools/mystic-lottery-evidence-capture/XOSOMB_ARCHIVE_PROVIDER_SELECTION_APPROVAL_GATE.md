@@ -131,3 +131,15 @@ The minimal profile limits scope to signed checkpoints/trust material, one regio
 Current official Free Tier review does not establish a strict zero-charge provider. Google Cloud Storage is closest to a recurring free allowance but requires billing and can bill overages on paid billing. AWS and Azure paths reviewed are time-limited. Therefore G3 provider selection remains BLOCKED until the strict zero-charge fail-closed checklist is evidenced. Numeric retention, volume/growth, legal hold, timestamp, alert destination and RPO/RTO remain TBD.
 
 No provider, account, billing method, resource or spending is approved. B5 remains open; production readiness remains BLOCKED.
+
+
+## 9. P5.DO.3c.20 — Free Tier feasibility gate result
+
+The public-terms review is recorded in `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md`.
+
+No candidate passes the owner's strict zero-charge requirement:
+- Google Cloud Storage has the closest recurring free allowance but requires Cloud Billing and permits billable overage on a paid billing account.
+- AWS Free account plan is time-limited to up to six months or credit exhaustion.
+- Azure free-account credit is 30 days and free services are time-limited; continued use requires upgrade and overages can be billed.
+
+A budget alert is not a hard spend cap, and API request caps do not prove all billable usage is blocked. G3 remains BLOCKED. Do not select a provider, create an account/resource, activate billing or enter payment details without a separate owner decision.
