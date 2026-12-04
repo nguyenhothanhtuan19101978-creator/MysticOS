@@ -163,3 +163,15 @@ No cloud account or billable resource is authorized or created. AWS/Azure/GCP re
 The new `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` defines the policy baseline that must be approved before provider-specific evidence can be scored: per-data-class retention, legal hold, protected expiry, independent recovery copy, replication monitoring, three distinct RPO/RTO objectives, restore drills and provider exit/export.
 
 No numeric target or retention duration has been approved. All AWS/Azure/GCP evidence remains TBD; no candidate is ranked or selected. Documentation-only update; no cloud resources or production integrations were created. B5 remains open and production readiness remains BLOCKED.
+
+
+## 8. P5.DO.3c.19 — owner zero-cost constraints and initial evidence
+
+Owner accepts non-Vietnam regions, requires personal account ownership, default encryption/TLS/private access, and targets recurring USD 0/month with the simplest major-provider option. No paid upgrade or unapproved charge is authorized. The minimal profile is documented in `XOSOMB_OWNER_REQUIREMENTS_DECISION_RECORD.md`.
+
+Official public evidence reviewed:
+- Google Cloud Storage: 5 GB-months Always Free in selected US regions; billing account required and overages on paid billing can be charged. Sources: https://cloud.google.com/storage/pricing and https://docs.cloud.google.com/free/docs/free-cloud-features
+- AWS: Free account plan limited to six months or credit exhaustion, then closes unless upgraded. Sources: https://docs.aws.amazon.com/en_en/awsaccountbilling/latest/aboutv2/free-tier.html and https://aws.amazon.com/free/
+- Azure: Blob Storage 5 GB LRS Hot for 12 months for eligible new customers; free-account credit lasts 30 days and continuation requires upgrade. Sources: https://azure.microsoft.com/en-us/pricing/free-services/ and https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/avoid-charges-free-account
+
+These are public product terms, not account-specific eligibility or configuration proof. No candidate is selected. Strict zero-charge behavior remains unproven for all candidates; provider evidence statuses remain pending pending account-specific validation and owner approval.
