@@ -2,7 +2,7 @@
 
 Status: **DRAFT — OPERATOR INPUT REQUIRED; NO PROVIDER OR DEPLOYMENT APPROVED**
 Milestone: P5.DO.3c.18a
-Date: 2026-12-03
+Date: 2026-12-04
 Parent review: `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_SECURITY_REVIEW.md`
 
 ## 1. Purpose
@@ -15,7 +15,7 @@ This document is a decision record template. Unknown values remain explicitly **
 
 | ID | Requirement | Current value | Evidence / decision owner |
 |---|---|---|---|
-| R1 | Existing cloud provider(s) and active account/tenant/project | TBD | Operator to identify account boundary; do not provide credentials |
+| R1 | Existing cloud provider(s) and active account/tenant/project | **None — operator confirmed on 2026-12-04 that no AWS, Azure or Google Cloud account currently exists** | Confirmed operator input; no account identifiers or credentials supplied |
 | R2 | Archive ownership | TBD | Must be independent from application administration |
 | R3 | Application administration domain | TBD | Identify organization/team boundary, not personal secrets |
 | R4 | Archive administration domain | TBD | Must be separately controlled from R3 |
@@ -126,3 +126,17 @@ Stop before provider selection or adapter implementation if:
 This milestone adds documentation only. It does not create cloud resources, configure accounts, provision keys, add credentials/SDKs, implement a provider adapter, activate a publisher, or authorize live XOSOMB capture.
 
 B5 remains open. Production readiness remains **BLOCKED** pending B1/B2 governance and activation controls, B4 durability risk acceptance and deployment validation, B5 independent archive/key custody, and B6 operational assurance.
+
+
+## 9. Operator update — 2026-12-04
+
+The operator confirmed that MysticOS currently has **no cloud account** with AWS, Azure or Google Cloud.
+
+Consequences:
+- R1 is no longer TBD: the current state is no existing cloud tenancy.
+- No provider-specific tenant configuration or deployment evidence can be collected yet.
+- Do not create an account, project, subscription, bucket, container, IAM principal, key or billable resource as an implied next step.
+- Provider selection remains a separate decision after ownership/admin separation, residency, retention, recovery objectives and budget are approved.
+- The future archive administration domain must be planned as a separate control boundary from MysticOS application administration from the beginning; do not assume that creating an account automatically makes it independent.
+
+All other R2–R14 decisions remain TBD unless separately approved. No credentials or secrets are requested or recorded.
