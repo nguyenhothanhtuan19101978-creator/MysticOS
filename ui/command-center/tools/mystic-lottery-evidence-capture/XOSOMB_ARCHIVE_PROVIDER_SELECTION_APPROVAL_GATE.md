@@ -143,3 +143,10 @@ No candidate passes the owner's strict zero-charge requirement:
 - Azure free-account credit is 30 days and free services are time-limited; continued use requires upgrade and overages can be billed.
 
 A budget alert is not a hard spend cap, and API request caps do not prove all billable usage is blocked. G3 remains BLOCKED. Do not select a provider, create an account/resource, activate billing or enter payment details without a separate owner decision.
+
+
+## 10. P5.DO.3c.21 — consumer cloud-drive boundary
+
+The personal-drive comparison is recorded in `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md`. Google Drive, OneDrive Personal and Dropbox Basic may be evaluated as owner-controlled secondary export copies only. They are not accepted as independent append-only/WORM archives: owner mutability, finite version/trash recovery and lack of demonstrated separate archive administration prevent B5 closure.
+
+No provider selection, account connection, folder creation, OAuth credential, upload or spending is authorized.
