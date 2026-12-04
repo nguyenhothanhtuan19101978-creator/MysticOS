@@ -1,0 +1,144 @@
+# XOSOMB Independent Archive Provider Evidence Register
+
+Status: **ASSESSMENT SCAFFOLD ONLY — NO PROVIDER EVIDENCE RECEIVED; NO CANDIDATE SCORED**
+Milestone: P5.DO.3c.18b
+Date: 2026-12-04
+Parent records:
+- `XOSOMB_INDEPENDENT_ARCHIVE_REQUIREMENTS_BASELINE.md`
+- `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_SECURITY_REVIEW.md`
+
+## 1. Purpose and decision boundary
+
+This register defines a common evidence intake and comparison process for Amazon S3 Object Lock, Azure Blob immutable storage and Google Cloud Storage Bucket Lock. It is deliberately provider-neutral: the same evidence standard applies to every candidate.
+
+This is **not** a provider assessment result. No tenant/account/project configuration, policy export, IAM export, audit-log sample, replication configuration, key policy, restore result, contract or operator attestation has been supplied for any candidate. Public product documentation is not tenant-specific deployment evidence.
+
+All candidate statuses therefore start at **TBD**. Do not infer a capability from a product feature name, marketing statement, architecture diagram without configuration evidence, or a locally passing unit test.
+
+No provider is ranked, selected or approved. No cloud resource, credential, key, SDK, adapter, publisher, scheduler or live capture is created or enabled by this register.
+
+## 2. Prerequisite gate before scoring
+
+The following baseline decisions must be supplied and approved before candidate scoring can become decision-grade:
+
+| Baseline item | Required input | Current state |
+|---|---|---|
+| Existing tenancy | Cloud provider and account/tenant/project boundary (non-secret identifiers only) | TBD |
+| Ownership | Archive owner and separately controlled application/archive administration domains | TBD |
+| Retention | Approved minimum retention and legal hold requirements | TBD |
+| Residency | Allowed jurisdictions/regions and data classification | TBD |
+| Recovery | Publication RPO, archive recovery RPO and archive recovery RTO | TBD |
+| Scale | Expected checkpoint count, average/max record size and growth | TBD |
+| Cost | Approved budget ceiling and cost owner | TBD |
+| Cryptography | Ed25519 signing custody, archive encryption and key lifecycle requirements | TBD |
+| Operations | Accountable owner, monitoring and alert destination | TBD |
+| Exit | Portable export format and migration/recovery time requirement | TBD |
+
+If any decision required to compare a mandatory control remains unresolved, retain the candidate status as TBD and stop before selection.
+
+## 3. Evidence status vocabulary
+
+- **Evidenced** — direct, current, attributable evidence proves the exact control in the proposed target configuration.
+- **Partial** — evidence proves only part of the control, or an important scope/configuration/operational detail remains unverified.
+- **Absent** — the control is unsupported, disabled, contradicted by evidence, or cannot meet the approved requirement.
+- **TBD** — no adequate evidence has been submitted or a prerequisite decision is unresolved.
+
+An evidence reference must resolve to a retained artifact or witnessed test record. A statement such as "supported by provider" is not an evidence reference. Redact secrets and personal data; never attach access tokens, private keys, recovery codes or credentials.
+
+## 4. Candidate evidence matrix
+
+Candidate labels:
+- **AWS** — Amazon S3 Object Lock.
+- **Azure** — Azure Blob immutable storage.
+- **GCP** — Google Cloud Storage Bucket Lock.
+
+Every cell is intentionally TBD pending actual evidence.
+
+| ID | Mandatory control / proof required | AWS | Azure | GCP |
+|---|---|---|---|---|
+| E01 | Independent account/tenant/project ownership and admin-domain diagram | TBD | TBD | TBD |
+| E02 | Exact WORM mode, scope, lock state and approved retention period configuration export | TBD | TBD | TBD |
+| E03 | Application identity cannot shorten retention, delete protected records or alter policy | TBD | TBD | TBD |
+| E04 | Separate IAM for archive writer, reader, retention admin, key admin and audit admin | TBD | TBD | TBD |
+| E05 | Management and data-access audit logs enabled, separately retained and access-restricted | TBD | TBD | TBD |
+| E06 | Off-host recovery/replication target under independent administration | TBD | TBD | TBD |
+| E07 | Replication lag/failure monitoring, alert test and recovery procedure | TBD | TBD | TBD |
+| E08 | Ed25519 signing private-key custody outside capture/database host; algorithm support proven | TBD | TBD | TBD |
+| E09 | Out-of-band trusted public-key bootstrap, historical key retention, rotation and revocation | TBD | TBD | TBD |
+| E10 | Archive encryption at rest and TLS in transit; encryption-key administration separated | TBD | TBD | TBD |
+| E11 | Exact canonical bytes, stable identity, append/retry behavior and overwrite/delete rejection | TBD | TBD | TBD |
+| E12 | Export and restore drill with source application host and source SQLite databases unavailable | TBD | TBD | TBD |
+| E13 | Residency, cost, service suspension/account recovery and provider exit requirements accepted | TBD | TBD | TBD |
+| E14 | Operational ownership, monitoring, incident escalation and periodic access review | TBD | TBD | TBD |
+
+No aggregate score is calculated while any mandatory row is TBD. A provider's product capability cannot override an Absent control or an unresolved governance prerequisite.
+
+## 5. Evidence artifact intake format
+
+For every submitted artifact, record:
+
+| Field | Required value |
+|---|---|
+| Evidence ID | E01–E14 plus candidate suffix, e.g. E02-AWS |
+| Candidate | AWS / Azure / GCP |
+| Artifact name and immutable reference | Exact file, export, ticket or test-run reference |
+| Source / issuing authority | Provider console export, policy owner, auditor or test operator |
+| Scope | Account/tenant/project, region, bucket/container and principal scope as applicable |
+| Captured at | UTC timestamp and relevant configuration version |
+| Integrity | SHA-256 or repository-controlled immutable artifact reference |
+| Redaction | Confirmation that secrets and unnecessary personal data are removed |
+| Reviewer | Independent reviewer and review date |
+| Status | Evidenced / Partial / Absent / TBD |
+| Gap / remediation | Exact unresolved condition, owner and due date |
+
+Prefer machine-readable configuration and policy exports over screenshots. If screenshots are unavoidable, include enough surrounding context to identify the tenant, resource, setting and capture time, while redacting sensitive identifiers where appropriate.
+
+## 6. Required witnessed tests
+
+A candidate must not be marked Evidenced for operational controls solely from configuration exports. Record test procedure, environment, operator, UTC time, expected result, observed result, logs and artifact hash for:
+
+1. First append of a canonical checkpoint succeeds and returns a stable record identity.
+2. Byte-identical retry is safely idempotent.
+3. Changed bytes under the same identity are rejected.
+4. Overwrite and delete attempts are denied by the archive service under the actual application principal.
+5. Retention cannot be shortened or bypassed by application administrators or runtime identities.
+6. Replication interruption is detected; lag/failure alerts reach the independent operations owner.
+7. Recovery/export succeeds while the source application host and source SQLite databases are unavailable.
+8. Restored bytes, checkpoint signatures, sequence continuity and audit-chain prefix verify independently.
+9. Signing-key rotation/revocation preserves historical verification and fails closed for revoked or unknown keys.
+10. Audit records for policy, IAM, key, retention and object operations remain available to a separately controlled reviewer.
+
+A synthetic in-memory fake provider test is contract evidence only and must never be entered as proof of cloud WORM, independent administration or off-host durability.
+
+## 7. Review and decision record
+
+For each candidate, the reviewer must produce:
+- Completed E01–E14 matrix with artifact references.
+- Explicit list of Partial, Absent and TBD controls.
+- Threat-model review of account takeover, insider bypass, key loss/compromise, replication failure, service suspension and operator error.
+- Recovery and exit test results.
+- Residual-risk owner and signed acceptance, if permitted by governance.
+
+Decision outcomes:
+- **Reject** — any mandatory control is Absent or cannot meet approved requirements.
+- **Hold** — any mandatory control is TBD/Partial or evidence is stale, incomplete or not independently attributable.
+- **Eligible for formal review** — all mandatory controls are Evidenced and prerequisites are approved; this is not production approval.
+- **Selected / approved** — requires separate documented decisions by security, operations and business/data-governance owners after all required gates. This register cannot authorize this outcome.
+
+## 8. 3c.18b execution checklist
+
+- [x] Define common evidence status vocabulary and artifact provenance fields.
+- [x] Define identical E01–E14 controls for AWS, Azure and GCP.
+- [x] Define witnessed tests separately from documentation/configuration evidence.
+- [x] Preserve all candidate states as TBD until actual evidence is received.
+- [ ] Obtain and approve operator baseline decisions from 3c.18a.
+- [ ] Receive candidate-specific, redacted configuration and policy evidence.
+- [ ] Independently review evidence provenance and scope.
+- [ ] Execute candidate-specific append, retention, IAM, replication, export and restore drills.
+- [ ] Complete independent security/operations/governance review.
+
+## 9. Current outcome
+
+**3c.18b is prepared, not completed as a provider assessment.** No candidate has been scored because no approved operator baseline or provider-specific evidence has been received.
+
+B5 remains open. Production readiness remains **BLOCKED**. No live capture, scheduler, endpoint, production publisher or research ingestion is authorized.
