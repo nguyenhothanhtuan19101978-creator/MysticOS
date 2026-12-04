@@ -139,3 +139,12 @@ This milestone is documentation-only. It does not:
 - authorize live capture or research ingestion.
 
 All policy values and approvals remain pending. B5 remains open. Production readiness remains **BLOCKED**.
+
+
+## 10. P5.DO.3c.19 — minimal zero-cost operating constraints
+
+Owner direction is to accept non-Vietnam regions, require personal account ownership, default encryption/TLS/private access and target recurring USD 0/month. The minimal profile stores signed checkpoint envelopes and required trust material only, with a 5 GB initial ceiling, one region, no paid replication, no automatic expiry and fail-closed write pause before any free quota is exceeded.
+
+When capacity approaches the ceiling, new writes stop pending owner decision/export; historical evidence is not silently deleted. Cloud storage is an additional copy, not the sole source of truth. Numeric retention duration and recovery RPO/RTO remain TBD; the zero-cost design makes no availability SLA or numeric recovery promise.
+
+Provider review has not proven a strict zero-charge option. No resource or billing arrangement is authorized. See `XOSOMB_OWNER_REQUIREMENTS_DECISION_RECORD.md`.
