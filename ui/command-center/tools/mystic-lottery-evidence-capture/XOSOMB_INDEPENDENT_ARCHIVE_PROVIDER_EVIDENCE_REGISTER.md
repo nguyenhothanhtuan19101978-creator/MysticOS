@@ -187,3 +187,10 @@ Summary:
 - Azure: free-account credit expires after 30 days; free services are limited to 12 months; continuation requires upgrade and overages can be billed.
 
 These are public product terms, not account-specific eligibility or configuration evidence. No candidate passes strict zero-billing verification. No provider is selected; all account/resource/billing actions remain unauthorized.
+
+
+## 10. P5.DO.3c.21 — consumer cloud-drive alternatives
+
+See `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md` for official-source comparison of Google Drive personal, OneDrive Personal and Dropbox Basic.
+
+Consumer drive services provide provider-managed encryption/TLS and personal file storage, but no reviewed option demonstrates WORM retention or an independent archive administration domain. Their version/deletion recovery is finite. They may be considered only as secondary owner-controlled export copies, not B5 archive providers. No account-specific evidence was collected and no candidate was selected.
