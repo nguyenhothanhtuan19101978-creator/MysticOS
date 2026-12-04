@@ -241,3 +241,10 @@ No provider is selected, no account or spending is authorized, and no resource, 
 Created `XOSOMB_OWNER_REQUIREMENTS_DECISION_RECORD.md` to record owner direction: non-Vietnam region acceptable, personal sole ownership, default encryption/TLS/private access, simplest major cloud provider and recurring USD 0/month target. Minimal profile limits archive scope to signed checkpoints/trust material, 5 GB initial ceiling, one region, no paid replication/compute, no automatic expiry and fail-closed pause on quota/provider failure.
 
 Public Free Tier review: Google Cloud Storage is closest to recurring free storage (5 GB-months in selected US regions) but billing account and overage risks remain; AWS and Azure paths reviewed are time-limited. No strict zero-charge provider has been proven. Provider selection, account creation and spending remain unauthorized. Numeric retention and RPO/RTO remain TBD. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.20 — Free Tier and zero-billing feasibility
+
+Created `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` comparing official Google Cloud Storage, AWS and Azure free-tier terms and strict ZB1–ZB8 zero-billing checks.
+
+Google Cloud Storage is closest to a recurring free storage allowance but requires Cloud Billing and exposes paid overage risk. AWS Free account plan and Azure free-account paths are time-limited. No candidate passes strict USD 0/month verification. The owner's no-charge requirement is unchanged; no provider/account/resource/billing is approved. B5 remains open; production readiness remains BLOCKED.
