@@ -255,3 +255,19 @@ Google Cloud Storage is closest to a recurring free storage allowance but requir
 Created `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md` comparing Google Drive personal (15 GB shared account quota), OneDrive Personal (5 GB shared quota) and Dropbox Basic (2 GB). Vendor documentation confirms provider-managed encryption at rest/in transit, but each service remains a mutable consumer file drive with finite deletion/version recovery behavior and no demonstrated WORM/independent archive administration.
 
 Disposition: a private personal-drive folder may be considered only as a secondary owner-controlled export copy, subject to a separate owner decision and account-specific quota/security/restore checks. Do not use Google Drive appDataFolder for this purpose; it is hidden, app-only and deleted when the app is uninstalled. No account was accessed, no files uploaded and no provider selected. B5 remains open; production readiness remains BLOCKED.
+
+
+
+## P5.DO.3c.23 — free dual-provider checkpoint archive design (2026-12-04)
+
+Design record: `XOSOMB_FREE_DUAL_PROVIDER_CHECKPOINT_ARCHIVE_DESIGN.md`.
+
+The proposed low-cost topology is a separately created, personally owned GitHub Private repository as the primary archive control/index, with signed checkpoint packages attached to GitHub Releases, plus a manually maintained secondary copy in a new, separate private folder in the owner's personal Google Drive. A verified local copy remains required. This is a proposal for a controlled proof-of-concept, not an approved live archive deployment.
+
+Important distinction: GitHub Releases are not the same as committing binary packages into the Git object database. Keep only source-controlled index/manifest/documentation in the repository; store package binaries as release assets. Do not use Git LFS, GitHub Packages, Actions artifacts, paid runners, paid APIs or other billable features. Published immutable-release protection may be enabled only if available at no cost and verified in the target repository, but it does not make the repository/account undeletable or establish independent WORM custody.
+
+The Drive copy must use a new, visible, private My Drive folder, separate from every historical MysticOS application-data folder. Do not inspect, move, rename, reorganize, overwrite, sync or delete historical application data. Do not use appDataFolder. The Drive copy is secondary owner-controlled redundancy only; it is mutable and does not satisfy B5.
+
+Before any real checkpoint is copied, run a synthetic-data proof-of-concept and verify private access, exact downloaded bytes, SHA-256, Ed25519 signature, sequence/hash-chain continuity, independent restore and destination separation. Check account-specific free quota and feature availability first. Stop before quota exhaustion or any charge; no upgrade, billing activation or paid feature is authorized. Do not automate or connect OAuth in this milestone.
+
+No GitHub repository/release or Drive folder was created; no account was accessed, no files were uploaded and no billing was enabled by this design. See the design record for limits, acceptance criteria and explicit approval gates. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
