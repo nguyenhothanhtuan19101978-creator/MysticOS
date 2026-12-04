@@ -195,3 +195,10 @@ Created `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_EVIDENCE_REGISTER.md` as a provider
 All three candidate columns remain TBD. No provider-specific configuration, policy export, IAM evidence, audit-log evidence, key policy, replication proof, restore result or operator attestation has been received. Public product documentation and local fake-provider tests are not tenant-specific operational evidence. Operator baseline approval from 3c.18a remains a prerequisite to scoring.
 
 This is documentation-only preparation; it is not a completed provider assessment, ranking, selection or approval. No cloud resources, credentials, keys, SDKs, adapters, publisher, scheduler or live capture were created or enabled. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.18b operator input — no existing cloud account (2026-12-04)
+
+The operator confirmed that MysticOS currently has no AWS, Azure or Google Cloud account. The requirements baseline now records R1 as confirmed "None" rather than TBD. The provider evidence register records that no tenant-specific configuration can yet be inspected and all E01–E14 candidate evidence remains TBD.
+
+This input does not select a provider or authorize account creation. Before creating any account or billable resource, the ownership and independent administration model, data residency, retention, RPO/RTO, budget and operational owner must be approved. No account, project, subscription, bucket, container, IAM principal, key, credential or cloud resource was created. B5 remains open; production readiness remains BLOCKED.
