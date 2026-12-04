@@ -17,13 +17,13 @@ All candidate statuses therefore start at **TBD**. Do not infer a capability fro
 
 No provider is ranked, selected or approved. No cloud resource, credential, key, SDK, adapter, publisher, scheduler or live capture is created or enabled by this register.
 
-## 2. Prerequisite gate before scoring
+## 2. Operator-confirmed environment state (2026-12-04)\n\nThe operator confirmed that no AWS, Azure or Google Cloud account currently exists for MysticOS. This is a confirmed environment fact, not a provider assessment. No candidate has a tenant/project configuration to inspect. E01–E14 remain TBD for all candidates; do not treat the absence of an account as evidence that a provider control is Absent. No account creation or paid resource deployment is authorized by this record.\n\n## 3. Prerequisite gate before scoring
 
 The following baseline decisions must be supplied and approved before candidate scoring can become decision-grade:
 
 | Baseline item | Required input | Current state |
 |---|---|---|
-| Existing tenancy | Cloud provider and account/tenant/project boundary (non-secret identifiers only) | TBD |
+| Existing tenancy | Cloud provider and account/tenant/project boundary (non-secret identifiers only) | **None — operator confirmed no AWS/Azure/GCP account exists (2026-12-04)** |
 | Ownership | Archive owner and separately controlled application/archive administration domains | TBD |
 | Retention | Approved minimum retention and legal hold requirements | TBD |
 | Residency | Allowed jurisdictions/regions and data classification | TBD |
@@ -36,7 +36,7 @@ The following baseline decisions must be supplied and approved before candidate 
 
 If any decision required to compare a mandatory control remains unresolved, retain the candidate status as TBD and stop before selection.
 
-## 3. Evidence status vocabulary
+## 4. Evidence status vocabulary
 
 - **Evidenced** — direct, current, attributable evidence proves the exact control in the proposed target configuration.
 - **Partial** — evidence proves only part of the control, or an important scope/configuration/operational detail remains unverified.
@@ -45,7 +45,7 @@ If any decision required to compare a mandatory control remains unresolved, reta
 
 An evidence reference must resolve to a retained artifact or witnessed test record. A statement such as "supported by provider" is not an evidence reference. Redact secrets and personal data; never attach access tokens, private keys, recovery codes or credentials.
 
-## 4. Candidate evidence matrix
+## 5. Candidate evidence matrix
 
 Candidate labels:
 - **AWS** — Amazon S3 Object Lock.
@@ -73,7 +73,7 @@ Every cell is intentionally TBD pending actual evidence.
 
 No aggregate score is calculated while any mandatory row is TBD. A provider's product capability cannot override an Absent control or an unresolved governance prerequisite.
 
-## 5. Evidence artifact intake format
+## 6. Evidence artifact intake format
 
 For every submitted artifact, record:
 
@@ -93,7 +93,7 @@ For every submitted artifact, record:
 
 Prefer machine-readable configuration and policy exports over screenshots. If screenshots are unavoidable, include enough surrounding context to identify the tenant, resource, setting and capture time, while redacting sensitive identifiers where appropriate.
 
-## 6. Required witnessed tests
+## 7. Required witnessed tests
 
 A candidate must not be marked Evidenced for operational controls solely from configuration exports. Record test procedure, environment, operator, UTC time, expected result, observed result, logs and artifact hash for:
 
@@ -110,7 +110,7 @@ A candidate must not be marked Evidenced for operational controls solely from co
 
 A synthetic in-memory fake provider test is contract evidence only and must never be entered as proof of cloud WORM, independent administration or off-host durability.
 
-## 7. Review and decision record
+## 8. Review and decision record
 
 For each candidate, the reviewer must produce:
 - Completed E01–E14 matrix with artifact references.
@@ -125,7 +125,7 @@ Decision outcomes:
 - **Eligible for formal review** — all mandatory controls are Evidenced and prerequisites are approved; this is not production approval.
 - **Selected / approved** — requires separate documented decisions by security, operations and business/data-governance owners after all required gates. This register cannot authorize this outcome.
 
-## 8. 3c.18b execution checklist
+## 9. 3c.18b execution checklist
 
 - [x] Define common evidence status vocabulary and artifact provenance fields.
 - [x] Define identical E01–E14 controls for AWS, Azure and GCP.
@@ -137,8 +137,13 @@ Decision outcomes:
 - [ ] Execute candidate-specific append, retention, IAM, replication, export and restore drills.
 - [ ] Complete independent security/operations/governance review.
 
-## 9. Current outcome
+## 10. Current outcome
 
-**3c.18b is prepared, not completed as a provider assessment.** No candidate has been scored because no approved operator baseline or provider-specific evidence has been received.
+**3c.18b is prepared, not completed as a provider assessment.** The operator confirmed there is no existing cloud account. No candidate has been scored because the remaining operator baseline approvals and provider-specific evidence have not been received.
 
 B5 remains open. Production readiness remains **BLOCKED**. No live capture, scheduler, endpoint, production publisher or research ingestion is authorized.
+
+
+## 11. Operator update — no existing cloud account
+
+R1 is confirmed as "none" for AWS, Azure and Google Cloud. This removes the possibility of gathering tenant-specific evidence from an existing account. It does not justify creating a new account or selecting a vendor. Before account creation, approve the ownership model, independent administration boundary, residency, retention, recovery objectives, budget and accountable operations owner. All provider evidence cells remain TBD.
