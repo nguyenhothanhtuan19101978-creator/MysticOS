@@ -268,3 +268,7 @@ A personal cloud drive may be considered only as a secondary owner-controlled ex
 Owner confirms their personal Google Drive was used for ordinary MysticOS application data in the early project period, before GitHub was adopted. This does not prove the Drive is currently active, a complete backup, or an XOSOMB archive. Existing contents must be preserved; no repurposing, deletion, overwrite, reorganization or sync is authorized.
 
 ChatGPT's Google Drive connector is unavailable in this environment (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), so quota, contents, permissions and current integration could not be inspected. No account connection or file operation occurred. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
+
+## P5.DO.3c.22 — bounded GitHub repository scan
+
+Read-only searches on GitHub `main` for common Google Drive integration identifiers found only conceptual references in the legacy Plugin SDK and generic architecture blueprint. No direct Drive endpoint/library match was returned. This is not a complete audit: local ignored files, environment configuration, deployment secrets, OAuth grants, runtime traffic and owner Drive contents were not inspected. Do not conclude Drive is unused or that historical data has been migrated. A read-only Machine 1 local audit remains necessary. No Drive files were accessed or changed. B5 remains open and production readiness remains **BLOCKED**.
