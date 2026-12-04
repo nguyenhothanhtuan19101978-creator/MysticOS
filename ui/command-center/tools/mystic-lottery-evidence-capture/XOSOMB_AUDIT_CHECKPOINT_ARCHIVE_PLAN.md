@@ -186,3 +186,12 @@ Created `XOSOMB_INDEPENDENT_ARCHIVE_REQUIREMENTS_BASELINE.md` as an operator-inp
 The baseline also defines non-negotiable security constraints, evidence-pack requirements, evidence-based candidate scoring states (Evidenced / Partial / Absent / TBD), and stop conditions. Unknown values remain TBD; no cloud provider or region is inferred.
 
 Documentation-only milestone. Operator input and governance approval remain pending. No provider selection, cloud resource, key, credential, SDK, adapter, publisher or live capture was created or enabled. B5 remains open; production readiness remains BLOCKED.
+
+
+## P5.DO.3c.18b — provider evidence register prepared
+
+Created `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_EVIDENCE_REGISTER.md` as a provider-neutral intake scaffold for AWS S3 Object Lock, Azure Blob immutable storage and Google Cloud Storage Bucket Lock. It defines a common E01–E14 evidence matrix, evidence provenance fields, status vocabulary (Evidenced / Partial / Absent / TBD), witnessed operational tests and decision outcomes.
+
+All three candidate columns remain TBD. No provider-specific configuration, policy export, IAM evidence, audit-log evidence, key policy, replication proof, restore result or operator attestation has been received. Public product documentation and local fake-provider tests are not tenant-specific operational evidence. Operator baseline approval from 3c.18a remains a prerequisite to scoring.
+
+This is documentation-only preparation; it is not a completed provider assessment, ranking, selection or approval. No cloud resources, credentials, keys, SDKs, adapters, publisher, scheduler or live capture were created or enabled. B5 remains open; production readiness remains BLOCKED.
