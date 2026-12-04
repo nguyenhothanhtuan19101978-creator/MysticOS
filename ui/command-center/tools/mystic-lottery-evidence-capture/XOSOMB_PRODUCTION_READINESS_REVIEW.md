@@ -255,3 +255,10 @@ Created `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` comparing official
 No candidate passes the strict zero-charge gate. Google Cloud Storage is closest to recurring free storage but requires Cloud Billing and paid-account overages are possible. AWS Free account plan and Azure free-account paths are time-limited; continued use/overages may require paid service. Public terms do not prove account-specific no-charge behavior.
 
 Provider selection, account creation, billing activation and payment remain unauthorized. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.21 — personal cloud drive alternatives
+
+Created `XOSOMB_PERSONAL_CLOUD_DRIVE_ALTERNATIVE_ASSESSMENT.md` comparing Google Drive, OneDrive Personal and Dropbox Basic. Consumer drives offer personal-account storage and provider-managed encryption/TLS, but are mutable, have finite version/trash recovery and do not demonstrate WORM or independent archive administration.
+
+A personal cloud drive may be considered only as a secondary owner-controlled export copy, not as the B5 independent signed archive. No account was accessed, connected or provisioned; no file was uploaded. Provider selection remains unapproved. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
