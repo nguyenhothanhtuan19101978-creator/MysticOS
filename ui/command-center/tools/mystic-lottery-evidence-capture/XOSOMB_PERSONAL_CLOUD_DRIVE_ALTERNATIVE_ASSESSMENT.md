@@ -142,3 +142,13 @@ A read-only GitHub `main` search was performed for `Google Drive`, `GoogleDrive`
 This is a bounded repository search, not a complete code/configuration audit. It does not inspect ignored local files, local environment variables, Google Cloud Console, OAuth grants, browser state, deployment secrets, runtime network traffic or the owner's Drive. Therefore the result is **no direct Drive integration evidence found in the searched GitHub `main` text**, not proof that MysticOS no longer accesses Drive. Historical application-data migration/completeness remains unknown.
 
 Next verification must be a read-only Machine 1 local audit of tracked and untracked project files, package manifests/lockfiles, environment variable *names only* (never values), deployment configuration and runtime integration references. Do not print secrets or inspect the owner's Drive contents until a supported authorized read-only connector is available. Preserve all Drive data meanwhile.
+
+
+
+## P5.DO.3c.23 — Google Drive secondary-copy boundary (2026-12-04)
+
+The proposed secondary copy is a **new visible private folder** created separately by the owner, with a name and path distinct from historical MysticOS application-data folders. Existing historical folders and contents are protected from this work: no inspection, migration, reorganization, overwrite, deletion, sync or repurposing is authorized. Do not use the hidden `appDataFolder`.
+
+Only manually exported, already verified signed checkpoint packages and non-secret public trust material may be copied. Use unique checkpoint/sequence-based filenames; never overwrite an existing object. Verify downloaded bytes against the local SHA-256 manifest and re-verify Ed25519 signatures, trusted-key status and sequence continuity after restore. Keep the local source copy. Check actual available account quota before any upload; stop before a quota overrun and do not upgrade or enable billing.
+
+This is a design only. The ChatGPT Google Drive connector remains unavailable in this environment; no owner Drive quota, folders, contents or permissions were inspected. No folder was created and no file was uploaded. A consumer Drive folder is mutable secondary redundancy, not an independently administered WORM archive and does not close B5. Production readiness remains **BLOCKED**.
