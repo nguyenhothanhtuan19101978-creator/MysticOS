@@ -134,3 +134,11 @@ Preservation boundary: treat existing Drive contents as potentially valuable his
 The Google Drive connector is unavailable in the current ChatGPT environment (`DISABLED_BY_ADMIN` / `NOT_AVAILABLE`), so account quota, contents, sharing permissions and active MysticOS integration cannot be inspected here. No account access or file operation occurred. The earlier owner approval to inspect was not executable through this unavailable connector; it does not authorize writes.
 
 Current disposition: Google Drive is a historically used personal application-data location and only a *potential* secondary export destination. It is not verified as a current backup and is not an independent B5 archive.
+
+## 9. P5.DO.3c.22 — repository evidence scan
+
+A read-only GitHub `main` search was performed for `Google Drive`, `GoogleDrive`, `drive.google.com`, `googleapis.com/drive`, `google-auth-library`, `Google Workspace Connector` and `Drive API`. Results found only conceptual references in the legacy Plugin SDK (`Google Workspace Plugin` / `Drive`, `Calendar`, `Gmail`, `Documents`) and the architecture blueprint's generic Google Workspace integration layer. No exact `GoogleDrive`, `drive.google.com`, Drive API endpoint or `google-auth-library` match was returned. The Plugin SDK and architecture blueprint are capability/architecture documents, not proof of a deployed connector.
+
+This is a bounded repository search, not a complete code/configuration audit. It does not inspect ignored local files, local environment variables, Google Cloud Console, OAuth grants, browser state, deployment secrets, runtime network traffic or the owner's Drive. Therefore the result is **no direct Drive integration evidence found in the searched GitHub `main` text**, not proof that MysticOS no longer accesses Drive. Historical application-data migration/completeness remains unknown.
+
+Next verification must be a read-only Machine 1 local audit of tracked and untracked project files, package manifests/lockfiles, environment variable *names only* (never values), deployment configuration and runtime integration references. Do not print secrets or inspect the owner's Drive contents until a supported authorized read-only connector is available. Preserve all Drive data meanwhile.
