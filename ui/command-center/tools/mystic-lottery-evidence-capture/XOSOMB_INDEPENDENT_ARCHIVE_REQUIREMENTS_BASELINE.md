@@ -180,3 +180,17 @@ Created `XOSOMB_ARCHIVE_PROVIDER_SELECTION_APPROVAL_GATE.md` consolidating 20 de
 Personal ownership and the absence of an existing cloud account are confirmed. Provider, residency, retention, RPO/RTO, topology, key custody, trusted timestamp, budget, capacity, operations, exit and provider-specific evidence remain pending. Provider selection, account creation and spending are explicitly not authorized.
 
 This is documentation-only. No cloud resource, credential, key, payment or runtime integration was created. B5 remains open and production readiness remains BLOCKED.
+
+
+## 14. P5.DO.3c.19 — owner requirements decision
+
+Recorded owner direction in `XOSOMB_OWNER_REQUIREMENTS_DECISION_RECORD.md`:
+- Non-Vietnam regions (including Singapore or US) are acceptable.
+- Sole personal account ownership/control is mandatory.
+- Default at-rest encryption, TLS in transit, private/non-public storage and restricted access are mandatory.
+- Prefer the simplest major-provider option with recurring target cost USD 0/month.
+- No paid upgrade, paid-only service, unapproved billing commitment or charge is authorized.
+
+Minimal design constraints: checkpoint envelopes and required trust material only; initial 5 GB total storage ceiling with fail-closed write stop; one region/one object-storage destination; no paid replication/compute; no automatic expiry; owner-controlled recovery export; best-effort availability only, with no numeric RPO/RTO promise. Values not supplied by the owner remain TBD.
+
+Official Free Tier review found no provider yet proven to satisfy a strict zero-charge guarantee. Google Cloud Storage is the closest recurring allowance but requires a billing account and can bill overages on paid billing; AWS and Azure storage/free-account paths reviewed are time-limited. Provider selection and account creation remain unauthorized. B5 remains open; production readiness remains BLOCKED.
