@@ -164,3 +164,10 @@ Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md`. The d
 The plan defines owner-controlled primary and backup authentication, offline recovery material where supported, independent contact-channel recovery, least-privilege workload identities, threat/recovery scenarios (device loss, email compromise, MFA loss, incapacity/death, account suspension and service outage), periodic assurance and production gates. Provider-specific capabilities must be verified; no universal provider feature is assumed.
 
 This is a documentation-only design, not owner approval of a provider or recovery method. No account, resource, credential, MFA factor, recovery code, key or billable service was created. R2 remains confirmed as personal ownership; recovery details and all remaining infrastructure requirements remain pending. B5 remains open; production readiness remains BLOCKED.
+
+
+## 12. P5.DO.3c.18d — archive retention and recovery policy baseline
+
+Created `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` defining data classes, retention and legal-hold controls, primary/recovery-copy separation, replication assurance, publication and archive recovery RPO/RTO, restore drills, portability and provider-exit requirements.
+
+All durations, legal obligations, topology, numeric recovery objectives, cost limits and approval fields remain TBD. The document does not select a provider, set a retention value, authorize spending or create resources. No account, key, credential, replication target or runtime integration was created. B5 remains open; production readiness remains BLOCKED.
