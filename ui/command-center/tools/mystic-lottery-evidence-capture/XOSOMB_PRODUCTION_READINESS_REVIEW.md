@@ -209,3 +209,12 @@ No candidate-specific evidence or approved operator baseline has been supplied. 
 The operator confirmed that MysticOS currently has no AWS, Azure or Google Cloud account. This is now recorded as a confirmed environment fact in the archive requirements baseline and provider evidence register. No tenant-specific provider evidence is available; all candidate controls remain TBD.
 
 No account or billable resource is authorized or created by this update. Provider selection and account creation remain gated on approved ownership/admin separation, data residency, retention, recovery objectives, budget and operational ownership. B5 remains open. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.18b operator ownership decision — 2026-12-04
+
+The operator confirmed the intended future archive/cloud account ownership model: personally owned and controlled by the operator as an individual, not an organization or shared account. The personal owner is separate from MysticOS application administration. Application operators/runtime identities must receive least-privilege access and must not control account ownership, retention policy, archive IAM, independent audit evidence or signing/encryption key custody.
+
+Before any account creation or production use, the design must document and test owner-controlled recovery and continuity safeguards for loss of access, device failure, incapacity and account suspension. Credentials, MFA factors, private keys and recovery codes must not be shared. This ownership preference does not itself prove independent administration or close B5.
+
+No provider is selected; no cloud account or resource is created; no expenditure is authorized. B5 remains open and production readiness remains BLOCKED. B1/B2 and B4/B6 are unchanged.
