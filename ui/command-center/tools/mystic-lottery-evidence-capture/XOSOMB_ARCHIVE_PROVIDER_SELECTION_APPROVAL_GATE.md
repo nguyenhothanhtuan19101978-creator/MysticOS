@@ -120,3 +120,14 @@ Never place passwords, MFA secrets, recovery codes, private keys, payment-card d
 - Production readiness: **BLOCKED**.
 
 This milestone is documentation-only. All pending values remain TBD until the owner supplies and approves them and independent evidence is collected.
+
+
+## 8. P5.DO.3c.19 — owner direction and zero-cost gate
+
+Owner direction is recorded in `XOSOMB_OWNER_REQUIREMENTS_DECISION_RECORD.md`: non-Vietnam region acceptable; sole personal account ownership; default encryption at rest, TLS, private access; simplest major-provider option; recurring USD 0/month target; no paid upgrade or unapproved charge.
+
+The minimal profile limits scope to signed checkpoints/trust material, one region and one object-storage destination, a 5 GB initial ceiling, no automatic expiry, no paid replication/compute, owner-controlled export and fail-closed pause on quota/provider failure. The 5 GB figure is a design ceiling, not a statement that every provider offers 5 GB free.
+
+Current official Free Tier review does not establish a strict zero-charge provider. Google Cloud Storage is closest to a recurring free allowance but requires billing and can bill overages on paid billing. AWS and Azure paths reviewed are time-limited. Therefore G3 provider selection remains BLOCKED until the strict zero-charge fail-closed checklist is evidenced. Numeric retention, volume/growth, legal hold, timestamp, alert destination and RPO/RTO remain TBD.
+
+No provider, account, billing method, resource or spending is approved. B5 remains open; production readiness remains BLOCKED.
