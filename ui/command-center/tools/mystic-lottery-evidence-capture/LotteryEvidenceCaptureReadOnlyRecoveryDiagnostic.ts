@@ -545,6 +545,12 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       anchorTrustedKeys: options.anchorTrustedKeys,
       archiveTrustedKeys: options.archiveTrustedKeys,
     });
+    // Recheck every source after all temporary-copy reads and cryptographic
+    // verification. This detects a source mutation that begins after the
+    // initial cross-database copy check but before the report is finalized.
+    // It narrows (but cannot eliminate) the final check-to-return race; the
+    // operator's quiescence attestation remains mandatory.
+    await assertSourceSnapshotUnchanged(sourceManifest);
     const verificationErrors = [
       ...(!seedDigestMatches ? ["diagnostic_seed_digest_does_not_match_pointer_and_registry"] : []),
       ...verification.errors,
