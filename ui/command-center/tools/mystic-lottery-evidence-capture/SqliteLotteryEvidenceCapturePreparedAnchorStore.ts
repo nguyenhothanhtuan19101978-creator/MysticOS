@@ -73,7 +73,7 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
     try {
       const existing = this.database.prepare(
         "SELECT expected_previous_sequence, expected_previous_digest, canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
-      ).get() as PreparedAnchorRow | undefined;
+      ).get() as unknown as PreparedAnchorRow | undefined;
       if (existing) {
         if (existing.expected_previous_sequence !== prepared.expectedPreviousSequence ||
             existing.expected_previous_digest !== prepared.expectedPreviousDigest ||
