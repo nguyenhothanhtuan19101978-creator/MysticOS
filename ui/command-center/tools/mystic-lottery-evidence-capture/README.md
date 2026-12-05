@@ -253,3 +253,8 @@ This additional check narrows the race window; it does not provide an atomic mul
 ## P5.DO.3c.31 — coordinated quiescence barrier design
 
 See [P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md](./P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md) for the design-only proposal to coordinate capture admission, in-flight lease drain, and all evidence-store writers before a read-only diagnostic snapshot. The proposal is not implemented or operationally enabled; all writer call sites must be inventoried and covered before implementation acceptance. Production remains **BLOCKED**.
+
+
+## P5.DO.3c.31a — quiescence coordinator and lease model
+
+See [P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md](./P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md) for the design-only refinement that uses durable process-shared operation leases and a FREEZING/FROZEN state machine instead of holding one SQLite write transaction across normal asynchronous capture work. It covers nested/direct writer calls, constructor-time DDL/backfill, process-crash stale leases and the local-Windows-NTFS single-host boundary. No coordinator or writer integration is implemented; production remains **BLOCKED**.
