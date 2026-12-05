@@ -261,3 +261,24 @@ Failure behavior:
 - Exact repeat of the already active candidate: return `already_active` without incrementing generation.
 
 The activation-store interface is a contract, not a production implementation. Its real implementation must provide durable atomic CAS and read-back under a separately reviewed concurrency and crash model. Test doubles prove only state-machine behavior. No automatic database-file promotion, deletion, rollback, or live-handle replacement is implemented. Machine 2 Vitest and TypeScript verification are pending. This does not establish independent custody, measured RPO/RTO, or production readiness.
+
+
+### 27.3c.2 — Durable SQLite activation pointer (authored; Machine 2 verification pending)
+
+Added `SqliteLotteryEvidenceCaptureRecoveryActivationStore.ts`, a persistent local implementation of the activation-store contract:
+- Rejects blank and `:memory:` database paths.
+- Uses SQLite WAL, `synchronous=FULL`, and a bounded busy timeout.
+- Stores exactly one active pointer row with a monotonically increasing generation.
+- Performs generation compare-and-swap inside `BEGIN IMMEDIATE`; SQLite serializes competing writers, and a stale expected generation returns `false` without modifying the pointer.
+- Validates pointer shape and consecutive generation before writing, and validates persisted pointer shape again on read.
+- Close/reopen reads the committed pointer rather than resetting to genesis.
+
+Synthetic tests cover persistent close/reopen, empty genesis, stale CAS, two independent connections contending for one generation, malformed updates, persistent-path enforcement, and closed-store behavior.
+
+Crash model and boundary:
+- A process restart after a successful SQLite commit must observe the committed pointer; a process interruption before commit relies on SQLite transaction recovery and must leave either the prior committed pointer or the complete next pointer, never a partially updated row. The current test suite covers close/reopen and transaction-level CAS behavior; an actual process-kill/power-loss drill remains pending.
+- This SQLite pointer is local mutable state. It is not an independent monotonic authority, WORM storage, or protection against an administrator replacing the database file.
+- The provider-neutral activation gate still requires exact read-back after CAS. A lost response is resolved only by exact pointer read-back; otherwise the result remains ambiguous and requires manual reconciliation.
+- No live database file is renamed, overwritten, deleted, or switched. This increment implements durable pointer persistence only, not production live-handle promotion.
+
+Machine 2 Vitest and TypeScript verification are pending. No production readiness, independent custody, or measured RPO/RTO claim is made.
