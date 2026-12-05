@@ -217,3 +217,10 @@ Then run the complete capture feature folder before accepting the cluster:
 ```
 
 The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
+
+
+## P5.DO.3c.28 — Recovery Acceptance & Operational Safety Gate
+
+See [P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md](./P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md) for the recovery outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, Worker startup/drain safety, acceptance gates, and Machine 2 verification commands.
+
+This is a documentation and operational-safety gate only. The recovery activation pointer runtime remains opt-in; no production activation, live capture, scheduler, endpoint, external destination, or transfer is authorized. Machine 2 baseline results are recorded as operator-supplied evidence in the milestone document. Independent anchor authority, independent archive custody/WORM, measured RPO/RTO, and production service operations remain open.
