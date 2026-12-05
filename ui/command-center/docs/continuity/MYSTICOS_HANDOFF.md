@@ -697,3 +697,30 @@ Known Máy 1 Vitest invocation when needed:
 ### Resume instruction
 
 Continue Mystic Number Lab at **P5 snapshot retention policy foundation**, not P3. First inspect the next machine's repository root, branch, HEAD, `origin/main`, recent commits, remotes and working tree without discarding anything. The focused retention test (4/4) and production build passed on Máy 1 at `6c5e7184`. Keep indefinite retention and non-destructive behavior. The next engineering step must be designed around independent durable archive storage and authenticated approval; do not add deletion prematurely.
+
+### Founder-approved Mystic Number Lab probability-prediction documentation update — 2026-12-05
+
+The Founder approved reviewing and updating the existing source documents (rather than creating a duplicate standalone architecture document) for a future Hypothesis-Driven Probability Prediction Pipeline.
+
+Updated directly on GitHub main:
+- Phase 3 architecture: Section 10 defines the forecast distribution contract target, independent adapter families, baseline distinction, leakage-safe walk-forward evaluation, proper scoring, ensemble and conformal boundaries. Commit: 6ebb0f4ad4cb0d9a6a7a2294fb512ae36d30845d.
+- Phase 4 implementation plan: adds forecast-specific scoring, calibration, paired-loss inference, multiplicity and holdout requirements as forward-compatible requirements only; does not reopen or rewrite completed P4. Commit: a683200daa9ff1afc712c9a0a8b285732a7d9bd4.
+- Production adapter binding: documents actual existing P3/P4 interfaces and explicitly distinguishes the statistical runNullValidation stage from a future forecast-producing NullModelProductionAdapter. Adds the proposed prediction output and model-family requirements. Commit: ae8462214bb814cf7baf68709c73415e455b63d0.
+- Mystic Number Lab feature README: links the architecture and records that this is a documentation target, not an implemented forecast pipeline. Commit: 4c7b076b239f53e209d6a0d74bebe7ea2b892715.
+
+Important existing interfaces confirmed by source inspection:
+- P3MeasurementAdapterContract.ts is for CSI/TIR/HMM descriptive measurements.
+- ResearchPipelineOrchestrator.ts defines buildContext, runP3Measurements, runNullValidation, runWalkForwardValidation and runConformalValidation.
+- P4ValidationAdapterRegistry.ts registers stage-specific validation executors.
+- ExperimentRunContracts.ts already records dataset identity, chronological window, methods, null-model/hypothesis references, adapter provenance and artifacts.
+These interfaces are not a completed probability-distribution forecasting adapter contract. No existing ProductionAdapterContracts or NullModelProductionAdapter was found in the inspected source paths.
+
+Scientific boundaries recorded:
+- Candidate universe comes from the exact validated lottery/event definition; 00–99 is not universal.
+- Uniform probability requires an explicitly justified equiprobability assumption.
+- Conformal prediction sets are distinct from per-candidate confidence intervals; time-series dependence/drift prevents automatic exchangeability coverage claims.
+- Candidate models and baseline use matched untouched chronological targets; transformations, tuning, calibration and ensemble fitting cannot inspect the final holdout.
+- CSI/TIR/Kinh Dịch are falsifiable candidate features/experts, not presumed predictive signals.
+- no_edge_detected and inconclusive remain valid conclusions; no guaranteed lottery advantage is claimed.
+
+This was a documentation-only change. No prediction source code, production adapters, application workflow, UI, Scheduler, provider, production dataset or deployment was enabled. Local Machine 2 pull, document-link review and verification have not yet been reported. Continue the active P5.DO.3c.3 Mục 5 combined crash-recovery regression separately; its Machine 2 test result remains pending.
