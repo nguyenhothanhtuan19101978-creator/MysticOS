@@ -56,9 +56,9 @@ function createStoreId(prefix: "audit" | "archive"): string {
  * factory never opens a caller-supplied database path, overwrites an existing
  * database, activates a candidate, or deletes a failed candidate directory.
  *
- * The returned IDs identify this allocation in memory only. A separate
- * provider-owned durable registry/resolver is required before IDs can safely
- * be used to resolve a live pointer after process restart.
+ * The factory mints pair and store identities but does not persist their mapping.
+ * Register a successfully restored pair in the provider-owned resolver catalog
+ * before activation so the IDs can be resolved safely after process restart.
  */
 export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
   private readonly rootDirectory: string;
