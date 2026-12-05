@@ -132,6 +132,7 @@ Use temporary SQLite pairs, synthetic snapshots and test-only keys. Do not use p
 Implemented files:
 - `LotteryEvidenceCaptureWorkerRuntime.ts`: opt-in runtime owner, verified startup, manual pointer refresh, monotonic pointer/generation checks, capture-generation leases, bounded drain, delayed close after the last lease, fail-closed behavior and orderly stop.
 - `LotteryEvidenceCaptureWorkerRuntime.test.ts`: synthetic tests for startup/fail-closed, configured/default drain timeout, unchanged refresh, busy-generation drain timeout, shared ledger/object-store identity, unresolved-pointer block, in-flight preservation, same-generation substitution and rollback, failed Worker construction/retry, stale pointer during Worker construction, close-failure retry, coalesced refresh, and stop timeout.
+- `LotteryEvidenceCaptureRecoveryOrchestrator.test.ts`: real temporary-SQLite integration tests for pointer-runtime startup, an append-only audit event followed by stop/restart and current-pair verification, idempotent activation retry using the original seed digest after live growth, startup rejection after tampering with an audit event, and startup rejection after corrupting an archive-chain signature.
 
 The existing `LotteryEvidenceCaptureWorker.ts` and its constructor contract are unchanged. Callers opt in by constructing `LotteryEvidenceCaptureWorkerRuntime` and supplying a Worker factory that binds the resolved pair's audit/archive handles while reusing the supplied shared dependencies.
 
