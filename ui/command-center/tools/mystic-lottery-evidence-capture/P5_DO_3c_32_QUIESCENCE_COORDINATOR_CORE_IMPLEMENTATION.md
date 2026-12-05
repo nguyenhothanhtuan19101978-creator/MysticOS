@@ -1,6 +1,6 @@
 # P5.DO.3c.32 — Quiescence Coordinator Core Implementation
 
-**Status: CORE IMPLEMENTED — MACHINE 2 VERIFICATION PENDING; STALE-OWNER RECONCILIATION OPEN**  
+**Status: CORE IMPLEMENTED — MACHINE 2 FULL MODULE VITEST PASS; TYPESCRIPT CHECK PENDING; STALE-OWNER RECONCILIATION OPEN**  
 **Reviewed main baseline:** 86bf6ee7ec4796a6615effadd9315e2d9f94dccc  
 **Latest core/test revision before this documentation update:** 5a59044bc9012f332f449f83aa215540a57f8dfe  
 **Design inputs:** P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md and P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md  
@@ -112,7 +112,21 @@ node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmi
 
 Record the focused test result, complete folder suite, Vitest version and TypeScript output against the exact commit. No test or typecheck result is claimed by this document.
 
-## 6. Safety disposition and next slice
+## 6. Machine 2 verification record (operator-supplied, 2026-12-06)
+
+Machine 2 reported the full feature-folder run on the 32 coordinator code/test revision (`5a59044bc9012f332f449f83aa215540a57f8dfe`; the subsequent `60c56046` change updated documentation only):
+
+- Vitest version shown by the runner: **4.1.10**.
+- Complete feature-folder suite: **37 test files passed / 37 total**.
+- Tests: **331 passed / 331 total**.
+- Duration: **61.27 seconds**.
+- The coordinator test file appears in the full-suite output with **11 tests passed**.
+- The output excerpt also contains a preceding run duration of 1.87 seconds, but its test-file summary is not present in the supplied excerpt; this record does not infer a separate focused-test count from that fragment.
+- The TypeScript command/output is not present in the supplied result. TypeScript remains **PENDING** and must not be marked PASS until the no-diagnostic invocation is shown.
+
+This is Machine 2 operator-reported Vitest evidence, not an independently executed test in this review environment. It does not verify adapter integration or operational freeze behavior.
+
+## 7. Safety disposition and next slice
 
 The .32 core is an isolated coordinator primitive, not an operational barrier until every writer and constructor is integrated and source-audited. Do not instantiate it in a production service, use it to freeze actual evidence files, or treat the participant list as proof of coverage.
 
@@ -125,4 +139,4 @@ Next work, after Machine 2 verification and review:
 5. migrate the diagnostic from boolean attestation to runtime freeze capability;
 6. add cross-process integration and full regression evidence.
 
-**Current disposition:** coordinator core and synthetic tests are present on main. Machine 2 Vitest/TypeScript verification is pending. Adapter coverage, stale-owner reconciliation and operational freeze readiness remain open. Production remains **BLOCKED**.
+**Current disposition:** coordinator core and synthetic tests are present on main. Machine 2 full feature-folder Vitest is recorded as 37 files / 331 tests PASS (including 11 coordinator tests), Vitest 4.1.10. TypeScript verification remains pending because its invocation/output was not supplied. Adapter coverage, stale-owner reconciliation and operational freeze readiness remain open. Production remains **BLOCKED**.
