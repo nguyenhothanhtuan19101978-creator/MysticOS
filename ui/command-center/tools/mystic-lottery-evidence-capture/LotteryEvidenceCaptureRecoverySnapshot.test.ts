@@ -1,4 +1,8 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
+import { createLotteryEvidenceCaptureAuditCheckpoint, type LotteryEvidenceCaptureAuditCheckpointEntry } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import { describe, expect, it } from "vitest";
 import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
@@ -55,6 +59,80 @@ function createGenesisAnchor(auditEventSequence = 0, auditHeadHash = "0".repeat(
       async resolve() { return null; },
     },
   };
+}
+
+
+async function createOneCheckpointSnapshot(detachCheckpointFromAudit = false) {
+  const anchor = createGenesisAnchor();
+  const archiveKeys = generateKeyPairSync("ed25519");
+  const archiveTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-archive" && keyVersion === 1
+        ? { publicKey: archiveKeys.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const eventJson = '{"idempotencyKey":"capture-semantic-1"}';
+  const eventHash = createHash("sha256").update(eventJson, "utf8").digest("hex");
+  const chainPayload = JSON.stringify({
+    domain: "mystic-lottery-evidence-audit-chain",
+    algorithmVersion: 1,
+    sequence: 1,
+    idempotencyKey: "capture-semantic-1",
+    eventHash,
+    previousChainHash: "0".repeat(64),
+  });
+  const chainHash = createHash("sha256").update(chainPayload, "utf8").digest("hex");
+  const auditChain = [{
+    sequence: 1,
+    idempotencyKey: "capture-semantic-1",
+    eventHash,
+    previousChainHash: "0".repeat(64),
+    chainHash,
+    algorithmVersion: 1 as const,
+  }];
+  const checkpointEntries: LotteryEvidenceCaptureAuditCheckpointEntry[] = [{
+    sequence: 1,
+    idempotency_key: "capture-semantic-1",
+    event_hash: eventHash,
+    previous_chain_hash: "0".repeat(64),
+    chain_hash: detachCheckpointFromAudit ? "f".repeat(64) : chainHash,
+    algorithm_version: 1,
+  }];
+  const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint(
+    checkpointEntries,
+    archiveKeys.privateKey,
+    createdAt,
+  );
+  const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+    archiveRecordId: "synthetic-semantic-archive-1",
+    keyId: "synthetic-archive",
+    keyVersion: 1,
+    archivedAt: createdAt,
+    checkpoint,
+  });
+  const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    archiveSequence: 1,
+    previousCheckpointDigest: null,
+    record,
+    privateKey: archiveKeys.privateKey,
+  });
+  const entryJson = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+  const snapshot = createLotteryEvidenceCaptureRecoverySnapshot({
+    ...emptyPayload(),
+    auditEvents: [{ idempotencyKey: "capture-semantic-1", eventJson }],
+    auditChain,
+    checkpointOutbox: [{
+      checkpointSequence: 1,
+      checkpointJson: JSON.stringify(checkpoint, Object.keys(checkpoint).sort()),
+      state: "archived_verified",
+      archiveEntryJson: entryJson,
+      archiveRecordId: record.archiveRecordId,
+      createdAt,
+    }],
+    archiveEntries: [entryJson],
+  });
+  return { snapshot, anchor, archiveTrustedKeys };
 }
 
 describe("LotteryEvidenceCaptureRecoverySnapshot", () => {
@@ -180,4 +258,32 @@ describe("LotteryEvidenceCaptureRecoverySnapshot", () => {
     expect(result.errors).toContain("snapshot_audit_prefix_does_not_match_anchor");
     expect(result.errors).toContain("anchor_signature_invalid");
   });
+  it("rejects a validly signed archived checkpoint detached from the snapshot audit prefix", async () => {
+    const fixture = await createOneCheckpointSnapshot(true);
+    const result = await verifyLotteryEvidenceCaptureRecoverySnapshot({
+      snapshot: fixture.snapshot,
+      anchor: fixture.anchor.statement,
+      anchorTrustedKeys: fixture.anchor.anchorTrustedKeys,
+      archiveTrustedKeys: fixture.archiveTrustedKeys,
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("snapshot_checkpoint_audit_prefix_mismatch_1");
+  });
+
+  it("rejects an archive record that has no corresponding outbox row", async () => {
+    const fixture = await createOneCheckpointSnapshot();
+    const orphaned = createLotteryEvidenceCaptureRecoverySnapshot({
+      ...fixture.snapshot.payload,
+      checkpointOutbox: [],
+    });
+    const result = await verifyLotteryEvidenceCaptureRecoverySnapshot({
+      snapshot: orphaned,
+      anchor: fixture.anchor.statement,
+      anchorTrustedKeys: fixture.anchor.anchorTrustedKeys,
+      archiveTrustedKeys: fixture.archiveTrustedKeys,
+    });
+    expect(result.valid).toBe(false);
+    expect(result.errors).toContain("snapshot_archive_entry_missing_outbox_1");
+  });
+
 });
