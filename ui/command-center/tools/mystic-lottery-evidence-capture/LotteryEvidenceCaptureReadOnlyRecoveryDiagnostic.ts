@@ -154,7 +154,7 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     readonly sha256: string;
     readonly sizeBytes: number;
   }[];
-} {
+}> {
   assertRegularNonSymlinkFile(sourcePath);
   const sourcePaths = [
     { path: sourcePath, component: "database" as const, required: true },
@@ -183,11 +183,10 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
       ? destinationPath
       : destinationPath + (item.component === "wal" ? "-wal" : "-shm");
     copyFileSync(item.path, destination);
-    const bytes = requireBufferRead(destination);
     hashes.push({
       component: item.component,
-      sha256: sha256(bytes),
-      sizeBytes: bytes.length,
+      sha256: await sha256File(destination),
+      sizeBytes: statSync(destination).size,
     });
   }
   for (const [path, observed] of before) {
@@ -197,13 +196,6 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
   }
   return { databasePath: destinationPath, hashes: Object.freeze(hashes) };
 }
-
-function requireBufferRead(path: string): Buffer {
-  // Read only the temporary copy, never the source SQLite file.
-  return readFileTemporary(path);
-}
-
-import { readFileSync as readFileTemporary } from "node:fs";
 
 function openReadOnlyDatabase(path: string): DatabaseSync {
   const database = new DatabaseSync(path, { readOnly: true, timeout: 5000 });
