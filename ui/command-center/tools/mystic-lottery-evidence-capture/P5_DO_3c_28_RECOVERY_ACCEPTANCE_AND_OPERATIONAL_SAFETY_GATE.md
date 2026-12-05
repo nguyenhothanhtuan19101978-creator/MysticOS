@@ -239,8 +239,8 @@ Review scope: document-only review of §§4–8 and §§11–12 against the reco
 | Startup and fallback | A missing, malformed, unknown, or untrusted pointer blocks startup; no older generation fallback is permitted. | **PASS** |
 | Worker drain | Busy generations remain open; drain timeout and close failure do not authorize forced closure or deletion. | **PASS** |
 | Evidence preservation | The record template captures commit, pointer, pair IDs, digests, UTC times, verification results and deviations; secrets are expressly excluded. | **PASS** |
-| Operator authority | The document defines stop/preserve/read-only actions but does not nominate a second approver, independent incident commander, or external escalation contact. The owner/operator remains the decision authority for any later mutation. | **CONDITION — owner to confirm single-operator model** |
-| Diagnostic execution | The document intentionally requires read-only observation but does not provide a tested, production-safe diagnostic command or script for exporting the pointer/registry evidence. No direct SQLite editing or ad hoc SQL is authorized. | **CONDITION — separate read-only diagnostic procedure required before real incident use** |
+| Operator authority | Owner confirmed the single-operator model; owner is sole authority for separately reviewed forward-recovery mutation. | **PASS — owner confirmed 2026-12-06** |
+| Diagnostic execution | Dedicated module copies quiesced SQLite DB/WAL/SHM files to a temporary directory, opens only the copies read-only, exports pointer/registry and verification metadata, and has non-mutation tests authored. Local execution and review are still required. | **IMPLEMENTED — LOCAL VERIFICATION PENDING** |
 
 ### G5 review decision
 
@@ -253,7 +253,7 @@ G5 owner policy confirmation was received on **2026-12-06**. The owner confirmed
 1. **Single-operator incident model accepted:** the owner is the sole authority for any separately reviewed forward-recovery mutation. No automatic retry, rollback, pointer rewrite, or competing activation is permitted.
 2. **Read-only diagnostic prerequisite accepted:** before the runbook is used for a real incident, a separately reviewed diagnostic tool must export activation pointer and registry evidence without modifying SQLite state.
 
-The policy decisions are confirmed, but the read-only diagnostic tool has not yet been implemented or validated. Therefore, G5 policy acceptance is recorded while operational-use readiness remains conditional. Until the diagnostic tool is implemented, reviewed, and tested, use this document as a design/runbook artifact only; it is not authorization to operate a production recovery system.
+The policy decisions are confirmed and the read-only diagnostic module has now been authored. Its local Machine 2 test and typecheck results have not yet been supplied. Therefore, G5 policy acceptance is recorded while operational-use readiness remains conditional. Until the diagnostic module is locally tested and reviewed on the target machine, use this document as a design/runbook artifact only; it is not authorization to operate a production recovery system.
 
 No code was changed. No new test result is claimed. G6–G9 remain open, and production readiness remains **BLOCKED**.
 
@@ -266,3 +266,49 @@ The owner explicitly confirmed both G5 conditions in the project conversation:
 - Read-only diagnostic prerequisite: **ACCEPTED**. A dedicated diagnostic tool must be implemented and reviewed before this runbook is used in a real incident. It must export pointer and registry evidence without mutating SQLite or activation state.
 
 This confirmation accepts the operating policy; it does not claim that the diagnostic tool exists, that G5 operational-use readiness is complete, or that production use is approved.
+
+
+## 14. Read-only Recovery Diagnostic Tool — implementation baseline
+
+Implementation files:
+
+- `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts`
+- `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.test.ts`
+
+### Safety design
+
+The diagnostic accepts an explicit `captureAdmissionFrozen: true` attestation. It refuses to inspect source paths if this is false. The operator must first pause capture admission and all recovery mutations; the tool does not stop services or alter Worker state itself.
+
+For each SQLite source (activation pointer, target-pair registry, audit store, archive store), the tool:
+
+1. Requires an existing regular file and rejects a symlinked database file.
+2. Copies the main database and any existing `-wal` / `-shm` sidecars into a private temporary directory.
+3. Fingerprints source file identity, size, and high-resolution modification/change times before and after copying; a changed or newly appearing/disappearing sidecar fails closed.
+4. Opens only the temporary copies using Node `DatabaseSync` `readOnly: true`, enables connection-local `PRAGMA query_only = ON`, and checks that query-only is active.
+5. Runs SQLite `integrity_check` on each copy and reads only the expected fixed schema/table names.
+6. Removes the temporary snapshot on completion. It does not open a source database through SQLite, create or modify source DB/WAL/SHM files, issue SQL mutations, create a recovery directory, or invoke activation/registry APIs.
+
+The report contains the exact pointer tuple, matching registry pair identity and digest, hashes/sizes of copied DB/WAL/SHM components, SQLite integrity results, snapshot digest, event/archive counts, anchor sequence, and verification errors. It deliberately excludes audit event bodies, archive payload bodies, private keys, and credentials. The stable serializer returns JSON for stdout or an operator-controlled evidence sink; the module does not write a report into the recovery database directory.
+
+### Verification scope
+
+The tool reconstructs the snapshot from read-only query results and invokes the existing snapshot verifier with an anchor statement supplied by the independent anchor authority and trusted public-key resolvers supplied by the caller. It verifies the signed anchor, audit chain and anchored prefix, complete archive chain and signatures, checkpoint/outbox bindings, and exact payload digest against both pointer and registry.
+
+The tool does **not** connect to or fetch the independent anchor provider itself. A caller must supply the authentic anchor statement and trusted public-key resolvers. It does not prove that the local registry is independently administered, that a local copy is WORM, or that external custody exists.
+
+The temporary-copy strategy depends on the operator's quiescence attestation. If any source DB/WAL/SHM component changes during copying, the diagnostic returns `recovery-required`. It is an evidence reader, not a repair tool, and has no code path for CAS, pointer promotion, registry registration, rollback, retry, deletion, or Worker activation.
+
+### Local verification commands
+
+From `ui/command-center` on Machine 2:
+
+```powershell
+npm ls vitest
+node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.test.ts
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture
+```
+
+Expected Vitest package: `vitest@4.1.10`. Use the direct `vitest.cmd` executable in this PowerShell environment. Do not mark the new tool validated until the focused test, complete module suite, and TypeScript check have been run and their exact output recorded.
+
+**Current status:** implementation and fail-closed/non-mutation tests are authored on `main`; execution on Machine 2 is pending. G5 operational-use readiness remains conditional. Production remains **BLOCKED**.
