@@ -142,7 +142,7 @@ These rules apply to the opt-in synthetic runtime contract. No production servic
 | G2 — failure-state coverage | Orchestrator tests cover restore abandonment, CAS conflict, ambiguous response, post-commit read-back/resolution failure, forged/cross-paired identities, startup fail-closed, and idempotent retry | **PASS — Machine 2 test evidence supplied** |
 | G3 — Worker lifecycle safety | Runtime tests cover authoritative startup, manual refresh, generation leases, drain timeout, no fallback, close failure, concurrent refresh, and stop with busy leases | **PASS — Machine 2 test evidence supplied** |
 | G4 — regression and type safety | Full folder 35/313, focused cluster 4/53, and worker TypeScript project check | **PASS — Machine 2 result supplied for baseline** |
-| G5 — operator incident procedure | Outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, preservation and escalation rules in this document; owner confirmed single-operator authority and mandatory read-only diagnostic prerequisite on 2026-12-06 | **OWNER POLICY CONFIRMED — DIAGNOSTIC IMPLEMENTATION PENDING** |
+| G5 — operator incident procedure | Outcome matrix/runbooks; owner-confirmed single-operator policy; read-only diagnostic module and non-mutation tests authored | **POLICY ACCEPTED — LOCAL VERIFICATION PENDING** |
 | G6 — independent anchor authority | Externally administered monotonic anchor with separate credentials/admin boundary and verified historical trust policy | **OPEN — local fake/journal are not independent** |
 | G7 — independent archive custody / WORM | Provider-specific retention, administration, immutable custody, replication and restore evidence | **OPEN — not established** |
 | G8 — measured recovery objectives | Complete witnessed restore drill with timestamps, checkpoint range, exact digests, signature output and measured elapsed time | **OPEN — not measured** |
@@ -240,7 +240,7 @@ Review scope: document-only review of §§4–8 and §§11–12 against the reco
 | Worker drain | Busy generations remain open; drain timeout and close failure do not authorize forced closure or deletion. | **PASS** |
 | Evidence preservation | The record template captures commit, pointer, pair IDs, digests, UTC times, verification results and deviations; secrets are expressly excluded. | **PASS** |
 | Operator authority | Owner confirmed the single-operator model; owner is sole authority for separately reviewed forward-recovery mutation. | **PASS — owner confirmed 2026-12-06** |
-| Diagnostic execution | Dedicated module copies quiesced SQLite DB/WAL/SHM files to a temporary directory, opens only the copies read-only, exports pointer/registry and verification metadata, and has non-mutation tests authored. Local execution and review are still required. | **IMPLEMENTED — LOCAL VERIFICATION PENDING** |
+| Diagnostic execution | Dedicated module copies quiesced SQLite DB/WAL files to a temporary directory, checks the source SHM sidecar for stability without copying it, opens only the copies read-only, exports pointer/registry and verification metadata, and has non-mutation tests authored. Local execution and review are still required. | **IMPLEMENTED — LOCAL VERIFICATION PENDING** |
 
 ### G5 review decision
 
