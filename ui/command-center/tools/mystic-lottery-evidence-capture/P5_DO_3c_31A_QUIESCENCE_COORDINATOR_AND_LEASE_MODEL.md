@@ -191,8 +191,8 @@ Do not use lease TTL expiry as permission to delete a lease. A slow transport, p
 - Heartbeat/last-seen values may support diagnostics and operator investigation; they are not automatic expiry authority.
 - A crashed process can leave an operation-lease row behind. The row remains durable and is reported with its recorded owner metadata; the coordinator does not infer that it is stale merely because a new coordinator instance starts.
 - While mode is OPEN, the current lease table cannot distinguish a live operation owned by another process from an abandoned row. A freeze therefore counts every such row and remains FREEZING/drain-pending until it is released or explicitly reconciled. It never starts the diagnostic while the row remains.
-- Automated PID-only liveness is insufficient because PIDs can be reused. Any future automated stale-owner verifier must validate host identity and process-start identity and receive separate review. The .32 coordinator core deliberately does not implement automatic process-death detection.
-- Removing a stale operation row or reopening a stale FREEZING/FROZEN state requires an explicit reconciliation procedure, evidence that the owner can no longer write, and a recorded operator decision. This reconciliation remains a required follow-up before operational freeze use.
+- Automated PID-only liveness is insufficient because PIDs can be reused. The .32 core deliberately does not implement automatic process-death detection. The .33 follow-on accepts a signed statement from a separately trusted authority, but does not itself establish process-start identity or provision that authority; production evidence must still bind the exact host/process incarnation and all possible writers.
+- The .33 follow-on implements a narrow stale operation-lease reconciliation path: a trusted Ed25519 authority signs the exact freeze and lease identity, and the coordinator records an append-only receipt before deleting only that row. It does not auto-expire leases and it deliberately leaves mode RECOVERY_REQUIRED. External authority provisioning, process-incarnation evidence and operator recovery approval remain required before operational freeze use. Stale FREEZING/FROZEN freeze-owner takeover is still not implemented.
 - If the freeze owner process crashes after FROZEN, the next process must not assume the diagnostic completed. The durable state remains blocked until reconciliation.
 - Do not automatically delete stale lease rows, clear a freeze, close busy SQLite handles, mutate activation state or discard candidate/source evidence.
 
@@ -236,7 +236,7 @@ Source-callsite review remains mandatory. A passing test suite cannot prove that
 - Choose whether adapter constructors remain synchronous under a bootstrap scope or migrate to explicit async initialization.
 - Define the full participant manifest and its versioning/compatibility rule.
 - Define the canonical coordinator path, ACLs and bootstrap behavior for first creation or volume replacement.
-- Define operator evidence and authority for stale-lease reconciliation.
+- Provision and independently review the external .33 owner-termination authority, evidence custody and process-incarnation verification contract.
 - Review whether external independent-anchor provider writes and filesystem object publication belong inside the same full-operation lease (preferred) or require separate coordinated participants.
 - Define freeze receipt retention and recovery without deleting source evidence.
 
@@ -244,4 +244,9 @@ Source-callsite review remains mandatory. A passing test suite cannot prove that
 
 This document is a design proposal only. It does not add coordinator code, gate any writer, change Worker behavior, create or inspect a production database, stop a runtime, copy live evidence, contact an anchor provider, or authorize an operational freeze.
 
-**Disposition:** .31a selects a durable operation-lease/freeze-state model for implementation review. .31 remains incomplete until the direct-writer inventory, platform/process assumptions, stale-lease reconciliation and .31b adapter integration design are approved. Production remains **BLOCKED**.
+**Disposition:** .31a selects the durable operation-lease/freeze-state model. The .33 signed-attestation reconciliation primitive is now implemented, but its external trust authority/process-incarnation proof and stale freeze-owner takeover remain open, as do the direct-writer inventory and .31b adapter integration. Production remains **BLOCKED**.
+
+
+## Follow-on: P5.DO.3c.33
+
+The signed stale-operation-lease reconciliation primitive and its remaining trust boundary are documented in [P5_DO_3c_33_STALE_OWNER_RECONCILIATION_AND_EVIDENCE_LEDGER.md](./P5_DO_3c_33_STALE_OWNER_RECONCILIATION_AND_EVIDENCE_LEDGER.md). It does not detect process death, recover a stale freeze owner, or reopen admission.
