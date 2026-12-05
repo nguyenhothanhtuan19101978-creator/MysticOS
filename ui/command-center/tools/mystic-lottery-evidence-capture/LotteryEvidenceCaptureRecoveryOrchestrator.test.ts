@@ -1,0 +1,693 @@
+import { generateKeyPairSync } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import {
+  SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
+} from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
+import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import {
+  SqliteLotteryEvidenceCaptureRecoveryActivationStore,
+} from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
+import {
+  exportLotteryEvidenceCaptureSqliteRecoverySnapshot,
+  type LotteryEvidenceCaptureSqliteRecoveryTrust,
+} from "./LotteryEvidenceCaptureSqliteRecovery.js";
+import {
+  LotteryEvidenceCaptureRecoveryTargetPairFactory,
+  type LotteryEvidenceCaptureRecoveryTargetPair,
+} from "./LotteryEvidenceCaptureRecoveryTargetPairFactory.js";
+import {
+  LotteryEvidenceCaptureRecoveryTargetPairResolver,
+  type LotteryEvidenceCaptureRecoveryTargetPairResolverContract,
+} from "./LotteryEvidenceCaptureRecoveryTargetPairResolver.js";
+import {
+  LotteryEvidenceCaptureRecoveryOrchestrator,
+} from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
+import type {
+  LotteryEvidenceCaptureRecoveryActivationStore,
+  LotteryEvidenceCaptureRecoveryLiveStatePointer,
+} from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type {
+  LotteryEvidenceCaptureRecoveryOrchestratorOptions,
+} from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
+
+const roots: string[] = [];
+const cleanups: Array<() => void> = [];
+const createdAt = "2026-12-05T10:00:00.000Z";
+const eventOccurredAt = "2026-12-05T09:00:00.000Z";
+const ZERO_HASH = "0".repeat(64);
+
+const syntheticEvent = {
+  idempotencyKey: "capture-recovery-e2e-001",
+  eventType: "lottery.evidence_capture.stored" as const,
+  occurredAt: eventOccurredAt,
+  requestId: "request-recovery-e2e-001",
+  captureId: "capture-recovery-e2e-001",
+  sourceRecordId: "sha256-" + "a".repeat(64),
+  contentHash: "sha256:" + "a".repeat(64),
+  storageKey: "sha256/aa/" + "a".repeat(64),
+  manifest: {
+    schemaVersion: 1 as const,
+    captureId: "capture-recovery-e2e-001",
+    requestId: "request-recovery-e2e-001",
+    sourceId: "source-recovery-e2e-001",
+    sourceRecordId: "sha256-" + "a".repeat(64),
+    publisherId: "publisher-recovery-e2e-001",
+    declaredAuthority: "official_issuer" as const,
+    requestedUrl: "https://lottery.example.vn/synthetic-recovery-e2e.pdf",
+    finalUrl: "https://lottery.example.vn/synthetic-recovery-e2e.pdf",
+    redirectChain: [] as string[],
+    capturedAt: eventOccurredAt,
+    httpStatus: 200,
+    mediaType: "application/pdf",
+    contentLengthBytes: 12,
+    contentHash: "sha256:" + "a".repeat(64),
+    captureWorkerVersion: "synthetic-recovery-e2e",
+    capturePolicyVersion: "synthetic-recovery-policy",
+    reviewStatus: "pending_review" as const,
+  },
+};
+
+afterEach(() => {
+  for (const cleanup of cleanups.splice(0).reverse()) {
+    try { cleanup(); } catch { /* cleanup must not hide the test result */ }
+  }
+  for (const root of roots.splice(0)) {
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
+
+function rememberClosable(value: { close(): void }): void {
+  cleanups.push(() => {
+    try { value.close(); } catch { /* already closed or deliberately abandoned */ }
+  });
+}
+
+async function createSignedSnapshot(rootDirectory: string): Promise<{
+  readonly snapshot: Awaited<ReturnType<typeof exportLotteryEvidenceCaptureSqliteRecoverySnapshot>>;
+  readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
+}> {
+  const sourceDirectory = join(rootDirectory, "synthetic-source");
+  mkdirSync(sourceDirectory, { recursive: true });
+  const archiveKeys = generateKeyPairSync("ed25519");
+  const anchorKeys = generateKeyPairSync("ed25519");
+
+  const archiveTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-recovery-archive" && keyVersion === 1
+        ? { publicKey: archiveKeys.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const anchorTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-recovery-anchor" && keyVersion === 1
+        ? { publicKey: anchorKeys.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+
+  const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(sourceDirectory, "audit.sqlite"), {
+    batchSize: 1,
+    privateKey: archiveKeys.privateKey,
+    now: () => new Date("2026-12-05T09:01:00.000Z"),
+  });
+  const archive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+    join(sourceDirectory, "archive.sqlite"),
+    archiveTrustedKeys,
+  );
+
+  try {
+    await audit.append(syntheticEvent);
+    const [batch] = await audit.listPendingCheckpointBatches();
+    if (!batch) throw new Error("Synthetic recovery fixture did not create its checkpoint batch");
+
+    const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+      archiveRecordId: "synthetic-recovery-e2e-checkpoint-001",
+      keyId: "synthetic-recovery-archive",
+      keyVersion: 1,
+      archivedAt: "2026-12-05T09:02:00.000Z",
+      checkpoint: batch.checkpoint,
+    });
+    const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+      archiveSequence: 1,
+      previousCheckpointDigest: null,
+      record,
+      privateKey: archiveKeys.privateKey,
+    });
+    const entryJson = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+
+    await audit.prepareCheckpointBatch({
+      checkpointSequence: 1,
+      archiveEntryJson: entryJson,
+      archiveRecordId: record.archiveRecordId,
+    });
+    await archive.append(entryJson);
+    await audit.markCheckpointBatchArchivedVerified({
+      checkpointSequence: 1,
+      archiveRecordId: record.archiveRecordId,
+      reader: archive,
+      trustedKeys: archiveTrustedKeys,
+    });
+
+    const parts = audit.exportRecoverySnapshotParts(createdAt);
+    const anchor = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      statement: {
+        schemaVersion: 1,
+        domain: "mystic-lottery-independent-recovery-anchor-v1",
+        anchorSequence: 1,
+        previousAnchorDigest: null,
+        auditEventSequence: 1,
+        auditHeadHash: parts.auditChain[0].chainHash,
+        archiveSequence: 1,
+        archiveHeadCheckpointDigest: record.checkpointDigest,
+        checkpointSequence: 1,
+        checkpointDigest: record.checkpointDigest,
+        issuedAt: createdAt,
+        keyId: "synthetic-recovery-anchor",
+        keyVersion: 1,
+      },
+      privateKey: anchorKeys.privateKey,
+    });
+    const trust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
+      anchor,
+      anchorTrustedKeys,
+      archiveTrustedKeys,
+    };
+    const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      auditStore: audit,
+      archiveStore: archive,
+      createdAt,
+      trust,
+    });
+    return { snapshot, trust };
+  } finally {
+    archive.close();
+    audit.close();
+  }
+}
+
+async function makeHarness() {
+  const rootDirectory = mkdtempSync(join(tmpdir(), "mystic-recovery-orchestrator-"));
+  roots.push(rootDirectory);
+  const { snapshot, trust } = await createSignedSnapshot(rootDirectory);
+  const targetRoot = join(rootDirectory, "targets");
+  const baseFactory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
+    rootDirectory: targetRoot,
+    archiveTrustedKeys: trust.archiveTrustedKeys,
+  });
+  const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+    rootDirectory: targetRoot,
+    archiveTrustedKeys: trust.archiveTrustedKeys,
+  });
+  const activationStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
+    join(rootDirectory, "activation.sqlite"),
+  );
+  rememberClosable(resolver);
+  rememberClosable(activationStore);
+
+  let allocationCount = 0;
+  const targetPairFactory = {
+    async create() {
+      allocationCount += 1;
+      const pair = await baseFactory.create();
+      rememberClosable(pair);
+      return pair;
+    },
+  };
+
+  function createOrchestrator(
+    overrides: Partial<LotteryEvidenceCaptureRecoveryOrchestratorOptions> = {},
+  ): LotteryEvidenceCaptureRecoveryOrchestrator {
+    return new LotteryEvidenceCaptureRecoveryOrchestrator({
+      targetPairFactory: overrides.targetPairFactory ?? targetPairFactory,
+      targetPairResolver: overrides.targetPairResolver ?? resolver,
+      activationStore: overrides.activationStore ?? activationStore,
+      trust: overrides.trust ?? trust,
+    });
+  }
+
+  return {
+    rootDirectory,
+    targetRoot,
+    snapshot,
+    trust,
+    baseFactory,
+    resolver,
+    activationStore,
+    targetPairFactory,
+    createOrchestrator,
+    allocationCount: () => allocationCount,
+  };
+}
+
+function pointerFor(
+  pair: LotteryEvidenceCaptureRecoveryTargetPair,
+  payloadDigest: string,
+  activationId = "synthetic-startup-check",
+): LotteryEvidenceCaptureRecoveryLiveStatePointer {
+  return {
+    generation: 1,
+    activationId,
+    payloadDigest,
+    auditStoreId: pair.auditStoreId,
+    archiveStoreId: pair.archiveStoreId,
+  };
+}
+
+function isSuccessful(
+  value: Awaited<ReturnType<LotteryEvidenceCaptureRecoveryOrchestrator["recover"]>>,
+): value is Extract<
+  Awaited<ReturnType<LotteryEvidenceCaptureRecoveryOrchestrator["recover"]>>,
+  { disposition: "active-and-verified" | "already-active" }
+> {
+  return value.disposition === "active-and-verified" || value.disposition === "already-active";
+}
+
+describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
+  it("restores a signed synthetic snapshot, activates it, resolves the exact pair and verifies canonical bytes", async () => {
+    const harness = await makeHarness();
+    const result = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-happy-path-001",
+    });
+
+    expect(result.disposition).toBe("active-and-verified");
+    if (!isSuccessful(result)) throw new Error("Expected an active verified recovery result");
+    rememberClosable(result.targetPair);
+
+    expect(result.pointer).toMatchObject({
+      generation: 1,
+      activationId: "e2e-happy-path-001",
+      payloadDigest: harness.snapshot.payloadDigest,
+      auditStoreId: result.targetPair.auditStoreId,
+      archiveStoreId: result.targetPair.archiveStoreId,
+    });
+    expect(result.targetPair.auditStoreId).not.toBe(result.targetPair.archiveStoreId);
+    expect(result.targetPair.payloadDigest).toBe(harness.snapshot.payloadDigest);
+    expect(result.snapshot.payloadDigest).toBe(harness.snapshot.payloadDigest);
+    expect(result.snapshot.payload.auditEvents).toHaveLength(1);
+    expect(result.snapshot.payload.archiveEntries).toHaveLength(1);
+    expect(result.targetPair.auditStore.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(1);
+    expect(await result.targetPair.archiveStore.exportCanonicalEntries()).toEqual(
+      harness.snapshot.payload.archiveEntries,
+    );
+    await expect(harness.activationStore.readCurrent()).resolves.toEqual(result.pointer);
+    expect(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        JSON.parse(harness.snapshot.payload.archiveEntries[0]) as Parameters<
+          typeof serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry
+        >[0],
+      ),
+    ).toBe(harness.snapshot.payload.archiveEntries[0]);
+  });
+
+  it("reopens the activation pointer and exact target pair after resolver and process-style store restart", async () => {
+    const harness = await makeHarness();
+    const first = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-restart-001",
+    });
+    expect(isSuccessful(first)).toBe(true);
+    if (!isSuccessful(first)) throw new Error("Expected first recovery to activate");
+    const expectedPointer = first.pointer;
+    const expectedPairIdentity = first.targetPair.pairIdentity;
+    const expectedAuditStoreId = first.targetPair.auditStoreId;
+    const expectedArchiveStoreId = first.targetPair.archiveStoreId;
+    first.targetPair.close();
+
+    harness.resolver.close();
+    harness.activationStore.close();
+
+    const reopenedResolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+      rootDirectory: harness.targetRoot,
+      archiveTrustedKeys: harness.trust.archiveTrustedKeys,
+    });
+    const reopenedActivationStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
+      join(harness.rootDirectory, "activation.sqlite"),
+    );
+    rememberClosable(reopenedResolver);
+    rememberClosable(reopenedActivationStore);
+
+    const restarted = new LotteryEvidenceCaptureRecoveryOrchestrator({
+      targetPairFactory: harness.baseFactory,
+      targetPairResolver: reopenedResolver,
+      activationStore: reopenedActivationStore,
+      trust: harness.trust,
+    });
+    const result = await restarted.resolveCurrent();
+    expect(result.disposition).toBe("active-and-verified");
+    if (result.disposition !== "active-and-verified") {
+      throw new Error("Startup gate did not resolve the committed target pair");
+    }
+    rememberClosable(result.targetPair);
+    expect(result.pointer).toEqual(expectedPointer);
+    expect(result.targetPair.pairIdentity).toBe(expectedPairIdentity);
+    expect(result.targetPair.auditStoreId).toBe(expectedAuditStoreId);
+    expect(result.targetPair.archiveStoreId).toBe(expectedArchiveStoreId);
+    expect(result.snapshot.payloadDigest).toBe(expectedPointer.payloadDigest);
+    expect(result.snapshot.payload.auditEvents).toHaveLength(1);
+  });
+
+  it("abandons both databases after a partial restore and retries only with a fresh pair", async () => {
+    const harness = await makeHarness();
+    let firstPair: LotteryEvidenceCaptureRecoveryTargetPair | undefined;
+    let attempts = 0;
+    const failingOnceFactory = {
+      async create() {
+        attempts += 1;
+        const pair = await harness.baseFactory.create();
+        rememberClosable(pair);
+        if (attempts === 1) {
+          firstPair = pair;
+          Object.defineProperty(pair.archiveStore, "restoreCanonicalEntries", {
+            value: async () => { throw new Error("synthetic_archive_restore_interruption"); },
+          });
+        }
+        return pair;
+      },
+    };
+    const orchestrator = harness.createOrchestrator({ targetPairFactory: failingOnceFactory });
+
+    const failed = await orchestrator.recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-fresh-retry-001",
+    });
+    expect(failed.disposition).toBe("restore-abandoned");
+    expect(failed.error).toMatch(/synthetic_archive_restore_interruption/i);
+    expect(firstPair?.state).toBe("abandoned");
+    await expect(harness.activationStore.readCurrent()).resolves.toBeNull();
+
+    const retried = await orchestrator.recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-fresh-retry-001",
+    });
+    expect(retried.disposition).toBe("active-and-verified");
+    if (!isSuccessful(retried)) throw new Error("Fresh target-pair retry did not activate");
+    rememberClosable(retried.targetPair);
+    expect(retried.targetPair.auditStoreId).not.toBe(firstPair?.auditStoreId);
+    expect(retried.targetPair.archiveStoreId).not.toBe(firstPair?.archiveStoreId);
+    expect(attempts).toBe(2);
+  });
+
+  it("rejects a bad signed anchor before allocating a pair or attempting CAS", async () => {
+    const harness = await makeHarness();
+    const invalidTrust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
+      ...harness.trust,
+      anchor: { ...harness.trust.anchor, auditEventSequence: 0 },
+    };
+    let casAttempts = 0;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() { return null; },
+      async compareAndSwap() {
+        casAttempts += 1;
+        return false;
+      },
+    };
+    const result = await harness.createOrchestrator({ activationStore, trust: invalidTrust }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-invalid-anchor-001",
+    });
+
+    expect(result.disposition).toBe("rejected-before-write");
+    expect(result.stage).toBe("snapshot-validation");
+    expect(harness.allocationCount()).toBe(0);
+    expect(casAttempts).toBe(0);
+    await expect(harness.activationStore.readCurrent()).resolves.toBeNull();
+  });
+
+  it("abandons a restored pair when its exact-byte read-back mismatches and does not call CAS", async () => {
+    const harness = await makeHarness();
+    let injectedPair: LotteryEvidenceCaptureRecoveryTargetPair | undefined;
+    let casAttempts = 0;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() { return null; },
+      async compareAndSwap() {
+        casAttempts += 1;
+        return false;
+      },
+    };
+    const faultingFactory = {
+      async create() {
+        const pair = await harness.baseFactory.create();
+        injectedPair = pair;
+        rememberClosable(pair);
+        const originalExport = pair.auditStore.exportRecoverySnapshotParts.bind(pair.auditStore);
+        const originalRestore = pair.auditStore.restoreRecoverySnapshotParts.bind(pair.auditStore);
+        let restored = false;
+        Object.defineProperty(pair.auditStore, "restoreRecoverySnapshotParts", {
+          value: (value: Parameters<typeof pair.auditStore.restoreRecoverySnapshotParts>[0]) => {
+            originalRestore(value);
+            restored = true;
+          },
+        });
+        Object.defineProperty(pair.auditStore, "exportRecoverySnapshotParts", {
+          value: (timestamp: string) => {
+            const state = originalExport(timestamp);
+            return restored
+              ? { ...state, createdAt: "2026-12-05T10:01:00.000Z" }
+              : state;
+          },
+        });
+        return pair;
+      },
+    };
+
+    const result = await harness.createOrchestrator({
+      targetPairFactory: faultingFactory,
+      activationStore,
+    }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-readback-mismatch-001",
+    });
+
+    expect(result.disposition).toBe("restore-abandoned");
+    expect(result.error).toMatch(/read-back mismatch|canonical/i);
+    expect(injectedPair?.state).toBe("abandoned");
+    expect(casAttempts).toBe(0);
+  });
+
+  it("fails closed on a stale generation CAS conflict and leaves the current pointer unchanged", async () => {
+    const harness = await makeHarness();
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() { return null; },
+      async compareAndSwap() { return false; },
+    };
+    const result = await harness.createOrchestrator({ activationStore }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-cas-conflict-001",
+    });
+
+    expect(result.disposition).toBe("cas-conflict");
+    expect(result.error).toMatch(/compare-and-swap conflict/i);
+  });
+
+  it("accepts a lost CAS response only after exact pointer read-back and performs one write", async () => {
+    const harness = await makeHarness();
+    let current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+    let writes = 0;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() { return current; },
+      async compareAndSwap({ expectedGeneration, next }) {
+        writes += 1;
+        if ((current?.generation ?? 0) !== expectedGeneration) return false;
+        current = next;
+        throw new Error("synthetic_response_lost_after_commit");
+      },
+    };
+    const result = await harness.createOrchestrator({ activationStore }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-lost-response-001",
+    });
+
+    expect(result.disposition).toBe("active-and-verified");
+    expect(writes).toBe(1);
+    if (!isSuccessful(result)) throw new Error("Exact read-back did not confirm the committed pointer");
+    rememberClosable(result.targetPair);
+    expect(current).toEqual(result.pointer);
+  });
+
+  it("reports an ambiguous lost response without retrying or rolling back a competing pointer", async () => {
+    const harness = await makeHarness();
+    let current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+    let writes = 0;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() { return current; },
+      async compareAndSwap({ next }) {
+        writes += 1;
+        current = {
+          ...next,
+          activationId: "competing-activation-001",
+          auditStoreId: "audit-competing-001",
+          archiveStoreId: "archive-competing-001",
+        };
+        throw new Error("synthetic_response_lost_after_concurrent_change");
+      },
+    };
+    const result = await harness.createOrchestrator({ activationStore }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-ambiguous-commit-001",
+    });
+
+    expect(result.disposition).toBe("ambiguous-commit");
+    expect(writes).toBe(1);
+    expect(current?.activationId).toBe("competing-activation-001");
+  });
+
+  it("rejects forged pair objects and cross-paired audit/archive identities", async () => {
+    const harness = await makeHarness();
+    const first = await harness.baseFactory.create();
+    const second = await harness.baseFactory.create();
+    rememberClosable(first);
+    rememberClosable(second);
+    const metadata = {
+      snapshotCreatedAt: harness.snapshot.payload.createdAt,
+      payloadDigest: harness.snapshot.payloadDigest,
+    };
+
+    const forged = Object.assign({}, first) as LotteryEvidenceCaptureRecoveryTargetPair;
+    expect(() => harness.resolver.register(forged, metadata)).toThrow(/factory-issued/i);
+
+    harness.resolver.register(first, metadata);
+    harness.resolver.register(second, metadata);
+    first.close();
+    second.close();
+
+    const crossPairedPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer = {
+      generation: 1,
+      activationId: "cross-pair-identity-001",
+      payloadDigest: harness.snapshot.payloadDigest,
+      auditStoreId: first.auditStoreId,
+      archiveStoreId: second.archiveStoreId,
+    };
+    await expect(harness.resolver.resolve(crossPairedPointer)).rejects.toThrow(/unknown or cross-paired/i);
+  });
+
+  it("preserves a committed pair and reports committed-but-unresolvable when post-CAS resolution fails", async () => {
+    const harness = await makeHarness();
+    let allocatedPair: LotteryEvidenceCaptureRecoveryTargetPair | undefined;
+    const captureFactory = {
+      async create() {
+        const pair = await harness.baseFactory.create();
+        allocatedPair = pair;
+        rememberClosable(pair);
+        return pair;
+      },
+    };
+    const unavailableResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract = {
+      register() { /* deterministic fault: registry acknowledgement is simulated */ },
+      async resolve() { throw new Error("synthetic_registry_unavailable_after_commit"); },
+    };
+
+    const result = await harness.createOrchestrator({
+      targetPairFactory: captureFactory,
+      targetPairResolver: unavailableResolver,
+    }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-committed-unresolvable-001",
+    });
+
+    expect(result.disposition).toBe("committed-but-unresolvable");
+    expect(result.error).toMatch(/synthetic_registry_unavailable_after_commit/i);
+    expect(allocatedPair?.state).toBe("closed");
+    expect(allocatedPair ? existsSync(allocatedPair.directoryPath) : false).toBe(true);
+    expect(allocatedPair ? existsSync(join(allocatedPair.directoryPath, "audit.sqlite")) : false).toBe(true);
+    expect(allocatedPair ? existsSync(join(allocatedPair.directoryPath, "archive.sqlite")) : false).toBe(true);
+    const pointer = await harness.activationStore.readCurrent();
+    expect(pointer?.activationId).toBe("e2e-committed-unresolvable-001");
+  });
+
+  it("fails the startup gate closed for missing, unknown, digest-mismatched and untrusted pointers", async () => {
+    const harness = await makeHarness();
+
+    const missing = await harness.createOrchestrator().resolveCurrent();
+    expect(missing).toMatchObject({
+      disposition: "recovery-required",
+      reason: "live-pointer-missing",
+    });
+
+    const unknownPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer = {
+      generation: 1,
+      activationId: "unknown-startup-pointer",
+      payloadDigest: harness.snapshot.payloadDigest,
+      auditStoreId: "audit-unknown-startup",
+      archiveStoreId: "archive-unknown-startup",
+    };
+    const unknown = await harness.createOrchestrator({
+      activationStore: {
+        async readCurrent() { return unknownPointer; },
+        async compareAndSwap() { return false; },
+      },
+    }).resolveCurrent();
+    expect(unknown.disposition).toBe("recovery-required");
+
+    const pair = await harness.baseFactory.create();
+    rememberClosable(pair);
+    harness.resolver.register(pair, {
+      snapshotCreatedAt: harness.snapshot.payload.createdAt,
+      payloadDigest: harness.snapshot.payloadDigest,
+    });
+    pair.close();
+
+    const wrongDigest = harness.snapshot.payloadDigest === "f".repeat(64)
+      ? "e".repeat(64)
+      : "f".repeat(64);
+    const digestPointer = pointerFor(pair, wrongDigest, "digest-mismatch-startup");
+    const digestMismatch = await harness.createOrchestrator({
+      activationStore: {
+        async readCurrent() { return digestPointer; },
+        async compareAndSwap() { return false; },
+      },
+    }).resolveCurrent();
+    expect(digestMismatch.disposition).toBe("recovery-required");
+
+    const untrustedPointer = pointerFor(pair, harness.snapshot.payloadDigest, "untrusted-startup");
+    const invalidTrust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
+      ...harness.trust,
+      anchor: { ...harness.trust.anchor, auditEventSequence: 0 },
+    };
+    const untrusted = await harness.createOrchestrator({
+      activationStore: {
+        async readCurrent() { return untrustedPointer; },
+        async compareAndSwap() { return false; },
+      },
+      trust: invalidTrust,
+    }).resolveCurrent();
+    expect(untrusted.disposition).toBe("recovery-required");
+    expect(untrusted).toMatchObject({
+      reason: "active-target-pair-unresolvable-or-untrusted",
+    });
+  });
+
+  it("treats an identical activation retry as already active without allocating another pair", async () => {
+    const harness = await makeHarness();
+    const orchestrator = harness.createOrchestrator();
+    const first = await orchestrator.recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-idempotent-001",
+    });
+    expect(first.disposition).toBe("active-and-verified");
+    if (!isSuccessful(first)) throw new Error("Expected first activation");
+    rememberClosable(first.targetPair);
+    expect(harness.allocationCount()).toBe(1);
+    first.targetPair.close();
+
+    const second = await orchestrator.recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-idempotent-001",
+    });
+    expect(second.disposition).toBe("already-active");
+    if (!isSuccessful(second)) throw new Error("Expected idempotent active resolution");
+    rememberClosable(second.targetPair);
+    expect(harness.allocationCount()).toBe(1);
+    expect(second.pointer).toEqual(first.pointer);
+    expect(second.pointer.generation).toBe(1);
+  });
+});
