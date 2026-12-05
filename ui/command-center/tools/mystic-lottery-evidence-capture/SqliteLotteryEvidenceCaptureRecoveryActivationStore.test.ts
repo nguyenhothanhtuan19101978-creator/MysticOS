@@ -1,4 +1,5 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,60 @@ function withDatabase(run: (path: string) => Promise<void>): Promise<void> {
   const path = join(root, "activation.sqlite");
   return run(path).finally(() => {
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  });
+}
+
+
+function waitForFile(path: string, timeoutMs = 10_000): Promise<void> {
+  const started = Date.now();
+  return new Promise((resolve, reject) => {
+    const poll = (): void => {
+      if (existsSync(path)) return resolve();
+      if (Date.now() - started >= timeoutMs) return reject(new Error("Timed out waiting for child-process barrier"));
+      setTimeout(poll, 10);
+    };
+    poll();
+  });
+}
+
+function runCasProcess(input: {
+  readonly databasePath: string;
+  readonly readyPath: string;
+  readonly startPath: string;
+  readonly activationId: string;
+}): Promise<{ readonly committed: boolean; readonly current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null }> {
+  const source = `
+    import { existsSync, writeFileSync } from "node:fs";
+    import { setTimeout as delay } from "node:timers/promises";
+    import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivation.ts";
+    const [databasePath, readyPath, startPath, activationId] = process.argv.slice(1);
+    const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+    writeFileSync(readyPath, "ready");
+    while (!existsSync(startPath)) await delay(5);
+    try {
+      const committed = await store.compareAndSwap({
+        expectedGeneration: 0,
+        next: { generation: 1, activationId, payloadDigest: "a".repeat(64),
+          auditStoreId: "audit-target-001", archiveStoreId: "archive-target-001" }
+      });
+      const current = await store.readCurrent();
+      process.stdout.write(JSON.stringify({ committed, current }));
+    } finally { store.close(); }
+  `;
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", source,
+      input.databasePath, input.readyPath, input.startPath, input.activationId],
+      { cwd: process.cwd(), windowsHide: true, stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", chunk => { stdout += chunk; });
+    child.stderr.setEncoding("utf8").on("data", chunk => { stderr += chunk; });
+    child.once("error", reject);
+    child.once("close", code => {
+      if (code !== 0) return reject(new Error("CAS child process failed (" + code + "): " + stderr));
+      try { resolve(JSON.parse(stdout)); }
+      catch { reject(new Error("CAS child process returned invalid JSON: " + stdout + " " + stderr)); }
+    });
   });
 }
 
@@ -73,6 +128,31 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     first.close();
     second.close();
   }));
+
+
+  it("allows exactly one of two independent OS processes to win the same generation", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-process-"));
+    const databasePath = join(root, "activation.sqlite");
+    const startPath = join(root, "start");
+    const readyA = join(root, "ready-a");
+    const readyB = join(root, "ready-b");
+    const parent = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+    try {
+      const processA = runCasProcess({ databasePath, readyPath: readyA, startPath, activationId: "process-a" });
+      const processB = runCasProcess({ databasePath, readyPath: readyB, startPath, activationId: "process-b" });
+      await Promise.all([waitForFile(readyA), waitForFile(readyB)]);
+      writeFileSync(startPath, "go");
+      const [resultA, resultB] = await Promise.all([processA, processB]);
+      expect([resultA.committed, resultB.committed].filter(Boolean)).toHaveLength(1);
+      expect(resultA.current).toEqual(resultB.current);
+      expect(resultA.current?.generation).toBe(1);
+      expect(["process-a", "process-b"]).toContain(resultA.current?.activationId);
+      await expect(parent.readCurrent()).resolves.toEqual(resultA.current);
+    } finally {
+      parent.close();
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
 
   it("rejects malformed or non-consecutive pointer updates before writing", async () => withDatabase(async path => {
     const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
