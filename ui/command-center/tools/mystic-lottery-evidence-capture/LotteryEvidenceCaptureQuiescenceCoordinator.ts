@@ -459,28 +459,32 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     this.activeLocalScopes += 1;
     let value: T | undefined;
     let operationError: unknown;
+    let operationFailed = false;
     try {
       value = await operationContextStorage.run(context, async () => await work());
     } catch (error) {
+      operationFailed = true;
       operationError = error;
     }
 
     context.active = false;
     let releaseError: unknown;
+    let releaseFailed = false;
     try {
       this.releaseLease(context);
     } catch (error) {
+      releaseFailed = true;
       releaseError = error;
       this.markRecoveryRequired("operation_lease_release_failed");
     } finally {
       this.activeLocalScopes -= 1;
     }
 
-    if (operationError !== undefined && releaseError !== undefined) {
+    if (operationFailed && releaseFailed) {
       throw new AggregateError([operationError, releaseError], "Operation failed and its quiescence lease could not be released");
     }
-    if (releaseError !== undefined) throw releaseError;
-    if (operationError !== undefined) throw operationError;
+    if (releaseFailed) throw releaseError;
+    if (operationFailed) throw operationError;
     return value as T;
   }
 
@@ -492,6 +496,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     this.activeLocalScopes += 1;
     let value: T | undefined;
     let operationError: unknown;
+    let operationFailed = false;
     try {
       value = operationContextStorage.run(context, () => {
         const result = work();
@@ -501,25 +506,28 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         return result;
       });
     } catch (error) {
+      operationFailed = true;
       operationError = error;
     }
 
     context.active = false;
     let releaseError: unknown;
+    let releaseFailed = false;
     try {
       this.releaseLease(context);
     } catch (error) {
+      releaseFailed = true;
       releaseError = error;
       this.markRecoveryRequired("synchronous_operation_lease_release_failed");
     } finally {
       this.activeLocalScopes -= 1;
     }
 
-    if (operationError !== undefined && releaseError !== undefined) {
+    if (operationFailed && releaseFailed) {
       throw new AggregateError([operationError, releaseError], "Synchronous participant failed and its quiescence lease could not be released");
     }
-    if (releaseError !== undefined) throw releaseError;
-    if (operationError !== undefined) throw operationError;
+    if (releaseFailed) throw releaseError;
+    if (operationFailed) throw operationError;
     return value as T;
   }
 
