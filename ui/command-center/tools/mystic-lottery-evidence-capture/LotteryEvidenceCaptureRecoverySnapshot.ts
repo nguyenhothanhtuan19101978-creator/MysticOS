@@ -158,6 +158,7 @@ function validatePayloadShape(payload: LotteryEvidenceCaptureRecoverySnapshotPay
   }
 
   const outboxSequences = new Set<number>();
+  const outboxArchiveRecordIds = new Set<string>();
   let previousOutboxSequence = 0;
   for (const row of payload.checkpointOutbox) {
     if (!exactKeys(row, [
@@ -203,9 +204,11 @@ function validatePayloadShape(payload: LotteryEvidenceCaptureRecoverySnapshotPay
     if (row.archiveEntryJson !== null) {
       const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.archiveEntryJson);
       if (entry.record.archiveRecordId !== row.archiveRecordId ||
-          entry.record.checkpoint.sequence !== row.checkpointSequence) {
-        throw new Error("Recovery snapshot outbox archive entry identity mismatch");
+          entry.record.checkpoint.sequence !== row.checkpointSequence ||
+          outboxArchiveRecordIds.has(entry.record.archiveRecordId)) {
+        throw new Error("Recovery snapshot outbox archive entry identity is mismatched or duplicated");
       }
+      outboxArchiveRecordIds.add(entry.record.archiveRecordId);
     }
     outboxSequences.add(row.checkpointSequence);
     previousOutboxSequence = row.checkpointSequence;
@@ -340,14 +343,21 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
       readonly entry: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry;
       readonly entryJson: string;
     }>();
+    const archiveRecordIds = new Set<string>();
     for (const entryJson of payload.archiveEntries) {
       const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entryJson);
+      if (archiveRecordIds.has(entry.record.archiveRecordId)) {
+        errors.push("snapshot_archive_record_id_duplicated_" + entry.record.archiveRecordId);
+      }
+      archiveRecordIds.add(entry.record.archiveRecordId);
       archiveByCheckpointSequence.set(entry.record.checkpoint.sequence, { entry, entryJson });
     }
 
     // A signed checkpoint is meaningful only when its Merkle root and head hash
     // describe the exact audit-chain prefix in this same snapshot.
-    for (const row of payload.checkpointOutbox) {
+    let unarchivedPreparedCount = 0;
+    for (let outboxIndex = 0; outboxIndex < payload.checkpointOutbox.length; outboxIndex += 1) {
+      const row = payload.checkpointOutbox[outboxIndex];
       outboxByCheckpointSequence.set(row.checkpointSequence, row);
       const checkpoint = JSON.parse(row.checkpointJson) as LotteryEvidenceCaptureAuditCheckpoint;
       if (checkpoint.sequence !== row.checkpointSequence ||
@@ -403,6 +413,10 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
         } else if (row.state !== "prepared") {
           errors.push("snapshot_outbox_archive_entry_missing_" + row.checkpointSequence);
         } else {
+          unarchivedPreparedCount += 1;
+          if (outboxIndex !== payload.checkpointOutbox.length - 1 || unarchivedPreparedCount > 1) {
+            errors.push("snapshot_multiple_or_nonterminal_prepared_archive_entries");
+          }
           // A prepared entry may be the exact next write after a crash. Verify
           // its signed link against the complete archive prefix plus candidate.
           const candidateChain = [
