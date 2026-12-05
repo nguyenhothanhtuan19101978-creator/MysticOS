@@ -118,6 +118,17 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     DIGEST_PATTERN.test(pointer.payloadDigest);
 }
 
+function samePointer(
+  left: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+  right: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+): boolean {
+  return left.generation === right.generation &&
+    left.activationId === right.activationId &&
+    left.payloadDigest === right.payloadDigest &&
+    left.auditStoreId === right.auditStoreId &&
+    left.archiveStoreId === right.archiveStoreId;
+}
+
 async function verifySnapshotTrust(
   snapshot: LotteryEvidenceCaptureRecoverySnapshot,
   trust: LotteryEvidenceCaptureSqliteRecoveryTrust,
@@ -151,6 +162,7 @@ async function exportResolvedSnapshot(
 async function resolveAndVerifyPointer(input: {
   readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
   readonly resolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract;
+  readonly activationStore: LotteryEvidenceCaptureRecoveryActivationStore;
   readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
   readonly expectedSnapshot?: LotteryEvidenceCaptureRecoverySnapshot;
 }): Promise<{
@@ -175,6 +187,11 @@ async function resolveAndVerifyPointer(input: {
       throw new Error("Resolved target pair canonical bytes differ from the requested recovery snapshot");
     }
     await verifySnapshotTrust(snapshot, input.trust);
+    const confirmedPointer = await input.activationStore.readCurrent();
+    if (!confirmedPointer || !isValidPointer(confirmedPointer) ||
+        !samePointer(confirmedPointer, input.pointer)) {
+      throw new Error("Live-state pointer changed during target resolution; startup must fail closed");
+    }
     return { targetPair, snapshot };
   } catch (error) {
     try { targetPair.close(); } catch { /* preserve the verification failure */ }
@@ -268,6 +285,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         const resolved = await resolveAndVerifyPointer({
           pointer: current,
           resolver: this.targetPairResolver,
+          activationStore: this.activationStore,
           trust: this.trust,
           expectedSnapshot: snapshot,
         });
@@ -455,6 +473,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       const resolved = await resolveAndVerifyPointer({
         pointer: promotion.pointer,
         resolver: this.targetPairResolver,
+        activationStore: this.activationStore,
         trust: this.trust,
         expectedSnapshot: snapshot,
       });
@@ -509,6 +528,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       const resolved = await resolveAndVerifyPointer({
         pointer,
         resolver: this.targetPairResolver,
+        activationStore: this.activationStore,
         trust: this.trust,
       });
       return {
