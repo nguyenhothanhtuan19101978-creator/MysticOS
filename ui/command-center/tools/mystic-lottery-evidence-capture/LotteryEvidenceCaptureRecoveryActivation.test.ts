@@ -140,6 +140,34 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     expect(value.readCurrent()).toBeNull();
   });
 
+  it("does not accept a schema-extended pointer as exact CAS read-back", async () => {
+    const value = fixture({ loseCommitResponse: true });
+    const underlying = value.activationStore;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() {
+        const pointer = await underlying.readCurrent();
+        return pointer
+          ? { ...pointer, unexpectedField: "must-not-be-accepted" } as unknown as LotteryEvidenceCaptureRecoveryLiveStatePointer
+          : null;
+      },
+      async compareAndSwap(input) {
+        return underlying.compareAndSwap(input);
+      },
+    };
+
+    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      activationStore,
+      candidate,
+    })).rejects.toThrow(/outcome is ambiguous/i);
+    expect(value.readCurrent()).toMatchObject({
+      generation: 1,
+      activationId: candidate.activationId,
+      auditStoreId: candidate.auditStoreId,
+      archiveStoreId: candidate.archiveStoreId,
+    });
+  });
+
   it("does not promote after a compare-and-swap conflict", async () => {
     const value = fixture({ conflict: true });
     await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
