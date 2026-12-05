@@ -1,6 +1,6 @@
 # XOSOMB Worker Live-State Integration & Handle-Lifecycle Design
 
-Status: **PROPOSAL — DESIGN REVIEW REQUIRED; NO WORKER WIRING OR PRODUCTION ACTIVATION AUTHORIZED**
+Status: **DECISIONS ACCEPTED; OPT-IN RUNTIME AND SYNTHETIC TESTS IMPLEMENTED ON MAIN; MACHINE 1 VERIFICATION PENDING; PRODUCTION WIRING NOT AUTHORIZED**
 Date: 2026-12-05
 Predecessor: `P5_DO_3c_27_INDEPENDENT_RECOVERY_ANCHOR_DESIGN.md`, section 27.3c.4
 Related implementation:
@@ -120,11 +120,27 @@ Use temporary SQLite pairs, synthetic snapshots and test-only keys. Do not use p
 - TypeScript and targeted Vitest pass on the user's machine before the increment is accepted.
 - No live capture, scheduler, endpoint, production source, production key, cloud provider, external transfer, billing or production activation is included.
 
-## 10. Open decisions required before implementation
+## 10. Accepted owner decisions — 2026-12-05
 
-1. Should pointer-based runtime mode replace the current direct Worker dependency injection immediately after its synthetic test phase, or remain an explicit opt-in mode until a separately approved deployment cutover?
-2. What bounded drain timeout and operator-visible disposition should be used when an operation does not finish?
-3. Which component owns the attempt ledger and immutable object store across pair generations, and what migration/compatibility rule applies if either is also generation-specific?
-4. Should runtime refresh be caller-driven only in the first implementation, with periodic refresh deferred?
+1. **Pointer-based mode remains opt-in and parallel.** Existing direct Worker dependency injection is not replaced. Any later cutover requires the complete integration suite and a separately accepted shadow run.
+2. **Drain timeout defaults to 5000ms.** It is configurable. On timeout, the runtime emits a warning, returns `refreshed-drain-pending` or `drain-pending`, and never force-closes busy handles. The final lease release closes the retired pair.
+3. **Attempt ledger and immutable object store are shared independently of pair generation.** The same `sharedDependencies` object and its exact resource references are passed to every Worker factory invocation. Only the resolved audit/archive pair changes between generations.
+4. **Refresh is manual only.** Callers must invoke `refresh()` explicitly. No timer, polling loop, scheduler or automatic refresh process is introduced.
 
-Until these decisions and this proposal are reviewed, keep the current Worker wiring unchanged. Production readiness remains **BLOCKED**.
+## 11. Runtime implementation on main
+
+Implemented files:
+- `LotteryEvidenceCaptureWorkerRuntime.ts`: opt-in runtime owner, verified startup, manual pointer refresh, monotonic pointer/generation checks, capture-generation leases, bounded drain, delayed close after the last lease, fail-closed behavior and orderly stop.
+- `LotteryEvidenceCaptureWorkerRuntime.test.ts`: synthetic tests for startup/fail-closed, configured/default drain timeout, unchanged refresh, busy-generation drain timeout, shared ledger/object-store identity, unresolved-pointer block, in-flight preservation, same-generation substitution and rollback, failed Worker construction/retry, coalesced refresh, and stop timeout.
+
+The existing `LotteryEvidenceCaptureWorker.ts` and its constructor contract are unchanged. Callers opt in by constructing `LotteryEvidenceCaptureWorkerRuntime` and supplying a Worker factory that binds the resolved pair's audit/archive handles while reusing the supplied shared dependencies.
+
+Suggested Machine 1 verification from `ui/command-center`:
+
+```powershell
+npm ls vitest
+.\\node_modules\\.bin\\vitest.cmd run tools/mystic-lottery-evidence-capture
+node .\\node_modules\\typescript\\bin\\tsc -p .\\tsconfig.lottery-worker.json --noEmit
+```
+
+The implementation has been committed to `main`; these tests and type-check have **not** been executed in the assistant environment. Machine 1 results are required before acceptance. The shadow run, production integration, automatic polling, live capture, Scheduler and endpoint wiring remain out of scope. Production readiness remains **BLOCKED**.
