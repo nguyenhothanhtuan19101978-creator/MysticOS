@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createPublicKey, randomUUID, verify as verifySignature, type KeyObject } from "node:crypto";
 import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -11,12 +11,21 @@ import {
   type LotteryEvidenceCaptureQuiescenceOperationKind,
   type LotteryEvidenceCaptureQuiescenceParticipantId,
 } from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
+import {
+  serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload,
+  type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
+  type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestationPayload,
+  type LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity,
+} from "./LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.js";
 
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+const STALE_OWNER_RECONCILIATION_REASON = "stale_owner_reconciliation_required";
 const DEFAULT_BUSY_TIMEOUT_MS = 5_000;
 const DEFAULT_DRAIN_POLL_INTERVAL_MS = 25;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
 const REASON_PATTERN = /^[a-z0-9][a-z0-9._:-]{0,127}$/;
+const AUTHORITY_ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+const EVIDENCE_REFERENCE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/#-]{0,255}$/;
 
 type CoordinatorMode = "OPEN" | "FREEZING" | "FROZEN" | "RECOVERY_REQUIRED";
 
@@ -64,10 +73,26 @@ interface OperationLeaseRow {
   readonly epoch: number;
   readonly operation_kind: string;
   readonly participant_ids_json: string;
+  readonly participant_manifest_digest: string;
   readonly owner_host: string;
   readonly owner_pid: number;
   readonly owner_instance_id: string;
   readonly acquired_at: string;
+}
+
+interface OwnerTerminationReceiptRow {
+  readonly receipt_id: string;
+  readonly freeze_id: string;
+  readonly epoch: number;
+  readonly lease_id: string;
+  readonly lease_snapshot_json: string;
+  readonly authority_id: string;
+  readonly evidence_reference: string;
+  readonly evidence_sha256: string;
+  readonly attestation_sha256: string;
+  readonly signature_sha256: string;
+  readonly verified_at: string;
+  readonly reconciled_at: string;
 }
 
 const operationContextStorage = new AsyncLocalStorage<OperationContext>();
@@ -98,14 +123,23 @@ function canonicalDatabasePath(databasePath: string): string {
   return canonicalPath;
 }
 
-function manifestDigest(): string {
+function manifestDigestForSchema(schemaVersion: number): string {
   const participants = [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort();
   const operations = Object.entries(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([kind, ids]) => [kind, [...ids].sort()]);
   return createHash("sha256")
-    .update(JSON.stringify({ schemaVersion: SCHEMA_VERSION, participants, operations }), "utf8")
+    .update(JSON.stringify({ schemaVersion, participants, operations }), "utf8")
     .digest("hex");
+}
+
+function manifestDigest(): string {
+  return manifestDigestForSchema(SCHEMA_VERSION);
+}
+
+function isCanonicalUtcTimestamp(value: string): boolean {
+  const parsed = new Date(value);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 }
 
 function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
@@ -130,6 +164,10 @@ export interface LotteryEvidenceCaptureQuiescenceCoordinatorOptions {
   readonly now?: () => Date;
   readonly hostId?: string;
   readonly processId?: number;
+  readonly ownerTerminationAuthorities?: readonly {
+    readonly authorityId: string;
+    readonly publicKeyPem: string;
+  }[];
 }
 
 export interface LotteryEvidenceCaptureQuiescenceOperationSnapshot {
@@ -144,10 +182,25 @@ export interface LotteryEvidenceCaptureQuiescenceOperationLease {
   readonly epoch: number;
   readonly operationKind: string;
   readonly participantIds: readonly string[];
+  readonly participantManifestDigest: string;
   readonly ownerHost: string;
   readonly ownerPid: number;
   readonly ownerInstanceId: string;
   readonly acquiredAt: string;
+}
+
+export interface LotteryEvidenceCaptureQuiescenceOwnerTerminationReconciliationReceipt {
+  readonly receiptId: string;
+  readonly freezeId: string;
+  readonly epoch: number;
+  readonly lease: LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity;
+  readonly authorityId: string;
+  readonly evidenceReference: string;
+  readonly evidenceSha256: string;
+  readonly attestationSha256: string;
+  readonly signatureSha256: string;
+  readonly verifiedAt: string;
+  readonly reconciledAt: string;
 }
 
 export interface LotteryEvidenceCaptureQuiescenceCoordinatorStatus {
@@ -204,6 +257,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   private readonly hostId: string;
   private readonly processId: number;
   private readonly processInstanceId: string;
+  private readonly ownerTerminationAuthorities = new Map<string, KeyObject>();
   private readonly freezeAttempts = new WeakMap<object, FreezeAttemptRecord>();
   private readonly freezeCapabilities = new WeakMap<object, FreezeCapabilityRecord>();
   private activeLocalScopes = 0;
@@ -221,6 +275,17 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     this.processInstanceId = randomUUID();
     if (!this.hostId.trim() || !Number.isSafeInteger(this.processId) || this.processId < 1) {
       throw new Error("Quiescence coordinator process identity is invalid");
+    }
+    for (const authority of options.ownerTerminationAuthorities ?? []) {
+      if (!AUTHORITY_ID_PATTERN.test(authority.authorityId) ||
+          this.ownerTerminationAuthorities.has(authority.authorityId)) {
+        throw new Error("Owner-termination authority ID is malformed or duplicated");
+      }
+      const publicKey = createPublicKey(authority.publicKeyPem);
+      if (publicKey.asymmetricKeyType !== "ed25519") {
+        throw new Error("Owner-termination authority keys must use Ed25519");
+      }
+      this.ownerTerminationAuthorities.set(authority.authorityId, publicKey);
     }
 
     this.database = new DatabaseSync(this.databasePath);
@@ -312,6 +377,40 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           reason_code TEXT
         )
       `);
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_owner_termination_receipts (
+          receipt_id TEXT PRIMARY KEY NOT NULL,
+          freeze_id TEXT NOT NULL,
+          epoch INTEGER NOT NULL CHECK (epoch >= 0),
+          lease_id TEXT NOT NULL UNIQUE,
+          lease_snapshot_json TEXT NOT NULL,
+          authority_id TEXT NOT NULL,
+          evidence_reference TEXT NOT NULL,
+          evidence_sha256 TEXT NOT NULL,
+          attestation_sha256 TEXT NOT NULL,
+          signature_sha256 TEXT NOT NULL,
+          verified_at TEXT NOT NULL,
+          reconciled_at TEXT NOT NULL
+        )
+      `);
+      this.database.exec(`
+        CREATE INDEX IF NOT EXISTS idx_lottery_evidence_quiescence_owner_receipts_freeze
+        ON lottery_evidence_capture_quiescence_owner_termination_receipts(freeze_id, reconciled_at)
+      `);
+      this.database.exec(`
+        CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_quiescence_owner_receipts_no_update
+        BEFORE UPDATE ON lottery_evidence_capture_quiescence_owner_termination_receipts
+        BEGIN
+          SELECT RAISE(ABORT, 'quiescence owner-termination receipts are append-only');
+        END
+      `);
+      this.database.exec(`
+        CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_quiescence_owner_receipts_no_delete
+        BEFORE DELETE ON lottery_evidence_capture_quiescence_owner_termination_receipts
+        BEGIN
+          SELECT RAISE(ABORT, 'quiescence owner-termination receipts are append-only');
+        END
+      `);
 
       const existing = this.readState();
       if (!existing) {
@@ -320,6 +419,17 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
             singleton_id, schema_version, mode, epoch, participant_manifest_digest, updated_at
           ) VALUES (1, ?, 'OPEN', 0, ?, ?)
         `).run(SCHEMA_VERSION, this.participantManifestDigest, this.currentTime());
+        return;
+      }
+      if (existing.schema_version === 1) {
+        if (existing.mode !== "OPEN" || this.getLeaseCount() !== 0 ||
+            existing.participant_manifest_digest !== manifestDigestForSchema(1)) {
+          throw new Error("Quiescence schema v1 migration requires matching manifest, OPEN mode and zero active leases");
+        }
+        this.database.prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = ?, " +
+          "participant_manifest_digest = ?, updated_at = ? WHERE singleton_id = 1 AND schema_version = 1",
+        ).run(SCHEMA_VERSION, this.participantManifestDigest, this.currentTime());
         return;
       }
       if (existing.schema_version !== SCHEMA_VERSION) {
@@ -612,6 +722,121 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     return row.count;
   }
 
+  private operationLeaseIdentity(row: OperationLeaseRow): LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity {
+    return Object.freeze({
+      leaseId: row.lease_id,
+      epoch: row.epoch,
+      operationKind: row.operation_kind,
+      participantIds: Object.freeze(JSON.parse(row.participant_ids_json) as string[]),
+      participantManifestDigest: row.participant_manifest_digest,
+      ownerHost: row.owner_host,
+      ownerPid: row.owner_pid,
+      ownerInstanceId: row.owner_instance_id,
+      acquiredAt: row.acquired_at,
+    });
+  }
+
+  private validateOwnerTerminationAttestation(
+    attestation: LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
+  ): {
+    readonly payload: LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestationPayload;
+    readonly serializedPayload: string;
+    readonly attestationSha256: string;
+    readonly signatureSha256: string;
+  } {
+    if (!attestation || typeof attestation !== "object" ||
+        !attestation.payload || typeof attestation.payload !== "object") {
+      throw new Error("A signed owner-termination attestation is required");
+    }
+    const supplied = attestation.payload;
+    if (supplied.schemaVersion !== 1 || supplied.decision !== "owner_terminated_no_further_writes" ||
+        !AUTHORITY_ID_PATTERN.test(supplied.authorityId)) {
+      throw new Error("Owner-termination attestation schema, decision or authority ID is invalid");
+    }
+    const publicKey = this.ownerTerminationAuthorities.get(supplied.authorityId);
+    if (!publicKey) {
+      throw new Error("Owner-termination attestation authority is not trusted by this coordinator");
+    }
+    if (!supplied.reconciliation || typeof supplied.reconciliation.freezeId !== "string" ||
+        !supplied.reconciliation.freezeId.trim() ||
+        !Number.isSafeInteger(supplied.reconciliation.epoch) || supplied.reconciliation.epoch < 1) {
+      throw new Error("Owner-termination attestation reconciliation identity is invalid");
+    }
+    if (!supplied.lease || typeof supplied.lease.leaseId !== "string" ||
+        !supplied.lease.leaseId.trim() || supplied.lease.leaseId.length > 128 ||
+        !Number.isSafeInteger(supplied.lease.epoch) || supplied.lease.epoch < 0 ||
+        typeof supplied.lease.operationKind !== "string" ||
+        !supplied.lease.operationKind.trim() || supplied.lease.operationKind.length > 128 ||
+        !Array.isArray(supplied.lease.participantIds) || supplied.lease.participantIds.length === 0 ||
+        typeof supplied.lease.participantManifestDigest !== "string" ||
+        !DIGEST_PATTERN.test(supplied.lease.participantManifestDigest) ||
+        typeof supplied.lease.ownerHost !== "string" || !supplied.lease.ownerHost.trim() ||
+        supplied.lease.ownerHost.length > 255 ||
+        !Number.isSafeInteger(supplied.lease.ownerPid) || supplied.lease.ownerPid < 1 ||
+        typeof supplied.lease.ownerInstanceId !== "string" ||
+        !supplied.lease.ownerInstanceId.trim() || supplied.lease.ownerInstanceId.length > 128 ||
+        typeof supplied.lease.acquiredAt !== "string" ||
+        !isCanonicalUtcTimestamp(supplied.lease.acquiredAt)) {
+      throw new Error("Owner-termination attestation lease identity is invalid");
+    }
+    const participantIds = [...supplied.lease.participantIds];
+    if (participantIds.some(id => typeof id !== "string" || !participantSet.has(id)) ||
+        new Set(participantIds).size !== participantIds.length) {
+      throw new Error("Owner-termination attestation participant set is invalid");
+    }
+    if (!supplied.evidence || typeof supplied.evidence.reference !== "string" ||
+        !EVIDENCE_REFERENCE_PATTERN.test(supplied.evidence.reference) ||
+        typeof supplied.evidence.sha256 !== "string" || !DIGEST_PATTERN.test(supplied.evidence.sha256) ||
+        typeof supplied.evidence.verifiedAt !== "string" ||
+        !isCanonicalUtcTimestamp(supplied.evidence.verifiedAt) ||
+        Date.parse(supplied.evidence.verifiedAt) > Date.parse(this.currentTime())) {
+      throw new Error("Owner-termination attestation evidence reference, digest or time is invalid");
+    }
+    if (typeof attestation.signatureBase64 !== "string") {
+      throw new Error("Owner-termination attestation signature is missing");
+    }
+    const signature = Buffer.from(attestation.signatureBase64, "base64");
+    if (signature.length !== 64 || signature.toString("base64") !== attestation.signatureBase64) {
+      throw new Error("Owner-termination attestation signature encoding is invalid");
+    }
+
+    const payload: LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestationPayload = Object.freeze({
+      schemaVersion: 1,
+      authorityId: supplied.authorityId,
+      decision: supplied.decision,
+      reconciliation: Object.freeze({
+        freezeId: supplied.reconciliation.freezeId,
+        epoch: supplied.reconciliation.epoch,
+      }),
+      lease: Object.freeze({
+        leaseId: supplied.lease.leaseId,
+        epoch: supplied.lease.epoch,
+        operationKind: supplied.lease.operationKind,
+        participantIds: Object.freeze(participantIds.sort()),
+        participantManifestDigest: supplied.lease.participantManifestDigest,
+        ownerHost: supplied.lease.ownerHost,
+        ownerPid: supplied.lease.ownerPid,
+        ownerInstanceId: supplied.lease.ownerInstanceId,
+        acquiredAt: supplied.lease.acquiredAt,
+      }),
+      evidence: Object.freeze({
+        reference: supplied.evidence.reference,
+        sha256: supplied.evidence.sha256,
+        verifiedAt: supplied.evidence.verifiedAt,
+      }),
+    });
+    const serializedPayload = serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload(payload);
+    if (!verifySignature(null, Buffer.from(serializedPayload, "utf8"), publicKey, signature)) {
+      throw new Error("Owner-termination attestation signature verification failed");
+    }
+    return Object.freeze({
+      payload,
+      serializedPayload,
+      attestationSha256: createHash("sha256").update(serializedPayload, "utf8").digest("hex"),
+      signatureSha256: createHash("sha256").update(signature).digest("hex"),
+    });
+  }
+
   private validateFreezeAttempt(attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt): FreezeAttemptRecord {
     if (!attempt || typeof attempt !== "object") throw new Error("Quiescence freeze attempt is required");
     const record = this.freezeAttempts.get(attempt as object);
@@ -739,20 +964,12 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   listActiveLeases(): readonly LotteryEvidenceCaptureQuiescenceOperationLease[] {
     this.ensureOpen();
     const rows = this.database.prepare(
-      "SELECT lease_id, epoch, operation_kind, participant_ids_json, owner_host, owner_pid, " +
-      "owner_instance_id, acquired_at FROM lottery_evidence_capture_quiescence_operation_leases " +
+      "SELECT lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
+      "owner_host, owner_pid, owner_instance_id, acquired_at " +
+      "FROM lottery_evidence_capture_quiescence_operation_leases " +
       "ORDER BY epoch ASC, acquired_at ASC, lease_id ASC",
     ).all() as unknown as OperationLeaseRow[];
-    return Object.freeze(rows.map(row => Object.freeze({
-      leaseId: row.lease_id,
-      epoch: row.epoch,
-      operationKind: row.operation_kind,
-      participantIds: Object.freeze(JSON.parse(row.participant_ids_json) as string[]),
-      ownerHost: row.owner_host,
-      ownerPid: row.owner_pid,
-      ownerInstanceId: row.owner_instance_id,
-      acquiredAt: row.acquired_at,
-    })));
+    return Object.freeze(rows.map(row => this.operationLeaseIdentity(row)));
   }
 
   beginFreeze(): LotteryEvidenceCaptureQuiescenceFreezeAttempt {
@@ -856,6 +1073,154 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   ): Promise<LotteryEvidenceCaptureQuiescenceFreezeResult> {
     const attempt = this.beginFreeze();
     return this.waitForDrain(attempt, timeoutMs, pollIntervalMs);
+  }
+
+  beginOwnerTerminationReconciliation(
+    attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt,
+  ): {
+    readonly disposition: "recovery-required";
+    readonly freezeId: string;
+    readonly epoch: number;
+    readonly activeLeaseCount: number;
+  } {
+    if (this.activeLocalScopes !== 0) {
+      throw new Error("Owner-termination reconciliation cannot start while local operation scopes are active");
+    }
+    const record = this.validateFreezeAttempt(attempt);
+    const result = this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "FREEZING" || state.freeze_id !== record.freezeId ||
+          state.epoch !== record.epoch ||
+          state.freeze_owner_instance_id !== this.processInstanceId) {
+        throw new Error("Owner-termination reconciliation requires the exact active freeze owner and epoch");
+      }
+      const activeLeaseCount = this.getLeaseCount();
+      if (activeLeaseCount === 0) {
+        throw new Error("No operation leases remain; wait for freeze drain instead of entering owner reconciliation");
+      }
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'RECOVERY_REQUIRED', " +
+        "last_error_code = ?, updated_at = ? WHERE singleton_id = 1 AND mode = 'FREEZING' AND freeze_id = ? AND epoch = ?",
+      ).run(STALE_OWNER_RECONCILIATION_REASON, this.currentTime(), record.freezeId, record.epoch);
+      return {
+        freezeId: record.freezeId,
+        epoch: record.epoch,
+        activeLeaseCount,
+      };
+    });
+    this.freezeAttempts.delete(attempt as object);
+    return Object.freeze({ disposition: "recovery-required", ...result });
+  }
+
+  reconcileAbandonedLease(
+    attestation: LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
+  ): LotteryEvidenceCaptureQuiescenceOwnerTerminationReconciliationReceipt {
+    this.ensureOpen();
+    const validated = this.validateOwnerTerminationAttestation(attestation);
+    const payload = validated.payload;
+    const initialState = this.requireState();
+    if (initialState.mode !== "RECOVERY_REQUIRED" ||
+        initialState.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
+        initialState.freeze_id !== payload.reconciliation.freezeId ||
+        initialState.epoch !== payload.reconciliation.epoch ||
+        initialState.participant_manifest_digest !== this.participantManifestDigest) {
+      throw new Error("Owner-termination reconciliation does not match the durable RECOVERY_REQUIRED case");
+    }
+
+    const currentRow = this.database.prepare(
+      "SELECT lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
+      "owner_host, owner_pid, owner_instance_id, acquired_at " +
+      "FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ?",
+    ).get(payload.lease.leaseId) as unknown as OperationLeaseRow | undefined;
+    if (!currentRow || JSON.stringify(this.operationLeaseIdentity(currentRow)) !== JSON.stringify(payload.lease)) {
+      throw new Error("Owner-termination attestation does not exactly match an active operation lease");
+    }
+
+    return this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "RECOVERY_REQUIRED" ||
+          state.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
+          state.freeze_id !== payload.reconciliation.freezeId ||
+          state.epoch !== payload.reconciliation.epoch ||
+          state.participant_manifest_digest !== this.participantManifestDigest) {
+        throw new Error("Owner-termination reconciliation case changed before receipt commit");
+      }
+      const row = this.database.prepare(
+        "SELECT lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
+        "owner_host, owner_pid, owner_instance_id, acquired_at " +
+        "FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ?",
+      ).get(payload.lease.leaseId) as unknown as OperationLeaseRow | undefined;
+      if (!row || JSON.stringify(this.operationLeaseIdentity(row)) !== JSON.stringify(payload.lease)) {
+        throw new Error("Operation lease changed or was released before owner-termination receipt commit");
+      }
+
+      const receiptId = randomUUID();
+      const reconciledAt = this.currentTime();
+      const leaseSnapshotJson = JSON.stringify(payload.lease);
+      this.database.prepare(`
+        INSERT INTO lottery_evidence_capture_quiescence_owner_termination_receipts (
+          receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id,
+          evidence_reference, evidence_sha256, attestation_sha256, signature_sha256,
+          verified_at, reconciled_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        receiptId,
+        payload.reconciliation.freezeId,
+        payload.reconciliation.epoch,
+        payload.lease.leaseId,
+        leaseSnapshotJson,
+        payload.authorityId,
+        payload.evidence.reference,
+        payload.evidence.sha256,
+        validated.attestationSha256,
+        validated.signatureSha256,
+        payload.evidence.verifiedAt,
+        reconciledAt,
+      );
+      const deletion = this.database.prepare(
+        "DELETE FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ? AND epoch = ? AND owner_instance_id = ?",
+      ).run(payload.lease.leaseId, payload.lease.epoch, payload.lease.ownerInstanceId);
+      if (deletion.changes !== 1) {
+        throw new Error("Exact owner-terminated operation lease could not be removed");
+      }
+      return Object.freeze({
+        receiptId,
+        freezeId: payload.reconciliation.freezeId,
+        epoch: payload.reconciliation.epoch,
+        lease: payload.lease,
+        authorityId: payload.authorityId,
+        evidenceReference: payload.evidence.reference,
+        evidenceSha256: payload.evidence.sha256,
+        attestationSha256: validated.attestationSha256,
+        signatureSha256: validated.signatureSha256,
+        verifiedAt: payload.evidence.verifiedAt,
+        reconciledAt,
+      });
+    });
+  }
+
+  listOwnerTerminationReconciliationReceipts():
+    readonly LotteryEvidenceCaptureQuiescenceOwnerTerminationReconciliationReceipt[] {
+    this.ensureOpen();
+    const rows = this.database.prepare(
+      "SELECT receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, " +
+      "evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, reconciled_at " +
+      "FROM lottery_evidence_capture_quiescence_owner_termination_receipts " +
+      "ORDER BY reconciled_at ASC, receipt_id ASC",
+    ).all() as unknown as OwnerTerminationReceiptRow[];
+    return Object.freeze(rows.map(row => Object.freeze({
+      receiptId: row.receipt_id,
+      freezeId: row.freeze_id,
+      epoch: row.epoch,
+      lease: Object.freeze(JSON.parse(row.lease_snapshot_json) as LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity),
+      authorityId: row.authority_id,
+      evidenceReference: row.evidence_reference,
+      evidenceSha256: row.evidence_sha256,
+      attestationSha256: row.attestation_sha256,
+      signatureSha256: row.signature_sha256,
+      verifiedAt: row.verified_at,
+      reconciledAt: row.reconciled_at,
+    })));
   }
 
   abortFreezeBeforeDiagnostic(
