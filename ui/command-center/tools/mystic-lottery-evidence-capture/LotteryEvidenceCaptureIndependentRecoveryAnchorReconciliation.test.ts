@@ -115,7 +115,8 @@ async function fixture(options?: {
     async listPendingCheckpointBatches() { return [...this.batches]; },
   };
   return {
-    anchorProvider, archiveReader, audit, archiveTrustedKeys, anchorTrustedKeys, outbox,\n    anchorPublicKey: anchorPair.publicKey,
+    anchorProvider, archiveReader, audit, archiveTrustedKeys, anchorTrustedKeys, outbox,
+    anchorPublicKey: anchorPair.publicKey,
   };
 }
 
