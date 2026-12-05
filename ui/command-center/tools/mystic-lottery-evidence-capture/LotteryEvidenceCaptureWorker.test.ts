@@ -857,7 +857,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       archivePath,
       trustedKeys,
     );
-    const ledger = new MemoryAttemptLedger();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
     let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
     const now = () => {
       clock += 1_000;
@@ -928,6 +928,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       providerB.close();
       providerA.close();
       audit.close();
+      ledger.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
