@@ -138,6 +138,56 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
     }
   }
 
+  /**
+   * Export exact canonical archive entry bytes in sequence order after verifying
+   * the complete chain. The returned strings are immutable snapshot material;
+   * callers must still bind the result to the independent signed recovery anchor.
+   */
+  async exportCanonicalEntries(): Promise<readonly string[]> {
+    this.ensureOpen();
+    const rows = this.readRows();
+    const entries = rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry));
+    const verification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+      entries,
+      trustedKeys: this.trustedKeys,
+    });
+    if (!verification.valid || verification.verifiedRecordCount !== rows.length) {
+      throw new Error("Cannot export an invalid checkpoint archive: " + verification.errors.join(", "));
+    }
+    return Object.freeze(rows.map(row => row.canonical_entry));
+  }
+
+  /**
+   * Restore exact canonical entries into a newly created, empty archive DB.
+   * A failed multi-entry restore leaves a partial disposable target; callers
+   * must discard that target and retry into another empty DB, never reuse it.
+   */
+  async restoreCanonicalEntries(entries: readonly string[]): Promise<void> {
+    this.ensureOpen();
+    if (this.readRows().length !== 0) {
+      throw new Error("Archive restore target must be empty");
+    }
+    for (let index = 0; index < entries.length; index += 1) {
+      const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[index]);
+      if (parsed.archiveSequence !== index + 1) {
+        throw new Error("Archive restore entries are not contiguous from genesis");
+      }
+      await this.append(entries[index]);
+      const readBack = await this.get(parsed.record.archiveRecordId);
+      if (readBack !== entries[index]) {
+        throw new Error("Archive restore exact-byte read-back failed at sequence " + (index + 1));
+      }
+    }
+    const rows = this.readRows();
+    const verification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+      entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
+      trustedKeys: this.trustedKeys,
+    });
+    if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
+      throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
+    }
+  }
+
   async get(archiveRecordId: string): Promise<string | null> {
     this.ensureOpen();
     const row = this.database.prepare(
