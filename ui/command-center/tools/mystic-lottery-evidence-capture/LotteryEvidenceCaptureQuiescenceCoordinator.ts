@@ -450,6 +450,11 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     }
   }
 
+  private async executeWithinCurrentContext<T>(work: () => T | PromiseLike<T>): Promise<T> {
+    const value = await work();
+    return value as T;
+  }
+
   private async executeAsyncLease<T>(
     operationKind: string,
     participants: readonly LotteryEvidenceCaptureQuiescenceParticipantId[],
@@ -587,7 +592,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       } catch (error) {
         return Promise.reject(error);
       }
-      return Promise.resolve().then(work);
+      return this.executeWithinCurrentContext(work);
     }
     return this.executeAsyncLease(operationKind, requested, work);
   }
