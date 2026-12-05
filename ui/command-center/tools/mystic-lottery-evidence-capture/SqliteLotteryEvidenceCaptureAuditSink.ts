@@ -7,6 +7,10 @@ import {
   type LotteryEvidenceCaptureAuditCheckpoint,
 } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
+import {
+  parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+  type LotteryEvidenceCaptureAuditCheckpointArchiveStoreVerification,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 
 export interface LotteryEvidenceCaptureAuditCheckpointBatchOptions {
   /** Create a signed checkpoint after each complete batch. */
@@ -196,6 +200,25 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
         created_at TEXT NOT NULL
       )
     `);
+    this.database.exec(`
+      CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_checkpoint_outbox_valid_transition
+      BEFORE UPDATE ON lottery_evidence_capture_audit_checkpoint_outbox
+      WHEN NOT (
+        (OLD.state = 'pending' AND NEW.state = 'prepared'
+          AND OLD.archive_entry_json IS NULL AND OLD.archive_record_id IS NULL
+          AND NEW.archive_entry_json IS NOT NULL AND NEW.archive_record_id IS NOT NULL)
+        OR
+        (OLD.state = 'prepared' AND NEW.state = 'archived_verified'
+          AND OLD.archive_entry_json = NEW.archive_entry_json
+          AND OLD.archive_record_id = NEW.archive_record_id)
+      )
+      BEGIN SELECT RAISE(ABORT, 'invalid checkpoint outbox state transition'); END
+    `);
+    this.database.exec(`
+      CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_checkpoint_outbox_no_delete
+      BEFORE DELETE ON lottery_evidence_capture_audit_checkpoint_outbox
+      BEGIN SELECT RAISE(ABORT, 'checkpoint outbox is append-only'); END
+    `);
     this.backfillMissingChainRows(!chainTableAlreadyExisted);
   }
 
@@ -366,6 +389,101 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       archiveRecordId: row.archive_record_id,
       createdAt: row.created_at,
     })));
+  }
+
+  /**
+   * Persist the exact signed archive entry before any provider publish call.
+   * Retries are accepted only when the canonical bytes and archive identity match.
+   */
+  async prepareCheckpointBatch(input: {
+    readonly checkpointSequence: number;
+    readonly archiveEntryJson: string;
+    readonly archiveRecordId: string;
+  }): Promise<void> {
+    this.ensureOpen();
+    const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(input.archiveEntryJson);
+    if (entry.record.archiveRecordId !== input.archiveRecordId ||
+        entry.record.checkpoint.sequence !== input.checkpointSequence) {
+      throw new Error("Prepared archive entry does not match its checkpoint outbox identity");
+    }
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const row = this.database.prepare(
+        "SELECT checkpoint_json, state, archive_entry_json, archive_record_id FROM lottery_evidence_capture_audit_checkpoint_outbox WHERE checkpoint_sequence = ?",
+      ).get(input.checkpointSequence) as {
+        checkpoint_json: string;
+        state: "pending" | "prepared" | "archived_verified";
+        archive_entry_json: string | null;
+        archive_record_id: string | null;
+      } | undefined;
+      if (!row) throw new Error("Checkpoint batch is not present in the outbox");
+      const storedCheckpoint = JSON.parse(row.checkpoint_json) as LotteryEvidenceCaptureAuditCheckpoint;
+      if (canonicalJson(storedCheckpoint) !== canonicalJson(entry.record.checkpoint)) {
+        throw new Error("Prepared archive entry contains a different checkpoint");
+      }
+      if (row.state === "prepared" || row.state === "archived_verified") {
+        if (row.archive_entry_json !== input.archiveEntryJson ||
+            row.archive_record_id !== input.archiveRecordId) {
+          throw new Error("Checkpoint batch is already prepared with different archive bytes");
+        }
+        this.database.exec("COMMIT");
+        return;
+      }
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_audit_checkpoint_outbox SET state = 'prepared', archive_entry_json = ?, archive_record_id = ? WHERE checkpoint_sequence = ? AND state = 'pending'",
+      ).run(input.archiveEntryJson, input.archiveRecordId, input.checkpointSequence);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+      throw error;
+    }
+  }
+
+  /**
+   * Mark a batch complete only when a full-chain verification result proves
+   * that this exact entry is the persisted archive head.
+   */
+  async markCheckpointBatchArchivedVerified(input: {
+    readonly checkpointSequence: number;
+    readonly archiveRecordId: string;
+    readonly verification: LotteryEvidenceCaptureAuditCheckpointArchiveStoreVerification;
+  }): Promise<void> {
+    this.ensureOpen();
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const row = this.database.prepare(
+        "SELECT state, archive_entry_json, archive_record_id FROM lottery_evidence_capture_audit_checkpoint_outbox WHERE checkpoint_sequence = ?",
+      ).get(input.checkpointSequence) as {
+        state: "pending" | "prepared" | "archived_verified";
+        archive_entry_json: string | null;
+        archive_record_id: string | null;
+      } | undefined;
+      if (!row || !row.archive_entry_json || row.archive_record_id !== input.archiveRecordId) {
+        throw new Error("Checkpoint batch has no matching prepared archive entry");
+      }
+      const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.archive_entry_json);
+      const verification = input.verification;
+      if (!verification.valid ||
+          !verification.loadedRecordIds.includes(input.archiveRecordId) ||
+          verification.headArchiveSequence !== entry.archiveSequence ||
+          verification.headCheckpointDigest !== entry.record.checkpointDigest) {
+        throw new Error("Archive verification does not prove the prepared checkpoint is the verified archive head");
+      }
+      if (row.state === "archived_verified") {
+        this.database.exec("COMMIT");
+        return;
+      }
+      if (row.state !== "prepared") {
+        throw new Error("Checkpoint batch must be prepared before archive verification");
+      }
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_audit_checkpoint_outbox SET state = 'archived_verified' WHERE checkpoint_sequence = ? AND state = 'prepared'",
+      ).run(input.checkpointSequence);
+      this.database.exec("COMMIT");
+    } catch (error) {
+      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+      throw error;
+    }
   }
 
   async get(idempotencyKey: string): Promise<LotteryEvidenceCaptureAuditEvent | null> {
