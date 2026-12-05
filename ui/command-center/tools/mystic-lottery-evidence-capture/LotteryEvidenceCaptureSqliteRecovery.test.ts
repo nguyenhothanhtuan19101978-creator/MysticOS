@@ -266,6 +266,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
     try {
       const interruptedArchive = {
         async exportCanonicalEntries() { return [] as readonly string[]; },
+        async list() { return [] as readonly string[]; },
         async restoreCanonicalEntries() { throw new Error("synthetic_archive_restore_interruption"); },
       };
       await expect(restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
