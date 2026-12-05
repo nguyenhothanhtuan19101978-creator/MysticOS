@@ -290,3 +290,9 @@ The durable SQLite activation-store test suite now launches two independent Node
 The test requires exactly one successful CAS, identical observed pointers from both processes, generation 1, and exact agreement with a third observer connection. This closes the previous test gap between two connections in one process and two independent processes contending on the SQLite writer lock.
 
 This is a deterministic process-concurrency test, not a power-loss test. It does not simulate kernel termination during SQLite commit, storage-controller cache loss, filesystem corruption, or host failure. No live database handles are switched and no external destination or data transfer is involved. Machine 2 must run the test and typecheck before this slice is accepted.
+
+### 27.3c.3.2 — terminate process before activation COMMIT (authored; Machine 2 verification pending)
+
+A child OS process opens the initialized activation SQLite database, begins an IMMEDIATE transaction, inserts a candidate pointer without committing, signals that the uncommitted write has been reached, and remains alive. The parent terminates the child process, waits for process exit, then opens a fresh activation-store connection.
+
+Acceptance criteria: recovery reads no active pointer (the uncommitted row must not become visible); a new generation-1 CAS then succeeds and reads back exactly. This tests process termination with an open uncommitted SQLite transaction under the local test filesystem. It is not a power-loss or storage-device failure simulation, and does not establish behavior under every filesystem or hardware cache failure mode.
