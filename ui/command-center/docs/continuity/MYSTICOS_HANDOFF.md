@@ -724,3 +724,21 @@ Scientific boundaries recorded:
 - no_edge_detected and inconclusive remain valid conclusions; no guaranteed lottery advantage is claimed.
 
 This was a documentation-only change. No prediction source code, production adapters, application workflow, UI, Scheduler, provider, production dataset or deployment was enabled. Local Machine 2 pull, document-link review and verification have not yet been reported. Continue the active P5.DO.3c.3 Mục 5 combined crash-recovery regression separately; its Machine 2 test result remains pending.
+
+### P5.DO.3c.3 accepted; P5.DO.3c.4 recovery integration design proposed — 2026-12-05
+
+Machine 2 acceptance evidence supplied by the user:
+- Latest sync fast-forwarded from 802a7ec36 to 7ac6f73b4418dc046a5549af7872eac1e1463e35.
+- npm ls vitest reports vitest@4.1.10.
+- SqliteLotteryEvidenceCaptureRecoveryActivationStore.test.ts: 1 file / 12 tests PASS, including the combined process contention, pre/post-COMMIT process termination, WAL recovery/checkpoint and stale retry regression.
+- node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit completed with no diagnostics.
+- git status: main...origin/main; only untracked file is tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureWorker.test.ts.machine2-backup. Preserve it; never stage, overwrite, delete or commit it.
+- P5.DO.3c.3 Mục 5 is accepted. This proves local process/SQLite WAL recovery only, not power-loss, hardware cache loss, WORM, independent custody or production RPO/RTO.
+
+Next proposed increment: P5.DO.3c.4 — Recovery Activation Integration & End-to-End Verification. A design proposal was added to P5_DO_3c_27_INDEPENDENT_RECOVERY_ANCHOR_DESIGN.md in commit 0a364bede4e93c0c1968c7d8865bd07abe2385c4.
+
+The design identifies a real integration gap: activation pointer stores auditStoreId/archiveStoreId, but there is no trusted resolver mapping those IDs to the exact pair after restart, and current promotion accepts IDs independently from store handles. The proposed orchestration adds a factory-issued fresh pair identity, provider-owned resolver, ordered verify → allocate → restore → exact re-export/verify → bind IDs → CAS promote → read-back → resolve and re-verify. Failure states include restore-abandoned, CAS-conflict, ambiguous-commit and committed-but-unresolvable; no blind rollback or automatic deletion. A deterministic temporary-SQLite test registry is allowed only for the local synthetic drill.
+
+The design explicitly does NOT change LotteryEvidenceCaptureWorker wiring or enable production activation. Runtime dependency switching is a separate later increment requiring a safe in-flight handle lifecycle. No production data, production keys, cloud destination, external transfer, WORM claim, or measured RPO/RTO is authorized.
+
+Before implementation, review the new 27.3c.4 proposal with the user. If accepted, implement the orchestration contract and synthetic E2E/restart/failure tests on main, preserving the untracked Machine 2 backup.
