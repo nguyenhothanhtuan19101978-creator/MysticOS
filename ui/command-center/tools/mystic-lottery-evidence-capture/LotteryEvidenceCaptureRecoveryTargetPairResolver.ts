@@ -1,4 +1,4 @@
-import { mkdirSync, realpathSync, statSync } from "node:fs";
+import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -184,10 +184,10 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
 
   private assertDatabaseFile(directoryPath: string, filename: string): void {
     const expectedPath = resolve(directoryPath, filename);
-    const canonicalPath = realpathSync(expectedPath);
-    if (canonicalPath !== expectedPath ||
-        dirname(canonicalPath) !== directoryPath ||
-        !statSync(canonicalPath).isFile()) {
+    const fileInfo = lstatSync(expectedPath);
+    if (dirname(expectedPath) !== directoryPath ||
+        fileInfo.isSymbolicLink() ||
+        !fileInfo.isFile()) {
       throw new Error("Recovery target database is missing, non-file, or outside its candidate directory: " + filename);
     }
   }
@@ -293,9 +293,11 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
     }
 
     const directoryPath = resolve(this.rootDirectory, row.directory_name);
+    const directoryInfo = lstatSync(directoryPath);
     if (dirname(directoryPath) !== this.rootDirectory ||
-        realpathSync(directoryPath) !== directoryPath) {
-      throw new Error("Registered recovery target directory is missing or escaped its provider-owned root");
+        directoryInfo.isSymbolicLink() ||
+        !directoryInfo.isDirectory()) {
+      throw new Error("Registered recovery target directory is missing, redirected, or escaped its provider-owned root");
     }
     this.assertDatabaseFile(directoryPath, "audit.sqlite");
     this.assertDatabaseFile(directoryPath, "archive.sqlite");
