@@ -517,6 +517,37 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     expect(current).toEqual(result.pointer);
   });
 
+  it("reports a committed pointer as unresolvable when the post-CAS read-back fails", async () => {
+    const harness = await makeHarness();
+    let reads = 0;
+    let writes = 0;
+    let committed: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() {
+        reads += 1;
+        if (reads <= 2) return null;
+        throw new Error("synthetic_post_commit_readback_unavailable");
+      },
+      async compareAndSwap({ next }) {
+        writes += 1;
+        committed = next;
+        return true;
+      },
+    };
+    const result = await harness.createOrchestrator({ activationStore }).recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-postcommit-readback-failure-001",
+    });
+
+    if (result.disposition !== "committed-but-unresolvable") {
+      throw new Error("Committed pointer read-back failure was not classified for reconciliation");
+    }
+    expect(result.pointer).toEqual(committed);
+    expect(result.error).toMatch(/post-commit_readback_unavailable/i);
+    expect(reads).toBe(3);
+    expect(writes).toBe(1);
+  });
+
   it("reports an ambiguous lost response without retrying or rolling back a competing pointer", async () => {
     const harness = await makeHarness();
     let current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
