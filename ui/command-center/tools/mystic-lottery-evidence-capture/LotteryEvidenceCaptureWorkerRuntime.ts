@@ -13,9 +13,10 @@ import type {
 import type {
   LotteryEvidenceCaptureAttemptLedger,
 } from "./LotteryEvidenceCaptureAttemptLedger.js";
-import type {
-  LotteryEvidenceCaptureImmutableStore,
-  LotteryEvidenceCaptureWorkerResult,
+import {
+  LotteryEvidenceCaptureWorker,
+  type LotteryEvidenceCaptureCheckpointArchiveRecovery,
+  type LotteryEvidenceCaptureWorkerOptions,
 } from "./LotteryEvidenceCaptureWorker.js";
 
 export const LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS = 5_000;
@@ -50,6 +51,59 @@ export type LotteryEvidenceCaptureRuntimeWorkerFactory<
 > = (
   input: LotteryEvidenceCaptureRuntimeWorkerFactoryInput<TShared>,
 ) => LotteryEvidenceCaptureRuntimeWorker | Promise<LotteryEvidenceCaptureRuntimeWorker>;
+
+/**
+ * Stable Worker configuration excludes the four generation-bound dependencies.
+ * Archive signing identity, trusted-key resolution and independent-anchor
+ * authority remain stable runtime configuration; only archive readers/writers
+ * and the audit sink are rebound from the resolved generation.
+ */
+export type LotteryEvidenceCaptureRuntimeStableWorkerOptions =
+  Omit<LotteryEvidenceCaptureWorkerOptions, "audit" | "ledger" | "store" | "checkpointArchive"> & {
+    readonly checkpointArchive?: Omit<
+      LotteryEvidenceCaptureCheckpointArchiveRecovery,
+      "outbox" | "publisher" | "reader"
+    >;
+  };
+
+/**
+ * Build a complete Worker options object without allowing pair-bound handles or
+ * shared durable resources to be supplied as unrelated caller values.
+ */
+export function bindLotteryEvidenceCaptureWorkerRuntimeDependencies(input: {
+  readonly stableOptions: LotteryEvidenceCaptureRuntimeStableWorkerOptions;
+  readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+  readonly sharedDependencies: LotteryEvidenceCaptureRuntimeSharedDependencies;
+}): LotteryEvidenceCaptureWorkerOptions {
+  const checkpointArchive = input.stableOptions.checkpointArchive
+    ? {
+        ...input.stableOptions.checkpointArchive,
+        outbox: input.targetPair.auditStore,
+        publisher: input.targetPair.archiveStore,
+        reader: input.targetPair.archiveStore,
+      }
+    : undefined;
+
+  return {
+    ...input.stableOptions,
+    audit: input.targetPair.auditStore,
+    ledger: input.sharedDependencies.attemptLedger,
+    store: input.sharedDependencies.immutableObjectStore,
+    ...(checkpointArchive ? { checkpointArchive } : {}),
+  };
+}
+
+/** Convenience factory for the real Worker; existing constructors remain untouched. */
+export function createLotteryEvidenceCaptureWorkerRuntimeFactory(
+  stableOptions: LotteryEvidenceCaptureRuntimeStableWorkerOptions,
+): LotteryEvidenceCaptureRuntimeWorkerFactory<LotteryEvidenceCaptureRuntimeSharedDependencies> {
+  return ({ targetPair, sharedDependencies }) =>
+    new LotteryEvidenceCaptureWorker(bindLotteryEvidenceCaptureWorkerRuntimeDependencies({
+      stableOptions,
+      targetPair,
+      sharedDependencies,
+    }));
+}
 
 export interface LotteryEvidenceCaptureWorkerRuntimeOptions<
   TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
