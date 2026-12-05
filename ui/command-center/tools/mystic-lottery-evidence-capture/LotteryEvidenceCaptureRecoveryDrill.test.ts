@@ -24,16 +24,19 @@ function fixture() {
         ? { publicKey, status: "trusted" as const }
         : null,
   };
+  const auditEntries = [1, 2, 3].map((sequence) => ({
+    sequence,
+    idempotency_key: "synthetic-recovery-event-" + sequence,
+    event_hash: ["a", "b", "c"][sequence - 1].repeat(64),
+    previous_chain_hash: sequence === 1
+      ? "0".repeat(64)
+      : ["a", "b", "c"][sequence - 2].repeat(64),
+    chain_hash: ["d", "e", "f"][sequence - 1].repeat(64),
+    algorithm_version: 1,
+  }));
   const records = [0, 1, 2].map((sequence) => {
     const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint(
-      sequence === 0 ? [] : [{
-        sequence,
-        idempotency_key: "synthetic-recovery-event-" + sequence,
-        event_hash: String(sequence).repeat(64),
-        previous_chain_hash: sequence === 1 ? "0".repeat(64) : String(sequence - 1).repeat(64),
-        chain_hash: String(sequence + 3).repeat(64),
-        algorithm_version: 1,
-      }],
+      auditEntries.slice(0, sequence),
       privateKey,
       new Date(Date.UTC(2026, 11, 5, 8, sequence)).toISOString(),
     );
