@@ -80,7 +80,7 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
     archivePublicKey: input.archivePublicKey,
   });
 
-  const prepared = await input.preparedStore.readPrepared();
+  let prepared = await input.preparedStore.readPrepared();
   let current = await input.provider.readLatest();
 
   // Recover the commit-response-lost case before normal reconciliation: the
@@ -102,8 +102,26 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
       trustedKeys: input.anchorTrustedKeys,
     });
     if (!verified.valid) throw new Error("Committed prepared anchor signature verification failed: " + verified.errors.join(", "));
+    const committedReconciliation = await reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor({
+      anchorProvider: input.provider,
+      anchorTrustedKeys: input.anchorTrustedKeys,
+      audit: input.audit,
+      archiveReader: input.archiveReader,
+      archiveTrustedKeys: input.archiveTrustedKeys,
+      outbox: input.outbox,
+    });
+    if (committedReconciliation.status === "anchored") {
+      await input.preparedStore.clearPrepared(prepared.canonicalStatement);
+      return { status: "advanced", anchorSequence: statement.anchorSequence, anchorDigest: digest };
+    }
+    if (committedReconciliation.status !== "local_ahead_requires_anchor_advance") {
+      throw new Error("Committed anchor retry is blocked by local reconciliation status " +
+        committedReconciliation.status + ": " + committedReconciliation.errors.join(", "));
+    }
+    // The prepared anchor committed, but verified local state advanced again.
+    // Retire only these exact committed bytes, then prepare the next successor.
     await input.preparedStore.clearPrepared(prepared.canonicalStatement);
-    return { status: "advanced", anchorSequence: statement.anchorSequence, anchorDigest: digest };
+    prepared = null;
   }
 
   let localAudit: Awaited<ReturnType<LotteryEvidenceCaptureIndependentRecoveryAnchorAuditReader["verifyChain"]>>;
