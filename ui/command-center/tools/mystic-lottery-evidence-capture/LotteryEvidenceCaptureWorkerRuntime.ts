@@ -209,6 +209,8 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   private readonly onWarning: (message: string) => void;
 
   private current: RuntimeGeneration | null = null;
+  private startInFlight: Promise<LotteryEvidenceCaptureWorkerRuntimeStartResult> | null = null;
+  private stopRequested = false;
   private lastObservedPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
   private readonly retired = new Set<RuntimeGeneration>();
   private stateValue: LotteryEvidenceCaptureWorkerRuntimeState = "created";
@@ -257,12 +259,20 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       .sort((left, right) => left - right);
   }
 
-  async start(): Promise<LotteryEvidenceCaptureWorkerRuntimeStartResult> {
+  start(): Promise<LotteryEvidenceCaptureWorkerRuntimeStartResult> {
     if (this.stateValue !== "created") {
       throw new Error("Worker runtime can be started only once");
     }
     this.stateValue = "starting";
+    const work = this.performStart();
+    this.startInFlight = work;
+    void work.finally(() => {
+      if (this.startInFlight === work) this.startInFlight = null;
+    }).catch(() => undefined);
+    return work;
+  }
 
+  private async performStart(): Promise<LotteryEvidenceCaptureWorkerRuntimeStartResult> {
     let resolution: LotteryEvidenceCaptureRecoveryStartupResolution;
     try {
       resolution = await this.orchestrator.resolveCurrent();
@@ -275,7 +285,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
     }
 
-    if (this.stateValue === "closed") {
+    if (this.stopRequested || this.stateValue === "closed") {
       if (isVerifiedResolution(resolution)) {
         this.closeUninstalledPair(resolution.targetPair, "runtime stopped during startup resolution");
       }
@@ -319,7 +329,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       });
       this.assertWorker(worker);
       const pointerAfterConstruction = await this.activationStore.readCurrent();
-      if (this.stateValue === "closed") {
+      if (this.stopRequested || this.stateValue === "closed") {
         throw new Error("Runtime stopped while the initial Worker was being constructed");
       }
       if (!pointerAfterConstruction ||
@@ -329,7 +339,9 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       }
     } catch (error) {
       this.closeUninstalledPair(resolution.targetPair, "startup Worker construction failed");
-      this.stateValue = "recovery-required";
+      if (!this.stopRequested && this.stateValue !== "closed") {
+        this.stateValue = "recovery-required";
+      }
       return {
         disposition: "recovery-required",
         reason: "startup-worker-construction-failed",
@@ -377,8 +389,14 @@ export class LotteryEvidenceCaptureWorkerRuntime<
 
   stop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
     if (this.stopInFlight) return this.stopInFlight;
+    this.stopRequested = true;
+    this.admissionBlocked = true;
+    const pendingStart = this.startInFlight;
     const pendingRefresh = this.refreshInFlight;
     const work = (async () => {
+      if (pendingStart) {
+        try { await pendingStart; } catch { /* startup reports fail-closed state */ }
+      }
       if (pendingRefresh) {
         try { await pendingRefresh; } catch { /* refresh reports fail-closed state */ }
       }
@@ -398,7 +416,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
         reason: "runtime-not-started",
       };
     }
-    if (this.stateValue === "closed") {
+    if (this.stopRequested || this.stateValue === "closed") {
       return {
         disposition: "recovery-required",
         reason: "runtime-closed",
@@ -472,7 +490,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       return this.failClosed("pointer-refresh-resolution-threw", error);
     }
 
-    if (this.stateValue === "closed") {
+    if (this.stopRequested || this.stateValue === "closed") {
       if (isVerifiedResolution(resolution)) {
         this.closeUninstalledPair(resolution.targetPair, "runtime stopped during manual refresh");
       }
@@ -510,7 +528,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       });
       this.assertWorker(worker);
       const pointerAfterConstruction = await this.activationStore.readCurrent();
-      if (this.stateValue === "closed") {
+      if (this.stopRequested || this.stateValue === "closed") {
         throw new Error("Runtime stopped while the refreshed Worker was being constructed");
       }
       if (!pointerAfterConstruction ||
