@@ -57,7 +57,7 @@ The coordinator test file now covers:
 - rejection of a forged signature and of an authority absent from the coordinator trust configuration;
 - rejection of reconciliation once the lease set has already drained.
 
-The tests use generated test-only Ed25519 keys and synthetic SQLite lease rows. They do not prove that a real Windows service supervisor can identify a process incarnation, establish that a process and all its children can no longer write, or safely manage production signing keys.
+The coordinator test file now contains **17 test cases**. The .33 additions cover safe schema-v1 migration, refusal to migrate when a lease remains, valid exact-lease attestation, append-only receipt controls, untrusted/forged signatures, pre-freeze evidence-time rejection and the no-lease drain boundary. The tests use generated test-only Ed25519 keys and synthetic SQLite lease rows. They do not prove that a real Windows service supervisor can identify a process incarnation, establish that a process and all its children can no longer write, or safely manage production signing keys.
 
 ## 6. Unresolved trust and operational gates
 
