@@ -181,26 +181,19 @@ The runtime:
 - Fails closed on missing, malformed, stale, substituted or unresolvable pointer state. It never falls back to an older generation.
 - Passes the same `sharedDependencies` object into every Worker factory call. The attempt ledger and immutable object store therefore remain outside pair-generation lifecycle; the audit and archive handles come from the resolved pair.
 
-A caller opts in by supplying a Worker factory that binds the generation's pair while reusing the shared resources:
+A caller opts in by supplying stable Worker configuration to the typed factory. The factory binds the generation-owned audit/archive handles and reuses the exact shared ledger/object-store references:
 
 ```ts
+const createWorker = createLotteryEvidenceCaptureWorkerRuntimeFactory({
+  ...stableWorkerOptions,
+  checkpointArchive: checkpointArchiveSigning,
+});
+
 const runtime = new LotteryEvidenceCaptureWorkerRuntime({
   orchestrator: recoveryOrchestrator,
   activationStore,
   sharedDependencies: { attemptLedger, immutableObjectStore },
-  createWorker: ({ targetPair, sharedDependencies }) =>
-    new LotteryEvidenceCaptureWorker({
-      ...stableWorkerOptions,
-      audit: targetPair.auditStore,
-      ledger: sharedDependencies.attemptLedger,
-      store: sharedDependencies.immutableObjectStore,
-      checkpointArchive: {
-        ...checkpointArchiveSigning,
-        outbox: targetPair.auditStore,
-        publisher: targetPair.archiveStore,
-        reader: targetPair.archiveStore,
-      },
-    }),
+  createWorker,
 });
 
 const startup = await runtime.start();       // fail closed unless verified
