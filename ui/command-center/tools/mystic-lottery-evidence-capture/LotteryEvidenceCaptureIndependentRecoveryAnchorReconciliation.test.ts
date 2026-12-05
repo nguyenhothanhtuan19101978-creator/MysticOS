@@ -228,10 +228,10 @@ describe("reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
 
   it("fails closed when the anchor signing key is revoked by verification policy", async () => {
     const state = await fixture();
-    state.anchorTrustedKeys.resolve = async () => {
-      const resolved = await fixtureAnchorRevokedKey();
-      return resolved;
-    };
+    state.anchorTrustedKeys.resolve = async () => ({
+      publicKey: state.anchorPublicKey,
+      status: "revoked" as const,
+    });
     await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
       .resolves.toMatchObject({
         status: "anchor_invalid",
