@@ -644,6 +644,112 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     }
   }
 
+  /**
+   * Export a transactionally consistent read view of audit events, hash-chain
+   * rows, and checkpoint outbox. This does not include the separate archive DB;
+   * the caller must export that store and verify the combined snapshot against
+   * the independently supplied signed recovery anchor.
+   */
+  exportRecoverySnapshotParts(createdAt: string): {
+    readonly createdAt: string;
+    readonly auditEvents: readonly {
+      readonly idempotencyKey: string;
+      readonly eventJson: string;
+    }[];
+    readonly auditChain: readonly {
+      readonly sequence: number;
+      readonly idempotencyKey: string;
+      readonly eventHash: string;
+      readonly previousChainHash: string;
+      readonly chainHash: string;
+      readonly algorithmVersion: 1;
+    }[];
+    readonly checkpointOutbox: readonly {
+      readonly checkpointSequence: number;
+      readonly checkpointJson: string;
+      readonly state: "pending" | "prepared" | "archived_verified";
+      readonly archiveEntryJson: string | null;
+      readonly archiveRecordId: string | null;
+      readonly createdAt: string;
+    }[];
+  } {
+    this.ensureOpen();
+    if (!Number.isFinite(Date.parse(createdAt)) ||
+        new Date(createdAt).toISOString() !== createdAt) {
+      throw new Error("Recovery snapshot export timestamp must be canonical UTC");
+    }
+    this.database.exec("BEGIN");
+    try {
+      const verification = this.verifyChainSnapshot();
+      if (!verification.valid) {
+        throw new Error("Cannot export an invalid audit database: " + verification.errors.join(", "));
+      }
+      const auditRows = this.database.prepare(`
+        SELECT c.sequence, c.idempotency_key, e.event_json, c.event_hash,
+               c.previous_chain_hash, c.chain_hash, c.algorithm_version
+        FROM lottery_evidence_capture_audit_chain c
+        INNER JOIN lottery_evidence_capture_audit_events e
+          ON e.idempotency_key = c.idempotency_key
+        ORDER BY c.sequence ASC
+      `).all() as unknown as Array<{
+        sequence: number;
+        idempotency_key: string;
+        event_json: string;
+        event_hash: string;
+        previous_chain_hash: string;
+        chain_hash: string;
+        algorithm_version: number;
+      }>;
+      const eventCount = (this.database.prepare(
+        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_audit_events",
+      ).get() as { count: number }).count;
+      if (auditRows.length !== eventCount) {
+        throw new Error("Cannot export audit database with orphaned or missing event rows");
+      }
+      const outboxRows = this.database.prepare(`
+        SELECT checkpoint_sequence, checkpoint_json, state, archive_entry_json,
+               archive_record_id, created_at
+        FROM lottery_evidence_capture_audit_checkpoint_outbox
+        ORDER BY checkpoint_sequence ASC
+      `).all() as unknown as Array<{
+        checkpoint_sequence: number;
+        checkpoint_json: string;
+        state: "pending" | "prepared" | "archived_verified";
+        archive_entry_json: string | null;
+        archive_record_id: string | null;
+        created_at: string;
+      }>;
+      const result = Object.freeze({
+        createdAt,
+        auditEvents: Object.freeze(auditRows.map(row => Object.freeze({
+          idempotencyKey: row.idempotency_key,
+          eventJson: row.event_json,
+        }))),
+        auditChain: Object.freeze(auditRows.map(row => Object.freeze({
+          sequence: row.sequence,
+          idempotencyKey: row.idempotency_key,
+          eventHash: row.event_hash,
+          previousChainHash: row.previous_chain_hash,
+          chainHash: row.chain_hash,
+          algorithmVersion: row.algorithm_version as 1,
+        }))),
+        checkpointOutbox: Object.freeze(outboxRows.map(row => Object.freeze({
+          checkpointSequence: row.checkpoint_sequence,
+          checkpointJson: row.checkpoint_json,
+          state: row.state,
+          archiveEntryJson: row.archive_entry_json,
+          archiveRecordId: row.archive_record_id,
+          createdAt: row.created_at,
+        }))),
+      });
+      this.database.exec("COMMIT");
+      return result;
+    } catch (error) {
+      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+      throw error;
+    }
+  }
+
   async verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification> {
     this.ensureOpen();
     return this.verifyChainSnapshot();
