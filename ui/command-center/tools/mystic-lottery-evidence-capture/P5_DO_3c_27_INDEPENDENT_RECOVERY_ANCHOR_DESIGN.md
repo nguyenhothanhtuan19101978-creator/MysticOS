@@ -296,3 +296,9 @@ This is a deterministic process-concurrency test, not a power-loss test. It does
 A child OS process opens the initialized activation SQLite database, begins an IMMEDIATE transaction, inserts a candidate pointer without committing, signals that the uncommitted write has been reached, and remains alive. The parent terminates the child process, waits for process exit, then opens a fresh activation-store connection.
 
 Acceptance criteria: recovery reads no active pointer (the uncommitted row must not become visible); a new generation-1 CAS then succeeds and reads back exactly. This tests process termination with an open uncommitted SQLite transaction under the local test filesystem. It is not a power-loss or storage-device failure simulation, and does not establish behavior under every filesystem or hardware cache failure mode.
+
+### 27.3c.3.3 — terminate process after COMMIT, before caller response (authored; Machine 2 verification pending)
+
+A child OS process calls the production activation-store CAS method. Only after the method returns (its SQLite COMMIT has completed) does the child create a marker and intentionally withhold its result while remaining alive. The parent waits for that marker, terminates the child, and opens a fresh store connection.
+
+Acceptance criteria: the fresh process reads the exact committed pointer; retrying the old expected generation with a different candidate returns false; the committed pointer remains unchanged. This models a lost caller response after a successful commit. It is not a power-loss or storage-device failure simulation.
