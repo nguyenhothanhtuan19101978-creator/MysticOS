@@ -1,0 +1,159 @@
+import { generateKeyPairSync } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import {
+  createLotteryEvidenceCaptureAuditCheckpoint,
+} from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import {
+  createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
+  createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+  serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveFixtures.js";
+import {
+  createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+  digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+  InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
+  serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+} from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import {
+  reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor,
+} from "./LotteryEvidenceCaptureIndependentRecoveryAnchorReconciliation.js";
+
+const GENESIS_HASH = "0".repeat(64);
+
+async function fixture() {
+  const anchorPair = generateKeyPairSync("ed25519");
+  const archivePair = generateKeyPairSync("ed25519");
+  const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint([], archivePair.privateKey,
+    "2026-12-05T00:00:00.000Z");
+  const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+    archiveRecordId: "synthetic-archive-record-1",
+    keyId: "synthetic-archive-key",
+    keyVersion: 1,
+    archivedAt: "2026-12-05T00:00:01.000Z",
+    checkpoint,
+  });
+  const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    archiveSequence: 1,
+    previousCheckpointDigest: null,
+    record,
+    privateKey: archivePair.privateKey,
+  });
+  const entryBytes = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+  const anchorStatement = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+    privateKey: anchorPair.privateKey,
+    statement: {
+      schemaVersion: 1,
+      domain: "mystic-lottery-independent-recovery-anchor-v1",
+      anchorSequence: 1,
+      previousAnchorDigest: null,
+      auditEventSequence: 0,
+      auditHeadHash: GENESIS_HASH,
+      archiveSequence: 1,
+      archiveHeadCheckpointDigest: record.checkpointDigest,
+      checkpointSequence: checkpoint.sequence,
+      checkpointDigest: record.checkpointDigest,
+      issuedAt: "2026-12-05T00:00:02.000Z",
+      keyId: "synthetic-independent-anchor-key",
+      keyVersion: 1,
+    },
+  });
+  const anchorBytes = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(anchorStatement);
+  const anchorDigest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(anchorStatement);
+  const anchorProvider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+  await anchorProvider.compareAndAppend({
+    expectedPreviousSequence: 0,
+    expectedPreviousDigest: null,
+    canonicalStatement: anchorBytes,
+  });
+  const archiveReader = {
+    ids: ["synthetic-archive-record-1"],
+    values: new Map([["synthetic-archive-record-1", entryBytes]]),
+    async list() { return [...this.ids]; },
+    async get(id: string) { return this.values.get(id) ?? null; },
+  };
+  const outboxBatch = {
+    checkpointSequence: checkpoint.sequence,
+    state: "archived_verified" as const,
+    archiveEntryJson: entryBytes,
+    archiveRecordId: "synthetic-archive-record-1",
+  };
+  const audit = {
+    async verifyChain() {
+      return {
+        valid: true,
+        verifiedEventCount: 0,
+        headSequence: 0,
+        headHash: GENESIS_HASH,
+        errors: [],
+      };
+    },
+  };
+  const archiveTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-archive-key" && keyVersion === 1
+        ? { publicKey: archivePair.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const anchorTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-independent-anchor-key" && keyVersion === 1
+        ? { publicKey: anchorPair.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const outbox = {
+    batches: [outboxBatch],
+    async listPendingCheckpointBatches() { return [...this.batches]; },
+  };
+  return {
+    anchorProvider, archiveReader, audit, archiveTrustedKeys, anchorTrustedKeys, outbox,
+  };
+}
+
+describe("reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
+  it("accepts a fully verified local state matching the signed anchor", async () => {
+    const state = await fixture();
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "anchored",
+        anchorSequence: 1,
+        localAuditSequence: 0,
+        localArchiveSequence: 1,
+        errors: [],
+      });
+  });
+
+  it("detects archive-only rollback while the outbox remains current", async () => {
+    const state = await fixture();
+    state.archiveReader.ids = [];
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({ status: "rollback_detected" });
+  });
+
+  it("detects outbox-only rollback while the archive remains current", async () => {
+    const state = await fixture();
+    state.outbox.batches = [];
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({ status: "rollback_detected" });
+  });
+
+  it("detects simultaneous archive and outbox rollback to an older valid empty snapshot", async () => {
+    const state = await fixture();
+    state.archiveReader.ids = [];
+    state.outbox.batches = [];
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "rollback_detected",
+        anchorSequence: 1,
+        localArchiveSequence: 0,
+      });
+  });
+
+  it("fails closed when the independent anchor is unavailable", async () => {
+    const state = await fixture();
+    state.anchorProvider.readLatest = async () => null;
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({ status: "anchor_unavailable" });
+  });
+});
