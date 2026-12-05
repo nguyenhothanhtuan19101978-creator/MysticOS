@@ -195,7 +195,33 @@ export class LotteryEvidenceCaptureWorker {
     if (!archive) return;
     const batches = await archive.outbox.listPendingCheckpointBatches();
     for (const batch of batches) {
-      if (batch.state === "archived_verified") continue;
+      if (batch.state === "archived_verified") {
+        if (!batch.archiveEntryJson || !batch.archiveRecordId) {
+          throw new Error("Previously acknowledged checkpoint batch is missing its archived entry identity");
+        }
+        const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+          reader: archive.reader,
+          trustedKeys: archive.trustedKeys,
+        });
+        const persistedEntry = await archive.reader.get(batch.archiveRecordId);
+        const acknowledgedEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+          batch.archiveEntryJson,
+        );
+        const acknowledgedIndex = verification.loadedRecordIds.indexOf(batch.archiveRecordId);
+        if (!verification.valid ||
+            acknowledgedEntry.record.archiveRecordId !== batch.archiveRecordId ||
+            acknowledgedEntry.record.checkpoint.sequence !== batch.checkpointSequence ||
+            JSON.stringify(acknowledgedEntry.record.checkpoint) !== JSON.stringify(batch.checkpoint) ||
+            acknowledgedIndex < 0 ||
+            acknowledgedIndex + 1 !== acknowledgedEntry.archiveSequence ||
+            persistedEntry !== batch.archiveEntryJson) {
+          throw new Error(
+            "Previously acknowledged checkpoint archive entry failed integrity verification" +
+            (verification.errors.length > 0 ? ": " + verification.errors.join(", ") : ""),
+          );
+        }
+        continue;
+      }
       let exactEntryJson = batch.archiveEntryJson;
       let archiveRecordId = batch.archiveRecordId;
 
