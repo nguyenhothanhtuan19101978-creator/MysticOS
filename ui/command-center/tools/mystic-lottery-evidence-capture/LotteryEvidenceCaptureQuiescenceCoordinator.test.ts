@@ -145,6 +145,42 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it("keeps the parent lease until nested async participants settle even when a caller does not await them", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    let releaseNested!: () => void;
+    let signalNestedStarted!: () => void;
+    const nestedGate = new Promise<void>(resolveGate => { releaseNested = resolveGate; });
+    const nestedStarted = new Promise<void>(resolveStarted => { signalNestedStarted = resolveStarted; });
+    let operationCompleted = false;
+
+    try {
+      const operation = instance.runOperation("xosomb.capture", async () => {
+        void instance.runParticipant("audit.append", async () => {
+          signalNestedStarted();
+          await nestedGate;
+        });
+        await nestedStarted;
+      }).then(() => {
+        operationCompleted = true;
+      });
+
+      await nestedStarted;
+      await Promise.resolve();
+      expect(operationCompleted).toBe(false);
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 1 });
+
+      releaseNested();
+      await operation;
+      expect(operationCompleted).toBe(true);
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+    } finally {
+      releaseNested();
+      instance.close();
+      f.cleanup();
+    }
+  });
+
   it("rejects a participant outside the parent scope and rejects a different coordinator instance", async () => {
     const f = fixture();
     const first = coordinator(f.databasePath);
