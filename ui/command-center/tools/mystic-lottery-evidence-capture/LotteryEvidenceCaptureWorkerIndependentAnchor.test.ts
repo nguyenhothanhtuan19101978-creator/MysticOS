@@ -29,7 +29,10 @@ const request: LotteryEvidenceCaptureRequest = {
   expectedMediaTypes: ["application/pdf"],
 };
 
-function createFixture(options?: { failThirdAnchorRead?: boolean }) {
+function createFixture(options?: {
+  failThirdAnchorRead?: boolean;
+  loseSecondAnchorCommitResponse?: boolean;
+}) {
   const directory = mkdtempSync(join(tmpdir(), "mystic-worker-independent-anchor-"));
   const archiveKeys = generateKeyPairSync("ed25519");
   const anchorKeys = generateKeyPairSync("ed25519");
@@ -60,6 +63,8 @@ function createFixture(options?: { failThirdAnchorRead?: boolean }) {
   const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
   const innerAnchorProvider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
   let anchorReadCount = 0;
+  let anchorAppendCount = 0;
+  let captureCount = 0;
   const anchorProvider = {
     readLatest: async () => {
       anchorReadCount += 1;
@@ -68,20 +73,29 @@ function createFixture(options?: { failThirdAnchorRead?: boolean }) {
       }
       return innerAnchorProvider.readLatest();
     },
-    compareAndAppend: (input: Parameters<typeof innerAnchorProvider.compareAndAppend>[0]) =>
-      innerAnchorProvider.compareAndAppend(input),
+    compareAndAppend: async (input: Parameters<typeof innerAnchorProvider.compareAndAppend>[0]) => {
+      anchorAppendCount += 1;
+      const result = await innerAnchorProvider.compareAndAppend(input);
+      if (options?.loseSecondAnchorCommitResponse && anchorAppendCount === 2) {
+        throw new Error("synthetic anchor commit response lost");
+      }
+      return result;
+    },
   };
   let clock = Date.parse("2026-12-05T00:01:00.000Z");
   const now = () => new Date(clock += 1_000);
   const worker = new LotteryEvidenceCaptureWorker({
     transport: {
-      capture: async () => ({
+      capture: async () => {
+        captureCount += 1;
+        return {
         status: 200,
         finalUrl: request.sourceUrl,
         redirectChain: [],
         headers: { "content-type": "application/pdf" },
         body: new TextEncoder().encode("%PDF synthetic anchor integration"),
-      }),
+        };
+      },
     },
     store: { putIfAbsent: async input => ({ storageKey: input.key }) },
     audit,
@@ -120,6 +134,7 @@ function createFixture(options?: { failThirdAnchorRead?: boolean }) {
     ledger,
     innerAnchorProvider,
     worker,
+    getCaptureCount: () => captureCount,
     close() {
       ledger.close();
       preparedStore.close();
@@ -145,6 +160,55 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
       expect(statement.archiveSequence).toBe(1);
       expect(statement.checkpointSequence).toBe(1);
       expect(await fixture.preparedStore.readPrepared()).toBeNull();
+    } finally {
+      fixture.close();
+    }
+  });
+
+  it("recovers after archive ACK when anchor advancement was interrupted before append", async () => {
+    const fixture = createFixture({ failThirdAnchorRead: true });
+    try {
+      await expect(
+        fixture.worker.capture(request, "anchor-worker-archive-acked-anchor-pending"),
+      ).rejects.toThrow("synthetic anchor authority unavailable");
+      expect(await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"))
+        .toMatchObject({ status: "stored" });
+      expect((await fixture.archive.list()).length).toBe(1);
+      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(1);
+      expect(await fixture.preparedStore.readPrepared()).toBeNull();
+
+      await fixture.worker.capture(request, "anchor-worker-archive-acked-anchor-pending");
+      expect(await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"))
+        .toMatchObject({ status: "audited" });
+      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(2);
+      expect(fixture.getCaptureCount()).toBe(1);
+    } finally {
+      fixture.close();
+    }
+  });
+
+  it("recovers an anchor commit whose response was lost by reusing exact prepared bytes", async () => {
+    const fixture = createFixture({ loseSecondAnchorCommitResponse: true });
+    try {
+      await expect(
+        fixture.worker.capture(request, "anchor-worker-anchor-response-lost"),
+      ).rejects.toThrow("synthetic anchor commit response lost");
+      expect(await fixture.ledger.get("anchor-worker-anchor-response-lost"))
+        .toMatchObject({ status: "stored" });
+      const prepared = await fixture.preparedStore.readPrepared();
+      expect(prepared?.canonicalStatement).toBeTruthy();
+      const committed = await fixture.innerAnchorProvider.readLatest();
+      expect(committed?.anchorSequence).toBe(2);
+      expect(committed?.canonicalStatement).toBe(prepared?.canonicalStatement);
+
+      await fixture.worker.capture(request, "anchor-worker-anchor-response-lost");
+      expect(await fixture.ledger.get("anchor-worker-anchor-response-lost"))
+        .toMatchObject({ status: "audited" });
+      expect((await fixture.innerAnchorProvider.readLatest())?.canonicalStatement)
+        .toBe(prepared?.canonicalStatement);
+      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(2);
+      expect(await fixture.preparedStore.readPrepared()).toBeNull();
+      expect(fixture.getCaptureCount()).toBe(1);
     } finally {
       fixture.close();
     }
