@@ -12,6 +12,7 @@ import {
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import {
   readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
+  serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import {
   SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
@@ -33,7 +34,7 @@ function fixture() {
         ? { publicKey, status: "trusted" as const }
         : null,
   };
-  const checkpoints = [0, 1, 2].map((sequence, index) => {
+  const records = [0, 1, 2].map((sequence, index) => {
     const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint(
       sequence === 0 ? [] : Array.from({ length: sequence }, (_, entryIndex) => ({
         sequence: entryIndex + 1,
@@ -46,86 +47,35 @@ function fixture() {
       privateKey,
       new Date(Date.UTC(2026, 11, 5, 8, index)).toISOString(),
     );
-    const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+    return createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
       archiveRecordId: "sqlite-checkpoint-" + String(index + 1).padStart(6, "0"),
       keyId: "archive-test-key",
       keyVersion: 1,
       archivedAt: new Date(Date.UTC(2026, 11, 5, 8, index, 1)).toISOString(),
       checkpoint,
     });
-    return createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-      archiveSequence: index + 1,
-      previousCheckpointDigest: index === 0 ? null : undefined as never,
-      record,
-      privateKey,
-    });
   });
-  const entries = checkpoints.map((entry, index) => index === 0 ? entry :
+  const entries = records.map((record, index) =>
     createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
       archiveSequence: index + 1,
-      previousCheckpointDigest: checkpoints[index - 1].record.checkpointDigest,
-      record: entry.record,
+      previousCheckpointDigest: index === 0 ? null : records[index - 1].checkpointDigest,
+      record,
       privateKey,
     }));
   return { databasePath, trustedKeys, entries };
 }
 
 describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
-  it("persists signed entries and verifies them after closing and reopening", async () => {
+  it("persists a signed chain and verifies it after closing and reopening", async () => {
     const { databasePath, trustedKeys, entries } = fixture();
     let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
     for (const entry of entries) {
-      await expect(provider.append(JSON.stringify(entry).replace(/,"record":/g, ',"record":'))).rejects.toThrow();
+      await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry));
     }
+    expect(await provider.list()).toEqual(entries.map(entry => entry.record.archiveRecordId));
     provider.close();
 
     provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-      reader: provider,
-      trustedKeys,
-    });
-    expect(result.valid).toBe(false);
-    expect(result.errors.length).toBeGreaterThan(0);
-    provider.close();
-  });
-
-  it("accepts canonical chain entries, exact retries, and rejects overwrite", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
-    const { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } =
-      await import("./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js");
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    const first = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]);
-    await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
-    await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
-    const changed = JSON.parse(first) as Record<string, unknown>;
-    changed.linkSignature = Buffer.from("different").toString("base64");
-    await expect(provider.append(JSON.stringify(changed))).rejects.toThrow();
-    provider.close();
-  });
-
-  it("rejects gaps and broken signatures without persisting the candidate", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
-    const { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } =
-      await import("./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js");
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
-      .rejects.toThrow("sequence gap or rollback");
-    expect(await provider.list()).toEqual([]);
-    const broken = { ...entries[0], linkSignature: Buffer.from("bad-signature").toString("base64") };
-    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken)))
-      .rejects.toThrow("chain verification failed");
-    expect(await provider.list()).toEqual([]);
-    provider.close();
-  });
-
-  it("reads the full persisted chain in archive order", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
-    const { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } =
-      await import("./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js");
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    for (const entry of entries) {
-      await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry));
-    }
     const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
       reader: provider,
       trustedKeys,
@@ -136,6 +86,32 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
       headArchiveSequence: 3,
       errors: [],
     });
+    provider.close();
+  });
+
+  it("accepts exact idempotent retries and rejects overwrite", async () => {
+    const { databasePath, trustedKeys, entries } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    const first = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]);
+    await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
+    await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
+    const changed = { ...entries[0], linkSignature: Buffer.from("different").toString("base64") };
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(changed)))
+      .rejects.toThrow("overwrite forbidden");
+    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    provider.close();
+  });
+
+  it("rejects sequence gaps and invalid link signatures without persisting them", async () => {
+    const { databasePath, trustedKeys, entries } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+      .rejects.toThrow("sequence gap or rollback");
+    expect(await provider.list()).toEqual([]);
+    const broken = { ...entries[0], linkSignature: Buffer.from("bad-signature").toString("base64") };
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken)))
+      .rejects.toThrow("chain verification failed");
+    expect(await provider.list()).toEqual([]);
     provider.close();
   });
 });
