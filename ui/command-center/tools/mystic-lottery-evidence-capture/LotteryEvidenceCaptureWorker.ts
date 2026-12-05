@@ -6,7 +6,10 @@ import {
   type LotteryEvidenceCaptureAuditCheckpointArchiveReader,
   type LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
-import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import {
+  createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+  verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import {
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
@@ -258,6 +261,39 @@ export class LotteryEvidenceCaptureWorker {
       if (preparedEntry.record.archiveRecordId !== archiveRecordId ||
           preparedEntry.record.checkpoint.sequence !== batch.checkpointSequence) {
         throw new Error("Prepared checkpoint archive entry identity mismatch");
+      }
+
+      // Validate the exact prepared entry against the trusted key registry and
+      // the complete current chain BEFORE invoking an arbitrary publisher. This
+      // prevents a mismatched checkpoint/link signing identity from poisoning a
+      // publisher that does not perform its own verification.
+      const existingIds = await archive.reader.list();
+      const existingEntries = [];
+      for (const existingId of existingIds) {
+        const existingJson = await archive.reader.get(existingId);
+        if (existingJson === null) {
+          throw new Error("Checkpoint archive reader returned an ID without its entry");
+        }
+        existingEntries.push(parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(existingJson));
+      }
+      const existingIndex = existingIds.indexOf(archiveRecordId);
+      if (existingIndex >= 0 && existingEntries[existingIndex] &&
+          serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(existingEntries[existingIndex]) !== exactEntryJson) {
+        throw new Error("Checkpoint archive already contains different bytes for the prepared record");
+      }
+      const candidateEntries = existingIndex >= 0
+        ? existingEntries
+        : [...existingEntries, preparedEntry];
+      if (preparedEntry.archiveSequence !== (existingIndex >= 0 ? existingIndex + 1 : existingEntries.length + 1)) {
+        throw new Error("Prepared checkpoint archive entry does not match the next archive position");
+      }
+      const prePublishVerification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        entries: candidateEntries,
+        trustedKeys: archive.trustedKeys,
+      });
+      if (!prePublishVerification.valid) {
+        throw new Error("Prepared checkpoint archive entry failed pre-publish verification: " +
+          prePublishVerification.errors.join(", "));
       }
 
       const published = await archive.publisher.append(exactEntryJson);
