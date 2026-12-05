@@ -55,6 +55,9 @@ import type {
   LotteryEvidenceCaptureImmutableStore,
   LotteryEvidenceCaptureWorkerResult,
 } from "./LotteryEvidenceCaptureWorker.js";
+import type {
+  LotteryEvidenceCaptureRequest,
+} from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import {
   LotteryEvidenceCaptureWorkerRuntime,
 } from "./LotteryEvidenceCaptureWorkerRuntime.js";
@@ -63,6 +66,21 @@ const roots: string[] = [];
 const cleanups: Array<() => void> = [];
 const createdAt = "2026-12-05T10:00:00.000Z";
 const eventOccurredAt = "2026-12-05T09:00:00.000Z";
+
+const runtimeRequest: LotteryEvidenceCaptureRequest = {
+  schemaVersion: 1,
+  requestId: "runtime-integration-request-001",
+  sourceId: "runtime-integration-source-001",
+  publisherId: "runtime-integration-publisher-001",
+  authority: "official_issuer",
+  sourceUrl: "https://lottery.example.vn/runtime-integration.pdf",
+  requestedBy: "runtime-synthetic-integration",
+  requestedAt: "2026-12-05T10:00:00.000Z",
+  purpose: "Synthetic SQLite runtime integration",
+  targetType: "draw_result",
+  targetId: "runtime-integration-target-001",
+  expectedMediaTypes: ["application/pdf"],
+};
 
 const syntheticEvent = {
   idempotencyKey: "capture-recovery-e2e-001",
@@ -419,7 +437,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       disposition: "started",
       generation: originalPointer.generation,
     });
-    const captured = await runtime.capture({ synthetic: true }, "runtime-live-growth-002");
+    const captured = await runtime.capture(runtimeRequest, "runtime-live-growth-002");
     expect(captured.storageKey).toBe(syntheticEvent.storageKey);
     await expect(runtime.stop()).resolves.toEqual({ disposition: "stopped" });
 
