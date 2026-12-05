@@ -1,0 +1,488 @@
+import { describe, expect, it, vi } from "vitest";
+import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type {
+  LotteryEvidenceCaptureRecoveryOrchestrator,
+  LotteryEvidenceCaptureRecoveryStartupResolution,
+} from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
+import type {
+  LotteryEvidenceCaptureResolvedRecoveryTargetPair,
+} from "./LotteryEvidenceCaptureRecoveryTargetPairResolver.js";
+import type {
+  LotteryEvidenceCaptureAttemptLedger,
+} from "./LotteryEvidenceCaptureAttemptLedger.js";
+import type {
+  LotteryEvidenceCaptureImmutableStore,
+  LotteryEvidenceCaptureWorkerResult,
+} from "./LotteryEvidenceCaptureWorker.js";
+import {
+  LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS,
+  LotteryEvidenceCaptureWorkerRuntime,
+} from "./LotteryEvidenceCaptureWorkerRuntime.js";
+
+type ActiveResolution = Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
+  disposition: "active-and-verified";
+}>;
+
+function makePointer(generation: number, suffix: string): LotteryEvidenceCaptureRecoveryLiveStatePointer {
+  return {
+    generation,
+    activationId: "activation-" + suffix,
+    auditStoreId: "audit-" + suffix,
+    archiveStoreId: "archive-" + suffix,
+    payloadDigest: suffix.padStart(64, "0").slice(-64),
+  };
+}
+
+function makePair(
+  pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+  pairIdentity = "pair-" + pointer.generation,
+): LotteryEvidenceCaptureResolvedRecoveryTargetPair {
+  return {
+    pairIdentity,
+    auditStoreId: pointer.auditStoreId,
+    archiveStoreId: pointer.archiveStoreId,
+    directoryPath: "/synthetic/" + pairIdentity,
+    snapshotCreatedAt: "2026-12-05T00:00:00.000Z",
+    payloadDigest: pointer.payloadDigest,
+    auditStore: {} as LotteryEvidenceCaptureResolvedRecoveryTargetPair["auditStore"],
+    archiveStore: {} as LotteryEvidenceCaptureResolvedRecoveryTargetPair["archiveStore"],
+    close: vi.fn(),
+  };
+}
+
+function makeResolution(
+  pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+  targetPair = makePair(pointer),
+): ActiveResolution {
+  return {
+    disposition: "active-and-verified",
+    pointer,
+    snapshot: {} as ActiveResolution["snapshot"],
+    targetPair,
+  };
+}
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+    resolve = resolvePromise;
+    reject = rejectPromise;
+  });
+  return { promise, resolve, reject };
+}
+
+const resultOne: LotteryEvidenceCaptureWorkerResult = {
+  manifest: {} as LotteryEvidenceCaptureWorkerResult["manifest"],
+  storageKey: "sha256/aa/" + "a".repeat(64),
+};
+
+const resultTwo: LotteryEvidenceCaptureWorkerResult = {
+  manifest: {} as LotteryEvidenceCaptureWorkerResult["manifest"],
+  storageKey: "sha256/bb/" + "b".repeat(64),
+};
+
+function createRuntimeHarness(options: {
+  readonly initialPointer?: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
+  readonly initialResolution?: LotteryEvidenceCaptureRecoveryStartupResolution;
+  readonly drainTimeoutMs?: number;
+  readonly createWorker?: (pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair) => {
+    capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
+  };
+} = {}) {
+  let authoritativePointer = options.initialPointer === undefined
+    ? makePointer(1, "one")
+    : options.initialPointer;
+  let nextResolution: LotteryEvidenceCaptureRecoveryStartupResolution =
+    options.initialResolution ?? makeResolution(authoritativePointer ?? makePointer(1, "one"));
+  const initialPair = nextResolution.disposition === "active-and-verified"
+    ? nextResolution.targetPair
+    : null;
+  const activationStore = {
+    readCurrent: vi.fn(async () => authoritativePointer),
+  };
+  const orchestrator = {
+    resolveCurrent: vi.fn(async () => nextResolution),
+  };
+  const sharedDependencies = {
+    attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
+    immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
+  };
+  const createdWorkers: Array<{
+    readonly pairIdentity: string;
+    readonly worker: {
+      capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
+    };
+  }> = [];
+  const createWorker = vi.fn(async ({
+    targetPair,
+  }: {
+    readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+    readonly sharedDependencies: typeof sharedDependencies;
+  }) => {
+    const worker = options.createWorker
+      ? options.createWorker(targetPair)
+      : {
+          capture: vi.fn(async () => resultOne),
+        };
+    createdWorkers.push({ pairIdentity: targetPair.pairIdentity, worker });
+    return worker;
+  });
+  const warnings: string[] = [];
+  const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+    orchestrator: orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+    activationStore,
+    sharedDependencies,
+    createWorker,
+    drainTimeoutMs: options.drainTimeoutMs,
+    onWarning: (message) => warnings.push(message),
+  });
+
+  return {
+    runtime,
+    activationStore,
+    orchestrator,
+    sharedDependencies,
+    createdWorkers,
+    warnings,
+    initialPair,
+    setAuthoritativePointer(pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null) {
+      authoritativePointer = pointer;
+    },
+    setNextResolution(resolution: LotteryEvidenceCaptureRecoveryStartupResolution) {
+      nextResolution = resolution;
+    },
+  };
+}
+
+describe("LotteryEvidenceCaptureWorkerRuntime", () => {
+  it("starts only from a verified pointer and generation-pins capture", async () => {
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    await expect(harness.runtime.start()).resolves.toEqual({
+      disposition: "started",
+      generation: 1,
+      pairIdentity: pair.pairIdentity,
+    });
+    await expect(harness.runtime.capture({ id: "synthetic" }, "attempt-1")).resolves.toBe(resultOne);
+
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(harness.createdWorkers[0].pairIdentity).toBe(pair.pairIdentity);
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.runtime.state).toBe("active");
+  });
+
+  it("fails closed at startup when the pointer cannot be resolved", async () => {
+    const harness = createRuntimeHarness({
+      initialPointer: null,
+      initialResolution: {
+        disposition: "recovery-required",
+        reason: "live-pointer-missing",
+      },
+    });
+
+    await expect(harness.runtime.start()).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "live-pointer-missing",
+    });
+    await expect(harness.runtime.capture({}, "attempt-1")).rejects.toThrow(/fail-closed/);
+    expect(harness.createdWorkers).toHaveLength(0);
+  });
+
+  it("uses a 5000ms default drain timeout and rejects invalid values", () => {
+    expect(LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS).toBe(5_000);
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    expect(() => new LotteryEvidenceCaptureWorkerRuntime({
+      orchestrator: harness.orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+      activationStore: harness.activationStore,
+      sharedDependencies: harness.sharedDependencies,
+      createWorker: harness.createdWorkers as never,
+      drainTimeoutMs: -1,
+    })).toThrow(/drainTimeoutMs/);
+  });
+
+  it("keeps the current generation when a manual refresh observes the same exact pointer", async () => {
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    await harness.runtime.start();
+    await expect(harness.runtime.refresh()).resolves.toEqual({
+      disposition: "unchanged",
+      generation: 1,
+    });
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(pair.close).not.toHaveBeenCalled();
+    await expect(harness.runtime.capture({}, "attempt-unchanged")).resolves.toBe(resultOne);
+  });
+
+  it("does not close a busy old pair after drain timeout and closes it when its lease releases", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const oldEntered = deferred<void>();
+    const oldCapture = deferred<LotteryEvidenceCaptureWorkerResult>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      drainTimeoutMs: 10,
+      createWorker: (pair) => ({
+        capture: async () => {
+          if (pair.pairIdentity === pairOne.pairIdentity) {
+            oldEntered.resolve();
+            return oldCapture.promise;
+          }
+          return resultTwo;
+        },
+      }),
+    });
+
+    await harness.runtime.start();
+    const pendingOldOperation = harness.runtime.capture({}, "attempt-old");
+    await oldEntered.promise;
+
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    await expect(harness.runtime.refresh()).resolves.toEqual({
+      disposition: "refreshed-drain-pending",
+      generation: 2,
+      previousGeneration: 1,
+      previousPairClosed: false,
+      drainTimeoutMs: 10,
+    });
+
+    expect(pairOne.close).not.toHaveBeenCalled();
+    expect(harness.runtime.activeGeneration).toBe(2);
+    expect(harness.warnings.some((message) => /handles remain open/.test(message))).toBe(true);
+    await expect(harness.runtime.capture({}, "attempt-new")).resolves.toBe(resultTwo);
+
+    oldCapture.resolve(resultOne);
+    await expect(pendingOldOperation).resolves.toBe(resultOne);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+  });
+
+  it("keeps ledger and immutable object store references stable across generations", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    await expect(harness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "refreshed",
+      generation: 2,
+      previousGeneration: 1,
+      previousPairClosed: true,
+    });
+
+    expect(harness.createdWorkers).toHaveLength(2);
+    const [firstCall, secondCall] = harness.createdWorkers;
+    expect(firstCall.pairIdentity).toBe(pairOne.pairIdentity);
+    expect(secondCall.pairIdentity).toBe(pairTwo.pairIdentity);
+    expect(harness.createWorker.mock.calls[0][0].sharedDependencies).toBe(harness.sharedDependencies);
+    expect(harness.createWorker.mock.calls[1][0].sharedDependencies).toBe(harness.sharedDependencies);
+    expect(harness.sharedDependencies.attemptLedger).toBe(harness.sharedDependencies.attemptLedger);
+    expect(harness.sharedDependencies.immutableObjectStore).toBe(harness.sharedDependencies.immutableObjectStore);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).not.toHaveBeenCalled();
+  });
+
+  it("blocks capture and never falls back when the authoritative generation is unresolvable", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution({
+      disposition: "recovery-required",
+      reason: "target-pair-unknown",
+    });
+
+    await expect(harness.runtime.refresh()).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "target-pair-unknown",
+    });
+    expect(harness.runtime.state).toBe("recovery-required");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    await expect(harness.runtime.capture({}, "attempt-stale")).rejects.toThrow(/fail-closed/);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.createdWorkers).toHaveLength(1);
+  });
+
+  it("preserves a busy old generation when refresh fails and closes it only after release", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const entered = deferred<void>();
+    const operation = deferred<LotteryEvidenceCaptureWorkerResult>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: () => ({
+        capture: async () => {
+          entered.resolve();
+          return operation.promise;
+        },
+      }),
+    });
+
+    await harness.runtime.start();
+    const pending = harness.runtime.capture({}, "attempt-inflight");
+    await entered.promise;
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution({
+      disposition: "recovery-required",
+      reason: "pointer-resolution-failed",
+    });
+
+    await expect(harness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "pointer-resolution-failed",
+    });
+    expect(pairOne.close).not.toHaveBeenCalled();
+    await expect(harness.runtime.capture({}, "attempt-blocked")).rejects.toThrow(/fail-closed/);
+
+    operation.resolve(resultOne);
+    await expect(pending).resolves.toBe(resultOne);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+  });
+
+  it("rejects same-generation pointer substitution and lower-generation rollback", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pairOne = makePair(pointerOne);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer({
+      ...pointerOne,
+      activationId: "substituted-without-generation",
+    });
+    await expect(harness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "authoritative-pointer-rollback-or-same-generation-substitution",
+    });
+    await expect(harness.runtime.capture({}, "attempt-substitution")).rejects.toThrow(/fail-closed/);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
+  });
+
+  it("retries a failed candidate construction only against the same authoritative generation", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    let factoryCall = 0;
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: (pair) => {
+        factoryCall += 1;
+        if (factoryCall === 2) throw new Error("synthetic construction failure");
+        return { capture: async () => resultOne };
+      },
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    await expect(harness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "refreshed-worker-construction-failed",
+    });
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    await expect(harness.runtime.capture({}, "attempt-no-fallback")).rejects.toThrow(/fail-closed/);
+
+    // Manual retry is permitted only because the same authoritative pointer is
+    // still current; it must resolve and verify the pair again before admission.
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    await expect(harness.runtime.refresh()).resolves.toEqual({
+      disposition: "recovered",
+      generation: 2,
+    });
+    await expect(harness.runtime.capture({}, "attempt-recovered")).resolves.toBe(resultOne);
+  });
+
+  it("coalesces concurrent manual refresh calls", async () => {
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    await harness.runtime.start();
+    const first = harness.runtime.refresh();
+    const second = harness.runtime.refresh();
+    expect(second).toBe(first);
+    await expect(first).resolves.toEqual({
+      disposition: "unchanged",
+      generation: 1,
+    });
+  });
+
+  it("does not force-close a busy pair when stop reaches the drain deadline", async () => {
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const entered = deferred<void>();
+    const operation = deferred<LotteryEvidenceCaptureWorkerResult>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      drainTimeoutMs: 10,
+      createWorker: () => ({
+        capture: async () => {
+          entered.resolve();
+          return operation.promise;
+        },
+      }),
+    });
+
+    await harness.runtime.start();
+    const pending = harness.runtime.capture({}, "attempt-shutdown");
+    await entered.promise;
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "drain-pending",
+      pendingGenerations: [1],
+      drainTimeoutMs: 10,
+    });
+    expect(pair.close).not.toHaveBeenCalled();
+    await expect(harness.runtime.capture({}, "attempt-after-stop")).rejects.toThrow(/fail-closed/);
+
+    operation.resolve(resultOne);
+    await expect(pending).resolves.toBe(resultOne);
+    expect(pair.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+  });
+});
