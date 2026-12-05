@@ -79,7 +79,9 @@ export interface LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport {
     readonly payloadDigest: string;
   } | null;
   readonly snapshot: {
-    readonly payloadDigest: string;
+    readonly currentPayloadDigest: string;
+    readonly seedPayloadDigest: string;
+    readonly seedDigestMatchesPointer: boolean;
     readonly valid: boolean;
     readonly anchorSequence: number;
     readonly auditEventCount: number;
@@ -482,8 +484,10 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     const snapshot: LotteryEvidenceCaptureRecoverySnapshot = createLotteryEvidenceCaptureRecoverySnapshot(
       readSnapshotPayload(auditDb, archiveDb, row.snapshot_created_at),
     );
-    const digestMatches = snapshot.payloadDigest === pointer.payloadDigest &&
-      snapshot.payloadDigest === row.payload_digest;
+    // The pointer/registry digest is the immutable seed-snapshot identity.
+    // The active audit/archive pair may have a valid appended tail, so its
+    // current snapshot digest is expected to differ after live operations.
+    const seedDigestMatches = pointer.payloadDigest === row.payload_digest;
     const verification = await verifyLotteryEvidenceCaptureRecoverySnapshot({
       snapshot,
       anchor: options.anchor,
@@ -491,12 +495,14 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       archiveTrustedKeys: options.archiveTrustedKeys,
     });
     const verificationErrors = [
-      ...(!digestMatches ? ["diagnostic_snapshot_digest_does_not_match_pointer_and_registry"] : []),
+      ...(!seedDigestMatches ? ["diagnostic_seed_digest_does_not_match_pointer_and_registry"] : []),
       ...verification.errors,
     ];
     snapshotResult = Object.freeze({
-      payloadDigest: snapshot.payloadDigest,
-      valid: digestMatches && verification.valid,
+      currentPayloadDigest: snapshot.payloadDigest,
+      seedPayloadDigest: row.payload_digest,
+      seedDigestMatchesPointer: seedDigestMatches,
+      valid: seedDigestMatches && verification.valid,
       anchorSequence: options.anchor.anchorSequence,
       auditEventCount: snapshot.payload.auditEvents.length,
       archiveEntryCount: snapshot.payload.archiveEntries.length,
