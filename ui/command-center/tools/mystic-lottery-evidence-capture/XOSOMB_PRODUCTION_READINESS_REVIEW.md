@@ -285,3 +285,10 @@ This does not establish account-specific GitHub/Drive quota, private visibility,
 ## P5.DO.3c.24 — synthetic dual-provider POC execution gate (2026-12-04)
 
 Execution plan: `XOSOMB_SYNTHETIC_DUAL_PROVIDER_POC_EXECUTION_PLAN.md`. Plan-only; no external destinations or accounts were created or accessed. Repository and Drive-folder creation each require explicit owner approval, followed by zero-cost/private-access verification. The POC is synthetic-only, manually operated and fail-closed. No real checkpoint, historical MysticOS Drive data, production key, OAuth, automation, paid feature or billing is in scope. POC execution is NOT STARTED; B5 remains open and production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.28 — Recovery Acceptance & Operational Safety Gate (2026-12-06)
+
+Created `P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md` to consolidate the local recovery activation acceptance evidence and operator response for `ambiguous-commit`, `committed-but-unresolvable`, CAS conflict, restore abandonment, startup `recovery-required`, and Worker drain/close conditions.
+
+The baseline source review and Machine 2 results supplied by the operator are recorded with provenance. The milestone defines a fail-closed runbook, evidence record template, and G1–G9 acceptance matrix. G1–G4 are supported by source review and supplied local regression/typecheck results; G5 is documented pending owner/operator review. Independent anchor authority, independently administered archive custody/WORM, witnessed measured RPO/RTO, and production operations remain open. No production activation, live capture, scheduler, endpoint, cloud resource, external transfer, billing, or key-custody change was performed or authorized. Production readiness remains **BLOCKED**.
