@@ -649,6 +649,22 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     return this.verifyChainSnapshot();
   }
 
+  /**
+   * Return the verified-chain position hash needed to prove that a local
+   * chain which is ahead still contains the exact anchored prefix.
+   */
+  async getChainHashAtSequence(sequence: number): Promise<string | null> {
+    this.ensureOpen();
+    if (!Number.isSafeInteger(sequence) || sequence < 0) {
+      throw new Error("Audit chain sequence must be a non-negative safe integer");
+    }
+    if (sequence === 0) return GENESIS_HASH;
+    const row = this.database.prepare(
+      "SELECT chain_hash FROM lottery_evidence_capture_audit_chain WHERE sequence = ?",
+    ).get(sequence) as { chain_hash: string } | undefined;
+    return row?.chain_hash ?? null;
+  }
+
   close(): void {
     if (this.closed) return;
     this.database.close();
