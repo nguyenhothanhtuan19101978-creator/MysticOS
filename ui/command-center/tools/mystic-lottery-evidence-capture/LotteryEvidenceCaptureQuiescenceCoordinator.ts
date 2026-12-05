@@ -427,6 +427,9 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
 
       // Additive schema v3: do not rewrite legacy state, leases, freeze receipts,
       // or .33 owner-termination reconciliation receipts.
+      const metadataTableExisted = Boolean(this.database.prepare(
+        "SELECT 1 AS present FROM sqlite_master WHERE type = 'table' AND name = ?",
+      ).get("lottery_evidence_capture_quiescence_metadata"));
       this.database.exec(`
         CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_metadata (
           singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
@@ -434,11 +437,13 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           takeover_generation INTEGER NOT NULL CHECK (takeover_generation >= 0)
         )
       `);
-      this.database.prepare(`
-        INSERT OR IGNORE INTO lottery_evidence_capture_quiescence_metadata
-          (singleton_id, database_uuid, takeover_generation)
-        VALUES (1, ?, 0)
-      `).run(randomUUID());
+      if (!metadataTableExisted) {
+        this.database.prepare(`
+          INSERT INTO lottery_evidence_capture_quiescence_metadata
+            (singleton_id, database_uuid, takeover_generation)
+          VALUES (1, ?, 0)
+        `).run(randomUUID());
+      }
       this.database.exec(`
         CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_takeover_challenges (
           challenge_id TEXT PRIMARY KEY NOT NULL,
