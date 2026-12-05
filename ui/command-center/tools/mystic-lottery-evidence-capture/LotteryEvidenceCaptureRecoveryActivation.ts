@@ -1,0 +1,152 @@
+import {
+  createLotteryEvidenceCaptureRecoverySnapshot,
+  serializeLotteryEvidenceCaptureRecoverySnapshot,
+  verifyLotteryEvidenceCaptureRecoverySnapshot,
+  type LotteryEvidenceCaptureRecoverySnapshot,
+} from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import type {
+  LotteryEvidenceCaptureSqliteRecoveryAuditStore,
+  LotteryEvidenceCaptureSqliteRecoveryArchiveStore,
+  LotteryEvidenceCaptureSqliteRecoveryTrust,
+} from "./LotteryEvidenceCaptureSqliteRecovery.js";
+
+export interface LotteryEvidenceCaptureRecoveryLiveStatePointer {
+  readonly generation: number;
+  readonly activationId: string;
+  readonly payloadDigest: string;
+  readonly auditStoreId: string;
+  readonly archiveStoreId: string;
+}
+
+export interface LotteryEvidenceCaptureRecoveryActivationStore {
+  readCurrent(): Promise<LotteryEvidenceCaptureRecoveryLiveStatePointer | null>;
+  /** Must be one atomic compare-and-swap of the single live-state pointer. */
+  compareAndSwap(input: {
+    readonly expectedGeneration: number;
+    readonly next: LotteryEvidenceCaptureRecoveryLiveStatePointer;
+  }): Promise<boolean>;
+}
+
+export interface LotteryEvidenceCaptureRecoveryActivationCandidate {
+  readonly activationId: string;
+  readonly auditStoreId: string;
+  readonly archiveStoreId: string;
+}
+
+/**
+ * Promote a restored pair only after exporting it again, matching the complete
+ * canonical snapshot byte-for-byte, and re-verifying the signed anchor.
+ *
+ * This changes only a provider-owned live-state pointer. It never renames,
+ * copies, deletes, or overwrites SQLite files. The activation store must provide
+ * a durable atomic CAS in production; an in-memory implementation is test-only.
+ */
+export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
+  readonly snapshot: LotteryEvidenceCaptureRecoverySnapshot;
+  readonly auditTarget: LotteryEvidenceCaptureSqliteRecoveryAuditStore;
+  readonly archiveTarget: LotteryEvidenceCaptureSqliteRecoveryArchiveStore;
+  readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
+  readonly activationStore: LotteryEvidenceCaptureRecoveryActivationStore;
+  readonly candidate: LotteryEvidenceCaptureRecoveryActivationCandidate;
+}): Promise<{
+  readonly disposition: "promoted" | "already_active";
+  readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
+}> {
+  for (const [name, value] of Object.entries(input.candidate)) {
+    if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) {
+      throw new Error("Recovery activation candidate " + name + " is malformed");
+    }
+  }
+  if (input.candidate.auditStoreId === input.candidate.archiveStoreId) {
+    throw new Error("Recovery activation requires distinct audit and archive store identities");
+  }
+
+  const current = await input.activationStore.readCurrent();
+  const currentGeneration = current?.generation ?? 0;
+  if (!Number.isSafeInteger(currentGeneration) || currentGeneration < 0) {
+    throw new Error("Live-state pointer generation is invalid");
+  }
+
+  const audit = input.auditTarget.exportRecoverySnapshotParts(input.snapshot.payload.createdAt);
+  const archiveEntries = await input.archiveTarget.exportCanonicalEntries();
+  const observed = createLotteryEvidenceCaptureRecoverySnapshot({
+    schemaVersion: 1,
+    createdAt: audit.createdAt,
+    auditEvents: audit.auditEvents,
+    auditChain: audit.auditChain,
+    checkpointOutbox: audit.checkpointOutbox,
+    archiveEntries,
+  });
+  if (serializeLotteryEvidenceCaptureRecoverySnapshot(observed) !==
+      serializeLotteryEvidenceCaptureRecoverySnapshot(input.snapshot)) {
+    throw new Error("Recovery activation refused: restored target bytes do not match the verified snapshot");
+  }
+
+  const verification = await verifyLotteryEvidenceCaptureRecoverySnapshot({
+    snapshot: observed,
+    anchor: input.trust.anchor,
+    anchorTrustedKeys: input.trust.anchorTrustedKeys,
+    archiveTrustedKeys: input.trust.archiveTrustedKeys,
+  });
+  if (!verification.valid) {
+    throw new Error("Recovery activation refused: signed anchor verification failed: " +
+      verification.errors.join(", "));
+  }
+
+  const next: LotteryEvidenceCaptureRecoveryLiveStatePointer = Object.freeze({
+    generation: currentGeneration + 1,
+    activationId: input.candidate.activationId,
+    payloadDigest: observed.payloadDigest,
+    auditStoreId: input.candidate.auditStoreId,
+    archiveStoreId: input.candidate.archiveStoreId,
+  });
+
+  if (current && current.activationId === next.activationId &&
+      current.payloadDigest === next.payloadDigest &&
+      current.auditStoreId === next.auditStoreId &&
+      current.archiveStoreId === next.archiveStoreId) {
+    return Object.freeze({ disposition: "already_active", pointer: current });
+  }
+
+  let committed = false;
+  try {
+    committed = await input.activationStore.compareAndSwap({
+      expectedGeneration: currentGeneration,
+      next,
+    });
+  } catch (error) {
+    // A lost response is ambiguous. Accept only an exact read-back of our
+    // intended pointer; never issue a second generation or blind retry.
+    const readBack = await input.activationStore.readCurrent();
+    if (readBack && samePointer(readBack, next)) {
+      return Object.freeze({ disposition: "promoted", pointer: readBack });
+    }
+    throw new Error("Recovery activation outcome is ambiguous; live pointer was not confirmed: " +
+      (error instanceof Error ? error.message : "unknown activation error"));
+  }
+
+  if (!committed) {
+    const readBack = await input.activationStore.readCurrent();
+    if (readBack && samePointer(readBack, next)) {
+      return Object.freeze({ disposition: "promoted", pointer: readBack });
+    }
+    throw new Error("Recovery activation compare-and-swap conflict; live state was not changed by this request");
+  }
+
+  const readBack = await input.activationStore.readCurrent();
+  if (!readBack || !samePointer(readBack, next)) {
+    throw new Error("Recovery activation committed but exact live-pointer read-back failed; manual reconciliation required");
+  }
+  return Object.freeze({ disposition: "promoted", pointer: readBack });
+}
+
+function samePointer(
+  left: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+  right: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+): boolean {
+  return left.generation === right.generation &&
+    left.activationId === right.activationId &&
+    left.payloadDigest === right.payloadDigest &&
+    left.auditStoreId === right.auditStoreId &&
+    left.archiveStoreId === right.archiveStoreId;
+}
