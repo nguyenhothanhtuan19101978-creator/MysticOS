@@ -92,6 +92,9 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
       auditSequence = sequence;
       auditHeadHash = hash;
     },
+    loseNextCommitResponse() {
+      loseNextResponse = true;
+    },
     getPrepared: () => prepared,
     provider,
   };
@@ -129,6 +132,25 @@ describe("advanceLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
     expect(harness.getPrepared()).toBeNull();
     expect((await harness.provider.readLatest())?.canonicalStatement)
       .toBe(preparedAfterLostResponse?.canonicalStatement);
+  });
+
+
+  it("does not accept an exact committed retry when local state has since rolled back", async () => {
+    const harness = createHarness();
+    await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    harness.setAuditHead(1, "1".repeat(64));
+    harness.loseNextCommitResponse();
+
+    await expect(
+      advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input()),
+    ).rejects.toThrow("synthetic response lost");
+    expect(harness.getPrepared()?.canonicalStatement).toBeTruthy();
+
+    harness.setAuditHead(0, GENESIS_HASH);
+    await expect(
+      advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input()),
+    ).rejects.toThrow("rollback_detected");
+    expect(harness.getPrepared()?.canonicalStatement).toBeTruthy();
   });
 
   it("advances only when the verified local audit head is ahead of the anchor", async () => {
