@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -6,7 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { LotteryEvidenceCaptureQuiescenceCoordinator } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  LotteryEvidenceCaptureQuiescenceCoordinator,
+  type LotteryEvidenceCaptureQuiescenceOperationLease,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload,
+  type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
+} from "./LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.js";
+import {
+  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
+} from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 
 function fixture() {
   const directory = mkdtempSync(join(tmpdir(), "mystic-quiescence-coordinator-"));
@@ -20,13 +32,78 @@ function fixture() {
   };
 }
 
-function coordinator(databasePath: string) {
+function coordinator(
+  databasePath: string,
+  ownerTerminationAuthorities: readonly { readonly authorityId: string; readonly publicKeyPem: string }[] = [],
+) {
   return new LotteryEvidenceCaptureQuiescenceCoordinator({
     databasePath,
     busyTimeoutMs: 2_000,
     hostId: "synthetic-host",
     processId: 4242,
+    ownerTerminationAuthorities,
   });
+}
+
+function legacyManifestDigest(): string {
+  const participants = [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort();
+  const operations = Object.entries(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([kind, ids]) => [kind, [...ids].sort()]);
+  return createHash("sha256")
+    .update(JSON.stringify({ schemaVersion: 1, participants, operations }), "utf8")
+    .digest("hex");
+}
+
+function insertSyntheticStaleLease(databasePath: string, participantManifestDigest: string): void {
+  const db = new DatabaseSync(databasePath);
+  try {
+    db.prepare(
+      "INSERT INTO lottery_evidence_capture_quiescence_operation_leases (" +
+      "lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
+      "owner_host, owner_pid, owner_instance_id, acquired_at" +
+      ") VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)",
+    ).run(
+      "stale-owner-lease-001",
+      "xosomb.capture",
+      JSON.stringify(["capture.xosomb.direct"]),
+      participantManifestDigest,
+      "synthetic-host",
+      9191,
+      "terminated-owner-instance-001",
+      "2026-12-06T00:00:00.000Z",
+    );
+  } finally {
+    db.close();
+  }
+}
+
+function signedOwnerTerminationAttestation(
+  lease: LotteryEvidenceCaptureQuiescenceOperationLease,
+  reconciliation: { readonly freezeId: string; readonly epoch: number },
+  privateKey: KeyObject,
+  verifiedAt = new Date().toISOString(),
+): LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation {
+  const payload = {
+    schemaVersion: 1 as const,
+    authorityId: "test-host-supervisor",
+    decision: "owner_terminated_no_further_writes" as const,
+    reconciliation,
+    lease,
+    evidence: {
+      reference: "incident:host-supervisor/termination-001",
+      sha256: "b".repeat(64),
+      verifiedAt,
+    },
+  };
+  return {
+    payload,
+    signatureBase64: sign(
+      null,
+      Buffer.from(serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload(payload), "utf8"),
+      privateKey,
+    ).toString("base64"),
+  };
 }
 
 describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
@@ -37,7 +114,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     try {
       expect(digest).toMatch(/^[a-f0-9]{64}$/);
       expect(first.getStatus()).toMatchObject({
-        schemaVersion: 1,
+        schemaVersion: 2,
         mode: "OPEN",
         epoch: 0,
         activeLeaseCount: 0,
@@ -57,6 +134,33 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       });
     } finally {
       reopened.close();
+      f.cleanup();
+    }
+  });
+
+  it("migrates a schema-v1 coordinator only when it is OPEN and has no active leases", () => {
+    const f = fixture();
+    const initial = coordinator(f.databasePath);
+    initial.close();
+
+    const db = new DatabaseSync(f.databasePath);
+    try {
+      db.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 1, participant_manifest_digest = ? WHERE singleton_id = 1",
+      ).run(legacyManifestDigest());
+    } finally {
+      db.close();
+    }
+
+    const migrated = coordinator(f.databasePath);
+    try {
+      expect(migrated.getStatus()).toMatchObject({
+        schemaVersion: 2,
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      migrated.close();
       f.cleanup();
     }
   });
@@ -396,6 +500,152 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     } finally {
       first.close();
       second.close();
+      f.cleanup();
+    }
+  });
+
+  it("reconciles one abandoned lease only with an exact trusted Ed25519 attestation and remains RECOVERY_REQUIRED", async () => {
+    const f = fixture();
+    const keyPair = generateKeyPairSync("ed25519");
+    const publicKeyPem = keyPair.publicKey.export({ type: "spki", format: "pem" }).toString();
+    const instance = coordinator(f.databasePath, [{
+      authorityId: "test-host-supervisor",
+      publicKeyPem,
+    }]);
+    try {
+      insertSyntheticStaleLease(f.databasePath, instance.participantManifestDigest);
+      const attempt = instance.beginFreeze();
+      const pending = await instance.waitForDrain(attempt, 2, 1);
+      expect(pending).toMatchObject({ disposition: "drain-pending", activeLeaseCount: 1 });
+
+      const recovery = instance.beginOwnerTerminationReconciliation(attempt);
+      expect(recovery).toMatchObject({
+        disposition: "recovery-required",
+        freezeId: attempt.freezeId,
+        epoch: attempt.epoch,
+        activeLeaseCount: 1,
+      });
+      expect(instance.getStatus()).toMatchObject({
+        mode: "RECOVERY_REQUIRED",
+        lastErrorCode: "stale_owner_reconciliation_required",
+        activeLeaseCount: 1,
+      });
+
+      const lease = instance.listActiveLeases()[0];
+      const attestation = signedOwnerTerminationAttestation(
+        lease,
+        { freezeId: recovery.freezeId, epoch: recovery.epoch },
+        keyPair.privateKey,
+      );
+      const receipt = instance.reconcileAbandonedLease(attestation);
+      expect(receipt).toMatchObject({
+        freezeId: recovery.freezeId,
+        epoch: recovery.epoch,
+        lease: { leaseId: lease.leaseId, ownerInstanceId: lease.ownerInstanceId },
+        authorityId: "test-host-supervisor",
+        evidenceReference: "incident:host-supervisor/termination-001",
+        evidenceSha256: "b".repeat(64),
+      });
+      expect(instance.listActiveLeases()).toHaveLength(0);
+      expect(instance.listOwnerTerminationReconciliationReceipts()).toEqual([receipt]);
+      expect(instance.getStatus()).toMatchObject({
+        mode: "RECOVERY_REQUIRED",
+        lastErrorCode: "stale_owner_reconciliation_required",
+        activeLeaseCount: 0,
+      });
+      await expect(instance.runParticipant("audit.append", () => undefined))
+        .rejects.toThrow("rejects new operations while mode is RECOVERY_REQUIRED");
+
+      const receiptDb = new DatabaseSync(f.databasePath);
+      try {
+        expect(() => receiptDb.prepare(
+          "UPDATE lottery_evidence_capture_quiescence_owner_termination_receipts SET authority_id = 'forged'",
+        ).run()).toThrow("append-only");
+        expect(() => receiptDb.prepare(
+          "DELETE FROM lottery_evidence_capture_quiescence_owner_termination_receipts",
+        ).run()).toThrow("append-only");
+      } finally {
+        receiptDb.close();
+      }
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
+  it("rejects untrusted or forged termination attestations without deleting the stale lease", async () => {
+    const f = fixture();
+    const trustedPair = generateKeyPairSync("ed25519");
+    const untrustedPair = generateKeyPairSync("ed25519");
+    const trustedPublicKeyPem = trustedPair.publicKey.export({ type: "spki", format: "pem" }).toString();
+    const instance = coordinator(f.databasePath, [{
+      authorityId: "test-host-supervisor",
+      publicKeyPem: trustedPublicKeyPem,
+    }]);
+    try {
+      insertSyntheticStaleLease(f.databasePath, instance.participantManifestDigest);
+      const attempt = instance.beginFreeze();
+      const pending = await instance.waitForDrain(attempt, 2, 1);
+      expect(pending.disposition).toBe("drain-pending");
+      const recovery = instance.beginOwnerTerminationReconciliation(attempt);
+      const lease = instance.listActiveLeases()[0];
+
+      const forged = signedOwnerTerminationAttestation(
+        lease,
+        { freezeId: recovery.freezeId, epoch: recovery.epoch },
+        untrustedPair.privateKey,
+      );
+      await expect(Promise.resolve().then(() => instance.reconcileAbandonedLease(forged)))
+        .rejects.toThrow("signature verification failed");
+      expect(instance.listActiveLeases()).toHaveLength(1);
+      expect(instance.listOwnerTerminationReconciliationReceipts()).toHaveLength(0);
+
+      const untrustedCoordinator = coordinator(f.databasePath);
+      try {
+        const correctlySigned = signedOwnerTerminationAttestation(
+          lease,
+          { freezeId: recovery.freezeId, epoch: recovery.epoch },
+          trustedPair.privateKey,
+        );
+        expect(() => untrustedCoordinator.reconcileAbandonedLease(correctlySigned))
+          .toThrow("authority is not trusted");
+        expect(untrustedCoordinator.listActiveLeases()).toHaveLength(1);
+      } finally {
+        untrustedCoordinator.close();
+      }
+
+      const valid = signedOwnerTerminationAttestation(
+        lease,
+        { freezeId: recovery.freezeId, epoch: recovery.epoch },
+        trustedPair.privateKey,
+      );
+      expect(() => instance.reconcileAbandonedLease({
+        ...valid,
+        payload: {
+          ...valid.payload,
+          lease: { ...valid.payload.lease, ownerPid: 9192 },
+        },
+      })).toThrow("signature verification failed");
+      expect(instance.listActiveLeases()).toHaveLength(1);
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
+  it("does not enter owner reconciliation after all leases have drained", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    try {
+      const attempt = instance.beginFreeze();
+      const result = await instance.waitForDrain(attempt, 100, 1);
+      expect(result.disposition).toBe("frozen");
+      if (result.disposition !== "frozen") throw new Error("Expected a frozen result");
+      expect(() => instance.beginOwnerTerminationReconciliation(attempt))
+        .toThrow("forged, stale or owned by a different coordinator");
+      expect(instance.getStatus().mode).toBe("FROZEN");
+    } finally {
+      instance.close();
       f.cleanup();
     }
   });
