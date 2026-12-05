@@ -160,9 +160,9 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
         url,
         destination,
         hopPolicy,
-        ((options: RequestOptions, callback: Parameters<typeof httpsRequest>[1]) => httpsRequest({
+        ((options: RequestOptions, callback?: (response: import("node:http").IncomingMessage) => void) => httpsRequest({
           ...options,
-          port: address.port,
+          port: String(address.port),
           ca: TEST_TLS_CERTIFICATE,
         }, callback)) as unknown as typeof httpsRequest,
       );
