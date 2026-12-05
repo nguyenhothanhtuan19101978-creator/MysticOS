@@ -1,6 +1,6 @@
 # P5.DO.3c.30 — Read-only Diagnostic Source-Race Verification
 
-**Status: IMPLEMENTED — MACHINE 2 VITEST PASS; TYPESCRIPT CHECK PENDING**  
+**Status: IMPLEMENTED — MACHINE 2 VITEST PASS + TYPESCRIPT PASS**  
 **Production: BLOCKED**
 
 ## Objective
@@ -61,3 +61,16 @@ Operator-supplied output confirms Machine 2 fast-forwarded to `fbfe4346f1d89c13a
 - A separate TypeScript `tsc -p .\\tsconfig.lottery-worker.json --noEmit` invocation/output was not present in the supplied transcript. TypeScript verification remains pending and is not marked PASS.
 
 The new source recheck and deterministic race test therefore have Machine 2 Vitest evidence. The residual final check-to-return race and lack of an atomic cross-database snapshot remain explicit limitations. Production remains **BLOCKED**.
+
+
+## Machine 2 TypeScript verification update — 2026-12-06
+
+Operator supplied the command and terminal result on Machine 2 at the project root:
+
+```powershell
+node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit
+```
+
+The command completed with no diagnostics and returned to the PowerShell prompt. Record this as **TypeScript PASS** for the source revision under test (`fbfe4346f1d89c13a1a8539a3f661f3b0cfbd142`). Together with the focused diagnostic result (1 file / 7 tests PASS) and complete feature-folder result (36 files / 320 tests PASS), the Machine 2 technical verification for P5.DO.3c.30 is complete.
+
+This is a code/test verification result only. It does not close the documented concurrency windows, establish an atomic cross-database snapshot, or remove the requirement for independently enforced capture-admission freeze. Production remains **BLOCKED**.
