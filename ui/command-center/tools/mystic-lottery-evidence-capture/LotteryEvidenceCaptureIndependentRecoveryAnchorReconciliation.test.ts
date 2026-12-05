@@ -16,6 +16,7 @@ import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
   serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+  type LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import {
   reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor,
@@ -103,7 +104,7 @@ async function fixture(options?: {
         : null;
     },
   };
-  const anchorTrustedKeys = {
+  const anchorTrustedKeys: LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver = {
     async resolve(keyId: string, keyVersion: number) {
       return keyId === "synthetic-independent-anchor-key" && keyVersion === 1
         ? { publicKey: anchorPair.publicKey, status: "trusted" as const }
