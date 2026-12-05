@@ -416,7 +416,8 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
 
 
   it("atomically queues one signed checkpoint per complete audit batch and preserves it after restart", async () => {
-    const { directory, sink } = createSink();
+    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-audit-batch-"));
+    directories.push(directory);
     const databasePath = join(directory, "audit.sqlite");
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const options = { batchSize: 2, privateKey, now: () => new Date("2026-11-27T10:00:00.000Z") };
@@ -464,7 +465,6 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       expect(await configured.listPendingCheckpointBatches()).toHaveLength(1);
     } finally {
       configured.close();
-      sink.close();
     }
 
     const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
