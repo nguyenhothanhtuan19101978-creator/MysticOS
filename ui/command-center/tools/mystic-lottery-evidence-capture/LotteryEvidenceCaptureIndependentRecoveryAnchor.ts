@@ -271,3 +271,64 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProvi
   }
   return head;
 }
+
+/**
+ * Deterministic in-memory CAS provider for synthetic tests only.
+ * It is intentionally process-local and provides NO independent custody,
+ * durability, WORM guarantee, or protection against process/state reset.
+ */
+export class InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider
+implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
+  private head: LotteryEvidenceCaptureIndependentRecoveryAnchorHead | null = null;
+
+  async readLatest(): Promise<LotteryEvidenceCaptureIndependentRecoveryAnchorHead | null> {
+    return this.head ? { ...this.head } : null;
+  }
+
+  async compareAndAppend(
+    input: LotteryEvidenceCaptureIndependentRecoveryAnchorCompareAndAppendInput,
+  ): Promise<{
+    readonly disposition: "appended" | "already_committed";
+    readonly head: LotteryEvidenceCaptureIndependentRecoveryAnchorHead;
+  }> {
+    if (!Number.isSafeInteger(input.expectedPreviousSequence) || input.expectedPreviousSequence < 0) {
+      throw new Error("Expected previous anchor sequence is malformed");
+    }
+    if (input.expectedPreviousDigest !== null && !HASH_PATTERN.test(input.expectedPreviousDigest)) {
+      throw new Error("Expected previous anchor digest is malformed");
+    }
+
+    const parsed = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(input.canonicalStatement);
+    const digest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(parsed);
+    const candidate: LotteryEvidenceCaptureIndependentRecoveryAnchorHead = {
+      anchorSequence: parsed.anchorSequence,
+      anchorDigest: digest,
+      canonicalStatement: input.canonicalStatement,
+    };
+
+    // Exact retry after an ambiguous successful commit is the only accepted
+    // operation when the provider has already advanced beyond the caller's CAS base.
+    if (this.head &&
+        this.head.anchorSequence === candidate.anchorSequence &&
+        this.head.anchorDigest === candidate.anchorDigest &&
+        this.head.canonicalStatement === candidate.canonicalStatement) {
+      return { disposition: "already_committed", head: { ...this.head } };
+    }
+
+    const currentSequence = this.head?.anchorSequence ?? 0;
+    const currentDigest = this.head?.anchorDigest ?? null;
+    if (currentSequence !== input.expectedPreviousSequence ||
+        currentDigest !== input.expectedPreviousDigest) {
+      throw new Error("Independent recovery anchor compare-and-append conflict");
+    }
+    if (parsed.anchorSequence !== currentSequence + 1 ||
+        parsed.previousAnchorDigest !== currentDigest) {
+      throw new Error("Independent recovery anchor sequence or predecessor mismatch");
+    }
+
+    // No await occurs between compare and mutation: atomic within this JS process.
+    this.head = candidate;
+    return { disposition: "appended", head: { ...candidate } };
+  }
+}
+
