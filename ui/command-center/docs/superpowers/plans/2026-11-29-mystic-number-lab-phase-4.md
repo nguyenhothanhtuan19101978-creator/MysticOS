@@ -124,3 +124,19 @@ No UI/dashboard, persistence/experiment registry, live connectors/crawling, Sche
 5. Add leakage-safe walk-forward evaluation.
 6. Integrate evidence with HEE and source-quality diagnostics.
 7. Run full Research tests, lint, build and clean-tree verification.
+
+## Forward-compatible forecast evaluation requirements
+
+This section records requirements for a future forecast-specific evaluation track. It does not reopen or retroactively redefine completed P4 work, and it does not claim that the current P4 walk-forward adapter already evaluates probability forecasts.
+
+- Define the forecast target/event, candidate universe, horizon, forecast origin, as-of cutoff and eligible information set before evaluation.
+- Evaluate all candidate models and the mandatory baseline on exactly matched chronological origins and targets. The baseline is a forecast-producing model, distinct from the existing runNullValidation statistical surrogate/null-test stage.
+- Record full predictive distributions and score them with proper scoring rules: multiclass log-loss and Brier score where the event representation makes those scores appropriate. Specify zero-probability handling before evaluation; do not silently clip probabilities after observing outcomes.
+- Report calibration with reliability bins/curves or suitable categorical calibration diagnostics, including bin counts and uncertainty. Calibration must be assessed on data not used to fit the model or its calibrator.
+- Compare paired per-origin losses against the baseline. Diebold–Mariano, permutation or block-bootstrap inference is conditional on justified assumptions about serial dependence, overlap, sample size and the test family; report effect size and uncertainty, not only p-values.
+- Include every attempted model, feature family, target, region, hyperparameter search and expert configuration in the declared multiplicity/search accounting. Apply the preregistered correction and preserve failed/negative experiments.
+- Treat each region, station, prize tier and target definition as a distinct scope unless a pooling model is explicitly specified and validated. Do not infer a common probability universe across scopes.
+- Conformal prediction is an optional set-valued layer with explicit nonconformity score, calibration/evaluation partition, alpha, empirical coverage and set size. Do not state distribution-free coverage guarantees for dependent/drifting sequences unless the method's assumptions justify them.
+- Ensemble weights and meta-learners must be fitted only from aligned out-of-sample component predictions in a chronological meta-training layer. The final holdout is not used for model selection, weighting, calibration or threshold choice.
+
+No model is predictive merely because it passes structural null tests or detects historical anomaly. The future forecast track must demonstrate reproducible improvement over the baseline on untouched chronological evaluation data, or record no_edge_detected / inconclusive.
