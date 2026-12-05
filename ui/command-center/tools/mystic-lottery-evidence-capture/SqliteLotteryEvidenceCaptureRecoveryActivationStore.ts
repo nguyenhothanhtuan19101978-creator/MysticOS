@@ -138,7 +138,10 @@ implements LotteryEvidenceCaptureRecoveryActivationStore {
 }
 
 function isValidPointer(value: LotteryEvidenceCaptureRecoveryLiveStatePointer): boolean {
-  return Number.isSafeInteger(value.generation) && value.generation >= 1 &&
+  const keys = Object.keys(value).sort();
+  const expected = ["activationId", "archiveStoreId", "auditStoreId", "generation", "payloadDigest"];
+  return keys.length === expected.length && keys.every((key, index) => key === expected[index]) &&
+    Number.isSafeInteger(value.generation) && value.generation >= 1 &&
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.activationId) &&
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.auditStoreId) &&
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.archiveStoreId) &&
