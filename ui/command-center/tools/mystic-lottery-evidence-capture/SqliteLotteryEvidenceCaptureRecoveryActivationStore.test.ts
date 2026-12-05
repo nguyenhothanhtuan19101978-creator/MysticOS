@@ -268,8 +268,10 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
           payloadDigest: "a".repeat(64), auditStoreId: "audit-target-001",
           archiveStoreId: "archive-target-001" }
       });
+      const keepAlive = setInterval(() => {}, 1_000);
       writeFileSync(committedPath, "commit-complete-wal-connection-still-open");
       await new Promise(() => {});
+      clearInterval(keepAlive);
     `;
     const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", source,
       databasePath, committedPath],
