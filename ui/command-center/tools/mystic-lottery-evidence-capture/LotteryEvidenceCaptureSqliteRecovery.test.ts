@@ -241,10 +241,10 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         auditTarget,
         archiveTarget,
         trust: source.trust,
-      })).rejects.toThrow(/discard BOTH target databases/i);
-      // The audit DB may already have been restored. It is explicitly not safe
-      // to activate or reuse either target after a cross-file partial failure.
-      expect(auditTarget.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(1);
+      })).rejects.toThrow(/Both SQLite recovery targets must be empty/i);
+      // Both-target preflight must reject before the first database is mutated.
+      expect(auditTarget.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(0);
+      expect(auditTarget.exportRecoverySnapshotParts(createdAt).checkpointOutbox).toHaveLength(0);
     } finally {
       archiveTarget.close();
       auditTarget.close();
@@ -252,4 +252,61 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       source.audit.close();
     }
   });
+
+  it("discards a cross-database partial restore and succeeds on a fresh target pair", async () => {
+    const source = await sourceFixture();
+    const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      auditStore: source.audit,
+      archiveStore: source.archive,
+      createdAt,
+      trust: source.trust,
+    });
+    const failedDir = directory("mystic-sqlite-recovery-fault-");
+    const failedAudit = new SqliteLotteryEvidenceCaptureAuditSink(join(failedDir, "audit.sqlite"));
+    const failedArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(failedDir, "archive.sqlite"),
+      source.trust.archiveTrustedKeys,
+    );
+    try {
+      const interruptedArchive = {
+        async exportCanonicalEntries() { return [] as readonly string[]; },
+        async restoreCanonicalEntries() { throw new Error("synthetic_archive_restore_interruption"); },
+      };
+      await expect(restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        snapshot,
+        auditTarget: failedAudit,
+        archiveTarget: interruptedArchive,
+        trust: source.trust,
+      })).rejects.toThrow(/discard BOTH target databases.*synthetic_archive_restore_interruption/i);
+      expect(failedAudit.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(1);
+      // The partially restored pair is intentionally abandoned. Retry only
+      // with two newly created empty database files.
+      const retryDir = directory("mystic-sqlite-recovery-retry-");
+      const retryAudit = new SqliteLotteryEvidenceCaptureAuditSink(join(retryDir, "audit.sqlite"));
+      const retryArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(retryDir, "archive.sqlite"),
+        source.trust.archiveTrustedKeys,
+      );
+      try {
+        const result = await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          snapshot,
+          auditTarget: retryAudit,
+          archiveTarget: retryArchive,
+          trust: source.trust,
+        });
+        expect(result).toMatchObject({ restoredAuditEvents: 1, restoredArchiveEntries: 1 });
+        expect(retryAudit.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(1);
+        expect(await retryArchive.exportCanonicalEntries()).toEqual(snapshot.payload.archiveEntries);
+      } finally {
+        retryArchive.close();
+        retryAudit.close();
+      }
+    } finally {
+      failedArchive.close();
+      failedAudit.close();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
 });
