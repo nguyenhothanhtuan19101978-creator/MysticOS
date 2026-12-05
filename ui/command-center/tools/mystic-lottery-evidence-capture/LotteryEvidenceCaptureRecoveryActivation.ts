@@ -63,8 +63,12 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
 
   const current = await input.activationStore.readCurrent();
   const currentGeneration = current?.generation ?? 0;
-  if (!Number.isSafeInteger(currentGeneration) || currentGeneration < 0) {
-    throw new Error("Live-state pointer generation is invalid");
+  if (!Number.isSafeInteger(currentGeneration) || currentGeneration < 0 ||
+      (current !== null && !isValidPointer(current))) {
+    throw new Error("Live-state pointer is malformed or has an invalid generation");
+  }
+  if (!Number.isSafeInteger(currentGeneration + 1)) {
+    throw new Error("Live-state pointer generation is exhausted");
   }
 
   const audit = input.auditTarget.exportRecoverySnapshotParts(input.snapshot.payload.createdAt);
@@ -138,6 +142,18 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     throw new Error("Recovery activation committed but exact live-pointer read-back failed; manual reconciliation required");
   }
   return Object.freeze({ disposition: "promoted", pointer: readBack });
+}
+
+function isValidPointer(value: LotteryEvidenceCaptureRecoveryLiveStatePointer): boolean {
+  const keys = Object.keys(value).sort();
+  const expected = ["activationId", "archiveStoreId", "auditStoreId", "generation", "payloadDigest"];
+  return keys.length === expected.length && keys.every((key, index) => key === expected[index]) &&
+    Number.isSafeInteger(value.generation) && value.generation >= 1 &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.activationId) &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.auditStoreId) &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.archiveStoreId) &&
+    value.auditStoreId !== value.archiveStoreId &&
+    /^[a-f0-9]{64}$/.test(value.payloadDigest);
 }
 
 function samePointer(
