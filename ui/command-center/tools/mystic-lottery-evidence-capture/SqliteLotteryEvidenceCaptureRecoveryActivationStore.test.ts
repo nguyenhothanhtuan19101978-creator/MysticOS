@@ -175,16 +175,18 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
         "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
         "VALUES (1, 1, ?, ?, ?, ?)"
       ).run("uncommitted-candidate", "a".repeat(64), "audit-target-001", "archive-target-001");
+      const keepAlive = setInterval(() => {}, 1_000);
       writeFileSync(readyPath, "uncommitted-write-visible-inside-child");
       await new Promise(() => {});
+      clearInterval(keepAlive);
     `;
     const child = spawn(process.execPath, ["--input-type=module", "-e", source, databasePath, readyPath],
       { cwd: process.cwd(), windowsHide: true, stdio: "ignore" });
+    const exited = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
+      resolve => child.once("close", (code, signal) => resolve({ code, signal })),
+    );
     try {
       await waitForFile(readyPath);
-      const exited = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
-        resolve => child.once("close", (code, signal) => resolve({ code, signal })),
-      );
       child.kill();
       const termination = await exited;
       expect(termination.code).not.toBe(0);
