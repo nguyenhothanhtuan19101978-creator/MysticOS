@@ -162,3 +162,10 @@ The corresponding tests have been authored on `main` but are pending execution o
 Exit criteria for this increment also require a recovery-drill harness that records elapsed restore time and verifies the full expected checkpoint chain plus checkpoint/archive-link signatures. RTO <= 60 minutes and RPO = 0 after session completion remain targets until an actual measured drill is completed; no target is declared achieved by unit tests.
 
 A real independently administered anchor provider remains a separate future authorization and evidence exercise. Production readiness remains BLOCKED.
+
+
+### 27.3 synthetic recovery-drill harness (authored; Machine 2 verification pending)
+
+A provider-neutral local harness now copies the complete signed archive chain from genesis into an empty restore target. Before copying, it verifies the source chain and compares its archive sequence and head checkpoint digest against the independently supplied expected anchor head. Each entry is appended as exact canonical bytes and immediately read back byte-for-byte. The restored destination is then fully reloaded and verified for sequence continuity, checkpoint signatures, archive-link signatures, record order, and exact anchored head.
+
+The harness reports restored record count, archive sequence, head digest, and elapsed monotonic milliseconds. Synthetic tests cover a complete three-entry restore, source-behind-anchor rejection, invalid source signing-key verification, and monotonic clock regression. This is a deterministic local protocol drill only: its elapsed time does not establish production RTO, and the in-memory destination does not establish independent custody. Full audit database + outbox + archive restoration and a measured operational drill remain open.
