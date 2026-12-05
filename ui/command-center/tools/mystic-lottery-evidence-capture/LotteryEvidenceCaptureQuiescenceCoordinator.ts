@@ -281,6 +281,10 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           this.ownerTerminationAuthorities.has(authority.authorityId)) {
         throw new Error("Owner-termination authority ID is malformed or duplicated");
       }
+      if (typeof authority.publicKeyPem !== "string" ||
+          !authority.publicKeyPem.includes("-----BEGIN PUBLIC KEY-----")) {
+        throw new Error("Owner-termination authority configuration must contain a public key PEM, never a private key");
+      }
       const publicKey = createPublicKey(authority.publicKeyPem);
       if (publicKey.asymmetricKeyType !== "ed25519") {
         throw new Error("Owner-termination authority keys must use Ed25519");
@@ -1092,8 +1096,10 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       const state = this.requireState();
       if (state.mode !== "FREEZING" || state.freeze_id !== record.freezeId ||
           state.epoch !== record.epoch ||
-          state.freeze_owner_instance_id !== this.processInstanceId) {
-        throw new Error("Owner-termination reconciliation requires the exact active freeze owner and epoch");
+          state.freeze_owner_instance_id !== this.processInstanceId ||
+          state.participant_manifest_digest !== this.participantManifestDigest ||
+          !state.freeze_started_at || !isCanonicalUtcTimestamp(state.freeze_started_at)) {
+        throw new Error("Owner-termination reconciliation requires the exact active freeze owner, epoch and manifest");
       }
       const activeLeaseCount = this.getLeaseCount(record.epoch);
       if (activeLeaseCount === 0) {
@@ -1130,6 +1136,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         initialState.participant_manifest_digest !== this.participantManifestDigest ||
         !initialState.freeze_started_at ||
         !isCanonicalUtcTimestamp(initialState.freeze_started_at) ||
+        Date.parse(payload.lease.acquiredAt) > Date.parse(initialState.freeze_started_at) ||
         Date.parse(payload.evidence.verifiedAt) < Date.parse(initialState.freeze_started_at)) {
       throw new Error("Owner-termination reconciliation does not match the durable RECOVERY_REQUIRED case or post-freeze evidence time");
     }
@@ -1152,6 +1159,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           state.participant_manifest_digest !== this.participantManifestDigest ||
           !state.freeze_started_at ||
           !isCanonicalUtcTimestamp(state.freeze_started_at) ||
+          Date.parse(payload.lease.acquiredAt) > Date.parse(state.freeze_started_at) ||
           Date.parse(payload.evidence.verifiedAt) < Date.parse(state.freeze_started_at)) {
         throw new Error("Owner-termination reconciliation case or evidence time changed before receipt commit");
       }
@@ -1222,7 +1230,13 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       receiptId: row.receipt_id,
       freezeId: row.freeze_id,
       epoch: row.epoch,
-      lease: Object.freeze(JSON.parse(row.lease_snapshot_json) as LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity),
+      lease: (() => {
+        const snapshot = JSON.parse(row.lease_snapshot_json) as LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity;
+        return Object.freeze({
+          ...snapshot,
+          participantIds: Object.freeze([...snapshot.participantIds]),
+        });
+      })(),
       authorityId: row.authority_id,
       evidenceReference: row.evidence_reference,
       evidenceSha256: row.evidence_sha256,
