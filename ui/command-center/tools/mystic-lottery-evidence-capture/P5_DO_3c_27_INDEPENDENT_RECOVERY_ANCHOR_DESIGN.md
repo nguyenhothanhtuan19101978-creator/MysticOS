@@ -241,3 +241,23 @@ The two database files still cannot participate in one SQLite transaction. If an
 The preflight narrows avoidable partial restores but is not a cross-process lock or atomic two-file reservation. Callers must ensure exclusive ownership of fresh restore targets for the duration of the operation and must never activate a target pair after any restore exception. No automatic deletion, replacement, or live-database switch is performed.
 
 Synthetic tests now cover: non-empty archive target rejected before audit mutation; injected archive interruption after audit restore; explicit disposal of the partial pair; and successful retry using two fresh SQLite files. Machine 2 Vitest and TypeScript results are required before acceptance. This remains a local synthetic drill and does not establish production RTO, independent custody, WORM retention, or production readiness.
+
+
+### 27.3c.1 — Verified recovery activation gate (authored; Machine 2 verification pending)
+
+Added `LotteryEvidenceCaptureRecoveryActivation.ts` as a provider-neutral promotion gate. It does not rename, copy, delete, overwrite, or replace either SQLite database. It changes only a single live-state pointer through an injected activation-store contract.
+
+Before promotion, the gate:
+- Re-exports the audit events, audit chain, checkpoint outbox, and exact archive entry bytes from the proposed restored pair.
+- Reconstructs the canonical recovery snapshot and requires byte-for-byte equality with the previously verified snapshot.
+- Re-verifies the complete snapshot against the supplied signed independent anchor and trusted archive keys.
+- Requires distinct, validated audit/archive store identities.
+- Uses one atomic generation compare-and-swap for the live-state pointer and requires exact read-back.
+
+Failure behavior:
+- Snapshot mismatch or anchor verification failure: no activation-store write.
+- Stale generation / CAS conflict: fail closed; do not overwrite the current live pointer.
+- Lost CAS response: read back once and accept only the exact intended pointer; otherwise report an ambiguous outcome for manual reconciliation. Never blindly retry with a new generation.
+- Exact repeat of the already active candidate: return `already_active` without incrementing generation.
+
+The activation-store interface is a contract, not a production implementation. Its real implementation must provide durable atomic CAS and read-back under a separately reviewed concurrency and crash model. Test doubles prove only state-machine behavior. No automatic database-file promotion, deletion, rollback, or live-handle replacement is implemented. Machine 2 Vitest and TypeScript verification are pending. This does not establish independent custody, measured RPO/RTO, or production readiness.
