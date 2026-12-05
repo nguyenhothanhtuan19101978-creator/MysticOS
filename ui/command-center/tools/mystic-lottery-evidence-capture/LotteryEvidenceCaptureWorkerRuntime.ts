@@ -179,11 +179,13 @@ function samePointer(
     left.archiveStoreId === right.archiveStoreId;
 }
 
+type VerifiedStartupResolution = Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
+  disposition: "active-and-verified" | "already-active";
+}>;
+
 function isVerifiedResolution(
   value: LotteryEvidenceCaptureRecoveryStartupResolution,
-): value is Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
-  disposition: "active-and-verified";
-}> {
+): value is VerifiedStartupResolution {
   return value.disposition === "active-and-verified";
 }
 
