@@ -29,6 +29,7 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorOutboxReader {
 
 export interface LotteryEvidenceCaptureIndependentRecoveryAnchorAuditReader {
   verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification>;
+  getChainHashAtSequence(sequence: number): Promise<string | null>;
 }
 
 export type LotteryEvidenceCaptureIndependentRecoveryAnchorReconciliationStatus =
@@ -112,6 +113,9 @@ export async function reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(i
     input.archiveReader.list(),
     input.outbox.listPendingCheckpointBatches(),
   ]);
+  const anchoredAuditPrefixHash = audit.headSequence >= anchor.auditEventSequence
+    ? await input.audit.getChainHashAtSequence(anchor.auditEventSequence)
+    : null;
   const archiveVerification = archiveIds.length === 0
     ? {
         valid: true,
@@ -197,7 +201,7 @@ export async function reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(i
 
   const auditBehindOrDiverged =
     audit.headSequence < anchor.auditEventSequence ||
-    (audit.headSequence === anchor.auditEventSequence && audit.headHash !== anchor.auditHeadHash);
+    anchoredAuditPrefixHash !== anchor.auditHeadHash;
   const archiveBehindOrDiverged =
     archiveVerification.headArchiveSequence < anchor.archiveSequence ||
     (archiveVerification.headArchiveSequence === anchor.archiveSequence &&
