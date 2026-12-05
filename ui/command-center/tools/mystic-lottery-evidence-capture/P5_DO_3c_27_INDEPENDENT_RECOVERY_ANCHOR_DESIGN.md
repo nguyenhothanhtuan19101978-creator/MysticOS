@@ -43,7 +43,7 @@ Version 1 of a signed anchor statement must bind, at minimum:
 - Dedicated anchor signer key ID and key version.
 - Ed25519 signature over the canonical statement payload.
 
-All hashes must be lowercase 64-character SHA-256 hex strings. Sequences must be non-negative safe integers. Genesis is represented explicitly; an empty archive must not be confused with an unknown or unavailable anchor.
+All hashes must be lowercase 64-character SHA-256 hex strings. Sequences must be non-negative safe integers. Genesis is represented explicitly: an empty archive has `archiveSequence=0` and `archiveHeadCheckpointDigest=null`; an absent checkpoint has `checkpointSequence=0` and `checkpointDigest=null`. A real empty-audit checkpoint may also have `checkpointSequence=0` with a non-null digest. An empty archive must not be confused with an unknown or unavailable anchor.
 
 The signed statement is a claim about a precise local verified prefix. It must not contain credentials, source evidence bytes, manifests with personal data, or production secrets.
 
@@ -130,5 +130,11 @@ P5.DO.3c.27 starts with this design baseline. Implementation should proceed in t
 
 - **27.1:** pure canonical anchor statement, dedicated signing/verification logic, provider-neutral monotonic anchor port, and deterministic unit tests.
 - **27.2:** worker reconciliation and crash/retry integration using only an in-memory synthetic provider, including simultaneous archive+outbox rollback detection.
+
+### 27.2 implementation notes (synthetic local only)
+
+The read-only reconciliation gate verifies the signed anchor, the local audit chain and its hash at the anchored prefix, the complete archive chain, and exact bindings between archived archive entries and `archived_verified` outbox rows. It distinguishes an unavailable/invalid anchor, invalid local state, a detected rollback, a verified local state ahead of the anchor, and an exact anchored match.
+
+The first reconciliation slice does not advance the anchor, does not alter the worker capture-completion boundary, and does not implement crash-safe prepared-anchor persistence. Those remain required before claiming the full 27.2 integration acceptance. The in-memory provider remains a protocol test double only.
 
 A real independently administered anchor provider remains a separate future authorization and evidence exercise. Production readiness remains BLOCKED.
