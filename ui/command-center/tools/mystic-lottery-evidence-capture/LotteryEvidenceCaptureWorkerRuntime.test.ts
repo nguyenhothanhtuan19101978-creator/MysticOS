@@ -354,6 +354,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     const harness = createRuntimeHarness({
       initialPointer: pointerOne,
       initialResolution: makeResolution(pointerOne, pairOne),
+      drainTimeoutMs: 10,
       createWorker: () => ({
         capture: async () => {
           entered.resolve();
