@@ -301,9 +301,15 @@ export class LotteryEvidenceCaptureWorker {
           prePublishVerification.errors.join(", "));
       }
 
-      const published = await archive.publisher.append(exactEntryJson);
-      if (published.archiveRecordId !== archiveRecordId) {
-        throw new Error("Checkpoint archive publisher returned a mismatched record identity");
+      // A previous attempt may have committed the exact entry before the
+      // worker crashed or failed to acknowledge the outbox. In that case the
+      // verified durable entry is the publish result: do not require every
+      // publisher implementation to support duplicate append retries.
+      if (existingIndex < 0) {
+        const published = await archive.publisher.append(exactEntryJson);
+        if (published.archiveRecordId !== archiveRecordId) {
+          throw new Error("Checkpoint archive publisher returned a mismatched record identity");
+        }
       }
       const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
         reader: archive.reader,
