@@ -320,3 +320,95 @@ A single integrated regression now exercises the durable activation pointer thro
 5. A stale generation-1 retry with a conflicting generation-2 candidate must return false and leave generation 2 unchanged.
 
 This combined test is a deterministic local process-termination regression. It is not a power-loss, storage-controller cache-loss, filesystem-corruption, or hardware-failure test. It does not establish WORM retention, independent custody, production RPO/RTO, or production readiness. Machine 2 Vitest and TypeScript verification are required before acceptance.
+
+### 27.3c.4 — recovery activation integration and end-to-end verification (design proposal)
+
+#### Current integration gap
+
+The existing pieces are individually implemented:
+- LotteryEvidenceCaptureSqliteRecovery.ts verifies a signed snapshot, preflights two empty restore targets, restores audit/outbox and archive, then requires exact canonical read-back. A failure after the first database commits makes BOTH targets disposable.
+- LotteryEvidenceCaptureRecoveryActivation.ts re-exports the proposed pair, requires exact snapshot equality, verifies the signed anchor, and performs generation CAS with exact pointer read-back.
+- SqliteLotteryEvidenceCaptureRecoveryActivationStore.ts persists the single live-state pointer in SQLite and has passed the combined local process crash-recovery regression in 27.3c.3.
+
+They are not yet an end-to-end recovery activation workflow. In particular:
+1. The activation API accepts auditStoreId/archiveStoreId separately from the target handles; it cannot prove those identifiers actually name those handles.
+2. The pointer persists store IDs, but there is no resolver contract that maps a pointer back to the exact store pair after a process restart.
+3. There is no single orchestrator enforcing fresh-pair allocation, restore failure disposal, identity binding, promotion, and post-promotion resolution as one ordered workflow.
+4. A successful pointer CAS alone does not prove the application can reopen and use the pointed-to pair after restart. The capture worker currently receives audit/archive dependencies directly and does not resolve them through this live-state pointer.
+
+#### Proposed scope
+
+Add a provider-neutral recovery orchestration layer, proposed file:
+LotteryEvidenceCaptureRecoveryOrchestrator.ts
+
+The design has four explicit boundaries:
+
+**A. Fresh target-pair factory**
+
+A factory creates a new, exclusive candidate pair and returns:
+- a stable, validated auditStoreId;
+- a stable, validated archiveStoreId, distinct from the audit ID;
+- the audit and archive store handles;
+- a pair/candidate identity and a lifecycle state that prevents reuse after any restore failure.
+
+The IDs must be minted or attested by the factory/provider, not supplied as unrelated caller strings. The factory must guarantee exclusive ownership of both empty targets until the orchestration completes. If either restore phase fails, the pair is marked abandoned/disposable and cannot be passed to activation or reused for a retry. The orchestrator must not delete files automatically.
+
+**B. Recovery store resolver**
+
+Define a resolver that accepts the persisted live-state pointer and returns the store pair identified by its auditStoreId/archiveStoreId. It must reject unknown, mismatched, retired, partial, or cross-paired identities. The resolver must not trust filesystem paths supplied by an untrusted pointer; stable IDs map through provider-owned configuration/catalog. For the local synthetic drill, a deterministic test registry may map IDs to known temporary SQLite paths. This test registry is not a production store catalog.
+
+**C. Ordered recovery orchestration**
+
+The orchestrator performs, in order:
+1. Parse/canonicalize the supplied snapshot and verify it against the supplied signed anchor and trusted archive keys before target allocation.
+2. Allocate one new exclusive target pair from the factory; verify the pair is empty and its IDs are distinct and valid.
+3. Restore using restoreLotteryEvidenceCaptureSqliteRecoverySnapshot. Any exception abandons the entire pair; no activation-store write is permitted.
+4. Re-export through the returned handles and verify exact snapshot bytes and signed anchor again.
+5. Bind the candidate's store IDs to the exact factory-issued pair identity; do not accept caller-supplied ID/handle combinations.
+6. Promote through promoteLotteryEvidenceCaptureRecoveryCandidate using the durable activation store's CAS.
+7. Read the pointer back exactly, resolve it through the resolver, and verify that the resolved pair maps to the same provider-issued identities and re-exports the same snapshot digest/bytes.
+8. Return an activated/resolvable result only after all required read-backs pass.
+
+A CAS conflict must not overwrite the current pointer. A lost response may be accepted only through exact pointer read-back. If a pointer is committed but the resolver or post-activation verification then fails, do not blindly roll the pointer backward or delete either pair. Return a distinct committed-but-unresolvable/manual-reconciliation outcome, preserve both pairs, and block normal use until reconciliation. A new generation is not created as an automatic retry.
+
+**D. Startup/live-state resolution**
+
+Add a provider-neutral read path that:
+- reads the current pointer;
+- validates its exact schema, generation, digest and identities;
+- resolves the referenced pair through the trusted resolver;
+- re-exports the pair and checks the pointer payloadDigest against the canonical snapshot;
+- verifies the snapshot against the trusted signed anchor/key resolvers before exposing handles.
+
+No fallback to an older pair is automatic. If the pointer is missing, malformed, references unknown IDs, or its pair fails verification, the system fails closed and reports recovery-required/manual reconciliation. Do not silently select source databases or a prior generation.
+
+#### Required synthetic end-to-end test matrix
+
+Use synthetic fixtures, temporary local SQLite files, generated test-only Ed25519 keys, and an injected deterministic registry/factory. Do not use production records or keys.
+
+1. Happy path: export a signed source snapshot; allocate a fresh pair; restore; promote; resolve the pointer; verify exact pair IDs, snapshot digest, canonical bytes and signatures.
+2. Restart path: close all handles and activation store; recreate the resolver from the deterministic test registry; reopen the activation store; resolve and verify the same active pair.
+3. Restore failure: inject audit or archive restore failure; prove no pointer change, pair marked abandoned, and retry allocates two new store IDs/targets.
+4. Pre-promotion mismatch or invalid anchor: prove no CAS attempt and no pointer change.
+5. CAS stale-generation conflict: prove the current pointer and its resolved pair remain unchanged.
+6. Lost CAS response: accept only exact read-back; a nonmatching or unavailable read-back returns ambiguous/manual-reconciliation without a second write.
+7. Identity substitution: pair IDs from one factory allocation cannot be combined with handles from another pair; resolver rejects cross-paired or unknown IDs.
+8. Post-commit resolution failure: preserve the committed pointer and both candidate/source pairs; report committed-but-unresolvable and do not auto-rollback.
+9. Startup fail-closed: missing pointer, malformed pointer, missing store mapping, digest mismatch and invalid anchor never expose store handles.
+10. Idempotent retry: an exact already-active candidate returns already_active and does not increment generation or allocate/restore another pair.
+
+#### Acceptance gates
+
+- One orchestration entry point owns the full ordering; callers cannot invoke promotion with arbitrary unrelated IDs/handles through this path.
+- Target-pair identity is factory-issued and resolver-verifiable across close/reopen.
+- No activation write occurs before both restored stores pass exact snapshot read-back and signed-anchor verification.
+- After activation, a fresh resolver/activation-store instance can reopen the exact pair and re-verify its bytes and signatures.
+- Every failure state is explicit: rejected-before-write, restore-abandoned, CAS-conflict, ambiguous-commit, committed-but-unresolvable, or active-and-verified.
+- Existing worker wiring is not silently changed. A later separately reviewed increment must define how the runtime obtains its live audit/archive dependencies from the resolved pointer and how to drain/replace in-flight handles safely. Until then, this increment proves the recovery activation control plane and startup resolution contract, not automatic worker hot-swapping.
+- No automatic deletion, overwrite, rename, source-pair mutation, or fallback rollback is permitted.
+
+#### Explicit non-goals and limitations
+
+This is a local synthetic integration and restart-verification increment. It does not add a production store catalog, cross-host resolver, WORM custody, independent monotonic authority, power-loss/hardware failure proof, production live-handle switching, or measured RPO/RTO. It does not change capture behavior or activate any production data. Any real deployment requires a separately reviewed provider identity, durable registry, trust-root lifecycle, concurrency model and operational drill.
+
+Implementation must begin only after this design proposal is reviewed. Machine 2 verification remains the acceptance authority for the resulting code.
