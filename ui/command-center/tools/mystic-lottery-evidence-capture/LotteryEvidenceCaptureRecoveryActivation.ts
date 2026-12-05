@@ -38,8 +38,9 @@ export interface LotteryEvidenceCaptureRecoveryActivationCandidate {
  * canonical snapshot byte-for-byte, and re-verifying the signed anchor.
  *
  * This changes only a provider-owned live-state pointer. It never renames,
- * copies, deletes, or overwrites SQLite files. The activation store must provide
- * a durable atomic CAS in production; an in-memory implementation is test-only.
+ * copies, deletes, or overwrites SQLite files. The local SQLite implementation
+ * provides durable single-file CAS, but is not independent custody or WORM.
+ * Any production provider still requires a reviewed durability and trust model.
  */
 export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   readonly snapshot: LotteryEvidenceCaptureRecoverySnapshot;
