@@ -41,6 +41,7 @@ interface OperationContext {
   readonly participants: ReadonlySet<string>;
   pendingNestedOperations: number;
   readonly nestedOperationWaiters: Array<() => void>;
+  readonly nestedErrors: unknown[];
   active: boolean;
 }
 
@@ -395,6 +396,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         participants: new Set(normalized),
         pendingNestedOperations: 0,
         nestedOperationWaiters: [],
+        nestedErrors: [],
         active: true,
       };
     });
@@ -459,13 +461,21 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   ): Promise<T> {
     this.assertCoordinatorContext(context);
     context.pendingNestedOperations += 1;
-    return this.executeWithinCurrentContext(work).finally(() => {
+    const nested = this.executeWithinCurrentContext(work).catch(error => {
+      context.nestedErrors.push(error);
+      throw error;
+    });
+    const scoped = nested.finally(() => {
       context.pendingNestedOperations -= 1;
       if (context.pendingNestedOperations === 0) {
         const waiters = context.nestedOperationWaiters.splice(0);
         for (const resolveWaiter of waiters) resolveWaiter();
       }
     });
+    // The parent operation observes the failure after draining all children,
+    // even when a caller accidentally drops the returned Promise.
+    void scoped.catch(() => undefined);
+    return scoped;
   }
 
   private async waitForNestedOperations(context: OperationContext): Promise<void> {
@@ -503,6 +513,12 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           callbackError = error;
         }
         await this.waitForNestedOperations(context);
+        if (context.nestedErrors.length > 0) {
+          const errors = callbackFailed
+            ? [callbackError, ...context.nestedErrors]
+            : [...context.nestedErrors];
+          throw new AggregateError(errors, "One or more nested quiescence participants failed");
+        }
         if (callbackFailed) throw callbackError;
         return result as T;
       });
