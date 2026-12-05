@@ -5,6 +5,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import {
+  readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
+  serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value === "string" || typeof value === "boolean" || typeof value === "number") {
@@ -475,6 +482,106 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
         checkpointSequence: 2,
         state: "pending",
         checkpoint: { sequence: 2 },
+      });
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("persists the exact prepared archive entry and acknowledges only after full archive verification", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-audit-outbox-"));
+    directories.push(directory);
+    const databasePath = join(directory, "audit.sqlite");
+    const archivePath = join(directory, "archive.sqlite");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const trustedKeys = {
+      resolve: async (keyId: string, keyVersion: number) =>
+        keyId === "test-key" && keyVersion === 1
+          ? { publicKey, status: "trusted" as const }
+          : null,
+    };
+    const options = { batchSize: 2, privateKey, now: () => new Date("2026-11-27T10:00:00.000Z") };
+    const sink = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(archivePath, trustedKeys);
+    try {
+      await sink.append(event);
+      const digest = "b".repeat(64);
+      await sink.append({
+        ...event,
+        idempotencyKey: "capture-audit-002",
+        requestId: "request-audit-002",
+        captureId: "capture-audit-002",
+        sourceRecordId: "sha256-" + digest,
+        contentHash: "sha256:" + digest,
+        storageKey: "sha256/bb/" + digest,
+        occurredAt: "2026-11-26T03:01:00.000Z",
+        manifest: {
+          ...event.manifest,
+          captureId: "capture-audit-002",
+          requestId: "request-audit-002",
+          sourceRecordId: "sha256-" + digest,
+          contentHash: "sha256:" + digest,
+          capturedAt: "2026-11-26T03:01:00.000Z",
+        },
+      });
+      const [batch] = await sink.listPendingCheckpointBatches();
+      expect(batch.state).toBe("pending");
+      const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+        archiveRecordId: "checkpoint-batch-2",
+        keyId: "test-key",
+        keyVersion: 1,
+        archivedAt: "2026-11-27T10:01:00.000Z",
+        checkpoint: batch.checkpoint,
+      });
+      const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+        archiveSequence: 1,
+        previousCheckpointDigest: null,
+        record,
+        privateKey,
+      });
+      const exactBytes = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+
+      await sink.prepareCheckpointBatch({
+        checkpointSequence: batch.checkpointSequence,
+        archiveEntryJson: exactBytes,
+        archiveRecordId: record.archiveRecordId,
+      });
+      await expect(sink.prepareCheckpointBatch({
+        checkpointSequence: batch.checkpointSequence,
+        archiveEntryJson: exactBytes + " ",
+        archiveRecordId: record.archiveRecordId,
+      })).rejects.toThrow();
+
+      const prepared = (await sink.listPendingCheckpointBatches())[0];
+      expect(prepared).toMatchObject({
+        state: "prepared",
+        archiveEntryJson: exactBytes,
+        archiveRecordId: record.archiveRecordId,
+      });
+
+      // Publish only the exact bytes already committed to the outbox.
+      await provider.append(prepared.archiveEntryJson!);
+      const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        reader: provider,
+        trustedKeys,
+      });
+      expect(verification.valid).toBe(true);
+      await sink.markCheckpointBatchArchivedVerified({
+        checkpointSequence: batch.checkpointSequence,
+        archiveRecordId: record.archiveRecordId,
+        verification,
+      });
+      expect((await sink.listPendingCheckpointBatches())[0].state).toBe("archived_verified");
+    } finally {
+      provider.close();
+      sink.close();
+    }
+
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    try {
+      expect((await reopened.listPendingCheckpointBatches())[0]).toMatchObject({
+        state: "archived_verified",
+        archiveRecordId: "checkpoint-batch-2",
       });
     } finally {
       reopened.close();
