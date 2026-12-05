@@ -89,11 +89,11 @@ function createFixture(options?: {
       capture: async () => {
         captureCount += 1;
         return {
-        status: 200,
-        finalUrl: request.sourceUrl,
-        redirectChain: [],
-        headers: { "content-type": "application/pdf" },
-        body: new TextEncoder().encode("%PDF synthetic anchor integration"),
+          status: 200,
+          finalUrl: request.sourceUrl,
+          redirectChain: [],
+          headers: { "content-type": "application/pdf" },
+          body: new TextEncoder().encode("%PDF synthetic anchor integration"),
         };
       },
     },
