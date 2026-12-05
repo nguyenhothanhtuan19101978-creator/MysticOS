@@ -165,3 +165,50 @@ The SQLite audit sink now commits each audit event and its chronological chain r
 ## XOSOMB production readiness decision
 
 Machine 1 has separately verified the XOSOMB child-process recovery suite (10/10) and the persistence/durability regression suite (5 files, 33 tests passed). Earlier transport/security regression evidence is 7 files / 117 tests passed / 0 skipped. These are targeted test results, not production approval. See `XOSOMB_PRODUCTION_READINESS_REVIEW.md` for current blockers: publisher permission, production service wiring, accepted-but-unproven NTFS directory-entry durability, coordinated backup/restore, external audit checkpoint retention, and deployment operations. Live capture remains disabled.
+
+
+## Opt-in pointer-based Worker runtime (synthetic integration)
+
+`LotteryEvidenceCaptureWorkerRuntime.ts` adds a parallel, explicitly constructed runtime. It does not change existing `LotteryEvidenceCaptureWorker` construction or silently switch existing callers to the activation pointer.
+
+The runtime:
+- Resolves and verifies the current activation pointer before constructing a Worker.
+- Exposes capture through a generation lease, pinning one audit/archive pair for the complete capture operation.
+- Supports caller-driven `refresh()` only; it adds no polling timer or scheduler.
+- Pauses new admission while checking a refresh. If the authoritative pointer changed, it resolves and constructs the new generation before admitting new work.
+- Keeps old handles open while existing operations hold leases. The default drain timeout is 5000ms and can be configured. A timeout reports a warning and a pending-drain disposition; it never force-closes a busy pair.
+- Closes a retired pair after its final lease is released. A close failure is surfaced and the pair remains available for reconciliation/retry.
+- Fails closed on missing, malformed, stale, substituted or unresolvable pointer state. It never falls back to an older generation.
+- Passes the same `sharedDependencies` object into every Worker factory call. The attempt ledger and immutable object store therefore remain outside pair-generation lifecycle; the audit and archive handles come from the resolved pair.
+
+A caller opts in by supplying a Worker factory that binds the generation's pair while reusing the shared resources:
+
+```ts
+const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+  orchestrator: recoveryOrchestrator,
+  activationStore,
+  sharedDependencies: { attemptLedger, immutableObjectStore },
+  createWorker: ({ targetPair, sharedDependencies }) =>
+    new LotteryEvidenceCaptureWorker({
+      ...stableWorkerOptions,
+      audit: targetPair.auditStore,
+      ledger: sharedDependencies.attemptLedger,
+      store: sharedDependencies.immutableObjectStore,
+      checkpointArchive: {
+        ...checkpointArchiveSigning,
+        outbox: targetPair.auditStore,
+        publisher: targetPair.archiveStore,
+        reader: targetPair.archiveStore,
+      },
+    }),
+});
+
+const startup = await runtime.start();       // fail closed unless verified
+const refreshed = await runtime.refresh();   // manual only
+const capture = await runtime.capture(request, stableAttemptId);
+const stopped = await runtime.stop();        // never force-closes busy handles
+```
+
+Here `stableWorkerOptions` contains the stable transport, limits, lease configuration, version/policy identifiers, clock and optional independent-anchor configuration. `checkpointArchiveSigning` contains the trusted-key resolver and runtime-only Ed25519 signing configuration. Keep those stable resources/configuration outside the resolved audit/archive pair.
+
+Tests: `LotteryEvidenceCaptureWorkerRuntime.test.ts`. The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
