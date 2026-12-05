@@ -1,0 +1,255 @@
+import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
+import {
+  exportLotteryEvidenceCaptureSqliteRecoverySnapshot,
+  restoreLotteryEvidenceCaptureSqliteRecoverySnapshot,
+  type LotteryEvidenceCaptureSqliteRecoveryTrust,
+} from "./LotteryEvidenceCaptureSqliteRecovery.js";
+
+const roots: string[] = [];
+const createdAt = "2026-12-05T10:00:00.000Z";
+const event = {
+  idempotencyKey: "capture-recovery-001",
+  eventType: "lottery.evidence_capture.stored" as const,
+  occurredAt: "2026-12-05T09:00:00.000Z",
+  requestId: "request-recovery-001",
+  captureId: "capture-recovery-001",
+  sourceRecordId: "sha256-" + "a".repeat(64),
+  contentHash: "sha256:" + "a".repeat(64),
+  storageKey: "sha256/aa/" + "a".repeat(64),
+  manifest: {
+    schemaVersion: 1 as const,
+    captureId: "capture-recovery-001",
+    requestId: "request-recovery-001",
+    sourceId: "source-recovery-001",
+    sourceRecordId: "sha256-" + "a".repeat(64),
+    publisherId: "publisher-recovery-001",
+    declaredAuthority: "official_issuer" as const,
+    requestedUrl: "https://lottery.example.vn/synthetic.pdf",
+    finalUrl: "https://lottery.example.vn/synthetic.pdf",
+    redirectChain: [] as string[],
+    capturedAt: "2026-12-05T09:00:00.000Z",
+    httpStatus: 200,
+    mediaType: "application/pdf",
+    contentLengthBytes: 12,
+    contentHash: "sha256:" + "a".repeat(64),
+    captureWorkerVersion: "synthetic-test",
+    capturePolicyVersion: "synthetic-policy",
+    reviewStatus: "pending_review" as const,
+  },
+};
+
+afterEach(() => {
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+function directory(prefix: string): string {
+  const value = mkdtempSync(join(tmpdir(), prefix));
+  roots.push(value);
+  return value;
+}
+
+async function sourceFixture() {
+  const sourceDir = directory("mystic-sqlite-recovery-source-");
+  const archiveKeys = generateKeyPairSync("ed25519");
+  const anchorKeys = generateKeyPairSync("ed25519");
+  const archiveTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-archive" && keyVersion === 1
+        ? { publicKey: archiveKeys.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const anchorTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "synthetic-anchor" && keyVersion === 1
+        ? { publicKey: anchorKeys.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(sourceDir, "audit.sqlite"), {
+    batchSize: 1,
+    privateKey: archiveKeys.privateKey,
+    now: () => new Date("2026-12-05T09:01:00.000Z"),
+  });
+  const archive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+    join(sourceDir, "archive.sqlite"),
+    archiveTrustedKeys,
+  );
+  await audit.append(event);
+  const [batch] = await audit.listPendingCheckpointBatches();
+  const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+    archiveRecordId: "synthetic-recovery-checkpoint-001",
+    keyId: "synthetic-archive",
+    keyVersion: 1,
+    archivedAt: "2026-12-05T09:02:00.000Z",
+    checkpoint: batch.checkpoint,
+  });
+  const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    archiveSequence: 1,
+    previousCheckpointDigest: null,
+    record,
+    privateKey: archiveKeys.privateKey,
+  });
+  const entryJson = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+  await audit.prepareCheckpointBatch({
+    checkpointSequence: 1,
+    archiveEntryJson: entryJson,
+    archiveRecordId: record.archiveRecordId,
+  });
+  await archive.append(entryJson);
+  await audit.markCheckpointBatchArchivedVerified({
+    checkpointSequence: 1,
+    archiveRecordId: record.archiveRecordId,
+    reader: archive,
+    trustedKeys: archiveTrustedKeys,
+  });
+  const parts = audit.exportRecoverySnapshotParts(createdAt);
+  const anchor = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+    statement: {
+      schemaVersion: 1,
+      domain: "mystic-lottery-independent-recovery-anchor-v1",
+      anchorSequence: 1,
+      previousAnchorDigest: null,
+      auditEventSequence: 1,
+      auditHeadHash: parts.auditChain[0].chainHash,
+      archiveSequence: 1,
+      archiveHeadCheckpointDigest: record.checkpointDigest,
+      checkpointSequence: 1,
+      checkpointDigest: record.checkpointDigest,
+      issuedAt: createdAt,
+      keyId: "synthetic-anchor",
+      keyVersion: 1,
+    },
+    privateKey: anchorKeys.privateKey,
+  });
+  const trust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
+    anchor,
+    anchorTrustedKeys,
+    archiveTrustedKeys,
+  };
+  return { audit, archive, trust };
+}
+
+describe("LotteryEvidenceCaptureSqliteRecovery", () => {
+  it("exports, restores and verifies audit, outbox and archive exact bytes against the signed anchor", async () => {
+    const source = await sourceFixture();
+    const targetDir = directory("mystic-sqlite-recovery-target-");
+    const targetAudit = new SqliteLotteryEvidenceCaptureAuditSink(join(targetDir, "audit.sqlite"));
+    const targetArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(targetDir, "archive.sqlite"),
+      source.trust.archiveTrustedKeys,
+    );
+    try {
+      const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        auditStore: source.audit,
+        archiveStore: source.archive,
+        createdAt,
+        trust: source.trust,
+      });
+      const restored = await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        snapshot,
+        auditTarget: targetAudit,
+        archiveTarget: targetArchive,
+        trust: source.trust,
+      });
+      expect(restored).toMatchObject({
+        restoredAuditEvents: 1,
+        restoredArchiveEntries: 1,
+        payloadDigest: snapshot.payloadDigest,
+      });
+      expect(targetAudit.exportRecoverySnapshotParts(createdAt)).toEqual(
+        source.audit.exportRecoverySnapshotParts(createdAt),
+      );
+      expect(await targetArchive.exportCanonicalEntries()).toEqual(
+        await source.archive.exportCanonicalEntries(),
+      );
+      expect(await targetAudit.listPendingCheckpointBatches()).toMatchObject([
+        { checkpointSequence: 1, state: "archived_verified", archiveRecordId: "synthetic-recovery-checkpoint-001" },
+      ]);
+    } finally {
+      targetArchive.close();
+      targetAudit.close();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
+  it("rejects an invalid signed anchor before writing either restore target", async () => {
+    const source = await sourceFixture();
+    const targetDir = directory("mystic-sqlite-recovery-reject-");
+    const targetAudit = new SqliteLotteryEvidenceCaptureAuditSink(join(targetDir, "audit.sqlite"));
+    const targetArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(targetDir, "archive.sqlite"),
+      source.trust.archiveTrustedKeys,
+    );
+    try {
+      const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        auditStore: source.audit,
+        archiveStore: source.archive,
+        createdAt,
+        trust: source.trust,
+      });
+      const invalidTrust = {
+        ...source.trust,
+        anchor: { ...source.trust.anchor, auditEventSequence: 0 },
+      };
+      await expect(restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        snapshot,
+        auditTarget: targetAudit,
+        archiveTarget: targetArchive,
+        trust: invalidTrust,
+      })).rejects.toThrow(/anchor_signature_invalid/i);
+      expect(targetAudit.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(0);
+      expect(await targetArchive.list()).toHaveLength(0);
+    } finally {
+      targetArchive.close();
+      targetAudit.close();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
+  it("marks both targets disposable when archive restore fails after audit restore", async () => {
+    const source = await sourceFixture();
+    const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      auditStore: source.audit,
+      archiveStore: source.archive,
+      createdAt,
+      trust: source.trust,
+    });
+    const targetDir = directory("mystic-sqlite-recovery-partial-");
+    const auditTarget = new SqliteLotteryEvidenceCaptureAuditSink(join(targetDir, "audit.sqlite"));
+    const archiveTarget = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(targetDir, "archive.sqlite"),
+      source.trust.archiveTrustedKeys,
+    );
+    try {
+      const existing = snapshot.payload.archiveEntries[0];
+      await archiveTarget.append(existing);
+      await expect(restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        snapshot,
+        auditTarget,
+        archiveTarget,
+        trust: source.trust,
+      })).rejects.toThrow(/discard BOTH target databases/i);
+      // The audit DB may already have been restored. It is explicitly not safe
+      // to activate or reuse either target after a cross-file partial failure.
+      expect(auditTarget.exportRecoverySnapshotParts(createdAt).auditEvents).toHaveLength(1);
+    } finally {
+      archiveTarget.close();
+      auditTarget.close();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+});
