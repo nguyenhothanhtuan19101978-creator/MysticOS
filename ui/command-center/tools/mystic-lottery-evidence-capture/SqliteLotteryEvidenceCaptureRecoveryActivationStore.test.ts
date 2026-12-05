@@ -314,6 +314,98 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     }
   }, 20_000);
 
+  it("preserves monotonic activation state across combined process contention, crashes, WAL recovery, and checkpoint", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-combined-"));
+    const databasePath = join(root, "activation.sqlite");
+    const startPath = join(root, "start-competing-processes");
+    const readyA = join(root, "ready-a");
+    const readyB = join(root, "ready-b");
+    const generationTwoPath = join(root, "generation-two-committed");
+    const expectedGenerationTwo = pointer(2, "combined-postcommit-winner");
+    const parent = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+    try {
+      const processA = runCasProcess({ databasePath, readyPath: readyA, startPath, activationId: "combined-process-a" });
+      const processB = runCasProcess({ databasePath, readyPath: readyB, startPath, activationId: "combined-process-b" });
+      await Promise.all([waitForFile(readyA), waitForFile(readyB)]);
+      writeFileSync(startPath, "go");
+      const [resultA, resultB] = await Promise.all([processA, processB]);
+      expect([resultA.committed, resultB.committed].filter(Boolean)).toHaveLength(1);
+      expect(resultA.current).toEqual(resultB.current);
+      expect(resultA.current?.generation).toBe(1);
+      await expect(parent.readCurrent()).resolves.toEqual(resultA.current);
+
+      const postCommitSource = [
+        "import { writeFileSync } from \"node:fs\";",
+        "import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from \"./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivationStore.js\";",
+        "const [databasePath, markerPath] = process.argv.slice(1);",
+        "const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);",
+        "await store.compareAndSwap({ expectedGeneration: 1, next: { generation: 2, activationId: \"combined-postcommit-winner\", payloadDigest: \"a\".repeat(64), auditStoreId: \"audit-target-001\", archiveStoreId: \"archive-target-001\" } });",
+        "const keepAlive = setInterval(() => {}, 1000);",
+        "writeFileSync(markerPath, \"commit-complete\");",
+        "await new Promise(() => {});",
+        "clearInterval(keepAlive);",
+      ].join("\n");
+      postCommitChild = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", postCommitSource, databasePath, generationTwoPath],
+        { cwd: process.cwd(), windowsHide: true, stdio: "ignore" });
+      await waitForFile(generationTwoPath);
+      const walPath = databasePath + "-wal";
+      expect(existsSync(walPath)).toBe(true);
+      expect(statSync(walPath).size).toBeGreaterThan(32);
+      const postCommitExit = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
+        resolve => postCommitChild.once("close", (code, signal) => resolve({ code, signal })),
+      );
+      postCommitChild.kill();
+      const postCommitTermination = await postCommitExit;
+      expect(postCommitTermination.code).not.toBe(0);
+      const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await expect(recovered.readCurrent()).resolves.toEqual(expectedGenerationTwo);
+      recovered.close();
+
+      const checkpointDb = new DatabaseSync(databasePath);
+      const checkpoint = checkpointDb.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as {
+        readonly busy: number; readonly log: number; readonly checkpointed: number;
+      };
+      expect(checkpoint.busy).toBe(0);
+      checkpointDb.close();
+      const afterCheckpoint = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await expect(afterCheckpoint.readCurrent()).resolves.toEqual(expectedGenerationTwo);
+      afterCheckpoint.close();
+
+      const preCommitPath = join(root, "generation-three-uncommitted");
+      const preCommitSource = [
+        "import { DatabaseSync } from \"node:sqlite\";",
+        "import { writeFileSync } from \"node:fs\";",
+        "const [databasePath, markerPath] = process.argv.slice(1);",
+        "const db = new DatabaseSync(databasePath);",
+        "db.exec(\"PRAGMA busy_timeout = 5000\");",
+        "db.exec(\"BEGIN IMMEDIATE\");",
+        "db.prepare(\"UPDATE lottery_evidence_capture_recovery_live_pointer SET generation = 3, activation_id = ?, payload_digest = ?, audit_store_id = ?, archive_store_id = ? WHERE singleton_id = 1\").run(\"uncommitted-generation-three\", \"b\".repeat(64), \"audit-target-002\", \"archive-target-002\");",
+        "writeFileSync(markerPath, \"generation-three-uncommitted\");",
+        "await new Promise(() => {});",
+      ].join("\n");
+      const preCommitChild = spawn(process.execPath, ["--input-type=module", "-e", preCommitSource, databasePath, preCommitPath],
+        { cwd: process.cwd(), windowsHide: true, stdio: "ignore" });
+      await waitForFile(preCommitPath);
+      const preCommitExit = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
+        resolve => preCommitChild.once("close", (code, signal) => resolve({ code, signal })),
+      );
+      preCommitChild.kill();
+      const preCommitTermination = await preCommitExit;
+      expect(preCommitTermination.code).not.toBe(0);
+
+      const finalStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await expect(finalStore.readCurrent()).resolves.toEqual(expectedGenerationTwo);
+      await expect(finalStore.compareAndSwap({ expectedGeneration: 1, next: pointer(2, "combined-stale-retry") }))
+        .resolves.toBe(false);
+      await expect(finalStore.readCurrent()).resolves.toEqual(expectedGenerationTwo);
+      finalStore.close();
+    } finally {
+      if (postCommitChild && postCommitChild.exitCode === null && postCommitChild.signalCode === null) postCommitChild.kill();
+      parent.close();
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  }, 30_000);
+
   it("rejects malformed or non-consecutive pointer updates before writing", async () => withDatabase(async path => {
     const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
     await expect(store.compareAndSwap({
