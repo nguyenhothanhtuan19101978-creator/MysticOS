@@ -1,5 +1,8 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
+import type {
+  LotteryEvidenceCaptureRequest,
+} from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 import type {
   LotteryEvidenceCaptureRecoveryOrchestrator,
@@ -74,6 +77,21 @@ function deferred<T>() {
   });
   return { promise, resolve };
 }
+
+const runtimeRequest: LotteryEvidenceCaptureRequest = {
+  schemaVersion: 1,
+  requestId: "runtime-test-request-001",
+  sourceId: "runtime-test-source-001",
+  publisherId: "runtime-test-publisher-001",
+  authority: "official_issuer",
+  sourceUrl: "https://lottery.example.vn/runtime-test.pdf",
+  requestedBy: "runtime-synthetic-test",
+  requestedAt: "2026-12-05T10:00:00.000Z",
+  purpose: "Synthetic Worker runtime generation-lease test",
+  targetType: "draw_result",
+  targetId: "runtime-test-target-001",
+  expectedMediaTypes: ["application/pdf"],
+};
 
 const resultOne: LotteryEvidenceCaptureWorkerResult = {
   manifest: {} as LotteryEvidenceCaptureWorkerResult["manifest"],
@@ -235,7 +253,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       generation: 1,
       pairIdentity: pair.pairIdentity,
     });
-    await expect(harness.runtime.capture({ id: "synthetic" }, "attempt-1")).resolves.toBe(resultOne);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-1")).resolves.toBe(resultOne);
 
     expect(harness.createdWorkers).toHaveLength(1);
     expect(harness.createdWorkers[0].pairIdentity).toBe(pair.pairIdentity);
@@ -291,7 +309,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       disposition: "recovery-required",
       reason: "live-pointer-missing",
     });
-    await expect(harness.runtime.capture({}, "attempt-1")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-1")).rejects.toThrow(/fail-closed/);
     expect(harness.createdWorkers).toHaveLength(0);
   });
 
@@ -337,7 +355,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
     expect(harness.createdWorkers).toHaveLength(1);
     expect(pair.close).not.toHaveBeenCalled();
-    await expect(harness.runtime.capture({}, "attempt-unchanged")).resolves.toBe(resultOne);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-unchanged")).resolves.toBe(resultOne);
   });
 
   it("does not close a busy old pair after drain timeout and closes it when its lease releases", async () => {
@@ -363,7 +381,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
 
     await harness.runtime.start();
-    const pendingOldOperation = harness.runtime.capture({}, "attempt-old");
+    const pendingOldOperation = harness.runtime.capture(runtimeRequest, "attempt-old");
     await oldEntered.promise;
 
     harness.setAuthoritativePointer(pointerTwo);
@@ -379,7 +397,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(pairOne.close).not.toHaveBeenCalled();
     expect(harness.runtime.activeGeneration).toBe(2);
     expect(harness.warnings.some((message) => /handles remain open/.test(message))).toBe(true);
-    await expect(harness.runtime.capture({}, "attempt-new")).resolves.toBe(resultTwo);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-new")).resolves.toBe(resultTwo);
 
     oldCapture.resolve(resultOne);
     await expect(pendingOldOperation).resolves.toBe(resultOne);
@@ -441,7 +459,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
     expect(harness.runtime.state).toBe("recovery-required");
     expect(harness.runtime.activeGeneration).toBeNull();
-    await expect(harness.runtime.capture({}, "attempt-stale")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-stale")).rejects.toThrow(/fail-closed/);
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(harness.createdWorkers).toHaveLength(1);
   });
@@ -465,7 +483,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
 
     await harness.runtime.start();
-    const pending = harness.runtime.capture({}, "attempt-inflight");
+    const pending = harness.runtime.capture(runtimeRequest, "attempt-inflight");
     await entered.promise;
     harness.setAuthoritativePointer(pointerTwo);
     harness.setNextResolution({
@@ -479,7 +497,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
     expect(pairOne.close).not.toHaveBeenCalled();
     expect(harness.warnings.some((message) => /fail-closed drain timeout/.test(message))).toBe(true);
-    await expect(harness.runtime.capture({}, "attempt-blocked")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-blocked")).rejects.toThrow(/fail-closed/);
 
     operation.resolve(resultOne);
     await expect(pending).resolves.toBe(resultOne);
@@ -503,7 +521,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       disposition: "recovery-required",
       reason: "authoritative-pointer-rollback-or-same-generation-substitution",
     });
-    await expect(harness.runtime.capture({}, "attempt-substitution")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-substitution")).rejects.toThrow(/fail-closed/);
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
 
@@ -548,7 +566,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(pairTwo.close).toHaveBeenCalledOnce();
-    await expect(harness.runtime.capture({}, "attempt-no-fallback")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-no-fallback")).rejects.toThrow(/fail-closed/);
 
     // Manual retry is permitted only because the same authoritative pointer is
     // still current; it must resolve and verify the pair again before admission.
@@ -557,7 +575,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       disposition: "recovered",
       generation: 2,
     });
-    await expect(harness.runtime.capture({}, "attempt-recovered")).resolves.toBe(resultOne);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-recovered")).resolves.toBe(resultOne);
   });
 
   it("rejects a stale candidate when the pointer changes during Worker construction", async () => {
@@ -597,7 +615,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(pairTwo.close).toHaveBeenCalledOnce();
     expect(harness.runtime.activeGeneration).toBeNull();
-    await expect(harness.runtime.capture({}, "attempt-stale-refresh")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-stale-refresh")).rejects.toThrow(/fail-closed/);
   });
 
   it("surfaces close failures and retries cleanup without deleting the retired pair", async () => {
@@ -673,7 +691,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
 
     await harness.runtime.start();
-    const pending = harness.runtime.capture({}, "attempt-shutdown");
+    const pending = harness.runtime.capture(runtimeRequest, "attempt-shutdown");
     await entered.promise;
     await expect(harness.runtime.stop()).resolves.toEqual({
       disposition: "drain-pending",
@@ -681,7 +699,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       drainTimeoutMs: 10,
     });
     expect(pair.close).not.toHaveBeenCalled();
-    await expect(harness.runtime.capture({}, "attempt-after-stop")).rejects.toThrow(/fail-closed/);
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-after-stop")).rejects.toThrow(/fail-closed/);
 
     operation.resolve(resultOne);
     await expect(pending).resolves.toBe(resultOne);
