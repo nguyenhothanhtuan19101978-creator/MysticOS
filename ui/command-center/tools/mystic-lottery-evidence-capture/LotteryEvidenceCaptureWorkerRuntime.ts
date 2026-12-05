@@ -16,7 +16,9 @@ import type {
 import {
   LotteryEvidenceCaptureWorker,
   type LotteryEvidenceCaptureCheckpointArchiveRecovery,
+  type LotteryEvidenceCaptureImmutableStore,
   type LotteryEvidenceCaptureWorkerOptions,
+  type LotteryEvidenceCaptureWorkerResult,
 } from "./LotteryEvidenceCaptureWorker.js";
 
 export const LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS = 5_000;
