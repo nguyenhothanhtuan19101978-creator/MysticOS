@@ -262,3 +262,7 @@ See [P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md](./P5_DO_3c_31A_QUIE
 ## P5.DO.3c.31b — adapter and direct-writer integration
 
 See [P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md](./P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md) for the proposed scoped operation context, code-owned participant manifest, adapter/constructor integration, complete Worker/XOSOMB/recovery/checkpoint/anchor operation boundaries, and diagnostic freeze-capability migration. Design only; no writer is gated or operationally frozen. Production remains **BLOCKED**.
+
+## P5.DO.3c.32 — quiescence coordinator core
+
+The isolated coordinator core is in `LotteryEvidenceCaptureQuiescenceCoordinator.ts`, with its static participant allowlist in `LotteryEvidenceCaptureQuiescenceParticipants.ts` and synthetic coverage in `LotteryEvidenceCaptureQuiescenceCoordinator.test.ts`. See [P5_DO_3c_32_QUIESCENCE_COORDINATOR_CORE_IMPLEMENTATION.md](./P5_DO_3c_32_QUIESCENCE_COORDINATOR_CORE_IMPLEMENTATION.md) for implementation boundaries, test commands and the unresolved stale-owner reconciliation gate. Existing adapters are not yet integrated; the diagnostic still uses its prior boolean attestation. This is not an operational freeze or production enablement.
