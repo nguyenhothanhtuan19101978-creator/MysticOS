@@ -91,6 +91,11 @@ The design candidate is a dedicated process-shared SQLite gate database, separat
 This is a cooperative barrier. It is enforceable only if every writer is routed through the gate and no process has an alternate direct-write path. SQLite's lock on the gate database does not itself lock the four evidence databases.
 
 
+
+### .32 coordinator-core implementation slice
+
+An isolated core implementation now exists in [P5_DO_3c_32_QUIESCENCE_COORDINATOR_CORE_IMPLEMENTATION.md](./P5_DO_3c_32_QUIESCENCE_COORDINATOR_CORE_IMPLEMENTATION.md), with the SQLite lease/freeze coordinator, code-owned participant allowlist and synthetic tests. This does not integrate or gate any existing writer. Machine 2 verification is pending, and stale-owner/process-start reconciliation remains open. The diagnostic still accepts its previous boolean attestation; no operational freeze is available. Production remains **BLOCKED**.
+
 ### .31b refinement — guarded adapters and whole-operation scopes
 
 The adapter integration proposal is specified in [P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md](./P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md). It selects a scoped operation context over the durable lease table: top-level Worker/XOSOMB/recovery/checkpoint/anchor workflows hold one lease across all awaited nested steps; adapters validate code-owned participant IDs and reuse that lease; direct adapter calls claim their own lease; constructor DDL/backfill uses a synchronous bootstrap participant. The diagnostic boolean is replaced by a runtime-validated freeze capability. This remains design only.
