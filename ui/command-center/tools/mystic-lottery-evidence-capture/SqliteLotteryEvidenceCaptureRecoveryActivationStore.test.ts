@@ -1,4 +1,5 @@
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -277,7 +278,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       await waitForFile(committedPath);
       const walPath = databasePath + "-wal";
       expect(existsSync(walPath)).toBe(true);
-      expect((await import("node:fs")).statSync(walPath).size).toBeGreaterThan(32);
+      expect(statSync(walPath).size).toBeGreaterThan(32);
 
       const exited = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
         resolve => child.once("close", (code, signal) => resolve({ code, signal })),
@@ -290,7 +291,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       await expect(recovered.readCurrent()).resolves.toEqual(expected);
       recovered.close();
 
-      const checkpointDb = new (await import("node:sqlite")).DatabaseSync(databasePath);
+      const checkpointDb = new DatabaseSync(databasePath);
       const checkpoint = checkpointDb.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as {
         readonly busy: number; readonly log: number; readonly checkpointed: number;
       };
