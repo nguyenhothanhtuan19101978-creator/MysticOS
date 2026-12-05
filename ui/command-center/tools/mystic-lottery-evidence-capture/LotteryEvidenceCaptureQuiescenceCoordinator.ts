@@ -466,7 +466,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     let operationError: unknown;
     let operationFailed = false;
     try {
-      value = await operationContextStorage.run(context, async () => await work());
+      value = await operationContextStorage.run(context, async () => (await work()) as T);
     } catch (error) {
       operationFailed = true;
       operationError = error;
