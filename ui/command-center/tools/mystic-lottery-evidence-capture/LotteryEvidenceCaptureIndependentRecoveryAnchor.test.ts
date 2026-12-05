@@ -111,6 +111,11 @@ describe("InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider", () =
     expect(first.head.anchorSequence).toBe(1);
     const retry = await provider.compareAndAppend(input);
     expect(retry.disposition).toBe("already_committed");
+    await expect(provider.compareAndAppend({
+      ...input,
+      expectedPreviousSequence: 7,
+      expectedPreviousDigest: "f".repeat(64),
+    })).rejects.toThrow("compare-and-append conflict");
     await expect(verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProviderReadback({
       provider,
       expectedCanonicalStatement: canonicalStatement,
@@ -202,3 +207,12 @@ describe("InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider", () =
     })).toThrow("key material must differ");
   });
 });
+
+
+  it("rejects extra runtime fields before signing", () => {
+    const { privateKey, statement } = fixture();
+    expect(() => createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      privateKey,
+      statement: { ...statement, unexpected: "not-allowed" } as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement,
+    })).toThrow("unsigned fields are malformed");
+  });
