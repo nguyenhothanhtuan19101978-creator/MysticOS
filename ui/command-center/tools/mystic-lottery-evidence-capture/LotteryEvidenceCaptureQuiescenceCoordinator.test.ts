@@ -71,7 +71,8 @@ function insertSyntheticStaleLease(databasePath: string, participantManifestDige
       "synthetic-host",
       9191,
       "terminated-owner-instance-001",
-      "2026-12-06T00:00:00.000Z",
+      // Deliberately predate every freeze in this synthetic fixture.
+      "2020-01-01T00:00:00.000Z",
     );
   } finally {
     db.close();
