@@ -142,7 +142,7 @@ These rules apply to the opt-in synthetic runtime contract. No production servic
 | G2 — failure-state coverage | Orchestrator tests cover restore abandonment, CAS conflict, ambiguous response, post-commit read-back/resolution failure, forged/cross-paired identities, startup fail-closed, and idempotent retry | **PASS — Machine 2 test evidence supplied** |
 | G3 — Worker lifecycle safety | Runtime tests cover authoritative startup, manual refresh, generation leases, drain timeout, no fallback, close failure, concurrent refresh, and stop with busy leases | **PASS — Machine 2 test evidence supplied** |
 | G4 — regression and type safety | Full folder 35/313, focused cluster 4/53, and worker TypeScript project check | **PASS — Machine 2 result supplied for baseline** |
-| G5 — operator incident procedure | Outcome matrix/runbooks; owner-confirmed single-operator policy; read-only diagnostic module and non-mutation tests authored | **POLICY ACCEPTED — LOCAL VERIFICATION PENDING** |
+| G5 — operator incident procedure | Outcome matrix/runbooks; owner-confirmed single-operator policy; read-only diagnostic with fail-closed, non-mutation, and positive `verified`-path tests authored | **POLICY ACCEPTED — LOCAL VERIFICATION PENDING** |
 | G6 — independent anchor authority | Externally administered monotonic anchor with separate credentials/admin boundary and verified historical trust policy | **OPEN — local fake/journal are not independent** |
 | G7 — independent archive custody / WORM | Provider-specific retention, administration, immutable custody, replication and restore evidence | **OPEN — not established** |
 | G8 — measured recovery objectives | Complete witnessed restore drill with timestamps, checkpoint range, exact digests, signature output and measured elapsed time | **OPEN — not measured** |
@@ -275,6 +275,8 @@ Implementation files:
 - `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts`
 - `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.test.ts`
 
+The diagnostic test suite now also contains a positive synthetic empty-pair fixture. It creates activation, registry, audit, and archive SQLite files; signs a synthetic genesis anchor with an ephemeral Ed25519 key; and expects the diagnostic to return `verified`, all four SQLite integrity results to be `ok`, and no errors. The test adds a synthetic source SHM sidecar, checks that its hash/size are reported, and compares source-file hashes and target-directory entries before and after execution. This exercises the success path and source non-mutation for that fixture; it does not test a populated audit/archive tail, concurrent cross-database mutation, or symlink/junction attacks.
+
 ### Safety design
 
 The diagnostic accepts an explicit `captureAdmissionFrozen: true` attestation. It refuses to inspect source paths if this is false. The operator must first pause capture admission and all recovery mutations; the tool does not stop services or alter Worker state itself.
@@ -311,4 +313,4 @@ node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmi
 
 Expected Vitest package: `vitest@4.1.10`. Use the direct `vitest.cmd` executable in this PowerShell environment. Do not mark the new tool validated until the focused test, complete module suite, and TypeScript check have been run and their exact output recorded.
 
-**Current status:** implementation and fail-closed/non-mutation tests are authored on `main`; execution on Machine 2 is pending. G5 operational-use readiness remains conditional. Production remains **BLOCKED**.
+**Current status:** implementation, fail-closed/non-mutation tests, and a positive synthetic `verified`-path test are authored on `main`. The positive test was added after the last supplied Machine 2 run (36 files / 316 tests and a clean TypeScript check), so the updated focused test, complete module suite, and TypeScript check must all be rerun before this revision is considered locally verified. Concurrent cross-database mutation and symlink/junction attack tests remain additional hardening opportunities. G5 operational-use readiness remains conditional. Production remains **BLOCKED**.
