@@ -107,10 +107,10 @@ function validateUnsigned(value: LotteryEvidenceCaptureIndependentRecoveryAnchor
     throw new Error("Checkpoint identity is malformed");
   }
   if ((value.archiveSequence === 0) !== (value.archiveHeadCheckpointDigest === null) ||
-      (value.checkpointSequence === 0) !== (value.checkpointDigest === null)) {
+      (value.checkpointDigest === null && value.checkpointSequence !== 0)) {
     throw new Error("Empty archive or checkpoint genesis must be represented explicitly");
   }
-  if (value.archiveSequence === 0 && value.checkpointSequence !== 0) {
+  if (value.archiveSequence === 0 && (value.checkpointSequence !== 0 || value.checkpointDigest !== null)) {
     throw new Error("An empty archive cannot reference a checkpoint");
   }
   if (!Number.isFinite(Date.parse(value.issuedAt)) ||
