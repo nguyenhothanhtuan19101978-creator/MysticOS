@@ -146,4 +146,19 @@ The next crash/rollback test slice extends the synthetic Worker integration cove
 
 These tests are authored on `main`; they are not considered passed until run on Machine 2. The synthetic in-memory provider still does not prove independent custody, and the full acceptance matrix (including provider reset/rollback resistance, malformed/revoked anchor cases, and a measured restore drill) remains open.
 
+
+
+## 11. P5.DO.3c.27.3 — Anchor authority hardening (synthetic only)
+
+Scope for this increment:
+- Exercise reconciliation fail-closed behavior when the provider head metadata does not match its canonical statement.
+- Exercise a provider response whose statement digest is internally consistent but whose Ed25519 signature is invalid.
+- Exercise trusted-key revocation at the reconciliation boundary, not only in the pure signature helper.
+- Exercise provider monotonicity by attempting to replay the genesis statement after sequence 2 is committed; the stale predecessor/CAS base must be rejected and the latest head must remain sequence 2.
+- Keep all fixtures in-memory, synthetic, and test-key-only. No real provider adapter, external service, transfer, billing, or retention changes are in scope.
+
+The corresponding tests have been authored on `main` but are pending execution on Machine 2. They do not establish provider-side durability, history availability, independent administration, or rollback resistance beyond the deterministic in-process test double.
+
+Exit criteria for this increment also require a recovery-drill harness that records elapsed restore time and verifies the full expected checkpoint chain plus checkpoint/archive-link signatures. RTO <= 60 minutes and RPO = 0 after session completion remain targets until an actual measured drill is completed; no target is declared achieved by unit tests.
+
 A real independently administered anchor provider remains a separate future authorization and evidence exercise. Production readiness remains BLOCKED.
