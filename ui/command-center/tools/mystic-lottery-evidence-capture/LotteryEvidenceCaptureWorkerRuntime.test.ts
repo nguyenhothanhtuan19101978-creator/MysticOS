@@ -117,6 +117,7 @@ function createRuntimeHarness(options: {
   }> = [];
   const createWorker = vi.fn(async ({
     targetPair,
+    sharedDependencies: generationSharedDependencies,
   }: {
     readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
     readonly sharedDependencies: typeof sharedDependencies;
@@ -126,7 +127,11 @@ function createRuntimeHarness(options: {
       : {
           capture: vi.fn(async () => resultOne),
         };
-    createdWorkers.push({ pairIdentity: targetPair.pairIdentity, worker, sharedDependencies });
+    createdWorkers.push({
+      pairIdentity: targetPair.pairIdentity,
+      worker,
+      sharedDependencies: generationSharedDependencies,
+    });
     return worker;
   });
   const warnings: string[] = [];
