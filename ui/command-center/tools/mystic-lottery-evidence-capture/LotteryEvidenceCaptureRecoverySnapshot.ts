@@ -316,7 +316,6 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
       errors.push("snapshot_archive_prefix_does_not_match_anchor");
     }
     const outboxByCheckpointSequence = new Map<number, LotteryEvidenceCaptureRecoverySnapshotOutboxRow>();
-    const outboxByArchiveRecordId = new Map<string, LotteryEvidenceCaptureRecoverySnapshotOutboxRow>();
     const archiveByCheckpointSequence = new Map<number, {
       readonly entry: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry;
       readonly entryJson: string;
@@ -330,7 +329,6 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
     // describe the exact audit-chain prefix in this same snapshot.
     for (const row of payload.checkpointOutbox) {
       outboxByCheckpointSequence.set(row.checkpointSequence, row);
-      if (row.archiveRecordId !== null) outboxByArchiveRecordId.set(row.archiveRecordId, row);
       const checkpoint = JSON.parse(row.checkpointJson) as LotteryEvidenceCaptureAuditCheckpoint;
       if (checkpoint.sequence !== row.checkpointSequence ||
           checkpoint.sequence > payload.auditChain.length) {
