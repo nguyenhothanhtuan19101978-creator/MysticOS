@@ -19,7 +19,6 @@ const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
 const REASON_PATTERN = /^[a-z0-9][a-z0-9._:-]{0,127}$/;
 
 type CoordinatorMode = "OPEN" | "FREEZING" | "FROZEN" | "RECOVERY_REQUIRED";
-type FreezeReceiptResult = "completed" | "aborted-before-diagnostic" | "diagnostic-failed";
 
 interface CoordinatorStateRow {
   readonly schema_version: number;
@@ -579,8 +578,12 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     operationKind: LotteryEvidenceCaptureQuiescenceOperationKind,
     work: () => T | PromiseLike<T>,
   ): Promise<T> {
+    const knownOperation = Object.prototype.hasOwnProperty.call(
+      LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+      operationKind,
+    );
+    if (!knownOperation) return Promise.reject(new Error("Unknown quiescence operation kind"));
     const requested = LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES[operationKind];
-    if (!requested) return Promise.reject(new Error("Unknown quiescence operation kind"));
     const parent = operationContextStorage.getStore();
     if (parent) {
       try {
@@ -611,7 +614,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       } catch (error) {
         return Promise.reject(error);
       }
-      return Promise.resolve().then(work);
+      return this.executeWithinCurrentContext(work);
     }
     return this.executeAsyncLease("direct:" + participantId, [participantId], work);
   }
