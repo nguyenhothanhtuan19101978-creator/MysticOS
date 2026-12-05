@@ -323,6 +323,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     const generationTwoPath = join(root, "generation-two-committed");
     const expectedGenerationTwo = pointer(2, "combined-postcommit-winner");
     const parent = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+    let postCommitChild: ReturnType<typeof spawn> | undefined;
     try {
       const processA = runCasProcess({ databasePath, readyPath: readyA, startPath, activationId: "combined-process-a" });
       const processB = runCasProcess({ databasePath, readyPath: readyB, startPath, activationId: "combined-process-b" });
@@ -351,10 +352,11 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       const walPath = databasePath + "-wal";
       expect(existsSync(walPath)).toBe(true);
       expect(statSync(walPath).size).toBeGreaterThan(32);
+      const committedProcess = postCommitChild;
       const postCommitExit = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
-        resolve => postCommitChild.once("close", (code, signal) => resolve({ code, signal })),
+        resolve => committedProcess.once("close", (code, signal) => resolve({ code, signal })),
       );
-      postCommitChild.kill();
+      committedProcess.kill();
       const postCommitTermination = await postCommitExit;
       expect(postCommitTermination.code).not.toBe(0);
       const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
@@ -380,8 +382,10 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
         "db.exec(\"PRAGMA busy_timeout = 5000\");",
         "db.exec(\"BEGIN IMMEDIATE\");",
         "db.prepare(\"UPDATE lottery_evidence_capture_recovery_live_pointer SET generation = 3, activation_id = ?, payload_digest = ?, audit_store_id = ?, archive_store_id = ? WHERE singleton_id = 1\").run(\"uncommitted-generation-three\", \"b\".repeat(64), \"audit-target-002\", \"archive-target-002\");",
+        "const keepAlive = setInterval(() => {}, 1000);",
         "writeFileSync(markerPath, \"generation-three-uncommitted\");",
         "await new Promise(() => {});",
+        "clearInterval(keepAlive);",
       ].join("\n");
       const preCommitChild = spawn(process.execPath, ["--input-type=module", "-e", preCommitSource, databasePath, preCommitPath],
         { cwd: process.cwd(), windowsHide: true, stdio: "ignore" });
