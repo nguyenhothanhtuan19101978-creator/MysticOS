@@ -194,15 +194,18 @@ export class LotteryEvidenceCaptureWorker {
     const archive = this.options.checkpointArchive;
     if (!archive) return;
     const batches = await archive.outbox.listPendingCheckpointBatches();
+    let acknowledgedArchiveVerification:
+      ReturnType<typeof readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain> | undefined;
     for (const batch of batches) {
       if (batch.state === "archived_verified") {
         if (!batch.archiveEntryJson || !batch.archiveRecordId) {
           throw new Error("Previously acknowledged checkpoint batch is missing its archived entry identity");
         }
-        const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-          reader: archive.reader,
-          trustedKeys: archive.trustedKeys,
-        });
+        const verification = await (acknowledgedArchiveVerification ??= 
+          readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+            reader: archive.reader,
+            trustedKeys: archive.trustedKeys,
+          }));
         const persistedEntry = await archive.reader.get(batch.archiveRecordId);
         const acknowledgedEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
           batch.archiveEntryJson,
