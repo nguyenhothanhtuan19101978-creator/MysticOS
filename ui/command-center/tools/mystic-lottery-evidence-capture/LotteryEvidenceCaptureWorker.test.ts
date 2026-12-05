@@ -946,4 +946,151 @@ describe("LotteryEvidenceCaptureWorker", () => {
     ).rejects.toThrow("storage unavailable");
     expect(append).not.toHaveBeenCalled();
   });
+
+
+  it("keeps a checkpoint prepared when publish fails before the archive write, then retries the exact bytes", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-publish-failure-"));
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
+      batchSize: 1,
+      privateKey: (generateKeyPairSync("ed25519")).privateKey,
+      now: () => new Date("2026-12-03T03:00:00.000Z"),
+    });
+    const keys = generateKeyPairSync("ed25519");
+    const trustedKeys = {
+      resolve: async (keyId: string, keyVersion: number) =>
+        keyId === "publish-failure-key" && keyVersion === 1
+          ? { publicKey: keys.publicKey, status: "trusted" as const }
+          : null,
+    };
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(directory, "archive.sqlite"),
+      trustedKeys,
+    );
+    const ledger = new MemoryAttemptLedger();
+    const common = {
+      transport: { capture: async () => response() },
+      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      audit,
+      ledger,
+      maxResponseBytes: 1024,
+      timeoutMs: 5_000,
+      leaseOwner: "worker-publish-failure-test",
+      createLeaseToken: () => "lease-publish-failure-test",
+      leaseDurationMs: 60_000,
+      workerVersion: "mystic-capture-worker-test-1",
+      policyVersion: "mystic-capture-policy-test-1",
+      now: () => new Date("2026-12-03T03:01:00.000Z"),
+    };
+    const archiveBase = {
+      outbox: audit,
+      reader: provider,
+      trustedKeys,
+      privateKey: keys.privateKey,
+      keyId: "publish-failure-key",
+      keyVersion: 1,
+    };
+    try {
+      const failingWorker = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: {
+          ...archiveBase,
+          publisher: {
+            append: async () => { throw new Error("simulated provider unavailable before write"); },
+          },
+        },
+      });
+      await expect(failingWorker.capture(request, "capture-publish-failure"))
+        .rejects.toThrow("simulated provider unavailable before write");
+      const [prepared] = await audit.listPendingCheckpointBatches();
+      expect(prepared.state).toBe("prepared");
+      expect(prepared.archiveEntryJson).toBeTypeOf("string");
+      expect(await provider.list()).toEqual([]);
+
+      const recoveryWorker = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: { ...archiveBase, publisher: provider },
+      });
+      await recoveryWorker.recoverPendingCheckpointArchives();
+      const [recovered] = await audit.listPendingCheckpointBatches();
+      expect(recovered.state).toBe("archived_verified");
+      expect(recovered.archiveEntryJson).toBe(prepared.archiveEntryJson);
+      expect(await provider.list()).toEqual([prepared.archiveRecordId]);
+    } finally {
+      provider.close();
+      audit.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("does not acknowledge a checkpoint when archive read-back returns altered bytes", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-readback-tamper-"));
+    const keys = generateKeyPairSync("ed25519");
+    const trustedKeys = {
+      resolve: async (keyId: string, keyVersion: number) =>
+        keyId === "readback-tamper-key" && keyVersion === 1
+          ? { publicKey: keys.publicKey, status: "trusted" as const }
+          : null,
+    };
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
+      batchSize: 1,
+      privateKey: keys.privateKey,
+      now: () => new Date("2026-12-03T03:00:00.000Z"),
+    });
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(directory, "archive.sqlite"),
+      trustedKeys,
+    );
+    const ledger = new MemoryAttemptLedger();
+    const common = {
+      transport: { capture: async () => response() },
+      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      audit,
+      ledger,
+      maxResponseBytes: 1024,
+      timeoutMs: 5_000,
+      leaseOwner: "worker-readback-tamper-test",
+      createLeaseToken: () => "lease-readback-tamper-test",
+      leaseDurationMs: 60_000,
+      workerVersion: "mystic-capture-worker-test-1",
+      policyVersion: "mystic-capture-policy-test-1",
+      now: () => new Date("2026-12-03T03:01:00.000Z"),
+    };
+    const archiveBase = {
+      outbox: audit,
+      publisher: provider,
+      trustedKeys,
+      privateKey: keys.privateKey,
+      keyId: "readback-tamper-key",
+      keyVersion: 1,
+    };
+    try {
+      const tamperedReader = {
+        list: () => provider.list(),
+        get: async (_archiveRecordId: string) => "{}",
+      };
+      const failingWorker = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: { ...archiveBase, reader: tamperedReader },
+      });
+      await expect(failingWorker.capture(request, "capture-readback-tamper"))
+        .rejects.toThrow();
+      const [prepared] = await audit.listPendingCheckpointBatches();
+      expect(prepared.state).toBe("prepared");
+      expect(await provider.list()).toEqual([prepared.archiveRecordId]);
+
+      const recoveryWorker = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: { ...archiveBase, reader: provider },
+      });
+      await recoveryWorker.recoverPendingCheckpointArchives();
+      const [recovered] = await audit.listPendingCheckpointBatches();
+      expect(recovered.state).toBe("archived_verified");
+      expect(recovered.archiveEntryJson).toBe(prepared.archiveEntryJson);
+    } finally {
+      provider.close();
+      audit.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
 });
