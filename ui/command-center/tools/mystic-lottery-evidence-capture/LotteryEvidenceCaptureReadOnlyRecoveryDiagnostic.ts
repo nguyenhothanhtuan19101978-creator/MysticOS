@@ -22,9 +22,10 @@ import {
   createLotteryEvidenceCaptureRecoverySnapshot,
   type LotteryEvidenceCaptureRecoverySnapshot,
 } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
-import type {
-  LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
-  LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
+import {
+  serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+  type LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+  type LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import type {
   LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
