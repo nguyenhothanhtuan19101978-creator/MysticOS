@@ -91,6 +91,9 @@ async function fixture() {
         errors: [],
       };
     },
+    async getChainHashAtSequence(sequence: number) {
+      return sequence === 0 ? GENESIS_HASH : null;
+    },
   };
   const archiveTrustedKeys = {
     async resolve(keyId: string, keyVersion: number) {
