@@ -349,6 +349,19 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       (JSON.parse(restarted.snapshot.payload.auditEvents[1].eventJson) as { captureId: string }).captureId,
     ).toBe("capture-runtime-live-growth-002");
     restarted.targetPair.close();
+
+    const idempotentRetry = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "runtime-live-growth-001",
+    });
+    expect(idempotentRetry.disposition).toBe("already-active");
+    if (!isSuccessful(idempotentRetry)) {
+      throw new Error("An identical activation retry should remain idempotent after valid live growth");
+    }
+    rememberClosable(idempotentRetry.targetPair);
+    expect(idempotentRetry.pointer).toEqual(originalPointer);
+    expect(idempotentRetry.snapshot.payloadDigest).toBe(restarted.snapshot.payloadDigest);
+    idempotentRetry.targetPair.close();
   });
 
   it("restores a signed synthetic snapshot, activates it, resolves the exact pair and verifies canonical bytes", async () => {
