@@ -123,7 +123,7 @@ Use temporary SQLite pairs, synthetic snapshots and test-only keys. Do not use p
 ## 10. Accepted owner decisions — 2026-12-05
 
 1. **Pointer-based mode remains opt-in and parallel.** Existing direct Worker dependency injection is not replaced. Any later cutover requires the complete integration suite and a separately accepted shadow run.
-2. **Drain timeout defaults to 5000ms.** It is configurable. On timeout, the runtime emits a warning, returns `refreshed-drain-pending` or `drain-pending`, and never force-closes busy handles. The final lease release closes the retired pair.
+2. **Drain timeout defaults to 5000ms.** It is configurable. One monotonic deadline begins when a generation is retired and is not restarted by a later stop or fail-closed path. On timeout, the runtime emits a warning, returns `refreshed-drain-pending` or `drain-pending`, and never force-closes busy handles. The final lease release closes the retired pair.
 3. **Attempt ledger and immutable object store are shared independently of pair generation.** The same `sharedDependencies` object and its exact resource references are passed to every Worker factory invocation. Only the resolved audit/archive pair changes between generations.
 4. **Refresh is manual only.** Callers must invoke `refresh()` explicitly. No timer, polling loop, scheduler or automatic refresh process is introduced.
 
@@ -131,7 +131,7 @@ Use temporary SQLite pairs, synthetic snapshots and test-only keys. Do not use p
 
 Implemented files:
 - `LotteryEvidenceCaptureWorkerRuntime.ts`: opt-in runtime owner, verified startup, manual pointer refresh, monotonic pointer/generation checks, capture-generation leases, bounded drain, delayed close after the last lease, fail-closed behavior and orderly stop.
-- `LotteryEvidenceCaptureWorkerRuntime.test.ts`: synthetic tests for startup/fail-closed, configured/default drain timeout, unchanged refresh, busy-generation drain timeout, shared ledger/object-store identity, unresolved-pointer block, in-flight preservation, same-generation substitution and rollback, failed Worker construction/retry, coalesced refresh, and stop timeout.
+- `LotteryEvidenceCaptureWorkerRuntime.test.ts`: synthetic tests for startup/fail-closed, configured/default drain timeout, unchanged refresh, busy-generation drain timeout, shared ledger/object-store identity, unresolved-pointer block, in-flight preservation, same-generation substitution and rollback, failed Worker construction/retry, stale pointer during Worker construction, close-failure retry, coalesced refresh, and stop timeout.
 
 The existing `LotteryEvidenceCaptureWorker.ts` and its constructor contract are unchanged. Callers opt in by constructing `LotteryEvidenceCaptureWorkerRuntime` and supplying a Worker factory that binds the resolved pair's audit/archive handles while reusing the supplied shared dependencies.
 
