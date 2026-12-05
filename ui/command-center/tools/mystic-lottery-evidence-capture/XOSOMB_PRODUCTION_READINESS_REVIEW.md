@@ -292,3 +292,14 @@ Execution plan: `XOSOMB_SYNTHETIC_DUAL_PROVIDER_POC_EXECUTION_PLAN.md`. Plan-onl
 Created `P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md` to consolidate the local recovery activation acceptance evidence and operator response for `ambiguous-commit`, `committed-but-unresolvable`, CAS conflict, restore abandonment, startup `recovery-required`, and Worker drain/close conditions.
 
 The baseline source review and Machine 2 results supplied by the operator are recorded with provenance. The milestone defines a fail-closed runbook, evidence record template, and G1–G9 acceptance matrix. G1–G4 are supported by source review and supplied local regression/typecheck results; G5 is documented pending owner/operator review. Independent anchor authority, independently administered archive custody/WORM, witnessed measured RPO/RTO, and production operations remain open. No production activation, live capture, scheduler, endpoint, cloud resource, external transfer, billing, or key-custody change was performed or authorized. Production readiness remains **BLOCKED**.
+
+
+## P5.DO.3c.28 — read-only recovery diagnostic implementation update (2026-12-06)
+
+The owner confirmed the single-operator incident model and mandatory read-only diagnostic prerequisite. The dedicated module `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts` and focused tests were added on `main`.
+
+The module reads activation, registry, audit and archive evidence from temporary copies of the SQLite DB/WAL/SHM components; SQLite is opened only on the copies in read-only mode with connection-local query-only enabled. It validates the pointer/registry pair, SQLite integrity, canonical snapshot digest and signed anchor/archive/audit relationships through the existing verifier. It requires capture admission and recovery mutations to be frozen, fails closed if source files change during copying, emits a bounded JSON report, and contains no recovery mutation or Worker activation path.
+
+The tests currently cover refusal without the quiescence attestation, empty-pointer handling, missing registry pair handling, and preservation of source DB bytes/directory entries. **These tests are authored but have not yet been executed on Machine 2 in this update.** The focused test, full 35+ file feature suite and `tsconfig.lottery-worker.json` check remain required before G5 operational-use readiness can be accepted.
+
+G5 policy is owner-confirmed; G5 diagnostic validation remains pending. G6 independent anchor authority, G7 independent archive custody/WORM, G8 measured RPO/RTO, and G9 production operations remain open. No production activation, live capture, scheduler, endpoint, cloud resource, external transfer, billing or key-custody change is authorized. Production readiness remains **BLOCKED**.
