@@ -49,7 +49,7 @@ const event = {
 };
 
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 });
 
 function directory(prefix: string): string {
@@ -263,10 +263,6 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
     });
     const failedDir = directory("mystic-sqlite-recovery-fault-");
     const failedAudit = new SqliteLotteryEvidenceCaptureAuditSink(join(failedDir, "audit.sqlite"));
-    const failedArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      join(failedDir, "archive.sqlite"),
-      source.trust.archiveTrustedKeys,
-    );
     try {
       const interruptedArchive = {
         async exportCanonicalEntries() { return [] as readonly string[]; },
@@ -302,7 +298,6 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         retryAudit.close();
       }
     } finally {
-      failedArchive.close();
       failedAudit.close();
       source.archive.close();
       source.audit.close();
