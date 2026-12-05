@@ -541,10 +541,12 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     let value: T | undefined;
     let operationError: unknown;
     let operationFailed = false;
+    let asyncCallbackReturnedPromise = false;
     try {
       value = operationContextStorage.run(context, () => {
         const result = work();
         if (isPromiseLike(result)) {
+          asyncCallbackReturnedPromise = true;
           throw new Error("Synchronous quiescence participant returned a Promise");
         }
         return result;
@@ -557,8 +559,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     context.active = false;
     let releaseError: unknown;
     let releaseFailed = false;
-    if (operationFailed && operationError instanceof Error &&
-        operationError.message === "Synchronous quiescence participant returned a Promise") {
+    if (asyncCallbackReturnedPromise) {
       // A synchronous scope cannot safely wait for async work. Preserve its
       // lease row and block all admission rather than pretending the callback
       // has stopped mutating when it may still be running.
