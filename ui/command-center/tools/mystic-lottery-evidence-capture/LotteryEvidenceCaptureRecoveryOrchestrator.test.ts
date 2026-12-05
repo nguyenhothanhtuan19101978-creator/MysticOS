@@ -345,9 +345,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     expect(restarted.pointer).toEqual(originalPointer);
     expect(restarted.snapshot.payloadDigest).not.toBe(originalPointer.payloadDigest);
     expect(restarted.snapshot.payload.auditEvents).toHaveLength(2);
-    expect(restarted.snapshot.payload.auditEvents[1].event.captureId).toBe(
-      "capture-runtime-live-growth-002",
-    );
+    expect(
+      (JSON.parse(restarted.snapshot.payload.auditEvents[1].eventJson) as { captureId: string }).captureId,
+    ).toBe("capture-runtime-live-growth-002");
     restarted.targetPair.close();
   });
 
