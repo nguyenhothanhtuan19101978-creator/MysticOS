@@ -577,6 +577,9 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         epoch: recovery.epoch,
         lease: { leaseId: lease.leaseId, ownerInstanceId: lease.ownerInstanceId },
         authorityId: "test-host-supervisor",
+        authorityPublicKeySha256: createHash("sha256")
+          .update(keyPair.publicKey.export({ type: "spki", format: "der" }))
+          .digest("hex"),
         evidenceReference: "incident:host-supervisor/termination-001",
         evidenceSha256: "b".repeat(64),
       });
