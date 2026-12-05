@@ -135,10 +135,13 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     tamper.close();
 
     provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
-      .rejects.toThrow("Existing checkpoint archive chain is invalid");
-    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
-    provider.close();
+    try {
+      await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+        .rejects.toThrow("Checkpoint archive chain verification failed");
+      expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    } finally {
+      provider.close();
+    }
   });
 
   it("refuses to extend an archive when a stored entry's link signature is invalid", async () => {
@@ -160,10 +163,13 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     tamper.close();
 
     provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
-      .rejects.toThrow("Existing checkpoint archive chain is invalid");
-    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
-    provider.close();
+    try {
+      await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+        .rejects.toThrow("Archive checkpoint digest mismatch");
+      expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    } finally {
+      provider.close();
+    }
   });
 
   it("refuses to extend an archive when a stored checkpoint record has been modified", async () => {
