@@ -1,8 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
-  type LotteryEvidenceCaptureIndependentRecoveryAnchorHead,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import {
   advanceLotteryEvidenceCaptureIndependentRecoveryAnchor,
