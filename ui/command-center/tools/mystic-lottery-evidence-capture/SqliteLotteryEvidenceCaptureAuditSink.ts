@@ -460,6 +460,7 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       reader: input.reader,
       trustedKeys: input.trustedKeys,
     });
+    const persistedEntry = await input.reader.get(input.archiveRecordId);
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const row = this.database.prepare(
@@ -473,11 +474,15 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
         throw new Error("Checkpoint batch has no matching prepared archive entry");
       }
       const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.archive_entry_json);
+      const lowerUnverified = this.database.prepare(
+        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_audit_checkpoint_outbox WHERE checkpoint_sequence < ? AND state <> 'archived_verified'",
+      ).get(input.checkpointSequence) as { count: number };
       if (!verification.valid ||
           !verification.loadedRecordIds.includes(input.archiveRecordId) ||
-          verification.headArchiveSequence !== entry.archiveSequence ||
-          verification.headCheckpointDigest !== entry.record.checkpointDigest) {
-        throw new Error("Archive verification does not prove the prepared checkpoint is the verified archive head");
+          verification.loadedRecordIds.indexOf(input.archiveRecordId) + 1 !== entry.archiveSequence ||
+          persistedEntry !== row.archive_entry_json ||
+          lowerUnverified.count !== 0) {
+        throw new Error("Archive verification does not prove this exact prepared entry is durably archived in order");
       }
       if (row.state === "archived_verified") {
         this.database.exec("COMMIT");
