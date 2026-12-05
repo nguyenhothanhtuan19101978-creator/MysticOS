@@ -6,6 +6,7 @@ import {
   type LotteryEvidenceCaptureRecoverySnapshot,
 } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import {
+  LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError,
   promoteLotteryEvidenceCaptureRecoveryCandidate,
   type LotteryEvidenceCaptureRecoveryActivationStore,
   type LotteryEvidenceCaptureRecoveryLiveStatePointer,
@@ -426,30 +427,11 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
           error: combined,
         };
       }
-      if (/committed but exact live-pointer read-back failed/i.test(message)) {
-        let observed: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
-        try {
-          observed = await this.activationStore.readCurrent();
-        } catch {
-          // The CAS may have committed, but an unavailable read-back is ambiguous.
-        }
-        if (observed && isValidPointer(observed) &&
-            observed.activationId === input.activationId &&
-            observed.payloadDigest === snapshot.payloadDigest &&
-            observed.auditStoreId === pair.auditStoreId &&
-            observed.archiveStoreId === pair.archiveStoreId) {
-          return {
-            disposition: "committed-but-unresolvable",
-            pointer: observed,
-            error: combined,
-          };
-        }
+      if (error instanceof LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError) {
         return {
-          disposition: "ambiguous-commit",
-          pairIdentity: pair.pairIdentity,
-          auditStoreId: pair.auditStoreId,
-          archiveStoreId: pair.archiveStoreId,
-          error: combined + "; a follow-up read did not confirm the exact candidate pointer",
+          disposition: "committed-but-unresolvable",
+          pointer: error.pointer,
+          error: combined,
         };
       }
       return {
