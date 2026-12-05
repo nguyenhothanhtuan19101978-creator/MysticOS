@@ -9,7 +9,7 @@ import {
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { SqliteLotteryEvidenceCapturePreparedAnchorStore } from "./SqliteLotteryEvidenceCapturePreparedAnchorStore.js";
 
-function preparedAnchor() {
+function preparedAnchor(issuedAt = "2026-12-05T00:00:00.000Z") {
   const keys = generateKeyPairSync("ed25519");
   const statement = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
     privateKey: keys.privateKey,
@@ -24,7 +24,7 @@ function preparedAnchor() {
       archiveHeadCheckpointDigest: null,
       checkpointSequence: 0,
       checkpointDigest: null,
-      issuedAt: "2026-12-05T00:00:00.000Z",
+      issuedAt,
       keyId: "anchor-store-test-key",
       keyVersion: 1,
     },
@@ -67,10 +67,8 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     const prepared = preparedAnchor();
     try {
       await store.persistPrepared(prepared);
-      await expect(store.persistPrepared({
-        ...prepared,
-        canonicalStatement: prepared.canonicalStatement + " ",
-      })).rejects.toThrow();
+      await expect(store.persistPrepared(preparedAnchor("2026-12-05T00:01:00.000Z")))
+        .rejects.toThrow("A different prepared anchor is already persisted");
       await expect(store.clearPrepared("different-bytes")).rejects.toThrow(
         "Prepared anchor clear does not match the persisted statement",
       );
