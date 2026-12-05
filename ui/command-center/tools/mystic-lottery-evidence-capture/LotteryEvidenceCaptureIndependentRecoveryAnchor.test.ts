@@ -1,6 +1,9 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
+  assertLotteryEvidenceCaptureIndependentRecoveryAnchorKeySeparation,
+  InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
+  verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProviderReadback,
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
@@ -86,5 +89,110 @@ describe("LotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
       privateKey,
       statement: { ...statement, issuedAt: "yesterday" },
     })).toThrow("canonical ISO timestamp");
+  });
+});
+
+
+describe("InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider", () => {
+  it("appends genesis, supports exact-byte retry and verifies exact readback", async () => {
+    const { privateKey, statement } = fixture();
+    const provider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+    const genesis = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({ statement, privateKey });
+    const canonicalStatement = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis);
+    const digest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis);
+    const input = {
+      expectedPreviousSequence: 0,
+      expectedPreviousDigest: null,
+      canonicalStatement,
+    };
+
+    const first = await provider.compareAndAppend(input);
+    expect(first.disposition).toBe("appended");
+    expect(first.head.anchorSequence).toBe(1);
+    const retry = await provider.compareAndAppend(input);
+    expect(retry.disposition).toBe("already_committed");
+    await expect(verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProviderReadback({
+      provider,
+      expectedCanonicalStatement: canonicalStatement,
+      expectedDigest: digest,
+    })).resolves.toMatchObject({ anchorSequence: 1, anchorDigest: digest });
+  });
+
+  it("rejects stale compare bases and conflicting bytes at an occupied sequence", async () => {
+    const { privateKey, statement } = fixture();
+    const provider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+    const genesis = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({ statement, privateKey });
+    const genesisBytes = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis);
+    const genesisDigest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis);
+    await provider.compareAndAppend({
+      expectedPreviousSequence: 0,
+      expectedPreviousDigest: null,
+      canonicalStatement: genesisBytes,
+    });
+
+    const nextUnsigned = {
+      ...statement,
+      anchorSequence: 2,
+      previousAnchorDigest: genesisDigest,
+      auditEventSequence: 1,
+      auditHeadHash: "c".repeat(64),
+    };
+    const next = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      statement: nextUnsigned, privateKey,
+    });
+    const nextBytes = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(next);
+    await expect(provider.compareAndAppend({
+      expectedPreviousSequence: 0,
+      expectedPreviousDigest: null,
+      canonicalStatement: nextBytes,
+    })).rejects.toThrow("compare-and-append conflict");
+
+    const conflicting = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      statement: { ...nextUnsigned, auditHeadHash: "d".repeat(64) },
+      privateKey,
+    });
+    await expect(provider.compareAndAppend({
+      expectedPreviousSequence: 1,
+      expectedPreviousDigest: genesisDigest,
+      canonicalStatement: serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(conflicting),
+    })).rejects.toThrow("compare-and-append conflict");
+  });
+
+  it("rejects sequence gaps and predecessor mismatch", async () => {
+    const { privateKey, statement } = fixture();
+    const provider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+    const gap = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      statement: {
+        ...statement,
+        anchorSequence: 2,
+        previousAnchorDigest: "e".repeat(64),
+      },
+      privateKey,
+    });
+    await expect(provider.compareAndAppend({
+      expectedPreviousSequence: 0,
+      expectedPreviousDigest: null,
+      canonicalStatement: serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(gap),
+    })).rejects.toThrow("sequence or predecessor mismatch");
+  });
+
+  it("requires a distinct key identity and distinct public key material", () => {
+    const { privateKey, publicKey, statement } = fixture();
+    expect(() => assertLotteryEvidenceCaptureIndependentRecoveryAnchorKeySeparation({
+      anchorKeyId: statement.keyId,
+      anchorKeyVersion: statement.keyVersion,
+      anchorPrivateKey: privateKey,
+      archiveKeyId: statement.keyId,
+      archiveKeyVersion: statement.keyVersion,
+      archivePublicKey: publicKey,
+    })).toThrow("identity must differ");
+    expect(() => assertLotteryEvidenceCaptureIndependentRecoveryAnchorKeySeparation({
+      anchorKeyId: "anchor-key",
+      anchorKeyVersion: 1,
+      anchorPrivateKey: privateKey,
+      archiveKeyId: "archive-key",
+      archiveKeyVersion: 1,
+      archivePublicKey: publicKey,
+    })).toThrow("key material must differ");
   });
 });
