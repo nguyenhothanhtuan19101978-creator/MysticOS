@@ -41,6 +41,16 @@ import type {
 import type {
   LotteryEvidenceCaptureRecoveryOrchestratorOptions,
 } from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
+import type {
+  LotteryEvidenceCaptureAttemptLedger,
+} from "./LotteryEvidenceCaptureAttemptLedger.js";
+import type {
+  LotteryEvidenceCaptureImmutableStore,
+  LotteryEvidenceCaptureWorkerResult,
+} from "./LotteryEvidenceCaptureWorker.js";
+import {
+  LotteryEvidenceCaptureWorkerRuntime,
+} from "./LotteryEvidenceCaptureWorkerRuntime.js";
 
 const roots: string[] = [];
 const cleanups: Array<() => void> = [];
@@ -275,6 +285,72 @@ function isSuccessful(
 }
 
 describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
+  it("starts the pointer runtime against a real SQLite pair and reopens after live audit growth", async () => {
+    const harness = await makeHarness();
+    const activation = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "runtime-live-growth-001",
+    });
+    if (!isSuccessful(activation)) {
+      throw new Error("Synthetic source pair was not activated for the runtime integration test");
+    }
+    rememberClosable(activation.targetPair);
+    const originalPointer = activation.pointer;
+    activation.targetPair.close();
+
+    const sharedDependencies = {
+      attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
+      immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
+    };
+    const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+      orchestrator: harness.createOrchestrator(),
+      activationStore: harness.activationStore,
+      sharedDependencies,
+      createWorker: ({ targetPair }) => ({
+        async capture() {
+          await targetPair.auditStore.append({
+            ...syntheticEvent,
+            idempotencyKey: "capture-runtime-live-growth-002",
+            requestId: "request-runtime-live-growth-002",
+            captureId: "capture-runtime-live-growth-002",
+            manifest: {
+              ...syntheticEvent.manifest,
+              requestId: "request-runtime-live-growth-002",
+              captureId: "capture-runtime-live-growth-002",
+            },
+          });
+          return {
+            manifest: syntheticEvent.manifest as LotteryEvidenceCaptureWorkerResult["manifest"],
+            storageKey: syntheticEvent.storageKey,
+          };
+        },
+      }),
+      drainTimeoutMs: 1000,
+    });
+
+    await expect(runtime.start()).resolves.toMatchObject({
+      disposition: "started",
+      generation: originalPointer.generation,
+    });
+    const captured = await runtime.capture({ synthetic: true }, "runtime-live-growth-002");
+    expect(captured.storageKey).toBe(syntheticEvent.storageKey);
+    await expect(runtime.stop()).resolves.toEqual({ disposition: "stopped" });
+
+    const restarted = await harness.createOrchestrator().resolveCurrent();
+    expect(restarted.disposition).toBe("active-and-verified");
+    if (restarted.disposition !== "active-and-verified") {
+      throw new Error("Runtime-modified live pair did not resolve after restart");
+    }
+    rememberClosable(restarted.targetPair);
+    expect(restarted.pointer).toEqual(originalPointer);
+    expect(restarted.snapshot.payloadDigest).not.toBe(originalPointer.payloadDigest);
+    expect(restarted.snapshot.payload.auditEvents).toHaveLength(2);
+    expect(restarted.snapshot.payload.auditEvents[1].event.captureId).toBe(
+      "capture-runtime-live-growth-002",
+    );
+    restarted.targetPair.close();
+  });
+
   it("restores a signed synthetic snapshot, activates it, resolves the exact pair and verifies canonical bytes", async () => {
     const harness = await makeHarness();
     const result = await harness.createOrchestrator().recover({
