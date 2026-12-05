@@ -205,4 +205,18 @@ const stopped = await runtime.stop();        // never force-closes busy handles
 
 Here `stableWorkerOptions` contains the stable transport, limits, lease configuration, version/policy identifiers, clock and optional independent-anchor configuration. `checkpointArchiveSigning` contains the trusted-key resolver and runtime-only Ed25519 signing configuration. Keep those stable resources/configuration outside the resolved audit/archive pair.
 
-Tests: `LotteryEvidenceCaptureWorkerRuntime.test.ts`. The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
+Tests: `LotteryEvidenceCaptureWorkerRuntime.test.ts` and real SQLite integration scenarios in `LotteryEvidenceCaptureRecoveryOrchestrator.test.ts`. From `ui/command-center`, run the focused cluster checks:
+
+```powershell
+npm ls vitest
+node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureWorkerRuntime.test.ts tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureRecoveryOrchestrator.test.ts
+```
+
+Then run the complete capture feature folder before accepting the cluster:
+
+```powershell
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture
+```
+
+The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
