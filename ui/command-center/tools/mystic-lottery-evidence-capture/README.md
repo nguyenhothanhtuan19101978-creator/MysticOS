@@ -258,3 +258,7 @@ See [P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md](./P5_DO_3c_31_COORDIN
 ## P5.DO.3c.31a — quiescence coordinator and lease model
 
 See [P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md](./P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md) for the design-only refinement that uses durable process-shared operation leases and a FREEZING/FROZEN state machine instead of holding one SQLite write transaction across normal asynchronous capture work. It covers nested/direct writer calls, constructor-time DDL/backfill, process-crash stale leases and the local-Windows-NTFS single-host boundary. No coordinator or writer integration is implemented; production remains **BLOCKED**.
+
+## P5.DO.3c.31b — adapter and direct-writer integration
+
+See [P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md](./P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md) for the proposed scoped operation context, code-owned participant manifest, adapter/constructor integration, complete Worker/XOSOMB/recovery/checkpoint/anchor operation boundaries, and diagnostic freeze-capability migration. Design only; no writer is gated or operationally frozen. Production remains **BLOCKED**.
