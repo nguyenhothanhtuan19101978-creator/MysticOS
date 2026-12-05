@@ -62,11 +62,8 @@ function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; co
   const auditTarget: LotteryEvidenceCaptureSqliteRecoveryAuditStore = {
     exportRecoverySnapshotParts(value) {
       return {
-        createdAt: value,
-        auditEvents: options.mismatch ? [{
-          idempotencyKey: "unexpected",
-          eventJson: "{\"idempotencyKey\":\"unexpected\"}",
-        }] : [],
+        createdAt: options.mismatch ? "2026-12-05T10:01:00.000Z" : value,
+        auditEvents: [],
         auditChain: [],
         checkpointOutbox: [],
       };
