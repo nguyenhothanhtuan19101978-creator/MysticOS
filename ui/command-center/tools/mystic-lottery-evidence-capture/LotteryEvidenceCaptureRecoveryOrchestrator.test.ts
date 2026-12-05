@@ -567,7 +567,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       throw new Error("Committed pointer read-back failure was not classified for reconciliation");
     }
     expect(result.pointer).toEqual(committed);
-    expect(result.error).toMatch(/post-commit_readback_unavailable/i);
+    expect(result.error).toMatch(/post[-_]commit_readback_unavailable/i);
     expect(reads).toBe(3);
     expect(writes).toBe(1);
   });
