@@ -1,4 +1,4 @@
-import { createHash, sign, verify, type KeyObject } from "node:crypto";
+import { createHash, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
 
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -81,7 +81,14 @@ function isExactObject(value: unknown, keys: readonly string[]): value is Record
   return actual.length === expected.length && actual.every((key, i) => key === expected[i]);
 }
 
+const UNSIGNED_KEYS = [
+  "schemaVersion", "domain", "anchorSequence", "previousAnchorDigest",
+  "auditEventSequence", "auditHeadHash", "archiveSequence", "archiveHeadCheckpointDigest",
+  "checkpointSequence", "checkpointDigest", "issuedAt", "keyId", "keyVersion",
+] as const;
+
 function validateUnsigned(value: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement): void {
+  if (!isExactObject(value, UNSIGNED_KEYS)) throw new Error("Anchor unsigned fields are malformed");
   if (value.schemaVersion !== 1 || value.domain !== DOMAIN) throw new Error("Unsupported anchor schema or domain");
   if (!Number.isSafeInteger(value.anchorSequence) || value.anchorSequence < 1) {
     throw new Error("Anchor sequence must be a positive safe integer");
@@ -113,6 +120,9 @@ function validateUnsigned(value: LotteryEvidenceCaptureIndependentRecoveryAnchor
 export function serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
   statement: LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 ): string {
+  if (!isExactObject(statement, [...UNSIGNED_KEYS, "signature"])) {
+    throw new Error("Anchor fields are malformed");
+  }
   const { signature, ...unsigned } = statement;
   validateUnsigned(unsigned);
   if (typeof signature !== "string" || signature.length === 0) throw new Error("Anchor signature is missing");
@@ -137,12 +147,7 @@ export function parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
 ): LotteryEvidenceCaptureIndependentRecoveryAnchorStatement {
   let parsed: unknown;
   try { parsed = JSON.parse(serialized); } catch { throw new Error("Anchor is not valid JSON"); }
-  const keys = [
-    "schemaVersion", "domain", "anchorSequence", "previousAnchorDigest",
-    "auditEventSequence", "auditHeadHash", "archiveSequence", "archiveHeadCheckpointDigest",
-    "checkpointSequence", "checkpointDigest", "issuedAt", "keyId", "keyVersion", "signature",
-  ];
-  if (!isExactObject(parsed, keys)) throw new Error("Anchor fields are malformed");
+  if (!isExactObject(parsed, [...UNSIGNED_KEYS, "signature"])) throw new Error("Anchor fields are malformed");
   const value = parsed as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
   const { signature, ...unsigned } = value;
   validateUnsigned(unsigned);
@@ -184,6 +189,43 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorState
     errors.push(error instanceof Error ? error.message : "anchor_invalid");
   }
   return { valid: errors.length === 0, errors };
+}
+
+
+/**
+ * Proves that the anchor signing identity and key material are distinct from
+ * the archive/checkpoint signing identity. This is a local configuration
+ * guard, not proof that the private key is stored in a separate trust domain.
+ */
+export function assertLotteryEvidenceCaptureIndependentRecoveryAnchorKeySeparation(input: {
+  readonly anchorKeyId: string;
+  readonly anchorKeyVersion: number;
+  readonly anchorPrivateKey: KeyObject;
+  readonly archiveKeyId: string;
+  readonly archiveKeyVersion: number;
+  readonly archivePublicKey: KeyObject;
+}): void {
+  if (!ID_PATTERN.test(input.anchorKeyId) ||
+      !Number.isSafeInteger(input.anchorKeyVersion) || input.anchorKeyVersion < 1 ||
+      !ID_PATTERN.test(input.archiveKeyId) ||
+      !Number.isSafeInteger(input.archiveKeyVersion) || input.archiveKeyVersion < 1) {
+    throw new Error("Signing key identity is malformed");
+  }
+  if (input.anchorPrivateKey.type !== "private" ||
+      input.anchorPrivateKey.asymmetricKeyType !== "ed25519" ||
+      input.archivePublicKey.type !== "public" ||
+      input.archivePublicKey.asymmetricKeyType !== "ed25519") {
+    throw new Error("Anchor and archive signing identities must use Ed25519 keys");
+  }
+  if (input.anchorKeyId === input.archiveKeyId &&
+      input.anchorKeyVersion === input.archiveKeyVersion) {
+    throw new Error("Independent recovery anchor key identity must differ from archive key identity");
+  }
+  const anchorPublicDer = createPublicKey(input.anchorPrivateKey).export({ format: "der", type: "spki" });
+  const archivePublicDer = input.archivePublicKey.export({ format: "der", type: "spki" });
+  if (anchorPublicDer.equals(archivePublicDer)) {
+    throw new Error("Independent recovery anchor key material must differ from archive key material");
+  }
 }
 
 export interface LotteryEvidenceCaptureIndependentRecoveryAnchorHead {
