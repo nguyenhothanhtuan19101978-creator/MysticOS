@@ -256,11 +256,12 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
     });
     if (!anchorCheck.valid) errors.push(...anchorCheck.errors);
     const payload = snapshot.payload;
-    const auditHead = payload.auditChain.at(-1);
-    const auditSequence = payload.auditChain.length;
-    const auditHash = auditHead?.chainHash ?? ZERO_HASH;
-    if (input.anchor.auditEventSequence !== auditSequence || input.anchor.auditHeadHash !== auditHash) {
-      errors.push("snapshot_audit_head_does_not_match_anchor");
+    const anchoredAuditHash = input.anchor.auditEventSequence === 0
+      ? ZERO_HASH
+      : payload.auditChain[input.anchor.auditEventSequence - 1]?.chainHash ?? null;
+    if (payload.auditChain.length < input.anchor.auditEventSequence ||
+        anchoredAuditHash !== input.anchor.auditHeadHash) {
+      errors.push("snapshot_audit_prefix_does_not_match_anchor");
     }
 
     const archiveReader: LotteryEvidenceCaptureAuditCheckpointArchiveReader = {
@@ -279,19 +280,35 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
       trustedKeys: input.archiveTrustedKeys,
     });
     if (!archiveCheck.valid) errors.push(...archiveCheck.errors.map(error => "snapshot_" + error));
-    const archiveHead = archiveCheck.headCheckpointDigest;
-    if (input.anchor.archiveSequence !== payload.archiveEntries.length ||
-        input.anchor.archiveHeadCheckpointDigest !== (payload.archiveEntries.length ? archiveHead : null)) {
-      errors.push("snapshot_archive_head_does_not_match_anchor");
+    const anchoredArchiveEntry = input.anchor.archiveSequence > 0
+      ? payload.archiveEntries[input.anchor.archiveSequence - 1]
+      : null;
+    const anchoredArchiveDigest = anchoredArchiveEntry
+      ? parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(anchoredArchiveEntry).record.checkpointDigest
+      : null;
+    if (archiveCheck.headArchiveSequence < input.anchor.archiveSequence ||
+        input.anchor.archiveSequence > payload.archiveEntries.length ||
+        anchoredArchiveDigest !== input.anchor.archiveHeadCheckpointDigest) {
+      errors.push("snapshot_archive_prefix_does_not_match_anchor");
     }
-    const latestCheckpoint = payload.checkpointOutbox.at(-1);
-    if (input.anchor.checkpointSequence !== (latestCheckpoint?.checkpointSequence ?? 0)) {
-      errors.push("snapshot_checkpoint_sequence_does_not_match_anchor");
+    const anchoredCheckpointEntry = input.anchor.checkpointSequence > 0
+      ? payload.checkpointOutbox.find(row => row.checkpointSequence === input.anchor.checkpointSequence)
+      : undefined;
+    const anchoredCheckpointArchive = input.anchor.checkpointSequence > 0
+      ? payload.archiveEntries.map(parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry)
+          .find(entry => entry.record.checkpoint.sequence === input.anchor.checkpointSequence)
+      : undefined;
+    if (input.anchor.checkpointSequence > 0 &&
+        (!anchoredCheckpointEntry || !anchoredCheckpointArchive ||
+          anchoredCheckpointEntry.state !== "archived_verified" ||
+          anchoredCheckpointEntry.archiveEntryJson !== payload.archiveEntries.find(value =>
+            parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(value).record.checkpoint.sequence === input.anchor.checkpointSequence) ||
+          anchoredCheckpointEntry.checkpointJson !== canonicalJson(anchoredCheckpointArchive.record.checkpoint) ||
+          anchoredCheckpointArchive.record.checkpointDigest !== input.anchor.checkpointDigest)) {
+      errors.push("snapshot_checkpoint_prefix_does_not_match_anchor");
     }
-    if (input.anchor.checkpointDigest !== (latestCheckpoint
-      ? createHash("sha256").update(latestCheckpoint.checkpointJson, "utf8").digest("hex")
-      : null)) {
-      errors.push("snapshot_checkpoint_digest_does_not_match_anchor");
+    if (input.anchor.checkpointSequence === 0 && input.anchor.checkpointDigest !== null) {
+      errors.push("snapshot_checkpoint_genesis_does_not_match_anchor");
     }
 
     const archivedBySequence = new Map<number, LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry>();
