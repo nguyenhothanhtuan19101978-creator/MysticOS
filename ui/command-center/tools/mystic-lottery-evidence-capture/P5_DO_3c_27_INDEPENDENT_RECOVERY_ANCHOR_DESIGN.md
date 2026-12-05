@@ -230,3 +230,14 @@ Synthetic tests cover a validly signed but audit-detached checkpoint, an archive
 Known boundary: a pending outbox row has no archive record yet and the current persisted outbox schema does not store checkpoint signer key ID/version separately. Its checkpoint structure and audit-prefix Merkle/head binding are checked, but independent signature verification is deferred until the exact prepared archive entry supplies the trusted signer identity. Extending signer identity into pending outbox metadata is a separate schema/versioned change, not silently inferred here.
 
 All tests in this increment are authored on main; they remain unverified until Machine 2 runs the targeted Vitest suites and TypeScript project check. This is local synthetic integrity validation only and does not establish independent custody, WORM retention, measured RPO/RTO, or production readiness.
+
+
+### 27.3b.3 — restore preflight, failure containment, and fresh-pair retry (authored; Machine 2 verification pending)
+
+The SQLite restore orchestrator now performs a read-only preflight against both targets before the first write. The audit target must have zero audit events, chain rows, and outbox rows; the archive target must have zero canonical entries and pass its empty-chain export check. A non-empty target pair is rejected before either database is mutated.
+
+The two database files still cannot participate in one SQLite transaction. If an injected interruption or archive restore failure occurs after audit restore commits, the orchestration reports both files disposable. The integration test abandons that partial pair and retries the same verified snapshot only into a newly created empty audit/archive pair; the fresh pair must pass exact read-back and full anchor verification.
+
+The preflight narrows avoidable partial restores but is not a cross-process lock or atomic two-file reservation. Callers must ensure exclusive ownership of fresh restore targets for the duration of the operation and must never activate a target pair after any restore exception. No automatic deletion, replacement, or live-database switch is performed.
+
+Synthetic tests now cover: non-empty archive target rejected before audit mutation; injected archive interruption after audit restore; explicit disposal of the partial pair; and successful retry using two fresh SQLite files. Machine 2 Vitest and TypeScript results are required before acceptance. This remains a local synthetic drill and does not establish production RTO, independent custody, WORM retention, or production readiness.
