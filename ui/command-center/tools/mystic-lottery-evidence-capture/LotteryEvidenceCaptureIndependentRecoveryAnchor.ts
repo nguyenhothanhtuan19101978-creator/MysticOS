@@ -29,9 +29,9 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatemen
   readonly auditEventSequence: number;
   readonly auditHeadHash: string;
   readonly archiveSequence: number;
-  readonly archiveHeadCheckpointDigest: string;
+  readonly archiveHeadCheckpointDigest: string | null;
   readonly checkpointSequence: number;
-  readonly checkpointDigest: string;
+  readonly checkpointDigest: string | null;
   readonly issuedAt: string;
   readonly keyId: string;
   readonly keyVersion: number;
