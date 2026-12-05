@@ -1,10 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
-import {
-  createLotteryEvidenceCaptureRecoverySnapshot,
-  type LotteryEvidenceCaptureRecoverySnapshot,
-} from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import {
   promoteLotteryEvidenceCaptureRecoveryCandidate,
   type LotteryEvidenceCaptureRecoveryActivationStore,
