@@ -398,6 +398,38 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(targetEntriesBefore);
   });
 
+  it("fails closed when a source database changes during cryptographic verification after the copy manifest check", async () => {
+    const root = makeRoot();
+    const fixture = createVerifiedDiagnosticFixture(root);
+    let mutated = false;
+    const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
+      captureAdmissionFrozen: true,
+      activationDatabasePath: fixture.activationPath,
+      targetRootDirectory: fixture.targetRoot,
+      anchor: fixture.signedAnchor,
+      anchorTrustedKeys: {
+        async resolve(keyId: string, keyVersion: number) {
+          if (!mutated) {
+            mutated = true;
+            const source = new DatabaseSync(auditPath);
+            source.prepare(
+              "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json, appended_at) VALUES (?, ?, ?, ?)",
+            ).run("concurrent-source-mutation", "capture", "{}", fixtureCreatedAt);
+            source.close();
+          }
+          return fixture.anchorTrustedKeys.resolve(keyId, keyVersion);
+        },
+      },
+      archiveTrustedKeys: { async resolve() { return null; } },
+    });
+
+    expect(mutated).toBe(true);
+    expect(report.status).toBe("recovery-required");
+    expect(report.errors).toContain("diagnostic_source_changed_after_copy:audit.sqlite");
+    expect(report.snapshot).toBeNull();
+  });
+
   it("fails closed when the registered candidate directory is replaced by a symlink or junction", async () => {
     const root = makeRoot();
     const fixture = createVerifiedDiagnosticFixture(root);
