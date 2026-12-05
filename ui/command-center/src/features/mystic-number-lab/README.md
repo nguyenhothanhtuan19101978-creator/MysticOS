@@ -184,3 +184,16 @@ The durable browser harness now seeds an expired lease, then races two independe
 - Vite emitted the existing non-fatal advisory for chunks larger than 500 kB.
 - This verifies the retention-policy foundation and production build at the reported revision; it does not verify the full Mystic Number Lab suite, durable external archive storage, approver authentication, or any deletion/release workflow.
 - No GitHub Actions were run.
+
+## Forward-looking probability prediction architecture
+
+The future probability-prediction track is hypothesis-driven and distinct from P3 descriptive/structural measurements. It will emit a normalized distribution over an explicitly defined candidate universe rather than treating a short ranked list as a calibrated forecast. A 00–99 vector is appropriate only for an event whose validated definition has exactly that universe.
+
+Every forecast model must be compared on matched chronological out-of-sample origins with a mandatory, explicitly specified baseline. Uniform probability is not assumed unless equiprobability is justified. Forecast evaluation is expected to include log-loss, Brier score, calibration, paired loss comparisons with justified dependence assumptions, and complete multiple-testing accounting. Ensemble weights and conformal calibration must not use the final holdout.
+
+Existing P3 measurement adapters and P4 null/walk-forward/conformal validation roles are not a completed forecast adapter API. In particular, runNullValidation is a statistical null/surrogate test stage, not a forecast-producing Null Model. See:
+- [Phase 3 design — Section 10](../../../docs/superpowers/specs/2026-11-29-mystic-number-lab-phase-3-design.md) for the target architecture and scientific boundaries.
+- [Phase 4 plan — forecast evaluation requirements](../../../docs/superpowers/plans/2026-11-29-mystic-number-lab-phase-4.md) for scoring, calibration and statistical testing.
+- [Production Adapter Binding](./research/PRODUCTION_ADAPTER_BINDING.md) for the current interfaces, gaps and future adapter roles.
+
+This is a documentation-level target only. No forecast-distribution adapter, baseline model, ensemble, conformal coverage guarantee or production prediction workflow is claimed implemented by this note. Existing lottery outcomes remain uncertain; no_edge_detected and inconclusive are valid results.
