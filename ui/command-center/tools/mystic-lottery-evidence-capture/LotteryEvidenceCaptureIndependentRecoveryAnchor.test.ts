@@ -169,6 +169,48 @@ describe("InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider", () =
     })).rejects.toThrow("compare-and-append conflict");
   });
 
+  it("refuses provider rollback to an earlier committed sequence", async () => {
+    const { privateKey, statement } = fixture();
+    const provider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+    const genesis = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      statement,
+      privateKey,
+    });
+    const genesisBytes = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis);
+    const genesisDigest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis);
+    await provider.compareAndAppend({
+      expectedPreviousSequence: 0,
+      expectedPreviousDigest: null,
+      canonicalStatement: genesisBytes,
+    });
+
+    const second = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      privateKey,
+      statement: {
+        ...statement,
+        anchorSequence: 2,
+        previousAnchorDigest: genesisDigest,
+        auditEventSequence: 1,
+        auditHeadHash: "c".repeat(64),
+      },
+    });
+    await provider.compareAndAppend({
+      expectedPreviousSequence: 1,
+      expectedPreviousDigest: genesisDigest,
+      canonicalStatement: serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(second),
+    });
+
+    await expect(provider.compareAndAppend({
+      expectedPreviousSequence: 0,
+      expectedPreviousDigest: null,
+      canonicalStatement: genesisBytes,
+    })).rejects.toThrow("compare-and-append conflict");
+    await expect(provider.readLatest()).resolves.toMatchObject({
+      anchorSequence: 2,
+      anchorDigest: digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(second),
+    });
+  });
+
   it("rejects sequence gaps and predecessor mismatch", async () => {
     const { privateKey, statement } = fixture();
     const provider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
