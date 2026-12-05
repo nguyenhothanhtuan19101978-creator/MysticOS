@@ -349,7 +349,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
     }
 
-    if (this.stopRequested || this.stateValue === "closed") {
+    if (this.isStopRequestedOrClosed()) {
       if (isVerifiedResolution(resolution)) {
         this.closeUninstalledPair(resolution.targetPair, "runtime stopped during startup resolution");
       }
@@ -393,7 +393,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       });
       this.assertWorker(worker);
       const pointerAfterConstruction = await this.activationStore.readCurrent();
-      if (this.stopRequested || this.stateValue === "closed") {
+      if (this.isStopRequestedOrClosed()) {
         throw new Error("Runtime stopped while the initial Worker was being constructed");
       }
       if (!pointerAfterConstruction ||
@@ -403,7 +403,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       }
     } catch (error) {
       this.closeUninstalledPair(resolution.targetPair, "startup Worker construction failed");
-      if (!this.stopRequested && this.stateValue !== "closed") {
+      if (!this.isStopRequestedOrClosed()) {
         this.stateValue = "recovery-required";
       }
       return {
@@ -480,7 +480,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
         reason: "runtime-not-started",
       };
     }
-    if (this.stopRequested || this.stateValue === "closed") {
+    if (this.isStopRequestedOrClosed()) {
       return {
         disposition: "recovery-required",
         reason: "runtime-closed",
@@ -560,7 +560,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       return this.failClosed("pointer-refresh-resolution-threw", error);
     }
 
-    if (this.stopRequested || this.stateValue === "closed") {
+    if (this.isStopRequestedOrClosed()) {
       if (isVerifiedResolution(resolution)) {
         this.closeUninstalledPair(resolution.targetPair, "runtime stopped during manual refresh");
       }
@@ -603,7 +603,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       });
       this.assertWorker(worker);
       const pointerAfterConstruction = await this.activationStore.readCurrent();
-      if (this.stopRequested || this.stateValue === "closed") {
+      if (this.isStopRequestedOrClosed()) {
         throw new Error("Runtime stopped while the refreshed Worker was being constructed");
       }
       if (!pointerAfterConstruction ||
@@ -844,6 +844,10 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       slot.drainWaiters.add(onDrain);
       timer = setTimeout(() => finish(slot.leases === 0), remainingMs);
     });
+  }
+
+  private isStopRequestedOrClosed(): boolean {
+    return this.isStopRequestedOrClosed();
   }
 
   private warn(message: string): void {
