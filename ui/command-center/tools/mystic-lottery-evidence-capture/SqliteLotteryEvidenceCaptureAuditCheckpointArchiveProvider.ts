@@ -68,57 +68,71 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
     if (this.closed) throw new Error("Checkpoint archive provider is closed");
   }
 
+  private readRows(): ArchiveRow[] {
+    return this.database.prepare(
+      "SELECT archive_sequence, archive_record_id, canonical_entry FROM lottery_evidence_capture_checkpoint_archive ORDER BY archive_sequence ASC",
+    ).all() as unknown as ArchiveRow[];
+  }
+
+  private rowsMatch(left: readonly ArchiveRow[], right: readonly ArchiveRow[]): boolean {
+    return left.length === right.length && left.every((row, index) =>
+      row.archive_sequence === right[index].archive_sequence &&
+      row.archive_record_id === right[index].archive_record_id &&
+      row.canonical_entry === right[index].canonical_entry);
+  }
+
   async append(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }> {
     this.ensureOpen();
     if (this.appendInProgress) throw new Error("Concurrent append on the same archive provider is not supported");
     const candidate = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(canonicalRecord);
     this.appendInProgress = true;
-    this.database.exec("BEGIN IMMEDIATE");
     try {
-      const rows = this.database.prepare(
-        "SELECT archive_sequence, archive_record_id, canonical_entry FROM lottery_evidence_capture_checkpoint_archive ORDER BY archive_sequence ASC",
-      ).all() as unknown as ArchiveRow[];
-      const existing = rows.find(row => row.archive_record_id === candidate.record.archiveRecordId);
-      if (existing) {
-        if (existing.canonical_entry !== canonicalRecord) {
+      // Signature resolution is asynchronous. Verify outside the SQLite write
+      // transaction so another connection can make progress on the event loop.
+      // BEGIN IMMEDIATE then protects a compare-and-append against that snapshot.
+      while (true) {
+        const observedRows = this.readRows();
+        const existing = observedRows.find(row => row.archive_record_id === candidate.record.archiveRecordId);
+        if (existing && existing.canonical_entry !== canonicalRecord) {
           throw new Error("Checkpoint archive overwrite forbidden");
         }
-        const currentEntries = rows.map(row =>
-          parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry));
+        if (!existing && candidate.archiveSequence !== observedRows.length + 1) {
+          throw new Error("Checkpoint archive sequence gap or rollback");
+        }
+
+        const entries: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry[] = [
+          ...observedRows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
+          ...(existing ? [] : [candidate]),
+        ];
         const verification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-          entries: currentEntries,
+          entries,
           trustedKeys: this.trustedKeys,
         });
         if (!verification.valid) {
-          throw new Error("Existing checkpoint archive chain is invalid: " + verification.errors.join(", "));
+          throw new Error((existing
+            ? "Existing checkpoint archive chain is invalid: "
+            : "Checkpoint archive chain verification failed: ") + verification.errors.join(", "));
         }
-        this.database.exec("COMMIT");
-        return Object.freeze({ archiveRecordId: candidate.record.archiveRecordId });
-      }
 
-      if (candidate.archiveSequence !== rows.length + 1) {
-        throw new Error("Checkpoint archive sequence gap or rollback");
+        this.database.exec("BEGIN IMMEDIATE");
+        try {
+          const lockedRows = this.readRows();
+          if (!this.rowsMatch(observedRows, lockedRows)) {
+            this.database.exec("ROLLBACK");
+            continue;
+          }
+          if (!existing) {
+            this.database.prepare(
+              "INSERT INTO lottery_evidence_capture_checkpoint_archive (archive_sequence, archive_record_id, canonical_entry) VALUES (?, ?, ?)",
+            ).run(candidate.archiveSequence, candidate.record.archiveRecordId, canonicalRecord);
+          }
+          this.database.exec("COMMIT");
+          return Object.freeze({ archiveRecordId: candidate.record.archiveRecordId });
+        } catch (error) {
+          try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+          throw error;
+        }
       }
-      const entries: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry[] = [
-        ...rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
-        candidate,
-      ];
-      const verification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-        entries,
-        trustedKeys: this.trustedKeys,
-      });
-      if (!verification.valid) {
-        throw new Error("Checkpoint archive chain verification failed: " + verification.errors.join(", "));
-      }
-
-      this.database.prepare(
-        "INSERT INTO lottery_evidence_capture_checkpoint_archive (archive_sequence, archive_record_id, canonical_entry) VALUES (?, ?, ?)",
-      ).run(candidate.archiveSequence, candidate.record.archiveRecordId, canonicalRecord);
-      this.database.exec("COMMIT");
-      return Object.freeze({ archiveRecordId: candidate.record.archiveRecordId });
-    } catch (error) {
-      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
-      throw error;
     } finally {
       this.appendInProgress = false;
     }
