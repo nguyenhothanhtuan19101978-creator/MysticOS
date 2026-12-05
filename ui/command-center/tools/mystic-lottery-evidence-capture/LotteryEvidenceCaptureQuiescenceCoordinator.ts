@@ -1,0 +1,920 @@
+import { AsyncLocalStorage } from "node:async_hooks";
+import { createHash, randomUUID } from "node:crypto";
+import { lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { hostname } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+import {
+  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
+  type LotteryEvidenceCaptureQuiescenceOperationKind,
+  type LotteryEvidenceCaptureQuiescenceParticipantId,
+} from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
+
+const SCHEMA_VERSION = 1;
+const DEFAULT_BUSY_TIMEOUT_MS = 5_000;
+const DEFAULT_DRAIN_POLL_INTERVAL_MS = 25;
+const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
+const REASON_PATTERN = /^[a-z0-9][a-z0-9._:-]{0,127}$/;
+
+type CoordinatorMode = "OPEN" | "FREEZING" | "FROZEN" | "RECOVERY_REQUIRED";
+type FreezeReceiptResult = "completed" | "aborted-before-diagnostic" | "diagnostic-failed";
+
+interface CoordinatorStateRow {
+  readonly schema_version: number;
+  readonly mode: CoordinatorMode;
+  readonly epoch: number;
+  readonly freeze_id: string | null;
+  readonly freeze_owner_instance_id: string | null;
+  readonly freeze_owner_host: string | null;
+  readonly freeze_owner_pid: number | null;
+  readonly freeze_started_at: string | null;
+  readonly participant_manifest_digest: string;
+  readonly last_error_code: string | null;
+}
+
+interface OperationContext {
+  readonly coordinatorId: string;
+  readonly leaseId: string;
+  readonly epoch: number;
+  readonly operationKind: string;
+  readonly participants: ReadonlySet<string>;
+  active: boolean;
+}
+
+interface FreezeAttemptRecord {
+  readonly freezeId: string;
+  readonly epoch: number;
+  readonly ownerInstanceId: string;
+  readonly ownerHost: string;
+  readonly ownerPid: number;
+  readonly startedAt: string;
+  readonly participantManifestDigest: string;
+}
+
+interface FreezeCapabilityRecord extends FreezeAttemptRecord {
+  active: boolean;
+}
+
+interface OperationLeaseRow {
+  readonly lease_id: string;
+  readonly epoch: number;
+  readonly operation_kind: string;
+  readonly participant_ids_json: string;
+  readonly owner_host: string;
+  readonly owner_pid: number;
+  readonly owner_instance_id: string;
+  readonly acquired_at: string;
+}
+
+const operationContextStorage = new AsyncLocalStorage<OperationContext>();
+const participantSet = new Set<string>(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS);
+
+function isNodeError(error: unknown, code: string): boolean {
+  return typeof error === "object" && error !== null &&
+    "code" in error && (error as { code?: unknown }).code === code;
+}
+
+function canonicalDatabasePath(databasePath: string): string {
+  if (typeof databasePath !== "string" || !databasePath.trim() || databasePath === ":memory:") {
+    throw new Error("Quiescence coordinator requires a persistent SQLite path");
+  }
+  const absolutePath = resolve(databasePath);
+  const parentPath = dirname(absolutePath);
+  mkdirSync(parentPath, { recursive: true });
+  const canonicalParent = realpathSync(parentPath);
+  const canonicalPath = join(canonicalParent, basename(absolutePath));
+  try {
+    const info = lstatSync(canonicalPath);
+    if (info.isSymbolicLink() || !info.isFile()) {
+      throw new Error("Quiescence coordinator database must be a regular non-symlink file");
+    }
+  } catch (error) {
+    if (!isNodeError(error, "ENOENT")) throw error;
+  }
+  return canonicalPath;
+}
+
+function manifestDigest(): string {
+  const participants = [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort();
+  const operations = Object.entries(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([kind, ids]) => [kind, [...ids].sort()]);
+  return createHash("sha256")
+    .update(JSON.stringify({ schemaVersion: SCHEMA_VERSION, participants, operations }), "utf8")
+    .digest("hex");
+}
+
+function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
+  return (typeof value === "object" || typeof value === "function") &&
+    value !== null && "then" in value &&
+    typeof (value as { then?: unknown }).then === "function";
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return new Promise(resolveDelay => setTimeout(resolveDelay, milliseconds));
+}
+
+function validatePositiveInteger(value: number, field: string, maximum: number): void {
+  if (!Number.isSafeInteger(value) || value < 1 || value > maximum) {
+    throw new Error(field + " must be a positive safe integer no greater than " + maximum);
+  }
+}
+
+export interface LotteryEvidenceCaptureQuiescenceCoordinatorOptions {
+  readonly databasePath: string;
+  readonly busyTimeoutMs?: number;
+  readonly now?: () => Date;
+  readonly hostId?: string;
+  readonly processId?: number;
+}
+
+export interface LotteryEvidenceCaptureQuiescenceOperationSnapshot {
+  readonly leaseId: string;
+  readonly epoch: number;
+  readonly operationKind: string;
+  readonly participantIds: readonly string[];
+}
+
+export interface LotteryEvidenceCaptureQuiescenceOperationLease {
+  readonly leaseId: string;
+  readonly epoch: number;
+  readonly operationKind: string;
+  readonly participantIds: readonly string[];
+  readonly ownerHost: string;
+  readonly ownerPid: number;
+  readonly ownerInstanceId: string;
+  readonly acquiredAt: string;
+}
+
+export interface LotteryEvidenceCaptureQuiescenceCoordinatorStatus {
+  readonly schemaVersion: number;
+  readonly mode: CoordinatorMode;
+  readonly epoch: number;
+  readonly freezeId: string | null;
+  readonly freezeOwnerInstanceId: string | null;
+  readonly freezeOwnerHost: string | null;
+  readonly freezeOwnerPid: number | null;
+  readonly freezeStartedAt: string | null;
+  readonly participantManifestDigest: string;
+  readonly lastErrorCode: string | null;
+  readonly activeLeaseCount: number;
+}
+
+export interface LotteryEvidenceCaptureQuiescenceFreezeAttempt {
+  readonly freezeId: string;
+  readonly epoch: number;
+  readonly ownerInstanceId: string;
+  readonly ownerHost: string;
+  readonly ownerPid: number;
+  readonly startedAt: string;
+  readonly participantManifestDigest: string;
+}
+
+export interface LotteryEvidenceCaptureQuiescenceFreezeCapability {
+  readonly freezeId: string;
+  readonly epoch: number;
+  readonly ownerInstanceId: string;
+  readonly participantManifestDigest: string;
+}
+
+export type LotteryEvidenceCaptureQuiescenceFreezeResult =
+  | {
+      readonly disposition: "frozen";
+      readonly attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt;
+      readonly capability: LotteryEvidenceCaptureQuiescenceFreezeCapability;
+    }
+  | {
+      readonly disposition: "drain-pending";
+      readonly attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt;
+      readonly activeLeaseCount: number;
+    };
+
+export class LotteryEvidenceCaptureQuiescenceCoordinator {
+  readonly databasePath: string;
+  readonly coordinatorId: string;
+  readonly participantManifestDigest: string;
+
+  private readonly database: DatabaseSync;
+  private readonly busyTimeoutMs: number;
+  private readonly now: () => Date;
+  private readonly hostId: string;
+  private readonly processId: number;
+  private readonly processInstanceId: string;
+  private readonly freezeAttempts = new WeakMap<object, FreezeAttemptRecord>();
+  private readonly freezeCapabilities = new WeakMap<object, FreezeCapabilityRecord>();
+  private activeLocalScopes = 0;
+  private closed = false;
+
+  constructor(options: LotteryEvidenceCaptureQuiescenceCoordinatorOptions) {
+    this.databasePath = canonicalDatabasePath(options.databasePath);
+    this.coordinatorId = randomUUID();
+    this.participantManifestDigest = manifestDigest();
+    this.busyTimeoutMs = options.busyTimeoutMs ?? DEFAULT_BUSY_TIMEOUT_MS;
+    validatePositiveInteger(this.busyTimeoutMs, "busyTimeoutMs", 60_000);
+    this.now = options.now ?? (() => new Date());
+    this.hostId = options.hostId ?? hostname();
+    this.processId = options.processId ?? process.pid;
+    this.processInstanceId = randomUUID();
+    if (!this.hostId.trim() || !Number.isSafeInteger(this.processId) || this.processId < 1) {
+      throw new Error("Quiescence coordinator process identity is invalid");
+    }
+
+    this.database = new DatabaseSync(this.databasePath);
+    try {
+      this.database.exec("PRAGMA journal_mode = WAL");
+      this.database.exec("PRAGMA synchronous = FULL");
+      this.database.exec("PRAGMA busy_timeout = " + this.busyTimeoutMs);
+      this.initializeSchema();
+    } catch (error) {
+      this.database.close();
+      this.closed = true;
+      throw error;
+    }
+  }
+
+  private currentTime(): string {
+    const value = this.now();
+    if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
+      throw new Error("Quiescence coordinator clock returned an invalid date");
+    }
+    return value.toISOString();
+  }
+
+  private ensureOpen(): void {
+    if (this.closed) throw new Error("Quiescence coordinator is closed");
+  }
+
+  private transaction<T>(work: () => T): T {
+    this.ensureOpen();
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      const result = work();
+      this.database.exec("COMMIT");
+      return result;
+    } catch (error) {
+      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+      throw error;
+    }
+  }
+
+  private initializeSchema(): void {
+    this.transaction(() => {
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_state (
+          singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+          schema_version INTEGER NOT NULL,
+          mode TEXT NOT NULL CHECK (mode IN ('OPEN', 'FREEZING', 'FROZEN', 'RECOVERY_REQUIRED')),
+          epoch INTEGER NOT NULL CHECK (epoch >= 0),
+          freeze_id TEXT,
+          freeze_owner_instance_id TEXT,
+          freeze_owner_host TEXT,
+          freeze_owner_pid INTEGER,
+          freeze_started_at TEXT,
+          participant_manifest_digest TEXT NOT NULL,
+          last_error_code TEXT,
+          updated_at TEXT NOT NULL
+        )
+      `);
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_operation_leases (
+          lease_id TEXT PRIMARY KEY NOT NULL,
+          epoch INTEGER NOT NULL CHECK (epoch >= 0),
+          operation_kind TEXT NOT NULL,
+          participant_ids_json TEXT NOT NULL,
+          participant_manifest_digest TEXT NOT NULL,
+          owner_host TEXT NOT NULL,
+          owner_pid INTEGER NOT NULL,
+          owner_instance_id TEXT NOT NULL,
+          acquired_at TEXT NOT NULL
+        )
+      `);
+      this.database.exec(`
+        CREATE INDEX IF NOT EXISTS idx_lottery_evidence_quiescence_leases_epoch
+        ON lottery_evidence_capture_quiescence_operation_leases(epoch, acquired_at)
+      `);
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_freeze_receipts (
+          freeze_id TEXT PRIMARY KEY NOT NULL,
+          epoch INTEGER NOT NULL,
+          owner_instance_id TEXT NOT NULL,
+          owner_host TEXT NOT NULL,
+          owner_pid INTEGER NOT NULL,
+          participant_manifest_digest TEXT NOT NULL,
+          started_at TEXT NOT NULL,
+          completed_at TEXT NOT NULL,
+          result TEXT NOT NULL CHECK (result IN ('completed', 'aborted-before-diagnostic', 'diagnostic-failed')),
+          active_lease_count INTEGER NOT NULL CHECK (active_lease_count >= 0),
+          diagnostic_report_sha256 TEXT,
+          reason_code TEXT
+        )
+      `);
+
+      const existing = this.readState();
+      if (!existing) {
+        this.database.prepare(`
+          INSERT INTO lottery_evidence_capture_quiescence_state (
+            singleton_id, schema_version, mode, epoch, participant_manifest_digest, updated_at
+          ) VALUES (1, ?, 'OPEN', 0, ?, ?)
+        `).run(SCHEMA_VERSION, this.participantManifestDigest, this.currentTime());
+        return;
+      }
+      if (existing.schema_version !== SCHEMA_VERSION) {
+        throw new Error("Quiescence coordinator schema version requires an explicit migration");
+      }
+      if (existing.participant_manifest_digest !== this.participantManifestDigest) {
+        throw new Error("Quiescence participant manifest changed; explicit coordinator migration/reconciliation is required");
+      }
+    });
+  }
+
+  private readState(): CoordinatorStateRow | null {
+    const row = this.database.prepare(
+      "SELECT schema_version, mode, epoch, freeze_id, freeze_owner_instance_id, freeze_owner_host, " +
+      "freeze_owner_pid, freeze_started_at, participant_manifest_digest, last_error_code " +
+      "FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+    ).get() as unknown as CoordinatorStateRow | undefined;
+    return row ?? null;
+  }
+
+  private requireState(): CoordinatorStateRow {
+    const state = this.readState();
+    if (!state) throw new Error("Quiescence coordinator state row is missing");
+    if (state.schema_version !== SCHEMA_VERSION ||
+        state.participant_manifest_digest !== this.participantManifestDigest) {
+      throw new Error("Quiescence coordinator state or participant manifest is incompatible");
+    }
+    return state;
+  }
+
+  private normalizeParticipantIds(
+    participantIds: readonly LotteryEvidenceCaptureQuiescenceParticipantId[],
+  ): readonly LotteryEvidenceCaptureQuiescenceParticipantId[] {
+    const unique = [...new Set(participantIds)];
+    if (unique.length === 0 || unique.some(id => !participantSet.has(id))) {
+      throw new Error("Quiescence operation contains an unknown or empty participant set");
+    }
+    return Object.freeze(unique.sort() as LotteryEvidenceCaptureQuiescenceParticipantId[]);
+  }
+
+  private claimLease(
+    operationKind: string,
+    participantIds: readonly LotteryEvidenceCaptureQuiescenceParticipantId[],
+  ): OperationContext {
+    const normalized = this.normalizeParticipantIds(participantIds);
+    return this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "OPEN") {
+        throw new Error("Quiescence coordinator rejects new operations while mode is " + state.mode);
+      }
+      const leaseId = randomUUID();
+      const acquiredAt = this.currentTime();
+      this.database.prepare(`
+        INSERT INTO lottery_evidence_capture_quiescence_operation_leases (
+          lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest,
+          owner_host, owner_pid, owner_instance_id, acquired_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        leaseId,
+        state.epoch,
+        operationKind,
+        JSON.stringify(normalized),
+        this.participantManifestDigest,
+        this.hostId,
+        this.processId,
+        this.processInstanceId,
+        acquiredAt,
+      );
+      return {
+        coordinatorId: this.coordinatorId,
+        leaseId,
+        epoch: state.epoch,
+        operationKind,
+        participants: new Set(normalized),
+        active: true,
+      };
+    });
+  }
+
+  private releaseLease(context: OperationContext): void {
+    this.transaction(() => {
+      const row = this.database.prepare(
+        "SELECT epoch, owner_instance_id FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ?",
+      ).get(context.leaseId) as { epoch: number; owner_instance_id: string } | undefined;
+      if (!row || row.epoch !== context.epoch || row.owner_instance_id !== this.processInstanceId) {
+        throw new Error("Quiescence operation lease is missing or owned by a different process instance");
+      }
+      this.database.prepare(
+        "DELETE FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ? AND epoch = ? AND owner_instance_id = ?",
+      ).run(context.leaseId, context.epoch, this.processInstanceId);
+    });
+  }
+
+  private markRecoveryRequired(reasonCode: string): void {
+    if (!REASON_PATTERN.test(reasonCode)) return;
+    try {
+      this.transaction(() => {
+        this.database.prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'RECOVERY_REQUIRED', " +
+          "last_error_code = ?, updated_at = ? WHERE singleton_id = 1",
+        ).run(reasonCode, this.currentTime());
+      });
+    } catch {
+      // Failure to persist the fail-closed state must not trigger an OPEN fallback.
+    }
+  }
+
+  private assertCoordinatorContext(context: OperationContext): void {
+    if (context.coordinatorId !== this.coordinatorId) {
+      throw new Error("Quiescence operation context belongs to a different coordinator instance");
+    }
+    if (!context.active) throw new Error("Quiescence operation context has already been released");
+    this.ensureOpen();
+    const state = this.requireState();
+    if (state.mode !== "OPEN" && state.mode !== "FREEZING") {
+      throw new Error("Quiescence operation context cannot continue while mode is " + state.mode);
+    }
+    if (context.epoch > state.epoch) {
+      throw new Error("Quiescence operation context epoch is ahead of durable coordinator state");
+    }
+  }
+
+  private assertParticipantAllowed(
+    context: OperationContext,
+    participantId: LotteryEvidenceCaptureQuiescenceParticipantId,
+  ): void {
+    this.assertCoordinatorContext(context);
+    if (!participantSet.has(participantId) || !context.participants.has(participantId)) {
+      throw new Error("Quiescence participant is not permitted by the active operation lease: " + participantId);
+    }
+  }
+
+  private async executeAsyncLease<T>(
+    operationKind: string,
+    participants: readonly LotteryEvidenceCaptureQuiescenceParticipantId[],
+    work: () => T | PromiseLike<T>,
+  ): Promise<T> {
+    const context = this.claimLease(operationKind, participants);
+    this.activeLocalScopes += 1;
+    let value: T | undefined;
+    let operationError: unknown;
+    try {
+      value = await operationContextStorage.run(context, async () => await work());
+    } catch (error) {
+      operationError = error;
+    }
+
+    context.active = false;
+    let releaseError: unknown;
+    try {
+      this.releaseLease(context);
+    } catch (error) {
+      releaseError = error;
+      this.markRecoveryRequired("operation_lease_release_failed");
+    } finally {
+      this.activeLocalScopes -= 1;
+    }
+
+    if (operationError !== undefined && releaseError !== undefined) {
+      throw new AggregateError([operationError, releaseError], "Operation failed and its quiescence lease could not be released");
+    }
+    if (releaseError !== undefined) throw releaseError;
+    if (operationError !== undefined) throw operationError;
+    return value as T;
+  }
+
+  private executeSynchronousLease<T>(
+    participantId: LotteryEvidenceCaptureQuiescenceParticipantId,
+    work: () => T,
+  ): T {
+    const context = this.claimLease("direct:" + participantId, [participantId]);
+    this.activeLocalScopes += 1;
+    let value: T | undefined;
+    let operationError: unknown;
+    try {
+      value = operationContextStorage.run(context, () => {
+        const result = work();
+        if (isPromiseLike(result)) {
+          throw new Error("Synchronous quiescence participant returned a Promise");
+        }
+        return result;
+      });
+    } catch (error) {
+      operationError = error;
+    }
+
+    context.active = false;
+    let releaseError: unknown;
+    try {
+      this.releaseLease(context);
+    } catch (error) {
+      releaseError = error;
+      this.markRecoveryRequired("synchronous_operation_lease_release_failed");
+    } finally {
+      this.activeLocalScopes -= 1;
+    }
+
+    if (operationError !== undefined && releaseError !== undefined) {
+      throw new AggregateError([operationError, releaseError], "Synchronous participant failed and its quiescence lease could not be released");
+    }
+    if (releaseError !== undefined) throw releaseError;
+    if (operationError !== undefined) throw operationError;
+    return value as T;
+  }
+
+  private getLeaseCount(beforeEpoch?: number): number {
+    const row = (beforeEpoch === undefined
+      ? this.database.prepare(
+          "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases",
+        ).get()
+      : this.database.prepare(
+          "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases WHERE epoch < ?",
+        ).get(beforeEpoch)) as { count: number };
+    return row.count;
+  }
+
+  private validateFreezeAttempt(attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt): FreezeAttemptRecord {
+    if (!attempt || typeof attempt !== "object") throw new Error("Quiescence freeze attempt is required");
+    const record = this.freezeAttempts.get(attempt as object);
+    if (!record || record.freezeId !== attempt.freezeId ||
+        record.epoch !== attempt.epoch ||
+        record.ownerInstanceId !== this.processInstanceId) {
+      throw new Error("Quiescence freeze attempt is forged, stale or owned by a different coordinator");
+    }
+    return record;
+  }
+
+  private validateFreezeCapabilityRecord(
+    capability: LotteryEvidenceCaptureQuiescenceFreezeCapability,
+  ): FreezeCapabilityRecord {
+    if (!capability || typeof capability !== "object") {
+      throw new Error("Quiescence freeze capability is required");
+    }
+    const record = this.freezeCapabilities.get(capability as object);
+    if (!record || !record.active ||
+        record.freezeId !== capability.freezeId ||
+        record.epoch !== capability.epoch ||
+        record.ownerInstanceId !== this.processInstanceId ||
+        capability.participantManifestDigest !== this.participantManifestDigest) {
+      throw new Error("Quiescence freeze capability is forged, stale, released or owned by another coordinator");
+    }
+    return record;
+  }
+
+  runOperation<T>(
+    operationKind: LotteryEvidenceCaptureQuiescenceOperationKind,
+    work: () => T | PromiseLike<T>,
+  ): Promise<T> {
+    const requested = LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES[operationKind];
+    if (!requested) return Promise.reject(new Error("Unknown quiescence operation kind"));
+    const parent = operationContextStorage.getStore();
+    if (parent) {
+      try {
+        this.assertCoordinatorContext(parent);
+        const missing = requested.filter(participant => !parent.participants.has(participant));
+        if (missing.length > 0) {
+          throw new Error("Nested quiescence operation exceeds its parent participant scope: " + missing.join(", "));
+        }
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      return Promise.resolve().then(work);
+    }
+    return this.executeAsyncLease(operationKind, requested, work);
+  }
+
+  runParticipant<T>(
+    participantId: LotteryEvidenceCaptureQuiescenceParticipantId,
+    work: () => T | PromiseLike<T>,
+  ): Promise<T> {
+    if (!participantSet.has(participantId)) {
+      return Promise.reject(new Error("Unknown quiescence participant: " + participantId));
+    }
+    const current = operationContextStorage.getStore();
+    if (current) {
+      try {
+        this.assertParticipantAllowed(current, participantId);
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      return Promise.resolve().then(work);
+    }
+    return this.executeAsyncLease("direct:" + participantId, [participantId], work);
+  }
+
+  runSynchronousParticipant<T>(
+    participantId: LotteryEvidenceCaptureQuiescenceParticipantId,
+    work: () => T,
+  ): T {
+    if (!participantSet.has(participantId)) {
+      throw new Error("Unknown quiescence participant: " + participantId);
+    }
+    const current = operationContextStorage.getStore();
+    if (current) {
+      this.assertParticipantAllowed(current, participantId);
+      const value = work();
+      if (isPromiseLike(value)) throw new Error("Synchronous quiescence participant returned a Promise");
+      return value;
+    }
+    return this.executeSynchronousLease(participantId, work);
+  }
+
+  getCurrentOperationSnapshot(): LotteryEvidenceCaptureQuiescenceOperationSnapshot | null {
+    const context = operationContextStorage.getStore();
+    if (!context) return null;
+    this.assertCoordinatorContext(context);
+    return Object.freeze({
+      leaseId: context.leaseId,
+      epoch: context.epoch,
+      operationKind: context.operationKind,
+      participantIds: Object.freeze([...context.participants].sort()),
+    });
+  }
+
+  getStatus(): LotteryEvidenceCaptureQuiescenceCoordinatorStatus {
+    this.ensureOpen();
+    const state = this.requireState();
+    return Object.freeze({
+      schemaVersion: state.schema_version,
+      mode: state.mode,
+      epoch: state.epoch,
+      freezeId: state.freeze_id,
+      freezeOwnerInstanceId: state.freeze_owner_instance_id,
+      freezeOwnerHost: state.freeze_owner_host,
+      freezeOwnerPid: state.freeze_owner_pid,
+      freezeStartedAt: state.freeze_started_at,
+      participantManifestDigest: state.participant_manifest_digest,
+      lastErrorCode: state.last_error_code,
+      activeLeaseCount: this.getLeaseCount(),
+    });
+  }
+
+  listActiveLeases(): readonly LotteryEvidenceCaptureQuiescenceOperationLease[] {
+    this.ensureOpen();
+    const rows = this.database.prepare(
+      "SELECT lease_id, epoch, operation_kind, participant_ids_json, owner_host, owner_pid, " +
+      "owner_instance_id, acquired_at FROM lottery_evidence_capture_quiescence_operation_leases " +
+      "ORDER BY epoch ASC, acquired_at ASC, lease_id ASC",
+    ).all() as unknown as OperationLeaseRow[];
+    return Object.freeze(rows.map(row => Object.freeze({
+      leaseId: row.lease_id,
+      epoch: row.epoch,
+      operationKind: row.operation_kind,
+      participantIds: Object.freeze(JSON.parse(row.participant_ids_json) as string[]),
+      ownerHost: row.owner_host,
+      ownerPid: row.owner_pid,
+      ownerInstanceId: row.owner_instance_id,
+      acquiredAt: row.acquired_at,
+    })));
+  }
+
+  beginFreeze(): LotteryEvidenceCaptureQuiescenceFreezeAttempt {
+    const current = operationContextStorage.getStore();
+    if (current) throw new Error("A freeze cannot be started from inside an operation lease");
+    const record = this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "OPEN") {
+        throw new Error("Quiescence freeze requires OPEN mode; current mode is " + state.mode);
+      }
+      if (!Number.isSafeInteger(state.epoch + 1)) {
+        throw new Error("Quiescence coordinator epoch is exhausted");
+      }
+      const next: FreezeAttemptRecord = Object.freeze({
+        freezeId: randomUUID(),
+        epoch: state.epoch + 1,
+        ownerInstanceId: this.processInstanceId,
+        ownerHost: this.hostId,
+        ownerPid: this.processId,
+        startedAt: this.currentTime(),
+        participantManifestDigest: this.participantManifestDigest,
+      });
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'FREEZING', epoch = ?, " +
+        "freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, " +
+        "freeze_started_at = ?, last_error_code = NULL, updated_at = ? WHERE singleton_id = 1 AND mode = 'OPEN'",
+      ).run(
+        next.epoch,
+        next.freezeId,
+        next.ownerInstanceId,
+        next.ownerHost,
+        next.ownerPid,
+        next.startedAt,
+        next.startedAt,
+      );
+      return next;
+    });
+    const attempt = Object.freeze({ ...record });
+    this.freezeAttempts.set(attempt, record);
+    return attempt;
+  }
+
+  async waitForDrain(
+    attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt,
+    timeoutMs: number,
+    pollIntervalMs = DEFAULT_DRAIN_POLL_INTERVAL_MS,
+  ): Promise<LotteryEvidenceCaptureQuiescenceFreezeResult> {
+    validatePositiveInteger(timeoutMs, "timeoutMs", 3_600_000);
+    validatePositiveInteger(pollIntervalMs, "pollIntervalMs", 60_000);
+    const record = this.validateFreezeAttempt(attempt);
+    const deadline = Date.now() + timeoutMs;
+
+    while (true) {
+      this.ensureOpen();
+      const state = this.requireState();
+      if (state.mode !== "FREEZING" || state.freeze_id !== record.freezeId ||
+          state.epoch !== record.epoch ||
+          state.freeze_owner_instance_id !== this.processInstanceId) {
+        throw new Error("Quiescence freeze ownership or state changed while draining");
+      }
+      const activeLeaseCount = this.getLeaseCount(record.epoch);
+      if (activeLeaseCount === 0) {
+        const capabilityRecord = this.transaction(() => {
+          const current = this.requireState();
+          if (current.mode !== "FREEZING" || current.freeze_id !== record.freezeId ||
+              current.epoch !== record.epoch ||
+              current.freeze_owner_instance_id !== this.processInstanceId) {
+            throw new Error("Quiescence freeze ownership changed before FROZEN transition");
+          }
+          if (this.getLeaseCount(record.epoch) !== 0) {
+            throw new Error("A pre-freeze operation lease appeared during the FROZEN transition");
+          }
+          this.database.prepare(
+            "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'FROZEN', updated_at = ? " +
+            "WHERE singleton_id = 1 AND mode = 'FREEZING' AND freeze_id = ? AND epoch = ?",
+          ).run(this.currentTime(), record.freezeId, record.epoch);
+          return record;
+        });
+        const capability: LotteryEvidenceCaptureQuiescenceFreezeCapability = Object.freeze({
+          freezeId: capabilityRecord.freezeId,
+          epoch: capabilityRecord.epoch,
+          ownerInstanceId: capabilityRecord.ownerInstanceId,
+          participantManifestDigest: capabilityRecord.participantManifestDigest,
+        });
+        this.freezeAttempts.delete(attempt as object);
+        this.freezeCapabilities.set(capability, { ...capabilityRecord, active: true });
+        return { disposition: "frozen", attempt, capability };
+      }
+
+      const remainingMs = deadline - Date.now();
+      if (remainingMs <= 0) {
+        return { disposition: "drain-pending", attempt, activeLeaseCount };
+      }
+      await delay(Math.min(pollIntervalMs, remainingMs));
+    }
+  }
+
+  async acquireFreeze(
+    timeoutMs: number,
+    pollIntervalMs = DEFAULT_DRAIN_POLL_INTERVAL_MS,
+  ): Promise<LotteryEvidenceCaptureQuiescenceFreezeResult> {
+    const attempt = this.beginFreeze();
+    return this.waitForDrain(attempt, timeoutMs, pollIntervalMs);
+  }
+
+  abortFreezeBeforeDiagnostic(
+    attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt,
+    reasonCode: string,
+  ): void {
+    if (!REASON_PATTERN.test(reasonCode)) throw new Error("Freeze abort reason code is malformed");
+    const record = this.validateFreezeAttempt(attempt);
+    this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "FREEZING" || state.freeze_id !== record.freezeId ||
+          state.epoch !== record.epoch ||
+          state.freeze_owner_instance_id !== this.processInstanceId) {
+        throw new Error("Only the owning coordinator may abort this pre-diagnostic freeze");
+      }
+      const activeLeaseCount = this.getLeaseCount(record.epoch);
+      this.database.prepare(`
+        INSERT INTO lottery_evidence_capture_quiescence_freeze_receipts (
+          freeze_id, epoch, owner_instance_id, owner_host, owner_pid,
+          participant_manifest_digest, started_at, completed_at, result,
+          active_lease_count, diagnostic_report_sha256, reason_code
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'aborted-before-diagnostic', ?, NULL, ?)
+      `).run(
+        record.freezeId,
+        record.epoch,
+        record.ownerInstanceId,
+        record.ownerHost,
+        record.ownerPid,
+        record.participantManifestDigest,
+        record.startedAt,
+        this.currentTime(),
+        activeLeaseCount,
+        reasonCode,
+      );
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'OPEN', freeze_id = NULL, " +
+        "freeze_owner_instance_id = NULL, freeze_owner_host = NULL, freeze_owner_pid = NULL, " +
+        "freeze_started_at = NULL, last_error_code = ?, updated_at = ? WHERE singleton_id = 1",
+      ).run(reasonCode, this.currentTime());
+    });
+    this.freezeAttempts.delete(attempt as object);
+  }
+
+  validateFreezeCapability(capability: LotteryEvidenceCaptureQuiescenceFreezeCapability): void {
+    const record = this.validateFreezeCapabilityRecord(capability);
+    const state = this.requireState();
+    if (state.mode !== "FROZEN" || state.freeze_id !== record.freezeId ||
+        state.epoch !== record.epoch ||
+        state.freeze_owner_instance_id !== this.processInstanceId ||
+        state.participant_manifest_digest !== this.participantManifestDigest ||
+        this.getLeaseCount(record.epoch) !== 0) {
+      throw new Error("Quiescence freeze capability no longer matches durable FROZEN state");
+    }
+  }
+
+  completeFreeze(
+    capability: LotteryEvidenceCaptureQuiescenceFreezeCapability,
+    diagnosticReportSha256: string,
+  ): void {
+    if (!DIGEST_PATTERN.test(diagnosticReportSha256)) {
+      throw new Error("Successful diagnostic report SHA-256 digest is malformed");
+    }
+    const record = this.validateFreezeCapabilityRecord(capability);
+    this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "FROZEN" || state.freeze_id !== record.freezeId ||
+          state.epoch !== record.epoch ||
+          state.freeze_owner_instance_id !== this.processInstanceId ||
+          this.getLeaseCount(record.epoch) !== 0) {
+        throw new Error("Quiescence freeze cannot complete without exact FROZEN ownership and zero active leases");
+      }
+      const completedAt = this.currentTime();
+      this.database.prepare(`
+        INSERT INTO lottery_evidence_capture_quiescence_freeze_receipts (
+          freeze_id, epoch, owner_instance_id, owner_host, owner_pid,
+          participant_manifest_digest, started_at, completed_at, result,
+          active_lease_count, diagnostic_report_sha256, reason_code
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'completed', 0, ?, NULL)
+      `).run(
+        record.freezeId,
+        record.epoch,
+        record.ownerInstanceId,
+        record.ownerHost,
+        record.ownerPid,
+        record.participantManifestDigest,
+        record.startedAt,
+        completedAt,
+        diagnosticReportSha256,
+      );
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'OPEN', freeze_id = NULL, " +
+        "freeze_owner_instance_id = NULL, freeze_owner_host = NULL, freeze_owner_pid = NULL, " +
+        "freeze_started_at = NULL, last_error_code = NULL, updated_at = ? WHERE singleton_id = 1",
+      ).run(completedAt);
+    });
+    record.active = false;
+    this.freezeCapabilities.delete(capability as object);
+  }
+
+  failFreeze(
+    capability: LotteryEvidenceCaptureQuiescenceFreezeCapability,
+    reasonCode: string,
+  ): void {
+    if (!REASON_PATTERN.test(reasonCode)) throw new Error("Freeze failure reason code is malformed");
+    const record = this.validateFreezeCapabilityRecord(capability);
+    this.transaction(() => {
+      const state = this.requireState();
+      if (state.mode !== "FROZEN" || state.freeze_id !== record.freezeId ||
+          state.epoch !== record.epoch ||
+          state.freeze_owner_instance_id !== this.processInstanceId) {
+        throw new Error("Quiescence freeze failure cannot be recorded without exact FROZEN ownership");
+      }
+      this.database.prepare(`
+        INSERT INTO lottery_evidence_capture_quiescence_freeze_receipts (
+          freeze_id, epoch, owner_instance_id, owner_host, owner_pid,
+          participant_manifest_digest, started_at, completed_at, result,
+          active_lease_count, diagnostic_report_sha256, reason_code
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'diagnostic-failed', ?, NULL, ?)
+      `).run(
+        record.freezeId,
+        record.epoch,
+        record.ownerInstanceId,
+        record.ownerHost,
+        record.ownerPid,
+        record.participantManifestDigest,
+        record.startedAt,
+        this.currentTime(),
+        this.getLeaseCount(record.epoch),
+        reasonCode,
+      );
+      this.database.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'RECOVERY_REQUIRED', " +
+        "last_error_code = ?, updated_at = ? WHERE singleton_id = 1",
+      ).run(reasonCode, this.currentTime());
+    });
+    record.active = false;
+    this.freezeCapabilities.delete(capability as object);
+  }
+
+  close(): void {
+    if (this.closed) return;
+    if (this.activeLocalScopes !== 0) {
+      throw new Error("Quiescence coordinator cannot close while local operation scopes are active");
+    }
+    this.database.close();
+    this.closed = true;
+  }
+}
