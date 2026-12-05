@@ -339,12 +339,13 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
 
     try {
       const auditState = pair.auditStore.exportRecoverySnapshotParts(snapshot.payload.createdAt);
-      const archiveEntries = await pair.archiveStore.exportCanonicalEntries();
+      // The archive verifier intentionally rejects an empty chain. A newly
+      // allocated target is expected to be empty, so use its complete ID list
+      // here and reserve canonical export for post-restore verification.
       const archiveIds = await pair.archiveStore.list();
       if (auditState.auditEvents.length !== 0 ||
           auditState.auditChain.length !== 0 ||
           auditState.checkpointOutbox.length !== 0 ||
-          archiveEntries.length !== 0 ||
           archiveIds.length !== 0) {
         throw new Error("Fresh recovery target pair is not empty");
       }
