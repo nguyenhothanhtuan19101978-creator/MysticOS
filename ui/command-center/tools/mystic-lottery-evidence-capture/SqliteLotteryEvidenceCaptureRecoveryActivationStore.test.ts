@@ -246,6 +246,71 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     }
   }, 20_000);
 
+
+  it("recovers a committed pointer from WAL after process termination and preserves it through checkpoint", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-wal-"));
+    const databasePath = join(root, "activation.sqlite");
+    const committedPath = join(root, "wal-commit-complete");
+    const expected = pointer(1, "wal-committed-candidate");
+    const source = `
+      import { writeFileSync } from "node:fs";
+      import { DatabaseSync } from "node:sqlite";
+      import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
+      const [databasePath, committedPath] = process.argv.slice(1);
+      const pragmaDb = new DatabaseSync(databasePath);
+      pragmaDb.exec("PRAGMA wal_autocheckpoint = 0");
+      pragmaDb.close();
+      const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await store.compareAndSwap({
+        expectedGeneration: 0,
+        next: { generation: 1, activationId: "wal-committed-candidate",
+          payloadDigest: "a".repeat(64), auditStoreId: "audit-target-001",
+          archiveStoreId: "archive-target-001" }
+      });
+      writeFileSync(committedPath, "commit-complete-wal-connection-still-open");
+      await new Promise(() => {});
+    `;
+    const child = spawn(process.execPath, ["--import", "tsx", "--input-type=module", "-e", source,
+      databasePath, committedPath],
+      { cwd: process.cwd(), windowsHide: true, stdio: "ignore" });
+    try {
+      await waitForFile(committedPath);
+      const walPath = databasePath + "-wal";
+      expect(existsSync(walPath)).toBe(true);
+      expect((await import("node:fs")).statSync(walPath).size).toBeGreaterThan(32);
+
+      const exited = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
+        resolve => child.once("close", (code, signal) => resolve({ code, signal })),
+      );
+      child.kill();
+      const termination = await exited;
+      expect(termination.code).not.toBe(0);
+
+      const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await expect(recovered.readCurrent()).resolves.toEqual(expected);
+      recovered.close();
+
+      const checkpointDb = new (await import("node:sqlite")).DatabaseSync(databasePath);
+      const checkpoint = checkpointDb.prepare("PRAGMA wal_checkpoint(TRUNCATE)").get() as {
+        readonly busy: number; readonly log: number; readonly checkpointed: number;
+      };
+      expect(checkpoint.busy).toBe(0);
+      checkpointDb.close();
+
+      const afterCheckpoint = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await expect(afterCheckpoint.readCurrent()).resolves.toEqual(expected);
+      await expect(afterCheckpoint.compareAndSwap({
+        expectedGeneration: 0,
+        next: pointer(1, "wal-retry-must-not-overwrite"),
+      })).resolves.toBe(false);
+      await expect(afterCheckpoint.readCurrent()).resolves.toEqual(expected);
+      afterCheckpoint.close();
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  }, 20_000);
+
   it("rejects malformed or non-consecutive pointer updates before writing", async () => withDatabase(async path => {
     const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
     await expect(store.compareAndSwap({
