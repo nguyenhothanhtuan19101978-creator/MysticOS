@@ -182,6 +182,22 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it("fails the parent operation when a dropped nested participant rejects", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    try {
+      await expect(instance.runOperation("xosomb.capture", async () => {
+        void instance.runParticipant("audit.append", async () => {
+          throw new Error("synthetic_nested_participant_failure");
+        });
+      })).rejects.toThrow("One or more nested quiescence participants failed");
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
   it("rejects a participant outside the parent scope and rejects a different coordinator instance", async () => {
     const f = fixture();
     const first = coordinator(f.databasePath);
