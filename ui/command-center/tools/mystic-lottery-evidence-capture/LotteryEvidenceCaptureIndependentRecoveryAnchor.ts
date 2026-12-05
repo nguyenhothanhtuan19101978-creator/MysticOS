@@ -12,9 +12,9 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorStatement {
   readonly auditEventSequence: number;
   readonly auditHeadHash: string;
   readonly archiveSequence: number;
-  readonly archiveHeadCheckpointDigest: string;
+  readonly archiveHeadCheckpointDigest: string | null;
   readonly checkpointSequence: number;
-  readonly checkpointDigest: string;
+  readonly checkpointDigest: string | null;
   readonly issuedAt: string;
   readonly keyId: string;
   readonly keyVersion: number;
@@ -98,10 +98,21 @@ function validateUnsigned(value: LotteryEvidenceCaptureIndependentRecoveryAnchor
   }
   if (!Number.isSafeInteger(value.auditEventSequence) || value.auditEventSequence < 0 ||
       !HASH_PATTERN.test(value.auditHeadHash)) throw new Error("Audit head is malformed");
-  if (!Number.isSafeInteger(value.archiveSequence) || value.archiveSequence < 1 ||
-      !HASH_PATTERN.test(value.archiveHeadCheckpointDigest)) throw new Error("Archive head is malformed");
+  if (!Number.isSafeInteger(value.archiveSequence) || value.archiveSequence < 0 ||
+      !(value.archiveHeadCheckpointDigest === null || HASH_PATTERN.test(value.archiveHeadCheckpointDigest))) {
+    throw new Error("Archive head is malformed");
+  }
   if (!Number.isSafeInteger(value.checkpointSequence) || value.checkpointSequence < 0 ||
-      !HASH_PATTERN.test(value.checkpointDigest)) throw new Error("Checkpoint identity is malformed");
+      !(value.checkpointDigest === null || HASH_PATTERN.test(value.checkpointDigest))) {
+    throw new Error("Checkpoint identity is malformed");
+  }
+  if ((value.archiveSequence === 0) !== (value.archiveHeadCheckpointDigest === null) ||
+      (value.checkpointSequence === 0) !== (value.checkpointDigest === null)) {
+    throw new Error("Empty archive or checkpoint genesis must be represented explicitly");
+  }
+  if (value.archiveSequence === 0 && value.checkpointSequence !== 0) {
+    throw new Error("An empty archive cannot reference a checkpoint");
+  }
   if (!Number.isFinite(Date.parse(value.issuedAt)) ||
       new Date(value.issuedAt).toISOString() !== value.issuedAt) {
     throw new Error("Anchor issuedAt must be a canonical ISO timestamp");
