@@ -208,10 +208,20 @@ export class LotteryEvidenceCaptureWorker {
           batch.archiveEntryJson,
         );
         const acknowledgedIndex = verification.loadedRecordIds.indexOf(batch.archiveRecordId);
+        const archivedCheckpoint = acknowledgedEntry.record.checkpoint;
+        const batchCheckpoint = batch.checkpoint;
+        const checkpointMatches =
+          archivedCheckpoint.schemaVersion === batchCheckpoint.schemaVersion &&
+          archivedCheckpoint.algorithm === batchCheckpoint.algorithm &&
+          archivedCheckpoint.sequence === batchCheckpoint.sequence &&
+          archivedCheckpoint.rootHash === batchCheckpoint.rootHash &&
+          archivedCheckpoint.headChainHash === batchCheckpoint.headChainHash &&
+          archivedCheckpoint.issuedAt === batchCheckpoint.issuedAt &&
+          archivedCheckpoint.signature === batchCheckpoint.signature;
         if (!verification.valid ||
             acknowledgedEntry.record.archiveRecordId !== batch.archiveRecordId ||
-            acknowledgedEntry.record.checkpoint.sequence !== batch.checkpointSequence ||
-            JSON.stringify(acknowledgedEntry.record.checkpoint) !== JSON.stringify(batch.checkpoint) ||
+            archivedCheckpoint.sequence !== batch.checkpointSequence ||
+            !checkpointMatches ||
             acknowledgedIndex < 0 ||
             acknowledgedIndex + 1 !== acknowledgedEntry.archiveSequence ||
             persistedEntry !== batch.archiveEntryJson) {
