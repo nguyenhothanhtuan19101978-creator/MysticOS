@@ -49,7 +49,7 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
     this.ensureOpen();
     const row = this.database.prepare(
       "SELECT expected_previous_sequence, expected_previous_digest, canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
-    ).get() as PreparedAnchorRow | undefined;
+    ).get() as unknown as PreparedAnchorRow | undefined;
     return row ? Object.freeze({
       expectedPreviousSequence: row.expected_previous_sequence,
       expectedPreviousDigest: row.expected_previous_digest,
