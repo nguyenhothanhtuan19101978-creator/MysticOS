@@ -750,6 +750,95 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     }
   }
 
+  /**
+   * Restore audit events, chain rows and checkpoint outbox into a fresh,
+   * disposable SQLite target. This is deliberately separate from archive
+   * restore: SQLite cannot atomically commit across the two database files.
+   * On any error the caller must discard the target database.
+   */
+  restoreRecoverySnapshotParts(input: {
+    readonly auditEvents: readonly { readonly idempotencyKey: string; readonly eventJson: string }[];
+    readonly auditChain: readonly {
+      readonly sequence: number;
+      readonly idempotencyKey: string;
+      readonly eventHash: string;
+      readonly previousChainHash: string;
+      readonly chainHash: string;
+      readonly algorithmVersion: 1;
+    }[];
+    readonly checkpointOutbox: readonly {
+      readonly checkpointSequence: number;
+      readonly checkpointJson: string;
+      readonly state: "pending" | "prepared" | "archived_verified";
+      readonly archiveEntryJson: string | null;
+      readonly archiveRecordId: string | null;
+      readonly createdAt: string;
+    }[];
+  }): void {
+    this.ensureOpen();
+    const existing = this.database.prepare(
+      "SELECT (SELECT COUNT(*) FROM lottery_evidence_capture_audit_events) + " +
+      "(SELECT COUNT(*) FROM lottery_evidence_capture_audit_chain) + " +
+      "(SELECT COUNT(*) FROM lottery_evidence_capture_audit_checkpoint_outbox) AS count",
+    ).get() as { count: number };
+    if (existing.count !== 0) throw new Error("Audit recovery target must be empty");
+    if (input.auditEvents.length !== input.auditChain.length) {
+      throw new Error("Audit recovery event and chain counts differ");
+    }
+    this.database.exec("BEGIN IMMEDIATE");
+    try {
+      for (let index = 0; index < input.auditEvents.length; index += 1) {
+        const event = input.auditEvents[index];
+        const chain = input.auditChain[index];
+        if (chain.sequence !== index + 1 || chain.idempotencyKey !== event.idempotencyKey ||
+            chain.algorithmVersion !== CHAIN_ALGORITHM_VERSION ||
+            sha256(event.eventJson) !== chain.eventHash) {
+          throw new Error("Audit recovery event/chain identity or digest mismatch at " + (index + 1));
+        }
+        const parsed = JSON.parse(event.eventJson) as Record<string, unknown>;
+        if (!isConsistentAuditEvent(parsed, event.idempotencyKey,
+            typeof parsed.eventType === "string" ? parsed.eventType : null)) {
+          throw new Error("Audit recovery event payload is invalid at " + (index + 1));
+        }
+        this.database.prepare(
+          "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json) VALUES (?, ?, ?)",
+        ).run(event.idempotencyKey, "lottery.evidence_capture.stored", event.eventJson);
+        this.database.prepare(
+          "INSERT INTO lottery_evidence_capture_audit_chain (sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version) VALUES (?, ?, ?, ?, ?, ?)",
+        ).run(chain.sequence, chain.idempotencyKey, chain.eventHash, chain.previousChainHash, chain.chainHash, chain.algorithmVersion);
+      }
+      for (const row of input.checkpointOutbox) {
+        const checkpoint = JSON.parse(row.checkpointJson) as LotteryEvidenceCaptureAuditCheckpoint;
+        if (canonicalJson(checkpoint) !== row.checkpointJson ||
+            checkpoint.sequence !== row.checkpointSequence ||
+            !Number.isFinite(Date.parse(row.createdAt)) ||
+            (row.state === "pending") !== (row.archiveEntryJson === null) ||
+            (row.state === "pending") !== (row.archiveRecordId === null)) {
+          throw new Error("Audit recovery outbox row is malformed at checkpoint " + row.checkpointSequence);
+        }
+        if (row.archiveEntryJson !== null) {
+          const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.archiveEntryJson);
+          if (entry.record.archiveRecordId !== row.archiveRecordId ||
+              entry.record.checkpoint.sequence !== row.checkpointSequence ||
+              canonicalJson(entry.record.checkpoint) !== row.checkpointJson) {
+            throw new Error("Audit recovery outbox archive identity mismatch at checkpoint " + row.checkpointSequence);
+          }
+        }
+        this.database.prepare(
+          "INSERT INTO lottery_evidence_capture_audit_checkpoint_outbox (checkpoint_sequence, checkpoint_json, state, archive_entry_json, archive_record_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        ).run(row.checkpointSequence, row.checkpointJson, row.state, row.archiveEntryJson, row.archiveRecordId, row.createdAt);
+      }
+      const verification = this.verifyChainSnapshot();
+      if (!verification.valid) {
+        throw new Error("Restored audit chain verification failed: " + verification.errors.join(", "));
+      }
+      this.database.exec("COMMIT");
+    } catch (error) {
+      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+      throw error;
+    }
+  }
+
   async verifyChain(): Promise<LotteryEvidenceCaptureAuditChainVerification> {
     this.ensureOpen();
     return this.verifyChainSnapshot();
