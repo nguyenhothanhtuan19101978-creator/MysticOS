@@ -291,7 +291,6 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
           resolver: this.targetPairResolver,
           activationStore: this.activationStore,
           trust: this.trust,
-          expectedSnapshot: snapshot,
         });
         return {
           disposition: "already-active",
