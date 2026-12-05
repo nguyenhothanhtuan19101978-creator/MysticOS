@@ -87,6 +87,10 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
   // provider may already hold the exact prepared statement from the prior run.
   if (prepared && current?.canonicalStatement === prepared.canonicalStatement) {
     const statement = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(prepared.canonicalStatement);
+    if (statement.anchorSequence !== prepared.expectedPreviousSequence + 1 ||
+        statement.previousAnchorDigest !== prepared.expectedPreviousDigest) {
+      throw new Error("Committed prepared anchor does not match its persisted CAS base");
+    }
     const digest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(statement);
     await verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProviderReadback({
       provider: input.provider,
@@ -177,9 +181,16 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
       throw new Error("Anchor advancement blocked by reconciliation status " +
         reconciliation.status + ": " + reconciliation.errors.join(", "));
     }
-    // Re-read after reconciliation so the CAS base is the latest observed head.
+    // Do not silently switch CAS bases if another writer advances during
+    // reconciliation. Reconcile again on the next invocation instead.
+    const reconciledHead = current;
     current = await input.provider.readLatest();
-    if (!current) throw new Error("Independent anchor disappeared during advancement");
+    if (!current ||
+        current.anchorSequence !== reconciledHead.anchorSequence ||
+        current.anchorDigest !== reconciledHead.anchorDigest ||
+        current.canonicalStatement !== reconciledHead.canonicalStatement) {
+      throw new Error("Independent anchor head changed during reconciliation; retry required");
+    }
   } else if (localAudit.headSequence !== 0 || archiveSequence !== 0 || outbox.length !== 0) {
     throw new Error("Independent anchor is missing while local evidence state is non-empty; refusing implicit reset");
   }
