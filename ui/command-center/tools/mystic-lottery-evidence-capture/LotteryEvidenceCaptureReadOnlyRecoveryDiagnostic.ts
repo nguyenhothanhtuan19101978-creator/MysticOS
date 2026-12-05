@@ -417,6 +417,7 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
   let snapshotResult: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport["snapshot"] = null;
   const temporaryRoot = mkdtempSync(join(tmpdir(), "xosomb-recovery-diagnostic-"));
   try {
+    serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(options.anchor);
     const targetRoot = realpathSync(resolve(options.targetRootDirectory));
     const registrySourcePath = join(targetRoot, REGISTRY_FILENAME);
     const activationSourcePath = resolve(options.activationDatabasePath);
