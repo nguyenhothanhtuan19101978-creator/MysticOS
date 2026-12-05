@@ -29,6 +29,7 @@ export interface LotteryEvidenceCaptureSqliteRecoveryAuditStore {
 
 export interface LotteryEvidenceCaptureSqliteRecoveryArchiveStore {
   exportCanonicalEntries(): Promise<readonly string[]>;
+  list(): Promise<readonly string[]>;
   restoreCanonicalEntries(entries: readonly string[]): Promise<void>;
 }
 
@@ -102,11 +103,11 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
   // Preflight BOTH targets before the first write. This avoids a known
   // non-empty second database causing an unnecessary partial restore.
   const auditTargetState = input.auditTarget.exportRecoverySnapshotParts(snapshot.payload.createdAt);
-  const archiveTargetState = await input.archiveTarget.exportCanonicalEntries();
+  const archiveTargetRecordIds = await input.archiveTarget.list();
   if (auditTargetState.auditEvents.length !== 0 ||
       auditTargetState.auditChain.length !== 0 ||
       auditTargetState.checkpointOutbox.length !== 0 ||
-      archiveTargetState.length !== 0) {
+      archiveTargetRecordIds.length !== 0) {
     throw new Error("Both SQLite recovery targets must be empty before restore begins");
   }
 
