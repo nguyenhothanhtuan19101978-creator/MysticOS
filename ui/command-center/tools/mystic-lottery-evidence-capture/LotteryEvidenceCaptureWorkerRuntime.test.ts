@@ -20,7 +20,7 @@ import {
 } from "./LotteryEvidenceCaptureWorkerRuntime.js";
 
 type ActiveResolution = Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
-  disposition: "active-and-verified";
+  disposition: "active-and-verified" | "already-active";
 }>;
 
 function makePointer(generation: number, suffix: string): LotteryEvidenceCaptureRecoveryLiveStatePointer {
