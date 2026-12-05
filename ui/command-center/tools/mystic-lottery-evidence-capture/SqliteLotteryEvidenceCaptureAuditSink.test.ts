@@ -415,6 +415,72 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
   });
 
 
+  it("atomically queues one signed checkpoint per complete audit batch and preserves it after restart", async () => {
+    const { directory, sink } = createSink();
+    const databasePath = join(directory, "audit.sqlite");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const options = { batchSize: 2, privateKey, now: () => new Date("2026-11-27T10:00:00.000Z") };
+    const configured = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    try {
+      await configured.append(event);
+      expect(await configured.listPendingCheckpointBatches()).toEqual([]);
+
+      const digest = "b".repeat(64);
+      const secondEvent = {
+        ...event,
+        idempotencyKey: "capture-audit-002",
+        requestId: "request-audit-002",
+        captureId: "capture-audit-002",
+        sourceRecordId: "sha256-" + digest,
+        contentHash: "sha256:" + digest,
+        storageKey: "sha256/bb/" + digest,
+        occurredAt: "2026-11-26T03:01:00.000Z",
+        manifest: {
+          ...event.manifest,
+          captureId: "capture-audit-002",
+          requestId: "request-audit-002",
+          sourceRecordId: "sha256-" + digest,
+          contentHash: "sha256:" + digest,
+          capturedAt: "2026-11-26T03:01:00.000Z",
+        },
+      };
+      await configured.append(secondEvent);
+      const queued = await configured.listPendingCheckpointBatches();
+      expect(queued).toHaveLength(1);
+      expect(queued[0]).toMatchObject({
+        checkpointSequence: 2,
+        state: "pending",
+        archiveEntryJson: null,
+        archiveRecordId: null,
+        checkpoint: {
+          sequence: 2,
+          algorithm: "sha256-merkle-ed25519-v1",
+        },
+      });
+      expect(configured.verifyCheckpoint(queued[0].checkpoint, publicKey).valid).toBe(true);
+
+      // An exact append retry must not enqueue a duplicate checkpoint.
+      await configured.append(secondEvent);
+      expect(await configured.listPendingCheckpointBatches()).toHaveLength(1);
+    } finally {
+      configured.close();
+      sink.close();
+    }
+
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    try {
+      const recovered = await reopened.listPendingCheckpointBatches();
+      expect(recovered).toHaveLength(1);
+      expect(recovered[0]).toMatchObject({
+        checkpointSequence: 2,
+        state: "pending",
+        checkpoint: { sequence: 2 },
+      });
+    } finally {
+      reopened.close();
+    }
+  });
+
   it("requires a persistent database path", () => {
     expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:"))
       .toThrow("requires a persistent SQLite path");
