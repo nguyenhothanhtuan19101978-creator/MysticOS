@@ -51,7 +51,7 @@ function createActivationDb(path: string, withPointer: boolean): void {
   db.close();
 }
 
-function createRegistryDb(path): void {
+function createRegistryDb(path: string): void {
   const db = new DatabaseSync(path);
   db.exec(`
     CREATE TABLE lottery_evidence_capture_recovery_target_pair_registry (
@@ -78,7 +78,7 @@ afterEach(() => {
 describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
   it("refuses to inspect state unless capture admission is explicitly frozen", async () => {
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: false as true,
+      captureAdmissionFrozen: false,
       activationDatabasePath: "must-not-be-opened.sqlite",
       targetRootDirectory: "must-not-be-opened",
       anchor,
