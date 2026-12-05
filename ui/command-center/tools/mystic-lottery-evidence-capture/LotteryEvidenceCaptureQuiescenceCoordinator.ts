@@ -18,7 +18,8 @@ import {
   type LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity,
 } from "./LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.js";
 
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
+const PARTICIPANT_MANIFEST_SCHEMA_VERSION = 2;
 const STALE_OWNER_RECONCILIATION_REASON = "stale_owner_reconciliation_required";
 const DEFAULT_BUSY_TIMEOUT_MS = 5_000;
 const DEFAULT_DRAIN_POLL_INTERVAL_MS = 25;
@@ -135,7 +136,7 @@ function manifestDigestForSchema(schemaVersion: number): string {
 }
 
 function manifestDigest(): string {
-  return manifestDigestForSchema(SCHEMA_VERSION);
+  return manifestDigestForSchema(PARTICIPANT_MANIFEST_SCHEMA_VERSION);
 }
 
 function isCanonicalUtcTimestamp(value: string): boolean {
@@ -424,6 +425,76 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         END
       `);
 
+      // Additive schema v3: do not rewrite legacy state, leases, freeze receipts,
+      // or .33 owner-termination reconciliation receipts.
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_metadata (
+          singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
+          database_uuid TEXT NOT NULL UNIQUE,
+          takeover_generation INTEGER NOT NULL CHECK (takeover_generation >= 0)
+        )
+      `);
+      this.database.prepare(`
+        INSERT OR IGNORE INTO lottery_evidence_capture_quiescence_metadata
+          (singleton_id, database_uuid, takeover_generation)
+        VALUES (1, ?, 0)
+      `).run(randomUUID());
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_takeover_challenges (
+          challenge_id TEXT PRIMARY KEY NOT NULL,
+          challenge TEXT NOT NULL UNIQUE,
+          created_at TEXT NOT NULL,
+          expires_at TEXT NOT NULL,
+          status TEXT NOT NULL CHECK (status IN ('PENDING', 'CONSUMED'))
+        )
+      `);
+      this.database.exec(`
+        CREATE INDEX IF NOT EXISTS idx_lottery_evidence_quiescence_takeover_challenges_status
+        ON lottery_evidence_capture_quiescence_takeover_challenges(status, expires_at)
+      `);
+      this.database.exec(`
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_takeover_receipts (
+          receipt_id TEXT PRIMARY KEY NOT NULL,
+          takeover_generation INTEGER NOT NULL UNIQUE CHECK (takeover_generation > 0),
+          database_uuid TEXT NOT NULL,
+          freeze_id TEXT NOT NULL,
+          freeze_epoch INTEGER NOT NULL CHECK (freeze_epoch >= 1),
+          prior_mode TEXT NOT NULL CHECK (prior_mode IN ('FREEZING', 'FROZEN')),
+          prior_owner_instance_id TEXT NOT NULL,
+          prior_owner_host TEXT NOT NULL,
+          prior_owner_pid INTEGER NOT NULL CHECK (prior_owner_pid > 0),
+          new_owner_instance_id TEXT NOT NULL,
+          new_owner_host TEXT NOT NULL,
+          new_owner_pid INTEGER NOT NULL CHECK (new_owner_pid > 0),
+          challenge_id TEXT NOT NULL UNIQUE,
+          challenge_sha256 TEXT NOT NULL,
+          participant_manifest_digest TEXT NOT NULL,
+          lease_inventory_sha256 TEXT NOT NULL,
+          authority_id TEXT NOT NULL,
+          authority_public_key_sha256 TEXT NOT NULL,
+          evidence_reference TEXT NOT NULL,
+          evidence_sha256 TEXT NOT NULL,
+          attestation_sha256 TEXT NOT NULL,
+          signature_sha256 TEXT NOT NULL,
+          verified_at TEXT NOT NULL,
+          taken_over_at TEXT NOT NULL
+        )
+      `);
+      this.database.exec(`
+        CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_quiescence_takeover_receipts_no_update
+        BEFORE UPDATE ON lottery_evidence_capture_quiescence_takeover_receipts
+        BEGIN
+          SELECT RAISE(ABORT, 'quiescence takeover receipts are append-only');
+        END
+      `);
+      this.database.exec(`
+        CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_quiescence_takeover_receipts_no_delete
+        BEFORE DELETE ON lottery_evidence_capture_quiescence_takeover_receipts
+        BEGIN
+          SELECT RAISE(ABORT, 'quiescence takeover receipts are append-only');
+        END
+      `);
+
       const existing = this.readState();
       if (!existing) {
         this.database.prepare(`
@@ -433,6 +504,20 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         `).run(SCHEMA_VERSION, this.participantManifestDigest, this.currentTime());
         return;
       }
+
+      const integrity = this.database.prepare("PRAGMA integrity_check").get() as
+        { integrity_check?: string } | undefined;
+      if (integrity?.integrity_check !== "ok") {
+        throw new Error("Quiescence coordinator migration requires SQLite integrity_check=ok");
+      }
+      const metadata = this.database.prepare(
+        "SELECT database_uuid, takeover_generation FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
+      ).get() as { database_uuid: string; takeover_generation: number } | undefined;
+      if (!metadata || !/^[0-9a-f-]{36}$/i.test(metadata.database_uuid) ||
+          !Number.isSafeInteger(metadata.takeover_generation) || metadata.takeover_generation < 0) {
+        throw new Error("Quiescence coordinator metadata is malformed");
+      }
+
       if (existing.schema_version === 1) {
         if (existing.mode !== "OPEN" || this.getLeaseCount() !== 0 ||
             existing.participant_manifest_digest !== manifestDigestForSchema(1)) {
@@ -444,6 +529,27 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         ).run(SCHEMA_VERSION, this.participantManifestDigest, this.currentTime());
         return;
       }
+
+      if (existing.schema_version === 2) {
+        if (existing.participant_manifest_digest !== manifestDigestForSchema(2)) {
+          throw new Error("Quiescence schema v2 migration requires the exact v2 participant manifest; state and evidence were not modified");
+        }
+        if ((existing.mode === "FREEZING" || existing.mode === "FROZEN") &&
+            (!existing.freeze_id || !existing.freeze_owner_instance_id ||
+             !existing.freeze_owner_host || !existing.freeze_owner_pid ||
+             !existing.freeze_started_at || !isCanonicalUtcTimestamp(existing.freeze_started_at))) {
+          throw new Error("Quiescence schema v2 migration found an incomplete active freeze identity");
+        }
+        const update = this.database.prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 3 " +
+          "WHERE singleton_id = 1 AND schema_version = 2 AND participant_manifest_digest = ?",
+        ).run(manifestDigestForSchema(2));
+        if (Number(update.changes) !== 1) {
+          throw new Error("Quiescence schema v2 migration compare-and-swap failed");
+        }
+        return;
+      }
+
       if (existing.schema_version !== SCHEMA_VERSION) {
         throw new Error("Quiescence coordinator schema version requires an explicit migration");
       }
