@@ -6,7 +6,6 @@ import type {
     XosombCaptureAuthorizationBinding
 } from "../contracts/XosombAuthorizedCaptureContracts";
 import { XOSOMB_CAPTURE_PARSER_ID, XOSOMB_CAPTURE_PARSER_VERSION } from "../contracts/XosombAuthorizedCaptureContracts";
-import type { XosombCaptureAuthorization } from "../contracts/XosombCaptureAuthorizationContracts";
 import { validateLotteryEvidenceCaptureManifest } from "./validateLotteryEvidenceCaptureManifest";
 import { validateXosombCaptureAuthorization } from "./validateXosombCaptureAuthorization";
 import { validationFailure, validationSuccess, type ValidationIssue, type ValidationResult } from "./ValidationIssue";
