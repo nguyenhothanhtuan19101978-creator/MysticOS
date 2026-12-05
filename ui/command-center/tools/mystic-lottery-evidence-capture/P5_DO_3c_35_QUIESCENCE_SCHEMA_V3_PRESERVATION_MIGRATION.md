@@ -49,7 +49,8 @@ The coordinator suite now includes:
 - zero-initialized takeover generation and empty challenge/receipt ledgers after migration;
 - SQLite integrity check after migration;
 - append-only UPDATE/DELETE trigger tests for the new takeover receipt ledger;
-- fail-closed rejection of a mismatched v2 participant manifest.
+- fail-closed rejection of a mismatched v2 participant manifest;
+- fail-closed rejection when a schema-v3 database UUID row is missing (the coordinator never silently regenerates an identity for an existing v3 database).
 
 These are synthetic SQLite tests. They do not validate real Windows supervisor process fencing, cross-host authority custody, evidence retrieval, or takeover execution.
 
@@ -75,3 +76,12 @@ Run after syncing main from ui/command-center:
 Record the exact commit, Vitest version, focused count, full feature-folder count and TypeScript result. A blank TypeScript output followed by the PowerShell prompt is a no-diagnostics PASS. Do not report test or typecheck success before Machine 2 supplies the output.
 
 **Current disposition:** additive v3 migration and takeover-ledger schema are implemented on main; Machine 2 focused/full Vitest and TypeScript verification are pending. The takeover protocol remains design-only and inactive. Production remains **BLOCKED**.
+
+
+## 7. Implementation commits
+
+- Coordinator schema-v3 migration and inert takeover ledgers: `b9e63dcc72ebede95632afd22c5b65accea82816`.
+- v2 state/lease/receipt preservation coverage: `05ca0ece427b59afc5071f055c502fe4be4efd61` and `e868f6fafa5172aa9fcca72a5dab52570d513b8a`.
+- Missing-v3-identity fail-closed guard and regression test: `2c9a8eca296056348ac9037dbd48909dde7fe84d`, `0053b6d1a587baa26daa03969d7f0c01565e8742`, and `58d2a7a31031c3a3a4dc4b5a9252e75b7899e73d`.
+
+Machine 2 must verify the final branch head after syncing; the test results remain pending.
