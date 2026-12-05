@@ -127,6 +127,9 @@ export async function reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(i
       });
 
   const localErrors: string[] = [];
+  const outboxRollbackErrors: string[] = [];
+  let localCheckpointSequence = 0;
+  let localCheckpointDigest: string | null = null;
   if (!audit.valid) localErrors.push(...audit.errors.map(error => "audit_" + error));
   if (!archiveVerification.valid) {
     localErrors.push(...archiveVerification.errors.map(error => "archive_" + error));
@@ -158,16 +161,28 @@ export async function reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(i
         const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(serialized);
         const batch = archivedOutboxBySequence.get(entry.record.checkpoint.sequence);
         if (!batch || batch.archiveRecordId !== archiveRecordId || batch.archiveEntryJson !== serialized) {
-          localErrors.push("outbox_archive_binding_mismatch_" + entry.record.checkpoint.sequence);
+          outboxRollbackErrors.push("outbox_archive_binding_mismatch_" + entry.record.checkpoint.sequence);
         }
+        localCheckpointSequence = entry.record.checkpoint.sequence;
+        localCheckpointDigest = entry.record.checkpointDigest;
       } catch (error) {
         localErrors.push("archive_entry_invalid_" + archiveRecordId + ":" +
           (error instanceof Error ? error.message : "unknown_error"));
       }
     }
     if (archivedOutboxBySequence.size !== archiveIds.length) {
-      localErrors.push("outbox_archived_record_count_mismatch");
+      outboxRollbackErrors.push("outbox_archived_record_count_mismatch");
     }
+  }
+
+  if (outboxRollbackErrors.length > 0) {
+    return {
+      status: "rollback_detected",
+      anchorSequence: anchor.anchorSequence,
+      localAuditSequence: audit.headSequence,
+      localArchiveSequence: archiveVerification.headArchiveSequence,
+      errors: outboxRollbackErrors,
+    };
   }
 
   if (localErrors.length > 0) {
@@ -188,15 +203,10 @@ export async function reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(i
     (archiveVerification.headArchiveSequence === anchor.archiveSequence &&
       archiveVerification.headCheckpointDigest !== anchor.archiveHeadCheckpointDigest);
   const checkpointBehindOrDiverged =
-    archiveVerification.headArchiveSequence === anchor.archiveSequence &&
-    (anchor.archiveSequence === 0
-      ? anchor.checkpointSequence !== 0 || anchor.checkpointDigest !== null
-      : (() => {
-          const latestBatch = outbox.find(batch =>
-            batch.state === "archived_verified" &&
-            batch.checkpointSequence === anchor.checkpointSequence);
-          return !latestBatch || !latestBatch.archiveEntryJson;
-        })());
+    archiveVerification.headArchiveSequence < anchor.archiveSequence ||
+    (archiveVerification.headArchiveSequence === anchor.archiveSequence &&
+      (localCheckpointSequence !== anchor.checkpointSequence ||
+       localCheckpointDigest !== anchor.checkpointDigest));
 
   if (auditBehindOrDiverged || archiveBehindOrDiverged || checkpointBehindOrDiverged) {
     return {
