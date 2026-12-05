@@ -189,9 +189,10 @@ The capability is a runtime authority, not a TypeScript-shaped object or boolean
 Do not use lease TTL expiry as permission to delete a lease. A slow transport, paused debugger, overloaded host or clock anomaly must not make a live writer disappear from the accounting set.
 
 - Heartbeat/last-seen values may support diagnostics and operator investigation; they are not automatic expiry authority.
-- A crashed process can leave an operation-lease row behind. The next coordinator fails closed and reports the exact stale lease identity and recorded owner metadata.
-- Automated PID-only liveness is insufficient because PIDs can be reused. Any future automated stale-owner verifier must validate host identity and process-start identity and receive separate review.
-- Removing a stale operation row or reopening a stale FREEZING/FROZEN state requires an explicit reconciliation procedure, evidence that the owner can no longer write, and a recorded operator decision.
+- A crashed process can leave an operation-lease row behind. The row remains durable and is reported with its recorded owner metadata; the coordinator does not infer that it is stale merely because a new coordinator instance starts.
+- While mode is OPEN, the current lease table cannot distinguish a live operation owned by another process from an abandoned row. A freeze therefore counts every such row and remains FREEZING/drain-pending until it is released or explicitly reconciled. It never starts the diagnostic while the row remains.
+- Automated PID-only liveness is insufficient because PIDs can be reused. Any future automated stale-owner verifier must validate host identity and process-start identity and receive separate review. The .32 coordinator core deliberately does not implement automatic process-death detection.
+- Removing a stale operation row or reopening a stale FREEZING/FROZEN state requires an explicit reconciliation procedure, evidence that the owner can no longer write, and a recorded operator decision. This reconciliation remains a required follow-up before operational freeze use.
 - If the freeze owner process crashes after FROZEN, the next process must not assume the diagnostic completed. The durable state remains blocked until reconciliation.
 - Do not automatically delete stale lease rows, clear a freeze, close busy SQLite handles, mutate activation state or discard candidate/source evidence.
 
