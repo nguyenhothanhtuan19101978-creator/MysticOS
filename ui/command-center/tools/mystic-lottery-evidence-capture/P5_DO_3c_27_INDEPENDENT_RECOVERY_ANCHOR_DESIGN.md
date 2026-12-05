@@ -308,3 +308,15 @@ Acceptance criteria: the fresh process reads the exact committed pointer; retryi
 A child process opens the production SQLite activation store, performs a generation-0-to-1 CAS, signals only after the CAS method returns, and remains alive so its SQLite connection is still open. The parent verifies that the database WAL file exists and contains frames, terminates the child, then opens a fresh store to force SQLite WAL recovery.
 
 Acceptance criteria: the recovered pointer exactly matches the committed candidate; an explicit `PRAGMA wal_checkpoint(TRUNCATE)` reports no busy reader/writer; after checkpoint and another fresh reopen, the same pointer remains; retrying the old generation with a conflicting candidate returns false and leaves the pointer unchanged. This is a local process-termination/WAL recovery test, not a power-loss or hardware-cache durability test.
+
+### 27.3c.3.5 — combined activation crash-recovery regression (authored; Machine 2 verification pending)
+
+A single integrated regression now exercises the durable activation pointer through one persistent SQLite database and one monotonic generation sequence:
+
+1. Two independent OS processes contend on generation 0; exactly one CAS may commit generation 1, and both process observations must agree.
+2. A separate child process commits generation 2 through the production activation-store API, signals after COMMIT, and remains alive with its SQLite connection open. The parent verifies WAL frames exist, terminates the child, and requires a fresh connection to recover the exact generation-2 pointer.
+3. An explicit WAL `TRUNCATE` checkpoint must report no busy connection. A further reopen must preserve the exact generation-2 pointer.
+4. A child then opens an IMMEDIATE transaction and attempts an uncommitted direct update to generation 3. After process termination, a fresh connection must still read the exact generation-2 pointer.
+5. A stale generation-1 retry with a conflicting generation-2 candidate must return false and leave generation 2 unchanged.
+
+This combined test is a deterministic local process-termination regression. It is not a power-loss, storage-controller cache-loss, filesystem-corruption, or hardware-failure test. It does not establish WORM retention, independent custody, production RPO/RTO, or production readiness. Machine 2 Vitest and TypeScript verification are required before acceptance.
