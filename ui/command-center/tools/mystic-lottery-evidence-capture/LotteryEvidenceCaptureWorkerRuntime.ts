@@ -520,6 +520,11 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       return this.failClosed("refreshed-pointer-or-pair-identity-invalid");
     }
 
+    if (!this.lastObservedPointer ||
+        resolution.pointer.generation > this.lastObservedPointer.generation) {
+      this.lastObservedPointer = resolution.pointer;
+    }
+
     let worker: LotteryEvidenceCaptureRuntimeWorker;
     try {
       worker = await this.createWorker({
@@ -589,7 +594,9 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   }
 
   private async performStop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
-    if (this.stateValue === "closed") return { disposition: "stopped" };
+    if (this.stateValue === "closed" && this.retired.size === 0) {
+      return { disposition: "stopped" };
+    }
     this.admissionBlocked = true;
     this.stateValue = "closed";
 
