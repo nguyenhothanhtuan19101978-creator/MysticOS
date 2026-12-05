@@ -283,12 +283,12 @@ For each SQLite source (activation pointer, target-pair registry, audit store, a
 
 1. Requires an existing regular file and rejects a symlinked database file.
 2. Copies the main database and any existing `-wal` sidecar into a private temporary directory. It checks the source `-shm` sidecar for stability but does not copy it; SQLite may rebuild only a temporary SHM index beside the temporary database copy.
-3. Fingerprints source file identity, size, and high-resolution modification/change times before and after copying; a changed or newly appearing/disappearing sidecar fails closed.
+3. Builds a source manifest for every present DB/WAL/SHM component, including SHA-256, size, file identity, and high-resolution modification/change times. It verifies copied DB/WAL bytes against the source hashes and rechecks the complete four-database source manifest after all copies finish; a changed, replaced, or newly appearing/disappearing source component fails closed. SHM is hashed and stability-checked but is never copied.
 4. Opens only the temporary copies using Node `DatabaseSync` `readOnly: true`, enables connection-local `PRAGMA query_only = ON`, and checks that query-only is active.
 5. Runs SQLite `integrity_check` on each copy and reads only the expected fixed schema/table names.
 6. Removes the temporary snapshot on completion. It does not open a source database through SQLite, create or modify source DB/WAL/SHM files, issue SQL mutations, create a recovery directory, or invoke activation/registry APIs.
 
-The report contains the exact pointer tuple, matching registry pair identity and immutable seed digest, hashes/sizes of copied DB/WAL components, SQLite integrity results, current snapshot digest, event/archive counts, anchor sequence, and verification errors. It deliberately excludes audit event bodies, archive payload bodies, private keys, and credentials. The stable serializer returns JSON for stdout or an operator-controlled evidence sink; the module does not write a report into the recovery database directory.
+The report contains the exact pointer tuple, matching registry pair identity and immutable seed digest, source SHA-256/size entries for each present DB/WAL/SHM component (the copied DB/WAL bytes are checked against those hashes), SQLite integrity results, current snapshot digest, event/archive counts, anchor sequence, and verification errors. It deliberately excludes audit event bodies, archive payload bodies, private keys, and credentials. The stable serializer returns JSON for stdout or an operator-controlled evidence sink; the module does not write a report into the recovery database directory.
 
 ### Verification scope
 
@@ -296,7 +296,7 @@ The tool reconstructs the current snapshot from read-only query results and invo
 
 The tool does **not** connect to or fetch the independent anchor provider itself. A caller must supply the authentic anchor statement and trusted public-key resolvers. It does not prove that the local registry is independently administered, that a local copy is WORM, or that external custody exists.
 
-The temporary-copy strategy depends on the operator's quiescence attestation. If any source DB/WAL/SHM component changes during copying, the diagnostic returns `recovery-required`. It is an evidence reader, not a repair tool, and has no code path for CAS, pointer promotion, registry registration, rollback, retry, deletion, or Worker activation.
+The temporary-copy strategy depends on the operator's quiescence attestation. If any source DB/WAL/SHM component changes during copying or before the final cross-database manifest check, the diagnostic returns `recovery-required`. The manifest check narrows the cross-file race window but does not independently enforce a database-wide lock or prove quiescence; the operator attestation remains mandatory. It is an evidence reader, not a repair tool, and has no code path for CAS, pointer promotion, registry registration, rollback, retry, deletion, or Worker activation.
 
 ### Local verification commands
 
