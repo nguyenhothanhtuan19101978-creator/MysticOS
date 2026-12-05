@@ -115,6 +115,83 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     expect(await provider.list()).toEqual([]);
     provider.close();
   });
+
+  it("refuses to extend an archive when a stored entry's previous digest is altered", async () => {
+    const { databasePath, trustedKeys, entries } = fixture();
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
+    provider.close();
+
+    const { DatabaseSync } = await import("node:sqlite");
+    const tamper = new DatabaseSync(databasePath);
+    tamper.exec("DROP TRIGGER lottery_evidence_capture_checkpoint_archive_no_update");
+    const broken = {
+      ...entries[0],
+      previousCheckpointDigest: "f".repeat(64),
+    };
+    tamper.prepare(
+      "UPDATE lottery_evidence_capture_checkpoint_archive SET canonical_entry = ? WHERE archive_sequence = 1",
+    ).run(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken));
+    tamper.close();
+
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+      .rejects.toThrow("Existing checkpoint archive chain is invalid");
+    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    provider.close();
+  });
+
+  it("refuses to extend an archive when a stored entry's link signature is invalid", async () => {
+    const { databasePath, trustedKeys, entries } = fixture();
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
+    provider.close();
+
+    const { DatabaseSync } = await import("node:sqlite");
+    const tamper = new DatabaseSync(databasePath);
+    tamper.exec("DROP TRIGGER lottery_evidence_capture_checkpoint_archive_no_update");
+    const broken = {
+      ...entries[0],
+      linkSignature: Buffer.from("synthetic-invalid-signature").toString("base64"),
+    };
+    tamper.prepare(
+      "UPDATE lottery_evidence_capture_checkpoint_archive SET canonical_entry = ? WHERE archive_sequence = 1",
+    ).run(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken));
+    tamper.close();
+
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+      .rejects.toThrow("Existing checkpoint archive chain is invalid");
+    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    provider.close();
+  });
+
+  it("refuses to extend an archive when a stored checkpoint record has been modified", async () => {
+    const { databasePath, trustedKeys, entries } = fixture();
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
+    provider.close();
+
+    const { DatabaseSync } = await import("node:sqlite");
+    const tamper = new DatabaseSync(databasePath);
+    tamper.exec("DROP TRIGGER lottery_evidence_capture_checkpoint_archive_no_update");
+    const brokenRecord = {
+      ...entries[0].record,
+      checkpointDigest: "e".repeat(64),
+    };
+    const broken = { ...entries[0], record: brokenRecord };
+    tamper.prepare(
+      "UPDATE lottery_evidence_capture_checkpoint_archive SET canonical_entry = ? WHERE archive_sequence = 1",
+    ).run(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken));
+    tamper.close();
+
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+      .rejects.toThrow("Existing checkpoint archive chain is invalid");
+    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    provider.close();
+  });
+
   it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
     const { databasePath, trustedKeys, entries, privateKey } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
