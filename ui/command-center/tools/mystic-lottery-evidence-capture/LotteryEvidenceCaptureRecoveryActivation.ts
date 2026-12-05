@@ -27,6 +27,19 @@ export interface LotteryEvidenceCaptureRecoveryActivationStore {
   }): Promise<boolean>;
 }
 
+export class LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError extends Error {
+  readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
+
+  constructor(pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer, detail: string) {
+    super(
+      "Recovery activation committed but exact live-pointer read-back failed; manual reconciliation required: " +
+      detail,
+    );
+    this.name = "LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError";
+    this.pointer = pointer;
+  }
+}
+
 export interface LotteryEvidenceCaptureRecoveryActivationCandidate {
   readonly activationId: string;
   readonly auditStoreId: string;
@@ -122,25 +135,52 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   } catch (error) {
     // A lost response is ambiguous. Accept only an exact read-back of our
     // intended pointer; never issue a second generation or blind retry.
-    const readBack = await input.activationStore.readCurrent();
+    let readBack: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+    let readBackError: string | null = null;
+    try {
+      readBack = await input.activationStore.readCurrent();
+    } catch (failure) {
+      readBackError = failure instanceof Error ? failure.message : "unknown read-back error";
+    }
     if (readBack && samePointer(readBack, next)) {
       return Object.freeze({ disposition: "promoted", pointer: readBack });
     }
-    throw new Error("Recovery activation outcome is ambiguous; live pointer was not confirmed: " +
-      (error instanceof Error ? error.message : "unknown activation error"));
+    throw new Error(
+      "Recovery activation outcome is ambiguous; live pointer was not confirmed: " +
+      (error instanceof Error ? error.message : "unknown activation error") +
+      (readBackError ? "; read-back failed: " + readBackError : ""),
+    );
   }
 
   if (!committed) {
-    const readBack = await input.activationStore.readCurrent();
+    let readBack: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+    let readBackError: string | null = null;
+    try {
+      readBack = await input.activationStore.readCurrent();
+    } catch (error) {
+      readBackError = error instanceof Error ? error.message : "unknown read-back error";
+    }
     if (readBack && samePointer(readBack, next)) {
       return Object.freeze({ disposition: "promoted", pointer: readBack });
     }
-    throw new Error("Recovery activation compare-and-swap conflict; live state was not changed by this request");
+    throw new Error(
+      "Recovery activation compare-and-swap conflict; live state was not changed by this request" +
+      (readBackError ? "; pointer read-back failed: " + readBackError : ""),
+    );
   }
 
-  const readBack = await input.activationStore.readCurrent();
+  let readBack: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+  let readBackError: string | null = null;
+  try {
+    readBack = await input.activationStore.readCurrent();
+  } catch (error) {
+    readBackError = error instanceof Error ? error.message : "unknown read-back error";
+  }
   if (!readBack || !samePointer(readBack, next)) {
-    throw new Error("Recovery activation committed but exact live-pointer read-back failed; manual reconciliation required");
+    throw new LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError(
+      next,
+      readBackError ?? "the observed pointer did not exactly match the committed candidate",
+    );
   }
   return Object.freeze({ disposition: "promoted", pointer: readBack });
 }
