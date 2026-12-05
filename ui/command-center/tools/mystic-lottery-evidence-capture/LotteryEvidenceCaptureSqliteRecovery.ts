@@ -76,17 +76,6 @@ export async function exportLotteryEvidenceCaptureSqliteRecoverySnapshot(input: 
   });
   await assertSnapshotTrusted({ snapshot, trust: input.trust });
 
-  // Preflight BOTH files before the first write. Cross-file SQLite transactions
-  // are unavailable, so discovering a non-empty archive after restoring audit
-  // would create an avoidable partial target.
-  const auditTargetState = input.auditTarget.exportRecoverySnapshotParts(snapshot.payload.createdAt);
-  const archiveTargetState = await input.archiveTarget.exportCanonicalEntries();
-  if (auditTargetState.auditEvents.length !== 0 ||
-      auditTargetState.auditChain.length !== 0 ||
-      auditTargetState.checkpointOutbox.length !== 0 ||
-      archiveTargetState.length !== 0) {
-    throw new Error("Both SQLite recovery targets must be empty before restore begins");
-  }
   return snapshot;
 }
 
@@ -109,6 +98,17 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
     serializeLotteryEvidenceCaptureRecoverySnapshot(input.snapshot),
   );
   await assertSnapshotTrusted({ snapshot, trust: input.trust });
+
+  // Preflight BOTH targets before the first write. This avoids a known
+  // non-empty second database causing an unnecessary partial restore.
+  const auditTargetState = input.auditTarget.exportRecoverySnapshotParts(snapshot.payload.createdAt);
+  const archiveTargetState = await input.archiveTarget.exportCanonicalEntries();
+  if (auditTargetState.auditEvents.length !== 0 ||
+      auditTargetState.auditChain.length !== 0 ||
+      auditTargetState.checkpointOutbox.length !== 0 ||
+      archiveTargetState.length !== 0) {
+    throw new Error("Both SQLite recovery targets must be empty before restore begins");
+  }
 
   try {
     input.auditTarget.restoreRecoverySnapshotParts({
