@@ -345,3 +345,56 @@ This formula is a research candidate, not a validated statistic. The gate value 
 ### P3 contract requirements
 
 Define versioned pure TypeScript contracts for lens identity and direction, standardized-score provenance, same-window/dataset compatibility, gate/aggregation configuration, unavailable-lens reasons, descriptive output and limitations. Validate finite values and explicit configuration; reject mismatched dataset/window/scope/method provenance and invalid null-scale metadata. Do not implement null generation, calibration, automatic threshold fitting or inferential claims in P3.
+
+## 10. Forward-compatible probability prediction architecture
+
+### 10.1 Separation from structural research
+
+The prediction track is a distinct, hypothesis-driven extension of the descriptive and inferential research foundation. CSI v1, TIR v0, HMM measurements, entropy, graph topology and HEE lifecycle evidence are not forecasts and must not be converted directly into number rankings or probabilities. They may contribute predeclared features or expert signals only through separately versioned adapters whose incremental value is tested out of sample.
+
+A forecast is a conditional distribution for a precisely defined future event, not a claim that historical patterns persist. The default scientific stance is that fair, independent draws provide no exploitable historical edge. no_edge_detected, inconclusive, blocked and rejected are valid outcomes.
+
+### 10.2 Canonical forecast output
+
+Introduce a future versioned PredictionOutputContract (proposed; not an existing repository contract) with, at minimum:
+
+- explicit lottery definition, region, issuer/issuance, station and target/event semantics as applicable;
+- a finite, explicitly declared candidate universe, preserving categorical labels and leading zeroes;
+- one finite probability per candidate, each in [0,1], with total probability mass equal to 1 within a documented tolerance;
+- forecast origin / information cutoff, target draw identity or horizon, and the exact input dataset identity/content hash;
+- model, adapter, method, configuration and implementation versions/hashes;
+- training-window and feature provenance, deterministic seed and PRNG identity when randomness is used;
+- calibration metadata, uncertainty/limitations, and an explicit status.
+
+A 100-element vector for "00"–"99" is valid only when that exact sample space and event definition are explicitly justified by the selected lottery definition. Do not assume every prize tier or lottery has the same universe or equiprobability. Candidate IDs remain strings.
+
+A conformal prediction set is a set-valued coverage object, not a per-candidate confidence interval. Keep candidate probabilities, conformal set, empirical calibration diagnostics and any parameter uncertainty intervals as distinct fields with distinct interpretations.
+
+### 10.3 Independent adapter roles and baseline
+
+Every model consumes the same immutable, as-of-bounded, scope-compatible history and emits the same canonical distribution contract. Candidate roles include:
+
+- NullModelProductionAdapter: a mandatory benchmark adapter. A uniform distribution is allowed only when equiprobability is justified by the explicit outcome mechanism; otherwise use an explicitly named and versioned reference model. A smoothed empirical-frequency baseline may be evaluated as a separate benchmark, fitted only on the training window.
+- Statistical adapters: categorical HMM / regime models and survival or hazard models with a precisely defined event and risk set.
+- Feature/ML adapters: lagged categorical features, rolling statistics and calendar covariates, with all preprocessing and feature selection fitted inside each training fold.
+- Structural expert adapters: CSI, TIR, Kinh-Dịch-derived or other exploratory signals, each treated as a falsifiable feature/expert hypothesis rather than presumed predictive information.
+
+The existing runNullValidation role in ResearchPipelineAdapters is a statistical null-validation stage; it is not the same thing as a forecast-producing Null Model adapter. Similarly, the existing P3 measurement and P4 validation adapter contracts are not a completed probability-prediction adapter API.
+
+### 10.4 Leakage-safe evaluation and model comparison
+
+Forecast evaluation must use chronological rolling or expanding walk-forward origins. At each origin, the model may use only records available at or before that origin. Scaling, encoding, feature selection, hyperparameter tuning, probability smoothing, calibration and model selection must be fitted using training/calibration data only; the next evaluation outcome remains untouched until scoring.
+
+Compare every candidate on identical origins and targets against the mandatory baseline. Use proper scoring rules such as multiclass log-loss and Brier score, plus calibration diagnostics and event-appropriate metrics. Report fold-level and aggregate sample counts, effect sizes, uncertainty, missing/failed folds and sensitivity. Paired forecast loss comparisons may use Diebold–Mariano or an appropriate permutation/bootstrap procedure only when their assumptions and dependence treatment are justified. Account for the complete model/hypothesis search family using the declared multiplicity policy. A nominal p-value alone is not a promotion gate.
+
+### 10.5 Ensemble and conformal boundary
+
+Stacking or Bayesian model averaging is permitted only after component adapters produce reproducible, genuinely out-of-sample predictions on aligned origins. Meta-learner fitting must use a separate chronological meta-training layer; never fit weights on the final holdout. Weight changes, refits and calibration updates are versioned experiment artifacts.
+
+Conformal prediction requires a declared nonconformity score, calibration partition, alpha, candidate universe and coverage diagnostic. Standard exchangeability guarantees must not be claimed for dependent or drifting time series without a defensible method and assumptions. Report empirical coverage and set size on untouched chronological evaluation data; if assumptions are unsupported, label the result empirical/experimental rather than guaranteed.
+
+### 10.6 Evidence and promotion
+
+Persist each forecast, target, input cutoff, model/adapter manifest, seed, per-origin score and calibration artifact through the existing immutable experiment evidence path when the future prediction workflow is separately approved. Preserve negative and inconclusive results. A model may be described as outperforming a baseline only for the declared dataset scope, target, horizon, period and evaluation protocol supported by evidence; this is not a guarantee of future lottery outcomes.
+
+This section is an architectural target only. It does not authorize implementation, production adapters, automatic runs, betting recommendations, UI exposure or deployment.
