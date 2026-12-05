@@ -95,6 +95,17 @@ export type LotteryEvidenceCaptureWorkerRuntimeRefreshResult =
       readonly previousPairClosed: true;
     }
   | {
+      readonly disposition: "recovered";
+      readonly generation: number;
+    }
+  | {
+      readonly disposition: "refreshed-close-failed";
+      readonly generation: number;
+      readonly previousGeneration: number;
+      readonly previousPairClosed: false;
+      readonly error: string;
+    }
+  | {
       readonly disposition: "refreshed-drain-pending";
       readonly generation: number;
       readonly previousGeneration: number;
@@ -198,6 +209,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   private readonly onWarning: (message: string) => void;
 
   private current: RuntimeGeneration | null = null;
+  private lastObservedPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
   private readonly retired = new Set<RuntimeGeneration>();
   private stateValue: LotteryEvidenceCaptureWorkerRuntimeState = "created";
   private admissionBlocked = true;
@@ -263,6 +275,16 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
     }
 
+    if (this.stateValue === "closed") {
+      if (isVerifiedResolution(resolution)) {
+        this.closeUninstalledPair(resolution.targetPair, "runtime stopped during startup resolution");
+      }
+      return {
+        disposition: "recovery-required",
+        reason: "runtime-stopped-during-startup",
+      };
+    }
+
     if (!isVerifiedResolution(resolution)) {
       this.stateValue = "recovery-required";
       return {
@@ -284,6 +306,11 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
     }
 
+    if (!this.lastObservedPointer ||
+        resolution.pointer.generation > this.lastObservedPointer.generation) {
+      this.lastObservedPointer = resolution.pointer;
+    }
+
     let worker: LotteryEvidenceCaptureRuntimeWorker;
     try {
       worker = await this.createWorker({
@@ -292,6 +319,9 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       });
       this.assertWorker(worker);
       const pointerAfterConstruction = await this.activationStore.readCurrent();
+      if (this.stateValue === "closed") {
+        throw new Error("Runtime stopped while the initial Worker was being constructed");
+      }
       if (!pointerAfterConstruction ||
           !isValidPointer(pointerAfterConstruction) ||
           !samePointer(pointerAfterConstruction, resolution.pointer)) {
@@ -307,6 +337,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
     }
 
+    this.lastObservedPointer = resolution.pointer;
     this.current = this.createGeneration(resolution.pointer, resolution.targetPair, worker);
     this.current.accepting = true;
     this.admissionBlocked = false;
@@ -346,7 +377,13 @@ export class LotteryEvidenceCaptureWorkerRuntime<
 
   stop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
     if (this.stopInFlight) return this.stopInFlight;
-    const work = this.performStop();
+    const pendingRefresh = this.refreshInFlight;
+    const work = (async () => {
+      if (pendingRefresh) {
+        try { await pendingRefresh; } catch { /* refresh reports fail-closed state */ }
+      }
+      return this.performStop();
+    })();
     this.stopInFlight = work;
     void work.finally(() => {
       if (this.stopInFlight === work) this.stopInFlight = null;
@@ -382,6 +419,21 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     }
 
     const previous = this.current;
+    if (this.lastObservedPointer) {
+      if (observedPointer.generation < this.lastObservedPointer.generation ||
+          (observedPointer.generation === this.lastObservedPointer.generation &&
+           !samePointer(observedPointer, this.lastObservedPointer))) {
+        return this.failClosed(
+          "authoritative-pointer-rollback-or-same-generation-substitution",
+          new Error("The authoritative pointer must be monotonic and immutable within one generation"),
+        );
+      }
+    }
+    if (!this.lastObservedPointer ||
+        observedPointer.generation > this.lastObservedPointer.generation) {
+      this.lastObservedPointer = observedPointer;
+    }
+
     if (previous && samePointer(previous.pointer, observedPointer)) {
       if (!previous.accepting || previous.retiring) {
         return this.failClosed("active-generation-is-not-admitting-operations");
@@ -415,6 +467,16 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       return this.failClosed("pointer-refresh-resolution-threw", error);
     }
 
+    if (this.stateValue === "closed") {
+      if (isVerifiedResolution(resolution)) {
+        this.closeUninstalledPair(resolution.targetPair, "runtime stopped during manual refresh");
+      }
+      return {
+        disposition: "recovery-required",
+        reason: "runtime-closed-during-refresh",
+      };
+    }
+
     if (!isVerifiedResolution(resolution)) {
       return this.failClosed(
         resolution.reason,
@@ -423,6 +485,10 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     }
 
     if (!isValidPointer(resolution.pointer) ||
+        resolution.pointer.generation < (this.lastObservedPointer?.generation ?? 0) ||
+        (this.lastObservedPointer &&
+         resolution.pointer.generation === this.lastObservedPointer.generation &&
+         !samePointer(resolution.pointer, this.lastObservedPointer)) ||
         (previous && resolution.pointer.generation <= previous.pointer.generation) ||
         resolution.targetPair.auditStoreId !== resolution.pointer.auditStoreId ||
         resolution.targetPair.archiveStoreId !== resolution.pointer.archiveStoreId ||
@@ -439,6 +505,9 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       });
       this.assertWorker(worker);
       const pointerAfterConstruction = await this.activationStore.readCurrent();
+      if (this.stateValue === "closed") {
+        throw new Error("Runtime stopped while the refreshed Worker was being constructed");
+      }
       if (!pointerAfterConstruction ||
           !isValidPointer(pointerAfterConstruction) ||
           !samePointer(pointerAfterConstruction, resolution.pointer)) {
@@ -457,10 +526,8 @@ export class LotteryEvidenceCaptureWorkerRuntime<
 
     if (!previous) {
       return {
-        disposition: "refreshed",
+        disposition: "recovered",
         generation: next.pointer.generation,
-        previousGeneration: next.pointer.generation,
-        previousPairClosed: true,
       };
     }
 
@@ -481,12 +548,21 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     }
 
     const closed = this.closeRetiredGeneration(previous);
+    if (!closed) {
+      return {
+        disposition: "refreshed-close-failed",
+        generation: next.pointer.generation,
+        previousGeneration: previous.pointer.generation,
+        previousPairClosed: false,
+        error: "Previous generation drained but its handles could not be closed; preserve the pair and retry reconciliation",
+      };
+    }
     return {
       disposition: "refreshed",
       generation: next.pointer.generation,
       previousGeneration: previous.pointer.generation,
-      previousPairClosed: closed,
-    } as LotteryEvidenceCaptureWorkerRuntimeRefreshResult;
+      previousPairClosed: true,
+    };
   }
 
   private async performStop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
