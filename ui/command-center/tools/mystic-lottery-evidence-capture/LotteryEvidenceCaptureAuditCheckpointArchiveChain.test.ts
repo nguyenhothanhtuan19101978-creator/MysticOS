@@ -7,6 +7,7 @@ import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import {
+  createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
   type LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
@@ -50,15 +51,23 @@ function createFixture() {
     archivedAt: "2026-12-05T08:01:01.000Z",
     checkpoint: secondCheckpoint,
   });
+  const firstEntry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    archiveSequence: 1,
+    previousCheckpointDigest: null,
+    record: firstRecord,
+    privateKey,
+  });
+  const secondEntry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    archiveSequence: 2,
+    previousCheckpointDigest: firstRecord.checkpointDigest,
+    record: secondRecord,
+    privateKey,
+  });
   const entries: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry[] = [
-    { archiveSequence: 1, previousCheckpointDigest: null, record: firstRecord },
-    {
-      archiveSequence: 2,
-      previousCheckpointDigest: firstRecord.checkpointDigest,
-      record: secondRecord,
-    },
+    firstEntry,
+    secondEntry,
   ];
-  return { entries, firstRecord, secondRecord, trustedKeys };
+  return { entries, firstRecord, secondRecord, privateKey, trustedKeys };
 }
 
 describe("LotteryEvidenceCaptureAuditCheckpointArchiveChain", () => {
@@ -85,7 +94,7 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveChain", () => {
       trustedKeys,
     })).resolves.toMatchObject({
       valid: false,
-      errors: ["previous_checkpoint_digest_mismatch_at_2"],
+      errors: expect.arrayContaining(["previous_checkpoint_digest_mismatch_at_2", "archive_link_signature_invalid_at_2"]),
     });
   });
 
@@ -100,12 +109,12 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveChain", () => {
       trustedKeys,
     })).resolves.toMatchObject({
       valid: false,
-      errors: ["archive_sequence_gap_or_reordering_at_2"],
+      errors: expect.arrayContaining(["archive_sequence_gap_or_reordering_at_2", "archive_link_signature_invalid_at_2"]),
     });
   });
 
   it("rejects checkpoint sequence rollback even when archive sequence advances", async () => {
-    const { entries, firstRecord, trustedKeys } = createFixture();
+    const { entries, firstRecord, privateKey, trustedKeys } = createFixture();
     const secondWithRollback = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
       archiveRecordId: "synthetic-checkpoint-rollback",
       keyId: "test-key",
@@ -115,11 +124,12 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveChain", () => {
     });
     const broken = [
       entries[0],
-      {
+      createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
         archiveSequence: 2,
         previousCheckpointDigest: firstRecord.checkpointDigest,
         record: secondWithRollback,
-      },
+        privateKey,
+      }),
     ];
     await expect(verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
       entries: broken,
@@ -130,7 +140,22 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveChain", () => {
     });
   });
 
-  it("rejects an empty or partial archive chain", async () => {
+  it("rejects a modified link signature", async () => {
+    const { entries, trustedKeys } = createFixture();
+    const broken = [
+      entries[0],
+      { ...entries[1], linkSignature: entries[1].linkSignature.slice(0, -4) + "AAAA" },
+    ];
+    await expect(verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+      entries: broken,
+      trustedKeys,
+    })).resolves.toMatchObject({
+      valid: false,
+      errors: expect.arrayContaining(["archive_link_signature_invalid_at_2"]),
+    });
+  });
+
+  it("rejects an empty archive chain", async () => {
     const { trustedKeys } = createFixture();
     await expect(verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
       entries: [],
