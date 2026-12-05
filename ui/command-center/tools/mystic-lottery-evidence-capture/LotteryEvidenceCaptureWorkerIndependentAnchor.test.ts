@@ -135,6 +135,7 @@ function createFixture(options?: {
     innerAnchorProvider,
     worker,
     getCaptureCount: () => captureCount,
+    expireLease: () => { clock += 61_000; },
     close() {
       ledger.close();
       preparedStore.close();
@@ -177,6 +178,7 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
       expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(1);
       expect(await fixture.preparedStore.readPrepared()).toBeNull();
 
+      fixture.expireLease(); // Simulate the crashed worker's lease expiring before reclaim.
       await fixture.worker.capture(request, "anchor-worker-archive-acked-anchor-pending");
       expect(await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"))
         .toMatchObject({ status: "audited" });
@@ -201,6 +203,7 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
       expect(committed?.anchorSequence).toBe(2);
       expect(committed?.canonicalStatement).toBe(prepared?.canonicalStatement);
 
+      fixture.expireLease(); // Simulate the crashed worker's lease expiring before reclaim.
       await fixture.worker.capture(request, "anchor-worker-anchor-response-lost");
       expect(await fixture.ledger.get("anchor-worker-anchor-response-lost"))
         .toMatchObject({ status: "audited" });
