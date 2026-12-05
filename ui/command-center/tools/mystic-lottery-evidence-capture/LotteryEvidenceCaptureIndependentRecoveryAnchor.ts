@@ -67,6 +67,13 @@ function unsignedPayload(value: LotteryEvidenceCaptureIndependentRecoveryAnchorU
   return canonicalJson(value);
 }
 
+function unsignedFromStatement(
+  statement: LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
+): LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement {
+  const { signature: _signature, ...unsigned } = statement;
+  return unsigned;
+}
+
 function isExactObject(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const actual = Object.keys(value as Record<string, unknown>).sort();
@@ -169,7 +176,7 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorState
     if (!trusted) errors.push("anchor_signing_key_unknown");
     else if (trusted.status !== "trusted") errors.push("anchor_signing_key_revoked");
     else if (trusted.publicKey.type !== "public" || trusted.publicKey.asymmetricKeyType !== "ed25519" ||
-      !verify(null, Buffer.from(unsignedPayload(Object.fromEntries(Object.entries(parsed).filter(([key]) => key !== "signature")) as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement), "utf8"),
+      !verify(null, Buffer.from(unsignedPayload(unsignedFromStatement(parsed)), "utf8"),
         trusted.publicKey, Buffer.from(parsed.signature, "base64"))) {
       errors.push("anchor_signature_invalid");
     }
