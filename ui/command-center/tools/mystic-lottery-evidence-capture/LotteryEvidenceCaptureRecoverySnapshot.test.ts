@@ -286,4 +286,23 @@ describe("LotteryEvidenceCaptureRecoverySnapshot", () => {
     expect(result.errors).toContain("snapshot_archive_entry_missing_outbox_1");
   });
 
+  it("accepts a verified prepared archive entry that is the next write after a crash", async () => {
+    const fixture = await createOneCheckpointSnapshot();
+    const preparedSnapshot = createLotteryEvidenceCaptureRecoverySnapshot({
+      ...fixture.snapshot.payload,
+      checkpointOutbox: fixture.snapshot.payload.checkpointOutbox.map(row => ({
+        ...row,
+        state: "prepared" as const,
+      })),
+      archiveEntries: [],
+    });
+    const result = await verifyLotteryEvidenceCaptureRecoverySnapshot({
+      snapshot: preparedSnapshot,
+      anchor: fixture.anchor.statement,
+      anchorTrustedKeys: fixture.anchor.anchorTrustedKeys,
+      archiveTrustedKeys: fixture.archiveTrustedKeys,
+    });
+    expect(result).toEqual({ valid: true, errors: [] });
+  });
+
 });
