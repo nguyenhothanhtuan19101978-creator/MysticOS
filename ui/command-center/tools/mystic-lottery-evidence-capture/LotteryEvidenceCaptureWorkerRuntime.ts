@@ -180,7 +180,7 @@ function samePointer(
 }
 
 type VerifiedStartupResolution = Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
-  disposition: "active-and-verified" | "already-active";
+  disposition: "active-and-verified";
 }>;
 
 function isVerifiedResolution(
