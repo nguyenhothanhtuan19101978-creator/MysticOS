@@ -115,4 +115,37 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     expect(await provider.list()).toEqual([]);
     provider.close();
   });
+  it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
+    const { databasePath, trustedKeys, entries, privateKey } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    const first = await archiveLotteryEvidenceCaptureAuditCheckpoint({
+      checkpoint: entries[0].record.checkpoint,
+      archiveRecordId: "coordinated-checkpoint-000001",
+      keyId: "archive-test-key",
+      keyVersion: 1,
+      archivedAt: "2026-12-05T09:00:00.000Z",
+      privateKey,
+      publisher: provider,
+      reader: provider,
+      trustedKeys,
+    });
+    expect(first).toMatchObject({ archiveSequence: 1, chainValid: true });
+    const second = await archiveLotteryEvidenceCaptureAuditCheckpoint({
+      checkpoint: entries[1].record.checkpoint,
+      archiveRecordId: "coordinated-checkpoint-000002",
+      keyId: "archive-test-key",
+      keyVersion: 1,
+      archivedAt: "2026-12-05T09:01:00.000Z",
+      privateKey,
+      publisher: provider,
+      reader: provider,
+      trustedKeys,
+    });
+    expect(second).toMatchObject({ archiveSequence: 2, chainValid: true });
+    expect(await provider.list()).toEqual([
+      "coordinated-checkpoint-000001",
+      "coordinated-checkpoint-000002",
+    ]);
+    provider.close();
+  });
 });
