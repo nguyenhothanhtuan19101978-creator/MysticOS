@@ -39,6 +39,8 @@ interface OperationContext {
   readonly epoch: number;
   readonly operationKind: string;
   readonly participants: ReadonlySet<string>;
+  pendingNestedOperations: number;
+  readonly nestedOperationWaiters: Array<() => void>;
   active: boolean;
 }
 
@@ -391,6 +393,8 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         epoch: state.epoch,
         operationKind,
         participants: new Set(normalized),
+        pendingNestedOperations: 0,
+        nestedOperationWaiters: [],
         active: true,
       };
     });
@@ -449,6 +453,29 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     }
   }
 
+  private executeNestedWithinContext<T>(
+    context: OperationContext,
+    work: () => T | PromiseLike<T>,
+  ): Promise<T> {
+    this.assertCoordinatorContext(context);
+    context.pendingNestedOperations += 1;
+    return this.executeWithinCurrentContext(work).finally(() => {
+      context.pendingNestedOperations -= 1;
+      if (context.pendingNestedOperations === 0) {
+        const waiters = context.nestedOperationWaiters.splice(0);
+        for (const resolveWaiter of waiters) resolveWaiter();
+      }
+    });
+  }
+
+  private async waitForNestedOperations(context: OperationContext): Promise<void> {
+    while (context.pendingNestedOperations > 0) {
+      await new Promise<void>(resolveWaiter => {
+        context.nestedOperationWaiters.push(resolveWaiter);
+      });
+    }
+  }
+
   private async executeWithinCurrentContext<T>(work: () => T | PromiseLike<T>): Promise<T> {
     const value = await work();
     return value as T;
@@ -465,7 +492,20 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     let operationError: unknown;
     let operationFailed = false;
     try {
-      value = await operationContextStorage.run(context, async () => (await work()) as T);
+      value = await operationContextStorage.run(context, async () => {
+        let result: T | undefined;
+        let callbackError: unknown;
+        let callbackFailed = false;
+        try {
+          result = (await work()) as T;
+        } catch (error) {
+          callbackFailed = true;
+          callbackError = error;
+        }
+        await this.waitForNestedOperations(context);
+        if (callbackFailed) throw callbackError;
+        return result as T;
+      });
     } catch (error) {
       operationFailed = true;
       operationError = error;
@@ -595,7 +635,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       } catch (error) {
         return Promise.reject(error);
       }
-      return this.executeWithinCurrentContext(work);
+      return this.executeNestedWithinContext(parent, work);
     }
     return this.executeAsyncLease(operationKind, requested, work);
   }
@@ -614,7 +654,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       } catch (error) {
         return Promise.reject(error);
       }
-      return this.executeWithinCurrentContext(work);
+      return this.executeNestedWithinContext(current, work);
     }
     return this.executeAsyncLease("direct:" + participantId, [participantId], work);
   }
