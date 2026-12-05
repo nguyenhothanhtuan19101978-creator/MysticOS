@@ -189,7 +189,7 @@ function validatePayloadShape(payload: LotteryEvidenceCaptureRecoverySnapshotPay
         typeof (checkpoint as Record<string, unknown>).headChainHash !== "string" ||
         !HASH_PATTERN.test((checkpoint as Record<string, unknown>).headChainHash as string) ||
         typeof (checkpoint as Record<string, unknown>).issuedAt !== "string" ||
-        !Number.isFinite(Date.parse((checkpoint as Record<string, unknown>).issuedAt as string) ||
+        !Number.isFinite(Date.parse((checkpoint as Record<string, unknown>).issuedAt as string)) ||
         typeof (checkpoint as Record<string, unknown>).signature !== "string" ||
         (checkpoint as Record<string, unknown>).signature === "" ||
         Buffer.from((checkpoint as Record<string, unknown>).signature as string, "base64").toString("base64") !==
@@ -382,6 +382,9 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
           preparedEntry.record.keyId,
           preparedEntry.record.keyVersion,
         );
+        if (row.checkpointJson !== canonicalJson(preparedEntry.record.checkpoint)) {
+          errors.push("snapshot_outbox_checkpoint_archive_payload_mismatch_" + row.checkpointSequence);
+        }
         if (!trusted || trusted.status !== "trusted" ||
             !verifyLotteryEvidenceCaptureAuditCheckpointSignature(
               checkpoint,
