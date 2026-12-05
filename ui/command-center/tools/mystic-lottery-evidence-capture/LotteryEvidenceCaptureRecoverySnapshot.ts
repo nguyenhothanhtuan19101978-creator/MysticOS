@@ -275,11 +275,26 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
         return entryJson ?? null;
       },
     };
-    const archiveCheck = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-      reader: archiveReader,
-      trustedKeys: input.archiveTrustedKeys,
-    });
-    if (!archiveCheck.valid) errors.push(...archiveCheck.errors.map(error => "snapshot_" + error));
+    const archiveCheck = payload.archiveEntries.length === 0
+      ? {
+          valid: input.anchor.archiveSequence === 0 &&
+            input.anchor.archiveHeadCheckpointDigest === null,
+          headArchiveSequence: 0,
+          headCheckpointDigest: null as string | null,
+          verifiedRecordCount: 0,
+          errors: [] as readonly string[],
+        }
+      : await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+          reader: archiveReader,
+          trustedKeys: input.archiveTrustedKeys,
+        });
+    if (!archiveCheck.valid) {
+      if (archiveCheck.errors.length > 0) {
+        errors.push(...archiveCheck.errors.map(error => "snapshot_" + error));
+      } else {
+        errors.push("snapshot_archive_genesis_does_not_match_anchor");
+      }
+    }
     const anchoredArchiveEntry = input.anchor.archiveSequence > 0
       ? payload.archiveEntries[input.anchor.archiveSequence - 1]
       : null;
