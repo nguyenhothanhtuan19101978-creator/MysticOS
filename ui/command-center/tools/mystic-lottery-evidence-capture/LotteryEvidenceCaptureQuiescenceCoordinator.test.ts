@@ -165,6 +165,40 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it("refuses schema-v1 migration when any persisted lease remains", () => {
+    const f = fixture();
+    const initial = coordinator(f.databasePath);
+    initial.close();
+
+    const db = new DatabaseSync(f.databasePath);
+    try {
+      db.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 1, participant_manifest_digest = ? WHERE singleton_id = 1",
+      ).run(legacyManifestDigest());
+    } finally {
+      db.close();
+    }
+    insertSyntheticStaleLease(f.databasePath, legacyManifestDigest());
+
+    expect(() => coordinator(f.databasePath))
+      .toThrow("schema v1 migration requires matching manifest, OPEN mode and zero active leases");
+
+    const verify = new DatabaseSync(f.databasePath);
+    try {
+      const state = verify.prepare(
+        "SELECT schema_version, mode FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+      ).get() as { schema_version: number; mode: string };
+      const leases = verify.prepare(
+        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases",
+      ).get() as { count: number };
+      expect(state).toEqual({ schema_version: 1, mode: "OPEN" });
+      expect(leases.count).toBe(1);
+    } finally {
+      verify.close();
+      f.cleanup();
+    }
+  });
+
   it("allows concurrent operations and reuses the parent's lease for nested participants", async () => {
     const f = fixture();
     const first = coordinator(f.databasePath);
@@ -627,6 +661,40 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         },
       })).toThrow("signature verification failed");
       expect(instance.listActiveLeases()).toHaveLength(1);
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
+  it("rejects owner-termination evidence verified before the freeze began", async () => {
+    const f = fixture();
+    const keyPair = generateKeyPairSync("ed25519");
+    const publicKeyPem = keyPair.publicKey.export({ type: "spki", format: "pem" }).toString();
+    const instance = coordinator(f.databasePath, [{
+      authorityId: "test-host-supervisor",
+      publicKeyPem,
+    }]);
+    try {
+      insertSyntheticStaleLease(f.databasePath, instance.participantManifestDigest);
+      const earlierEvidenceTime = new Date(Date.now() - 60_000).toISOString();
+      const attempt = instance.beginFreeze();
+      const pending = await instance.waitForDrain(attempt, 2, 1);
+      expect(pending.disposition).toBe("drain-pending");
+      const recovery = instance.beginOwnerTerminationReconciliation(attempt);
+      const lease = instance.listActiveLeases()[0];
+      const attestation = signedOwnerTerminationAttestation(
+        lease,
+        { freezeId: recovery.freezeId, epoch: recovery.epoch },
+        keyPair.privateKey,
+        earlierEvidenceTime,
+      );
+
+      expect(() => instance.reconcileAbandonedLease(attestation))
+        .toThrow("post-freeze evidence time");
+      expect(instance.listActiveLeases()).toHaveLength(1);
+      expect(instance.listOwnerTerminationReconciliationReceipts()).toHaveLength(0);
+      expect(instance.getStatus().mode).toBe("RECOVERY_REQUIRED");
     } finally {
       instance.close();
       f.cleanup();
