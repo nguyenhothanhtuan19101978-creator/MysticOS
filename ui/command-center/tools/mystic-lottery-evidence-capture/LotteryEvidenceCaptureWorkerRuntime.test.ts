@@ -243,6 +243,41 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(harness.runtime.state).toBe("active");
   });
 
+  it("closes an unresolved startup pair when shutdown races startup", async () => {
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const pendingResolution = deferred<LotteryEvidenceCaptureRecoveryStartupResolution>();
+    const orchestrator = {
+      resolveCurrent: vi.fn(() => pendingResolution.promise),
+    };
+    const activationStore = {
+      readCurrent: vi.fn(async () => pointer),
+    };
+    const sharedDependencies = {
+      attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
+      immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
+    };
+    const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+      orchestrator: orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+      activationStore,
+      sharedDependencies,
+      createWorker: vi.fn(async () => ({ capture: async () => resultOne })),
+      drainTimeoutMs: 10,
+    });
+
+    const starting = runtime.start();
+    const stopping = runtime.stop();
+    pendingResolution.resolve(makeResolution(pointer, pair));
+
+    await expect(starting).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "runtime-stopped-during-startup",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+    expect(pair.close).toHaveBeenCalledOnce();
+    expect(runtime.state).toBe("closed");
+  });
+
   it("fails closed at startup when the pointer cannot be resolved", async () => {
     const harness = createRuntimeHarness({
       initialPointer: null,
