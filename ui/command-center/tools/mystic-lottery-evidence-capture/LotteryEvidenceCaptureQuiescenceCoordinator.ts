@@ -87,6 +87,7 @@ interface OwnerTerminationReceiptRow {
   readonly lease_id: string;
   readonly lease_snapshot_json: string;
   readonly authority_id: string;
+  readonly authority_public_key_sha256: string;
   readonly evidence_reference: string;
   readonly evidence_sha256: string;
   readonly attestation_sha256: string;
@@ -195,6 +196,7 @@ export interface LotteryEvidenceCaptureQuiescenceOwnerTerminationReconciliationR
   readonly epoch: number;
   readonly lease: LotteryEvidenceCaptureQuiescenceOwnerTerminationLeaseIdentity;
   readonly authorityId: string;
+  readonly authorityPublicKeySha256: string;
   readonly evidenceReference: string;
   readonly evidenceSha256: string;
   readonly attestationSha256: string;
@@ -257,7 +259,10 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   private readonly hostId: string;
   private readonly processId: number;
   private readonly processInstanceId: string;
-  private readonly ownerTerminationAuthorities = new Map<string, KeyObject>();
+  private readonly ownerTerminationAuthorities = new Map<string, {
+    readonly publicKey: KeyObject;
+    readonly publicKeySha256: string;
+  }>();
   private readonly freezeAttempts = new WeakMap<object, FreezeAttemptRecord>();
   private readonly freezeCapabilities = new WeakMap<object, FreezeCapabilityRecord>();
   private activeLocalScopes = 0;
@@ -289,7 +294,9 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       if (publicKey.asymmetricKeyType !== "ed25519") {
         throw new Error("Owner-termination authority keys must use Ed25519");
       }
-      this.ownerTerminationAuthorities.set(authority.authorityId, publicKey);
+      const publicKeyDer = publicKey.export({ type: "spki", format: "der" });
+      const publicKeySha256 = createHash("sha256").update(publicKeyDer).digest("hex");
+      this.ownerTerminationAuthorities.set(authority.authorityId, { publicKey, publicKeySha256 });
     }
 
     this.database = new DatabaseSync(this.databasePath);
@@ -389,6 +396,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           lease_id TEXT NOT NULL UNIQUE,
           lease_snapshot_json TEXT NOT NULL,
           authority_id TEXT NOT NULL,
+          authority_public_key_sha256 TEXT NOT NULL,
           evidence_reference TEXT NOT NULL,
           evidence_sha256 TEXT NOT NULL,
           attestation_sha256 TEXT NOT NULL,
@@ -747,6 +755,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     readonly serializedPayload: string;
     readonly attestationSha256: string;
     readonly signatureSha256: string;
+    readonly authorityPublicKeySha256: string;
   } {
     if (!attestation || typeof attestation !== "object" ||
         !attestation.payload || typeof attestation.payload !== "object") {
@@ -757,10 +766,11 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         !AUTHORITY_ID_PATTERN.test(supplied.authorityId)) {
       throw new Error("Owner-termination attestation schema, decision or authority ID is invalid");
     }
-    const publicKey = this.ownerTerminationAuthorities.get(supplied.authorityId);
-    if (!publicKey) {
+    const trustedAuthority = this.ownerTerminationAuthorities.get(supplied.authorityId);
+    if (!trustedAuthority) {
       throw new Error("Owner-termination attestation authority is not trusted by this coordinator");
     }
+    const publicKey = trustedAuthority.publicKey;
     if (!supplied.reconciliation || typeof supplied.reconciliation.freezeId !== "string" ||
         !supplied.reconciliation.freezeId.trim() ||
         !Number.isSafeInteger(supplied.reconciliation.epoch) || supplied.reconciliation.epoch < 1) {
@@ -839,6 +849,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       serializedPayload,
       attestationSha256: createHash("sha256").update(serializedPayload, "utf8").digest("hex"),
       signatureSha256: createHash("sha256").update(signature).digest("hex"),
+      authorityPublicKeySha256: trustedAuthority.publicKeySha256,
     });
   }
 
@@ -1178,9 +1189,9 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       this.database.prepare(`
         INSERT INTO lottery_evidence_capture_quiescence_owner_termination_receipts (
           receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id,
-          evidence_reference, evidence_sha256, attestation_sha256, signature_sha256,
-          verified_at, reconciled_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          authority_public_key_sha256, evidence_reference, evidence_sha256,
+          attestation_sha256, signature_sha256, verified_at, reconciled_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         receiptId,
         payload.reconciliation.freezeId,
@@ -1188,6 +1199,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         payload.lease.leaseId,
         leaseSnapshotJson,
         payload.authorityId,
+        validated.authorityPublicKeySha256,
         payload.evidence.reference,
         payload.evidence.sha256,
         validated.attestationSha256,
@@ -1207,6 +1219,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         epoch: payload.reconciliation.epoch,
         lease: payload.lease,
         authorityId: payload.authorityId,
+        authorityPublicKeySha256: validated.authorityPublicKeySha256,
         evidenceReference: payload.evidence.reference,
         evidenceSha256: payload.evidence.sha256,
         attestationSha256: validated.attestationSha256,
@@ -1221,7 +1234,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     readonly LotteryEvidenceCaptureQuiescenceOwnerTerminationReconciliationReceipt[] {
     this.ensureOpen();
     const rows = this.database.prepare(
-      "SELECT receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, " +
+      "SELECT receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, authority_public_key_sha256, " +
       "evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, reconciled_at " +
       "FROM lottery_evidence_capture_quiescence_owner_termination_receipts " +
       "ORDER BY reconciled_at ASC, receipt_id ASC",
@@ -1238,6 +1251,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         });
       })(),
       authorityId: row.authority_id,
+      authorityPublicKeySha256: row.authority_public_key_sha256,
       evidenceReference: row.evidence_reference,
       evidenceSha256: row.evidence_sha256,
       attestationSha256: row.attestation_sha256,
