@@ -101,7 +101,7 @@ A restore is acceptable only if all checks pass:
 |---|---|---|
 | Threat model acceptance | Confirm privileged-administrator and key-compromise threats are in scope | OPEN |
 | Custodian separation | Identify whether signing-key, repository, and recovery administration can be separated | OPEN |
-| RPO/RTO | Set numeric maximum data loss and restore time | OPEN |
+| RPO/RTO | RPO = 0 minutes after daily capture session completion (event-driven); RTO <= 60 minutes for complete-chain restore and signature verification | APPROVED BY OWNER — DRILL TARGET |
 | Retention target | Set required retention duration and deletion protection | OPEN |
 | Provider independence | Approve explicit independence criteria and candidate provider configuration | OPEN |
 | Key lifecycle | Approve rotation, revocation, compromise response, and historical verification policy | OPEN |
@@ -118,13 +118,13 @@ No cloud action is part of this sequence. First validate locally with synthetic 
 5. Simulate loss of copy B; restore and verify from copy A.
 6. Simulate truncation, deletion, substitution, reorder, and stale snapshot rollback; each must be detected.
 7. Simulate signing-key revocation and historical verification under the approved policy.
-8. Record elapsed recovery time and recovered checkpoint range; compare with owner-approved RPO/RTO once defined.
+8. Record elapsed recovery time and recovered checkpoint range. PASS only if the completed daily capture session has no acknowledged data loss (RPO = 0 minutes, event-driven) and full-chain restore plus signature verification completes within 60 minutes (RTO <= 60 minutes).
 
-A local simulation validates software behavior only. It does not prove provider independence or WORM custody.
+A local simulation validates software behavior only. It does not prove provider independence or WORM custody. The RPO = 0 acceptance point is the successful completion of the capture session: the session must not be declared complete until the final checkpoint is locked, the required replica has accepted the exact bytes, and read-back verification has succeeded. A locally simulated second copy can test this protocol but cannot be called an independently controlled provider.
 
 ## 10. Current disposition
 
-The implementation has local cryptographic integrity and restart-time verification controls. The current evidence does not establish independent custody, immutable retention against privileged administrators, provider failure independence, or disaster-recovery readiness.
+The implementation has local cryptographic integrity and restart-time verification controls. The current evidence does not establish independent custody, immutable retention against privileged administrators, provider failure independence, or disaster-recovery readiness. Owner-approved drill targets are RPO = 0 minutes after daily capture-session completion (event-driven) and RTO <= 60 minutes for complete-chain restoration and signature verification.
 
 Milestone P5.DO.3c.26 remains IN PROGRESS. The next technical work should be a synthetic multi-checkpoint local recovery drill and an explicit RPO/RTO decision. No cloud destination, transfer, production data, or production key is authorized by this document.
 
