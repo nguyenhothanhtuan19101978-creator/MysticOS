@@ -176,25 +176,26 @@ function validatePayloadShape(payload: LotteryEvidenceCaptureRecoverySnapshotPay
     }
     let checkpoint: unknown;
     try { checkpoint = JSON.parse(row.checkpointJson); } catch { throw new Error("Recovery snapshot outbox checkpoint JSON is invalid"); }
+    const checkpointRecord = checkpoint as Record<string, unknown>;
     if (canonicalJson(checkpoint) !== row.checkpointJson ||
         !exactKeys(checkpoint, [
           "schemaVersion", "algorithm", "sequence", "rootHash", "headChainHash", "issuedAt", "signature",
         ]) ||
-        (checkpoint as Record<string, unknown>).schemaVersion !== 1 ||
-        (checkpoint as Record<string, unknown>).algorithm !== "sha256-merkle-ed25519-v1" ||
-        (checkpoint as Record<string, unknown>).sequence !== row.checkpointSequence ||
-        !Number.isSafeInteger((checkpoint as Record<string, unknown>).sequence) ||
-        (checkpoint as Record<string, unknown>).sequence as number > payload.auditChain.length ||
-        typeof (checkpoint as Record<string, unknown>).rootHash !== "string" ||
-        !HASH_PATTERN.test((checkpoint as Record<string, unknown>).rootHash as string) ||
-        typeof (checkpoint as Record<string, unknown>).headChainHash !== "string" ||
-        !HASH_PATTERN.test((checkpoint as Record<string, unknown>).headChainHash as string) ||
-        typeof (checkpoint as Record<string, unknown>).issuedAt !== "string" ||
-        !Number.isFinite(Date.parse((checkpoint as Record<string, unknown>).issuedAt as string)) ||
-        typeof (checkpoint as Record<string, unknown>).signature !== "string" ||
-        (checkpoint as Record<string, unknown>).signature === "" ||
-        Buffer.from((checkpoint as Record<string, unknown>).signature as string, "base64").toString("base64") !==
-          (checkpoint as Record<string, unknown>).signature) {
+        checkpointRecord.schemaVersion !== 1 ||
+        checkpointRecord.algorithm !== "sha256-merkle-ed25519-v1" ||
+        typeof checkpointRecord.sequence !== "number" ||
+        !Number.isSafeInteger(checkpointRecord.sequence) ||
+        checkpointRecord.sequence !== row.checkpointSequence ||
+        checkpointRecord.sequence > payload.auditChain.length ||
+        typeof checkpointRecord.rootHash !== "string" ||
+        !HASH_PATTERN.test(checkpointRecord.rootHash) ||
+        typeof checkpointRecord.headChainHash !== "string" ||
+        !HASH_PATTERN.test(checkpointRecord.headChainHash) ||
+        typeof checkpointRecord.issuedAt !== "string" ||
+        !Number.isFinite(Date.parse(checkpointRecord.issuedAt)) ||
+        typeof checkpointRecord.signature !== "string" ||
+        checkpointRecord.signature.length === 0 ||
+        Buffer.from(checkpointRecord.signature, "base64").toString("base64") !== checkpointRecord.signature) {
       throw new Error("Recovery snapshot outbox checkpoint identity, schema, or canonical bytes mismatch");
     }
     if ((row.state === "pending") !== (row.archiveEntryJson === null) ||
