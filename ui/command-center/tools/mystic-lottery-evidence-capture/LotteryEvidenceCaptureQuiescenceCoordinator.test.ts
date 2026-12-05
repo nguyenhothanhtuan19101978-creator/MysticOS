@@ -653,6 +653,13 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         { freezeId: recovery.freezeId, epoch: recovery.epoch },
         trustedPair.privateKey,
       );
+      const wrongEpoch = signedOwnerTerminationAttestation(
+        { ...lease, epoch: recovery.epoch },
+        { freezeId: recovery.freezeId, epoch: recovery.epoch },
+        trustedPair.privateKey,
+      );
+      expect(() => instance.reconcileAbandonedLease(wrongEpoch))
+        .toThrow("lease epoch is not older than its freeze epoch");
       expect(() => instance.reconcileAbandonedLease({
         ...valid,
         payload: {
