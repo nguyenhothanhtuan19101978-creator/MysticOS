@@ -804,6 +804,10 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(verification.loadedRecordIds).toEqual([prepared.archiveRecordId]);
       expect((await provider.list())).toHaveLength(1);
 
+      const wrongPositionBytes = JSON.stringify({
+        ...JSON.parse(exactPreparedBytes) as Record<string, unknown>,
+        archiveSequence: 2,
+      });
       const acknowledgedReaderCases = [
         {
           name: "missing acknowledged archive record",
@@ -820,7 +824,14 @@ describe("LotteryEvidenceCaptureWorker", () => {
           },
         },
         {
-          name: "duplicate/reordered acknowledged archive position",
+          name: "acknowledged entry claims the wrong archive sequence position",
+          reader: {
+            list: async () => [prepared.archiveRecordId!],
+            get: async () => wrongPositionBytes,
+          },
+        },
+        {
+          name: "duplicate archive identity in the ordered listing",
           reader: {
             list: async () => [prepared.archiveRecordId!, prepared.archiveRecordId!],
             get: async () => exactPreparedBytes,
