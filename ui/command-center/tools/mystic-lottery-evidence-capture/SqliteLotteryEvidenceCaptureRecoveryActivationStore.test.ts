@@ -154,6 +154,52 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     }
   }, 20_000);
 
+
+  it("recovers with no pointer when a process is terminated before COMMIT", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-precommit-"));
+    const databasePath = join(root, "activation.sqlite");
+    const readyPath = join(root, "transaction-open");
+    const initializer = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+    initializer.close();
+
+    const source = `
+      import { DatabaseSync } from "node:sqlite";
+      import { writeFileSync } from "node:fs";
+      const [databasePath, readyPath] = process.argv.slice(1);
+      const db = new DatabaseSync(databasePath);
+      db.exec("PRAGMA busy_timeout = 5000");
+      db.exec("BEGIN IMMEDIATE");
+      db.prepare(
+        "INSERT INTO lottery_evidence_capture_recovery_live_pointer " +
+        "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
+        "VALUES (1, 1, ?, ?, ?, ?)"
+      ).run("uncommitted-candidate", "a".repeat(64), "audit-target-001", "archive-target-001");
+      writeFileSync(readyPath, "uncommitted-write-visible-inside-child");
+      await new Promise(() => {});
+    `;
+    const child = spawn(process.execPath, ["--input-type=module", "-e", source, databasePath, readyPath],
+      { cwd: process.cwd(), windowsHide: true, stdio: "ignore" });
+    try {
+      await waitForFile(readyPath);
+      const exited = new Promise<{ readonly code: number | null; readonly signal: NodeJS.Signals | null }>(
+        resolve => child.once("close", (code, signal) => resolve({ code, signal })),
+      );
+      child.kill();
+      const termination = await exited;
+      expect(termination.code).not.toBe(0);
+
+      const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      await expect(recovered.readCurrent()).resolves.toBeNull();
+      const committed = pointer(1, "post-restart-valid-candidate");
+      await expect(recovered.compareAndSwap({ expectedGeneration: 0, next: committed })).resolves.toBe(true);
+      await expect(recovered.readCurrent()).resolves.toEqual(committed);
+      recovered.close();
+    } finally {
+      if (child.exitCode === null && child.signalCode === null) child.kill();
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  }, 20_000);
+
   it("rejects malformed or non-consecutive pointer updates before writing", async () => withDatabase(async path => {
     const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
     await expect(store.compareAndSwap({
