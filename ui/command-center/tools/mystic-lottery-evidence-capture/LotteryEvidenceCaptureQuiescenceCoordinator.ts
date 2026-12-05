@@ -557,6 +557,15 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     context.active = false;
     let releaseError: unknown;
     let releaseFailed = false;
+    if (operationFailed && operationError instanceof Error &&
+        operationError.message === "Synchronous quiescence participant returned a Promise") {
+      // A synchronous scope cannot safely wait for async work. Preserve its
+      // lease row and block all admission rather than pretending the callback
+      // has stopped mutating when it may still be running.
+      this.markRecoveryRequired("async_work_in_synchronous_participant");
+      this.activeLocalScopes -= 1;
+      throw operationError;
+    }
     try {
       this.releaseLease(context);
     } catch (error) {
@@ -670,7 +679,11 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     if (current) {
       this.assertParticipantAllowed(current, participantId);
       const value = work();
-      if (isPromiseLike(value)) throw new Error("Synchronous quiescence participant returned a Promise");
+      if (isPromiseLike(value)) {
+        current.active = false;
+        this.markRecoveryRequired("async_work_in_synchronous_participant");
+        throw new Error("Synchronous quiescence participant returned a Promise");
+      }
       return value;
     }
     return this.executeSynchronousLease(participantId, work);
