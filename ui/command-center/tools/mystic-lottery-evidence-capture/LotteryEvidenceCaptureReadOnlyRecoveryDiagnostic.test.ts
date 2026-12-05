@@ -67,9 +67,9 @@ function createRegistryDb(path: string): void {
   db.close();
 }
 
-const anchor = {} as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
-const anchorTrustedKeys = {} as LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver;
-const archiveTrustedKeys = {} as LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+const anchor = {} as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
+const anchorTrustedKeys = {} as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver;
+const archiveTrustedKeys = {} as unknown as LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
 
 afterEach(() => {
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
