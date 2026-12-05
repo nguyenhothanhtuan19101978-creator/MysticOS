@@ -4,7 +4,7 @@
  * This manifest is intentionally static. Callers cannot register arbitrary
  * writers at runtime to make an incomplete freeze appear complete.
  */
-export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS = [
+const quiescenceParticipants = [
   "capture.worker.runtime",
   "capture.worker.direct",
   "capture.xosomb.direct",
@@ -36,6 +36,8 @@ export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS = [
   "object.publish",
 ] as const;
 
+export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS = Object.freeze(quiescenceParticipants);
+
 export type LotteryEvidenceCaptureQuiescenceParticipantId =
   typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS[number];
 
@@ -44,7 +46,7 @@ export type LotteryEvidenceCaptureQuiescenceParticipantId =
  * durable operation lease is held. Nested operations must be a subset of the
  * parent operation's participant list.
  */
-export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES = {
+const operationPolicies = {
   "lottery-worker.capture": [
     "capture.worker.direct",
     "attempt.reserve",
@@ -125,6 +127,9 @@ export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES = {
   string,
   readonly LotteryEvidenceCaptureQuiescenceParticipantId[]
 >;
+
+for (const participants of Object.values(operationPolicies)) Object.freeze(participants);
+export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES = Object.freeze(operationPolicies);
 
 export type LotteryEvidenceCaptureQuiescenceOperationKind =
   keyof typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES;
