@@ -14,7 +14,6 @@ import {
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
-  digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
   serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
@@ -62,7 +61,6 @@ async function fixture() {
     },
   });
   const anchorBytes = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(anchorStatement);
-  const anchorDigest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(anchorStatement);
   const anchorProvider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
   await anchorProvider.compareAndAppend({
     expectedPreviousSequence: 0,
