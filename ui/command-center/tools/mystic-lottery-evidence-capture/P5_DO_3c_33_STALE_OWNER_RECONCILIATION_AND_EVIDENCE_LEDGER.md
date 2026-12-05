@@ -1,6 +1,6 @@
 # P5.DO.3c.33 — Stale-owner Reconciliation and Evidence Ledger
 
-**Status: SIGNED-ATTESTATION RECONCILIATION PRIMITIVE IMPLEMENTED — MACHINE 2 RETEST PENDING AFTER SYNTHETIC FIXTURE CORRECTION; TRUST AUTHORITY, FREEZE-OWNER TAKEOVER AND OPERATIONAL REOPEN OPEN**  
+**Status: SIGNED-ATTESTATION RECONCILIATION PRIMITIVE IMPLEMENTED — MACHINE 2 VITEST AND POST-FIX TYPESCRIPT PASS; TRUST AUTHORITY, FREEZE-OWNER TAKEOVER AND OPERATIONAL REOPEN OPEN**  
 **Reviewed baseline before .33:** `220f2a2d87cfd21ebb9fd39ede3b8287fd06f683`  
 **Coordinator core:** `LotteryEvidenceCaptureQuiescenceCoordinator.ts`  
 **Attestation contract:** `LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.ts`  
@@ -90,11 +90,11 @@ Machine 2 synced through commit `49fbe9877133e6af44014683292bdb72b8d6a28f` and r
 - Focused coordinator suite: **1 file / 17 tests passed**, duration 2.22s.
 - Complete feature-folder suite: **37 files / 337 tests passed**, duration 61.06s.
 - The previously failing exact-attestation reconciliation test now passes; the synthetic fixture correction is verified by both the focused suite and the full regression suite.
-- TypeScript was **not included** in this latest output. The earlier pre-fixture-fix no-diagnostics run remains recorded separately and does not replace a post-fix TypeScript check.
+- After syncing the documentation update, Machine 2 ran `node .\\node_modules\\typescript\\bin\\tsc -p .\\tsconfig.lottery-worker.json --noEmit` at commit `e93412366089f8c1f8f1c8c4c3249a109a683376`; it returned to the PowerShell prompt with no diagnostics.
 
-**Disposition:** .33 focused and full Vitest verification are **PASS** on the corrected fixture at Machine 2 commit `49fbe9877133e6af44014683292bdb72b8d6a28f`. TypeScript post-fix verification remains pending. These are operator-supplied local results, not independent execution in this review environment.
+**Disposition:** .33 focused and full Vitest verification are **PASS** on the corrected fixture at Machine 2 commit `49fbe9877133e6af44014683292bdb72b8d6a28f`. TypeScript post-fix verification is **PASS**. These are operator-supplied local results, not independent execution in this review environment.
 
-For final .33 verification, run on Machine 2 after syncing any subsequent documentation-only updates:
+The final post-fix TypeScript verification was supplied by Machine 2 at `e93412366089f8c1f8f1c8c4c3249a109a683376`; no additional .33 command is pending.
 
 ```powershell
 node .\\node_modules\\typescript\\bin\\tsc -p .\\tsconfig.lottery-worker.json --noEmit
