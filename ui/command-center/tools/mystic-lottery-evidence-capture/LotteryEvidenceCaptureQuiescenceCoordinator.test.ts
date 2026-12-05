@@ -1,0 +1,357 @@
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import {
+  LotteryEvidenceCaptureQuiescenceCoordinator,
+  type LotteryEvidenceCaptureQuiescenceFreezeCapability,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+
+function fixture() {
+  const directory = mkdtempSync(join(tmpdir(), "mystic-quiescence-coordinator-"));
+  const databasePath = join(directory, "coordinator.sqlite");
+  return {
+    directory,
+    databasePath,
+    cleanup() {
+      rmSync(directory, { recursive: true, force: true });
+    },
+  };
+}
+
+function coordinator(databasePath: string) {
+  return new LotteryEvidenceCaptureQuiescenceCoordinator({
+    databasePath,
+    busyTimeoutMs: 2_000,
+    hostId: "synthetic-host",
+    processId: 4242,
+  });
+}
+
+describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
+  it("initializes a durable OPEN state and a fixed participant-manifest digest", () => {
+    const f = fixture();
+    const first = coordinator(f.databasePath);
+    const digest = first.participantManifestDigest;
+    try {
+      expect(digest).toMatch(/^[a-f0-9]{64}$/);
+      expect(first.getStatus()).toMatchObject({
+        schemaVersion: 1,
+        mode: "OPEN",
+        epoch: 0,
+        activeLeaseCount: 0,
+        participantManifestDigest: digest,
+      });
+    } finally {
+      first.close();
+    }
+
+    const reopened = coordinator(f.databasePath);
+    try {
+      expect(reopened.getStatus()).toMatchObject({
+        mode: "OPEN",
+        epoch: 0,
+        activeLeaseCount: 0,
+        participantManifestDigest: digest,
+      });
+    } finally {
+      reopened.close();
+      f.cleanup();
+    }
+  });
+
+  it("allows concurrent operations and reuses the parent's lease for nested participants", async () => {
+    const f = fixture();
+    const first = coordinator(f.databasePath);
+    const second = coordinator(f.databasePath);
+    let releaseFirst!: () => void;
+    let releaseSecond!: () => void;
+    let firstStarted!: () => void;
+    let secondStarted!: () => void;
+    const firstGate = new Promise<void>(resolveGate => { releaseFirst = resolveGate; });
+    const secondGate = new Promise<void>(resolveGate => { releaseSecond = resolveGate; });
+    const firstReady = new Promise<void>(resolveReady => { firstStarted = resolveReady; });
+    const secondReady = new Promise<void>(resolveReady => { secondStarted = resolveReady; });
+
+    try {
+      const firstOperation = first.runOperation("lottery-worker.capture", async () => {
+        const parent = first.getCurrentOperationSnapshot();
+        expect(parent).not.toBeNull();
+        firstStarted();
+
+        await first.runParticipant("audit.append", async () => {
+          const nested = first.getCurrentOperationSnapshot();
+          expect(nested?.leaseId).toBe(parent?.leaseId);
+          expect(nested?.epoch).toBe(parent?.epoch);
+        });
+
+        await first.runOperation("checkpoint.recovery", async () => {
+          const nestedOperation = first.getCurrentOperationSnapshot();
+          expect(nestedOperation?.leaseId).toBe(parent?.leaseId);
+          expect(nestedOperation?.operationKind).toBe("lottery-worker.capture");
+        });
+        await firstGate;
+      });
+
+      await firstReady;
+      const secondOperation = second.runOperation("xosomb.capture", async () => {
+        secondStarted();
+        await secondGate;
+      });
+      await secondReady;
+
+      expect(first.getStatus().activeLeaseCount).toBe(2);
+      expect(first.listActiveLeases()).toHaveLength(2);
+      releaseFirst();
+      releaseSecond();
+      await Promise.all([firstOperation, secondOperation]);
+      expect(first.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+    } finally {
+      releaseFirst();
+      releaseSecond();
+      first.close();
+      second.close();
+      f.cleanup();
+    }
+  });
+
+  it("claims a one-participant lease for direct adapter calls and supports synchronous bootstrap scopes", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    try {
+      await instance.runParticipant("activation.cas", async () => {
+        const snapshot = instance.getCurrentOperationSnapshot();
+        expect(snapshot?.operationKind).toBe("direct:activation.cas");
+        expect(snapshot?.participantIds).toEqual(["activation.cas"]);
+      });
+      expect(instance.getStatus().activeLeaseCount).toBe(0);
+
+      const synchronousValue = instance.runSynchronousParticipant("audit.bootstrap", () => {
+        const outer = instance.getCurrentOperationSnapshot();
+        expect(outer?.operationKind).toBe("direct:audit.bootstrap");
+        return instance.runSynchronousParticipant("audit.bootstrap", () => "schema-ready");
+      });
+      expect(synchronousValue).toBe("schema-ready");
+      expect(instance.getStatus().activeLeaseCount).toBe(0);
+
+      expect(() => instance.runSynchronousParticipant(
+        "audit.bootstrap",
+        () => Promise.resolve("not-synchronous"),
+      )).toThrow("Synchronous quiescence participant returned a Promise");
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
+  it("rejects a participant outside the parent scope and rejects a different coordinator instance", async () => {
+    const f = fixture();
+    const first = coordinator(f.databasePath);
+    const second = coordinator(f.databasePath);
+    try {
+      await first.runOperation("xosomb.capture", async () => {
+        await expect(first.runParticipant("activation.cas", () => undefined))
+          .rejects.toThrow("not permitted by the active operation lease");
+        await expect(second.runParticipant("audit.append", () => undefined))
+          .rejects.toThrow("different coordinator instance");
+      });
+      expect(first.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      first.close();
+      second.close();
+      f.cleanup();
+    }
+  });
+
+  it("blocks new admission while FREEZING, drains existing leases, and releases only after a receipt is committed", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    let releaseOperation!: () => void;
+    let signalStarted!: () => void;
+    const operationGate = new Promise<void>(resolveGate => { releaseOperation = resolveGate; });
+    const operationStarted = new Promise<void>(resolveStarted => { signalStarted = resolveStarted; });
+
+    try {
+      const operation = instance.runOperation("xosomb.capture", async () => {
+        signalStarted();
+        await operationGate;
+      });
+      await operationStarted;
+
+      const attempt = instance.beginFreeze();
+      const pending = await instance.waitForDrain(attempt, 2, 1);
+      expect(pending).toMatchObject({ disposition: "drain-pending", activeLeaseCount: 1 });
+      expect(instance.getStatus()).toMatchObject({ mode: "FREEZING", epoch: attempt.epoch });
+
+      await expect(instance.runParticipant("audit.append", () => undefined))
+        .rejects.toThrow("rejects new operations while mode is FREEZING");
+
+      releaseOperation();
+      await operation;
+      const acquired = await instance.waitForDrain(attempt, 250, 1);
+      expect(acquired.disposition).toBe("frozen");
+      if (acquired.disposition !== "frozen") throw new Error("Expected a frozen result");
+      instance.validateFreezeCapability(acquired.capability);
+      expect(instance.getStatus()).toMatchObject({
+        mode: "FROZEN",
+        epoch: attempt.epoch,
+        activeLeaseCount: 0,
+      });
+      await expect(instance.runOperation("xosomb.capture", () => undefined))
+        .rejects.toThrow("rejects new operations while mode is FROZEN");
+
+      instance.completeFreeze(acquired.capability, "a".repeat(64));
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+
+      const receipts = new DatabaseSync(f.databasePath);
+      try {
+        const row = receipts.prepare(
+          "SELECT result, active_lease_count, diagnostic_report_sha256 FROM lottery_evidence_capture_quiescence_freeze_receipts WHERE freeze_id = ?",
+        ).get(attempt.freezeId) as {
+          result: string;
+          active_lease_count: number;
+          diagnostic_report_sha256: string;
+        } | undefined;
+        expect(row).toEqual({
+          result: "completed",
+          active_lease_count: 0,
+          diagnostic_report_sha256: "a".repeat(64),
+        });
+      } finally {
+        receipts.close();
+      }
+      expect(() => instance.validateFreezeCapability(acquired.capability)).toThrow("forged, stale, released");
+    } finally {
+      releaseOperation();
+      instance.close();
+      f.cleanup();
+    }
+  });
+
+  it("aborts a pre-diagnostic freeze explicitly without deleting existing operation leases", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    let releaseOperation!: () => void;
+    let signalStarted!: () => void;
+    const operationGate = new Promise<void>(resolveGate => { releaseOperation = resolveGate; });
+    const operationStarted = new Promise<void>(resolveStarted => { signalStarted = resolveStarted; });
+
+    try {
+      const operation = instance.runOperation("xosomb.capture", async () => {
+        signalStarted();
+        await operationGate;
+      });
+      await operationStarted;
+      const attempt = instance.beginFreeze();
+      const pending = await instance.waitForDrain(attempt, 2, 1);
+      expect(pending.disposition).toBe("drain-pending");
+
+      instance.abortFreezeBeforeDiagnostic(attempt, "operator_abort_before_copy");
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 1 });
+      expect(instance.listActiveLeases()).toHaveLength(1);
+
+      const newOperation = instance.runParticipant("audit.append", () => undefined);
+      await newOperation;
+      expect(instance.getStatus().activeLeaseCount).toBe(1);
+      releaseOperation();
+      await operation;
+      expect(instance.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      releaseOperation();
+      instance.close();
+      f.cleanup();
+    }
+  });
+
+  it("does not auto-expire a persisted lease row after coordinator restart", async () => {
+    const f = fixture();
+    const initial = coordinator(f.databasePath);
+    const manifestDigest = initial.participantManifestDigest;
+    initial.close();
+
+    const simulatedCrashedOwner = new DatabaseSync(f.databasePath);
+    simulatedCrashedOwner.prepare(`
+      INSERT INTO lottery_evidence_capture_quiescence_operation_leases (
+        lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest,
+        owner_host, owner_pid, owner_instance_id, acquired_at
+      ) VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      "stale-lease-from-crashed-process",
+      "xosomb.capture",
+      JSON.stringify(["capture.xosomb.direct"]),
+      manifestDigest,
+      "synthetic-host",
+      9191,
+      "crashed-process-instance",
+      "2026-12-06T00:00:00.000Z",
+    );
+    simulatedCrashedOwner.close();
+
+    const restarted = coordinator(f.databasePath);
+    try {
+      expect(restarted.getStatus()).toMatchObject({ mode: "OPEN", epoch: 0, activeLeaseCount: 1 });
+      expect(restarted.listActiveLeases()[0]).toMatchObject({
+        leaseId: "stale-lease-from-crashed-process",
+        ownerPid: 9191,
+        ownerInstanceId: "crashed-process-instance",
+      });
+
+      const freeze = await restarted.acquireFreeze(2, 1);
+      expect(freeze).toMatchObject({ disposition: "drain-pending", activeLeaseCount: 1 });
+      expect(restarted.getStatus().mode).toBe("FREEZING");
+      await expect(restarted.runParticipant("audit.append", () => undefined))
+        .rejects.toThrow("rejects new operations while mode is FREEZING");
+    } finally {
+      restarted.close();
+      f.cleanup();
+    }
+  });
+
+  it("rejects forged and cross-instance freeze capabilities and stays blocked after diagnostic failure", async () => {
+    const f = fixture();
+    const first = coordinator(f.databasePath);
+    const second = coordinator(f.databasePath);
+    let capability: LotteryEvidenceCaptureQuiescenceFreezeCapability | undefined;
+    try {
+      const result = await first.acquireFreeze(100, 1);
+      expect(result.disposition).toBe("frozen");
+      if (result.disposition !== "frozen") throw new Error("Expected a frozen result");
+      capability = result.capability;
+
+      const forged = Object.freeze({ ...result.capability });
+      expect(() => first.validateFreezeCapability(forged))
+        .toThrow("forged, stale, released or owned by another coordinator");
+      expect(() => second.validateFreezeCapability(result.capability))
+        .toThrow("forged, stale, released or owned by another coordinator");
+
+      first.failFreeze(result.capability, "diagnostic_verification_failed");
+      expect(first.getStatus()).toMatchObject({
+        mode: "RECOVERY_REQUIRED",
+        lastErrorCode: "diagnostic_verification_failed",
+      });
+      expect(() => first.validateFreezeCapability(result.capability)).toThrow();
+      await expect(first.runOperation("xosomb.capture", () => undefined))
+        .rejects.toThrow("rejects new operations while mode is RECOVERY_REQUIRED");
+    } finally {
+      first.close();
+      second.close();
+      f.cleanup();
+    }
+  });
+
+  it("preserves a callback that throws undefined while still releasing its lease", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    try {
+      await expect(instance.runOperation("xosomb.capture", () => {
+        throw undefined;
+      })).rejects.toBeUndefined();
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+});
