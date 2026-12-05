@@ -773,15 +773,22 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(prepared.archiveEntryJson).toBeTypeOf("string");
       const exactPreparedBytes = prepared.archiveEntryJson;
 
-      // New worker instance retries the same durable entry; provider append is idempotent.
+      // The archive commit succeeded before acknowledgement was interrupted.
+      // A publisher that rejects duplicate appends must not be called on recovery.
+      const duplicateRejectingPublisher = {
+        append: vi.fn(async () => {
+          throw new Error("duplicate archive append is forbidden");
+        }),
+      };
       const restartedWorker = new LotteryEvidenceCaptureWorker({
         ...common,
         checkpointArchive: {
           ...archiveConfig,
-          publisher: provider,
+          publisher: duplicateRejectingPublisher,
         },
       });
       await restartedWorker.recoverPendingCheckpointArchives();
+      expect(duplicateRejectingPublisher.append).not.toHaveBeenCalled();
 
       const recovered = (await audit.listPendingCheckpointBatches())[0];
       expect(recovered).toMatchObject({
