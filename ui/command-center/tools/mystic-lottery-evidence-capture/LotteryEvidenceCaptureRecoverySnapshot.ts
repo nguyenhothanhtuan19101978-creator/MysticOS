@@ -80,7 +80,7 @@ function sha256(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-function exactKeys(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+function exactKeys(value: unknown, keys: readonly string[]): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const actual = Object.keys(value as Record<string, unknown>).sort();
   const expected = [...keys].sort();
