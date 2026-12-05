@@ -169,3 +169,17 @@ A real independently administered anchor provider remains a separate future auth
 A provider-neutral local harness now copies the complete signed archive chain from genesis into an empty restore target. Before copying, it verifies the source chain and compares its archive sequence and head checkpoint digest against the independently supplied expected anchor head. Each entry is appended as exact canonical bytes and immediately read back byte-for-byte. The restored destination is then fully reloaded and verified for sequence continuity, checkpoint signatures, archive-link signatures, record order, and exact anchored head.
 
 The harness reports restored record count, archive sequence, head digest, and elapsed monotonic milliseconds. Synthetic tests cover a complete three-entry restore, source-behind-anchor rejection, invalid source signing-key verification, and monotonic clock regression. This is a deterministic local protocol drill only: its elapsed time does not establish production RTO, and the in-memory destination does not establish independent custody. Full audit database + outbox + archive restoration and a measured operational drill remain open.
+
+
+### 27.3a — canonical full-local recovery snapshot contract (authored; Machine 2 verification pending)
+
+A provider-neutral snapshot envelope now models the complete local recovery set:
+- exact canonical audit event JSON plus chronological audit hash-chain rows;
+- checkpoint outbox rows, including state and exact prepared archive-entry bytes;
+- exact canonical archive-chain entry strings in archive sequence order.
+
+The snapshot is content-addressed with SHA-256 over canonical payload JSON. Parsing rejects unknown envelope fields, non-canonical JSON, malformed event identities, event/chain count divergence, discontinuous audit sequence or predecessor hashes, incorrect event/chain digests, out-of-order or malformed outbox rows, and malformed archive entries.
+
+The validation function verifies the snapshot against a separately supplied signed anchor and trusted key resolvers. It verifies the complete archive chain and checks the audit, archive, and checkpoint prefixes at the anchor's recorded positions. A local snapshot may legitimately be ahead of the anchor after a crash between archive acknowledgement and anchor advancement; validation therefore requires the anchored prefix to match, not that the current local head equal the anchor head. An older or divergent snapshot fails closed.
+
+This increment defines and validates a recovery snapshot only. It does not yet export rows directly from the SQLite audit sink, import into a SQLite restore target, or provide atomic database replacement. No source database is modified. The authored unit tests cover canonical round-trip, digest tampering, malformed audit ordering/counts, trusted genesis verification, unknown anchor key, and snapshot-behind-anchor rejection. Machine 2 test and TypeScript verification are required before this slice is accepted.
