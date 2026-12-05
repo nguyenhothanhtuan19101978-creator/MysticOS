@@ -1123,8 +1123,11 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         initialState.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
         initialState.freeze_id !== payload.reconciliation.freezeId ||
         initialState.epoch !== payload.reconciliation.epoch ||
-        initialState.participant_manifest_digest !== this.participantManifestDigest) {
-      throw new Error("Owner-termination reconciliation does not match the durable RECOVERY_REQUIRED case");
+        initialState.participant_manifest_digest !== this.participantManifestDigest ||
+        !initialState.freeze_started_at ||
+        !isCanonicalUtcTimestamp(initialState.freeze_started_at) ||
+        Date.parse(payload.evidence.verifiedAt) < Date.parse(initialState.freeze_started_at)) {
+      throw new Error("Owner-termination reconciliation does not match the durable RECOVERY_REQUIRED case or post-freeze evidence time");
     }
 
     const currentRow = this.database.prepare(
@@ -1142,8 +1145,11 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           state.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
           state.freeze_id !== payload.reconciliation.freezeId ||
           state.epoch !== payload.reconciliation.epoch ||
-          state.participant_manifest_digest !== this.participantManifestDigest) {
-        throw new Error("Owner-termination reconciliation case changed before receipt commit");
+          state.participant_manifest_digest !== this.participantManifestDigest ||
+          !state.freeze_started_at ||
+          !isCanonicalUtcTimestamp(state.freeze_started_at) ||
+          Date.parse(payload.evidence.verifiedAt) < Date.parse(state.freeze_started_at)) {
+        throw new Error("Owner-termination reconciliation case or evidence time changed before receipt commit");
       }
       const row = this.database.prepare(
         "SELECT lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
@@ -1180,7 +1186,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       const deletion = this.database.prepare(
         "DELETE FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ? AND epoch = ? AND owner_instance_id = ?",
       ).run(payload.lease.leaseId, payload.lease.epoch, payload.lease.ownerInstanceId);
-      if (deletion.changes !== 1) {
+      if (Number(deletion.changes) !== 1) {
         throw new Error("Exact owner-terminated operation lease could not be removed");
       }
       return Object.freeze({
