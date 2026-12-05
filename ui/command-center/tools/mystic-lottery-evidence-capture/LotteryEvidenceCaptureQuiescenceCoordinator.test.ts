@@ -139,6 +139,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         "audit.bootstrap",
         () => Promise.resolve("not-synchronous"),
       )).toThrow("Synchronous quiescence participant returned a Promise");
+      expect(instance.getStatus()).toMatchObject({ mode: "RECOVERY_REQUIRED", activeLeaseCount: 1 });
     } finally {
       instance.close();
       f.cleanup();
