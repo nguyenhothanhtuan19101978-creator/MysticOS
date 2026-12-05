@@ -75,12 +75,12 @@ async function createOneCheckpointSnapshot(detachCheckpointFromAudit = false) {
   const eventJson = '{"idempotencyKey":"capture-semantic-1"}';
   const eventHash = createHash("sha256").update(eventJson, "utf8").digest("hex");
   const chainPayload = JSON.stringify({
-    domain: "mystic-lottery-evidence-audit-chain",
     algorithmVersion: 1,
-    sequence: 1,
-    idempotencyKey: "capture-semantic-1",
+    domain: "mystic-lottery-evidence-audit-chain",
     eventHash,
+    idempotencyKey: "capture-semantic-1",
     previousChainHash: "0".repeat(64),
+    sequence: 1,
   });
   const chainHash = createHash("sha256").update(chainPayload, "utf8").digest("hex");
   const auditChain = [{
