@@ -3,9 +3,15 @@ import {
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
-import type {
-  LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+import {
+  verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
+  type LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import {
+  createLotteryEvidenceCaptureAuditMerkleRoot,
+  verifyLotteryEvidenceCaptureAuditCheckpointSignature,
+  type LotteryEvidenceCaptureAuditCheckpoint,
+} from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import type {
   LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
   LotteryEvidenceCaptureAuditCheckpointArchiveReader,
@@ -309,44 +315,118 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
         anchoredArchiveDigest !== input.anchor.archiveHeadCheckpointDigest) {
       errors.push("snapshot_archive_prefix_does_not_match_anchor");
     }
-    const anchoredCheckpointEntry = input.anchor.checkpointSequence > 0
-      ? payload.checkpointOutbox.find(row => row.checkpointSequence === input.anchor.checkpointSequence)
-      : undefined;
-    const anchoredCheckpointArchive = input.anchor.checkpointSequence > 0
-      ? payload.archiveEntries.map(parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry)
-          .find(entry => entry.record.checkpoint.sequence === input.anchor.checkpointSequence)
-      : undefined;
-    if (input.anchor.checkpointSequence > 0 &&
-        (!anchoredCheckpointEntry || !anchoredCheckpointArchive ||
+    const outboxByCheckpointSequence = new Map<number, LotteryEvidenceCaptureRecoverySnapshotOutboxRow>();
+    const outboxByArchiveRecordId = new Map<string, LotteryEvidenceCaptureRecoverySnapshotOutboxRow>();
+    const archiveByCheckpointSequence = new Map<number, {
+      readonly entry: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry;
+      readonly entryJson: string;
+    }>();
+    for (const entryJson of payload.archiveEntries) {
+      const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entryJson);
+      archiveByCheckpointSequence.set(entry.record.checkpoint.sequence, { entry, entryJson });
+    }
+
+    // A signed checkpoint is meaningful only when its Merkle root and head hash
+    // describe the exact audit-chain prefix in this same snapshot.
+    for (const row of payload.checkpointOutbox) {
+      outboxByCheckpointSequence.set(row.checkpointSequence, row);
+      if (row.archiveRecordId !== null) outboxByArchiveRecordId.set(row.archiveRecordId, row);
+      const checkpoint = JSON.parse(row.checkpointJson) as LotteryEvidenceCaptureAuditCheckpoint;
+      if (checkpoint.sequence !== row.checkpointSequence ||
+          checkpoint.sequence > payload.auditChain.length) {
+        errors.push("snapshot_checkpoint_sequence_outside_audit_chain_" + row.checkpointSequence);
+      } else {
+        const prefix = payload.auditChain.slice(0, checkpoint.sequence).map(chainRow => ({
+          sequence: chainRow.sequence,
+          idempotency_key: chainRow.idempotencyKey,
+          event_hash: chainRow.eventHash,
+          previous_chain_hash: chainRow.previousChainHash,
+          chain_hash: chainRow.chainHash,
+          algorithm_version: chainRow.algorithmVersion,
+        }));
+        const expectedHead = checkpoint.sequence === 0
+          ? ZERO_HASH
+          : prefix.at(-1)?.chain_hash ?? null;
+        let rootMatches = false;
+        try {
+          rootMatches = createLotteryEvidenceCaptureAuditMerkleRoot(prefix) === checkpoint.rootHash;
+        } catch {
+          rootMatches = false;
+        }
+        if (!rootMatches || expectedHead !== checkpoint.headChainHash) {
+          errors.push("snapshot_checkpoint_audit_prefix_mismatch_" + row.checkpointSequence);
+        }
+      }
+
+      if (row.archiveEntryJson !== null) {
+        const preparedEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.archiveEntryJson);
+        const trusted = await input.archiveTrustedKeys.resolve(
+          preparedEntry.record.keyId,
+          preparedEntry.record.keyVersion,
+        );
+        if (!trusted || trusted.status !== "trusted" ||
+            !verifyLotteryEvidenceCaptureAuditCheckpointSignature(
+              checkpoint,
+              trusted.publicKey,
+            )) {
+          errors.push("snapshot_outbox_checkpoint_signature_invalid_" + row.checkpointSequence);
+        }
+
+        const archived = archiveByCheckpointSequence.get(row.checkpointSequence);
+        if (archived) {
+          if (archived.entryJson !== row.archiveEntryJson ||
+              archived.entry.record.archiveRecordId !== row.archiveRecordId) {
+            errors.push("snapshot_outbox_archive_bytes_mismatch_" + row.checkpointSequence);
+          }
+        } else if (row.state !== "prepared") {
+          errors.push("snapshot_outbox_archive_entry_missing_" + row.checkpointSequence);
+        } else {
+          // A prepared entry may be the exact next write after a crash. Verify
+          // its signed link against the complete archive prefix plus candidate.
+          const candidateChain = [
+            ...payload.archiveEntries.map(parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry),
+            preparedEntry,
+          ];
+          const candidateVerification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+            entries: candidateChain,
+            trustedKeys: input.archiveTrustedKeys,
+          });
+          if (!candidateVerification.valid) {
+            errors.push(...candidateVerification.errors.map(error =>
+              "snapshot_prepared_archive_" + row.checkpointSequence + "_" + error));
+          }
+        }
+      }
+
+      if (row.state === "archived_verified" && !archiveByCheckpointSequence.has(row.checkpointSequence)) {
+        errors.push("snapshot_archived_outbox_entry_missing_" + row.checkpointSequence);
+      }
+    }
+
+    // Every archived record must be represented by exactly one matching outbox
+    // row. An independently signed but unrelated archive entry is not accepted.
+    for (const [checkpointSequence, archived] of archiveByCheckpointSequence) {
+      const row = outboxByCheckpointSequence.get(checkpointSequence);
+      if (!row || (row.state !== "prepared" && row.state !== "archived_verified") ||
+          row.archiveEntryJson !== archived.entryJson ||
+          row.archiveRecordId !== archived.entry.record.archiveRecordId) {
+        errors.push("snapshot_archive_entry_missing_outbox_" + checkpointSequence);
+      }
+    }
+
+    if (input.anchor.checkpointSequence > 0) {
+      const anchoredCheckpointEntry = outboxByCheckpointSequence.get(input.anchor.checkpointSequence);
+      const anchoredCheckpointArchive = archiveByCheckpointSequence.get(input.anchor.checkpointSequence);
+      if (!anchoredCheckpointEntry || !anchoredCheckpointArchive ||
           anchoredCheckpointEntry.state !== "archived_verified" ||
-          anchoredCheckpointEntry.archiveEntryJson !== payload.archiveEntries.find(value =>
-            parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(value).record.checkpoint.sequence === input.anchor.checkpointSequence) ||
-          anchoredCheckpointEntry.checkpointJson !== canonicalJson(anchoredCheckpointArchive.record.checkpoint) ||
-          anchoredCheckpointArchive.record.checkpointDigest !== input.anchor.checkpointDigest)) {
-      errors.push("snapshot_checkpoint_prefix_does_not_match_anchor");
+          anchoredCheckpointEntry.archiveEntryJson !== anchoredCheckpointArchive.entryJson ||
+          anchoredCheckpointEntry.checkpointJson !== canonicalJson(anchoredCheckpointArchive.entry.record.checkpoint) ||
+          anchoredCheckpointArchive.entry.record.checkpointDigest !== input.anchor.checkpointDigest) {
+        errors.push("snapshot_checkpoint_prefix_does_not_match_anchor");
+      }
     }
     if (input.anchor.checkpointSequence === 0 && input.anchor.checkpointDigest !== null) {
       errors.push("snapshot_checkpoint_genesis_does_not_match_anchor");
-    }
-
-    const archivedBySequence = new Map<number, LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry>();
-    for (const entryJson of payload.archiveEntries) {
-      const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entryJson);
-      archivedBySequence.set(entry.record.checkpoint.sequence, entry);
-    }
-    for (const row of payload.checkpointOutbox) {
-      const archived = archivedBySequence.get(row.checkpointSequence);
-      if (row.state === "archived_verified") {
-        if (!archived || row.archiveEntryJson !== payload.archiveEntries.find(value =>
-          parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(value).record.archiveRecordId === row.archiveRecordId) ||
-          row.archiveEntryJson !== payload.archiveEntries.find(value =>
-            parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(value).record.checkpoint.sequence === row.checkpointSequence)) {
-          errors.push("snapshot_archived_outbox_entry_mismatch_" + row.checkpointSequence);
-        }
-      } else if (archived && row.archiveEntryJson !== payload.archiveEntries.find(value =>
-        parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(value).record.archiveRecordId === row.archiveRecordId)) {
-        errors.push("snapshot_unacknowledged_outbox_entry_mismatch_" + row.checkpointSequence);
-      }
     }
   } catch (error) {
     errors.push(error instanceof Error ? error.message : "recovery_snapshot_invalid");
