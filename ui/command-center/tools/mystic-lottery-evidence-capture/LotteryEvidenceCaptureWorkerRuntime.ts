@@ -847,7 +847,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   }
 
   private isStopRequestedOrClosed(): boolean {
-    return this.isStopRequestedOrClosed();
+    return this.stopRequested || this.stateValue === "closed";
   }
 
   private warn(message: string): void {
