@@ -518,7 +518,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       const metadata = this.database.prepare(
         "SELECT database_uuid, takeover_generation FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
       ).get() as { database_uuid: string; takeover_generation: number } | undefined;
-      if (!metadata || !/^[0-9a-f-]{36}$/i.test(metadata.database_uuid) ||
+      if (!metadata || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(metadata.database_uuid) ||
           !Number.isSafeInteger(metadata.takeover_generation) || metadata.takeover_generation < 0) {
         throw new Error("Quiescence coordinator metadata is malformed");
       }
