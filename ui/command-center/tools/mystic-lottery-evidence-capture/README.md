@@ -63,7 +63,6 @@ These helpers remain policy primitives rather than a complete transport by thems
 
 `LotteryEvidenceCaptureHttpsAdapter.test.ts` covers both the deterministic Node HTTPS request boundary and a real local socket. The mock-boundary tests verify the original DNS hostname for TLS SNI and the HTTP Host header, the pinned lookup result, default TLS verification settings, and rejection of oversized streamed bodies. The local integration tests use a static, test-only certificate, inject trust for that certificate only into the test request, and exercise a real TLS handshake through the adapter's pinned lookup callback. They assert success for the matching SAN and rejection for a hostname mismatch. The fixture is deterministic and does not require the OpenSSL CLI.
 
-
 ## Capture-attempt idempotency and crash recovery
 
 `LotteryEvidenceCaptureWorker.ts` now requires a durable attempt ledger and a caller-supplied stable `captureAttemptId`:
@@ -93,7 +92,6 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 
 **Deployment boundary:** this is a single-host SQLite adapter, not a distributed or multi-host lock service. All worker processes on one host must use the same persistent database file on storage with correct SQLite locking semantics. `LotteryEvidenceCaptureWorker` now uses the ledger for stable attempt identity, lease fencing, stored-state recovery, and idempotent audit replay. Adapter tests cover independent connections, an actual competing Node process holding a SQLite write lock, expired-lease takeover, stale-token fencing, and restart persistence. Worker recovery tests additionally start the real worker in a child Node process, wait until the SQLite row is durably `stored` and the audit callback is entered, kill that process, then start a fresh worker process. The recovery process must append the audit and reach `audited` without invoking transport or immutable storage again. This is a process-level crash test using synthetic fixtures.
 
-
 ## Concrete local persistence adapters (single-host)
 
 `FileSystemLotteryEvidenceCaptureImmutableStore.ts` provides a content-addressed filesystem object store:
@@ -111,7 +109,6 @@ The audit sink must durably deduplicate by idempotency key and reject key reuse 
 - Like the attempt ledger, it is a single-host adapter. All writers must share the same persistent database file and SQLite-compatible local storage. Database-file access by privileged operators remains an infrastructure trust boundary.
 
 `LotteryEvidenceCapturePersistenceAdapters.integration.test.ts` exercises the real worker with the SQLite attempt ledger, filesystem object store and SQLite audit sink together. These adapters are concrete local implementations, not proof of deployment readiness: the service still needs secure configuration, backup/restore and retention procedures, access controls, monitoring, disk-capacity handling, reconciliation for orphaned objects, and deployment-specific crash/durability validation. No production route, scheduler or UI entry point is enabled.
-
 
 ### Filesystem durability capability report (Windows target)
 
@@ -161,11 +158,9 @@ The SQLite audit sink now commits each audit event and its chronological chain r
 
 **Trust boundary and deployment requirements:** the returned checkpoint document MUST be retained outside the SQLite database (for example, in a separately permissioned append-only object store, offline evidence archive or independent timestamping service). The Ed25519 private key must be protected separately from the database host; verifiers need a trusted public key. Storing the checkpoint beside the database or allowing the same privileged actor to replace both does not create an independent trust boundary. The current code provides signing and verification primitives only: it does not provision keys, publish checkpoints, timestamp them with a trusted third party, rotate keys, or activate a production scheduler/service. A compromised signing key or an attacker able to rewrite the external checkpoint and its trust configuration remains outside this protection. The feature is not production-activated and must pass the dedicated tests and full build on the development machine before further layers are added.
 
-
 ## XOSOMB production readiness decision
 
 Machine 1 has separately verified the XOSOMB child-process recovery suite (10/10) and the persistence/durability regression suite (5 files, 33 tests passed). Earlier transport/security regression evidence is 7 files / 117 tests passed / 0 skipped. These are targeted test results, not production approval. See `XOSOMB_PRODUCTION_READINESS_REVIEW.md` for current blockers: publisher permission, production service wiring, accepted-but-unproven NTFS directory-entry durability, coordinated backup/restore, external audit checkpoint retention, and deployment operations. Live capture remains disabled.
-
 
 ## Opt-in pointer-based Worker runtime (synthetic integration)
 
@@ -220,3 +215,4 @@ Then run the complete capture feature folder before accepting the cluster:
 ```
 
 The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
+
