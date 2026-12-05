@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -199,6 +199,7 @@ function createVerifiedDiagnosticFixture(root: string) {
   return {
     activationPath,
     targetRoot,
+    candidateDirectory,
     signedAnchor,
     anchorTrustedKeys: {
       async resolve(keyId: string, keyVersion: number) {
@@ -280,6 +281,38 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     });
     expect(sourcePaths.map(path => sha256(path))).toEqual(before);
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(targetEntriesBefore);
+  });
+
+  it("fails closed when the registered candidate directory is replaced by a symlink or junction", async () => {
+    const root = makeRoot();
+    const fixture = createVerifiedDiagnosticFixture(root);
+    const outsideCandidate = join(root, "outside-candidate");
+    const auditPath = join(outsideCandidate, "audit.sqlite");
+    const archivePath = join(outsideCandidate, "archive.sqlite");
+    renameSync(fixture.candidateDirectory, outsideCandidate);
+    symlinkSync(
+      outsideCandidate,
+      fixture.candidateDirectory,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const beforeAudit = sha256(auditPath);
+    const beforeArchive = sha256(archivePath);
+    const beforeTargetEntries = readdirSync(fixture.targetRoot).sort();
+
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
+      captureAdmissionFrozen: true,
+      activationDatabasePath: fixture.activationPath,
+      targetRootDirectory: fixture.targetRoot,
+      anchor: fixture.signedAnchor,
+      anchorTrustedKeys: fixture.anchorTrustedKeys,
+      archiveTrustedKeys: { async resolve() { return null; } },
+    });
+
+    expect(report.status).toBe("recovery-required");
+    expect(report.errors).toContain("diagnostic_candidate_directory_missing_redirected_or_escaped");
+    expect(sha256(auditPath)).toBe(beforeAudit);
+    expect(sha256(archivePath)).toBe(beforeArchive);
+    expect(readdirSync(fixture.targetRoot).sort()).toEqual(beforeTargetEntries);
   });
 
   it("refuses to inspect state unless capture admission is explicitly frozen", async () => {
