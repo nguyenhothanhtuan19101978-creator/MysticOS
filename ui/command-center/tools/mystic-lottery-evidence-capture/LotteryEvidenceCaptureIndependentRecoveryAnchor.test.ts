@@ -209,6 +209,29 @@ describe("InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider", () =
 });
 
 
+  it("represents an empty archive and absent checkpoint explicitly at genesis", () => {
+    const { privateKey, statement } = fixture();
+    const genesis = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      privateKey,
+      statement: {
+        ...statement,
+        archiveSequence: 0,
+        archiveHeadCheckpointDigest: null,
+        checkpointSequence: 0,
+        checkpointDigest: null,
+      },
+    });
+    expect(parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+      serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(genesis),
+    )).toMatchObject({
+      archiveSequence: 0,
+      archiveHeadCheckpointDigest: null,
+      checkpointSequence: 0,
+      checkpointDigest: null,
+    });
+  });
+
+
   it("rejects extra runtime fields before signing", () => {
     const { privateKey, statement } = fixture();
     expect(() => createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
