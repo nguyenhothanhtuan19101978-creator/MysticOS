@@ -268,11 +268,12 @@ export class LotteryEvidenceCaptureWorker {
         reader: archive.reader,
         trustedKeys: archive.trustedKeys,
       });
+      const persistedEntry = await archive.reader.get(archiveRecordId);
       if (!verification.valid ||
           !verification.loadedRecordIds.includes(archiveRecordId) ||
-          verification.headArchiveSequence !== preparedEntry.archiveSequence ||
-          verification.headCheckpointDigest !== preparedEntry.record.checkpointDigest) {
-        throw new Error("Published checkpoint archive did not verify as the complete archive head");
+          verification.loadedRecordIds.indexOf(archiveRecordId) + 1 !== preparedEntry.archiveSequence ||
+          persistedEntry !== exactEntryJson) {
+        throw new Error("Published checkpoint archive did not verify as the exact entry in the complete ordered archive");
       }
       await archive.outbox.markCheckpointBatchArchivedVerified({
         checkpointSequence: batch.checkpointSequence,
