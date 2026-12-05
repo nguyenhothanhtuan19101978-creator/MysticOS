@@ -156,7 +156,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const migrated = coordinator(f.databasePath);
     try {
       expect(migrated.getStatus()).toMatchObject({
-        schemaVersion: 2,
+        schemaVersion: 3,
         mode: "OPEN",
         activeLeaseCount: 0,
       });
