@@ -165,7 +165,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
     try {
       await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
-        .rejects.toThrow("Archive checkpoint digest mismatch");
+        .rejects.toThrow("Checkpoint archive chain verification failed");
       expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
     } finally {
       provider.close();
@@ -192,10 +192,13 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     tamper.close();
 
     provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
-    await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
-      .rejects.toThrow("Existing checkpoint archive chain is invalid");
-    expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
-    provider.close();
+    try {
+      await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
+        .rejects.toThrow("Archive checkpoint digest mismatch");
+      expect(await provider.list()).toEqual([entries[0].record.archiveRecordId]);
+    } finally {
+      provider.close();
+    }
   });
 
   it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
