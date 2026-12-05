@@ -201,7 +201,7 @@ export class LotteryEvidenceCaptureWorker {
         if (!batch.archiveEntryJson || !batch.archiveRecordId) {
           throw new Error("Previously acknowledged checkpoint batch is missing its archived entry identity");
         }
-        const verification = await (acknowledgedArchiveVerification ??= 
+        const verification = await (acknowledgedArchiveVerification ??=
           readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
             reader: archive.reader,
             trustedKeys: archive.trustedKeys,
