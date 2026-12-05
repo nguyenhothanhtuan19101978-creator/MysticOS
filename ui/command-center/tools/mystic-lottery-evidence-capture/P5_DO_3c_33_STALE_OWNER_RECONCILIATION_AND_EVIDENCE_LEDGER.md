@@ -30,7 +30,7 @@ The exported `serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload()
 
 ## 3. Durable receipt and post-reconciliation behavior
 
-Each successful reconciliation appends a receipt containing the exact lease snapshot, freeze ID/epoch, authority ID, evidence reference/hash, canonical-payload hash, signature hash, verification time and receipt time. SQLite triggers reject UPDATE and DELETE against this receipt table.
+Each successful reconciliation appends a receipt containing the exact lease snapshot, freeze ID/epoch, authority ID, SHA-256 fingerprint of the trusted Ed25519 public key (SPKI DER), evidence reference/hash, canonical-payload hash, signature hash, verification time and receipt time. The test suite checks that the persisted key fingerprint matches the configured public key. SQLite triggers reject UPDATE and DELETE against this receipt table.
 
 The operation-lease deletion and receipt insertion are atomic in the same SQLite transaction. The coordinator exposes the records through `listOwnerTerminationReconciliationReceipts()`.
 
@@ -61,7 +61,7 @@ The coordinator test file now contains **17 test cases**. The .33 additions cove
 
 ## 6. Unresolved trust and operational gates
 
-- **Authority provisioning is not implemented.** No real supervisor key, key rotation process, offline trust root, authority enrollment or deployment secret custody has been configured.
+- **Authority provisioning is not implemented.** No real supervisor key, key rotation process, offline trust root, authority enrollment or deployment secret custody has been configured. The receipt fingerprint records which trusted public key was used for verification; it does not by itself establish key provenance or external custody.
 - **Process-start identity is not established by this code.** The lease records host, PID and a random coordinator-instance ID. The independent authority must demonstrate how it maps that exact instance to an OS/service process incarnation and proves that no process, child process, handle or delegated writer can continue using the protected stores. PID-only evidence is insufficient.
 - **The authority's evidence is not fetched by the coordinator.** The code stores its reference and SHA-256 and verifies the authority's signature; it does not retrieve or independently validate the referenced supervisor evidence.
 - **Stale freeze-owner takeover is not implemented.** .33 starts from a freeze attempt owned by the current coordinator. A process that crashes while owning an already persisted `FREEZING` or `FROZEN` state still leaves a blocked state requiring a separately reviewed takeover/recovery design.
