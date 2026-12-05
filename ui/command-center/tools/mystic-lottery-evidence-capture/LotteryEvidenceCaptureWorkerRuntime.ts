@@ -1,0 +1,656 @@
+import type {
+  LotteryEvidenceCaptureRecoveryActivationStore,
+  LotteryEvidenceCaptureRecoveryLiveStatePointer,
+} from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type {
+  LotteryEvidenceCaptureRecoveryOrchestrator,
+  LotteryEvidenceCaptureRecoveryStartupResolution,
+} from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
+import type {
+  LotteryEvidenceCaptureResolvedRecoveryTargetPair,
+} from "./LotteryEvidenceCaptureRecoveryTargetPairResolver.js";
+import type {
+  LotteryEvidenceCaptureAttemptLedger,
+} from "./LotteryEvidenceCaptureAttemptLedger.js";
+import type {
+  LotteryEvidenceCaptureImmutableStore,
+  LotteryEvidenceCaptureWorkerResult,
+} from "./LotteryEvidenceCaptureWorker.js";
+
+export const LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS = 5_000;
+
+const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
+
+/**
+ * These resources deliberately outlive any one audit/archive pair generation.
+ * A runtime instance keeps this exact object and passes the same references to
+ * every Worker factory invocation.
+ */
+export interface LotteryEvidenceCaptureRuntimeSharedDependencies {
+  readonly attemptLedger: LotteryEvidenceCaptureAttemptLedger;
+  readonly immutableObjectStore: LotteryEvidenceCaptureImmutableStore;
+}
+
+/** The runtime intentionally exposes only the operation it can generation-pin. */
+export interface LotteryEvidenceCaptureRuntimeWorker {
+  capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
+}
+
+export interface LotteryEvidenceCaptureRuntimeWorkerFactoryInput<
+  TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
+> {
+  readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+  readonly sharedDependencies: TShared;
+}
+
+export type LotteryEvidenceCaptureRuntimeWorkerFactory<
+  TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
+> = (
+  input: LotteryEvidenceCaptureRuntimeWorkerFactoryInput<TShared>,
+) => LotteryEvidenceCaptureRuntimeWorker | Promise<LotteryEvidenceCaptureRuntimeWorker>;
+
+export interface LotteryEvidenceCaptureWorkerRuntimeOptions<
+  TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
+> {
+  /** Explicit opt-in: constructing this runtime does not alter existing Worker callers. */
+  readonly orchestrator: Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">;
+  readonly activationStore: Pick<LotteryEvidenceCaptureRecoveryActivationStore, "readCurrent">;
+  readonly sharedDependencies: TShared;
+  readonly createWorker: LotteryEvidenceCaptureRuntimeWorkerFactory<TShared>;
+  /** Defaults to 5000ms. A timeout never force-closes a busy target pair. */
+  readonly drainTimeoutMs?: number;
+  readonly onWarning?: (message: string) => void;
+}
+
+export type LotteryEvidenceCaptureWorkerRuntimeState =
+  | "created"
+  | "starting"
+  | "active"
+  | "refreshing"
+  | "recovery-required"
+  | "closed";
+
+export type LotteryEvidenceCaptureWorkerRuntimeStartResult =
+  | {
+      readonly disposition: "started";
+      readonly generation: number;
+      readonly pairIdentity: string;
+    }
+  | {
+      readonly disposition: "recovery-required";
+      readonly reason: string;
+      readonly error?: string;
+    };
+
+export type LotteryEvidenceCaptureWorkerRuntimeRefreshResult =
+  | {
+      readonly disposition: "unchanged";
+      readonly generation: number;
+    }
+  | {
+      readonly disposition: "refreshed";
+      readonly generation: number;
+      readonly previousGeneration: number;
+      readonly previousPairClosed: true;
+    }
+  | {
+      readonly disposition: "refreshed-drain-pending";
+      readonly generation: number;
+      readonly previousGeneration: number;
+      readonly previousPairClosed: false;
+      readonly drainTimeoutMs: number;
+    }
+  | {
+      readonly disposition: "recovery-required";
+      readonly reason: string;
+      readonly error?: string;
+    };
+
+export type LotteryEvidenceCaptureWorkerRuntimeStopResult =
+  | { readonly disposition: "stopped" }
+  | {
+      readonly disposition: "drain-pending";
+      readonly pendingGenerations: readonly number[];
+      readonly drainTimeoutMs: number;
+    };
+
+interface RuntimeGeneration {
+  readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
+  readonly pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+  readonly worker: LotteryEvidenceCaptureRuntimeWorker;
+  readonly drainWaiters: Set<() => void>;
+  leases: number;
+  accepting: boolean;
+  retiring: boolean;
+  closed: boolean;
+  closeInProgress: boolean;
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "unknown runtime error";
+}
+
+function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const pointer = value as Record<string, unknown>;
+  const keys = Object.keys(pointer).sort();
+  const expected = [
+    "activationId",
+    "archiveStoreId",
+    "auditStoreId",
+    "generation",
+    "payloadDigest",
+  ];
+  return keys.length === expected.length &&
+    keys.every((key, index) => key === expected[index]) &&
+    Number.isSafeInteger(pointer.generation) &&
+    (pointer.generation as number) >= 1 &&
+    typeof pointer.activationId === "string" &&
+    ID_PATTERN.test(pointer.activationId) &&
+    typeof pointer.auditStoreId === "string" &&
+    ID_PATTERN.test(pointer.auditStoreId) &&
+    typeof pointer.archiveStoreId === "string" &&
+    ID_PATTERN.test(pointer.archiveStoreId) &&
+    pointer.auditStoreId !== pointer.archiveStoreId &&
+    typeof pointer.payloadDigest === "string" &&
+    DIGEST_PATTERN.test(pointer.payloadDigest);
+}
+
+function samePointer(
+  left: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+  right: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+): boolean {
+  return left.generation === right.generation &&
+    left.activationId === right.activationId &&
+    left.payloadDigest === right.payloadDigest &&
+    left.auditStoreId === right.auditStoreId &&
+    left.archiveStoreId === right.archiveStoreId;
+}
+
+function isVerifiedResolution(
+  value: LotteryEvidenceCaptureRecoveryStartupResolution,
+): value is Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
+  disposition: "active-and-verified";
+}> {
+  return value.disposition === "active-and-verified";
+}
+
+/**
+ * Opt-in pointer-based runtime owner.
+ *
+ * It does not mutate LotteryEvidenceCaptureWorker or change existing dependency
+ * injection call sites. The worker factory is invoked once per verified pointer
+ * generation. Attempt-ledger and immutable-object-store references are shared
+ * unchanged across all invocations; only the resolved audit/archive pair changes.
+ *
+ * All public capture calls hold one generation lease for the complete Worker
+ * capture operation, including its pre/post audit, archive and anchor gates.
+ */
+export class LotteryEvidenceCaptureWorkerRuntime<
+  TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
+> {
+  private readonly orchestrator: Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">;
+  private readonly activationStore: Pick<LotteryEvidenceCaptureRecoveryActivationStore, "readCurrent">;
+  private readonly sharedDependencies: TShared;
+  private readonly createWorker: LotteryEvidenceCaptureRuntimeWorkerFactory<TShared>;
+  private readonly drainTimeoutMs: number;
+  private readonly onWarning: (message: string) => void;
+
+  private current: RuntimeGeneration | null = null;
+  private readonly retired = new Set<RuntimeGeneration>();
+  private stateValue: LotteryEvidenceCaptureWorkerRuntimeState = "created";
+  private admissionBlocked = true;
+  private refreshInFlight: Promise<LotteryEvidenceCaptureWorkerRuntimeRefreshResult> | null = null;
+  private stopInFlight: Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> | null = null;
+
+  constructor(options: LotteryEvidenceCaptureWorkerRuntimeOptions<TShared>) {
+    this.orchestrator = options.orchestrator;
+    this.activationStore = options.activationStore;
+    this.sharedDependencies = options.sharedDependencies;
+    this.createWorker = options.createWorker;
+    this.drainTimeoutMs = options.drainTimeoutMs ??
+      LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS;
+    this.onWarning = options.onWarning ?? ((message) => console.warn(message));
+
+    if (!Number.isSafeInteger(this.drainTimeoutMs) || this.drainTimeoutMs < 0) {
+      throw new Error("Runtime drainTimeoutMs must be a non-negative safe integer");
+    }
+    if (!this.sharedDependencies ||
+        !this.sharedDependencies.attemptLedger ||
+        !this.sharedDependencies.immutableObjectStore) {
+      throw new Error("Runtime requires shared attempt-ledger and immutable-object-store dependencies");
+    }
+    if (typeof this.createWorker !== "function") {
+      throw new Error("Runtime Worker factory is required");
+    }
+  }
+
+  get state(): LotteryEvidenceCaptureWorkerRuntimeState {
+    return this.stateValue;
+  }
+
+  get activeGeneration(): number | null {
+    return this.current?.pointer.generation ?? null;
+  }
+
+  get activePairIdentity(): string | null {
+    return this.current?.pair.pairIdentity ?? null;
+  }
+
+  get pendingRetiredGenerations(): readonly number[] {
+    return [...this.retired]
+      .filter((slot) => !slot.closed)
+      .map((slot) => slot.pointer.generation)
+      .sort((left, right) => left - right);
+  }
+
+  async start(): Promise<LotteryEvidenceCaptureWorkerRuntimeStartResult> {
+    if (this.stateValue !== "created") {
+      throw new Error("Worker runtime can be started only once");
+    }
+    this.stateValue = "starting";
+
+    let resolution: LotteryEvidenceCaptureRecoveryStartupResolution;
+    try {
+      resolution = await this.orchestrator.resolveCurrent();
+    } catch (error) {
+      this.stateValue = "recovery-required";
+      return {
+        disposition: "recovery-required",
+        reason: "startup-resolution-threw",
+        error: errorMessage(error),
+      };
+    }
+
+    if (!isVerifiedResolution(resolution)) {
+      this.stateValue = "recovery-required";
+      return {
+        disposition: "recovery-required",
+        reason: resolution.reason,
+        ...("error" in resolution && resolution.error ? { error: resolution.error } : {}),
+      };
+    }
+
+    if (!isValidPointer(resolution.pointer) ||
+        resolution.targetPair.auditStoreId !== resolution.pointer.auditStoreId ||
+        resolution.targetPair.archiveStoreId !== resolution.pointer.archiveStoreId ||
+        !ID_PATTERN.test(resolution.targetPair.pairIdentity)) {
+      this.closeUninstalledPair(resolution.targetPair, "startup target pair identity was inconsistent");
+      this.stateValue = "recovery-required";
+      return {
+        disposition: "recovery-required",
+        reason: "startup-pair-identity-mismatch",
+      };
+    }
+
+    let worker: LotteryEvidenceCaptureRuntimeWorker;
+    try {
+      worker = await this.createWorker({
+        targetPair: resolution.targetPair,
+        sharedDependencies: this.sharedDependencies,
+      });
+      this.assertWorker(worker);
+      const pointerAfterConstruction = await this.activationStore.readCurrent();
+      if (!pointerAfterConstruction ||
+          !isValidPointer(pointerAfterConstruction) ||
+          !samePointer(pointerAfterConstruction, resolution.pointer)) {
+        throw new Error("Authoritative recovery pointer changed while the initial Worker was being constructed");
+      }
+    } catch (error) {
+      this.closeUninstalledPair(resolution.targetPair, "startup Worker construction failed");
+      this.stateValue = "recovery-required";
+      return {
+        disposition: "recovery-required",
+        reason: "startup-worker-construction-failed",
+        error: errorMessage(error),
+      };
+    }
+
+    this.current = this.createGeneration(resolution.pointer, resolution.targetPair, worker);
+    this.current.accepting = true;
+    this.admissionBlocked = false;
+    this.stateValue = "active";
+    return {
+      disposition: "started",
+      generation: resolution.pointer.generation,
+      pairIdentity: resolution.targetPair.pairIdentity,
+    };
+  }
+
+  /**
+   * Manually refresh the active generation from the authoritative pointer.
+   * No polling, timer, scheduler or automatic CAS is introduced.
+   */
+  refresh(): Promise<LotteryEvidenceCaptureWorkerRuntimeRefreshResult> {
+    if (this.refreshInFlight) return this.refreshInFlight;
+    const work = this.performRefresh();
+    this.refreshInFlight = work;
+    void work.finally(() => {
+      if (this.refreshInFlight === work) this.refreshInFlight = null;
+    }).catch(() => undefined);
+    return work;
+  }
+
+  async capture(
+    requestValue: unknown,
+    captureAttemptId: string,
+  ): Promise<LotteryEvidenceCaptureWorkerResult> {
+    const slot = this.acquireGeneration();
+    try {
+      return await slot.worker.capture(requestValue, captureAttemptId);
+    } finally {
+      this.releaseGeneration(slot);
+    }
+  }
+
+  stop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
+    if (this.stopInFlight) return this.stopInFlight;
+    const work = this.performStop();
+    this.stopInFlight = work;
+    void work.finally(() => {
+      if (this.stopInFlight === work) this.stopInFlight = null;
+    }).catch(() => undefined);
+    return work;
+  }
+
+  private async performRefresh(): Promise<LotteryEvidenceCaptureWorkerRuntimeRefreshResult> {
+    if (this.stateValue === "created" || this.stateValue === "starting") {
+      return {
+        disposition: "recovery-required",
+        reason: "runtime-not-started",
+      };
+    }
+    if (this.stateValue === "closed") {
+      return {
+        disposition: "recovery-required",
+        reason: "runtime-closed",
+      };
+    }
+
+    let observedPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
+    try {
+      observedPointer = await this.activationStore.readCurrent();
+    } catch (error) {
+      return this.failClosed("authoritative-pointer-read-failed", error);
+    }
+
+    if (!observedPointer || !isValidPointer(observedPointer)) {
+      return this.failClosed(
+        observedPointer === null ? "authoritative-pointer-missing" : "authoritative-pointer-malformed",
+      );
+    }
+
+    const previous = this.current;
+    if (previous && samePointer(previous.pointer, observedPointer)) {
+      if (!previous.accepting || previous.retiring) {
+        return this.failClosed("active-generation-is-not-admitting-operations");
+      }
+      this.admissionBlocked = false;
+      this.stateValue = "active";
+      return {
+        disposition: "unchanged",
+        generation: previous.pointer.generation,
+      };
+    }
+
+    if (previous && observedPointer.generation <= previous.pointer.generation) {
+      return this.failClosed(
+        "authoritative-pointer-generation-did-not-advance",
+        new Error("A changed pointer must have a strictly greater generation than the active pointer"),
+      );
+    }
+
+    this.admissionBlocked = true;
+    this.stateValue = "refreshing";
+    if (previous) {
+      this.current = null;
+      this.retireGeneration(previous);
+    }
+
+    let resolution: LotteryEvidenceCaptureRecoveryStartupResolution;
+    try {
+      resolution = await this.orchestrator.resolveCurrent();
+    } catch (error) {
+      return this.failClosed("pointer-refresh-resolution-threw", error);
+    }
+
+    if (!isVerifiedResolution(resolution)) {
+      return this.failClosed(
+        resolution.reason,
+        "error" in resolution ? resolution.error : undefined,
+      );
+    }
+
+    if (!isValidPointer(resolution.pointer) ||
+        (previous && resolution.pointer.generation <= previous.pointer.generation) ||
+        resolution.targetPair.auditStoreId !== resolution.pointer.auditStoreId ||
+        resolution.targetPair.archiveStoreId !== resolution.pointer.archiveStoreId ||
+        !ID_PATTERN.test(resolution.targetPair.pairIdentity)) {
+      this.closeUninstalledPair(resolution.targetPair, "refreshed target pair identity or generation was invalid");
+      return this.failClosed("refreshed-pointer-or-pair-identity-invalid");
+    }
+
+    let worker: LotteryEvidenceCaptureRuntimeWorker;
+    try {
+      worker = await this.createWorker({
+        targetPair: resolution.targetPair,
+        sharedDependencies: this.sharedDependencies,
+      });
+      this.assertWorker(worker);
+      const pointerAfterConstruction = await this.activationStore.readCurrent();
+      if (!pointerAfterConstruction ||
+          !isValidPointer(pointerAfterConstruction) ||
+          !samePointer(pointerAfterConstruction, resolution.pointer)) {
+        throw new Error("Authoritative recovery pointer changed while the refreshed Worker was being constructed");
+      }
+    } catch (error) {
+      this.closeUninstalledPair(resolution.targetPair, "refreshed Worker construction failed");
+      return this.failClosed("refreshed-worker-construction-failed", error);
+    }
+
+    const next = this.createGeneration(resolution.pointer, resolution.targetPair, worker);
+    next.accepting = true;
+    this.current = next;
+    this.admissionBlocked = false;
+    this.stateValue = "active";
+
+    if (!previous) {
+      return {
+        disposition: "refreshed",
+        generation: next.pointer.generation,
+        previousGeneration: next.pointer.generation,
+        previousPairClosed: true,
+      };
+    }
+
+    const drained = await this.waitForDrain(previous, this.drainTimeoutMs);
+    if (!drained) {
+      const warning =
+        "Recovery runtime generation " + previous.pointer.generation +
+        " is still busy after " + this.drainTimeoutMs +
+        "ms; its SQLite handles remain open and will close only after the final lease is released";
+      this.warn(warning);
+      return {
+        disposition: "refreshed-drain-pending",
+        generation: next.pointer.generation,
+        previousGeneration: previous.pointer.generation,
+        previousPairClosed: false,
+        drainTimeoutMs: this.drainTimeoutMs,
+      };
+    }
+
+    const closed = this.closeRetiredGeneration(previous);
+    return {
+      disposition: "refreshed",
+      generation: next.pointer.generation,
+      previousGeneration: previous.pointer.generation,
+      previousPairClosed: closed,
+    } as LotteryEvidenceCaptureWorkerRuntimeRefreshResult;
+  }
+
+  private async performStop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
+    if (this.stateValue === "closed") return { disposition: "stopped" };
+    this.admissionBlocked = true;
+    this.stateValue = "closed";
+
+    const active = this.current;
+    this.current = null;
+    if (active) this.retireGeneration(active);
+
+    const slots = [...this.retired];
+    const outcomes = await Promise.all(
+      slots.map((slot) => this.waitForDrain(slot, this.drainTimeoutMs)),
+    );
+    for (let index = 0; index < slots.length; index++) {
+      if (outcomes[index]) this.closeRetiredGeneration(slots[index]);
+    }
+
+    const pending = this.pendingRetiredGenerations;
+    if (pending.length > 0) {
+      this.warn(
+        "Recovery runtime stop reached its drain limit; busy or unclosed generations remain open: " +
+        pending.join(", "),
+      );
+      return {
+        disposition: "drain-pending",
+        pendingGenerations: pending,
+        drainTimeoutMs: this.drainTimeoutMs,
+      };
+    }
+    return { disposition: "stopped" };
+  }
+
+  private async failClosed(
+    reason: string,
+    error?: unknown,
+  ): Promise<LotteryEvidenceCaptureWorkerRuntimeRefreshResult> {
+    this.admissionBlocked = true;
+    if (this.stateValue !== "closed") this.stateValue = "recovery-required";
+    const previous = this.current;
+    this.current = null;
+    if (previous) {
+      this.retireGeneration(previous);
+      if (previous.leases === 0) this.closeRetiredGeneration(previous);
+    }
+    return {
+      disposition: "recovery-required",
+      reason,
+      ...(error !== undefined ? { error: errorMessage(error) } : {}),
+    };
+  }
+
+  private createGeneration(
+    pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+    pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair,
+    worker: LotteryEvidenceCaptureRuntimeWorker,
+  ): RuntimeGeneration {
+    return {
+      pointer,
+      pair,
+      worker,
+      drainWaiters: new Set(),
+      leases: 0,
+      accepting: false,
+      retiring: false,
+      closed: false,
+      closeInProgress: false,
+    };
+  }
+
+  private assertWorker(value: unknown): asserts value is LotteryEvidenceCaptureRuntimeWorker {
+    if (!value || typeof value !== "object" ||
+        typeof (value as { capture?: unknown }).capture !== "function") {
+      throw new Error("Runtime Worker factory returned an invalid capture worker");
+    }
+  }
+
+  private acquireGeneration(): RuntimeGeneration {
+    const slot = this.current;
+    if (this.admissionBlocked || this.stateValue !== "active" ||
+        !slot || !slot.accepting || slot.retiring || slot.closed) {
+      throw new Error("Evidence capture runtime is fail-closed and is not admitting new operations");
+    }
+    slot.leases += 1;
+    return slot;
+  }
+
+  private releaseGeneration(slot: RuntimeGeneration): void {
+    if (slot.leases < 1) {
+      this.warn("Recovery runtime observed an invalid generation-lease release");
+      return;
+    }
+    slot.leases -= 1;
+    if (slot.leases === 0) {
+      for (const notify of [...slot.drainWaiters]) notify();
+      if (slot.retiring) this.closeRetiredGeneration(slot);
+    }
+  }
+
+  private retireGeneration(slot: RuntimeGeneration): void {
+    slot.accepting = false;
+    slot.retiring = true;
+    this.retired.add(slot);
+    if (slot.leases === 0) this.closeRetiredGeneration(slot);
+  }
+
+  private closeRetiredGeneration(slot: RuntimeGeneration): boolean {
+    if (slot.closed) return true;
+    if (!slot.retiring || slot.leases !== 0 || slot.closeInProgress) return false;
+    slot.closeInProgress = true;
+    try {
+      slot.pair.close();
+      slot.closed = true;
+      this.retired.delete(slot);
+      return true;
+    } catch (error) {
+      this.warn(
+        "Recovery runtime could not close retired generation " + slot.pointer.generation +
+        "; its handles remain preserved: " + errorMessage(error),
+      );
+      return false;
+    } finally {
+      slot.closeInProgress = false;
+    }
+  }
+
+  private closeUninstalledPair(
+    pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair,
+    context: string,
+  ): void {
+    try {
+      pair.close();
+    } catch (error) {
+      this.warn(
+        "Recovery runtime could not close uninstalled target pair during " + context +
+        "; preserve its files and reconcile manually: " + errorMessage(error),
+      );
+    }
+  }
+
+  private waitForDrain(slot: RuntimeGeneration, timeoutMs: number): Promise<boolean> {
+    if (slot.leases === 0) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const finish = (drained: boolean): void => {
+        if (settled) return;
+        settled = true;
+        if (timer !== undefined) clearTimeout(timer);
+        slot.drainWaiters.delete(onDrain);
+        resolve(drained);
+      };
+      const onDrain = (): void => finish(true);
+      slot.drainWaiters.add(onDrain);
+      timer = setTimeout(() => finish(slot.leases === 0), timeoutMs);
+    });
+  }
+
+  private warn(message: string): void {
+    try {
+      this.onWarning("[LotteryEvidenceCaptureWorkerRuntime] " + message);
+    } catch {
+      // A diagnostic callback must never change recovery or lease semantics.
+    }
+  }
+}
