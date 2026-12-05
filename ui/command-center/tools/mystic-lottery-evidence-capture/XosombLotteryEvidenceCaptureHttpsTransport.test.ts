@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import type { XosombAuthorizedCaptureRequest } from "../../src/features/mystic-number-lab/contracts/XosombAuthorizedCaptureContracts.js";
 import {
   XosombLotteryEvidenceCaptureHttpsTransport,
-  type XosombLotteryEvidenceCaptureHttpsTransportOptions,
 } from "./XosombLotteryEvidenceCaptureHttpsTransport.js";
 import type { XosombCaptureTransportPolicy } from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
 import type { LotteryEvidenceCaptureDnsLookup } from "./LotteryEvidenceCaptureDnsResolver.js";
