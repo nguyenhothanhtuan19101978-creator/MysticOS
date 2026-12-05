@@ -2,7 +2,7 @@
 
 **Status: CORE IMPLEMENTED — MACHINE 2 VERIFICATION PENDING; STALE-OWNER RECONCILIATION OPEN**  
 **Reviewed main baseline:** 86bf6ee7ec4796a6615effadd9315e2d9f94dccc  
-**Latest core/test revision before this documentation update:** 1f005170d02816d70aa937292218188552dfad93  
+**Latest core/test revision before this documentation update:** 5a59044bc9012f332f449f83aa215540a57f8dfe  
 **Design inputs:** P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md and P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md  
 **Production: BLOCKED**
 
@@ -37,7 +37,7 @@ The coordinator refuses `:memory:`, canonicalizes the parent directory, rejects 
 - `runParticipant(id, work)` reuses the active scope when the participant is allowed; a direct call without a parent claims a one-participant lease.
 - `runSynchronousParticipant(id, work)` provides the same direct/nested behavior for synchronous adapter bootstrap/DDL and rejects a Promise-returning callback.
 - A module-level `AsyncLocalStorage` propagates in-process context. It is not the cross-process lock. Every process/coordinator connection shares the durable SQLite lease table.
-- Nested async participant scopes are counted by the parent context. The top-level operation waits for every nested wrapper that already started to settle before releasing its durable row, even when a caller accidentally omits await. A task scheduled to start only after the parent callback settles sees an inactive context and is rejected by subsequent guarded participant calls.
+- Nested async participant scopes are counted by the parent context. The top-level operation waits for every nested wrapper that already started to settle before releasing its durable row, even when a caller accidentally omits await. A dropped nested Promise rejection is observed by the parent and causes the top-level operation to fail after draining. A task scheduled to start only after the parent callback settles sees an inactive context and is rejected by subsequent guarded participant calls.
 - A release failure attempts to move coordinator mode to `RECOVERY_REQUIRED`; it never reopens admission as a fallback.
 
 The policy manifest currently names Worker/runtime capture, XOSOMB execution, attempt-ledger mutations, audit and archive writes, constructor bootstrap, activation CAS, registry registration, recovery, anchor advancement and object publication. The manifest digest is stored with coordinator state and every operation lease.
@@ -82,7 +82,8 @@ The new test file covers:
 11. diagnostic failure transitions to RECOVERY_REQUIRED and blocks new work;
 11. an unawaited nested async participant keeps its parent's lease active until it settles;
 12. a Promise accidentally returned from a synchronous bootstrap scope leaves the coordinator RECOVERY_REQUIRED with the lease row retained;
-13. correct release when an operation callback throws `undefined`.
+13. a dropped nested participant rejection propagates to the parent operation and the parent lease is released only after drain;
+14. correct release when an operation callback throws `undefined`.
 
 These are synthetic coordinator tests. The abandoned-row fixture inserts a lease row from a child Node process that exits without release; it does not kill a process running the coordinator's own operation callback. The tests do not prove all repository writers use the API, OS process-death detection, Windows NTFS ACL behavior, multi-host coordination, actual adapter integration, or production quiescence.
 
