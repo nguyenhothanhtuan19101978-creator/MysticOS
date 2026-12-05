@@ -501,8 +501,11 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
   }
 
   /**
-   * Startup gate. No handles are exposed unless the pointer, registry mapping,
-   * exact snapshot bytes, payload digest, and signed anchor all verify.
+   * Startup gate. The pointer and registry must agree on the immutable seed
+   * snapshot digest and exact store-pair identity. Current SQLite contents may
+   * include valid append-only growth, so verify the complete current audit and
+   * archive state against the signed anchor and all chain/checkpoint signatures
+   * rather than comparing the current snapshot digest to the original seed.
    */
   async resolveCurrent(): Promise<LotteryEvidenceCaptureRecoveryStartupResolution> {
     let pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
