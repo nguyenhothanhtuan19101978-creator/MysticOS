@@ -29,7 +29,7 @@ Establish the evidence boundary between local archive integrity, independently c
 | Independent provider custody | No live GitHub Release or Google Drive transfer | NOT TESTED |
 | Cross-provider failure independence | No evidence that provider accounts, administrators, credentials, and failure domains are independent | NOT ESTABLISHED |
 | Multi-checkpoint external chain restore | Prior synthetic POC explicitly records multi-checkpoint progression as NOT TESTED | OPEN |
-| Recovery objectives | No approved/measured RPO, RTO, restore frequency, or disaster-recovery exercise | OPEN |
+| Recovery objectives | Owner-approved drill targets: RPO = 0 minutes after daily capture-session completion (event-driven); RTO <= 60 minutes for complete-chain restore and signature verification. Not yet measured in a passing drill. | TARGETS APPROVED — VALIDATION OPEN |
 | Operational key lifecycle | Code supports trusted/revoked key status; independent custody, rotation, compromise response, and historical-verification policy are not established by this POC | OPEN |
 
 ## Hard boundaries
@@ -47,7 +47,7 @@ Establish the evidence boundary between local archive integrity, independently c
 ## Review exit criteria
 
 1. Define the threat model and trust-domain boundaries for source database, archive providers, account administrators, signing keys, and recovery operators.
-2. Specify measurable RPO/RTO and the required restore evidence.
+2. Apply the owner-approved measurable drill targets: RPO = 0 minutes after daily capture-session completion (event-driven); RTO <= 60 minutes for complete-chain restore and signature verification. Record evidence from the synthetic drill; targets are not considered achieved until measured.
 3. Define provider independence criteria; do not equate two storage products with independent custody without evidence.
 4. Complete a synthetic multi-checkpoint chain test and restore drill without production data or keys.
 5. Define key rotation, revocation, compromise, and historical signature validation policy.
@@ -56,4 +56,12 @@ Establish the evidence boundary between local archive integrity, independently c
 
 ## Initial disposition
 
-The current implementation provides meaningful local tamper detection and restart-time archive integrity verification. It does not establish independent custody, WORM retention, provider failure independence, or disaster-recovery readiness. This milestone remains IN PROGRESS and is limited to review and synthetic evidence until its gates are explicitly satisfied.
+The current implementation provides meaningful local tamper detection and restart-time archive integrity verification. It does not establish independent custody, WORM retention, provider failure independence, or disaster-recovery readiness.
+
+## Owner-approved synthetic drill targets
+
+- **RPO = 0 minutes after daily capture-session completion (event-driven):** the daily session cannot be marked complete until its final checkpoint is locked, the designated replica has accepted the exact bytes, and read-back verification has succeeded. No loss of any captured draw/session data is acceptable after that completion point.
+- **RTO <= 60 minutes:** from recovery activation to restoration of the complete expected checkpoint chain and successful verification of all checkpoint and archive-link signatures.
+- **PASS:** both conditions are met in the same drill, with timestamps, checkpoint range, manifest digests, signature-verification output, and recovery source recorded.
+- **FAIL:** any captured data acknowledged as complete is missing, any integrity/signature check fails, the restored chain is incomplete, or total recovery and verification exceeds 60 minutes.
+- These are acceptance targets for a synthetic local drill. Passing locally demonstrates the recovery protocol only; it does not prove independent provider custody or WORM retention. This milestone remains IN PROGRESS and is limited to review and synthetic evidence until its gates are explicitly satisfied.
