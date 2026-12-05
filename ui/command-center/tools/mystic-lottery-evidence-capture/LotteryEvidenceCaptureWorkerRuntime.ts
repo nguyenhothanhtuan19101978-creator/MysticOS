@@ -1,3 +1,4 @@
+import { performance } from "node:perf_hooks";
 import type {
   LotteryEvidenceCaptureRecoveryActivationStore,
   LotteryEvidenceCaptureRecoveryLiveStatePointer,
@@ -136,6 +137,7 @@ interface RuntimeGeneration {
   retiring: boolean;
   closed: boolean;
   closeInProgress: boolean;
+  drainDeadlineAt: number | null;
 }
 
 function errorMessage(error: unknown): string {
@@ -686,6 +688,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       retiring: false,
       closed: false,
       closeInProgress: false,
+      drainDeadlineAt: null,
     };
   }
 
@@ -719,6 +722,9 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   }
 
   private retireGeneration(slot: RuntimeGeneration): void {
+    if (!slot.retiring) {
+      slot.drainDeadlineAt = performance.now() + this.drainTimeoutMs;
+    }
     slot.accepting = false;
     slot.retiring = true;
     this.retired.add(slot);
@@ -761,6 +767,9 @@ export class LotteryEvidenceCaptureWorkerRuntime<
 
   private waitForDrain(slot: RuntimeGeneration, timeoutMs: number): Promise<boolean> {
     if (slot.leases === 0) return Promise.resolve(true);
+    const deadline = slot.drainDeadlineAt ?? performance.now() + timeoutMs;
+    const remainingMs = Math.max(0, deadline - performance.now());
+    if (remainingMs === 0) return Promise.resolve(false);
     return new Promise((resolve) => {
       let settled = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
@@ -773,7 +782,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
       const onDrain = (): void => finish(true);
       slot.drainWaiters.add(onDrain);
-      timer = setTimeout(() => finish(slot.leases === 0), timeoutMs);
+      timer = setTimeout(() => finish(slot.leases === 0), remainingMs);
     });
   }
 
