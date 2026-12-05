@@ -6,8 +6,8 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
-import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import { serializeLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import {
   SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
 } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
@@ -42,7 +42,6 @@ const roots: string[] = [];
 const cleanups: Array<() => void> = [];
 const createdAt = "2026-12-05T10:00:00.000Z";
 const eventOccurredAt = "2026-12-05T09:00:00.000Z";
-const ZERO_HASH = "0".repeat(64);
 
 const syntheticEvent = {
   idempotencyKey: "capture-recovery-e2e-001",
@@ -300,13 +299,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       harness.snapshot.payload.archiveEntries,
     );
     await expect(harness.activationStore.readCurrent()).resolves.toEqual(result.pointer);
-    expect(
-      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
-        JSON.parse(harness.snapshot.payload.archiveEntries[0]) as Parameters<
-          typeof serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry
-        >[0],
-      ),
-    ).toBe(harness.snapshot.payload.archiveEntries[0]);
+    expect(serializeLotteryEvidenceCaptureRecoverySnapshot(result.snapshot)).toBe(
+      serializeLotteryEvidenceCaptureRecoverySnapshot(harness.snapshot),
+    );
   });
 
   it("reopens the activation pointer and exact target pair after resolver and process-style store restart", async () => {
@@ -380,7 +375,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       snapshot: harness.snapshot,
       activationId: "e2e-fresh-retry-001",
     });
-    expect(failed.disposition).toBe("restore-abandoned");
+    if (failed.disposition !== "restore-abandoned") {
+      throw new Error("Expected partial restore to abandon its target pair");
+    }
     expect(failed.error).toMatch(/synthetic_archive_restore_interruption/i);
     expect(firstPair?.state).toBe("abandoned");
     await expect(harness.activationStore.readCurrent()).resolves.toBeNull();
@@ -416,7 +413,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       activationId: "e2e-invalid-anchor-001",
     });
 
-    expect(result.disposition).toBe("rejected-before-write");
+    if (result.disposition !== "rejected-before-write") {
+      throw new Error("Invalid anchor was not rejected before writes");
+    }
     expect(result.stage).toBe("snapshot-validation");
     expect(harness.allocationCount()).toBe(0);
     expect(casAttempts).toBe(0);
@@ -468,7 +467,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       activationId: "e2e-readback-mismatch-001",
     });
 
-    expect(result.disposition).toBe("restore-abandoned");
+    if (result.disposition !== "restore-abandoned") {
+      throw new Error("Mismatched restored bytes were not abandoned");
+    }
     expect(result.error).toMatch(/read-back mismatch|canonical/i);
     expect(injectedPair?.state).toBe("abandoned");
     expect(casAttempts).toBe(0);
@@ -485,7 +486,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       activationId: "e2e-cas-conflict-001",
     });
 
-    expect(result.disposition).toBe("cas-conflict");
+    if (result.disposition !== "cas-conflict") {
+      throw new Error("Stale generation was not reported as a CAS conflict");
+    }
     expect(result.error).toMatch(/compare-and-swap conflict/i);
   });
 
@@ -594,7 +597,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       activationId: "e2e-committed-unresolvable-001",
     });
 
-    expect(result.disposition).toBe("committed-but-unresolvable");
+    if (result.disposition !== "committed-but-unresolvable") {
+      throw new Error("Post-commit resolver failure was not reported explicitly");
+    }
     expect(result.error).toMatch(/synthetic_registry_unavailable_after_commit/i);
     expect(allocatedPair?.state).toBe("closed");
     expect(allocatedPair ? existsSync(allocatedPair.directoryPath) : false).toBe(true);
