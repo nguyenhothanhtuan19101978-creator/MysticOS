@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   createLotteryEvidenceCaptureAuditCheckpoint,
@@ -115,7 +115,7 @@ async function fixture(options?: {
     async listPendingCheckpointBatches() { return [...this.batches]; },
   };
   return {
-    anchorProvider, archiveReader, audit, archiveTrustedKeys, anchorTrustedKeys, outbox,
+    anchorProvider, archiveReader, audit, archiveTrustedKeys, anchorTrustedKeys, outbox,\n    anchorPublicKey: anchorPair.publicKey,
   };
 }
 
@@ -188,6 +188,53 @@ describe("reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
           "local_archive_head_behind_or_diverged_from_anchor",
           "local_checkpoint_outbox_behind_or_diverged_from_anchor",
         ]),
+      });
+  });
+
+  it("fails closed when provider head metadata does not match the canonical statement", async () => {
+    const state = await fixture();
+    const readLatest = state.anchorProvider.readLatest.bind(state.anchorProvider);
+    state.anchorProvider.readLatest = async () => {
+      const head = await readLatest();
+      return head ? { ...head, anchorDigest: "f".repeat(64) } : null;
+    };
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "anchor_invalid",
+        errors: ["independent_anchor_head_metadata_mismatch"],
+      });
+  });
+
+  it("fails closed when provider returns a correctly addressed but invalid anchor signature", async () => {
+    const state = await fixture();
+    const readLatest = state.anchorProvider.readLatest.bind(state.anchorProvider);
+    state.anchorProvider.readLatest = async () => {
+      const head = await readLatest();
+      if (!head) return null;
+      const parsed = JSON.parse(head.canonicalStatement) as Record<string, unknown>;
+      const signature = String(parsed.signature);
+      parsed.signature = (signature[0] === "A" ? "B" : "A") + signature.slice(1);
+      const canonicalStatement = JSON.stringify(parsed);
+      const anchorDigest = createHash("sha256").update(canonicalStatement, "utf8").digest("hex");
+      return { ...head, canonicalStatement, anchorDigest };
+    };
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "anchor_invalid",
+        errors: ["anchor_signature_invalid"],
+      });
+  });
+
+  it("fails closed when the anchor signing key is revoked by verification policy", async () => {
+    const state = await fixture();
+    state.anchorTrustedKeys.resolve = async () => {
+      const resolved = await fixtureAnchorRevokedKey();
+      return resolved;
+    };
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "anchor_invalid",
+        errors: ["anchor_signing_key_revoked"],
       });
   });
 
