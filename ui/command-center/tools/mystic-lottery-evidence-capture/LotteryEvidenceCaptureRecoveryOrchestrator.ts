@@ -178,12 +178,16 @@ async function resolveAndVerifyPointer(input: {
       throw new Error("Resolved target pair identity does not match the committed live pointer");
     }
     const snapshot = await exportResolvedSnapshot(targetPair);
-    if (snapshot.payloadDigest !== input.pointer.payloadDigest) {
-      throw new Error("Resolved target pair payload digest does not match the committed live pointer");
-    }
+    // The pointer digest is the immutable seed-snapshot identity registered at
+    // activation. The active audit/archive pair is append-only and may advance
+    // after Worker operations, so startup must verify the current state against
+    // the signed anchor rather than pinning its entire mutable tail to that seed
+    // digest. Exact digest/byte equality remains mandatory when an expected
+    // snapshot is supplied for recovery idempotency or post-promotion checking.
     if (input.expectedSnapshot &&
-        serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot) !==
-        serializeLotteryEvidenceCaptureRecoverySnapshot(input.expectedSnapshot)) {
+        (snapshot.payloadDigest !== input.pointer.payloadDigest ||
+         serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot) !==
+         serializeLotteryEvidenceCaptureRecoverySnapshot(input.expectedSnapshot))) {
       throw new Error("Resolved target pair canonical bytes differ from the requested recovery snapshot");
     }
     await verifySnapshotTrust(snapshot, input.trust);
