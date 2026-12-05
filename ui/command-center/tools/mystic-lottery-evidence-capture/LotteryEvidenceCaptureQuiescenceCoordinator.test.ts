@@ -250,6 +250,15 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
           expect(metadata.takeover_generation).toBe(0);
           expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_challenges").get()).toEqual({ count: 0 });
           expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_receipts").get()).toEqual({ count: 0 });
+          verify.prepare("INSERT INTO lottery_evidence_capture_quiescence_takeover_receipts (receipt_id, takeover_generation, database_uuid, freeze_id, freeze_epoch, prior_mode, prior_owner_instance_id, prior_owner_host, prior_owner_pid, new_owner_instance_id, new_owner_host, new_owner_pid, challenge_id, challenge_sha256, participant_manifest_digest, lease_inventory_sha256, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, taken_over_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+            "synthetic-takeover-receipt", 1, metadata.database_uuid, "freeze-001", 1, "FROZEN",
+            "old-owner", "old-host", 1111, "new-owner", "new-host", 2222, "challenge-001",
+            "a".repeat(64), manifestDigest, "b".repeat(64), "test-supervisor", "c".repeat(64),
+            "incident:test/takeover", "d".repeat(64), "e".repeat(64), "f".repeat(64),
+            "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:01.000Z",
+          );
+          expect(() => verify.prepare("UPDATE lottery_evidence_capture_quiescence_takeover_receipts SET authority_id = 'forged'").run()).toThrow("append-only");
+          expect(() => verify.prepare("DELETE FROM lottery_evidence_capture_quiescence_takeover_receipts").run()).toThrow("append-only");
           expect(verify.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
           databaseUuid = metadata.database_uuid;
         } finally { verify.close(); }
