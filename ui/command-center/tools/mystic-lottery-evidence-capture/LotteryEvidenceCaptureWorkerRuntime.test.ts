@@ -29,7 +29,7 @@ function makePointer(generation: number, suffix: string): LotteryEvidenceCapture
     activationId: "activation-" + suffix,
     auditStoreId: "audit-" + suffix,
     archiveStoreId: "archive-" + suffix,
-    payloadDigest: suffix.padStart(64, "0").slice(-64),
+    payloadDigest: generation.toString(16).repeat(64).slice(0, 64),
   };
 }
 
@@ -64,10 +64,8 @@ function makeResolution(
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  let reject!: (error: unknown) => void;
   const promise = new Promise<T>((resolvePromise, rejectPromise) => {
     resolve = resolvePromise;
-    reject = rejectPromise;
   });
   return { promise, resolve, reject };
 }
@@ -110,6 +108,7 @@ function createRuntimeHarness(options: {
   };
   const createdWorkers: Array<{
     readonly pairIdentity: string;
+    readonly sharedDependencies: typeof sharedDependencies;
     readonly worker: {
       capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
     };
@@ -125,7 +124,7 @@ function createRuntimeHarness(options: {
       : {
           capture: vi.fn(async () => resultOne),
         };
-    createdWorkers.push({ pairIdentity: targetPair.pairIdentity, worker });
+    createdWorkers.push({ pairIdentity: targetPair.pairIdentity, worker, sharedDependencies });
     return worker;
   });
   const warnings: string[] = [];
@@ -144,6 +143,7 @@ function createRuntimeHarness(options: {
     orchestrator,
     sharedDependencies,
     createdWorkers,
+    createWorker,
     warnings,
     initialPair,
     setAuthoritativePointer(pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null) {
@@ -207,7 +207,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       orchestrator: harness.orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
       activationStore: harness.activationStore,
       sharedDependencies: harness.sharedDependencies,
-      createWorker: harness.createdWorkers as never,
+      createWorker: vi.fn() as never,
       drainTimeoutMs: -1,
     })).toThrow(/drainTimeoutMs/);
   });
@@ -302,10 +302,10 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     const [firstCall, secondCall] = harness.createdWorkers;
     expect(firstCall.pairIdentity).toBe(pairOne.pairIdentity);
     expect(secondCall.pairIdentity).toBe(pairTwo.pairIdentity);
-    expect(harness.createWorker.mock.calls[0][0].sharedDependencies).toBe(harness.sharedDependencies);
-    expect(harness.createWorker.mock.calls[1][0].sharedDependencies).toBe(harness.sharedDependencies);
-    expect(harness.sharedDependencies.attemptLedger).toBe(harness.sharedDependencies.attemptLedger);
-    expect(harness.sharedDependencies.immutableObjectStore).toBe(harness.sharedDependencies.immutableObjectStore);
+    expect(firstCall.sharedDependencies).toBe(harness.sharedDependencies);
+    expect(secondCall.sharedDependencies).toBe(harness.sharedDependencies);
+    expect(firstCall.sharedDependencies.attemptLedger).toBe(secondCall.sharedDependencies.attemptLedger);
+    expect(firstCall.sharedDependencies.immutableObjectStore).toBe(secondCall.sharedDependencies.immutableObjectStore);
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(pairTwo.close).not.toHaveBeenCalled();
   });
