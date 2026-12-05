@@ -1,3 +1,5 @@
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -268,23 +270,33 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const manifestDigest = initial.participantManifestDigest;
     initial.close();
 
-    const simulatedCrashedOwner = new DatabaseSync(f.databasePath);
-    simulatedCrashedOwner.prepare(`
-      INSERT INTO lottery_evidence_capture_quiescence_operation_leases (
-        lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest,
-        owner_host, owner_pid, owner_instance_id, acquired_at
-      ) VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)
-    `).run(
-      "stale-lease-from-crashed-process",
-      "xosomb.capture",
-      JSON.stringify(["capture.xosomb.direct"]),
-      manifestDigest,
-      "synthetic-host",
-      9191,
-      "crashed-process-instance",
-      "2026-12-06T00:00:00.000Z",
-    );
-    simulatedCrashedOwner.close();
+    const childScript = String.raw`
+      const { DatabaseSync } = require("node:sqlite");
+      const db = new DatabaseSync(process.argv[1]);
+      db.prepare(
+        "INSERT INTO lottery_evidence_capture_quiescence_operation_leases (" +
+        "lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
+        "owner_host, owner_pid, owner_instance_id, acquired_at" +
+        ") VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)"
+      ).run(
+        "stale-lease-from-crashed-process",
+        "xosomb.capture",
+        JSON.stringify(["capture.xosomb.direct"]),
+        process.argv[2],
+        "synthetic-host",
+        9191,
+        "crashed-process-instance",
+        "2026-12-06T00:00:00.000Z"
+      );
+      db.close();
+      process.stdout.write("lease-row-persisted\\n");
+    `;
+    const child = spawn(process.execPath, ["-e", childScript, f.databasePath, manifestDigest], {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    const [childCode, childSignal] = await once(child, "exit") as [number | null, NodeJS.Signals | null];
+    expect(childCode).toBe(0);
+    expect(childSignal).toBeNull();
 
     const restarted = coordinator(f.databasePath);
     try {
