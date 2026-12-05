@@ -532,7 +532,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     const harness = createRuntimeHarness({
       initialPointer: pointerOne,
       initialResolution: makeResolution(pointerOne, pairOne),
-      createWorker: (pair) => {
+      createWorker: (_pair) => {
         factoryCall += 1;
         if (factoryCall === 2) throw new Error("synthetic construction failure");
         return { capture: async () => resultOne };
