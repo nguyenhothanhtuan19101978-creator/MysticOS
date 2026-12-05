@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from "node:crypto";
+import { createHash, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
@@ -22,7 +22,7 @@ const emptyPayload = (): LotteryEvidenceCaptureRecoverySnapshotPayload => ({
   archiveEntries: [],
 });
 
-function createGenesisAnchor() {
+function createGenesisAnchor(auditEventSequence = 0, auditHeadHash = "0".repeat(64)) {
   const keys = generateKeyPairSync("ed25519");
   const statement = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
     statement: {
@@ -30,8 +30,8 @@ function createGenesisAnchor() {
       domain: "mystic-lottery-independent-recovery-anchor-v1",
       anchorSequence: 1,
       previousAnchorDigest: null,
-      auditEventSequence: 0,
-      auditHeadHash: "0".repeat(64),
+      auditEventSequence,
+      auditHeadHash,
       archiveSequence: 0,
       archiveHeadCheckpointDigest: null,
       checkpointSequence: 0,
@@ -105,6 +105,41 @@ describe("LotteryEvidenceCaptureRecoverySnapshot", () => {
   it("verifies an empty snapshot against a trusted signed genesis anchor", async () => {
     const anchor = createGenesisAnchor();
     const snapshot = createLotteryEvidenceCaptureRecoverySnapshot(emptyPayload());
+    const result = await verifyLotteryEvidenceCaptureRecoverySnapshot({
+      snapshot,
+      anchor: anchor.statement,
+      anchorTrustedKeys: anchor.anchorTrustedKeys,
+      archiveTrustedKeys: anchor.archiveTrustedKeys,
+    });
+    expect(result).toEqual({ valid: true, errors: [] });
+  });
+
+  it("verifies an exact audit event and hash-chain prefix against the signed anchor", async () => {
+    const eventJson = '{"idempotencyKey":"capture-1"}';
+    const eventHash = createHash("sha256").update(eventJson, "utf8").digest("hex");
+    const chainPayload = JSON.stringify({
+      algorithmVersion: 1,
+      domain: "mystic-lottery-evidence-audit-chain",
+      eventHash,
+      idempotencyKey: "capture-1",
+      previousChainHash: "0".repeat(64),
+      sequence: 1,
+    });
+    const chainHash = createHash("sha256").update(chainPayload, "utf8").digest("hex");
+    const payload = {
+      ...emptyPayload(),
+      auditEvents: [{ idempotencyKey: "capture-1", eventJson }],
+      auditChain: [{
+        sequence: 1,
+        idempotencyKey: "capture-1",
+        eventHash,
+        previousChainHash: "0".repeat(64),
+        chainHash,
+        algorithmVersion: 1 as const,
+      }],
+    };
+    const anchor = createGenesisAnchor(1, chainHash);
+    const snapshot = createLotteryEvidenceCaptureRecoverySnapshot(payload);
     const result = await verifyLotteryEvidenceCaptureRecoverySnapshot({
       snapshot,
       anchor: anchor.statement,
