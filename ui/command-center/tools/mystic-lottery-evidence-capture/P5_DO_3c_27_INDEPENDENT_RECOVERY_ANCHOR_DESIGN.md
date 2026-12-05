@@ -302,3 +302,9 @@ Acceptance criteria: recovery reads no active pointer (the uncommitted row must 
 A child OS process calls the production activation-store CAS method. Only after the method returns (its SQLite COMMIT has completed) does the child create a marker and intentionally withhold its result while remaining alive. The parent waits for that marker, terminates the child, and opens a fresh store connection.
 
 Acceptance criteria: the fresh process reads the exact committed pointer; retrying the old expected generation with a different candidate returns false; the committed pointer remains unchanged. This models a lost caller response after a successful commit. It is not a power-loss or storage-device failure simulation.
+
+### 27.3c.3.4 — WAL crash recovery and checkpoint (authored; Machine 2 verification pending)
+
+A child process opens the production SQLite activation store, performs a generation-0-to-1 CAS, signals only after the CAS method returns, and remains alive so its SQLite connection is still open. The parent verifies that the database WAL file exists and contains frames, terminates the child, then opens a fresh store to force SQLite WAL recovery.
+
+Acceptance criteria: the recovered pointer exactly matches the committed candidate; an explicit `PRAGMA wal_checkpoint(TRUNCATE)` reports no busy reader/writer; after checkpoint and another fresh reopen, the same pointer remains; retrying the old generation with a conflicting candidate returns false and leaves the pointer unchanged. This is a local process-termination/WAL recovery test, not a power-loss or hardware-cache durability test.
