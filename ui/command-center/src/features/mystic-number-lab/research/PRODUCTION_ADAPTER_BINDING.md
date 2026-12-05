@@ -830,3 +830,51 @@ run succeeds. The normal local build remains unsigned and reports UNANCHORED
 when no external trust pin is supplied. Production adapters, approved
 preregistration, production datasets and real research execution remain
 disabled. Máy 2 tests and workflow execution are pending.
+
+## Forward-compatible probability forecast adapter architecture
+
+This section extends the existing P3/P4 adapter map as a future design target. It does not declare a production forecasting adapter implemented or approved.
+
+### Distinguish existing validation roles from forecast-producing models
+
+The repository currently has:
+- P3MeasurementAdapterContract.ts for descriptive CSI/TIR/HMM measurement outputs;
+- ResearchPipelineAdapters in ResearchPipelineOrchestrator.ts, with runNullValidation, runWalkForwardValidation and runConformalValidation evidence stages;
+- P4ValidationAdapterRegistry.ts for stage-specific validation executors;
+- ExperimentRunContracts.ts for dataset, window, method, null-model, hypothesis, adapter provenance and artifact references.
+
+These are real research/validation foundations. The current runNullValidation is a null/surrogate statistical test stage, not a probability forecast baseline. The current walk-forward and conformal roles accept evidence-producing executors; their interfaces do not by themselves establish forecast-specific log-loss/Brier scoring or valid time-series coverage. No completed ProductionAdapterContracts or common forecast-distribution adapter API is implied by these names.
+
+### Proposed forecast adapter contract
+
+A future PredictionOutputContract should bind:
+- lottery/region/issuer/issuance/station/tier scope and explicit target/event definition;
+- finite candidate-universe identity and ordered candidate IDs (string-preserving);
+- one normalized probability per candidate;
+- forecast origin, information cutoff, target horizon/identity and training-window boundary;
+- dataset identity/content hash and exact feature provenance;
+- adapter/model/method/configuration versions and implementation hash;
+- seed and actual PRNG algorithm when stochastic fitting/sampling is used;
+- calibration/uncertainty metadata, limitations and result status.
+
+A distribution must reject duplicate or missing candidates, non-finite/negative probabilities, values above one, and probability mass that does not sum to one within a declared tolerance. A fixed 100-candidate vector is not universal: the candidate universe must come from the selected validated lottery/event definition. Preserve leading zeroes and categorical identity.
+
+### Proposed adapter families and evaluation boundary
+
+1. **Baseline:** NullModelProductionAdapter is a forecast-producing benchmark, separate from the existing null-test stage. Uniform probabilities are permitted only under an explicit equiprobability model; a versioned training-window empirical-frequency baseline is a distinct benchmark.
+2. **Statistical:** HMM/regime and hazard/survival adapters must define the observed event, state/risk set, fitting procedure and forecast horizon.
+3. **Feature/ML:** lag, rolling and calendar features must be derived as-of each origin. Scaling, encoding, feature selection and hyperparameter fitting occur inside that fold only.
+4. **Structural experts:** CSI, TIR, Kinh Dịch and other candidate signals are optional, independently versioned experts/features. Their presence is not evidence of incremental predictive value.
+5. **Ensemble/meta learner:** stacking/Bayesian averaging is downstream of aligned out-of-sample component forecasts; meta-weights must be trained chronologically without final-holdout access.
+6. **Conformal layer:** requires a declared score, calibration partition, alpha and candidate universe. Time-series dependence/drift prevents automatic claims of exchangeability-based coverage.
+
+### Forecast-specific acceptance gates
+
+- All adapters consume the same immutable as-of-bounded input history and declare matching scope, target, horizon and evaluation origins.
+- Baseline and candidate models are scored on identical untouched chronological targets.
+- Log-loss, Brier score and calibration diagnostics are reported with counts, uncertainty and fold-level detail.
+- Paired loss inference (Diebold–Mariano or an assumption-appropriate permutation/block-bootstrap test) accounts for serial dependence and the declared multiple-testing family.
+- Model selection, calibration, tuning and ensemble fitting never use the final holdout.
+- Failure to beat the baseline, inadequate calibration, unstable folds or unsupported assumptions remain explicit negative/inconclusive outcomes; no promotion is inferred from an unadjusted p-value.
+
+These gates are a future forecast-specific design. They do not authorize an application-owned execution workflow, auto-run, Scheduler, production data source, betting UI or deployment.
