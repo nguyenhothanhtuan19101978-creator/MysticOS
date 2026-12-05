@@ -23,7 +23,10 @@ import {
 
 const GENESIS_HASH = "0".repeat(64);
 
-async function fixture() {
+async function fixture(options?: {
+  anchorAuditSequence?: number;
+  anchorAuditHeadHash?: string;
+}) {
   const anchorPair = generateKeyPairSync("ed25519");
   const archivePair = generateKeyPairSync("ed25519");
   const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint([], archivePair.privateKey,
@@ -49,8 +52,8 @@ async function fixture() {
       domain: "mystic-lottery-independent-recovery-anchor-v1",
       anchorSequence: 1,
       previousAnchorDigest: null,
-      auditEventSequence: 0,
-      auditHeadHash: GENESIS_HASH,
+      auditEventSequence: options?.anchorAuditSequence ?? 0,
+      auditHeadHash: options?.anchorAuditHeadHash ?? GENESIS_HASH,
       archiveSequence: 1,
       archiveHeadCheckpointDigest: record.checkpointDigest,
       checkpointSequence: checkpoint.sequence,
@@ -152,6 +155,39 @@ describe("reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
         status: "rollback_detected",
         anchorSequence: 1,
         localArchiveSequence: 0,
+      });
+  });
+
+  it("detects audit-only rollback while archive and outbox remain current", async () => {
+    const state = await fixture({
+      anchorAuditSequence: 1,
+      anchorAuditHeadHash: "1".repeat(64),
+    });
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "rollback_detected",
+        errors: ["local_audit_head_behind_or_diverged_from_anchor"],
+      });
+  });
+
+  it("detects simultaneous audit, archive and outbox rollback to an older valid snapshot", async () => {
+    const state = await fixture({
+      anchorAuditSequence: 1,
+      anchorAuditHeadHash: "1".repeat(64),
+    });
+    state.archiveReader.ids = [];
+    state.outbox.batches = [];
+    await expect(reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor(state))
+      .resolves.toMatchObject({
+        status: "rollback_detected",
+        anchorSequence: 1,
+        localAuditSequence: 0,
+        localArchiveSequence: 0,
+        errors: expect.arrayContaining([
+          "local_audit_head_behind_or_diverged_from_anchor",
+          "local_archive_head_behind_or_diverged_from_anchor",
+          "local_checkpoint_outbox_behind_or_diverged_from_anchor",
+        ]),
       });
   });
 
