@@ -125,9 +125,11 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
         throw new Error("Fresh recovery audit target is not empty");
       }
 
-      const archiveEntries = await createdArchiveStore.exportCanonicalEntries();
+      // A new archive has no genesis entry yet, so exportCanonicalEntries()
+      // correctly rejects it as an empty chain. Verify emptiness through the
+      // provider's complete record listing instead.
       const archiveRecordIds = await createdArchiveStore.list();
-      if (archiveEntries.length !== 0 || archiveRecordIds.length !== 0) {
+      if (archiveRecordIds.length !== 0) {
         throw new Error("Fresh recovery archive target is not empty");
       }
 
