@@ -1,6 +1,6 @@
 # P5.DO.3c.30 — Read-only Diagnostic Source-Race Verification
 
-**Status: IMPLEMENTED — MACHINE 2 VERIFICATION PENDING**  
+**Status: IMPLEMENTED — MACHINE 2 VITEST PASS; TYPESCRIPT CHECK PENDING**  
 **Production: BLOCKED**
 
 ## Objective
@@ -50,3 +50,14 @@ Target revision containing the source recheck and deterministic race test:
 ## Safety boundary
 
 This milestone is synthetic regression coverage only. It does not authorize production capture, scheduler or endpoint activation, recovery mutation, cloud transfer, independent custody, WORM claims, or RPO/RTO claims. **Production remains BLOCKED.**
+
+## Machine 2 verification update — 2026-12-06
+
+Operator-supplied output confirms Machine 2 fast-forwarded to `fbfe4346f1d89c13a1a8539a3f661f3b0cfbd142`.
+
+- Focused `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.test.ts`: **1 file / 7 tests PASS** (1.78s total).
+- Complete `tools/mystic-lottery-evidence-capture` suite: **36 files / 320 tests PASS** (60.22s).
+- The focused race regression is included in the 7 passing diagnostic tests; the full module suite also includes it.
+- A separate TypeScript `tsc -p .\\tsconfig.lottery-worker.json --noEmit` invocation/output was not present in the supplied transcript. TypeScript verification remains pending and is not marked PASS.
+
+The new source recheck and deterministic race test therefore have Machine 2 Vitest evidence. The residual final check-to-return race and lack of an atomic cross-database snapshot remain explicit limitations. Production remains **BLOCKED**.
