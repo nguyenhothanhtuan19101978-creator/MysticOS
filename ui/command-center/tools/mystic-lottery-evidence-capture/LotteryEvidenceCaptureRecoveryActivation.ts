@@ -142,7 +142,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     } catch (failure) {
       readBackError = failure instanceof Error ? failure.message : "unknown read-back error";
     }
-    if (readBack && samePointer(readBack, next)) {
+    if (readBack && isValidPointer(readBack) && samePointer(readBack, next)) {
       return Object.freeze({ disposition: "promoted", pointer: readBack });
     }
     throw new Error(
@@ -185,16 +185,22 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   return Object.freeze({ disposition: "promoted", pointer: readBack });
 }
 
-function isValidPointer(value: LotteryEvidenceCaptureRecoveryLiveStatePointer): boolean {
-  const keys = Object.keys(value).sort();
+function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const pointer = value as Record<string, unknown>;
+  const keys = Object.keys(pointer).sort();
   const expected = ["activationId", "archiveStoreId", "auditStoreId", "generation", "payloadDigest"];
   return keys.length === expected.length && keys.every((key, index) => key === expected[index]) &&
-    Number.isSafeInteger(value.generation) && value.generation >= 1 &&
-    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.activationId) &&
-    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.auditStoreId) &&
-    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value.archiveStoreId) &&
-    value.auditStoreId !== value.archiveStoreId &&
-    /^[a-f0-9]{64}$/.test(value.payloadDigest);
+    Number.isSafeInteger(pointer.generation) && (pointer.generation as number) >= 1 &&
+    typeof pointer.activationId === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(pointer.activationId) &&
+    typeof pointer.auditStoreId === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(pointer.auditStoreId) &&
+    typeof pointer.archiveStoreId === "string" &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(pointer.archiveStoreId) &&
+    pointer.auditStoreId !== pointer.archiveStoreId &&
+    typeof pointer.payloadDigest === "string" &&
+    /^[a-f0-9]{64}$/.test(pointer.payloadDigest);
 }
 
 function samePointer(
