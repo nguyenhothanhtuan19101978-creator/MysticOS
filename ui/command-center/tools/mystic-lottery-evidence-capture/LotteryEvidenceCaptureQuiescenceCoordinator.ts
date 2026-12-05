@@ -1119,9 +1119,11 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     this.ensureOpen();
     const validated = this.validateOwnerTerminationAttestation(attestation);
     const payload = validated.payload;
+    if (payload.lease.epoch >= payload.reconciliation.epoch) {
+      throw new Error("Owner-termination attestation lease epoch is not older than its freeze epoch");
+    }
     const initialState = this.requireState();
-    if (payload.lease.epoch >= payload.reconciliation.epoch ||
-        initialState.mode !== "RECOVERY_REQUIRED" ||
+    if (initialState.mode !== "RECOVERY_REQUIRED" ||
         initialState.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
         initialState.freeze_id !== payload.reconciliation.freezeId ||
         initialState.epoch !== payload.reconciliation.epoch ||
@@ -1143,8 +1145,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
 
     return this.transaction(() => {
       const state = this.requireState();
-      if (payload.lease.epoch >= payload.reconciliation.epoch ||
-          state.mode !== "RECOVERY_REQUIRED" ||
+      if (state.mode !== "RECOVERY_REQUIRED" ||
           state.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
           state.freeze_id !== payload.reconciliation.freezeId ||
           state.epoch !== payload.reconciliation.epoch ||
