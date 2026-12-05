@@ -115,7 +115,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     try {
       expect(digest).toMatch(/^[a-f0-9]{64}$/);
       expect(first.getStatus()).toMatchObject({
-        schemaVersion: 2,
+        schemaVersion: 3,
         mode: "OPEN",
         epoch: 0,
         activeLeaseCount: 0,
@@ -200,6 +200,85 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it.each(["OPEN", "FREEZING", "FROZEN", "RECOVERY_REQUIRED"] as const)(
+    "migrates schema v2 from %s while preserving state, leases and .33 receipts",
+    mode => {
+      const f = fixture();
+      const initial = coordinator(f.databasePath);
+      const manifestDigest = initial.participantManifestDigest;
+      initial.close();
+      const db = new DatabaseSync(f.databasePath);
+      let beforeState: Record<string, unknown>;
+      let beforeLeases: unknown[];
+      let beforeReceipts: unknown[];
+      try {
+        const activeFreeze = mode !== "OPEN";
+        db.prepare("UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, mode = ?, epoch = ?, freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, freeze_started_at = ?, last_error_code = ? WHERE singleton_id = 1").run(
+          mode, activeFreeze ? 4 : 0, activeFreeze ? "legacy-freeze-004" : null,
+          activeFreeze ? "legacy-owner-instance" : null, activeFreeze ? "legacy-host" : null,
+          activeFreeze ? 8181 : null, activeFreeze ? "2026-12-01T00:00:00.000Z" : null,
+          mode === "RECOVERY_REQUIRED" ? "legacy_recovery_required" : null,
+        );
+        const insertLease = db.prepare("INSERT INTO lottery_evidence_capture_quiescence_operation_leases (lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, owner_host, owner_pid, owner_instance_id, acquired_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+        insertLease.run("legacy-lease-a", 1, "xosomb.capture", JSON.stringify(["capture.xosomb.direct"]), manifestDigest, "legacy-host", 8182, "legacy-worker-a", "2026-11-30T00:00:00.000Z");
+        insertLease.run("legacy-lease-b", 2, "lottery-worker.capture", JSON.stringify(["capture.lottery.direct"]), manifestDigest, "legacy-host", 8183, "legacy-worker-b", "2026-11-30T00:01:00.000Z");
+        db.prepare("INSERT INTO lottery_evidence_capture_quiescence_owner_termination_receipts (receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, reconciled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+          "legacy-reconciliation-receipt", "legacy-freeze-003", 3, "already-reconciled-lease",
+          JSON.stringify({ leaseId: "already-reconciled-lease", epoch: 2 }), "legacy-supervisor",
+          "a".repeat(64), "incident:legacy/receipt", "b".repeat(64), "c".repeat(64),
+          "d".repeat(64), "2026-11-30T00:02:00.000Z", "2026-11-30T00:03:00.000Z",
+        );
+        beforeState = db.prepare("SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get() as Record<string, unknown>;
+        beforeLeases = db.prepare("SELECT * FROM lottery_evidence_capture_quiescence_operation_leases ORDER BY lease_id").all();
+        beforeReceipts = db.prepare("SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id").all();
+        db.exec("DROP TABLE lottery_evidence_capture_quiescence_metadata");
+        db.exec("DROP TABLE lottery_evidence_capture_quiescence_takeover_challenges");
+        db.exec("DROP TABLE lottery_evidence_capture_quiescence_takeover_receipts");
+      } finally { db.close(); }
+      const migrated = coordinator(f.databasePath);
+      try {
+        expect(migrated.getStatus()).toMatchObject({ schemaVersion: 3, mode, activeLeaseCount: 2, participantManifestDigest: manifestDigest });
+        const verify = new DatabaseSync(f.databasePath);
+        let databaseUuid: string;
+        try {
+          const afterState = verify.prepare("SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get() as Record<string, unknown>;
+          expect({ ...afterState, schema_version: 2 }).toEqual(beforeState);
+          expect(verify.prepare("SELECT * FROM lottery_evidence_capture_quiescence_operation_leases ORDER BY lease_id").all()).toEqual(beforeLeases);
+          expect(verify.prepare("SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id").all()).toEqual(beforeReceipts);
+          const metadata = verify.prepare("SELECT database_uuid, takeover_generation FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1").get() as { database_uuid: string; takeover_generation: number };
+          expect(metadata.database_uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
+          expect(metadata.takeover_generation).toBe(0);
+          expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_challenges").get()).toEqual({ count: 0 });
+          expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_receipts").get()).toEqual({ count: 0 });
+          expect(verify.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
+          databaseUuid = metadata.database_uuid;
+        } finally { verify.close(); }
+        migrated.close();
+        const reopened = coordinator(f.databasePath);
+        try {
+          const check = new DatabaseSync(f.databasePath);
+          try { expect((check.prepare("SELECT database_uuid FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1").get() as { database_uuid: string }).database_uuid).toBe(databaseUuid); }
+          finally { check.close(); }
+          expect(reopened.getStatus()).toMatchObject({ schemaVersion: 3, mode, activeLeaseCount: 2 });
+        } finally { reopened.close(); }
+      } finally { try { migrated.close(); } catch { /* already closed */ } f.cleanup(); }
+    },
+  );
+
+  it("rejects schema-v2 migration with a mismatched manifest and leaves the legacy state untouched", () => {
+    const f = fixture();
+    const initial = coordinator(f.databasePath);
+    initial.close();
+    const db = new DatabaseSync(f.databasePath);
+    try { db.prepare("UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, participant_manifest_digest = ? WHERE singleton_id = 1").run("f".repeat(64)); }
+    finally { db.close(); }
+    expect(() => coordinator(f.databasePath)).toThrow("schema v2 migration requires the exact v2 participant manifest");
+    const verify = new DatabaseSync(f.databasePath);
+    try {
+      expect(verify.prepare("SELECT schema_version, participant_manifest_digest FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get()).toEqual({ schema_version: 2, participant_manifest_digest: "f".repeat(64) });
+      expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_metadata").get()).toEqual({ count: 1 });
+    } finally { verify.close(); f.cleanup(); }
+  });
   it("allows concurrent operations and reuses the parent's lease for nested participants", async () => {
     const f = fixture();
     const first = coordinator(f.databasePath);
