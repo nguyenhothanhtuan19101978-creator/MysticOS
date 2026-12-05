@@ -4,10 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import {
-  LotteryEvidenceCaptureQuiescenceCoordinator,
-  type LotteryEvidenceCaptureQuiescenceFreezeCapability,
-} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import { LotteryEvidenceCaptureQuiescenceCoordinator } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 function fixture() {
   const directory = mkdtempSync(join(tmpdir(), "mystic-quiescence-coordinator-"));
@@ -313,13 +310,10 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const f = fixture();
     const first = coordinator(f.databasePath);
     const second = coordinator(f.databasePath);
-    let capability: LotteryEvidenceCaptureQuiescenceFreezeCapability | undefined;
     try {
       const result = await first.acquireFreeze(100, 1);
       expect(result.disposition).toBe("frozen");
       if (result.disposition !== "frozen") throw new Error("Expected a frozen result");
-      capability = result.capability;
-
       const forged = Object.freeze({ ...result.capability });
       expect(() => first.validateFreezeCapability(forged))
         .toThrow("forged, stale, released or owned by another coordinator");
