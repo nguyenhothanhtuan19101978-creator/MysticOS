@@ -172,6 +172,7 @@ Machine 1 has separately verified the XOSOMB child-process recovery suite (10/10
 `LotteryEvidenceCaptureWorkerRuntime.ts` adds a parallel, explicitly constructed runtime. It does not change existing `LotteryEvidenceCaptureWorker` construction or silently switch existing callers to the activation pointer.
 
 The runtime:
+- The activation pointer's `payloadDigest` remains the immutable digest of the seed snapshot registered at promotion. It is not rewritten as audit/archive rows are appended. On startup, the resolver checks that pointer digest against the provider-owned registry row and reopens the exact pair; the orchestrator then exports the complete current SQLite state and verifies audit hash-chain continuity, every archive record/link signature, checkpoint-to-audit prefix consistency, and the signed anchor's audit/archive prefix. Valid appended tail rows are allowed; a broken chain, missing or cross-paired store, malformed entry, bad signature, or anchor-prefix mismatch fails closed. An identical recovery activation retry therefore remains idempotent after live-state growth, without pretending the current snapshot digest is still the seed digest.
 - Resolves and verifies the current activation pointer before constructing a Worker.
 - Exposes capture through a generation lease, pinning one audit/archive pair for the complete capture operation.
 - Supports caller-driven `refresh()` only; it adds no polling timer or scheduler.
