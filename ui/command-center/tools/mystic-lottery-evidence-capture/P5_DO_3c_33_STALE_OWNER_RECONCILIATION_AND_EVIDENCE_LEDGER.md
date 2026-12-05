@@ -51,13 +51,13 @@ Any v1 database in `FREEZING`, `FROZEN`, `RECOVERY_REQUIRED`, with active leases
 ## 5. Synthetic coverage added
 
 The coordinator test file now covers:
-- safe schema-v1 migration only from `OPEN` with zero leases;
-- a trusted Ed25519 attestation that matches the precise lease and freeze;
-- append-only reconciliation receipt behavior;
-- rejection of a forged signature and of an authority absent from the coordinator trust configuration;
-- rejection of reconciliation once the lease set has already drained.
+- safe schema-v1 migration only from `OPEN` with zero leases, and refusal to migrate while any lease remains;
+- a trusted Ed25519 attestation that matches the precise freeze, pre-freeze lease epoch, complete lease identity and participant manifest;
+- append-only receipt behavior and the recorded SHA-256 fingerprint of the trusted public key;
+- rejection of a forged signature, altered lease identity, an untrusted authority and evidence timestamped before the freeze;
+- rejection of reconciliation once all leases have drained.
 
-The coordinator test file now contains **17 test cases**. The .33 additions cover safe schema-v1 migration, refusal to migrate when a lease remains, valid exact-lease attestation, append-only receipt controls, untrusted/forged signatures, pre-freeze evidence-time rejection and the no-lease drain boundary. The tests use generated test-only Ed25519 keys and synthetic SQLite lease rows. They do not prove that a real Windows service supervisor can identify a process incarnation, establish that a process and all its children can no longer write, or safely manage production signing keys.
+The coordinator test file now contains **17 test cases** (11 baseline .32 cases and 6 .33 additions). The tests use generated test-only Ed25519 keys and synthetic SQLite lease rows. They do not prove that a real Windows service supervisor can identify a process incarnation, establish that a process and all its children can no longer write, or safely manage production signing keys.
 
 ## 6. Unresolved trust and operational gates
 
