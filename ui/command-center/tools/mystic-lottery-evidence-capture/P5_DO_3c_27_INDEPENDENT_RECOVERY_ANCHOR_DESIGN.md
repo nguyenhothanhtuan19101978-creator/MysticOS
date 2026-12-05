@@ -183,3 +183,16 @@ The snapshot is content-addressed with SHA-256 over canonical payload JSON. Pars
 The validation function verifies the snapshot against a separately supplied signed anchor and trusted key resolvers. It verifies the complete archive chain and checks the audit, archive, and checkpoint prefixes at the anchor's recorded positions. A local snapshot may legitimately be ahead of the anchor after a crash between archive acknowledgement and anchor advancement; validation therefore requires the anchored prefix to match, not that the current local head equal the anchor head. An older or divergent snapshot fails closed.
 
 This increment defines and validates a recovery snapshot only. It does not yet export rows directly from the SQLite audit sink, import into a SQLite restore target, or provide atomic database replacement. No source database is modified. The authored unit tests cover canonical round-trip, digest tampering, malformed audit ordering/counts, trusted genesis verification, unknown anchor key, and snapshot-behind-anchor rejection. Machine 2 test and TypeScript verification are required before this slice is accepted.
+
+
+### 27.3b — SQLite snapshot export and restore primitives (authored; Machine 2 verification pending)
+
+The SQLite audit sink now exposes a transactionally consistent read export of audit event JSON, chronological hash-chain rows, and checkpoint outbox rows. Export verifies the audit chain first and rejects orphaned/missing event rows. The separate SQLite archive provider exports exact canonical entry bytes only after full-chain verification.
+
+Restore primitives target newly created empty databases only:
+- Audit events, chain rows, and outbox are inserted in one `BEGIN IMMEDIATE` transaction; event identity, event digest, chain continuity (via post-insert verification), canonical checkpoint JSON, and prepared archive-entry identity are checked. Any failure rolls the audit transaction back.
+- Archive entries are restored in order from genesis, with exact-byte read-back after each append and a final full-chain/signature verification.
+- SQLite cannot atomically commit across the audit and archive database files. A failed multi-database restore therefore leaves a disposable partial target; the recovery operator must discard both target files and restart into fresh empty targets. Never point the live worker at a partially restored target.
+- These primitives do not replace the final orchestration gate: the complete reconstructed snapshot must still be parsed, verified against the independently supplied signed anchor, and reconciled across audit, outbox, and archive before activation.
+
+No automatic source database replacement, filesystem swap, external transfer, or cloud destination is implemented. Machine 2 must run targeted tests and the TypeScript project check before this increment is accepted.
