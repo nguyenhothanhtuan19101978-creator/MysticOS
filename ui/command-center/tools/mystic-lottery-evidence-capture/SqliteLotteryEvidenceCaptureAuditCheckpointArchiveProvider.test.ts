@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import { archiveLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpointArchiveCoordinator.js";
 import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
@@ -62,7 +63,7 @@ function fixture() {
       record,
       privateKey,
     }));
-  return { databasePath, trustedKeys, entries };
+  return { databasePath, trustedKeys, entries, privateKey };
 }
 
 describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
