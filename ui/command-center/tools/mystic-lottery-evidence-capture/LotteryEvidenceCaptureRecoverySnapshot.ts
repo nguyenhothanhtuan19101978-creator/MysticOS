@@ -222,14 +222,17 @@ export function parseLotteryEvidenceCaptureRecoverySnapshot(
 ): LotteryEvidenceCaptureRecoverySnapshot {
   let parsed: unknown;
   try { parsed = JSON.parse(serialized); } catch { throw new Error("Recovery snapshot is not valid JSON"); }
-  if (!exactKeys(parsed, ["payload", "payloadDigest"]) ||
-      typeof parsed.payloadDigest !== "string" || !HASH_PATTERN.test(parsed.payloadDigest)) {
+  if (!exactKeys(parsed, ["payload", "payloadDigest"])) {
+    throw new Error("Recovery snapshot envelope is malformed");
+  }
+  const envelope = parsed as Record<string, unknown>;
+  if (typeof envelope.payloadDigest !== "string" || !HASH_PATTERN.test(envelope.payloadDigest)) {
     throw new Error("Recovery snapshot envelope is malformed");
   }
   const snapshot = createLotteryEvidenceCaptureRecoverySnapshot(
-    parsed.payload as LotteryEvidenceCaptureRecoverySnapshotPayload,
+    envelope.payload as LotteryEvidenceCaptureRecoverySnapshotPayload,
   );
-  if (snapshot.payloadDigest !== parsed.payloadDigest || serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot) !== serialized) {
+  if (snapshot.payloadDigest !== envelope.payloadDigest || serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot) !== serialized) {
     throw new Error("Recovery snapshot digest or canonical encoding mismatch");
   }
   return snapshot;
