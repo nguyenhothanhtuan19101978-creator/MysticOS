@@ -248,3 +248,8 @@ Run the worker TypeScript check and complete feature-folder suite before accepti
 The read-only diagnostic now performs a second full source DB/WAL/SHM manifest verification after reading the temporary copies and completing cryptographic snapshot verification. This is intended to detect source mutation that begins after the initial four-database copy check but before the report is finalized. A deterministic regression test mutates the source audit database from the trusted-anchor resolver during verification and expects `recovery-required` with `diagnostic_source_changed_after_copy:audit.sqlite`.
 
 This additional check narrows the race window; it does not provide an atomic multi-database snapshot, lock SQLite writers, or eliminate the final check-to-return race. The operator's `captureAdmissionFrozen: true` attestation remains mandatory. The new regression test must pass on Machine 2 before this hardening is accepted.
+
+
+## P5.DO.3c.31 — coordinated quiescence barrier design
+
+See [P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md](./P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md) for the design-only proposal to coordinate capture admission, in-flight lease drain, and all evidence-store writers before a read-only diagnostic snapshot. The proposal is not implemented or operationally enabled; all writer call sites must be inventoried and covered before implementation acceptance. Production remains **BLOCKED**.
