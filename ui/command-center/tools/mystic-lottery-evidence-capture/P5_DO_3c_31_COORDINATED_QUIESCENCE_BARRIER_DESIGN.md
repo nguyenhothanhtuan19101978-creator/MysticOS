@@ -1,0 +1,168 @@
+# P5.DO.3c.31 — Coordinated Quiescence Barrier Design
+
+**Status: DESIGN ONLY — IMPLEMENTATION AND MACHINE 2 VERIFICATION PENDING**  
+**Reviewed main baseline:** f4bdac6da07ec10442154022eab89c8ca52e9bd8  
+**Production: BLOCKED**
+
+## 1. Objective
+
+Define an enforceable maintenance barrier for the four SQLite sources used by LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic:
+
+1. activation pointer database;
+2. provider-owned target-pair registry database;
+3. active audit database;
+4. active archive database.
+
+The P5.DO.3c.30 source-manifest recheck detects observed mutation but cannot prevent a writer from changing a source between sequential checks, or after the final check. P5.DO.3c.31 investigates a cooperative, process-shared write barrier so a diagnostic can run only while all participating mutators are excluded.
+
+This is a design milestone. It does not implement the barrier, change Worker behavior, inspect production data, or authorize an operational freeze.
+
+## 2. Baseline findings
+
+### 2.1 Diagnostic contract today
+
+LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts currently:
+
+- accepts the caller-supplied boolean captureAdmissionFrozen: true;
+- copies the four database files and present WAL sidecars to a temporary directory;
+- fingerprints and hashes DB/WAL/SHM source components;
+- opens only temporary copies with SQLite read-only mode and PRAGMA query_only;
+- checks source manifests after copying and again after cryptographic verification;
+- returns recovery-required when an observed source component changes.
+
+The boolean is an operator attestation, not an enforced lock. Hashes and fingerprints observe state; they do not stop writes.
+
+### 2.2 Worker runtime today
+
+LotteryEvidenceCaptureWorkerRuntime already has useful local lifecycle primitives:
+
+- private admissionBlocked state;
+- per-generation capture leases;
+- stop() blocks admission and drains leases, but is terminal and retires/closes the active pair;
+- refresh() briefly blocks admission while checking the pointer, then reopens admission when unchanged;
+- drain timeout preserves busy SQLite handles rather than force-closing them.
+
+There is no public reusable maintenance-pause API, and the runtime's private admission flag does not coordinate independent runtime instances, direct adapter writers, or another process.
+
+### 2.3 Existing backup procedure
+
+XOSOMB_COORDINATED_BACKUP_RESTORE_PLAN.md already describes the operational sequence at a policy level: stop admission, wait for in-flight work, close database connections, then copy a complete recovery set. Its local integration test is synthetic and does not enforce this procedure against live writers.
+
+## 3. Candidate architecture: cooperative global write barrier
+
+The design candidate is a dedicated process-shared SQLite gate database, separate from the four evidence databases. Every mutating operation must acquire the gate before it begins changing any evidence database and hold the gate until its evidence transaction(s) have committed or failed.
+
+- A normal writer obtains the gate using a SQLite BEGIN IMMEDIATE transaction on the gate database, performs its bounded mutation, then commits/releases the gate.
+- A maintenance coordinator obtains the same BEGIN IMMEDIATE gate and holds it for the entire quiesced diagnostic snapshot window.
+- Because SQLite permits only one reserved writer at a time for a database, cooperating writers cannot enter while the maintenance transaction owns the gate.
+- Acquisition uses a bounded busy timeout. Timeout, malformed gate state, missing gate database, or failed transaction causes a fail-closed result; there is no bypass or best-effort diagnostic.
+- The gate database is not one of the four source stores and is not copied as evidence. It is coordination state only.
+
+This is a cooperative barrier. It is enforceable only if every writer is routed through the gate and no process has an alternate direct-write path. SQLite's lock on the gate database does not itself lock the four evidence databases.
+
+## 4. Required freeze protocol
+
+The intended ordering is:
+
+1. **Close capture admission.** A reusable runtime maintenance-pause operation prevents new capture leases without retiring or closing the active generation.
+2. **Drain accepted captures.** Wait for every already-issued capture lease to finish. A timeout leaves the diagnostic unstarted and all database handles open.
+3. **Acquire the global write barrier.** Wait for any in-flight recovery/registry/audit/archive writer that participates in the same gate to finish, then retain the gate transaction.
+4. **Verify participant coverage.** The coordinator must prove that every configured writer class is registered and that the gate is held by the current freeze owner/epoch. Unknown or missing participants fail closed.
+5. **Capture the four source DB/WAL/SHM manifests and copy DB/WAL files.** Keep the gate held across all copies, SQLite verification, cryptographic verification and the final source-manifest recheck.
+6. **Release the gate and reopen capture admission only after the diagnostic has fully returned and the coordinator confirms a clean release.** If diagnostic or release fails, leave admission blocked and report recovery-required; do not silently resume.
+7. **Record a bounded receipt.** Include freeze epoch, owner/process identity, four source identities, pointer generation and pair IDs, start/end UTC, drain result, barrier acquisition/release result and diagnostic report digest. Do not include secrets or event payload bodies.
+
+The admission pause must happen before taking the global barrier: active captures may need the barrier to finish. Taking the barrier first could deadlock while waiting for capture leases that are themselves blocked trying to enter the barrier.
+
+## 5. Required mutation coverage
+
+Before implementation can be accepted, enumerate and gate every mutating entry point, including at minimum:
+
+- Worker capture operations and any direct Worker invocation path;
+- audit event append and audit-chain append;
+- checkpoint/outbox state transitions;
+- archive append and archive verification-state updates;
+- activation pointer compare-and-swap and any initialization/write path;
+- target-pair registry registration or mutation;
+- recovery restore writes into candidate audit/archive databases;
+- any maintenance, migration, repair, compaction, or cleanup path that can alter these files.
+
+A writer must hold the gate for the complete mutation boundary, not merely check a boolean before starting. Nested calls must reuse the existing lease rather than deadlock by trying to acquire the same SQLite gate recursively. Multi-database operations must hold one gate lease across all affected database transactions.
+
+Any writer that can bypass the gate invalidates the quiescence guarantee. A process-local mutex or the Worker runtime's private admission flag alone is insufficient.
+
+## 6. Diagnostic API boundary
+
+The current public boolean captureAdmissionFrozen is not proof of a lock. The implementation design should replace the boolean-only contract with a coordinator-owned freeze capability or a wrapper such as:
+
+    await quiescenceCoordinator.withFrozenEvidenceSources(async (freeze) => {
+      return createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
+        freeze,
+        activationDatabasePath,
+        targetRootDirectory,
+        anchor,
+        anchorTrustedKeys,
+        archiveTrustedKeys,
+      });
+    });
+
+The freeze capability must be validated at runtime by coordinator-owned state, not accepted solely because an object has the expected TypeScript shape. The diagnostic must verify the lease remains held for its entire copy, verification and final-manifest-check interval. A caller-provided boolean must no longer be sufficient.
+
+The exact public API, capability validation and error model remain design decisions until all writer call sites have been inventoried.
+
+## 7. Failure behavior
+
+| Condition | Required behavior |
+|---|---|
+| Capture admission cannot be paused | Do not acquire/copy; fail closed |
+| Existing capture leases do not drain before deadline | Do not copy; preserve handles; return drain-pending |
+| Gate database missing, malformed, busy past deadline or unavailable | Do not copy; remain admission-blocked |
+| Writer bypasses gate or participant coverage is incomplete | Reject freeze; no diagnostic |
+| Source DB/WAL/SHM changes while barrier is held | Return recovery-required; preserve all sources |
+| Diagnostic verification fails | Return recovery-required; release only through coordinator finalization |
+| Gate release cannot be confirmed | Keep admission blocked; require operator reconciliation |
+| Process crashes while holding gate | SQLite releases its transaction lock; next startup must fail closed until gate state and all source stores are revalidated |
+
+No failure path may force-close a busy pair, rewrite an activation pointer, mutate a registry, retry a recovery promotion, or delete candidate/source evidence.
+
+## 8. Acceptance tests required before operational use
+
+All tests must use temporary synthetic databases and isolated directories.
+
+1. **Writer exclusion:** pause is held; each writer class attempts a mutation; prove it cannot enter until release.
+2. **Drain ordering:** an in-flight capture holds a lease; freeze blocks new captures and waits for the old lease; no deadlock when that capture needs the global gate to finish.
+3. **Concurrent recovery mutation:** activation CAS and registry registration cannot overlap the diagnostic freeze.
+4. **Multi-store writer:** a synthetic operation that writes audit and archive holds one gate lease across both commits; freeze cannot enter between them.
+5. **Missing participant:** omit one writer registration and prove freeze refuses to report success.
+6. **Timeout:** held writer prevents freeze acquisition; no source copy starts and no handles are closed.
+7. **Crash/restart:** terminate a synthetic gate owner and prove the next coordinator does not infer a successful completed diagnostic from stale metadata.
+8. **Lease ownership:** wrong owner, stale epoch, forged capability and double release all fail closed.
+9. **No bypass:** tests enumerate every exported mutation entry point and assert gate participation; source review must accompany tests.
+10. **End-to-end:** while the freeze capability is held, run the populated diagnostic fixture and verify source bytes remain unchanged; after release, prove writers can resume.
+11. **Regression:** retain all existing diagnostic, runtime, orchestrator, activation, registry, audit, archive and feature-folder tests.
+12. **Type safety:** run tsc -p tsconfig.lottery-worker.json --noEmit.
+
+Tests alone cannot prove absence of an unenumerated writer. The source-callsite inventory and independent code review are mandatory acceptance evidence.
+
+## 9. Explicit limitations and non-goals
+
+- The gate coordinates only writers that use it. It does not prevent an administrator, external process, filesystem tool, or uninstrumented code path from modifying source files directly.
+- A gate transaction is not a hardware or filesystem WORM control and does not provide independent custody.
+- This design does not establish atomic power-loss durability, backup replication, RPO/RTO, or off-host recovery.
+- It does not create a production scheduler, service, endpoint, cloud resource, external transfer, credential, or key.
+- It does not authorize live capture, recovery mutation, or a production incident runbook.
+
+## 10. Exit criteria and next implementation slice
+
+P5.DO.3c.31 remains DESIGN ONLY until the following are complete:
+
+- [ ] Enumerate every source-store mutation call site and owning adapter.
+- [ ] Confirm all writers can share one process-independent gate database and compatible lifecycle.
+- [ ] Confirm no supported direct-write path bypasses the gate.
+- [ ] Decide the runtime pause/resume API and failure semantics without changing existing callers.
+- [ ] Decide gate transaction ownership, timeout, crash recovery and nested-lease semantics.
+- [ ] Review the design against Windows/NTFS behavior and the repository's supported process model.
+
+Only after these checks should a separate implementation slice add the coordinator and retrofit writers. Do not add a freeze boolean or expose an operational switch as a substitute for the barrier.
+
+**Current disposition:** the existing .30 Vitest and TypeScript checks are recorded as passing on Machine 2. This document proposes the next architecture; no .31 implementation or test result is claimed. Production remains **BLOCKED**.
