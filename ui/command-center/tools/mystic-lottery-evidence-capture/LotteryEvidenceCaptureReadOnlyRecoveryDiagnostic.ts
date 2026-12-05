@@ -156,6 +156,30 @@ function fingerprint(path: string): string {
  * SQLite is opened only on these copies, never on the source files. The caller
  * must freeze capture and recovery mutations for a coherent cross-file snapshot.
  */
+interface SourceSnapshotManifestItem {
+  readonly path: string;
+  readonly component: "database" | "wal" | "shm";
+  readonly fingerprint: string;
+  readonly sha256: string;
+  readonly sizeBytes: number;
+}
+
+async function assertSourceSnapshotUnchanged(
+  manifest: readonly SourceSnapshotManifestItem[],
+): Promise<void> {
+  for (const item of manifest) {
+    if (!existsSync(item.path)) {
+      throw new Error("diagnostic_source_changed_after_copy:" + basename(item.path));
+    }
+    assertRegularNonSymlinkFile(item.path);
+    if (fingerprint(item.path) !== item.fingerprint ||
+        statSync(item.path).size !== item.sizeBytes ||
+        await sha256File(item.path) !== item.sha256) {
+      throw new Error("diagnostic_source_changed_after_copy:" + basename(item.path));
+    }
+  }
+}
+
 async function copySqliteSnapshot(sourcePath: string, destinationDirectory: string): Promise<{
   readonly databasePath: string;
   readonly hashes: readonly {
@@ -163,6 +187,7 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     readonly sha256: string;
     readonly sizeBytes: number;
   }[];
+  readonly sourceManifest: readonly SourceSnapshotManifestItem[];
 }> {
   assertRegularNonSymlinkFile(sourcePath);
   const sourcePaths = [
@@ -170,14 +195,20 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     { path: sourcePath + "-wal", component: "wal" as const, required: false },
     { path: sourcePath + "-shm", component: "shm" as const, required: false },
   ];
-  const before = new Map<string, string>();
+  const before = new Map<string, SourceSnapshotManifestItem>();
   for (const item of sourcePaths) {
     if (!existsSync(item.path)) {
       if (item.required) throw new Error("diagnostic_source_database_missing:" + basename(item.path));
       continue;
     }
     assertRegularNonSymlinkFile(item.path);
-    before.set(item.path, fingerprint(item.path));
+    before.set(item.path, {
+      path: item.path,
+      component: item.component,
+      fingerprint: fingerprint(item.path),
+      sha256: await sha256File(item.path),
+      sizeBytes: statSync(item.path).size,
+    });
   }
 
   const destinationPath = join(destinationDirectory, basename(sourcePath));
@@ -187,15 +218,22 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     sizeBytes: number;
   }> = [];
   for (const item of sourcePaths) {
-    if (!before.has(item.path) || item.component === "shm") continue;
-    const destination = item.component === "database"
-      ? destinationPath
-      : destinationPath + (item.component === "wal" ? "-wal" : "-shm");
-    copyFileSync(item.path, destination);
+    const source = before.get(item.path);
+    if (!source) continue;
+    if (item.component !== "shm") {
+      const destination = item.component === "database"
+        ? destinationPath
+        : destinationPath + "-wal";
+      copyFileSync(item.path, destination);
+      if (await sha256File(destination) !== source.sha256 ||
+          statSync(destination).size !== source.sizeBytes) {
+        throw new Error("diagnostic_copy_digest_mismatch:" + basename(item.path));
+      }
+    }
     hashes.push({
       component: item.component,
-      sha256: await sha256File(destination),
-      sizeBytes: statSync(destination).size,
+      sha256: source.sha256,
+      sizeBytes: source.sizeBytes,
     });
   }
   for (const item of sourcePaths) {
@@ -203,11 +241,15 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     const existsAfter = existsSync(item.path);
     if (existedBefore && existsAfter) assertRegularNonSymlinkFile(item.path);
     if (existedBefore !== existsAfter ||
-        (existedBefore && fingerprint(item.path) !== before.get(item.path))) {
+        (existedBefore && fingerprint(item.path) !== before.get(item.path)!.fingerprint)) {
       throw new Error("diagnostic_source_changed_during_copy:" + basename(item.path));
     }
   }
-  return { databasePath: destinationPath, hashes: Object.freeze(hashes) };
+  return {
+    databasePath: destinationPath,
+    hashes: Object.freeze(hashes),
+    sourceManifest: Object.freeze([...before.values()]),
+  };
 }
 
 function openReadOnlyDatabase(path: string): DatabaseSync {
@@ -417,6 +459,7 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     sha256: string;
     sizeBytes: number;
   }> = [];
+  const sourceManifest: SourceSnapshotManifestItem[] = [];
   const integrity: Record<string, "ok"> = {};
   const databases: DatabaseSync[] = [];
   let pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
@@ -436,6 +479,7 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     const registryCopy = await copySqliteSnapshot(registrySourcePath, registryCopyDir);
     sourceFiles.push(...activationCopy.hashes.map(item => ({ role: "activation", ...item })));
     sourceFiles.push(...registryCopy.hashes.map(item => ({ role: "registry", ...item })));
+    sourceManifest.push(...activationCopy.sourceManifest, ...registryCopy.sourceManifest);
 
     const activationDb = openReadOnlyDatabase(activationCopy.databasePath);
     databases.push(activationDb);
@@ -470,6 +514,11 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     const archiveCopy = await copySqliteSnapshot(archiveSourcePath, archiveCopyDir);
     sourceFiles.push(...auditCopy.hashes.map(item => ({ role: "audit", ...item })));
     sourceFiles.push(...archiveCopy.hashes.map(item => ({ role: "archive", ...item })));
+    sourceManifest.push(...auditCopy.sourceManifest, ...archiveCopy.sourceManifest);
+    // Recheck every source DB and sidecar after all four copies have completed.
+    // Per-database checks alone cannot detect a later source changing while a
+    // different database is being copied.
+    await assertSourceSnapshotUnchanged(sourceManifest);
 
     const auditDb = openReadOnlyDatabase(auditCopy.databasePath);
     databases.push(auditDb);
