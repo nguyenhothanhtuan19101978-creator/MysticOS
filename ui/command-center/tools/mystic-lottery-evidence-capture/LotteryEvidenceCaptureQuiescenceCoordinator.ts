@@ -770,6 +770,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         !Array.isArray(supplied.lease.participantIds) || supplied.lease.participantIds.length === 0 ||
         typeof supplied.lease.participantManifestDigest !== "string" ||
         !DIGEST_PATTERN.test(supplied.lease.participantManifestDigest) ||
+        supplied.lease.participantManifestDigest !== this.participantManifestDigest ||
         typeof supplied.lease.ownerHost !== "string" || !supplied.lease.ownerHost.trim() ||
         supplied.lease.ownerHost.length > 255 ||
         !Number.isSafeInteger(supplied.lease.ownerPid) || supplied.lease.ownerPid < 1 ||
@@ -1094,7 +1095,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           state.freeze_owner_instance_id !== this.processInstanceId) {
         throw new Error("Owner-termination reconciliation requires the exact active freeze owner and epoch");
       }
-      const activeLeaseCount = this.getLeaseCount();
+      const activeLeaseCount = this.getLeaseCount(record.epoch);
       if (activeLeaseCount === 0) {
         throw new Error("No operation leases remain; wait for freeze drain instead of entering owner reconciliation");
       }
@@ -1119,7 +1120,8 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     const validated = this.validateOwnerTerminationAttestation(attestation);
     const payload = validated.payload;
     const initialState = this.requireState();
-    if (initialState.mode !== "RECOVERY_REQUIRED" ||
+    if (payload.lease.epoch >= payload.reconciliation.epoch ||
+        initialState.mode !== "RECOVERY_REQUIRED" ||
         initialState.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
         initialState.freeze_id !== payload.reconciliation.freezeId ||
         initialState.epoch !== payload.reconciliation.epoch ||
@@ -1141,7 +1143,8 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
 
     return this.transaction(() => {
       const state = this.requireState();
-      if (state.mode !== "RECOVERY_REQUIRED" ||
+      if (payload.lease.epoch >= payload.reconciliation.epoch ||
+          state.mode !== "RECOVERY_REQUIRED" ||
           state.last_error_code !== STALE_OWNER_RECONCILIATION_REASON ||
           state.freeze_id !== payload.reconciliation.freezeId ||
           state.epoch !== payload.reconciliation.epoch ||
