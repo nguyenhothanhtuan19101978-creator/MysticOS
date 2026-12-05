@@ -64,10 +64,10 @@ function makeResolution(
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
-  const promise = new Promise<T>((resolvePromise, rejectPromise) => {
+  const promise = new Promise<T>((resolvePromise) => {
     resolve = resolvePromise;
   });
-  return { promise, resolve, reject };
+  return { promise, resolve };
 }
 
 const resultOne: LotteryEvidenceCaptureWorkerResult = {
@@ -202,6 +202,14 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       initialPointer: pointer,
       initialResolution: makeResolution(pointer, pair),
     });
+
+    const defaultRuntime = new LotteryEvidenceCaptureWorkerRuntime({
+      orchestrator: harness.orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+      activationStore: harness.activationStore,
+      sharedDependencies: harness.sharedDependencies,
+      createWorker: vi.fn() as never,
+    });
+    expect((defaultRuntime as unknown as { drainTimeoutMs: number }).drainTimeoutMs).toBe(5_000);
 
     expect(() => new LotteryEvidenceCaptureWorkerRuntime({
       orchestrator: harness.orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
@@ -395,6 +403,20 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     await expect(harness.runtime.capture({}, "attempt-substitution")).rejects.toThrow(/fail-closed/);
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
+
+    const pointerTwo = makePointer(2, "two");
+    const pairTwo = makePair(pointerTwo);
+    const rollbackHarness = createRuntimeHarness({
+      initialPointer: pointerTwo,
+      initialResolution: makeResolution(pointerTwo, pairTwo),
+    });
+    await rollbackHarness.runtime.start();
+    rollbackHarness.setAuthoritativePointer(pointerOne);
+    await expect(rollbackHarness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "authoritative-pointer-rollback-or-same-generation-substitution",
+    });
+    expect(pairTwo.close).toHaveBeenCalledOnce();
   });
 
   it("retries a failed candidate construction only against the same authoritative generation", async () => {
