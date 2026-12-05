@@ -187,7 +187,7 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     sizeBytes: number;
   }> = [];
   for (const item of sourcePaths) {
-    if (!before.has(item.path)) continue;
+    if (!before.has(item.path) || item.component === "shm") continue;
     const destination = item.component === "database"
       ? destinationPath
       : destinationPath + (item.component === "wal" ? "-wal" : "-shm");
