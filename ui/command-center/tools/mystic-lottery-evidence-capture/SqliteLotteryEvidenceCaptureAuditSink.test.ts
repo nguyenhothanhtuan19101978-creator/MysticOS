@@ -569,7 +569,8 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       await sink.markCheckpointBatchArchivedVerified({
         checkpointSequence: batch.checkpointSequence,
         archiveRecordId: record.archiveRecordId,
-        verification,
+        reader: provider,
+        trustedKeys,
       });
       expect((await sink.listPendingCheckpointBatches())[0].state).toBe("archived_verified");
     } finally {
