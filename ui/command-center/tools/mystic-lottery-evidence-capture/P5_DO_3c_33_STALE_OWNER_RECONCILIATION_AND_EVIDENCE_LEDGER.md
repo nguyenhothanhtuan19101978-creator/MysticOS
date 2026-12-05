@@ -1,6 +1,6 @@
 # P5.DO.3c.33 — Stale-owner Reconciliation and Evidence Ledger
 
-**Status: SIGNED-ATTESTATION RECONCILIATION PRIMITIVE IMPLEMENTED — MACHINE 2 VERIFICATION PENDING; TRUST AUTHORITY, FREEZE-OWNER TAKEOVER AND OPERATIONAL REOPEN OPEN**  
+**Status: SIGNED-ATTESTATION RECONCILIATION PRIMITIVE IMPLEMENTED — MACHINE 2 RETEST PENDING AFTER SYNTHETIC FIXTURE CORRECTION; TRUST AUTHORITY, FREEZE-OWNER TAKEOVER AND OPERATIONAL REOPEN OPEN**  
 **Reviewed baseline before .33:** `220f2a2d87cfd21ebb9fd39ede3b8287fd06f683`  
 **Coordinator core:** `LotteryEvidenceCaptureQuiescenceCoordinator.ts`  
 **Attestation contract:** `LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.ts`  
@@ -71,6 +71,32 @@ The coordinator test file now contains **17 test cases** (11 baseline .32 cases 
 
 ## 7. Machine 2 verification
 
+### First operator-supplied run and fixture correction
+
+Machine 2 reported Vitest **4.1.10** and these results on the first .33 validation attempt:
+
+- Focused coordinator suite: **16 passed / 1 failed** out of 17.
+- Complete feature-folder suite: **36 files passed / 1 failed**; **336 passed / 1 failed** out of 337 tests.
+- The same coordinator test failed in both runs: `reconciles one abandoned lease only with an exact trusted Ed25519 attestation and remains RECOVERY_REQUIRED`.
+- The failure was caused by the synthetic stale-lease fixture using `acquiredAt = 2026-12-06T00:00:00.000Z`, a time later than the freeze start during the test. The coordinator correctly rejected this because a reconciled lease must predate its freeze.
+- Fix commit: `df4e438f912fad32a524b8877e2b9d897c4918e8` changes only the synthetic fixture timestamp to the fixed pre-freeze time `2020-01-01T00:00:00.000Z`. It does not weaken or alter the coordinator's security guard.
+- The supplied `tsc -p .\tsconfig.lottery-worker.json --noEmit` invocation returned no diagnostics and is recorded as PASS for the run before the fixture-only correction.
+
+**Disposition:** the first test attempt is recorded as FAIL, not accepted. The focused coordinator suite, complete feature-folder suite and TypeScript command must be rerun against the exact corrected `main` commit. No .33 test or regression-suite PASS is claimed yet.
+
+From `ui/command-center` on Machine 2, after syncing the current `main`:
+
+```powershell
+npm ls vitest
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureQuiescenceCoordinator.test.ts
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture
+node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit
+```
+
+Record the focused coordinator count, complete feature-folder file/test totals, Vitest version, TypeScript output and exact `git rev-parse HEAD`.
+
+## 8. Next gate
+
 From `ui/command-center` on Machine 2, after syncing the current `main`:
 
 ```powershell
@@ -82,8 +108,8 @@ node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmi
 
 Record the focused coordinator count, complete feature-folder file/test totals, Vitest version, TypeScript output and exact `git rev-parse HEAD`. No .33 test or typecheck result is claimed until Machine 2 supplies those outputs.
 
-## 8. Next gate
+## 9. Next gate
 
 Before any operational use, separately review and provision the external authority contract and key custody, define a verified process-incarnation/child-writer termination method for the Windows deployment, and design stale freeze-owner takeover plus a reviewed recovery-to-OPEN decision. Only after those gates should the repository-wide direct-writer and adapter integration work proceed.
 
-**Current disposition:** .33 adds a strict signed-attestation primitive and durable reconciliation receipts. The external authority and its process-liveness evidence are not provisioned; stale freeze-owner takeover, recovery reopening, adapter coverage and operational freeze remain open. Production remains **BLOCKED**.
+**Current disposition:** .33 adds a strict signed-attestation primitive and durable reconciliation receipts. Machine 2's first verification attempt exposed one synthetic timestamp-fixture error; commit `df4e438f912fad32a524b8877e2b9d897c4918e8` corrects the fixture and retesting is pending. External authority and process-liveness evidence are not provisioned; stale freeze-owner takeover, recovery reopening, adapter coverage and operational freeze remain open. Production remains **BLOCKED**.
