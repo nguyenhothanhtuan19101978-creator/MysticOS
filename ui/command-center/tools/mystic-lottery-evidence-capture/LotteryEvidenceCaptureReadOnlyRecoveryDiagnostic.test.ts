@@ -1,4 +1,8 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
+import { createLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -75,6 +79,81 @@ function createRegistryDb(path: string): void {
 }
 
 const fixtureCreatedAt = "2026-12-05T00:00:00.000Z";
+
+function populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture: ReturnType<typeof createVerifiedDiagnosticFixture>) {
+  const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+  const idempotencyKey = "capture-semantic-1";
+  const eventJson = JSON.stringify({ idempotencyKey });
+  const eventHash = createHash("sha256").update(eventJson, "utf8").digest("hex");
+  const previousChainHash = "0".repeat(64);
+  const chainPayload = JSON.stringify({
+    algorithmVersion: 1,
+    domain: "mystic-lottery-evidence-audit-chain",
+    eventHash,
+    idempotencyKey,
+    previousChainHash,
+    sequence: 1,
+  });
+  const chainHash = createHash("sha256").update(chainPayload, "utf8").digest("hex");
+  const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint([{
+    sequence: 1,
+    idempotency_key: idempotencyKey,
+    event_hash: eventHash,
+    previous_chain_hash: previousChainHash,
+    chain_hash: chainHash,
+    algorithm_version: 1,
+  }], privateKey, fixtureCreatedAt);
+  const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+    archiveRecordId: "synthetic-diagnostic-archive-1",
+    keyId: "synthetic-diagnostic-archive",
+    keyVersion: 1,
+    archivedAt: fixtureCreatedAt,
+    checkpoint,
+  });
+  const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    archiveSequence: 1,
+    previousCheckpointDigest: null,
+    record,
+    privateKey,
+  });
+  const entryJson = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+
+  const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
+  const audit = new DatabaseSync(auditPath);
+  audit.prepare(
+    "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json, appended_at) VALUES (?, ?, ?, ?)",
+  ).run(idempotencyKey, "capture", eventJson, fixtureCreatedAt);
+  audit.prepare(
+    "INSERT INTO lottery_evidence_capture_audit_chain (sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(1, idempotencyKey, eventHash, previousChainHash, chainHash, 1);
+  audit.prepare(
+    "INSERT INTO lottery_evidence_capture_audit_checkpoint_outbox (checkpoint_sequence, checkpoint_json, state, archive_entry_json, archive_record_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+  ).run(
+    1,
+    JSON.stringify(checkpoint, Object.keys(checkpoint).sort()),
+    "archived_verified",
+    entryJson,
+    record.archiveRecordId,
+    fixtureCreatedAt,
+  );
+  audit.close();
+
+  const archive = new DatabaseSync(join(fixture.candidateDirectory, "archive.sqlite"));
+  archive.prepare(
+    "INSERT INTO lottery_evidence_capture_checkpoint_archive (archive_sequence, archive_record_id, canonical_entry) VALUES (?, ?, ?)",
+  ).run(1, record.archiveRecordId, entryJson);
+  archive.close();
+
+  return {
+    archiveTrustedKeys: {
+      async resolve(keyId: string, keyVersion: number) {
+        return keyId === "synthetic-diagnostic-archive" && keyVersion === 1
+          ? { publicKey, status: "trusted" as const }
+          : null;
+      },
+    },
+  };
+}
 
 function createVerifiedDiagnosticFixture(root: string) {
   const targetRoot = join(root, "targets");
@@ -279,6 +358,42 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
       sha256: sha256(activationShmPath),
       sizeBytes: Buffer.byteLength("synthetic-source-shm-sidecar"),
     });
+    expect(sourcePaths.map(path => sha256(path))).toEqual(before);
+    expect(readdirSync(fixture.targetRoot).sort()).toEqual(targetEntriesBefore);
+  });
+
+  it("verifies a populated audit and signed archive tail while preserving the immutable seed identity", async () => {
+    const root = makeRoot();
+    const fixture = createVerifiedDiagnosticFixture(root);
+    const populated = populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture);
+    const sourcePaths = [
+      fixture.activationPath,
+      join(fixture.targetRoot, "recovery-target-pair-registry.sqlite"),
+      join(fixture.candidateDirectory, "audit.sqlite"),
+      join(fixture.candidateDirectory, "archive.sqlite"),
+    ];
+    const before = sourcePaths.map(path => sha256(path));
+    const targetEntriesBefore = readdirSync(fixture.targetRoot).sort();
+
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
+      captureAdmissionFrozen: true,
+      activationDatabasePath: fixture.activationPath,
+      targetRootDirectory: fixture.targetRoot,
+      anchor: fixture.signedAnchor,
+      anchorTrustedKeys: fixture.anchorTrustedKeys,
+      archiveTrustedKeys: populated.archiveTrustedKeys,
+    });
+
+    expect(report.status).toBe("verified");
+    expect(report.errors).toEqual([]);
+    expect(report.snapshot).toMatchObject({
+      valid: true,
+      seedDigestMatchesPointer: true,
+      auditEventCount: 1,
+      archiveEntryCount: 1,
+      errors: [],
+    });
+    expect(report.snapshot?.currentPayloadDigest).not.toBe(report.snapshot?.seedPayloadDigest);
     expect(sourcePaths.map(path => sha256(path))).toEqual(before);
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(targetEntriesBefore);
   });
