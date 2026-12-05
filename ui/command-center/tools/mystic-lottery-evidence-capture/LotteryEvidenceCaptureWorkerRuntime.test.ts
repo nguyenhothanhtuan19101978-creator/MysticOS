@@ -173,7 +173,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
 
     expect(harness.createdWorkers).toHaveLength(1);
     expect(harness.createdWorkers[0].pairIdentity).toBe(pair.pairIdentity);
-    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(1);
     expect(harness.runtime.state).toBe("active");
   });
 
@@ -424,6 +424,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     const pointerTwo = makePointer(2, "two");
     const pairOne = makePair(pointerOne);
     const pairTwo = makePair(pointerTwo);
+    const pairTwoRetry = makePair(pointerTwo, "pair-2-retry");
     let factoryCall = 0;
     const harness = createRuntimeHarness({
       initialPointer: pointerOne,
@@ -448,7 +449,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
 
     // Manual retry is permitted only because the same authoritative pointer is
     // still current; it must resolve and verify the pair again before admission.
-    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwoRetry));
     await expect(harness.runtime.refresh()).resolves.toEqual({
       disposition: "recovered",
       generation: 2,
