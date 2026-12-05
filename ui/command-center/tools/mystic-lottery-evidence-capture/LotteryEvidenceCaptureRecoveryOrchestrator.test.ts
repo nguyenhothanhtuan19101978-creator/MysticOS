@@ -1,12 +1,19 @@
 import { generateKeyPairSync } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
-import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
-import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+import {
+  createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+  type LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import {
+  parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+  serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import {
   createLotteryEvidenceCaptureRecoverySnapshot,
@@ -285,6 +292,86 @@ function isSuccessful(
 }
 
 describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
+  it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
+    const harness = await makeHarness();
+    const activation = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-broken-live-audit-chain-001",
+    });
+    if (!isSuccessful(activation)) {
+      throw new Error("Synthetic source pair was not activated for the audit-chain test");
+    }
+    rememberClosable(activation.targetPair);
+    const auditPath = join(activation.targetPair.directoryPath, "audit.sqlite");
+    activation.targetPair.close();
+
+    const database = new DatabaseSync(auditPath);
+    try {
+      database.exec("DROP TRIGGER IF EXISTS lottery_evidence_capture_audit_no_update");
+      database.prepare(
+        "UPDATE lottery_evidence_capture_audit_events SET event_json = ? WHERE idempotency_key = ?",
+      ).run(
+        JSON.stringify({ ...syntheticEvent, requestId: "tampered-after-activation" }),
+        syntheticEvent.idempotencyKey,
+      );
+    } finally {
+      database.close();
+    }
+
+    const resolution = await harness.createOrchestrator().resolveCurrent();
+    expect(resolution).toMatchObject({
+      disposition: "recovery-required",
+      reason: "active-target-pair-unresolvable-or-untrusted",
+    });
+    if (resolution.disposition !== "recovery-required") {
+      throw new Error("A broken live audit chain was exposed to the runtime");
+    }
+    expect(resolution.error).toMatch(/audit target chain is invalid|audit chain.*invalid/i);
+  });
+
+  it("fails startup closed when a live SQLite archive signature is invalid after activation", async () => {
+    const harness = await makeHarness();
+    const activation = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-invalid-live-archive-signature-001",
+    });
+    if (!isSuccessful(activation)) {
+      throw new Error("Synthetic source pair was not activated for the archive-signature test");
+    }
+    rememberClosable(activation.targetPair);
+    const archivePath = join(activation.targetPair.directoryPath, "archive.sqlite");
+    activation.targetPair.close();
+
+    const originalEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+      activation.snapshot.payload.archiveEntries[0],
+    );
+    const alteredEntry: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry = {
+      ...originalEntry,
+      linkSignature: Buffer.alloc(64).toString("base64"),
+    };
+    const alteredBytes = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(alteredEntry);
+
+    const database = new DatabaseSync(archivePath);
+    try {
+      database.exec("DROP TRIGGER IF EXISTS lottery_evidence_capture_checkpoint_archive_no_update");
+      database.prepare(
+        "UPDATE lottery_evidence_capture_checkpoint_archive SET canonical_entry = ? WHERE archive_record_id = ?",
+      ).run(alteredBytes, originalEntry.record.archiveRecordId);
+    } finally {
+      database.close();
+    }
+
+    const resolution = await harness.createOrchestrator().resolveCurrent();
+    expect(resolution).toMatchObject({
+      disposition: "recovery-required",
+      reason: "active-target-pair-unresolvable-or-untrusted",
+    });
+    if (resolution.disposition !== "recovery-required") {
+      throw new Error("An invalidly signed live archive was exposed to the runtime");
+    }
+    expect(resolution.error).toMatch(/archive.*(invalid|signature)|signature.*invalid/i);
+  });
+
   it("starts the pointer runtime against a real SQLite pair and reopens after live audit growth", async () => {
     const harness = await makeHarness();
     const activation = await harness.createOrchestrator().recover({
