@@ -139,8 +139,8 @@ Suggested Machine 1 verification from `ui/command-center`:
 
 ```powershell
 npm ls vitest
-.\\node_modules\\.bin\\vitest.cmd run tools/mystic-lottery-evidence-capture
-node .\\node_modules\\typescript\\bin\\tsc -p .\\tsconfig.lottery-worker.json --noEmit
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture
+node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit
 ```
 
 The implementation has been committed to `main`; these tests and type-check have **not** been executed in the assistant environment. Machine 1 results are required before acceptance. The shadow run, production integration, automatic polling, live capture, Scheduler and endpoint wiring remain out of scope. Production readiness remains **BLOCKED**.
