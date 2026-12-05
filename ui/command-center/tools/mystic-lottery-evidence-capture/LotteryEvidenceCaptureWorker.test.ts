@@ -645,6 +645,68 @@ describe("LotteryEvidenceCaptureWorker", () => {
     ).rejects.toThrow("does not match its redirect chain");
   });
 
+  it("rejects a mismatched checkpoint and archive signing key before publisher invocation", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-archive-key-mismatch-"));
+    const auditPath = join(directory, "audit.sqlite");
+    const checkpointKeys = generateKeyPairSync("ed25519");
+    const archiveKeys = generateKeyPairSync("ed25519");
+    const trustedKeys = {
+      resolve: async (keyId: string, keyVersion: number) =>
+        keyId === "worker-key-mismatch" && keyVersion === 1
+          ? { publicKey: checkpointKeys.publicKey, status: "trusted" as const }
+          : null,
+    };
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, {
+      batchSize: 1,
+      privateKey: checkpointKeys.privateKey,
+      now: () => new Date("2026-12-03T03:00:00.000Z"),
+    });
+    const ledger = new MemoryAttemptLedger();
+    const publisher = { append: vi.fn(async () => ({ archiveRecordId: "unexpected" })) };
+    const common = {
+      transport: { capture: async () => response() },
+      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      audit,
+      ledger,
+      maxResponseBytes: 1024,
+      timeoutMs: 5_000,
+      leaseOwner: "worker-key-mismatch-test",
+      createLeaseToken: () => "lease-key-mismatch-test",
+      leaseDurationMs: 60_000,
+      workerVersion: "mystic-capture-worker-test-1",
+      policyVersion: "mystic-capture-policy-test-1",
+      now: () => new Date("2026-12-03T03:01:00.000Z"),
+    };
+    try {
+      const worker = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: {
+          outbox: audit,
+          publisher,
+          reader: {
+            list: async () => [],
+            get: async () => null,
+          },
+          trustedKeys,
+          privateKey: archiveKeys.privateKey,
+          keyId: "worker-key-mismatch",
+          keyVersion: 1,
+        },
+      });
+
+      await expect(worker.capture(request, "capture-key-mismatch"))
+        .rejects.toThrow("Prepared checkpoint archive entry failed pre-publish verification");
+
+      expect(publisher.append).not.toHaveBeenCalled();
+      const [batch] = await audit.listPendingCheckpointBatches();
+      expect(batch.state).toBe("prepared");
+      expect(batch.archiveEntryJson).toBeTypeOf("string");
+    } finally {
+      audit.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("recovers a prepared checkpoint archive entry byte-for-byte after publish succeeds but acknowledgement is interrupted", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-worker-archive-recovery-"));
     const auditPath = join(directory, "audit.sqlite");
