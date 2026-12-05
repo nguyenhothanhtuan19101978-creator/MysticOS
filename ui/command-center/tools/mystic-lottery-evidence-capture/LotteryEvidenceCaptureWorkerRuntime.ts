@@ -405,6 +405,11 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
     }
 
+    // A manual refresh briefly pauses admission while it checks the authoritative
+    // pointer. Existing leases continue; an unchanged pointer reopens admission.
+    this.admissionBlocked = true;
+    this.stateValue = "refreshing";
+
     let observedPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
     try {
       observedPointer = await this.activationStore.readCurrent();
