@@ -23,6 +23,14 @@ import { validateLotteryEvidenceCapturePair } from "../../src/features/mystic-nu
 import { validateLotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/validation/validateLotteryEvidenceCapture.js";
 import { validateLotteryEvidenceCaptureHttpsUrl } from "./LotteryEvidenceCaptureNetworkPolicy.js";
 import {
+  advanceLotteryEvidenceCaptureIndependentRecoveryAnchor,
+  type LotteryEvidenceCapturePreparedAnchorStore,
+} from "./LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.js";
+import type {
+  LotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
+  LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
+} from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import {
   fingerprintLotteryEvidenceCaptureRequest,
   type LotteryEvidenceCaptureAttemptLedger,
   type LotteryEvidenceCaptureAttemptRecord,
@@ -89,6 +97,16 @@ export interface LotteryEvidenceCaptureAuditSink {
     readonly storageKey: string;
     readonly manifest: LotteryEvidenceCaptureManifest;
   }): Promise<void>;
+  /** Required only when independent recovery anchoring is enabled. */
+  verifyChain?(): Promise<{
+    readonly valid: boolean;
+    readonly verifiedEventCount: number;
+    readonly headSequence: number;
+    readonly headHash: string;
+    readonly errors: readonly string[];
+  }>;
+  /** Required only when independent recovery anchoring is enabled. */
+  getChainHashAtSequence?(sequence: number): Promise<string | null>;
 }
 
 export interface LotteryEvidenceCaptureCheckpointBatchOutbox {
@@ -128,12 +146,24 @@ export interface LotteryEvidenceCaptureCheckpointArchiveRecovery {
   readonly keyVersion: number;
 }
 
+export interface LotteryEvidenceCaptureIndependentRecoveryAnchorRecovery {
+  readonly provider: LotteryEvidenceCaptureIndependentRecoveryAnchorProvider;
+  readonly trustedKeys: LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver;
+  readonly preparedStore: LotteryEvidenceCapturePreparedAnchorStore;
+  /** Dedicated Ed25519 key; must not be the archive/checkpoint signing key. */
+  readonly privateKey: KeyObject;
+  readonly keyId: string;
+  readonly keyVersion: number;
+}
+
 export interface LotteryEvidenceCaptureWorkerOptions {
   readonly transport: LotteryEvidenceCaptureTransport;
   readonly store: LotteryEvidenceCaptureImmutableStore;
   readonly audit: LotteryEvidenceCaptureAuditSink;
   /** Optional durable checkpoint archive recovery; credentials remain runtime-only. */
   readonly checkpointArchive?: LotteryEvidenceCaptureCheckpointArchiveRecovery;
+  /** When configured, every capture path is gated by verified anchor read-back. */
+  readonly independentRecoveryAnchor?: LotteryEvidenceCaptureIndependentRecoveryAnchorRecovery;
   readonly ledger: LotteryEvidenceCaptureAttemptLedger;
   readonly maxResponseBytes: number;
   readonly timeoutMs: number;
@@ -181,6 +211,20 @@ export class LotteryEvidenceCaptureWorker {
       if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(archive.keyId) ||
           !Number.isSafeInteger(archive.keyVersion) || archive.keyVersion < 1) {
         throw new Error("Checkpoint archive signing identity is malformed");
+      }
+    }
+    if (options.independentRecoveryAnchor) {
+      const anchor = options.independentRecoveryAnchor;
+      if (!options.checkpointArchive) {
+        throw new Error("Independent recovery anchor requires checkpoint archive recovery configuration");
+      }
+      if (anchor.privateKey.type !== "private" || anchor.privateKey.asymmetricKeyType !== "ed25519" ||
+          !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(anchor.keyId) ||
+          !Number.isSafeInteger(anchor.keyVersion) || anchor.keyVersion < 1) {
+        throw new Error("Independent recovery anchor signing identity is malformed");
+      }
+      if (!options.audit.verifyChain || !options.audit.getChainHashAtSequence) {
+        throw new Error("Independent recovery anchor requires an audit sink with chain verification and prefix lookup");
       }
     }
   }
@@ -370,6 +414,40 @@ export class LotteryEvidenceCaptureWorker {
     }
   }
 
+  private async ensureIndependentRecoveryAnchor(): Promise<void> {
+    const anchor = this.options.independentRecoveryAnchor;
+    if (!anchor) return;
+    const archive = this.options.checkpointArchive;
+    if (!archive) throw new Error("Independent recovery anchor has no checkpoint archive configuration");
+    const audit = this.options.audit;
+    if (!audit.verifyChain || !audit.getChainHashAtSequence) {
+      throw new Error("Independent recovery anchor audit verification methods are unavailable");
+    }
+    const archiveSigningKey = await archive.trustedKeys.resolve(archive.keyId, archive.keyVersion);
+    if (!archiveSigningKey || archiveSigningKey.status !== "trusted") {
+      throw new Error("Archive signing key is unavailable or not trusted for anchor key-separation verification");
+    }
+    await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor({
+      provider: anchor.provider,
+      anchorTrustedKeys: anchor.trustedKeys,
+      audit: {
+        verifyChain: audit.verifyChain.bind(audit),
+        getChainHashAtSequence: audit.getChainHashAtSequence.bind(audit),
+      },
+      archiveReader: archive.reader,
+      archiveTrustedKeys: archive.trustedKeys,
+      outbox: archive.outbox,
+      preparedStore: anchor.preparedStore,
+      anchorPrivateKey: anchor.privateKey,
+      anchorKeyId: anchor.keyId,
+      anchorKeyVersion: anchor.keyVersion,
+      archiveKeyId: archive.keyId,
+      archiveKeyVersion: archive.keyVersion,
+      archivePublicKey: archiveSigningKey.publicKey,
+      now: this.options.now,
+    });
+  }
+
   private now(): Date {
     const value = this.options.now();
     if (!(value instanceof Date) || !Number.isFinite(value.getTime())) {
@@ -402,6 +480,7 @@ export class LotteryEvidenceCaptureWorker {
 
   async capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
     await this.recoverPendingCheckpointArchives();
+    await this.ensureIndependentRecoveryAnchor();
     const requestResult = validateLotteryEvidenceCaptureRequest(requestValue);
     if (requestResult.valid === false) {
       throw new Error("Invalid evidence capture request: " + requestResult.issues.map(issue => issue.code).join(", "));
@@ -572,6 +651,7 @@ export class LotteryEvidenceCaptureWorker {
     });
 
     await this.recoverPendingCheckpointArchives();
+    await this.ensureIndependentRecoveryAnchor();
 
     const auditedAt = this.now().toISOString();
     const audited = await this.options.ledger.markAudited({
