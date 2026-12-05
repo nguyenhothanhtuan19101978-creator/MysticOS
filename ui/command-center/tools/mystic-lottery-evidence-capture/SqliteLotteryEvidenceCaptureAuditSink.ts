@@ -9,8 +9,12 @@ import {
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
 import {
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
-  type LotteryEvidenceCaptureAuditCheckpointArchiveStoreVerification,
+  readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+import type {
+  LotteryEvidenceCaptureAuditCheckpointArchiveReader,
+  LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 
 export interface LotteryEvidenceCaptureAuditCheckpointBatchOptions {
   /** Create a signed checkpoint after each complete batch. */
@@ -446,9 +450,14 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
   async markCheckpointBatchArchivedVerified(input: {
     readonly checkpointSequence: number;
     readonly archiveRecordId: string;
-    readonly verification: LotteryEvidenceCaptureAuditCheckpointArchiveStoreVerification;
+    readonly reader: LotteryEvidenceCaptureAuditCheckpointArchiveReader;
+    readonly trustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
   }): Promise<void> {
     this.ensureOpen();
+    const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+      reader: input.reader,
+      trustedKeys: input.trustedKeys,
+    });
     this.database.exec("BEGIN IMMEDIATE");
     try {
       const row = this.database.prepare(
@@ -462,7 +471,6 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
         throw new Error("Checkpoint batch has no matching prepared archive entry");
       }
       const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.archive_entry_json);
-      const verification = input.verification;
       if (!verification.valid ||
           !verification.loadedRecordIds.includes(input.archiveRecordId) ||
           verification.headArchiveSequence !== entry.archiveSequence ||
