@@ -147,6 +147,12 @@ describe("InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider", () =
       canonicalStatement: nextBytes,
     })).rejects.toThrow("compare-and-append conflict");
 
+    await provider.compareAndAppend({
+      expectedPreviousSequence: 1,
+      expectedPreviousDigest: genesisDigest,
+      canonicalStatement: nextBytes,
+    });
+
     const conflicting = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
       statement: { ...nextUnsigned, auditHeadHash: "d".repeat(64) },
       privateKey,
