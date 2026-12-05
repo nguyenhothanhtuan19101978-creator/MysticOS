@@ -803,6 +803,43 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(verification.valid).toBe(true);
       expect(verification.loadedRecordIds).toEqual([prepared.archiveRecordId]);
       expect((await provider.list())).toHaveLength(1);
+
+      const acknowledgedReaderCases = [
+        {
+          name: "missing acknowledged archive record",
+          reader: {
+            list: async () => [],
+            get: async () => null,
+          },
+        },
+        {
+          name: "altered acknowledged archive bytes",
+          reader: {
+            list: async () => [prepared.archiveRecordId!],
+            get: async () => exactPreparedBytes + " ",
+          },
+        },
+        {
+          name: "duplicate/reordered acknowledged archive position",
+          reader: {
+            list: async () => [prepared.archiveRecordId!, prepared.archiveRecordId!],
+            get: async () => exactPreparedBytes,
+          },
+        },
+      ] as const;
+      for (const testCase of acknowledgedReaderCases) {
+        const integrityCheckingWorker = new LotteryEvidenceCaptureWorker({
+          ...common,
+          checkpointArchive: {
+            ...archiveConfig,
+            publisher: duplicateRejectingPublisher,
+            reader: testCase.reader,
+          },
+        });
+        await expect(integrityCheckingWorker.recoverPendingCheckpointArchives())
+          .rejects.toThrow("Previously acknowledged checkpoint archive entry failed integrity verification");
+      }
+      expect(duplicateRejectingPublisher.append).not.toHaveBeenCalled();
     } finally {
       provider.close();
       audit.close();
