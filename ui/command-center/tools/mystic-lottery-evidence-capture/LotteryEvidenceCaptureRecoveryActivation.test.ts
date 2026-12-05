@@ -1,0 +1,187 @@
+import { generateKeyPairSync } from "node:crypto";
+import { describe, expect, it } from "vitest";
+import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import {
+  createLotteryEvidenceCaptureRecoverySnapshot,
+  type LotteryEvidenceCaptureRecoverySnapshot,
+} from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import {
+  promoteLotteryEvidenceCaptureRecoveryCandidate,
+  type LotteryEvidenceCaptureRecoveryActivationStore,
+  type LotteryEvidenceCaptureRecoveryLiveStatePointer,
+} from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type {
+  LotteryEvidenceCaptureSqliteRecoveryAuditStore,
+  LotteryEvidenceCaptureSqliteRecoveryArchiveStore,
+  LotteryEvidenceCaptureSqliteRecoveryTrust,
+} from "./LotteryEvidenceCaptureSqliteRecovery.js";
+
+const createdAt = "2026-12-05T10:00:00.000Z";
+const ZERO_HASH = "0".repeat(64);
+
+function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; conflict?: boolean } = {}) {
+  const anchorKeys = generateKeyPairSync("ed25519");
+  const anchorTrustedKeys = {
+    async resolve(keyId: string, keyVersion: number) {
+      return keyId === "activation-anchor" && keyVersion === 1
+        ? { publicKey: anchorKeys.publicKey, status: "trusted" as const }
+        : null;
+    },
+  };
+  const archiveTrustedKeys = {
+    async resolve() { return null; },
+  };
+  const anchor = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+    statement: {
+      schemaVersion: 1,
+      domain: "mystic-lottery-independent-recovery-anchor-v1",
+      anchorSequence: 1,
+      previousAnchorDigest: null,
+      auditEventSequence: 0,
+      auditHeadHash: ZERO_HASH,
+      archiveSequence: 0,
+      archiveHeadCheckpointDigest: null,
+      checkpointSequence: 0,
+      checkpointDigest: null,
+      issuedAt: createdAt,
+      keyId: "activation-anchor",
+      keyVersion: 1,
+    },
+    privateKey: anchorKeys.privateKey,
+  });
+  const trust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
+    anchor,
+    anchorTrustedKeys,
+    archiveTrustedKeys,
+  };
+  const snapshot = createLotteryEvidenceCaptureRecoverySnapshot({
+    schemaVersion: 1,
+    createdAt,
+    auditEvents: [],
+    auditChain: [],
+    checkpointOutbox: [],
+    archiveEntries: [],
+  });
+  const auditTarget: LotteryEvidenceCaptureSqliteRecoveryAuditStore = {
+    exportRecoverySnapshotParts(value) {
+      return {
+        createdAt: value,
+        auditEvents: options.mismatch ? [{
+          idempotencyKey: "unexpected",
+          eventJson: "{\"idempotencyKey\":\"unexpected\"}",
+        }] : [],
+        auditChain: [],
+        checkpointOutbox: [],
+      };
+    },
+    restoreRecoverySnapshotParts() { throw new Error("not_used"); },
+  };
+  const archiveTarget: LotteryEvidenceCaptureSqliteRecoveryArchiveStore = {
+    async exportCanonicalEntries() { return []; },
+    async list() { return []; },
+    async restoreCanonicalEntries() { throw new Error("not_used"); },
+  };
+
+  let current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+  const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+    async readCurrent() { return current; },
+    async compareAndSwap({ expectedGeneration, next }) {
+      if (options.conflict || (current?.generation ?? 0) !== expectedGeneration) return false;
+      current = next;
+      if (options.loseCommitResponse) throw new Error("synthetic_response_lost");
+      return true;
+    },
+  };
+  return { snapshot, trust, auditTarget, archiveTarget, activationStore, readCurrent: () => current };
+}
+
+const candidate = {
+  activationId: "restore-drill-001",
+  auditStoreId: "audit-target-001",
+  archiveStoreId: "archive-target-001",
+};
+
+describe("LotteryEvidenceCaptureRecoveryActivation", () => {
+  it("promotes only an exact snapshot whose signed anchor verifies", async () => {
+    const value = fixture();
+    const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate,
+    });
+    expect(result.disposition).toBe("promoted");
+    expect(result.pointer).toMatchObject({
+      generation: 1,
+      activationId: candidate.activationId,
+      payloadDigest: value.snapshot.payloadDigest,
+      auditStoreId: candidate.auditStoreId,
+      archiveStoreId: candidate.archiveStoreId,
+    });
+    expect(value.readCurrent()).toEqual(result.pointer);
+  });
+
+  it("refuses promotion when restored target bytes differ from the snapshot", async () => {
+    const value = fixture({ mismatch: true });
+    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate,
+    })).rejects.toThrow(/do not match the verified snapshot/i);
+    expect(value.readCurrent()).toBeNull();
+  });
+
+  it("refuses promotion when the signed anchor is invalid", async () => {
+    const value = fixture();
+    const invalidTrust = {
+      ...value.trust,
+      anchor: { ...value.trust.anchor, auditEventSequence: 1 },
+    };
+    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      trust: invalidTrust,
+      candidate,
+    })).rejects.toThrow(/signed anchor verification failed/i);
+    expect(value.readCurrent()).toBeNull();
+  });
+
+  it("does not promote after a compare-and-swap conflict", async () => {
+    const value = fixture({ conflict: true });
+    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate,
+    })).rejects.toThrow(/compare-and-swap conflict/i);
+    expect(value.readCurrent()).toBeNull();
+  });
+
+  it("accepts an ambiguous commit only when exact pointer read-back proves it", async () => {
+    const value = fixture({ loseCommitResponse: true });
+    const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate,
+    });
+    expect(result.disposition).toBe("promoted");
+    expect(value.readCurrent()).toEqual(result.pointer);
+  });
+
+  it("treats an exact repeat as already active without incrementing generation", async () => {
+    const value = fixture();
+    const first = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate,
+    });
+    const second = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate,
+    });
+    expect(first.pointer.generation).toBe(1);
+    expect(second.disposition).toBe("already_active");
+    expect(second.pointer).toEqual(first.pointer);
+  });
+
+  it("requires distinct store identities", async () => {
+    const value = fixture();
+    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      candidate: { ...candidate, archiveStoreId: candidate.auditStoreId },
+    })).rejects.toThrow(/distinct audit and archive/i);
+    expect(value.readCurrent()).toBeNull();
+  });
+});
