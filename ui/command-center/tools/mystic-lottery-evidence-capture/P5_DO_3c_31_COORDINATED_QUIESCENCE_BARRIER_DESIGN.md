@@ -90,6 +90,12 @@ The design candidate is a dedicated process-shared SQLite gate database, separat
 
 This is a cooperative barrier. It is enforceable only if every writer is routed through the gate and no process has an alternate direct-write path. SQLite's lock on the gate database does not itself lock the four evidence databases.
 
+### .31a refinement — normal operation uses durable lease rows
+
+The initial long-lived `BEGIN IMMEDIATE` gate transaction above is not selected as the normal-operation lease mechanism. The preferred refinement is to claim/release durable operation-lease rows using short coordinator transactions, while a persisted `OPEN → FREEZING → FROZEN` state transition blocks new claims and drains existing operations. This permits concurrent ordinary captures without holding a coordinator SQLite write transaction across network, signing or other asynchronous work. The design is specified in [P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md](./P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md).
+
+The maintenance state and lease table remain cooperative: all protected top-level and direct mutating entry points must acquire a valid operation lease before side effects. The SQLite coordinator database is shared only by processes on the same local host/volume; this is not a multi-host lock. The .31a document is a design proposal, not implemented code or operational authorization.
+
 ## 4. Required freeze protocol
 
 The intended ordering is:
