@@ -9,6 +9,7 @@ import {
 import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
+  type LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import {
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
@@ -268,13 +269,17 @@ export class LotteryEvidenceCaptureWorker {
       // prevents a mismatched checkpoint/link signing identity from poisoning a
       // publisher that does not perform its own verification.
       const existingIds = await archive.reader.list();
-      const existingEntries = [];
+      const existingEntries: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry[] = [];
       for (const existingId of existingIds) {
         const existingJson = await archive.reader.get(existingId);
         if (existingJson === null) {
           throw new Error("Checkpoint archive reader returned an ID without its entry");
         }
-        existingEntries.push(parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(existingJson));
+        const existingEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(existingJson);
+        if (existingEntry.record.archiveRecordId !== existingId) {
+          throw new Error("Checkpoint archive reader returned an entry under a different record ID");
+        }
+        existingEntries.push(existingEntry);
       }
       const existingIndex = existingIds.indexOf(archiveRecordId);
       if (existingIndex >= 0 && existingEntries[existingIndex] &&
