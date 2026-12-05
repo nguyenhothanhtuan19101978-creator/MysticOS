@@ -224,3 +224,20 @@ The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verifi
 See [P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md](./P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md) for the recovery outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, Worker startup/drain safety, acceptance gates, and Machine 2 verification commands.
 
 This is a documentation and operational-safety gate only. The recovery activation pointer runtime remains opt-in; no production activation, live capture, scheduler, endpoint, external destination, or transfer is authorized. Machine 2 baseline results are recorded as operator-supplied evidence in the milestone document. Independent anchor authority, independent archive custody/WORM, measured RPO/RTO, and production service operations remain open.
+
+
+## P5.DO.3c.28 — read-only recovery diagnostic
+
+`LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts` provides a dedicated evidence reader for the activation pointer, target-pair registry, and the audit/archive pair selected by that pointer.
+
+The diagnostic requires the operator to attest that capture admission and all recovery mutations are frozen. It copies each SQLite database and any WAL/SHM sidecars into a private temporary directory, opens only those copies with SQLite read-only mode plus connection-local `query_only`, runs integrity checks, reconstructs the canonical recovery snapshot, and verifies it against an independently supplied signed anchor and trusted public-key resolvers. The report includes the exact pointer and registry identities, copied-component hashes, SQLite integrity, snapshot digest, counts, anchor sequence and verification errors; it does not emit event or archive payload bodies.
+
+The module never opens a source SQLite database through SQLite, never writes source DB/WAL/SHM files, and has no pointer mutation, registry mutation, recovery, rollback, retry, Worker activation, or deletion operation. If a source component changes during copying or any identity/trust check fails, the report is `recovery-required`. The independent anchor statement and trusted public-key resolvers must be supplied by the caller; the module does not connect to the anchor provider.
+
+Focused test:
+
+```powershell
+.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.test.ts
+```
+
+Run the worker TypeScript check and complete feature-folder suite before accepting the tool. G5 operational-use readiness remains conditional until those local results are reviewed. This diagnostic is not production activation approval.
