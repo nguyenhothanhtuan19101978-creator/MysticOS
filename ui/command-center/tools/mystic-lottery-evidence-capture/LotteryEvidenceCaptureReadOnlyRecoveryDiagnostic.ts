@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  createReadStream,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -40,8 +41,6 @@ const DIRECTORY_PATTERN = /^recovery-candidate-[A-Za-z0-9_-]+$/;
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
 
-type SqliteRow = Record<string, unknown>;
-
 interface RegistryRow {
   readonly pair_identity: string;
   readonly audit_store_id: string;
@@ -53,7 +52,7 @@ interface RegistryRow {
 
 export interface LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticOptions {
   /** Must be true only after capture admission and all recovery mutations are paused. */
-  readonly captureAdmissionFrozen: true;
+  readonly captureAdmissionFrozen: boolean;
   readonly activationDatabasePath: string;
   readonly targetRootDirectory: string;
   /** Obtain this statement from the independent anchor authority, not local SQLite. */
@@ -98,8 +97,14 @@ export interface LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport {
   readonly errors: readonly string[];
 }
 
-function sha256(bytes: Buffer): string {
-  return createHash("sha256").update(bytes).digest("hex");
+async function sha256File(path: string): Promise<string> {
+  return await new Promise<string>((resolveHash, rejectHash) => {
+    const hash = createHash("sha256");
+    const stream = createReadStream(path);
+    stream.on("data", chunk => hash.update(chunk));
+    stream.on("error", rejectHash);
+    stream.on("end", () => resolveHash(hash.digest("hex")));
+  });
 }
 
 function exactKeys(value: unknown, expected: readonly string[]): boolean {
@@ -142,7 +147,7 @@ function fingerprint(path: string): string {
  * SQLite is opened only on these copies, never on the source files. The caller
  * must freeze capture and recovery mutations for a coherent cross-file snapshot.
  */
-function copySqliteSnapshot(sourcePath: string, destinationDirectory: string): {
+async function copySqliteSnapshot(sourcePath: string, destinationDirectory: string): Promise<{
   readonly databasePath: string;
   readonly hashes: readonly {
     readonly component: "database" | "wal" | "shm";
@@ -421,8 +426,8 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     mkdirSync(activationCopyDir);
     mkdirSync(registryCopyDir);
 
-    const activationCopy = copySqliteSnapshot(activationSourcePath, activationCopyDir);
-    const registryCopy = copySqliteSnapshot(registrySourcePath, registryCopyDir);
+    const activationCopy = await copySqliteSnapshot(activationSourcePath, activationCopyDir);
+    const registryCopy = await copySqliteSnapshot(registrySourcePath, registryCopyDir);
     sourceFiles.push(...activationCopy.hashes.map(item => ({ role: "activation", ...item })));
     sourceFiles.push(...registryCopy.hashes.map(item => ({ role: "registry", ...item })));
 
@@ -455,8 +460,8 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     const archiveCopyDir = join(temporaryRoot, "archive");
     mkdirSync(auditCopyDir);
     mkdirSync(archiveCopyDir);
-    const auditCopy = copySqliteSnapshot(auditSourcePath, auditCopyDir);
-    const archiveCopy = copySqliteSnapshot(archiveSourcePath, archiveCopyDir);
+    const auditCopy = await copySqliteSnapshot(auditSourcePath, auditCopyDir);
+    const archiveCopy = await copySqliteSnapshot(archiveSourcePath, archiveCopyDir);
     sourceFiles.push(...auditCopy.hashes.map(item => ({ role: "audit", ...item })));
     sourceFiles.push(...archiveCopy.hashes.map(item => ({ role: "archive", ...item })));
 
