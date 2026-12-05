@@ -1,7 +1,11 @@
 import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
 import {
   promoteLotteryEvidenceCaptureRecoveryCandidate,
   type LotteryEvidenceCaptureRecoveryActivationStore,
@@ -168,6 +172,29 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     expect(first.pointer.generation).toBe(1);
     expect(second.disposition).toBe("already_active");
     expect(second.pointer).toEqual(first.pointer);
+  });
+
+
+  it("promotes through the durable store and recovers the active pointer after reopen", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-activation-integration-"));
+    const path = join(root, "activation.sqlite");
+    try {
+      const value = fixture();
+      const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+      const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        activationStore: store,
+        candidate,
+      });
+      expect(result.disposition).toBe("promoted");
+      store.close();
+
+      const reopened = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+      await expect(reopened.readCurrent()).resolves.toEqual(result.pointer);
+      reopened.close();
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
   });
 
   it("requires distinct store identities", async () => {
