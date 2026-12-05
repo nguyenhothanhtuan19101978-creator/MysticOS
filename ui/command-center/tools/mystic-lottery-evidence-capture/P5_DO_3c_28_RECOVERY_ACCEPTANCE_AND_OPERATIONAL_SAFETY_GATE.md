@@ -142,7 +142,7 @@ These rules apply to the opt-in synthetic runtime contract. No production servic
 | G2 — failure-state coverage | Orchestrator tests cover restore abandonment, CAS conflict, ambiguous response, post-commit read-back/resolution failure, forged/cross-paired identities, startup fail-closed, and idempotent retry | **PASS — Machine 2 test evidence supplied** |
 | G3 — Worker lifecycle safety | Runtime tests cover authoritative startup, manual refresh, generation leases, drain timeout, no fallback, close failure, concurrent refresh, and stop with busy leases | **PASS — Machine 2 test evidence supplied** |
 | G4 — regression and type safety | Full folder 35/313, focused cluster 4/53, and worker TypeScript project check | **PASS — Machine 2 result supplied for baseline** |
-| G5 — operator incident procedure | Outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, preservation and escalation rules in this document | **DEFINED — owner/operator review still required** |
+| G5 — operator incident procedure | Outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, preservation and escalation rules in this document | **TECHNICAL REVIEW COMPLETE — OWNER ACCEPTANCE PENDING** |
 | G6 — independent anchor authority | Externally administered monotonic anchor with separate credentials/admin boundary and verified historical trust policy | **OPEN — local fake/journal are not independent** |
 | G7 — independent archive custody / WORM | Provider-specific retention, administration, immutable custody, replication and restore evidence | **OPEN — not established** |
 | G8 — measured recovery objectives | Complete witnessed restore drill with timestamps, checkpoint range, exact digests, signature output and measured elapsed time | **OPEN — not measured** |
@@ -221,3 +221,38 @@ This milestone performs no code-path activation and no production operation. It 
 P5.DO.3c.28 may be considered **locally documented and regression-supported** when G1–G5 are reviewed and accepted by the owner/operator. It must remain **production BLOCKED** until G6–G9 have independent, environment-specific evidence and explicit approval. A later milestone must separately authorize any external destination, synthetic transfer, production key handling, service wiring, or live capture.
 
 **Current disposition:** local recovery control-plane implementation and Machine 2 regression evidence are present; operational handling is documented here; independent anchor/custody, measured RPO/RTO, and production operations remain open. No production readiness claim is made.
+
+
+## 13. G5 operational safety review — 2026-12-06
+
+Review scope: document-only review of §§4–8 and §§11–12 against the recovery orchestrator and Worker runtime behavior already present on the reviewed baseline. No recovery operation was executed and no activation pointer, registry, SQLite file, Worker, or capture state was changed.
+
+### Review findings
+
+| Review control | Finding | Result |
+|---|---|---|
+| Stop condition | The procedures explicitly freeze capture admission and block Worker startup/refresh while pointer state is ambiguous or untrusted. | **PASS** |
+| Ambiguous commit | The runbook prohibits blind retry and requires exact pointer tuple comparison followed by fresh resolver and trust verification. | **PASS** |
+| Committed but unresolvable | The procedure preserves the committed pointer and both pairs; it does not authorize rollback, registry remapping, pair substitution, or direct repair. | **PASS** |
+| CAS conflict | The losing candidate remains unselected; the current authoritative pointer and pair must be independently resolved. | **PASS** |
+| Restore failure | Both target databases are treated as unusable; retry requires a completely fresh pair. | **PASS** |
+| Startup and fallback | A missing, malformed, unknown, or untrusted pointer blocks startup; no older generation fallback is permitted. | **PASS** |
+| Worker drain | Busy generations remain open; drain timeout and close failure do not authorize forced closure or deletion. | **PASS** |
+| Evidence preservation | The record template captures commit, pointer, pair IDs, digests, UTC times, verification results and deviations; secrets are expressly excluded. | **PASS** |
+| Operator authority | The document defines stop/preserve/read-only actions but does not nominate a second approver, independent incident commander, or external escalation contact. The owner/operator remains the decision authority for any later mutation. | **CONDITION — owner to confirm single-operator model** |
+| Diagnostic execution | The document intentionally requires read-only observation but does not provide a tested, production-safe diagnostic command or script for exporting the pointer/registry evidence. No direct SQLite editing or ad hoc SQL is authorized. | **CONDITION — separate read-only diagnostic procedure required before real incident use** |
+
+### G5 review decision
+
+**Technical/document review: PASS WITH CONDITIONS.**
+
+The documented response is consistent with the fail-closed behavior reviewed in the orchestrator and Worker runtime. No contradictory instruction authorizes a blind retry, pointer rollback, old-generation fallback, automatic deletion, or force-close of a busy pair.
+
+G5 is **not owner-approved yet**. Before treating this runbook as an operationally accepted procedure, the owner/operator must explicitly confirm:
+
+1. Whether the project intentionally uses a single-operator incident model, with the owner as the sole authority for any separately reviewed forward-recovery mutation.
+2. Whether real incident response must wait for a separately reviewed, read-only diagnostic tool that exports pointer and registry evidence without modifying SQLite state.
+
+Until these confirmations and the diagnostic boundary are settled, use this document as a design/runbook review artifact only. Do not use it as authorization to operate a production recovery system.
+
+No code was changed. No new test result is claimed. G6–G9 remain open, and production readiness remains **BLOCKED**.
