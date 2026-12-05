@@ -54,7 +54,7 @@ export interface LotteryEvidenceCaptureResolvedRecoveryTargetPair {
  * Provider-owned durable catalog. It stores only factory-issued pair identities
  * and child-directory names; a live pointer can never supply a filesystem path.
  */
-export interface LotteryEvidenceCaptureRecoveryTargetPairResolver {
+export interface LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   register(
     pair: LotteryEvidenceCaptureRecoveryTargetPair,
     snapshot: LotteryEvidenceCaptureRecoveryTargetPairSnapshotIdentity,
@@ -124,7 +124,7 @@ function closeStores(
 }
 
 export class LotteryEvidenceCaptureRecoveryTargetPairResolver
-implements LotteryEvidenceCaptureRecoveryTargetPairResolver {
+implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   private readonly rootDirectory: string;
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
   private readonly database: DatabaseSync;
