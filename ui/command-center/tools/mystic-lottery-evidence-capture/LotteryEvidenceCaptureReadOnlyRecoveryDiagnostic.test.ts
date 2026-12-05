@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -97,7 +97,6 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const activationPath = join(root, "activation.sqlite");
     const targetRoot = join(root, "targets");
     const registryPath = join(targetRoot, "recovery-target-pair-registry.sqlite");
-    const { mkdirSync } = await import("node:fs");
     mkdirSync(targetRoot);
     createActivationDb(activationPath, false);
     createRegistryDb(registryPath);
