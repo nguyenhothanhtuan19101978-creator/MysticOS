@@ -460,6 +460,12 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     }
 
     if (previous && samePointer(previous.pointer, observedPointer)) {
+      if (this.stopRequested) {
+        return {
+          disposition: "recovery-required",
+          reason: "runtime-closed",
+        };
+      }
       if (!previous.accepting || previous.retiring) {
         return this.failClosed("active-generation-is-not-admitting-operations");
       }
