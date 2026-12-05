@@ -282,3 +282,11 @@ Crash model and boundary:
 - No live database file is renamed, overwritten, deleted, or switched. This increment implements durable pointer persistence only, not production live-handle promotion.
 
 Machine 2 Vitest and TypeScript verification are pending. No production readiness, independent custody, or measured RPO/RTO claim is made.
+
+### 27.3c.3.1 — independent OS-process CAS contention test (authored; Machine 2 verification pending)
+
+The durable SQLite activation-store test suite now launches two independent Node.js OS processes against the same persistent SQLite file. Both processes initialize before a shared filesystem barrier releases them to submit different candidate pointers with the same expected generation (0). Each process reads back the pointer after its CAS attempt.
+
+The test requires exactly one successful CAS, identical observed pointers from both processes, generation 1, and exact agreement with a third observer connection. This closes the previous test gap between two connections in one process and two independent processes contending on the SQLite writer lock.
+
+This is a deterministic process-concurrency test, not a power-loss test. It does not simulate kernel termination during SQLite commit, storage-controller cache loss, filesystem corruption, or host failure. No live database handles are switched and no external destination or data transfer is involved. Machine 2 must run the test and typecheck before this slice is accepted.
