@@ -273,7 +273,7 @@ Added `SqliteLotteryEvidenceCaptureRecoveryActivationStore.ts`, a persistent loc
 - Validates pointer shape and consecutive generation before writing, and validates persisted pointer shape again on read.
 - Close/reopen reads the committed pointer rather than resetting to genesis.
 
-Synthetic tests cover persistent close/reopen, empty genesis, stale CAS, two independent connections contending for one generation, malformed updates, persistent-path enforcement, and closed-store behavior.
+Synthetic tests cover persistent close/reopen, empty genesis, stale CAS, two independent connections attempting the same expected generation, malformed updates, persistent-path enforcement, and closed-store behavior.
 
 Crash model and boundary:
 - A process restart after a successful SQLite commit must observe the committed pointer; a process interruption before commit relies on SQLite transaction recovery and must leave either the prior committed pointer or the complete next pointer, never a partially updated row. The current test suite covers close/reopen and transaction-level CAS behavior; an actual process-kill/power-loss drill remains pending.
