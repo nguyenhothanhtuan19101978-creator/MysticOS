@@ -1,6 +1,6 @@
 # P5.DO.3c.32 — Quiescence Coordinator Core Implementation
 
-**Status: CORE IMPLEMENTED — MACHINE 2 FULL MODULE VITEST AND TYPESCRIPT PASS; STALE-OWNER RECONCILIATION OPEN**  
+**Status: .32 CORE IMPLEMENTED AND MACHINE 2 VERIFIED; .33 SIGNED-ATTESTATION FOLLOW-ON IMPLEMENTED, MACHINE 2 VERIFICATION AND EXTERNAL TRUST PROOF PENDING**  
 **Reviewed main baseline:** 86bf6ee7ec4796a6615effadd9315e2d9f94dccc  
 **Latest core/test revision before this documentation update:** 5a59044bc9012f332f449f83aa215540a57f8dfe  
 **Design inputs:** P5_DO_3c_31A_QUIESCENCE_COORDINATOR_AND_LEASE_MODEL.md and P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md  
@@ -61,9 +61,9 @@ The core deliberately does **not** auto-expire lease rows or infer process death
 - A synthetic child-process test writes a lease row and exits without releasing it. A newly constructed coordinator preserves the row and reports its owner metadata.
 - A subsequent freeze sees that row and remains FREEZING/drain-pending; it does not start the diagnostic and does not admit new work while FREEZING.
 - In OPEN mode, the current core cannot determine whether a pre-existing lease row belongs to a live process or a crashed process. It therefore does not automatically label the row stale or delete it. A freeze waits for every row.
-- PIDs can be reused, and the current core has no reviewed process-start identity/liveness authority or operator reconciliation API. This is an explicit unresolved gate, not a claim of full crash recovery.
+- PIDs can be reused; the .32 core does not provide process-start identity or liveness proof. The follow-on .33 adds an explicit signed-attestation reconciliation API, but the external supervisor authority and process-incarnation proof remain unprovisioned. This is not full crash recovery.
 
-Before the coordinator can support an operational maintenance freeze, a separate reviewed reconciliation step must establish the owning process can no longer write, record operator evidence/authority, and resolve abandoned rows/state without automatic TTL deletion. Until then, an unresolved lease can hold a freeze indefinitely.
+The .33 follow-on now provides a signed-attestation receipt-and-row-reconciliation primitive without TTL deletion. Operational use still requires a separately trusted supervisor authority, process-incarnation/child-writer termination evidence, stale freeze-owner takeover and a reviewed recovery-to-OPEN decision. Until these are implemented and reviewed, an unresolved lease can hold a freeze indefinitely.
 
 ## 3. Synthetic test coverage added
 
@@ -93,7 +93,7 @@ These are synthetic coordinator tests. The abandoned-row fixture inserts a lease
 - The participant manifest is an initial code-owned allowlist, not yet a source-audited proof that every actual mutator invokes the right participant.
 - Synchronous bootstrap scopes exist in the core, but no existing adapter constructor uses them.
 - No coordinator singleton or canonical production path is wired; tests create isolated temporary databases.
-- The core has no automatic process-start/liveness proof and no operator stale-owner reconciliation workflow.
+- The .32 core has no automatic process-start/liveness proof. The .33 API requires an externally signed attestation, but real authority provisioning, process-incarnation verification and stale freeze-owner takeover remain open.
 - No Windows ACL, NTFS volume replacement, directory durability, service account or deployed multi-process composition test was performed.
 - The read-only diagnostic still uses its previous boolean attestation. It has not been migrated to a coordinator freeze capability.
 - The existing Worker runtime has not gained reusable maintenance pause/resume behavior.
@@ -132,11 +132,16 @@ The .32 core is an isolated coordinator primitive, not an operational barrier un
 
 Next work, after Machine 2 verification and review:
 
-1. resolve stale-owner/process-start identity and explicit operator reconciliation design;
+1. review and provision the .33 external attestation authority/process-incarnation evidence contract; design stale freeze-owner takeover and recovery-to-OPEN approval;
 2. verify the static participant manifest against the source-callsite inventory;
 3. implement foundation adapter injection/bootstrap/direct-mutator enforcement in a separate slice;
 4. wrap complete Worker, XOSOMB, checkpoint, recovery and anchor operations;
 5. migrate the diagnostic from boolean attestation to runtime freeze capability;
 6. add cross-process integration and full regression evidence.
 
-**Current disposition:** coordinator core and synthetic tests are present on main. Machine 2 full feature-folder Vitest is recorded as 37 files / 331 tests PASS (including 11 coordinator tests), Vitest 4.1.10; the `tsconfig.lottery-worker.json` TypeScript check is also recorded PASS with no diagnostics at synced main commit `391e82d4411adf7ead76ec64997c1ab41f48f3df`. Adapter coverage, stale-owner reconciliation and operational freeze readiness remain open. Production remains **BLOCKED**.
+**Current disposition:** the .32 coordinator core and its Machine 2 evidence remain recorded as 37 files / 331 tests PASS (including 11 coordinator tests), Vitest 4.1.10, plus `tsconfig.lottery-worker.json` TypeScript PASS with no diagnostics at synced main commit `391e82d4411adf7ead76ec64997c1ab41f48f3df`. The follow-on .33 signed-attestation reconciliation primitive is on main but its Machine 2 verification is pending. External supervisor trust, process-incarnation evidence, stale freeze-owner takeover, recovery reopening, adapter coverage and operational freeze readiness remain open. Production remains **BLOCKED**.
+
+
+## Follow-on: P5.DO.3c.33
+
+See [P5_DO_3c_33_STALE_OWNER_RECONCILIATION_AND_EVIDENCE_LEDGER.md](./P5_DO_3c_33_STALE_OWNER_RECONCILIATION_AND_EVIDENCE_LEDGER.md) for the signed Ed25519 owner-termination attestation contract, exact lease matching, append-only reconciliation receipts, schema-v1 safe migration and remaining trust/operational gates.
