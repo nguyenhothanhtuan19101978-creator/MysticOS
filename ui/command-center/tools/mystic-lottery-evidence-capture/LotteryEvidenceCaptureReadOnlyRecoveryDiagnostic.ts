@@ -66,8 +66,8 @@ export interface LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport {
   readonly generatedAt: string;
   readonly status: "verified" | "recovery-required";
   readonly readOnly: true;
-  readonly sourceSnapshot: "temporary-copy-of-quiesced-local-files";
-  readonly captureAdmissionFrozen: true;
+  readonly sourceSnapshot: "not-created" | "temporary-copy-of-quiesced-local-files";
+  readonly captureAdmissionFrozen: boolean;
   readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
   readonly registry: {
     readonly pairIdentity: string;
@@ -127,12 +127,18 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     typeof pointer.payloadDigest === "string" && DIGEST_PATTERN.test(pointer.payloadDigest);
 }
 
+function sameCanonicalPath(left: string, right: string): boolean {
+  const a = resolve(left);
+  const b = resolve(right);
+  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+}
+
 function assertRegularNonSymlinkFile(path: string): void {
   const info = lstatSync(path);
   if (info.isSymbolicLink() || !info.isFile()) {
     throw new Error("diagnostic_source_not_regular_file:" + basename(path));
   }
-  if (realpathSync(path) !== resolve(path)) {
+  if (!sameCanonicalPath(realpathSync(path), resolve(path))) {
     throw new Error("diagnostic_source_path_redirected:" + basename(path));
   }
 }
@@ -366,14 +372,15 @@ function readSnapshotPayload(
 function emptyReport(input: {
   readonly generatedAt: string;
   readonly errors: readonly string[];
+  readonly captureAdmissionFrozen: boolean;
 }): LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport {
   return Object.freeze({
     schemaVersion: 1,
     generatedAt: input.generatedAt,
     status: "recovery-required",
     readOnly: true,
-    sourceSnapshot: "temporary-copy-of-quiesced-local-files",
-    captureAdmissionFrozen: true,
+    sourceSnapshot: "not-created",
+    captureAdmissionFrozen: input.captureAdmissionFrozen,
     pointer: null,
     registry: null,
     snapshot: null,
@@ -393,7 +400,7 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
 ): Promise<LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport> {
   const generatedAt = new Date().toISOString();
   if (options.captureAdmissionFrozen !== true) {
-    return emptyReport({ generatedAt, errors: ["diagnostic_requires_capture_admission_frozen"] });
+    return emptyReport({ generatedAt, captureAdmissionFrozen: false, errors: ["diagnostic_requires_capture_admission_frozen"] });
   }
 
   const errors: string[] = [];
@@ -440,7 +447,7 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     const candidateInfo = lstatSync(candidatePath);
     if (candidateInfo.isSymbolicLink() || !candidateInfo.isDirectory() ||
         dirname(candidatePath) !== targetRoot ||
-        realpathSync(candidatePath) !== candidatePath) {
+        !sameCanonicalPath(realpathSync(candidatePath), candidatePath)) {
       throw new Error("diagnostic_candidate_directory_missing_redirected_or_escaped");
     }
     const auditSourcePath = join(candidatePath, "audit.sqlite");
