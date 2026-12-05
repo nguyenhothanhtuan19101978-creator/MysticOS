@@ -160,7 +160,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     } catch (error) {
       readBackError = error instanceof Error ? error.message : "unknown read-back error";
     }
-    if (readBack && samePointer(readBack, next)) {
+    if (readBack && isValidPointer(readBack) && samePointer(readBack, next)) {
       return Object.freeze({ disposition: "promoted", pointer: readBack });
     }
     throw new Error(
@@ -176,7 +176,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   } catch (error) {
     readBackError = error instanceof Error ? error.message : "unknown read-back error";
   }
-  if (!readBack || !samePointer(readBack, next)) {
+  if (!readBack || !isValidPointer(readBack) || !samePointer(readBack, next)) {
     throw new LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError(
       next,
       readBackError ?? "the observed pointer did not exactly match the committed candidate",
