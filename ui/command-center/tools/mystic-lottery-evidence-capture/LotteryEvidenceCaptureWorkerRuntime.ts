@@ -13,6 +13,9 @@ import type {
 import type {
   LotteryEvidenceCaptureAttemptLedger,
 } from "./LotteryEvidenceCaptureAttemptLedger.js";
+import type {
+  LotteryEvidenceCaptureRequest,
+} from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import {
   LotteryEvidenceCaptureWorker,
   type LotteryEvidenceCaptureCheckpointArchiveRecovery,
@@ -38,7 +41,7 @@ export interface LotteryEvidenceCaptureRuntimeSharedDependencies {
 
 /** The runtime intentionally exposes only the operation it can generation-pin. */
 export interface LotteryEvidenceCaptureRuntimeWorker {
-  capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
+  capture(requestValue: LotteryEvidenceCaptureRequest, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
 }
 
 export interface LotteryEvidenceCaptureRuntimeWorkerFactoryInput<
@@ -440,7 +443,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   }
 
   async capture(
-    requestValue: unknown,
+    requestValue: LotteryEvidenceCaptureRequest,
     captureAttemptId: string,
   ): Promise<LotteryEvidenceCaptureWorkerResult> {
     const slot = this.acquireGeneration();
