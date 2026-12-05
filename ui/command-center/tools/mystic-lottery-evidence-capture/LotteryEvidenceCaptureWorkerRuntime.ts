@@ -643,10 +643,27 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     if (this.stateValue !== "closed") this.stateValue = "recovery-required";
     const previous = this.current;
     this.current = null;
-    if (previous) {
-      this.retireGeneration(previous);
-      if (previous.leases === 0) this.closeRetiredGeneration(previous);
+    if (previous) this.retireGeneration(previous);
+
+    const retiredSlots = [...this.retired];
+    if (retiredSlots.length > 0) {
+      const drained = await Promise.all(
+        retiredSlots.map((slot) => this.waitForDrain(slot, this.drainTimeoutMs)),
+      );
+      for (let index = 0; index < retiredSlots.length; index++) {
+        const slot = retiredSlots[index];
+        if (drained[index]) {
+          this.closeRetiredGeneration(slot);
+        } else {
+          this.warn(
+            "Recovery runtime generation " + slot.pointer.generation +
+            " remains busy after fail-closed drain timeout of " + this.drainTimeoutMs +
+            "ms; its SQLite handles remain open until the final lease is released",
+          );
+        }
+      }
     }
+
     return {
       disposition: "recovery-required",
       reason,
