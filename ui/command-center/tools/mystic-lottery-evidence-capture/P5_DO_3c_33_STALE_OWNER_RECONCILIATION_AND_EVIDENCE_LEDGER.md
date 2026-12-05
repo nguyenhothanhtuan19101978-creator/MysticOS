@@ -97,19 +97,6 @@ Record the focused coordinator count, complete feature-folder file/test totals, 
 
 ## 8. Next gate
 
-From `ui/command-center` on Machine 2, after syncing the current `main`:
-
-```powershell
-npm ls vitest
-.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureQuiescenceCoordinator.test.ts
-.\node_modules\.bin\vitest.cmd run tools/mystic-lottery-evidence-capture
-node .\node_modules\typescript\bin\tsc -p .\tsconfig.lottery-worker.json --noEmit
-```
-
-Record the focused coordinator count, complete feature-folder file/test totals, Vitest version, TypeScript output and exact `git rev-parse HEAD`. No .33 test or typecheck result is claimed until Machine 2 supplies those outputs.
-
-## 9. Next gate
-
 Before any operational use, separately review and provision the external authority contract and key custody, define a verified process-incarnation/child-writer termination method for the Windows deployment, and design stale freeze-owner takeover plus a reviewed recovery-to-OPEN decision. Only after those gates should the repository-wide direct-writer and adapter integration work proceed.
 
 **Current disposition:** .33 adds a strict signed-attestation primitive and durable reconciliation receipts. Machine 2's first verification attempt exposed one synthetic timestamp-fixture error; commit `df4e438f912fad32a524b8877e2b9d897c4918e8` corrects the fixture and retesting is pending. External authority and process-liveness evidence are not provisioned; stale freeze-owner takeover, recovery reopening, adapter coverage and operational freeze remain open. Production remains **BLOCKED**.
