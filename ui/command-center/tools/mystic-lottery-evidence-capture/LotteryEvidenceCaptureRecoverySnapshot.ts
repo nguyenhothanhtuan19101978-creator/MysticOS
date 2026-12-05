@@ -414,6 +414,9 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
           errors.push("snapshot_outbox_archive_entry_missing_" + row.checkpointSequence);
         } else {
           unarchivedPreparedCount += 1;
+          if (archiveRecordIds.has(preparedEntry.record.archiveRecordId)) {
+            errors.push("snapshot_prepared_archive_record_id_already_present_" + row.checkpointSequence);
+          }
           if (outboxIndex !== payload.checkpointOutbox.length - 1 || unarchivedPreparedCount > 1) {
             errors.push("snapshot_multiple_or_nonterminal_prepared_archive_entries");
           }
