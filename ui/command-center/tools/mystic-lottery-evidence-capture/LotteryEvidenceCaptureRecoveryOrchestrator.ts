@@ -117,17 +117,6 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     DIGEST_PATTERN.test(pointer.payloadDigest);
 }
 
-function samePointer(
-  left: LotteryEvidenceCaptureRecoveryLiveStatePointer,
-  right: LotteryEvidenceCaptureRecoveryLiveStatePointer,
-): boolean {
-  return left.generation === right.generation &&
-    left.activationId === right.activationId &&
-    left.payloadDigest === right.payloadDigest &&
-    left.auditStoreId === right.auditStoreId &&
-    left.archiveStoreId === right.archiveStoreId;
-}
-
 async function verifySnapshotTrust(
   snapshot: LotteryEvidenceCaptureRecoverySnapshot,
   trust: LotteryEvidenceCaptureSqliteRecoveryTrust,
