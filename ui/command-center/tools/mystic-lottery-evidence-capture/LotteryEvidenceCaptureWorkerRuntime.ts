@@ -77,9 +77,13 @@ export function bindLotteryEvidenceCaptureWorkerRuntimeDependencies(input: {
   readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
   readonly sharedDependencies: LotteryEvidenceCaptureRuntimeSharedDependencies;
 }): LotteryEvidenceCaptureWorkerOptions {
-  const checkpointArchive = input.stableOptions.checkpointArchive
+  const {
+    checkpointArchive: archiveSigningConfiguration,
+    ...stableWorkerOptions
+  } = input.stableOptions;
+  const checkpointArchive = archiveSigningConfiguration
     ? {
-        ...input.stableOptions.checkpointArchive,
+        ...archiveSigningConfiguration,
         outbox: input.targetPair.auditStore,
         publisher: input.targetPair.archiveStore,
         reader: input.targetPair.archiveStore,
@@ -87,7 +91,7 @@ export function bindLotteryEvidenceCaptureWorkerRuntimeDependencies(input: {
     : undefined;
 
   return {
-    ...input.stableOptions,
+    ...stableWorkerOptions,
     audit: input.targetPair.auditStore,
     ledger: input.sharedDependencies.attemptLedger,
     store: input.sharedDependencies.immutableObjectStore,
