@@ -5,9 +5,13 @@ import {
 } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import {
   serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchiveFixtures.js";
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
