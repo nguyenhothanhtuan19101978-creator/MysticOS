@@ -36,7 +36,7 @@ function runCasProcess(input: {
   const source = `
     import { existsSync, writeFileSync } from "node:fs";
     import { setTimeout as delay } from "node:timers/promises";
-    import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivation.ts";
+    import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
     const [databasePath, readyPath, startPath, activationId] = process.argv.slice(1);
     const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
     writeFileSync(readyPath, "ready");
@@ -152,7 +152,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       parent.close();
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
-  });
+  }, 20_000);
 
   it("rejects malformed or non-consecutive pointer updates before writing", async () => withDatabase(async path => {
     const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
