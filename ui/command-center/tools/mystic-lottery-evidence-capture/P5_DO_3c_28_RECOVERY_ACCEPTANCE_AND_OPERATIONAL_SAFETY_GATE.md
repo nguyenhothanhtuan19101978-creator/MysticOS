@@ -142,7 +142,7 @@ These rules apply to the opt-in synthetic runtime contract. No production servic
 | G2 — failure-state coverage | Orchestrator tests cover restore abandonment, CAS conflict, ambiguous response, post-commit read-back/resolution failure, forged/cross-paired identities, startup fail-closed, and idempotent retry | **PASS — Machine 2 test evidence supplied** |
 | G3 — Worker lifecycle safety | Runtime tests cover authoritative startup, manual refresh, generation leases, drain timeout, no fallback, close failure, concurrent refresh, and stop with busy leases | **PASS — Machine 2 test evidence supplied** |
 | G4 — regression and type safety | Full folder 35/313, focused cluster 4/53, and worker TypeScript project check | **PASS — Machine 2 result supplied for baseline** |
-| G5 — operator incident procedure | Outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, preservation and escalation rules in this document | **TECHNICAL REVIEW COMPLETE — OWNER ACCEPTANCE PENDING** |
+| G5 — operator incident procedure | Outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, preservation and escalation rules in this document; owner confirmed single-operator authority and mandatory read-only diagnostic prerequisite on 2026-12-06 | **OWNER POLICY CONFIRMED — DIAGNOSTIC IMPLEMENTATION PENDING** |
 | G6 — independent anchor authority | Externally administered monotonic anchor with separate credentials/admin boundary and verified historical trust policy | **OPEN — local fake/journal are not independent** |
 | G7 — independent archive custody / WORM | Provider-specific retention, administration, immutable custody, replication and restore evidence | **OPEN — not established** |
 | G8 — measured recovery objectives | Complete witnessed restore drill with timestamps, checkpoint range, exact digests, signature output and measured elapsed time | **OPEN — not measured** |
@@ -248,11 +248,21 @@ Review scope: document-only review of §§4–8 and §§11–12 against the reco
 
 The documented response is consistent with the fail-closed behavior reviewed in the orchestrator and Worker runtime. No contradictory instruction authorizes a blind retry, pointer rollback, old-generation fallback, automatic deletion, or force-close of a busy pair.
 
-G5 is **not owner-approved yet**. Before treating this runbook as an operationally accepted procedure, the owner/operator must explicitly confirm:
+G5 owner policy confirmation was received on **2026-12-06**. The owner confirmed the following decisions:
 
-1. Whether the project intentionally uses a single-operator incident model, with the owner as the sole authority for any separately reviewed forward-recovery mutation.
-2. Whether real incident response must wait for a separately reviewed, read-only diagnostic tool that exports pointer and registry evidence without modifying SQLite state.
+1. **Single-operator incident model accepted:** the owner is the sole authority for any separately reviewed forward-recovery mutation. No automatic retry, rollback, pointer rewrite, or competing activation is permitted.
+2. **Read-only diagnostic prerequisite accepted:** before the runbook is used for a real incident, a separately reviewed diagnostic tool must export activation pointer and registry evidence without modifying SQLite state.
 
-Until these confirmations and the diagnostic boundary are settled, use this document as a design/runbook review artifact only. Do not use it as authorization to operate a production recovery system.
+The policy decisions are confirmed, but the read-only diagnostic tool has not yet been implemented or validated. Therefore, G5 policy acceptance is recorded while operational-use readiness remains conditional. Until the diagnostic tool is implemented, reviewed, and tested, use this document as a design/runbook artifact only; it is not authorization to operate a production recovery system.
 
 No code was changed. No new test result is claimed. G6–G9 remain open, and production readiness remains **BLOCKED**.
+
+
+### Owner confirmation record — 2026-12-06
+
+The owner explicitly confirmed both G5 conditions in the project conversation:
+
+- Single-operator incident model: **ACCEPTED**. The owner retains sole authority over any separately reviewed forward-recovery mutation.
+- Read-only diagnostic prerequisite: **ACCEPTED**. A dedicated diagnostic tool must be implemented and reviewed before this runbook is used in a real incident. It must export pointer and registry evidence without mutating SQLite or activation state.
+
+This confirmation accepts the operating policy; it does not claim that the diagnostic tool exists, that G5 operational-use readiness is complete, or that production use is approved.
