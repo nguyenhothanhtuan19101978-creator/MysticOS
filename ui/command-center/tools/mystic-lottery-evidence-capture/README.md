@@ -132,6 +132,7 @@ Windows with an NTFS production volume is confirmed. By the P5.DO.3c.14b.3 opera
 - Reconciliation is read-only: it does not delete, rewrite, quarantine, or repair evidence. It checks key presence only; it does not re-hash every object or establish byte integrity.
 
 For byte-level verification, `FileSystemLotteryEvidenceCaptureImmutableStore.verifyObjectIntegrity()` performs a separate read-only SHA-256 scan of every published object and reports verified keys plus `corrupt`/`unreadable` findings. It never repairs, deletes, or quarantines objects. Run it during a quiescent maintenance window; it is an I/O-intensive full read of the object store. Inventory-shape violations and symlinked entries still fail closed.
+
 - Run it against the same single-host persistent SQLite database and object root used by the worker. A live concurrent capture can make a point-in-time report temporarily show an object as orphaned between filesystem publication and the ledger's `stored` transition. Re-run after active workers settle before treating a finding as persistent.
 
 This is an inventory primitive, not an automatically scheduled production job. Findings require operator review and a separately authorized retention/recovery procedure.
@@ -167,6 +168,7 @@ Machine 1 has separately verified the XOSOMB child-process recovery suite (10/10
 `LotteryEvidenceCaptureWorkerRuntime.ts` adds a parallel, explicitly constructed runtime. It does not change existing `LotteryEvidenceCaptureWorker` construction or silently switch existing callers to the activation pointer.
 
 The runtime:
+
 - The activation pointer's `payloadDigest` remains the immutable digest of the seed snapshot registered at promotion. It is not rewritten as audit/archive rows are appended. On startup, the resolver checks that pointer digest against the provider-owned registry row and reopens the exact pair; the orchestrator then exports the complete current SQLite state and verifies audit hash-chain continuity, every archive record/link signature, checkpoint-to-audit prefix consistency, and the signed anchor's audit/archive prefix. Valid appended tail rows are allowed; a broken chain, missing or cross-paired store, malformed entry, bad signature, or anchor-prefix mismatch fails closed. An identical recovery activation retry therefore remains idempotent after live-state growth, without pretending the current snapshot digest is still the seed digest.
 - Resolves and verifies the current activation pointer before constructing a Worker.
 - Exposes capture through a generation lease, pinning one audit/archive pair for the complete capture operation.
@@ -192,10 +194,10 @@ const runtime = new LotteryEvidenceCaptureWorkerRuntime({
   createWorker,
 });
 
-const startup = await runtime.start();       // fail closed unless verified
-const refreshed = await runtime.refresh();   // manual only
+const startup = await runtime.start(); // fail closed unless verified
+const refreshed = await runtime.refresh(); // manual only
 const capture = await runtime.capture(request, stableAttemptId);
-const stopped = await runtime.stop();        // never force-closes busy handles
+const stopped = await runtime.stop(); // never force-closes busy handles
 ```
 
 Here `stableWorkerOptions` contains the stable transport, limits, lease configuration, version/policy identifiers, clock and optional independent-anchor configuration. `checkpointArchiveSigning` contains the trusted-key resolver and runtime-only Ed25519 signing configuration. Keep those stable resources/configuration outside the resolved audit/archive pair.
@@ -215,4 +217,3 @@ Then run the complete capture feature folder before accepting the cluster:
 ```
 
 The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
-
