@@ -1,4 +1,17 @@
 import { createHash } from "node:crypto";
+import type { KeyObject } from "node:crypto";
+import {
+  createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
+  type LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
+  type LotteryEvidenceCaptureAuditCheckpointArchiveReader,
+  type LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import {
+  parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+  readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
+  serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+} from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
 import { MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
@@ -74,10 +87,49 @@ export interface LotteryEvidenceCaptureAuditSink {
   }): Promise<void>;
 }
 
+export interface LotteryEvidenceCaptureCheckpointBatchOutbox {
+  listPendingCheckpointBatches(): Promise<readonly {
+    readonly checkpointSequence: number;
+    readonly checkpoint: import("./LotteryEvidenceCaptureAuditCheckpoint.js").LotteryEvidenceCaptureAuditCheckpoint;
+    readonly state: "pending" | "prepared" | "archived_verified";
+    readonly archiveEntryJson: string | null;
+    readonly archiveRecordId: string | null;
+    readonly createdAt: string;
+  }[]>;
+  prepareCheckpointBatch(input: {
+    readonly checkpointSequence: number;
+    readonly archiveEntryJson: string;
+    readonly archiveRecordId: string;
+  }): Promise<void>;
+  markCheckpointBatchArchivedVerified(input: {
+    readonly checkpointSequence: number;
+    readonly archiveRecordId: string;
+    readonly reader: LotteryEvidenceCaptureAuditCheckpointArchiveReader;
+    readonly trustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  }): Promise<void>;
+}
+
+/**
+ * Runtime-only archive credentials. Use the same Ed25519 key identity configured
+ * for checkpoint signing because the current archive-chain format binds both
+ * checkpoint and link signatures to the record's keyId/keyVersion.
+ */
+export interface LotteryEvidenceCaptureCheckpointArchiveRecovery {
+  readonly outbox: LotteryEvidenceCaptureCheckpointBatchOutbox;
+  readonly publisher: LotteryEvidenceCaptureAuditCheckpointArchivePublisher;
+  readonly reader: LotteryEvidenceCaptureAuditCheckpointArchiveReader;
+  readonly trustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  readonly privateKey: KeyObject;
+  readonly keyId: string;
+  readonly keyVersion: number;
+}
+
 export interface LotteryEvidenceCaptureWorkerOptions {
   readonly transport: LotteryEvidenceCaptureTransport;
   readonly store: LotteryEvidenceCaptureImmutableStore;
   readonly audit: LotteryEvidenceCaptureAuditSink;
+  /** Optional durable checkpoint archive recovery; credentials remain runtime-only. */
+  readonly checkpointArchive?: LotteryEvidenceCaptureCheckpointArchiveRecovery;
   readonly ledger: LotteryEvidenceCaptureAttemptLedger;
   readonly maxResponseBytes: number;
   readonly timeoutMs: number;
@@ -117,6 +169,118 @@ export class LotteryEvidenceCaptureWorker {
     if (!/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(options.policyVersion)) {
       throw new Error("policyVersion must be a stable identifier");
     }
+    if (options.checkpointArchive) {
+      const archive = options.checkpointArchive;
+      if (archive.privateKey.type !== "private" || archive.privateKey.asymmetricKeyType !== "ed25519") {
+        throw new Error("Checkpoint archive recovery requires an Ed25519 private key");
+      }
+      if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(archive.keyId) ||
+          !Number.isSafeInteger(archive.keyVersion) || archive.keyVersion < 1) {
+        throw new Error("Checkpoint archive signing identity is malformed");
+      }
+    }
+  }
+
+  /**
+   * Drain durable checkpoint batches in audit sequence order. Prepared entries
+   * are replayed byte-for-byte; pending entries are signed once and committed
+   * to the outbox before the publisher is called.
+   */
+  async recoverPendingCheckpointArchives(): Promise<void> {
+    const archive = this.options.checkpointArchive;
+    if (!archive) return;
+    const batches = await archive.outbox.listPendingCheckpointBatches();
+    for (const batch of batches) {
+      if (batch.state === "archived_verified") continue;
+      let exactEntryJson = batch.archiveEntryJson;
+      let archiveRecordId = batch.archiveRecordId;
+
+      if (batch.state === "pending") {
+        const ids = await archive.reader.list();
+        let headArchiveSequence = 0;
+        let previousCheckpointDigest: string | null = null;
+        if (ids.length > 0) {
+          const current = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+            reader: archive.reader,
+            trustedKeys: archive.trustedKeys,
+          });
+          if (!current.valid) {
+            throw new Error("Cannot extend an invalid checkpoint archive chain: " + current.errors.join(", "));
+          }
+          headArchiveSequence = current.headArchiveSequence;
+          previousCheckpointDigest = current.headCheckpointDigest;
+        }
+        const checkpointDigest = createHash("sha256")
+          .update(JSON.stringify(batch.checkpoint), "utf8")
+          .digest("hex");
+        archiveRecordId = "checkpoint-" + batch.checkpointSequence + "-" + checkpointDigest.slice(0, 16);
+        const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+          archiveRecordId,
+          keyId: archive.keyId,
+          keyVersion: archive.keyVersion,
+          archivedAt: this.now().toISOString(),
+          checkpoint: batch.checkpoint,
+        });
+        const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+          archiveSequence: headArchiveSequence + 1,
+          previousCheckpointDigest,
+          record,
+          privateKey: archive.privateKey,
+        });
+        const candidateBytes = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+        try {
+          await archive.outbox.prepareCheckpointBatch({
+            checkpointSequence: batch.checkpointSequence,
+            archiveEntryJson: candidateBytes,
+            archiveRecordId,
+          });
+          exactEntryJson = candidateBytes;
+        } catch (error) {
+          // A competing drainer may have won the pending -> prepared transition.
+          const refreshed = (await archive.outbox.listPendingCheckpointBatches())
+            .find(item => item.checkpointSequence === batch.checkpointSequence);
+          if (refreshed?.state !== "prepared" && refreshed?.state !== "archived_verified") throw error;
+          exactEntryJson = refreshed.archiveEntryJson;
+          archiveRecordId = refreshed.archiveRecordId;
+        }
+      }
+
+      if (!exactEntryJson || !archiveRecordId) {
+        const refreshed = (await archive.outbox.listPendingCheckpointBatches())
+          .find(item => item.checkpointSequence === batch.checkpointSequence);
+        exactEntryJson = refreshed?.archiveEntryJson ?? null;
+        archiveRecordId = refreshed?.archiveRecordId ?? null;
+      }
+      if (!exactEntryJson || !archiveRecordId) {
+        throw new Error("Checkpoint outbox batch is missing its prepared archive bytes");
+      }
+      const preparedEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(exactEntryJson);
+      if (preparedEntry.record.archiveRecordId !== archiveRecordId ||
+          preparedEntry.record.checkpoint.sequence !== batch.checkpointSequence) {
+        throw new Error("Prepared checkpoint archive entry identity mismatch");
+      }
+
+      const published = await archive.publisher.append(exactEntryJson);
+      if (published.archiveRecordId !== archiveRecordId) {
+        throw new Error("Checkpoint archive publisher returned a mismatched record identity");
+      }
+      const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        reader: archive.reader,
+        trustedKeys: archive.trustedKeys,
+      });
+      if (!verification.valid ||
+          !verification.loadedRecordIds.includes(archiveRecordId) ||
+          verification.headArchiveSequence !== preparedEntry.archiveSequence ||
+          verification.headCheckpointDigest !== preparedEntry.record.checkpointDigest) {
+        throw new Error("Published checkpoint archive did not verify as the complete archive head");
+      }
+      await archive.outbox.markCheckpointBatchArchivedVerified({
+        checkpointSequence: batch.checkpointSequence,
+        archiveRecordId,
+        reader: archive.reader,
+        trustedKeys: archive.trustedKeys,
+      });
+    }
   }
 
   private now(): Date {
@@ -150,6 +314,7 @@ export class LotteryEvidenceCaptureWorker {
   }
 
   async capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
+    await this.recoverPendingCheckpointArchives();
     const requestResult = validateLotteryEvidenceCaptureRequest(requestValue);
     if (requestResult.valid === false) {
       throw new Error("Invalid evidence capture request: " + requestResult.issues.map(issue => issue.code).join(", "));
@@ -318,6 +483,8 @@ export class LotteryEvidenceCaptureWorker {
       storageKey: record.storageKey,
       manifest: record.manifest,
     });
+
+    await this.recoverPendingCheckpointArchives();
 
     const auditedAt = this.now().toISOString();
     const audited = await this.options.ledger.markAudited({
