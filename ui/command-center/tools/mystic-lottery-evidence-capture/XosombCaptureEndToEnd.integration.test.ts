@@ -119,7 +119,8 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       (incoming, outgoing) => {
         observed.requests += 1;
         observed.host = incoming.headers.host;
-        observed.servername = (incoming.socket as TLSSocket).servername;
+        const servername = (incoming.socket as TLSSocket).servername;
+        observed.servername = typeof servername === "string" ? servername : undefined;
         outgoing.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "content-length": String(responseBytes.byteLength),
@@ -159,11 +160,11 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
         url,
         destination,
         hopPolicy,
-        (options: RequestOptions, callback) => httpsRequest({
+        ((options: RequestOptions, callback: Parameters<typeof httpsRequest>[1]) => httpsRequest({
           ...options,
           port: address.port,
           ca: TEST_TLS_CERTIFICATE,
-        }, callback),
+        }, callback)) as unknown as typeof httpsRequest,
       );
       observed.peer = hopResult.connectedAddress;
       return hopResult;
