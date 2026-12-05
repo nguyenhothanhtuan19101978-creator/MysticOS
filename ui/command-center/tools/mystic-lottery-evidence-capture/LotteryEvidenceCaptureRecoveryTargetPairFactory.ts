@@ -13,6 +13,7 @@ import {
 } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 
 export interface LotteryEvidenceCaptureRecoveryTargetPair {
+  readonly pairIdentity: string;
   readonly auditStoreId: string;
   readonly archiveStoreId: string;
   /**
@@ -35,6 +36,14 @@ export interface LotteryEvidenceCaptureRecoveryTargetPairFactoryOptions {
 }
 
 const STORE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+const FACTORY_ISSUED_PAIRS = new WeakSet<object>();
+
+/** Runtime brand: only pair objects emitted by this factory instance module are registrable. */
+export function isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair(
+  value: unknown,
+): value is LotteryEvidenceCaptureRecoveryTargetPair {
+  return typeof value === "object" && value !== null && FACTORY_ISSUED_PAIRS.has(value);
+}
 
 function createStoreId(prefix: "audit" | "archive"): string {
   return prefix + "-" + randomUUID();
@@ -71,10 +80,12 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
   async create(): Promise<LotteryEvidenceCaptureRecoveryTargetPair> {
     mkdirSync(this.rootDirectory, { recursive: true });
     const directoryPath = mkdtempSync(join(this.rootDirectory, "recovery-candidate-"));
+    const pairIdentity = randomUUID();
     const auditStoreId = createStoreId("audit");
     const archiveStoreId = createStoreId("archive");
 
-    if (!STORE_ID_PATTERN.test(auditStoreId) ||
+    if (!STORE_ID_PATTERN.test(pairIdentity) ||
+        !STORE_ID_PATTERN.test(auditStoreId) ||
         !STORE_ID_PATTERN.test(archiveStoreId) ||
         auditStoreId === archiveStoreId) {
       throw new Error(
@@ -168,7 +179,8 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
         state = intent === "abandon" ? "abandoned" : "closed";
       };
 
-      return Object.freeze({
+      const pair = Object.freeze({
+        pairIdentity,
         auditStoreId,
         archiveStoreId,
         directoryPath,
@@ -192,6 +204,8 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
           closeStores("close");
         },
       });
+      FACTORY_ISSUED_PAIRS.add(pair);
+      return pair;
     } catch (error) {
       const cleanupErrors: string[] = [];
       try {
