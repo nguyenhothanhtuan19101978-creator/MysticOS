@@ -7,7 +7,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
-import { serializeLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import {
+  createLotteryEvidenceCaptureRecoverySnapshot,
+  serializeLotteryEvidenceCaptureRecoverySnapshot,
+} from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import {
   SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
 } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
@@ -475,13 +478,23 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     expect(casAttempts).toBe(0);
   });
 
-  it("fails closed on a stale generation CAS conflict and leaves the current pointer unchanged", async () => {
+  it("fails closed on a stale generation CAS conflict and preserves the existing active pair", async () => {
     const harness = await makeHarness();
-    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
-      async readCurrent() { return null; },
+    const first = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-cas-existing-pointer-001",
+    });
+    if (!isSuccessful(first)) throw new Error("Expected an initial active pair");
+    rememberClosable(first.targetPair);
+    const originalPointer = first.pointer;
+
+    const conflictingActivationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() { return harness.activationStore.readCurrent(); },
       async compareAndSwap() { return false; },
     };
-    const result = await harness.createOrchestrator({ activationStore }).recover({
+    const result = await harness.createOrchestrator({
+      activationStore: conflictingActivationStore,
+    }).recover({
       snapshot: harness.snapshot,
       activationId: "e2e-cas-conflict-001",
     });
@@ -490,6 +503,16 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       throw new Error("Stale generation was not reported as a CAS conflict");
     }
     expect(result.error).toMatch(/compare-and-swap conflict/i);
+    await expect(harness.activationStore.readCurrent()).resolves.toEqual(originalPointer);
+
+    const startup = await harness.createOrchestrator().resolveCurrent();
+    expect(startup.disposition).toBe("active-and-verified");
+    if (startup.disposition !== "active-and-verified") {
+      throw new Error("The pre-existing active pair was lost after the CAS conflict");
+    }
+    rememberClosable(startup.targetPair);
+    expect(startup.targetPair.auditStoreId).toBe(originalPointer.auditStoreId);
+    expect(startup.targetPair.archiveStoreId).toBe(originalPointer.archiveStoreId);
   });
 
   it("accepts a lost CAS response only after exact pointer read-back and performs one write", async () => {
@@ -550,13 +573,13 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
 
   it("reports an ambiguous lost response without retrying or rolling back a competing pointer", async () => {
     const harness = await makeHarness();
-    let current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
+    const state: { current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null } = { current: null };
     let writes = 0;
     const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
-      async readCurrent() { return current; },
+      async readCurrent() { return state.current; },
       async compareAndSwap({ next }) {
         writes += 1;
-        current = {
+        state.current = {
           ...next,
           activationId: "competing-activation-001",
           auditStoreId: "audit-competing-001",
@@ -572,7 +595,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
 
     expect(result.disposition).toBe("ambiguous-commit");
     expect(writes).toBe(1);
-    expect(current?.activationId).toBe("competing-activation-001");
+    expect(state.current?.activationId).toBe("competing-activation-001");
   });
 
   it("rejects forged pair objects and cross-paired audit/archive identities", async () => {
@@ -649,6 +672,25 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       reason: "live-pointer-missing",
     });
 
+    const malformed = await harness.createOrchestrator({
+      activationStore: {
+        async readCurrent() {
+          return {
+            generation: 0,
+            activationId: "malformed-startup-pointer",
+            payloadDigest: harness.snapshot.payloadDigest,
+            auditStoreId: "audit-malformed-startup",
+            archiveStoreId: "archive-malformed-startup",
+          } as unknown as LotteryEvidenceCaptureRecoveryLiveStatePointer;
+        },
+        async compareAndSwap() { return false; },
+      },
+    }).resolveCurrent();
+    expect(malformed).toMatchObject({
+      disposition: "recovery-required",
+      reason: "live-pointer-malformed",
+    });
+
     const unknownPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer = {
       generation: 1,
       activationId: "unknown-startup-pointer",
@@ -666,9 +708,17 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
 
     const pair = await harness.baseFactory.create();
     rememberClosable(pair);
+    const emptySnapshot = createLotteryEvidenceCaptureRecoverySnapshot({
+      schemaVersion: 1,
+      createdAt: harness.snapshot.payload.createdAt,
+      auditEvents: [],
+      auditChain: [],
+      checkpointOutbox: [],
+      archiveEntries: [],
+    });
     harness.resolver.register(pair, {
-      snapshotCreatedAt: harness.snapshot.payload.createdAt,
-      payloadDigest: harness.snapshot.payloadDigest,
+      snapshotCreatedAt: emptySnapshot.payload.createdAt,
+      payloadDigest: emptySnapshot.payloadDigest,
     });
     pair.close();
 
@@ -684,7 +734,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     }).resolveCurrent();
     expect(digestMismatch.disposition).toBe("recovery-required");
 
-    const untrustedPointer = pointerFor(pair, harness.snapshot.payloadDigest, "untrusted-startup");
+    const untrustedPointer = pointerFor(pair, emptySnapshot.payloadDigest, "untrusted-startup");
     const invalidTrust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
       ...harness.trust,
       anchor: { ...harness.trust.anchor, auditEventSequence: 0 },
