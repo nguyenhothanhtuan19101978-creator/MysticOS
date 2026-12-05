@@ -1,6 +1,6 @@
 import type { LotterySourceRegistryEntry, LotterySourceRegistryLookup } from "../contracts/LotterySourceRegistryContracts";
 import type { LotterySourceEvidenceRecord } from "../contracts/LotterySourceEvidenceContracts";
-import type { ValidationIssue, ValidationResult } from "../validation/ValidationIssue";
+import type { ValidationResult } from "../validation/ValidationIssue";
 import { validationFailure, validationSuccess } from "../validation/ValidationIssue";
 import { validateLotterySourceRegistry } from "../validation/validateLotterySourceRegistry";
 
