@@ -950,12 +950,12 @@ describe("LotteryEvidenceCaptureWorker", () => {
 
   it("keeps a checkpoint prepared when publish fails before the archive write, then retries the exact bytes", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-worker-publish-failure-"));
+    const keys = generateKeyPairSync("ed25519");
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
       batchSize: 1,
-      privateKey: (generateKeyPairSync("ed25519")).privateKey,
+      privateKey: keys.privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
     });
-    const keys = generateKeyPairSync("ed25519");
     const trustedKeys = {
       resolve: async (keyId: string, keyVersion: number) =>
         keyId === "publish-failure-key" && keyVersion === 1
