@@ -168,6 +168,7 @@ function validatePayloadShape(payload: LotteryEvidenceCaptureRecoverySnapshotPay
         typeof row.checkpointJson !== "string" ||
         !["pending", "prepared", "archived_verified"].includes(row.state) ||
         typeof row.createdAt !== "string" || !Number.isFinite(Date.parse(row.createdAt)) ||
+        new Date(row.createdAt).toISOString() !== row.createdAt ||
         !((row.archiveEntryJson === null && row.archiveRecordId === null) ||
           (typeof row.archiveEntryJson === "string" && typeof row.archiveRecordId === "string"))) {
       throw new Error("Recovery snapshot checkpoint outbox is malformed or out of order");
@@ -175,9 +176,25 @@ function validatePayloadShape(payload: LotteryEvidenceCaptureRecoverySnapshotPay
     let checkpoint: unknown;
     try { checkpoint = JSON.parse(row.checkpointJson); } catch { throw new Error("Recovery snapshot outbox checkpoint JSON is invalid"); }
     if (canonicalJson(checkpoint) !== row.checkpointJson ||
-        !checkpoint || typeof checkpoint !== "object" ||
-        (checkpoint as Record<string, unknown>).sequence !== row.checkpointSequence) {
-      throw new Error("Recovery snapshot outbox checkpoint identity or canonical bytes mismatch");
+        !exactKeys(checkpoint, [
+          "schemaVersion", "algorithm", "sequence", "rootHash", "headChainHash", "issuedAt", "signature",
+        ]) ||
+        (checkpoint as Record<string, unknown>).schemaVersion !== 1 ||
+        (checkpoint as Record<string, unknown>).algorithm !== "sha256-merkle-ed25519-v1" ||
+        (checkpoint as Record<string, unknown>).sequence !== row.checkpointSequence ||
+        !Number.isSafeInteger((checkpoint as Record<string, unknown>).sequence) ||
+        (checkpoint as Record<string, unknown>).sequence as number > payload.auditChain.length ||
+        typeof (checkpoint as Record<string, unknown>).rootHash !== "string" ||
+        !HASH_PATTERN.test((checkpoint as Record<string, unknown>).rootHash as string) ||
+        typeof (checkpoint as Record<string, unknown>).headChainHash !== "string" ||
+        !HASH_PATTERN.test((checkpoint as Record<string, unknown>).headChainHash as string) ||
+        typeof (checkpoint as Record<string, unknown>).issuedAt !== "string" ||
+        !Number.isFinite(Date.parse((checkpoint as Record<string, unknown>).issuedAt as string) ||
+        typeof (checkpoint as Record<string, unknown>).signature !== "string" ||
+        (checkpoint as Record<string, unknown>).signature === "" ||
+        Buffer.from((checkpoint as Record<string, unknown>).signature as string, "base64").toString("base64") !==
+          (checkpoint as Record<string, unknown>).signature) {
+      throw new Error("Recovery snapshot outbox checkpoint identity, schema, or canonical bytes mismatch");
     }
     if ((row.state === "pending") !== (row.archiveEntryJson === null) ||
         (row.state === "pending") !== (row.archiveRecordId === null)) {
@@ -264,6 +281,9 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
       trustedKeys: input.anchorTrustedKeys,
     });
     if (!anchorCheck.valid) errors.push(...anchorCheck.errors);
+    if (input.anchor.checkpointSequence > input.anchor.auditEventSequence) {
+      errors.push("anchor_checkpoint_sequence_exceeds_audit_sequence");
+    }
     const payload = snapshot.payload;
     const anchoredAuditHash = input.anchor.auditEventSequence === 0
       ? ZERO_HASH
@@ -373,7 +393,8 @@ export async function verifyLotteryEvidenceCaptureRecoverySnapshot(input: {
         const archived = archiveByCheckpointSequence.get(row.checkpointSequence);
         if (archived) {
           if (archived.entryJson !== row.archiveEntryJson ||
-              archived.entry.record.archiveRecordId !== row.archiveRecordId) {
+              archived.entry.record.archiveRecordId !== row.archiveRecordId ||
+              row.checkpointJson !== canonicalJson(archived.entry.record.checkpoint)) {
             errors.push("snapshot_outbox_archive_bytes_mismatch_" + row.checkpointSequence);
           }
         } else if (row.state !== "prepared") {
