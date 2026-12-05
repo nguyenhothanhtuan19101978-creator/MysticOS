@@ -212,3 +212,21 @@ A single orchestration boundary now joins the existing audit/outbox and archive 
 If either restore phase or final read-back fails, the orchestration throws an explicit instruction to discard BOTH target databases. It does not activate, replace, or switch any live database. Cross-file SQLite atomicity is not claimed.
 
 Synthetic integration tests now exercise a signed one-checkpoint source through export, restore, exact-byte read-back, and anchor verification; reject an invalid anchor before either target is written; and prove that an archive-target failure after audit restore marks both targets disposable. These tests remain authored, not passed, until run on Machine 2. This local synthetic integration does not prove independent custody, WORM retention, production RPO/RTO, or production readiness.
+
+
+### 27.3b.2 — semantic binding of audit, checkpoint outbox, and archive (authored; Machine 2 verification pending)
+
+Snapshot validation now checks cross-component meaning, not only each component's shape and local signatures:
+
+- Every outbox checkpoint sequence must be within the exported audit-chain length. Its Merkle root and head-chain hash must match the exact audit-chain prefix ending at that sequence.
+- Where a prepared/archive entry exists, the outbox checkpoint JSON must equal the checkpoint embedded in that exact archive record, and the checkpoint signature must verify under the archive record's trusted key identity.
+- A prepared entry not yet present in the archive is accepted only as the next candidate after the complete archived prefix; its checkpoint signature and signed archive-link chain are verified against the trusted archive key resolver.
+- Every archive record must have one exact matching outbox row. Orphan archive records, missing acknowledged entries, record-ID/sequence mismatches, or differing canonical bytes fail closed.
+- The signed anchor cannot claim a checkpoint sequence beyond its audit event sequence. The anchor's checkpoint identity must still match its archived, acknowledged outbox/archive pair.
+- Outbox timestamps and checkpoint envelope fields are validated more strictly before restore.
+
+Synthetic tests cover a validly signed but audit-detached checkpoint, an archive entry without an outbox row, and the legitimate prepared-entry crash window (entry signed and persisted but not yet published). This specifically preserves the archive-append/outbox-ack crash recovery path while rejecting unrelated but individually valid records.
+
+Known boundary: a pending outbox row has no archive record yet and the current persisted outbox schema does not store checkpoint signer key ID/version separately. Its checkpoint structure and audit-prefix Merkle/head binding are checked, but independent signature verification is deferred until the exact prepared archive entry supplies the trusted signer identity. Extending signer identity into pending outbox metadata is a separate schema/versioned change, not silently inferred here.
+
+All tests in this increment are authored on main; they remain unverified until Machine 2 runs the targeted Vitest suites and TypeScript project check. This is local synthetic integrity validation only and does not establish independent custody, WORM retention, measured RPO/RTO, or production readiness.
