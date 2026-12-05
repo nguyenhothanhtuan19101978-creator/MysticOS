@@ -19,11 +19,11 @@ This is not automatic process-death detection. Lease age, PID absence, a reused 
 3. An external process-supervisor authority signs an attestation using Ed25519. The coordinator must be configured with that authority's trusted public key through `ownerTerminationAuthorities`; no authority is trusted by default.
 4. The signed payload binds all of the following:
    - exact reconciliation freeze ID and epoch;
-   - lease ID, operation kind, lease epoch and complete participant set;
-   - participant-manifest digest;
+   - lease ID, operation kind, and a lease epoch strictly older than the freeze epoch;
+   - complete participant set and the current participant-manifest digest;
    - owner host, PID, coordinator process-instance ID and lease acquisition time;
    - evidence reference, SHA-256 digest and canonical UTC verification time.
-5. The coordinator checks the Ed25519 signature, authority ID, payload shape, timestamp, exact durable recovery case and exact active lease identity. Evidence verification time must not be in the future and must be at or after the freeze start.
+5. The coordinator checks the Ed25519 signature, authority ID, payload shape, timestamp, exact durable recovery case and exact active lease identity. The lease must belong to a pre-freeze epoch and must have been acquired no later than the freeze start. Evidence verification time must not be in the future and must be at or after the freeze start.
 6. In one `BEGIN IMMEDIATE` transaction, it re-reads the recovery case and lease, inserts the reconciliation receipt, then deletes only the exact lease row identified by the signed payload. Any mismatch, missing row, invalid signature, untrusted authority or failed delete aborts the transaction.
 
 The exported `serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload()` function defines the deterministic UTF-8 bytes that the external authority signs. The private signing key is not accepted by the coordinator and must remain outside the coordinator database and application host trust boundary.
