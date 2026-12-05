@@ -199,6 +199,7 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
   for (const item of sourcePaths) {
     const existedBefore = before.has(item.path);
     const existsAfter = existsSync(item.path);
+    if (existedBefore && existsAfter) assertRegularNonSymlinkFile(item.path);
     if (existedBefore !== existsAfter ||
         (existedBefore && fingerprint(item.path) !== before.get(item.path))) {
       throw new Error("diagnostic_source_changed_during_copy:" + basename(item.path));
