@@ -833,6 +833,105 @@ describe("LotteryEvidenceCaptureWorker", () => {
     }
   });
 
+  it("drains multiple pending checkpoint batches in sequence with concurrent workers", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-multi-batch-"));
+    const auditPath = join(directory, "audit.sqlite");
+    const archivePath = join(directory, "archive.sqlite");
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const trustedKeys = {
+      resolve: async (keyId: string, keyVersion: number) =>
+        keyId === "worker-multi-batch-key" && keyVersion === 1
+          ? { publicKey, status: "trusted" as const }
+          : null,
+    };
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, {
+      batchSize: 1,
+      privateKey,
+      now: () => new Date("2026-12-03T03:00:00.000Z"),
+    });
+    const providerA = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      archivePath,
+      trustedKeys,
+    );
+    const providerB = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      archivePath,
+      trustedKeys,
+    );
+    const ledger = new MemoryAttemptLedger();
+    let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
+    const now = () => {
+      clock += 1_000;
+      return new Date(clock);
+    };
+    const common = {
+      transport: { capture: async () => response() },
+      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      audit,
+      ledger,
+      maxResponseBytes: 1024,
+      timeoutMs: 5_000,
+      leaseOwner: "worker-multi-batch-test",
+      createLeaseToken: () => "lease-multi-batch-test",
+      leaseDurationMs: 60_000,
+      workerVersion: "mystic-capture-worker-test-1",
+      policyVersion: "mystic-capture-policy-test-1",
+      now,
+    };
+    try {
+      // Create two independent audit checkpoints before starting either archive drainer.
+      const captureWorker = new LotteryEvidenceCaptureWorker(common);
+      await captureWorker.capture(request, "capture-multi-batch-1");
+      await captureWorker.capture(request, "capture-multi-batch-2");
+      const pending = await audit.listPendingCheckpointBatches();
+      expect(pending.map(batch => batch.checkpointSequence)).toEqual([1, 2]);
+      expect(pending.map(batch => batch.state)).toEqual(["pending", "pending"]);
+
+      const createArchiveConfig = (provider: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider) => ({
+        outbox: audit,
+        publisher: provider,
+        reader: provider,
+        trustedKeys,
+        privateKey,
+        keyId: "worker-multi-batch-key",
+        keyVersion: 1,
+      });
+      const workerA = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: createArchiveConfig(providerA),
+      });
+      const workerB = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: createArchiveConfig(providerB),
+      });
+
+      await Promise.all([
+        workerA.recoverPendingCheckpointArchives(),
+        workerB.recoverPendingCheckpointArchives(),
+      ]);
+
+      const batches = await audit.listPendingCheckpointBatches();
+      expect(batches.map(batch => batch.state)).toEqual(["archived_verified", "archived_verified"]);
+      expect(batches.map(batch => batch.checkpointSequence)).toEqual([1, 2]);
+      expect(batches.every(batch => typeof batch.archiveEntryJson === "string")).toBe(true);
+      const archiveIds = await providerA.list();
+      expect(archiveIds).toHaveLength(2);
+      expect(await providerB.list()).toEqual(archiveIds);
+      const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        reader: providerA,
+        trustedKeys,
+      });
+      expect(verification.valid).toBe(true);
+      expect(verification.loadedRecordIds).toEqual(
+        batches.map(batch => batch.archiveRecordId),
+      );
+    } finally {
+      providerB.close();
+      providerA.close();
+      audit.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("does not append a successful audit event when immutable storage fails", async () => {
     const append = vi.fn(async () => undefined);
     const store: LotteryEvidenceCaptureImmutableStore = {
