@@ -282,13 +282,13 @@ The diagnostic accepts an explicit `captureAdmissionFrozen: true` attestation. I
 For each SQLite source (activation pointer, target-pair registry, audit store, archive store), the tool:
 
 1. Requires an existing regular file and rejects a symlinked database file.
-2. Copies the main database and any existing `-wal` / `-shm` sidecars into a private temporary directory.
+2. Copies the main database and any existing `-wal` sidecar into a private temporary directory. It checks the source `-shm` sidecar for stability but does not copy it; SQLite may rebuild only a temporary SHM index beside the temporary database copy.
 3. Fingerprints source file identity, size, and high-resolution modification/change times before and after copying; a changed or newly appearing/disappearing sidecar fails closed.
 4. Opens only the temporary copies using Node `DatabaseSync` `readOnly: true`, enables connection-local `PRAGMA query_only = ON`, and checks that query-only is active.
 5. Runs SQLite `integrity_check` on each copy and reads only the expected fixed schema/table names.
 6. Removes the temporary snapshot on completion. It does not open a source database through SQLite, create or modify source DB/WAL/SHM files, issue SQL mutations, create a recovery directory, or invoke activation/registry APIs.
 
-The report contains the exact pointer tuple, matching registry pair identity and immutable seed digest, hashes/sizes of copied DB/WAL/SHM components, SQLite integrity results, current snapshot digest, event/archive counts, anchor sequence, and verification errors. It deliberately excludes audit event bodies, archive payload bodies, private keys, and credentials. The stable serializer returns JSON for stdout or an operator-controlled evidence sink; the module does not write a report into the recovery database directory.
+The report contains the exact pointer tuple, matching registry pair identity and immutable seed digest, hashes/sizes of copied DB/WAL components, SQLite integrity results, current snapshot digest, event/archive counts, anchor sequence, and verification errors. It deliberately excludes audit event bodies, archive payload bodies, private keys, and credentials. The stable serializer returns JSON for stdout or an operator-controlled evidence sink; the module does not write a report into the recovery database directory.
 
 ### Verification scope
 
