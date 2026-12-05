@@ -209,10 +209,12 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
       BEFORE UPDATE ON lottery_evidence_capture_audit_checkpoint_outbox
       WHEN NOT (
         (OLD.state = 'pending' AND NEW.state = 'prepared'
+          AND OLD.checkpoint_json = NEW.checkpoint_json AND OLD.created_at = NEW.created_at
           AND OLD.archive_entry_json IS NULL AND OLD.archive_record_id IS NULL
           AND NEW.archive_entry_json IS NOT NULL AND NEW.archive_record_id IS NOT NULL)
         OR
         (OLD.state = 'prepared' AND NEW.state = 'archived_verified'
+          AND OLD.checkpoint_json = NEW.checkpoint_json AND OLD.created_at = NEW.created_at
           AND OLD.archive_entry_json = NEW.archive_entry_json
           AND OLD.archive_record_id = NEW.archive_record_id)
       )
