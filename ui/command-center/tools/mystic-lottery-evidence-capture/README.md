@@ -241,3 +241,10 @@ Focused test:
 ```
 
 Run the worker TypeScript check and complete feature-folder suite before accepting the tool. G5 operational-use readiness remains conditional until those local results are reviewed. This diagnostic is not production activation approval.
+
+
+## P5.DO.3c.30 — diagnostic source-race hardening
+
+The read-only diagnostic now performs a second full source DB/WAL/SHM manifest verification after reading the temporary copies and completing cryptographic snapshot verification. This is intended to detect source mutation that begins after the initial four-database copy check but before the report is finalized. A deterministic regression test mutates the source audit database from the trusted-anchor resolver during verification and expects `recovery-required` with `diagnostic_source_changed_after_copy:audit.sqlite`.
+
+This additional check narrows the race window; it does not provide an atomic multi-database snapshot, lock SQLite writers, or eliminate the final check-to-return race. The operator's `captureAdmissionFrozen: true` attestation remains mandatory. The new regression test must pass on Machine 2 before this hardening is accepted.
