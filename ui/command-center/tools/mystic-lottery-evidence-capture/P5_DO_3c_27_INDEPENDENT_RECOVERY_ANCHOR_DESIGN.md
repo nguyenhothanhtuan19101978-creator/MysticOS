@@ -196,3 +196,19 @@ Restore primitives target newly created empty databases only:
 - These primitives do not replace the final orchestration gate: the complete reconstructed snapshot must still be parsed, verified against the independently supplied signed anchor, and reconciled across audit, outbox, and archive before activation.
 
 No automatic source database replacement, filesystem swap, external transfer, or cloud destination is implemented. Machine 2 must run targeted tests and the TypeScript project check before this increment is accepted.
+
+
+### 27.3b.1 — anchored SQLite export/restore orchestration (authored; Machine 2 verification pending)
+
+A single orchestration boundary now joins the existing audit/outbox and archive SQLite primitives:
+
+1. Export audit events, audit-chain rows, and checkpoint outbox from one SQLite read transaction.
+2. Export exact archive-entry bytes only after complete archive-chain verification.
+3. Construct the canonical content-addressed snapshot and verify its audit, archive, and checkpoint prefixes against the separately supplied signed recovery anchor and trusted keys before returning it.
+4. Before restore, re-parse and re-serialize the envelope and re-verify the signed anchor.
+5. Restore audit/outbox into an empty audit target, then restore the exact archive entries into an empty archive target.
+6. Re-export both targets, rebuild the snapshot, require byte-identical canonical serialization, and verify the signed anchor again before reporting success.
+
+If either restore phase or final read-back fails, the orchestration throws an explicit instruction to discard BOTH target databases. It does not activate, replace, or switch any live database. Cross-file SQLite atomicity is not claimed.
+
+Synthetic integration tests now exercise a signed one-checkpoint source through export, restore, exact-byte read-back, and anchor verification; reject an invalid anchor before either target is written; and prove that an archive-target failure after audit restore marks both targets disposable. These tests remain authored, not passed, until run on Machine 2. This local synthetic integration does not prove independent custody, WORM retention, production RPO/RTO, or production readiness.
