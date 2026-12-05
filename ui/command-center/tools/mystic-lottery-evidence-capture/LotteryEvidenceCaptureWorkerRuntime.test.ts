@@ -1,3 +1,4 @@
+import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 import type {
@@ -15,9 +16,13 @@ import type {
   LotteryEvidenceCaptureWorkerResult,
 } from "./LotteryEvidenceCaptureWorker.js";
 import {
+  bindLotteryEvidenceCaptureWorkerRuntimeDependencies,
+  createLotteryEvidenceCaptureWorkerRuntimeFactory,
   LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS,
   LotteryEvidenceCaptureWorkerRuntime,
+  type LotteryEvidenceCaptureRuntimeStableWorkerOptions,
 } from "./LotteryEvidenceCaptureWorkerRuntime.js";
+import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
 
 type ActiveResolution = Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
   disposition: "active-and-verified";
@@ -163,6 +168,60 @@ function createRuntimeHarness(options: {
 }
 
 describe("LotteryEvidenceCaptureWorkerRuntime", () => {
+  it("binds generation-owned audit/archive stores and preserves shared durable resources", () => {
+    const pointer = makePointer(1, "one");
+    const pair = makePair(pointer);
+    const sharedDependencies = {
+      attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
+      immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
+    };
+    const archiveKeys = generateKeyPairSync("ed25519");
+    const stableOptions: LotteryEvidenceCaptureRuntimeStableWorkerOptions = {
+      transport: {
+        capture: async () => {
+          throw new Error("the binding test must not perform network access");
+        },
+      },
+      maxResponseBytes: 1024,
+      timeoutMs: 5000,
+      leaseOwner: "runtime-binding-test",
+      createLeaseToken: () => "runtime-binding-token",
+      leaseDurationMs: 10_000,
+      workerVersion: "runtime-binding-test-1",
+      policyVersion: "runtime-binding-policy-1",
+      now: () => new Date("2026-12-05T00:00:00.000Z"),
+      checkpointArchive: {
+        trustedKeys: {
+          resolve: async () => ({
+            publicKey: archiveKeys.publicKey,
+            status: "trusted" as const,
+          }),
+        },
+        privateKey: archiveKeys.privateKey,
+        keyId: "runtime-archive-key",
+        keyVersion: 1,
+      },
+    };
+
+    const bound = bindLotteryEvidenceCaptureWorkerRuntimeDependencies({
+      stableOptions,
+      targetPair: pair,
+      sharedDependencies,
+    });
+    expect(bound.audit).toBe(pair.auditStore);
+    expect(bound.ledger).toBe(sharedDependencies.attemptLedger);
+    expect(bound.store).toBe(sharedDependencies.immutableObjectStore);
+    expect(bound.checkpointArchive?.outbox).toBe(pair.auditStore);
+    expect(bound.checkpointArchive?.publisher).toBe(pair.archiveStore);
+    expect(bound.checkpointArchive?.reader).toBe(pair.archiveStore);
+    expect(bound.checkpointArchive?.privateKey).toBe(stableOptions.checkpointArchive?.privateKey);
+    expect(bound.checkpointArchive?.trustedKeys).toBe(stableOptions.checkpointArchive?.trustedKeys);
+
+    const factory = createLotteryEvidenceCaptureWorkerRuntimeFactory(stableOptions);
+    const worker = factory({ targetPair: pair, sharedDependencies });
+    expect(worker).toBeInstanceOf(LotteryEvidenceCaptureWorker);
+  });
+
   it("starts only from a verified pointer and generation-pins capture", async () => {
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
