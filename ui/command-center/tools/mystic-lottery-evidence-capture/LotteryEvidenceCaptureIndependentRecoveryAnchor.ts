@@ -309,6 +309,8 @@ implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
     // Exact retry after an ambiguous successful commit is the only accepted
     // operation when the provider has already advanced beyond the caller's CAS base.
     if (this.head &&
+        input.expectedPreviousSequence === parsed.anchorSequence - 1 &&
+        input.expectedPreviousDigest === parsed.previousAnchorDigest &&
         this.head.anchorSequence === candidate.anchorSequence &&
         this.head.anchorDigest === candidate.anchorDigest &&
         this.head.canonicalStatement === candidate.canonicalStatement) {
