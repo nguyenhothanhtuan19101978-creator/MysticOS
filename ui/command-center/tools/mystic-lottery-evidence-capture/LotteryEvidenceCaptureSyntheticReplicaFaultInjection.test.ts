@@ -27,12 +27,12 @@ const request: LotteryEvidenceCaptureRequest = {
 describe("Synthetic replica fault injection", () => {
   it("does not complete capture when replica B fails, then retries the exact prepared signed entry", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-replica-fault-"));
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
       batchSize: 1,
-      privateKey: generateKeyPairSync("ed25519").privateKey,
+      privateKey,
       now: () => new Date("2026-12-05T00:00:00.000Z"),
     });
-    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const trustedKeys = {
       resolve: async (keyId: string, keyVersion: number) =>
         keyId === "synthetic-fault-key" && keyVersion === 1
