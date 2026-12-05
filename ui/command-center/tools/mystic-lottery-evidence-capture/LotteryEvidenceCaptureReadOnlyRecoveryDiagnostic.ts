@@ -424,7 +424,6 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
   let snapshotResult: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport["snapshot"] = null;
   const temporaryRoot = mkdtempSync(join(tmpdir(), "xosomb-recovery-diagnostic-"));
   try {
-    serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(options.anchor);
     const targetRoot = realpathSync(resolve(options.targetRootDirectory));
     const registrySourcePath = join(targetRoot, REGISTRY_FILENAME);
     const activationSourcePath = resolve(options.activationDatabasePath);
@@ -488,6 +487,9 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     // The active audit/archive pair may have a valid appended tail, so its
     // current snapshot digest is expected to differ after live operations.
     const seedDigestMatches = pointer.payloadDigest === row.payload_digest;
+    // Validate the external anchor only after pointer and registry structure are
+    // established, so earlier fail-closed diagnostics retain their precise cause.
+    serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(options.anchor);
     const verification = await verifyLotteryEvidenceCaptureRecoverySnapshot({
       snapshot,
       anchor: options.anchor,
