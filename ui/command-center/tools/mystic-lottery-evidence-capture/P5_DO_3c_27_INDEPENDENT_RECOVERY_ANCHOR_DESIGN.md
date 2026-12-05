@@ -1,0 +1,134 @@
+# P5.DO.3c.27 — Independent Recovery Anchor & Rollback Detection Design
+
+Date: 2026-12-05
+Branch: `main`
+Baseline: `f4593e8544564ab68c517c7a124e0af6cca9688f`
+Status: DESIGN BASELINE — SYNTHETIC LOCAL IMPLEMENTATION ONLY; NO EXTERNAL ANCHOR AUTHORIZED
+
+## 1. Objective
+
+Detect rollback of the local audit database, checkpoint outbox, archive database, or any combination of those stores to an older internally valid snapshot.
+
+P5.DO.3c.26 demonstrated that the worker detects an archive-only rollback while the audit outbox remains current. That test does not prove detection if the archive and outbox are rolled back together. This phase introduces a separately administered monotonic recovery reference, called the Independent Recovery Anchor (IRA).
+
+The anchor is an external trust-domain contract. A local test double can validate protocol behavior but must never be described as independent custody.
+
+## 2. Security claim and non-claim
+
+**Intended claim:** if the trusted anchor service retains a later committed anchor and its signing/administrative trust domain is not compromised together with the local SQLite stores, restoring local stores to an earlier state is detectable before the worker accepts the state as current or declares a capture session complete.
+
+**Not claimed:** an anchor file, another SQLite database, another directory, another GitHub repository under the same owner, or a second copy controlled by the same credentials is not an independent anchor. A local fake only simulates the protocol.
+
+## 3. Trust domains
+
+| Domain | Contents | Required separation |
+|---|---|---|
+| D1 — Local mutable state | Audit events/hash chain, checkpoint outbox, SQLite archive | May be lost, replaced, or rolled back as one failure domain |
+| D2 — Anchor authority | Monotonic anchor sequence, latest committed anchor digest and immutable history | Must reject stale, duplicate-conflicting, skipped, or non-successor updates; administration and recovery must not be controlled by D1 credentials |
+| D3 — Anchor signing identity | Dedicated Ed25519 key and key ID/version for anchor statements | Must be distinct from archive/checkpoint signing identity; private key must not be stored in D1 |
+| D4 — Verification policy | Trusted anchor public keys, revocation and historical verification policy | Must be recoverable independently from D1 and protected against silent rollback |
+| D5 — Recovery operator | Reads anchor, compares local state, performs restore and records evidence | Must not silently reset/replace the anchor to make stale local state pass |
+
+## 4. Anchor statement
+
+Version 1 of a signed anchor statement must bind, at minimum:
+
+- Domain separator and schema version.
+- Monotonic `anchorSequence`.
+- Digest of the immediately preceding anchor statement (null only at genesis).
+- Archive chain head: `archiveSequence` and `archiveHeadCheckpointDigest`.
+- Latest checkpoint identity: checkpoint sequence and canonical checkpoint digest.
+- Audit chain head: audit event sequence and audit head hash.
+- Canonical UTC issue timestamp.
+- Dedicated anchor signer key ID and key version.
+- Ed25519 signature over the canonical statement payload.
+
+All hashes must be lowercase 64-character SHA-256 hex strings. Sequences must be non-negative safe integers. Genesis is represented explicitly; an empty archive must not be confused with an unknown or unavailable anchor.
+
+The signed statement is a claim about a precise local verified prefix. It must not contain credentials, source evidence bytes, manifests with personal data, or production secrets.
+
+## 5. Anchor service contract
+
+The provider-neutral port must expose:
+
+1. Read the latest committed anchor and enough authenticated history to validate its predecessor linkage, or return a provider-authenticated latest receipt with an explicit trust contract.
+2. Append/advance using compare-and-append semantics against the expected previous anchor sequence and digest.
+3. Guarantee that accepted anchor sequence is strictly monotonic and that an existing sequence cannot be replaced with different bytes.
+4. Return the exact committed canonical bytes/receipt for read-back verification.
+5. Fail closed on stale compare values, conflicting bytes, sequence gaps, unknown/revoked keys, unavailable state, or ambiguous write outcomes.
+
+A successful write response alone is insufficient. The caller must read back the committed statement and verify exact bytes, signature, predecessor linkage, and the provider's monotonic head before treating it as committed.
+
+## 6. Worker ordering and invariants
+
+For each checkpoint batch:
+
+1. Verify the local audit chain and complete archive chain.
+2. Verify the checkpoint and archive-link signatures using the approved historical trust policy.
+3. Confirm exact archive bytes and archive position by read-back.
+4. Construct the next anchor statement using the verified audit and archive heads.
+5. Submit with compare-and-append against the latest known anchor.
+6. Read back and verify the committed anchor.
+7. Only then permit the capture session completion boundary to be declared satisfied.
+
+The anchor update must be idempotent. A retry must reuse the exact prepared anchor bytes, not generate a new timestamp/signature/sequence. If the provider committed but the response was lost, read the current anchor and accept only an exact byte match at the intended sequence. Any different statement at that sequence is a hard conflict.
+
+### Recovery comparison
+
+- **Local state behind anchor:** rollback/truncation detected. Fail closed; do not lower, reset, or overwrite the anchor. Restore the missing suffix from a verified surviving source.
+- **Local state exactly matches anchor:** state is anchored, subject to full signature and chain verification.
+- **Local state ahead of anchor:** possible crash after local archive read-back but before anchor commit. Verify the entire local chain and exact prepared outbox entry, then attempt the next anchor advance. Do not mark the daily session complete until anchor read-back succeeds.
+- **Anchor unavailable or unverifiable:** fail closed for completion. Do not infer that local state is current.
+- **Anchor sequence/head conflict:** fail closed and require explicit recovery investigation.
+
+An anchor must bind both archive and audit heads. Binding only archive sequence is insufficient if the audit database and outbox can be rolled back together.
+
+## 7. Synthetic-only test matrix
+
+The local implementation must use a dedicated synthetic anchor key and an in-memory test provider that models monotonic compare-and-append. It must not write the anchor into the same SQLite file or directory as the archive/outbox and must clearly label the provider as a test double, not independent custody.
+
+Required tests:
+
+1. Valid genesis anchor and monotonic advancement over at least three checkpoints.
+2. Exact retry after an ambiguous commit response returns the same committed bytes without creating a second sequence.
+3. Reject stale expected sequence/digest.
+4. Reject conflicting bytes for an already committed sequence.
+5. Roll back archive only while outbox and anchor remain current — detect.
+6. Roll back outbox only while archive and anchor remain current — detect.
+7. Roll back archive and outbox together while anchor remains current — detect (primary acceptance case).
+8. Replace local state with a different but internally valid older snapshot — detect by anchor mismatch.
+9. Anchor unavailable, malformed, signature-invalid, unknown-key, and revoked-key cases — fail closed.
+10. Attempt to reset/rollback the anchor provider — provider contract must reject it; test double must model this explicitly.
+11. Crash/fault between local archive ACK, anchor append, and anchor read-back — exact retry recovers without signing a different statement.
+12. Verify RPO completion gate: a capture/session is not declared complete before anchor read-back succeeds.
+
+## 8. Acceptance criteria
+
+- A valid later anchor detects simultaneous rollback of archive and outbox to an older valid snapshot.
+- The anchor is signed by a dedicated identity distinct from the archive/checkpoint key.
+- Anchor statements bind audit head, archive head, checkpoint identity and predecessor anchor digest.
+- Monotonic compare-and-append and exact read-back are required.
+- All fault cases fail closed; retry reuses exact prepared bytes.
+- Tests use synthetic data and test-only keys only.
+- No claim of independent custody is made from the local test double.
+- RPO=0 after daily session completion remains a target; completion is gated on successful anchor commit/read-back.
+- RTO <= 60 minutes remains a target and must be measured in a complete restore drill.
+
+## 9. Explicitly out of scope
+
+- Creating GitHub Releases, Drive folders, cloud buckets, or any other external destination.
+- Uploading or transferring any bytes, including synthetic bytes, to an external provider.
+- Production evidence, production keys, OAuth tokens, credentials, recovery codes, or database contents.
+- Paid plans, billing changes, retention purchases, or account configuration.
+- Claiming WORM, independent custody, provider independence, or production readiness.
+
+External anchor implementation requires separate owner approval for the specific destination, independent confirmation of access/ownership/privacy/quota/billing controls, and explicit synthetic-only/test-key authorization. Those gates are not granted by this design.
+
+## 10. Current disposition
+
+P5.DO.3c.27 starts with this design baseline. Implementation should proceed in two controlled increments:
+
+- **27.1:** pure canonical anchor statement, dedicated signing/verification logic, provider-neutral monotonic anchor port, and deterministic unit tests.
+- **27.2:** worker reconciliation and crash/retry integration using only an in-memory synthetic provider, including simultaneous archive+outbox rollback detection.
+
+A real independently administered anchor provider remains a separate future authorization and evidence exercise. Production readiness remains BLOCKED.
