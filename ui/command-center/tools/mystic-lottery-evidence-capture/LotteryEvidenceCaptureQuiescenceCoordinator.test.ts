@@ -274,6 +274,20 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     },
   );
 
+  it("fails closed when a schema-v3 database identity row is missing instead of regenerating its UUID", () => {
+    const f = fixture();
+    const initial = coordinator(f.databasePath);
+    initial.close();
+    const db = new DatabaseSync(f.databasePath);
+    try { db.prepare("DELETE FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1").run(); }
+    finally { db.close(); }
+    expect(() => coordinator(f.databasePath)).toThrow("Quiescence coordinator metadata is malformed");
+    const verify = new DatabaseSync(f.databasePath);
+    try {
+      expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_metadata").get()).toEqual({ count: 0 });
+      expect((verify.prepare("SELECT schema_version FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get() as { schema_version: number }).schema_version).toBe(3);
+    } finally { verify.close(); f.cleanup(); }
+  });
   it("rejects schema-v2 migration with a mismatched manifest and leaves the legacy state untouched", () => {
     const f = fixture();
     const initial = coordinator(f.databasePath);
