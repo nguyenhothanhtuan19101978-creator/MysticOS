@@ -145,8 +145,8 @@ function assertRegularNonSymlinkFile(path: string): void {
 }
 
 function fingerprint(path: string): string {
-  const info = statSync(path);
-  return [info.dev, info.ino, info.size, info.mtimeMs, info.ctimeMs].join(":");
+  const info = statSync(path, { bigint: true });
+  return [info.dev, info.ino, info.size, info.mtimeNs, info.ctimeNs].join(":");
 }
 
 /**
@@ -196,9 +196,12 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
       sizeBytes: statSync(destination).size,
     });
   }
-  for (const [path, observed] of before) {
-    if (!existsSync(path) || fingerprint(path) !== observed) {
-      throw new Error("diagnostic_source_changed_during_copy:" + basename(path));
+  for (const item of sourcePaths) {
+    const existedBefore = before.has(item.path);
+    const existsAfter = existsSync(item.path);
+    if (existedBefore !== existsAfter ||
+        (existedBefore && fingerprint(item.path) !== before.get(item.path))) {
+      throw new Error("diagnostic_source_changed_during_copy:" + basename(item.path));
     }
   }
   return { databasePath: destinationPath, hashes: Object.freeze(hashes) };
