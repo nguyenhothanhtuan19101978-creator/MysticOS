@@ -324,3 +324,8 @@ Recorded source-to-manifest mapping for all 29 participant IDs and eight operati
 ## P5.DO.3c.37.0-E — Manifest Policy Compatibility Migration Design
 
 Proposed compatibility design for the approved nested `archive.append` restore path. Recommends adding the existing participant to both recovery operation policies and moving to manifest schema v3, with frozen v1/v2 historical digests and a separate preservation-safe manifest migration requiring OPEN mode and zero leases. No runtime, manifest or database changes are authorized by this proposal; it requires explicit approval. See [P5_DO_3c_37_0E_MANIFEST_POLICY_COMPATIBILITY_MIGRATION_DESIGN.md](./P5_DO_3c_37_0E_MANIFEST_POLICY_COMPATIBILITY_MIGRATION_DESIGN.md). Production remains **BLOCKED**.
+
+
+## P5.DO.3c.37.0-E-A — Option A Approval Record
+
+Recorded explicit approval of the manifest-policy compatibility Option A as a design direction only. Implementation remains gated on .37.0 closure and a separately approved implementation slice. No runtime, manifest, coordinator database or evidence-store changes. See [P5_DO_3c_37_0E_A_OPTION_A_APPROVAL_RECORD.md](./P5_DO_3c_37_0E_A_OPTION_A_APPROVAL_RECORD.md). Production remains **BLOCKED**.
