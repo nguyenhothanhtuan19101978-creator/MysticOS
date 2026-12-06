@@ -334,3 +334,8 @@ Recorded explicit approval of the manifest-policy compatibility Option A as a de
 ## P5.DO.3c.37.0-F — Direct-Entry & Bootstrap Policy Closure
 
 Records the approved direct-entry, nested-only, direct-mutator and synchronous bootstrap policies for the source audit. It reconciles the recovery archive append path with approved manifest-v3 Option A without changing runtime or the manifest. .37.0 remains open pending exact source-tree and machine-checkable coverage validation. See [P5_DO_3c_37_0F_DIRECT_ENTRY_AND_BOOTSTRAP_POLICY_CLOSURE.md](./P5_DO_3c_37_0F_DIRECT_ENTRY_AND_BOOTSTRAP_POLICY_CLOSURE.md). Production remains **BLOCKED**.
+
+
+## P5.DO.3c.37.0-G — Exact-SHA Source Coverage Verification
+
+Exact-SHA review of the complete feature source perimeter verifies all 29 participant IDs, eight operation policies, constructor/bootstrap boundaries and exported helper entry policies at `37b88052739d045ff388f5bb0bf3093dd0d13c83`. The audit recommends closing .37.0 as a source/API inventory milestone only after CI is green on the report/index commit. Runtime adapter integration, manifest-v3 migration and diagnostic capability cutover remain unimplemented. See [P5_DO_3c_37_0G_EXACT_SHA_SOURCE_COVERAGE_VERIFICATION.md](./P5_DO_3c_37_0G_EXACT_SHA_SOURCE_COVERAGE_VERIFICATION.md). Production remains **BLOCKED**.
