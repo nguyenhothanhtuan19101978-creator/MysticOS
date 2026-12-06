@@ -320,3 +320,7 @@ Approved policy: `runLotteryEvidenceCaptureRecoveryDrill()` is a protected `reco
 ## P5.DO.3c.37.0-D — Source-to-Manifest Coverage & Policy Reconciliation
 
 Recorded source-to-manifest mapping for all 29 participant IDs and eight operation policies, including constructor/bootstrap paths, exported multi-step helpers, nested writer ownership, XOSOMB adapter boundary, archive restore/drill handling, and repository production-composition findings. It also records the unresolved `archive.append` nested-policy conflict for `recovery.restore` and `recovery.orchestrator`; no runtime or manifest change is made. .37.0 remains open. See [P5_DO_3c_37_0D_SOURCE_TO_MANIFEST_COVERAGE_AND_POLICY_RECONCILIATION.md](./P5_DO_3c_37_0D_SOURCE_TO_MANIFEST_COVERAGE_AND_POLICY_RECONCILIATION.md). Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0-E — Manifest Policy Compatibility Migration Design
+
+Proposed compatibility design for the approved nested `archive.append` restore path. Recommends adding the existing participant to both recovery operation policies and moving to manifest schema v3, with frozen v1/v2 historical digests and a separate preservation-safe manifest migration requiring OPEN mode and zero leases. No runtime, manifest or database changes are authorized by this proposal; it requires explicit approval. See [P5_DO_3c_37_0E_MANIFEST_POLICY_COMPATIBILITY_MIGRATION_DESIGN.md](./P5_DO_3c_37_0E_MANIFEST_POLICY_COMPATIBILITY_MIGRATION_DESIGN.md). Production remains **BLOCKED**.
