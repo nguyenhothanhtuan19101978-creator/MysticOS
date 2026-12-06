@@ -34,24 +34,33 @@ describe("Synthetic replica read-back fault injection", () => {
     async (_label, fault) => {
       const directory = mkdtempSync(join(tmpdir(), "mystic-readback-fault-"));
       const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-      const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
-        batchSize: 1,
-        privateKey,
-        now: () => new Date("2026-12-05T00:00:00.000Z"),
-      });
+      const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+        join(directory, "audit.sqlite"),
+        {
+          batchSize: 1,
+          privateKey,
+          now: () => new Date("2026-12-05T00:00:00.000Z"),
+        },
+      );
       const trustedKeys = {
         resolve: async (keyId: string, keyVersion: number) =>
           keyId === "synthetic-readback-key" && keyVersion === 1
             ? { publicKey, status: "trusted" as const }
             : null,
       };
-      const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
-      const replicaA = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-        join(directory, "replica-a.sqlite"), trustedKeys,
+      const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+        join(directory, "attempts.sqlite"),
       );
-      const replicaB = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-        join(directory, "replica-b.sqlite"), trustedKeys,
-      );
+      const replicaA =
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          join(directory, "replica-a.sqlite"),
+          trustedKeys,
+        );
+      const replicaB =
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          join(directory, "replica-b.sqlite"),
+          trustedKeys,
+        );
       let injectReadFault = true;
       let clock = Date.parse("2026-12-05T00:00:00.000Z");
       let leaseNumber = 0;
@@ -63,14 +72,20 @@ describe("Synthetic replica read-back fault injection", () => {
       const reader = {
         list: async () => {
           const [a, b] = await Promise.all([replicaA.list(), replicaB.list()]);
-          if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error("Synthetic replica lists diverged");
+          if (JSON.stringify(a) !== JSON.stringify(b))
+            throw new Error("Synthetic replica lists diverged");
           return a;
         },
         get: async (id: string) => {
-          const [a, b] = await Promise.all([replicaA.get(id), replicaB.get(id)]);
-          if (a !== b) throw new Error("Underlying synthetic replica bytes differ");
+          const [a, b] = await Promise.all([
+            replicaA.get(id),
+            replicaB.get(id),
+          ]);
+          if (a !== b)
+            throw new Error("Underlying synthetic replica bytes differ");
           if (injectReadFault && fault === "missing") return null;
-          if (injectReadFault && fault === "divergent" && b !== null) return "{}";
+          if (injectReadFault && fault === "divergent" && b !== null)
+            return "{}";
           return a;
         },
       };
@@ -79,7 +94,8 @@ describe("Synthetic replica read-back fault injection", () => {
           published.push(entryJson);
           const a = await replicaA.append(entryJson);
           const b = await replicaB.append(entryJson);
-          if (a.archiveRecordId !== b.archiveRecordId) throw new Error("Synthetic replica identities diverged");
+          if (a.archiveRecordId !== b.archiveRecordId)
+            throw new Error("Synthetic replica identities diverged");
           return a;
         },
       };
@@ -90,30 +106,44 @@ describe("Synthetic replica read-back fault injection", () => {
             finalUrl: request.sourceUrl,
             redirectChain: [],
             headers: { "content-type": "application/json" },
-            body: new TextEncoder().encode(JSON.stringify({ fixture: "readback-fault", value: 1 })),
+            body: new TextEncoder().encode(
+              JSON.stringify({ fixture: "readback-fault", value: 1 }),
+            ),
           }),
         },
-        store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+        store: {
+          putIfAbsent: async (input: { key: string }) => ({
+            storageKey: input.key,
+          }),
+        },
         audit,
         ledger,
         checkpointArchive: {
-          outbox: audit, publisher, reader, trustedKeys, privateKey,
-          keyId: "synthetic-readback-key", keyVersion: 1,
+          outbox: audit,
+          publisher,
+          reader,
+          trustedKeys,
+          privateKey,
+          keyId: "synthetic-readback-key",
+          keyVersion: 1,
         },
         maxResponseBytes: 1024,
         timeoutMs: 5_000,
         leaseOwner: "synthetic-readback-fault-worker",
-        createLeaseToken: () => "synthetic-readback-lease-" + (++leaseNumber),
+        createLeaseToken: () => "synthetic-readback-lease-" + ++leaseNumber,
         leaseDurationMs: 60_000,
         workerVersion: "synthetic-readback-worker-1",
         policyVersion: "synthetic-readback-policy-1",
         now,
       });
-  
+
       try {
-        await expect(worker.capture(request, "synthetic-readback-attempt"))
-          .rejects.toThrow("Published checkpoint archive did not verify");
-        expect(await ledger.get("synthetic-readback-attempt")).toMatchObject({ status: "stored" });
+        await expect(
+          worker.capture(request, "synthetic-readback-attempt"),
+        ).rejects.toThrow("Published checkpoint archive did not verify");
+        expect(await ledger.get("synthetic-readback-attempt")).toMatchObject({
+          status: "stored",
+        });
         const prepared = await audit.listPendingCheckpointBatches();
         expect(prepared).toHaveLength(1);
         expect(prepared[0]).toMatchObject({ state: "prepared" });
@@ -121,12 +151,17 @@ describe("Synthetic replica read-back fault injection", () => {
         expect(await replicaA.list()).toHaveLength(1);
         expect(await replicaB.list()).toHaveLength(1);
         expect(published).toHaveLength(1);
-  
+
         injectReadFault = false;
         clock += 61_000;
-        const recovered = await worker.capture(request, "synthetic-readback-attempt");
+        const recovered = await worker.capture(
+          request,
+          "synthetic-readback-attempt",
+        );
         expect(recovered.manifest.captureId).toBe("synthetic-readback-attempt");
-        expect(await ledger.get("synthetic-readback-attempt")).toMatchObject({ status: "audited" });
+        expect(await ledger.get("synthetic-readback-attempt")).toMatchObject({
+          status: "audited",
+        });
         const verified = await audit.listPendingCheckpointBatches();
         expect(verified[0]).toMatchObject({
           state: "archived_verified",
