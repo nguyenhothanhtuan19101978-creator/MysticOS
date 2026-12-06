@@ -1,6 +1,6 @@
 # P5.DO.3c.37.0-D — Source-to-Manifest Coverage & Policy Reconciliation
 
-**Status: SOURCE MAPPING RECORDED — COVERAGE NOT CLOSED**  
+**Status: SOURCE MAPPING RECORDED — POLICY CONFLICT RESOLVED; COVERAGE NOT CLOSED**  
 **Baseline main:** `795608217b4174101068d4554fad9361a9810cff`  
 **Feature tree inventory:** 112 files; 36 non-test TypeScript source files, 39 test/process-fixture TypeScript files, 37 Markdown documents  
 **Coordinator source:** `LotteryEvidenceCaptureQuiescenceCoordinator.ts`, blob `1976b7041e580d5a2650be114c149a29a53d7fa1`  
@@ -63,7 +63,7 @@ The coverage is **not closed** because of an operation-policy compatibility conf
 | `xosomb.capture` | XosombCaptureExecutionWorker.execute() | XOSOMB direct, attempt lifecycle, object publish, audit append | Covers approved nested-only adapter model |
 | `checkpoint.recovery` | Worker.recoverPendingCheckpointArchives() and archive checkpoint helper | outbox prepare, archive append, outbox acknowledge | Covers the complete checkpoint archive recovery flow |
 | `recovery.factory` | RecoveryTargetPairFactory.create() | factory + audit/archive bootstrap | Covers candidate creation and nested store bootstrap |
-| `recovery.restore` | restore helper and recovery drill | recovery restore + audit restore + archive restore | **Does not currently include archive.append required by approved .37.0-C nested publisher contract** |
+| `recovery.restore` | restore helper and recovery drill | recovery restore + audit restore + archive restore | **Resolved by approved .37.0-E Option A: add archive.append in manifest schema v3; migration is design-approved but not implemented** |
 | `recovery.orchestrator` | RecoveryOrchestrator.recover() | orchestrator, factory/bootstrap, restore/audit/archive restore, registry register, activation CAS | **Does not currently include archive.append required by nested recovery restore** |
 | `anchor.advance` | Independent anchor advancement helper | anchor advance + prepared persist/clear + provider CAS | Covers the complete anchor advancement sequence |
 
@@ -88,7 +88,7 @@ There are two technically distinct ways to reconcile this:
 
 **Option B — use one archive.restore capability for replay writes.** Split archive append into a private core and have `restoreCanonicalEntries()` / the drill invoke that core only when the current coordinator snapshot proves the active parent operation includes `archive.restore`; public standalone `append()` continues to use `archive.append`. This avoids adding `archive.append` to the restore operation policy, but it requires a constrained restore-capable port for the generic drill destination and explicit tests proving no caller can use the bypass outside `archive.restore`.
 
-**No option is selected by this audit.** The .37.0-C user approval remains valid at the logical level (one `recovery.restore` lease, one full `archive.restore` lifetime, no direct unscoped writes), but its nested `archive.append` mechanism is not implementation-ready until this mismatch is resolved. The .37.0-C document was amended to disclose the conflict. Do not change the manifest or digest in an implementation slice without separate compatibility review and approval.
+**Option A is now explicitly approved as a design direction in .37.0-E-A.** Add the existing `archive.append` participant to both `recovery.restore` and `recovery.orchestrator`, advance participant-manifest schema v2→v3, freeze historical v1/v2 digests, and use a separate preservation-safe explicit migration. The approved migration design is not implemented; no runtime/manifest/database change is authorized by the approval record itself.
 
 ## 5. Bootstrap paths requiring synchronous participant scopes
 
@@ -156,7 +156,7 @@ This is a bounded repository/source-search finding, not proof that no external l
 
 .37.0 remains open until all of the following are complete:
 
-1. Resolve the §4 `archive.append` policy conflict and document the exact digest/schema compatibility treatment; obtain any required decision approval.
+1. Implement the separately approved .37.0-E Option A compatibility design only in its own explicitly approved implementation slice; until then, runtime remains fail-closed for the nested archive append.
 2. Update .37.0-C wording/implementation contract to match the selected mechanism.
 3. Produce a checked-in source-to-manifest matrix with exact source symbols and expected wrappers for all 29 participant IDs and all eight operations.
 4. Explicitly map the active-pair re-open bootstrap path through resolver.resolve().
@@ -170,7 +170,7 @@ This is a bounded repository/source-search finding, not proof that no external l
 
 - .37.0-A XOSOMB nested-only: decision approved; enforcement pending.
 - .37.0-B archive restore concrete adapter: mapped to `restoreCanonicalEntries()`; broader sweep recorded.
-- .37.0-C recovery drill operation scope: decision approved; implementation mechanism blocked by the policy mismatch in §4.
+- .37.0-C recovery drill operation scope: decision approved; Option A policy compatibility design approved in .37.0-E-A; implementation pending.
 - .37.0-D source-to-manifest mapping: recorded, not closed.
 - No runtime source changed.
 - No schema, manifest digest, lease, receipt, archive row, audit event, immutable object or recovery candidate changed.
