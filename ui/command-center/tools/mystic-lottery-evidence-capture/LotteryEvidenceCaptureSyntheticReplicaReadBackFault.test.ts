@@ -25,6 +25,7 @@ const request: LotteryEvidenceCaptureRequest = {
 };
 
 describe("Synthetic replica read-back fault injection", () => {
+  // Keep the integration timeout independent from the worker’s 5-second deadline.
   it.each([
     ["replica B read-back missing", "missing"],
     ["replica B read-back bytes divergent", "divergent"],
