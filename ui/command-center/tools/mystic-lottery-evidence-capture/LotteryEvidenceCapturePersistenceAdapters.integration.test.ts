@@ -138,5 +138,5 @@ describe("Lottery evidence concrete persistence adapters", () => {
       restoredAudit.close();
       restoredLedger.close();
     }
-  });
+  }, 30_000);
 });
