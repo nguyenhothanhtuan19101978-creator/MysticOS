@@ -292,3 +292,7 @@ Machine 2 verification for `.35` is now recorded: Vitest 4.1.10, focused coordin
 ## P5.DO.3c.36 — Windows supervisor process-fencing design
 
 See [P5_DO_3c_36_WINDOWS_SUPERVISOR_FENCING_DESIGN.md](./P5_DO_3c_36_WINDOWS_SUPERVISOR_FENCING_DESIGN.md) for the design-only Windows process-incarnation, supervisor-owned Job Object containment, writer-admission closure, process/delegated-writer fencing, signed evidence contract and required Windows integration tests. No supervisor runtime, takeover API, service installation, or production activation is implemented. Production remains **BLOCKED**.
+
+## P5.DO.3c.36-B — Source-Level Writer & Process Ownership Reconciliation
+
+Design/source audit only. Reconciles the current writer and process-ownership inventory with the existing .31b adapter integration design and .36 Windows supervisor boundary. It does not integrate adapters/runtime, install a service, configure Job Objects, or authorize production activation. See [P5_DO_3c_36B_SOURCE_LEVEL_WRITER_PROCESS_OWNERSHIP_RECONCILIATION.md](./P5_DO_3c_36B_SOURCE_LEVEL_WRITER_PROCESS_OWNERSHIP_RECONCILIATION.md). Production remains **BLOCKED**.
