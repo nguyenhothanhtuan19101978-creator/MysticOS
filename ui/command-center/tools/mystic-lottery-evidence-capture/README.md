@@ -329,3 +329,8 @@ Proposed compatibility design for the approved nested `archive.append` restore p
 ## P5.DO.3c.37.0-E-A — Option A Approval Record
 
 Recorded explicit approval of the manifest-policy compatibility Option A as a design direction only. Implementation remains gated on .37.0 closure and a separately approved implementation slice. No runtime, manifest, coordinator database or evidence-store changes. See [P5_DO_3c_37_0E_A_OPTION_A_APPROVAL_RECORD.md](./P5_DO_3c_37_0E_A_OPTION_A_APPROVAL_RECORD.md). Production remains **BLOCKED**.
+
+
+## P5.DO.3c.37.0-F — Direct-Entry & Bootstrap Policy Closure
+
+Records the approved direct-entry, nested-only, direct-mutator and synchronous bootstrap policies for the source audit. It reconciles the recovery archive append path with approved manifest-v3 Option A without changing runtime or the manifest. .37.0 remains open pending exact source-tree and machine-checkable coverage validation. See [P5_DO_3c_37_0F_DIRECT_ENTRY_AND_BOOTSTRAP_POLICY_CLOSURE.md](./P5_DO_3c_37_0F_DIRECT_ENTRY_AND_BOOTSTRAP_POLICY_CLOSURE.md). Production remains **BLOCKED**.
