@@ -70,7 +70,8 @@ function unsignedPayload(value: LotteryEvidenceCaptureIndependentRecoveryAnchorU
 function unsignedFromStatement(
   statement: LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 ): LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement {
-  const { signature: _signature, ...unsigned } = statement;
+  const { signature, ...unsigned } = statement;
+  void signature;
   return unsigned;
 }
 

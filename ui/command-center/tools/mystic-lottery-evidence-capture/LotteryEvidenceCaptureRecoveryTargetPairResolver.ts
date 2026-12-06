@@ -342,6 +342,7 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
       throw new Error(
         "Recovery target pair could not be reopened; preserve both databases: " +
         (error instanceof Error ? error.message : "unknown resolver error"),
+        { cause: error },
       );
     }
   }

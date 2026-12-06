@@ -39,10 +39,18 @@ function safeCanonicalOrigin(value: unknown): string | undefined {
     }
 }
 
+function containsAsciiControlCharacter(value: string): boolean {
+    for (let index = 0; index < value.length; index += 1) {
+        const code = value.charCodeAt(index);
+        if (code <= 0x20 || code === 0x7f) return true;
+    }
+    return false;
+}
+
 function safeRequestedPath(value: unknown): value is string {
     return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") &&
         !value.includes("\\") && !value.includes("?") && !value.includes("#") && !value.includes("%") &&
-        !/[\u0000-\u0020\u007f]/.test(value) &&
+        !containsAsciiControlCharacter(value) &&
         !value.split("/").some(segment => segment === "." || segment === "..");
 }
 

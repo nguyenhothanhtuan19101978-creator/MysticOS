@@ -42,7 +42,7 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
   };
   const archiveReader = {
     list: async () => [] as readonly string[],
-    get: async (_id: string) => null as string | null,
+    get: async () => null as string | null,
   };
   const outbox = {
     listPendingCheckpointBatches: async () => [] as const,

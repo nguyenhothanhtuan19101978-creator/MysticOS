@@ -11,6 +11,14 @@ function issue(code: string, path: string, message: string): ValidationIssue {
     return { code, path, message, severity: "error" };
 }
 
+function containsAsciiControlCharacter(value: string): boolean {
+    for (let index = 0; index < value.length; index += 1) {
+        const code = value.charCodeAt(index);
+        if (code <= 0x20 || code === 0x7f) return true;
+    }
+    return false;
+}
+
 function isDate(value: unknown): value is string {
     if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
     const date = new Date(value + "T00:00:00.000Z");
@@ -60,7 +68,7 @@ export function validateXosombCaptureAuthorization(
     if (isDate(record.effectiveFrom) && isDate(record.effectiveTo) && record.effectiveTo < record.effectiveFrom) issues.push(issue("INVALID_XOSOMB_AUTHORIZATION_RANGE", "effectiveTo", "effectiveTo cannot precede effectiveFrom."));
     if (!isOffsetTimestamp(record.reviewedAt)) issues.push(issue("INVALID_XOSOMB_AUTHORIZATION_REVIEWED_AT", "reviewedAt", "reviewedAt must be timezone-aware."));
     if (!Array.isArray(record.allowedPathPrefixes) || record.allowedPathPrefixes.length === 0 ||
-        record.allowedPathPrefixes.some(path => typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || path.includes("..") || path.includes("?") || path.includes("#") || path.includes("%") || path.includes("\\") || /[\u0000-\u0020\u007f]/.test(path))) {
+        record.allowedPathPrefixes.some(path => typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || path.includes("..") || path.includes("?") || path.includes("#") || path.includes("%") || path.includes("\\") || containsAsciiControlCharacter(path))) {
         issues.push(issue("INVALID_XOSOMB_ALLOWED_PATHS", "allowedPathPrefixes", "At least one safe absolute path prefix is required."));
     }
     if (!Array.isArray(record.allowedMethods) || record.allowedMethods.length !== 1 || record.allowedMethods[0] !== "GET") {
@@ -111,7 +119,7 @@ export function validateXosombCaptureAuthorization(
         requested = new URL(input.requestedUrl);
         if (requested.protocol !== "https:" || !requested.hostname || requested.username || requested.password ||
             (requested.port !== "" && requested.port !== "443") || requested.hash ||
-            requested.pathname.includes("%") || requested.pathname.includes("\\") || requested.search || /[\u0000-\u0020\u007f]/.test(requested.pathname)) {
+            requested.pathname.includes("%") || requested.pathname.includes("\\") || requested.search || containsAsciiControlCharacter(requested.pathname)) {
             throw new Error("Unsafe XOSOMB request URL");
         }
     } catch {

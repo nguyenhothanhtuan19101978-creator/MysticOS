@@ -124,9 +124,6 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
     prepared = null;
   }
 
-  let localAudit: Awaited<ReturnType<LotteryEvidenceCaptureIndependentRecoveryAnchorAuditReader["verifyChain"]>>;
-  let archiveSequence = 0;
-  let archiveHeadCheckpointDigest: string | null = null;
   let checkpointSequence = 0;
   let checkpointDigest: string | null = null;
   const [auditVerification, archiveIds, outbox] = await Promise.all([
@@ -134,7 +131,7 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
     input.archiveReader.list(),
     input.outbox.listPendingCheckpointBatches(),
   ]);
-  localAudit = auditVerification;
+  const localAudit = auditVerification;
   if (!localAudit.valid) {
     throw new Error("Cannot anchor an invalid audit chain: " + localAudit.errors.join(", "));
   }
@@ -154,8 +151,8 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
   if (!archiveVerification.valid) {
     throw new Error("Cannot anchor an invalid archive chain: " + archiveVerification.errors.join(", "));
   }
-  archiveSequence = archiveVerification.headArchiveSequence;
-  archiveHeadCheckpointDigest = archiveVerification.headCheckpointDigest;
+  const archiveSequence = archiveVerification.headArchiveSequence;
+  const archiveHeadCheckpointDigest = archiveVerification.headCheckpointDigest;
 
   if (outbox.some(batch => batch.state !== "archived_verified" || !batch.archiveEntryJson || !batch.archiveRecordId)) {
     throw new Error("Cannot advance anchor while checkpoint outbox contains unarchived or incomplete batches");

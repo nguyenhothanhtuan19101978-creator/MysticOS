@@ -835,7 +835,6 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     if (remainingMs === 0) return Promise.resolve(false);
     return new Promise((resolve) => {
       let settled = false;
-      let timer: ReturnType<typeof setTimeout> | undefined;
       const finish = (drained: boolean): void => {
         if (settled) return;
         settled = true;
@@ -845,7 +844,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       };
       const onDrain = (): void => finish(true);
       slot.drainWaiters.add(onDrain);
-      timer = setTimeout(() => finish(slot.leases === 0), remainingMs);
+      const timer = setTimeout(() => finish(slot.leases === 0), remainingMs);
     });
   }
 

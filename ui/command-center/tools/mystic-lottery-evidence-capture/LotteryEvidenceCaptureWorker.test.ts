@@ -1183,7 +1183,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     try {
       const tamperedReader = {
         list: () => provider.list(),
-        get: async (_archiveRecordId: string) => "{}",
+        get: async () => "{}",
       };
       const failingWorker = new LotteryEvidenceCaptureWorker({
         ...common,

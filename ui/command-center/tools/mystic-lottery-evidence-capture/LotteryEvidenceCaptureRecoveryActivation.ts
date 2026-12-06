@@ -126,7 +126,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     return Object.freeze({ disposition: "already_active", pointer: current });
   }
 
-  let committed = false;
+  let committed: boolean;
   try {
     committed = await input.activationStore.compareAndSwap({
       expectedGeneration: currentGeneration,
@@ -149,6 +149,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
       "Recovery activation outcome is ambiguous; live pointer was not confirmed: " +
       (error instanceof Error ? error.message : "unknown activation error") +
       (readBackError ? "; read-back failed: " + readBackError : ""),
+      { cause: error },
     );
   }
 

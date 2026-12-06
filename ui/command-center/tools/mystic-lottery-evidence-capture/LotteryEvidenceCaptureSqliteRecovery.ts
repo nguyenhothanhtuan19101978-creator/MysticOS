@@ -143,6 +143,7 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
     throw new Error(
       "SQLite recovery restore failed; discard BOTH target databases and retry with new empty targets: " +
       (error instanceof Error ? error.message : "unknown_restore_error"),
+      { cause: error },
     );
   }
 }

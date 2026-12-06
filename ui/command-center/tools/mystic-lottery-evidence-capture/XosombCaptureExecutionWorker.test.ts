@@ -319,7 +319,7 @@ describe("XosombCaptureExecutionWorker", () => {
     const storeRoot = join(directory, "evidence");
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(storeRoot);
     const input = makeInput();
-    let clock = Date.parse("2026-12-03T02:00:00.000Z");
+    const clock = Date.parse("2026-12-03T02:00:00.000Z");
     let token = 0;
     const transportCapture = vi.fn(async (_request: XosombAuthorizedCaptureRequest, policy: XosombCaptureTransportPolicy) => {
       expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");

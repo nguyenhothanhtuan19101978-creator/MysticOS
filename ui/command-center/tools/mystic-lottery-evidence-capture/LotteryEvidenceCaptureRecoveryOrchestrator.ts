@@ -463,7 +463,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       };
     }
 
-    let candidateCloseError = closeCandidate(pair);
+    const candidateCloseError = closeCandidate(pair);
     if (candidateCloseError) {
       return {
         disposition: "committed-but-unresolvable",

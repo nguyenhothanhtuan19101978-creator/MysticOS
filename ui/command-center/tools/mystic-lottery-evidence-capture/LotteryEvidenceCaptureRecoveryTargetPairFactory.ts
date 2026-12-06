@@ -235,6 +235,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
       throw new Error(
         "Recovery target pair allocation failed; preserve and do not reuse candidate directory " +
         directoryPath + ": " + originalMessage + cleanupMessage,
+        { cause: error },
       );
     }
   }
