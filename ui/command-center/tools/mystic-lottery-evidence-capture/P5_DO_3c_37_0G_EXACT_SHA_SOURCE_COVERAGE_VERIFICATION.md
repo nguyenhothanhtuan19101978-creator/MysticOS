@@ -25,11 +25,11 @@ The exact commit and complete recursive Git tree were checked. The source-level 
 
 The complete recursive tree for `ui/command-center/tools/mystic-lottery-evidence-capture/` contains **118 entries**:
 
-| In-directory category                   | Count   |
+| In-directory category                   |   Count |
 | --------------------------------------- | ------: |
-| Non-test production TypeScript source   | 35      |
-| Test and process/TLS fixture TypeScript | 40      |
-| Markdown documents                      | 43      |
+| Non-test production TypeScript source   |      35 |
+| Test and process/TLS fixture TypeScript |      40 |
+| Markdown documents                      |      43 |
 | **Total**                               | **118** |
 
 The separately located XOSOMB adapter and its test are also inside this audit perimeter:
@@ -51,44 +51,44 @@ The 37 in-directory test modules plus the external adapter test make 38 test mod
 
 All source blobs below were fetched from the reviewed commit, not from a moving branch head.
 
-| #   | Production source                                                                  | Blob SHA                                   |
+|   # | Production source                                                                  | Blob SHA                                   |
 | --: | ---------------------------------------------------------------------------------- | ------------------------------------------ |
-| 1   | `FileSystemLotteryEvidenceCaptureImmutableStore.ts`                                | `b4e143fa68b6e28da3cfc82de9d12fd1a21967c3` |
-| 2   | `LotteryEvidenceCaptureAttemptLedger.ts`                                           | `b5c460af0599a1bf82ea1404ca416a22f3ffba89` |
-| 3   | `LotteryEvidenceCaptureAuditCheckpoint.ts`                                         | `db4a2b82b96e73229d973b191ac465b2ebdd4456` |
-| 4   | `LotteryEvidenceCaptureAuditCheckpointArchive.ts`                                  | `028a7af476695c772da1a7dcd201d5029927560f` |
-| 5   | `LotteryEvidenceCaptureAuditCheckpointArchiveChain.ts`                             | `ea7de19e711cf9c5feabb672c4aa0d7e7a096539` |
-| 6   | `LotteryEvidenceCaptureAuditCheckpointArchiveCoordinator.ts`                       | `43cca14b50a1f541923d116eedec34be2a71b958` |
-| 7   | `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.ts`                        | `576ebaf92bde938dce000a4f333a422ebaaca16e` |
-| 8   | `LotteryEvidenceCaptureAuditCheckpointArchiveStore.ts`                             | `acf3a74e20f701ca123e638447715c10bee8ac6e` |
-| 9   | `LotteryEvidenceCaptureDnsResolver.ts`                                             | `1a343810fb0e07e239b67a60a946268c5abc32a4` |
-| 10  | `LotteryEvidenceCaptureHttpsTransport.ts`                                          | `ccf121e68a8025c23849d436d07eed715fc56403` |
-| 11  | `LotteryEvidenceCaptureIndependentRecoveryAnchor.ts`                               | `eeea46289ad4ff9da6c6e2e1df839f0054f11283` |
-| 12  | `LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.ts`                    | `04d2cb39a08c40758112e897c58fa3d5cb456e6b` |
-| 13  | `LotteryEvidenceCaptureIndependentRecoveryAnchorReconciliation.ts`                 | `c8c7917e0945125d81f370544e5c045c255ed733` |
-| 14  | `LotteryEvidenceCaptureNetworkPolicy.ts`                                           | `e71ba52895c7d0020fa1deb126add2196d6c7cb5` |
-| 15  | `LotteryEvidenceCaptureOrphanReconciler.ts`                                        | `1303c28c8f57a063c1177ee05efc04f8e9c3ce56` |
-| 16  | `LotteryEvidenceCaptureQuiescenceCoordinator.ts`                                   | `1976b7041e580d5a2650be114c149a29a53d7fa1` |
-| 17  | `LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.ts`                   | `55d9adba65b8d9d33e7947e63529bb05d96dccbe` |
-| 18  | `LotteryEvidenceCaptureQuiescenceParticipants.ts`                                  | `b0f0ca16be84070803fbcfabf2391ccd7ec1f000` |
-| 19  | `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts`                              | `235dd48abac9af9a2e62b1553555764b34cf60eb` |
-| 20  | `LotteryEvidenceCaptureRecoveryActivation.ts`                                      | `5c08fe7ba67c94c5f1a8d0268aa3c8edcf1596c2` |
-| 21  | `LotteryEvidenceCaptureRecoveryDrill.ts`                                           | `bebb038d8a33b4873a31a03aa55b03a37af0a9d1` |
-| 22  | `LotteryEvidenceCaptureRecoveryOrchestrator.ts`                                    | `ed51059223f079f979d698441f1c075d301a2cb2` |
-| 23  | `LotteryEvidenceCaptureRecoverySnapshot.ts`                                        | `2183e2d133babfaf56642defd21fe2851c728a9c` |
-| 24  | `LotteryEvidenceCaptureRecoveryTargetPairFactory.ts`                               | `b6e31262b08191daed124282e99d6fc2ee39ca28` |
-| 25  | `LotteryEvidenceCaptureRecoveryTargetPairResolver.ts`                              | `d0a7580b9d57a59e29d3ad668a2da8998f6223bc` |
-| 26  | `LotteryEvidenceCaptureSqliteRecovery.ts`                                          | `e446d32a1953c8636c8e28e9456bed1715f09fec` |
-| 27  | `LotteryEvidenceCaptureWorker.ts`                                                  | `f81c0016b9024dd7191ed501bd2922fc86ac8195` |
-| 28  | `LotteryEvidenceCaptureWorkerRuntime.ts`                                           | `ed2d5930bf5db70dd62a1f9566e2c84680f07295` |
-| 29  | `SqliteLotteryEvidenceCaptureAttemptLedger.ts`                                     | `2c22cd76e8e15f1c3b3c4bab52d44571e7fe1a47` |
-| 30  | `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.ts`                    | `17dc97b9499c626cd64b7dae92f61080a2d6268f` |
-| 31  | `SqliteLotteryEvidenceCaptureAuditSink.ts`                                         | `46ac39beeaf6f83caaf243eaa3cb569aea43ea69` |
-| 32  | `SqliteLotteryEvidenceCapturePreparedAnchorStore.ts`                               | `8c1e0093084107e01101c4effe67efefef217015` |
-| 33  | `SqliteLotteryEvidenceCaptureRecoveryActivationStore.ts`                           | `42da23ce75b3a54dbcdf32d4d1b1a33dcf5ec710` |
-| 34  | `XosombCaptureExecutionWorker.ts`                                                  | `d963c16802903eddd94dbc77216111814f4917cc` |
-| 35  | `XosombLotteryEvidenceCaptureHttpsTransport.ts`                                    | `2e98bb03bc8b1269420ef7a2d412aa30bab15d5e` |
-| 36  | `src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.ts` | `e354fb1756a27d884ad27be633e22f4fc34e0702` |
+|   1 | `FileSystemLotteryEvidenceCaptureImmutableStore.ts`                                | `b4e143fa68b6e28da3cfc82de9d12fd1a21967c3` |
+|   2 | `LotteryEvidenceCaptureAttemptLedger.ts`                                           | `b5c460af0599a1bf82ea1404ca416a22f3ffba89` |
+|   3 | `LotteryEvidenceCaptureAuditCheckpoint.ts`                                         | `db4a2b82b96e73229d973b191ac465b2ebdd4456` |
+|   4 | `LotteryEvidenceCaptureAuditCheckpointArchive.ts`                                  | `028a7af476695c772da1a7dcd201d5029927560f` |
+|   5 | `LotteryEvidenceCaptureAuditCheckpointArchiveChain.ts`                             | `ea7de19e711cf9c5feabb672c4aa0d7e7a096539` |
+|   6 | `LotteryEvidenceCaptureAuditCheckpointArchiveCoordinator.ts`                       | `43cca14b50a1f541923d116eedec34be2a71b958` |
+|   7 | `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.ts`                        | `576ebaf92bde938dce000a4f333a422ebaaca16e` |
+|   8 | `LotteryEvidenceCaptureAuditCheckpointArchiveStore.ts`                             | `acf3a74e20f701ca123e638447715c10bee8ac6e` |
+|   9 | `LotteryEvidenceCaptureDnsResolver.ts`                                             | `1a343810fb0e07e239b67a60a946268c5abc32a4` |
+|  10 | `LotteryEvidenceCaptureHttpsTransport.ts`                                          | `ccf121e68a8025c23849d436d07eed715fc56403` |
+|  11 | `LotteryEvidenceCaptureIndependentRecoveryAnchor.ts`                               | `eeea46289ad4ff9da6c6e2e1df839f0054f11283` |
+|  12 | `LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.ts`                    | `04d2cb39a08c40758112e897c58fa3d5cb456e6b` |
+|  13 | `LotteryEvidenceCaptureIndependentRecoveryAnchorReconciliation.ts`                 | `c8c7917e0945125d81f370544e5c045c255ed733` |
+|  14 | `LotteryEvidenceCaptureNetworkPolicy.ts`                                           | `e71ba52895c7d0020fa1deb126add2196d6c7cb5` |
+|  15 | `LotteryEvidenceCaptureOrphanReconciler.ts`                                        | `1303c28c8f57a063c1177ee05efc04f8e9c3ce56` |
+|  16 | `LotteryEvidenceCaptureQuiescenceCoordinator.ts`                                   | `1976b7041e580d5a2650be114c149a29a53d7fa1` |
+|  17 | `LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.ts`                   | `55d9adba65b8d9d33e7947e63529bb05d96dccbe` |
+|  18 | `LotteryEvidenceCaptureQuiescenceParticipants.ts`                                  | `b0f0ca16be84070803fbcfabf2391ccd7ec1f000` |
+|  19 | `LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic.ts`                              | `235dd48abac9af9a2e62b1553555764b34cf60eb` |
+|  20 | `LotteryEvidenceCaptureRecoveryActivation.ts`                                      | `5c08fe7ba67c94c5f1a8d0268aa3c8edcf1596c2` |
+|  21 | `LotteryEvidenceCaptureRecoveryDrill.ts`                                           | `bebb038d8a33b4873a31a03aa55b03a37af0a9d1` |
+|  22 | `LotteryEvidenceCaptureRecoveryOrchestrator.ts`                                    | `ed51059223f079f979d698441f1c075d301a2cb2` |
+|  23 | `LotteryEvidenceCaptureRecoverySnapshot.ts`                                        | `2183e2d133babfaf56642defd21fe2851c728a9c` |
+|  24 | `LotteryEvidenceCaptureRecoveryTargetPairFactory.ts`                               | `b6e31262b08191daed124282e99d6fc2ee39ca28` |
+|  25 | `LotteryEvidenceCaptureRecoveryTargetPairResolver.ts`                              | `d0a7580b9d57a59e29d3ad668a2da8998f6223bc` |
+|  26 | `LotteryEvidenceCaptureSqliteRecovery.ts`                                          | `e446d32a1953c8636c8e28e9456bed1715f09fec` |
+|  27 | `LotteryEvidenceCaptureWorker.ts`                                                  | `f81c0016b9024dd7191ed501bd2922fc86ac8195` |
+|  28 | `LotteryEvidenceCaptureWorkerRuntime.ts`                                           | `ed2d5930bf5db70dd62a1f9566e2c84680f07295` |
+|  29 | `SqliteLotteryEvidenceCaptureAttemptLedger.ts`                                     | `2c22cd76e8e15f1c3b3c4bab52d44571e7fe1a47` |
+|  30 | `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.ts`                    | `17dc97b9499c626cd64b7dae92f61080a2d6268f` |
+|  31 | `SqliteLotteryEvidenceCaptureAuditSink.ts`                                         | `46ac39beeaf6f83caaf243eaa3cb569aea43ea69` |
+|  32 | `SqliteLotteryEvidenceCapturePreparedAnchorStore.ts`                               | `8c1e0093084107e01101c4effe67efefef217015` |
+|  33 | `SqliteLotteryEvidenceCaptureRecoveryActivationStore.ts`                           | `42da23ce75b3a54dbcdf32d4d1b1a33dcf5ec710` |
+|  34 | `XosombCaptureExecutionWorker.ts`                                                  | `d963c16802903eddd94dbc77216111814f4917cc` |
+|  35 | `XosombLotteryEvidenceCaptureHttpsTransport.ts`                                    | `2e98bb03bc8b1269420ef7a2d412aa30bab15d5e` |
+|  36 | `src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.ts` | `e354fb1756a27d884ad27be633e22f4fc34e0702` |
 
 ## 4. Coordinator-use and test-boundary verification
 
