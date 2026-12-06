@@ -14,9 +14,12 @@ describe("MCK-BI-CANH-DASHBOARD-READ-004 Council dashboard consultation", () => 
     await startViteE2ERuntime();
   });
 
-  afterAll(async () => {
-    await stopViteE2ERuntime();
-  });
+  afterAll(
+    async () => {
+      await stopViteE2ERuntime();
+    },
+    30_000,
+  );
 
   it("answers a live dashboard question through GET_DASHBOARD_SNAPSHOT", async () => {
     const browser = await chromium.launch({
