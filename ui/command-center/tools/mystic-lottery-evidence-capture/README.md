@@ -316,3 +316,7 @@ The concrete `archive.restore` adapter is `SqliteLotteryEvidenceCaptureAuditChec
 ## P5.DO.3c.37.0-C — Recovery Drill Operation Scope Decision
 
 Approved policy: `runLotteryEvidenceCaptureRecoveryDrill()` is a protected `recovery.restore` operation. The entire destination replay, `archive.restore` scope, nested `archive.append` writes, exact-byte read-back and final chain verification must share one operation lease; direct invocation without coordinator admission must fail before destination writes. No runtime changes or tests are claimed. See [P5_DO_3c_37_0C_RECOVERY_DRILL_OPERATION_SCOPE_DECISION.md](./P5_DO_3c_37_0C_RECOVERY_DRILL_OPERATION_SCOPE_DECISION.md). Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0-D — Source-to-Manifest Coverage & Policy Reconciliation
+
+Recorded source-to-manifest mapping for all 29 participant IDs and eight operation policies, including constructor/bootstrap paths, exported multi-step helpers, nested writer ownership, XOSOMB adapter boundary, archive restore/drill handling, and repository production-composition findings. It also records the unresolved `archive.append` nested-policy conflict for `recovery.restore` and `recovery.orchestrator`; no runtime or manifest change is made. .37.0 remains open. See [P5_DO_3c_37_0D_SOURCE_TO_MANIFEST_COVERAGE_AND_POLICY_RECONCILIATION.md](./P5_DO_3c_37_0D_SOURCE_TO_MANIFEST_COVERAGE_AND_POLICY_RECONCILIATION.md). Production remains **BLOCKED**.
