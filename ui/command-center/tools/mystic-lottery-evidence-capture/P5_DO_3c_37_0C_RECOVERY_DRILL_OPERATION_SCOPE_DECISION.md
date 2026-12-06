@@ -16,9 +16,11 @@
 The helper must execute under the code-owned `recovery.restore` operation policy. Within that operation, the complete destination mutation and verification lifetime is scoped as:
 - `recovery.restore` — complete drill operation, from validation/preflight through source traversal, destination replay, exact-byte read-back, full destination-chain verification and result creation;
 - `archive.restore` — complete destination archive restore boundary;
-- `archive.append` — nested publisher writes for each replayed archive entry.
+- `archive.append` — nested publisher writes for each replayed archive entry, authorized under the same parent operation lease.
 
-The `archive.restore` participant remains active across the entire replay loop and final verification. It must not be released between individual destination append calls. Each nested `archive.append` call reuses the same parent operation lease; it must not open an independent top-level lease or create a gap in freeze/drain accounting.
+The `archive.restore` participant remains active across the entire replay loop and final verification. It must not be released between individual destination append calls. Each nested `archive.append` call must reuse the same parent operation lease; it must not open an independent top-level lease or create a gap in freeze/drain accounting.
+
+**Policy compatibility finding (recorded after approval):** the current code-owned operation policy for `recovery.restore` includes `recovery.restore`, `audit.restore`, and `archive.restore`, but does not include `archive.append`. The outer `recovery.orchestrator` policy also does not include `archive.append`. Under the current coordinator API, `runParticipant("archive.append", ...)` inside either parent would be rejected as an unauthorized nested participant. The approved nested-append contract therefore requires an additive operation-policy update to both `recovery.restore` and `recovery.orchestrator`. Although `archive.append` already exists in the participant allowlist (no new participant ID), the coordinator's manifest digest includes operation policies, so this changes the manifest digest. A preservation-safe schema/manifest compatibility migration must be designed and separately approved before runtime implementation. No digest or runtime change is made by this decision document.
 
 The code-owned coordinator operation is fixed to `recovery.restore`. Callers cannot choose the operation kind or participant IDs.
 
@@ -93,7 +95,7 @@ The other archive paths retain these roles:
 This decision does not:
 - change the recovery drill runtime now;
 - remove or rename the helper;
-- add a new participant ID or alter the manifest digest;
+- add a new participant ID; any required operation-policy/manifest-digest change remains blocked pending a preservation-safe migration design and separate approval;
 - change archive schema, entries, audit records, immutable evidence or recovery candidates;
 - make the synthetic drill a production recovery service;
 - add live provider credentials, remote destinations, schedulers, routes or production composition;
