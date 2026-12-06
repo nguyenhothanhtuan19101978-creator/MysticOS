@@ -304,3 +304,7 @@ Implementation plan only. Defines dependency-ordered coordinator integration for
 ## P5.DO.3c.37.0 — Source Callsite Inventory Audit
 
 Source-level inventory for coordinator integration, recorded against the .37 planning baseline. Confirms existing writer/constructor integration gaps and identifies unresolved XOSOMB adapter direct-entry and concrete archive-restore mapping questions. **Audit recorded; inventory not closed.** No runtime changes or tests are claimed. See [P5_DO_3c_37_0_SOURCE_CALLSITE_INVENTORY_AUDIT.md](./P5_DO_3c_37_0_SOURCE_CALLSITE_INVENTORY_AUDIT.md). Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0-A — XOSOMB Nested-Only Adapter Contract Decision
+
+Approved decision: XosombCaptureExecutionAdapter.execute() is nested-only under the XOSOMB Worker operation. Direct invocation must fail before transport or storage; immutable publication remains a nested object.publish participant reusing the parent lease. Enforcement and tests are pending; .37.0 remains open. See [P5_DO_3c_37_0A_XOSOMB_NESTED_ONLY_ADAPTER_CONTRACT_DECISION.md](./P5_DO_3c_37_0A_XOSOMB_NESTED_ONLY_ADAPTER_CONTRACT_DECISION.md). Production remains **BLOCKED**.
