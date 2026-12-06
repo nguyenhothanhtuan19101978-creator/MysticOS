@@ -300,3 +300,7 @@ Design/source audit only. Reconciles the current writer and process-ownership in
 ## P5.DO.3c.37 — Coordinator-First Adapter Integration Plan
 
 Implementation plan only. Defines dependency-ordered coordinator integration for adapters, constructors, complete logical operations and diagnostic freeze capability, building on .31b/.32 and the .36-B source reconciliation. No runtime changes or production activation are authorized. See [P5_DO_3c_37_COORDINATOR_FIRST_ADAPTER_INTEGRATION_PLAN.md](./P5_DO_3c_37_COORDINATOR_FIRST_ADAPTER_INTEGRATION_PLAN.md). Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0 — Source Callsite Inventory Audit
+
+Source-level inventory for coordinator integration, recorded against the .37 planning baseline. Confirms existing writer/constructor integration gaps and identifies unresolved XOSOMB adapter direct-entry and concrete archive-restore mapping questions. **Audit recorded; inventory not closed.** No runtime changes or tests are claimed. See [P5_DO_3c_37_0_SOURCE_CALLSITE_INVENTORY_AUDIT.md](./P5_DO_3c_37_0_SOURCE_CALLSITE_INVENTORY_AUDIT.md). Production remains **BLOCKED**.
