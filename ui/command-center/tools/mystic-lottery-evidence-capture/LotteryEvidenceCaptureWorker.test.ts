@@ -646,7 +646,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
   });
 
   it("rejects a mismatched checkpoint and archive signing key before publisher invocation", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-archive-key-mismatch-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-archive-key-mismatch-"),
+    );
     const auditPath = join(directory, "audit.sqlite");
     const checkpointKeys = generateKeyPairSync("ed25519");
     const archiveKeys = generateKeyPairSync("ed25519");
@@ -662,10 +664,16 @@ describe("LotteryEvidenceCaptureWorker", () => {
       now: () => new Date("2026-12-03T03:00:00.000Z"),
     });
     const ledger = new MemoryAttemptLedger();
-    const publisher = { append: vi.fn(async () => ({ archiveRecordId: "unexpected" })) };
+    const publisher = {
+      append: vi.fn(async () => ({ archiveRecordId: "unexpected" })),
+    };
     const common = {
       transport: { capture: async () => response() },
-      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
       audit,
       ledger,
       maxResponseBytes: 1024,
@@ -694,8 +702,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
         },
       });
 
-      await expect(worker.capture(request, "capture-key-mismatch"))
-        .rejects.toThrow("Prepared checkpoint archive entry failed pre-publish verification");
+      await expect(
+        worker.capture(request, "capture-key-mismatch"),
+      ).rejects.toThrow(
+        "Prepared checkpoint archive entry failed pre-publish verification",
+      );
 
       expect(publisher.append).not.toHaveBeenCalled();
       const [batch] = await audit.listPendingCheckpointBatches();
@@ -708,7 +719,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
   });
 
   it("recovers a prepared checkpoint archive entry byte-for-byte after publish succeeds but acknowledgement is interrupted", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-archive-recovery-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-archive-recovery-"),
+    );
     const auditPath = join(directory, "audit.sqlite");
     const archivePath = join(directory, "archive.sqlite");
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -723,10 +736,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
     });
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      archivePath,
-      trustedKeys,
-    );
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        archivePath,
+        trustedKeys,
+      );
     const ledger = new MemoryAttemptLedger();
     let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
     const now = () => {
@@ -735,7 +749,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
     };
     const common = {
       transport: { capture: async () => response() },
-      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
       audit,
       ledger,
       maxResponseBytes: 1024,
@@ -752,7 +770,10 @@ describe("LotteryEvidenceCaptureWorker", () => {
       publisher: {
         append: async (canonicalEntry: string) => {
           const result = await provider.append(canonicalEntry);
-          throw new Error("simulated process interruption after archive commit: " + result.archiveRecordId);
+          throw new Error(
+            "simulated process interruption after archive commit: " +
+              result.archiveRecordId,
+          );
         },
       },
       reader: provider,
@@ -766,8 +787,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
         ...common,
         checkpointArchive: archiveConfig,
       });
-      await expect(firstWorker.capture(request, "capture-archive-recovery"))
-        .rejects.toThrow("simulated process interruption");
+      await expect(
+        firstWorker.capture(request, "capture-archive-recovery"),
+      ).rejects.toThrow("simulated process interruption");
       const prepared = (await audit.listPendingCheckpointBatches())[0];
       expect(prepared.state).toBe("prepared");
       expect(prepared.archiveEntryJson).toBeTypeOf("string");
@@ -796,16 +818,17 @@ describe("LotteryEvidenceCaptureWorker", () => {
         archiveEntryJson: exactPreparedBytes,
         archiveRecordId: prepared.archiveRecordId,
       });
-      const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-        reader: provider,
-        trustedKeys,
-      });
+      const verification =
+        await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+          reader: provider,
+          trustedKeys,
+        });
       expect(verification.valid).toBe(true);
       expect(verification.loadedRecordIds).toEqual([prepared.archiveRecordId]);
-      expect((await provider.list())).toHaveLength(1);
+      expect(await provider.list()).toHaveLength(1);
 
       const wrongPositionBytes = JSON.stringify({
-        ...JSON.parse(exactPreparedBytes) as Record<string, unknown>,
+        ...(JSON.parse(exactPreparedBytes) as Record<string, unknown>),
         archiveSequence: 2,
       });
       const acknowledgedReaderCases = [
@@ -833,7 +856,10 @@ describe("LotteryEvidenceCaptureWorker", () => {
         {
           name: "duplicate archive identity in the ordered listing",
           reader: {
-            list: async () => [prepared.archiveRecordId!, prepared.archiveRecordId!],
+            list: async () => [
+              prepared.archiveRecordId!,
+              prepared.archiveRecordId!,
+            ],
             get: async () => exactPreparedBytes,
           },
         },
@@ -847,8 +873,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
             reader: testCase.reader,
           },
         });
-        await expect(integrityCheckingWorker.recoverPendingCheckpointArchives())
-          .rejects.toThrow("Previously acknowledged checkpoint archive entry failed integrity verification");
+        await expect(
+          integrityCheckingWorker.recoverPendingCheckpointArchives(),
+        ).rejects.toThrow(
+          "Previously acknowledged checkpoint archive entry failed integrity verification",
+        );
       }
       expect(duplicateRejectingPublisher.append).not.toHaveBeenCalled();
     } finally {
@@ -859,7 +888,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
   });
 
   it("serializes concurrent worker drainers across independent SQLite archive connections", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-archive-concurrency-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-archive-concurrency-"),
+    );
     const auditPath = join(directory, "audit.sqlite");
     const archivePath = join(directory, "archive.sqlite");
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -874,14 +905,16 @@ describe("LotteryEvidenceCaptureWorker", () => {
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
     });
-    const providerA = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      archivePath,
-      trustedKeys,
-    );
-    const providerB = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      archivePath,
-      trustedKeys,
-    );
+    const providerA =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        archivePath,
+        trustedKeys,
+      );
+    const providerB =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        archivePath,
+        trustedKeys,
+      );
     const ledger = new MemoryAttemptLedger();
     let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
     const now = () => {
@@ -890,7 +923,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
     };
     const common = {
       transport: { capture: async () => response() },
-      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
       audit,
       ledger,
       maxResponseBytes: 1024,
@@ -906,9 +943,13 @@ describe("LotteryEvidenceCaptureWorker", () => {
       // First create a durable pending batch without configuring archive recovery.
       const captureWorker = new LotteryEvidenceCaptureWorker(common);
       await captureWorker.capture(request, "capture-archive-concurrency");
-      expect((await audit.listPendingCheckpointBatches())[0].state).toBe("pending");
+      expect((await audit.listPendingCheckpointBatches())[0].state).toBe(
+        "pending",
+      );
 
-      const createArchiveConfig = (provider: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider) => ({
+      const createArchiveConfig = (
+        provider: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
+      ) => ({
         outbox: audit,
         publisher: provider,
         reader: provider,
@@ -936,10 +977,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(batch.archiveEntryJson).toBeTypeOf("string");
       expect(await providerA.list()).toHaveLength(1);
       expect(await providerB.list()).toEqual(await providerA.list());
-      const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-        reader: providerA,
-        trustedKeys,
-      });
+      const verification =
+        await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+          reader: providerA,
+          trustedKeys,
+        });
       expect(verification.valid).toBe(true);
       expect(verification.loadedRecordIds).toEqual([batch.archiveRecordId]);
     } finally {
@@ -966,15 +1008,19 @@ describe("LotteryEvidenceCaptureWorker", () => {
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
     });
-    const providerA = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      archivePath,
-      trustedKeys,
+    const providerA =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        archivePath,
+        trustedKeys,
+      );
+    const providerB =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        archivePath,
+        trustedKeys,
+      );
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      join(directory, "attempts.sqlite"),
     );
-    const providerB = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      archivePath,
-      trustedKeys,
-    );
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
     let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
     const now = () => {
       clock += 1_000;
@@ -982,7 +1028,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
     };
     const common = {
       transport: { capture: async () => response() },
-      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
       audit,
       ledger,
       maxResponseBytes: 1024,
@@ -1000,10 +1050,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
       await captureWorker.capture(request, "capture-multi-batch-1");
       await captureWorker.capture(request, "capture-multi-batch-2");
       const pending = await audit.listPendingCheckpointBatches();
-      expect(pending.map(batch => batch.checkpointSequence)).toEqual([1, 2]);
-      expect(pending.map(batch => batch.state)).toEqual(["pending", "pending"]);
+      expect(pending.map((batch) => batch.checkpointSequence)).toEqual([1, 2]);
+      expect(pending.map((batch) => batch.state)).toEqual([
+        "pending",
+        "pending",
+      ]);
 
-      const createArchiveConfig = (provider: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider) => ({
+      const createArchiveConfig = (
+        provider: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
+      ) => ({
         outbox: audit,
         publisher: provider,
         reader: provider,
@@ -1027,19 +1082,25 @@ describe("LotteryEvidenceCaptureWorker", () => {
       ]);
 
       const batches = await audit.listPendingCheckpointBatches();
-      expect(batches.map(batch => batch.state)).toEqual(["archived_verified", "archived_verified"]);
-      expect(batches.map(batch => batch.checkpointSequence)).toEqual([1, 2]);
-      expect(batches.every(batch => typeof batch.archiveEntryJson === "string")).toBe(true);
+      expect(batches.map((batch) => batch.state)).toEqual([
+        "archived_verified",
+        "archived_verified",
+      ]);
+      expect(batches.map((batch) => batch.checkpointSequence)).toEqual([1, 2]);
+      expect(
+        batches.every((batch) => typeof batch.archiveEntryJson === "string"),
+      ).toBe(true);
       const archiveIds = await providerA.list();
       expect(archiveIds).toHaveLength(2);
       expect(await providerB.list()).toEqual(archiveIds);
-      const verification = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-        reader: providerA,
-        trustedKeys,
-      });
+      const verification =
+        await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+          reader: providerA,
+          trustedKeys,
+        });
       expect(verification.valid).toBe(true);
       expect(verification.loadedRecordIds).toEqual(
-        batches.map(batch => batch.archiveRecordId),
+        batches.map((batch) => batch.archiveRecordId),
       );
     } finally {
       providerB.close();
@@ -1064,29 +1125,38 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect(append).not.toHaveBeenCalled();
   });
 
-
   it("keeps a checkpoint prepared when publish fails before the archive write, then retries the exact bytes", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-publish-failure-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-publish-failure-"),
+    );
     const keys = generateKeyPairSync("ed25519");
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
-      batchSize: 1,
-      privateKey: keys.privateKey,
-      now: () => new Date("2026-12-03T03:00:00.000Z"),
-    });
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      join(directory, "audit.sqlite"),
+      {
+        batchSize: 1,
+        privateKey: keys.privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
+    );
     const trustedKeys = {
       resolve: async (keyId: string, keyVersion: number) =>
         keyId === "publish-failure-key" && keyVersion === 1
           ? { publicKey: keys.publicKey, status: "trusted" as const }
           : null,
     };
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      join(directory, "archive.sqlite"),
-      trustedKeys,
-    );
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(directory, "archive.sqlite"),
+        trustedKeys,
+      );
     const ledger = new MemoryAttemptLedger();
     const common = {
       transport: { capture: async () => response() },
-      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
       audit,
       ledger,
       maxResponseBytes: 1024,
@@ -1112,12 +1182,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
         checkpointArchive: {
           ...archiveBase,
           publisher: {
-            append: async () => { throw new Error("simulated provider unavailable before write"); },
+            append: async () => {
+              throw new Error("simulated provider unavailable before write");
+            },
           },
         },
       });
-      await expect(failingWorker.capture(request, "capture-publish-failure"))
-        .rejects.toThrow("simulated provider unavailable before write");
+      await expect(
+        failingWorker.capture(request, "capture-publish-failure"),
+      ).rejects.toThrow("simulated provider unavailable before write");
       const [prepared] = await audit.listPendingCheckpointBatches();
       expect(prepared.state).toBe("prepared");
       expect(prepared.archiveEntryJson).toBeTypeOf("string");
@@ -1140,7 +1213,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
   });
 
   it("does not acknowledge a checkpoint when archive read-back returns altered bytes", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-readback-tamper-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-readback-tamper-"),
+    );
     const keys = generateKeyPairSync("ed25519");
     const trustedKeys = {
       resolve: async (keyId: string, keyVersion: number) =>
@@ -1148,19 +1223,27 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey: keys.publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
-      batchSize: 1,
-      privateKey: keys.privateKey,
-      now: () => new Date("2026-12-03T03:00:00.000Z"),
-    });
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-      join(directory, "archive.sqlite"),
-      trustedKeys,
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      join(directory, "audit.sqlite"),
+      {
+        batchSize: 1,
+        privateKey: keys.privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
     );
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(directory, "archive.sqlite"),
+        trustedKeys,
+      );
     const ledger = new MemoryAttemptLedger();
     const common = {
       transport: { capture: async () => response() },
-      store: { putIfAbsent: async (input: { key: string }) => ({ storageKey: input.key }) },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
       audit,
       ledger,
       maxResponseBytes: 1024,
@@ -1189,8 +1272,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
         ...common,
         checkpointArchive: { ...archiveBase, reader: tamperedReader },
       });
-      await expect(failingWorker.capture(request, "capture-readback-tamper"))
-        .rejects.toThrow();
+      await expect(
+        failingWorker.capture(request, "capture-readback-tamper"),
+      ).rejects.toThrow();
       const [prepared] = await audit.listPendingCheckpointBatches();
       expect(prepared.state).toBe("prepared");
       expect(await provider.list()).toEqual([prepared.archiveRecordId]);
@@ -1209,5 +1293,4 @@ describe("LotteryEvidenceCaptureWorker", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
-
 });

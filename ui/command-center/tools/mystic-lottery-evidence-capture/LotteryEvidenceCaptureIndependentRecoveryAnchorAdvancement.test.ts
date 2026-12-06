@@ -1,8 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import {
-  InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
-} from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import { InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import {
   advanceLotteryEvidenceCaptureIndependentRecoveryAnchor,
   type LotteryEvidenceCapturePreparedAnchor,
@@ -14,11 +12,14 @@ const GENESIS_HASH = "0".repeat(64);
 function createHarness(options?: { loseCommitResponse?: boolean }) {
   const anchorKeys = generateKeyPairSync("ed25519");
   const archiveKeys = generateKeyPairSync("ed25519");
-  const innerProvider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+  const innerProvider =
+    new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
   let loseNextResponse = options?.loseCommitResponse ?? false;
   const provider = {
     readLatest: () => innerProvider.readLatest(),
-    compareAndAppend: async (input: Parameters<typeof innerProvider.compareAndAppend>[0]) => {
+    compareAndAppend: async (
+      input: Parameters<typeof innerProvider.compareAndAppend>[0],
+    ) => {
       const result = await innerProvider.compareAndAppend(input);
       if (loseNextResponse) {
         loseNextResponse = false;
@@ -38,7 +39,11 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
       errors: [],
     }),
     getChainHashAtSequence: async (sequence: number) =>
-      sequence === 0 ? GENESIS_HASH : sequence === auditSequence ? auditHeadHash : null,
+      sequence === 0
+        ? GENESIS_HASH
+        : sequence === auditSequence
+          ? auditHeadHash
+          : null,
   };
   const archiveReader = {
     list: async () => [] as readonly string[],
@@ -49,16 +54,18 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
   };
   let prepared: LotteryEvidenceCapturePreparedAnchor | null = null;
   const preparedStore: LotteryEvidenceCapturePreparedAnchorStore = {
-    readPrepared: async () => prepared ? { ...prepared } : null,
-    persistPrepared: async value => {
-      if (prepared && (
-        prepared.expectedPreviousSequence !== value.expectedPreviousSequence ||
-        prepared.expectedPreviousDigest !== value.expectedPreviousDigest ||
-        prepared.canonicalStatement !== value.canonicalStatement
-      )) throw new Error("prepared anchor conflict");
+    readPrepared: async () => (prepared ? { ...prepared } : null),
+    persistPrepared: async (value) => {
+      if (
+        prepared &&
+        (prepared.expectedPreviousSequence !== value.expectedPreviousSequence ||
+          prepared.expectedPreviousDigest !== value.expectedPreviousDigest ||
+          prepared.canonicalStatement !== value.canonicalStatement)
+      )
+        throw new Error("prepared anchor conflict");
       prepared = { ...value };
     },
-    clearPrepared: async expected => {
+    clearPrepared: async (expected) => {
       if (!prepared || prepared.canonicalStatement !== expected) {
         throw new Error("prepared anchor clear mismatch");
       }
@@ -103,7 +110,9 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
 describe("advanceLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
   it("creates and reads back an explicit empty genesis anchor", async () => {
     const harness = createHarness();
-    const result = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    const result = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
+      harness.input(),
+    );
     expect(result.status).toBe("advanced");
     expect(result.anchorSequence).toBe(1);
     expect(await harness.provider.readLatest()).toMatchObject({
@@ -124,20 +133,26 @@ describe("advanceLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
     const preparedAfterLostResponse = harness.getPrepared();
     expect(preparedAfterLostResponse?.canonicalStatement).toBeTruthy();
     const committed = await harness.provider.readLatest();
-    expect(committed?.canonicalStatement).toBe(preparedAfterLostResponse?.canonicalStatement);
+    expect(committed?.canonicalStatement).toBe(
+      preparedAfterLostResponse?.canonicalStatement,
+    );
 
-    const retry = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    const retry = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
+      harness.input(),
+    );
     expect(retry.status).toBe("advanced");
     expect(retry.anchorSequence).toBe(1);
     expect(harness.getPrepared()).toBeNull();
-    expect((await harness.provider.readLatest())?.canonicalStatement)
-      .toBe(preparedAfterLostResponse?.canonicalStatement);
+    expect((await harness.provider.readLatest())?.canonicalStatement).toBe(
+      preparedAfterLostResponse?.canonicalStatement,
+    );
   });
-
 
   it("does not accept an exact committed retry when local state has since rolled back", async () => {
     const harness = createHarness();
-    await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
+      harness.input(),
+    );
     harness.setAuditHead(1, "1".repeat(64));
     harness.loseNextCommitResponse();
 
@@ -155,10 +170,14 @@ describe("advanceLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
 
   it("advances only when the verified local audit head is ahead of the anchor", async () => {
     const harness = createHarness();
-    await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
+      harness.input(),
+    );
     harness.setAuditHead(1, "1".repeat(64));
 
-    const result = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    const result = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
+      harness.input(),
+    );
     expect(result.status).toBe("advanced");
     expect(result.anchorSequence).toBe(2);
     const latest = await harness.provider.readLatest();

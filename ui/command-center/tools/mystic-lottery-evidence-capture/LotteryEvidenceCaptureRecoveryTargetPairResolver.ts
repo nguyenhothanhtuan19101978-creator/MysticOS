@@ -2,22 +2,14 @@ import { lstatSync, mkdirSync, realpathSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { basename, dirname, join, resolve } from "node:path";
 
-import type {
-  LotteryEvidenceCaptureRecoveryLiveStatePointer,
-} from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 import {
   isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair,
   type LotteryEvidenceCaptureRecoveryTargetPair,
 } from "./LotteryEvidenceCaptureRecoveryTargetPairFactory.js";
-import type {
-  LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
-import {
-  SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
-} from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
-import {
-  SqliteLotteryEvidenceCaptureAuditSink,
-} from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
+import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
@@ -70,10 +62,15 @@ export interface LotteryEvidenceCaptureRecoveryTargetPairResolverOptions {
 }
 
 function isCanonicalUtcTimestamp(value: string): boolean {
-  return Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+  return (
+    Number.isFinite(Date.parse(value)) &&
+    new Date(value).toISOString() === value
+  );
 }
 
-function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
+function isValidPointer(
+  value: unknown,
+): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const pointer = value as Record<string, unknown>;
   const keys = Object.keys(pointer).sort();
@@ -84,7 +81,8 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     "generation",
     "payloadDigest",
   ];
-  return keys.length === expected.length &&
+  return (
+    keys.length === expected.length &&
     keys.every((key, index) => key === expected[index]) &&
     Number.isSafeInteger(pointer.generation) &&
     (pointer.generation as number) >= 1 &&
@@ -96,11 +94,13 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     ID_PATTERN.test(pointer.archiveStoreId) &&
     pointer.auditStoreId !== pointer.archiveStoreId &&
     typeof pointer.payloadDigest === "string" &&
-    DIGEST_PATTERN.test(pointer.payloadDigest);
+    DIGEST_PATTERN.test(pointer.payloadDigest)
+  );
 }
 
 function closeStores(
-  archiveStore: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined,
+  archiveStore:
+    SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined,
   auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined,
 ): void {
   const errors: string[] = [];
@@ -108,41 +108,55 @@ function closeStores(
     archiveStore?.close();
   } catch (error) {
     errors.push(
-      "archive: " + (error instanceof Error ? error.message : "unknown close error"),
+      "archive: " +
+        (error instanceof Error ? error.message : "unknown close error"),
     );
   }
   try {
     auditStore?.close();
   } catch (error) {
     errors.push(
-      "audit: " + (error instanceof Error ? error.message : "unknown close error"),
+      "audit: " +
+        (error instanceof Error ? error.message : "unknown close error"),
     );
   }
   if (errors.length > 0) {
-    throw new Error("Recovery target pair close was incomplete: " + errors.join("; "));
+    throw new Error(
+      "Recovery target pair close was incomplete: " + errors.join("; "),
+    );
   }
 }
 
-export class LotteryEvidenceCaptureRecoveryTargetPairResolver
-implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
+export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   private readonly rootDirectory: string;
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
   private readonly database: DatabaseSync;
   private closed = false;
 
-  constructor(options: LotteryEvidenceCaptureRecoveryTargetPairResolverOptions) {
-    if (typeof options.rootDirectory !== "string" || !options.rootDirectory.trim()) {
+  constructor(
+    options: LotteryEvidenceCaptureRecoveryTargetPairResolverOptions,
+  ) {
+    if (
+      typeof options.rootDirectory !== "string" ||
+      !options.rootDirectory.trim()
+    ) {
       throw new Error("Recovery target resolver root directory is required");
     }
-    if (!options.archiveTrustedKeys ||
-        typeof options.archiveTrustedKeys.resolve !== "function") {
-      throw new Error("Recovery target resolver archive trusted-key resolver is required");
+    if (
+      !options.archiveTrustedKeys ||
+      typeof options.archiveTrustedKeys.resolve !== "function"
+    ) {
+      throw new Error(
+        "Recovery target resolver archive trusted-key resolver is required",
+      );
     }
 
     mkdirSync(resolve(options.rootDirectory), { recursive: true });
     this.rootDirectory = realpathSync(resolve(options.rootDirectory));
     this.archiveTrustedKeys = options.archiveTrustedKeys;
-    this.database = new DatabaseSync(join(this.rootDirectory, REGISTRY_FILENAME));
+    this.database = new DatabaseSync(
+      join(this.rootDirectory, REGISTRY_FILENAME),
+    );
     this.database.exec("PRAGMA journal_mode = WAL");
     this.database.exec("PRAGMA synchronous = FULL");
     this.database.exec("PRAGMA busy_timeout = 5000");
@@ -171,11 +185,15 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   private resolveDirectoryName(directoryPath: string): string {
     const canonicalDirectory = realpathSync(resolve(directoryPath));
     if (dirname(canonicalDirectory) !== this.rootDirectory) {
-      throw new Error("Recovery target directory is not a direct child of the provider-owned root");
+      throw new Error(
+        "Recovery target directory is not a direct child of the provider-owned root",
+      );
     }
     const directoryName = basename(canonicalDirectory);
     if (!DIRECTORY_PATTERN.test(directoryName)) {
-      throw new Error("Recovery target directory name is not a factory candidate directory");
+      throw new Error(
+        "Recovery target directory name is not a factory candidate directory",
+      );
     }
     this.assertDatabaseFile(canonicalDirectory, "audit.sqlite");
     this.assertDatabaseFile(canonicalDirectory, "archive.sqlite");
@@ -185,10 +203,15 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   private assertDatabaseFile(directoryPath: string, filename: string): void {
     const expectedPath = resolve(directoryPath, filename);
     const fileInfo = lstatSync(expectedPath);
-    if (dirname(expectedPath) !== directoryPath ||
-        fileInfo.isSymbolicLink() ||
-        !fileInfo.isFile()) {
-      throw new Error("Recovery target database is missing, non-file, or outside its candidate directory: " + filename);
+    if (
+      dirname(expectedPath) !== directoryPath ||
+      fileInfo.isSymbolicLink() ||
+      !fileInfo.isFile()
+    ) {
+      throw new Error(
+        "Recovery target database is missing, non-file, or outside its candidate directory: " +
+          filename,
+      );
     }
   }
 
@@ -198,41 +221,54 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   ): void {
     this.ensureOpen();
     if (!isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair(pair)) {
-      throw new Error("Recovery target registry accepts only factory-issued pair objects");
+      throw new Error(
+        "Recovery target registry accepts only factory-issued pair objects",
+      );
     }
     if (pair.state !== "ready") {
       throw new Error("Only a ready recovery target pair can be registered");
     }
-    if (!ID_PATTERN.test(pair.pairIdentity) ||
-        !ID_PATTERN.test(pair.auditStoreId) ||
-        !ID_PATTERN.test(pair.archiveStoreId) ||
-        pair.auditStoreId === pair.archiveStoreId) {
-      throw new Error("Factory-issued recovery target pair identities are malformed");
+    if (
+      !ID_PATTERN.test(pair.pairIdentity) ||
+      !ID_PATTERN.test(pair.auditStoreId) ||
+      !ID_PATTERN.test(pair.archiveStoreId) ||
+      pair.auditStoreId === pair.archiveStoreId
+    ) {
+      throw new Error(
+        "Factory-issued recovery target pair identities are malformed",
+      );
     }
-    if (!snapshot ||
-        typeof snapshot.snapshotCreatedAt !== "string" ||
-        !isCanonicalUtcTimestamp(snapshot.snapshotCreatedAt) ||
-        typeof snapshot.payloadDigest !== "string" ||
-        !DIGEST_PATTERN.test(snapshot.payloadDigest)) {
-      throw new Error("Recovery target registry snapshot identity is malformed");
+    if (
+      !snapshot ||
+      typeof snapshot.snapshotCreatedAt !== "string" ||
+      !isCanonicalUtcTimestamp(snapshot.snapshotCreatedAt) ||
+      typeof snapshot.payloadDigest !== "string" ||
+      !DIGEST_PATTERN.test(snapshot.payloadDigest)
+    ) {
+      throw new Error(
+        "Recovery target registry snapshot identity is malformed",
+      );
     }
 
     const directoryName = this.resolveDirectoryName(pair.directoryPath);
-    const existing = this.database.prepare(
-      "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
-      "snapshot_created_at, payload_digest " +
-      "FROM lottery_evidence_capture_recovery_target_pair_registry " +
-      "WHERE pair_identity = ? OR audit_store_id = ? OR archive_store_id = ? OR directory_name = ?",
-    ).all(
-      pair.pairIdentity,
-      pair.auditStoreId,
-      pair.archiveStoreId,
-      directoryName,
-    ) as unknown as RegistryRow[];
+    const existing = this.database
+      .prepare(
+        "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
+          "snapshot_created_at, payload_digest " +
+          "FROM lottery_evidence_capture_recovery_target_pair_registry " +
+          "WHERE pair_identity = ? OR audit_store_id = ? OR archive_store_id = ? OR directory_name = ?",
+      )
+      .all(
+        pair.pairIdentity,
+        pair.auditStoreId,
+        pair.archiveStoreId,
+        directoryName,
+      ) as unknown as RegistryRow[];
 
     if (existing.length > 0) {
       const row = existing[0];
-      const exactMatch = existing.length === 1 &&
+      const exactMatch =
+        existing.length === 1 &&
         row.pair_identity === pair.pairIdentity &&
         row.audit_store_id === pair.auditStoreId &&
         row.archive_store_id === pair.archiveStoreId &&
@@ -240,27 +276,35 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
         row.snapshot_created_at === snapshot.snapshotCreatedAt &&
         row.payload_digest === snapshot.payloadDigest;
       if (exactMatch) return;
-      throw new Error("Recovery target registry identity collision or attempted remapping");
+      throw new Error(
+        "Recovery target registry identity collision or attempted remapping",
+      );
     }
 
     this.database.exec("BEGIN IMMEDIATE");
     try {
-      this.database.prepare(
-        "INSERT INTO lottery_evidence_capture_recovery_target_pair_registry " +
-        "(pair_identity, audit_store_id, archive_store_id, directory_name, " +
-        "snapshot_created_at, payload_digest, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-      ).run(
-        pair.pairIdentity,
-        pair.auditStoreId,
-        pair.archiveStoreId,
-        directoryName,
-        snapshot.snapshotCreatedAt,
-        snapshot.payloadDigest,
-        new Date().toISOString(),
-      );
+      this.database
+        .prepare(
+          "INSERT INTO lottery_evidence_capture_recovery_target_pair_registry " +
+            "(pair_identity, audit_store_id, archive_store_id, directory_name, " +
+            "snapshot_created_at, payload_digest, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          pair.pairIdentity,
+          pair.auditStoreId,
+          pair.archiveStoreId,
+          directoryName,
+          snapshot.snapshotCreatedAt,
+          snapshot.payloadDigest,
+          new Date().toISOString(),
+        );
       this.database.exec("COMMIT");
     } catch (error) {
-      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+      try {
+        this.database.exec("ROLLBACK");
+      } catch {
+        /* transaction may already be closed */
+      }
       throw error;
     }
   }
@@ -270,50 +314,74 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
   ): Promise<LotteryEvidenceCaptureResolvedRecoveryTargetPair> {
     this.ensureOpen();
     if (!isValidPointer(pointer)) {
-      throw new Error("Recovery target resolver refused a malformed live-state pointer");
+      throw new Error(
+        "Recovery target resolver refused a malformed live-state pointer",
+      );
     }
 
-    const matches = this.database.prepare(
-      "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
-      "snapshot_created_at, payload_digest " +
-      "FROM lottery_evidence_capture_recovery_target_pair_registry " +
-      "WHERE audit_store_id = ? OR archive_store_id = ?",
-    ).all(pointer.auditStoreId, pointer.archiveStoreId) as unknown as RegistryRow[];
+    const matches = this.database
+      .prepare(
+        "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
+          "snapshot_created_at, payload_digest " +
+          "FROM lottery_evidence_capture_recovery_target_pair_registry " +
+          "WHERE audit_store_id = ? OR archive_store_id = ?",
+      )
+      .all(
+        pointer.auditStoreId,
+        pointer.archiveStoreId,
+      ) as unknown as RegistryRow[];
     if (matches.length !== 1) {
-      throw new Error("Recovery live pointer references an unknown or cross-paired target identity");
+      throw new Error(
+        "Recovery live pointer references an unknown or cross-paired target identity",
+      );
     }
     const row = matches[0];
-    if (row.audit_store_id !== pointer.auditStoreId ||
-        row.archive_store_id !== pointer.archiveStoreId ||
-        row.payload_digest !== pointer.payloadDigest ||
-        !ID_PATTERN.test(row.pair_identity) ||
-        !DIRECTORY_PATTERN.test(row.directory_name) ||
-        !isCanonicalUtcTimestamp(row.snapshot_created_at)) {
-      throw new Error("Recovery live pointer does not match one registered target pair and snapshot identity");
+    if (
+      row.audit_store_id !== pointer.auditStoreId ||
+      row.archive_store_id !== pointer.archiveStoreId ||
+      row.payload_digest !== pointer.payloadDigest ||
+      !ID_PATTERN.test(row.pair_identity) ||
+      !DIRECTORY_PATTERN.test(row.directory_name) ||
+      !isCanonicalUtcTimestamp(row.snapshot_created_at)
+    ) {
+      throw new Error(
+        "Recovery live pointer does not match one registered target pair and snapshot identity",
+      );
     }
 
     const directoryPath = resolve(this.rootDirectory, row.directory_name);
     const directoryInfo = lstatSync(directoryPath);
-    if (dirname(directoryPath) !== this.rootDirectory ||
-        directoryInfo.isSymbolicLink() ||
-        !directoryInfo.isDirectory()) {
-      throw new Error("Registered recovery target directory is missing, redirected, or escaped its provider-owned root");
+    if (
+      dirname(directoryPath) !== this.rootDirectory ||
+      directoryInfo.isSymbolicLink() ||
+      !directoryInfo.isDirectory()
+    ) {
+      throw new Error(
+        "Registered recovery target directory is missing, redirected, or escaped its provider-owned root",
+      );
     }
     this.assertDatabaseFile(directoryPath, "audit.sqlite");
     this.assertDatabaseFile(directoryPath, "archive.sqlite");
 
     let auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
-    let archiveStore: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
+    let archiveStore:
+      SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
     try {
-      auditStore = new SqliteLotteryEvidenceCaptureAuditSink(join(directoryPath, "audit.sqlite"));
-      archiveStore = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-        join(directoryPath, "archive.sqlite"),
-        this.archiveTrustedKeys,
+      auditStore = new SqliteLotteryEvidenceCaptureAuditSink(
+        join(directoryPath, "audit.sqlite"),
       );
+      archiveStore =
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          join(directoryPath, "archive.sqlite"),
+          this.archiveTrustedKeys,
+        );
 
       const auditVerification = await auditStore.verifyChain();
       if (!auditVerification.valid) {
-        throw new Error("Resolved audit target chain is invalid: " + auditVerification.errors.join(", "));
+        throw new Error(
+          "Resolved audit target chain is invalid: " +
+            auditVerification.errors.join(", "),
+        );
       }
       await archiveStore.exportCanonicalEntries();
 
@@ -341,7 +409,7 @@ implements LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
       }
       throw new Error(
         "Recovery target pair could not be reopened; preserve both databases: " +
-        (error instanceof Error ? error.message : "unknown resolver error"),
+          (error instanceof Error ? error.message : "unknown resolver error"),
         { cause: error },
       );
     }

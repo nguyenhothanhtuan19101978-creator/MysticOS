@@ -54,7 +54,13 @@ const registry: LotterySourceRegistryEntry = {
   accessPolicy: "public",
   reviewStatus: "approved",
   effectiveFrom: "2026-01-01",
-  reviewEvidence: [{ sourceId: evidence.sourceId, sourceRecordId: evidence.sourceRecordId, contentHash: evidence.contentHash }],
+  reviewEvidence: [
+    {
+      sourceId: evidence.sourceId,
+      sourceRecordId: evidence.sourceRecordId,
+      contentHash: evidence.contentHash,
+    },
+  ],
 };
 const authorization: XosombCaptureAuthorization = {
   schemaVersion: 1,
@@ -78,7 +84,9 @@ const authorization: XosombCaptureAuthorization = {
   },
 };
 const asOfDate = "2026-12-03";
-const bytes = new TextEncoder().encode("<html>synthetic XOSOMB process recovery</html>");
+const bytes = new TextEncoder().encode(
+  "<html>synthetic XOSOMB process recovery</html>",
+);
 const digest = createHash("sha256").update(bytes).digest("hex");
 const contentHash = "sha256:" + digest;
 const storageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
@@ -96,7 +104,11 @@ function makeInput(): Omit<XosombCaptureExecutionInput, "captureId"> {
     drawDate: "2026-12-02",
     requestedPath: "/results/xsmb/2026-12-02",
   });
-  if (!result.valid) throw new Error("Invalid synthetic request: " + result.issues.map(issue => issue.code).join(", "));
+  if (!result.valid)
+    throw new Error(
+      "Invalid synthetic request: " +
+        result.issues.map((issue) => issue.code).join(", "),
+    );
   return {
     request: result.value,
     authorization,
@@ -106,9 +118,12 @@ function makeInput(): Omit<XosombCaptureExecutionInput, "captureId"> {
   };
 }
 
-function makeManifest(input: Omit<XosombCaptureExecutionInput, "captureId">): XosombAuthorizedCaptureManifest {
+function makeManifest(
+  input: Omit<XosombCaptureExecutionInput, "captureId">,
+): XosombAuthorizedCaptureManifest {
   const request = input.request as Record<string, unknown>;
-  const binding = request.authorizationBinding as XosombAuthorizedCaptureManifest["authorizationBinding"];
+  const binding =
+    request.authorizationBinding as XosombAuthorizedCaptureManifest["authorizationBinding"];
   return {
     schemaVersion: 1,
     captureId: captureAttemptId,
@@ -139,19 +154,27 @@ function makeManifest(input: Omit<XosombCaptureExecutionInput, "captureId">): Xo
   };
 }
 
-function createHarness(options: {
-  readonly auditAppend?: LotteryEvidenceCaptureAuditSink["append"];
-  readonly adapterExecute?: (input: XosombCaptureExecutionInput) => Promise<XosombCaptureExecutionResult>;
-} = {}) {
+function createHarness(
+  options: {
+    readonly auditAppend?: LotteryEvidenceCaptureAuditSink["append"];
+    readonly adapterExecute?: (
+      input: XosombCaptureExecutionInput,
+    ) => Promise<XosombCaptureExecutionResult>;
+  } = {},
+) {
   const directory = mkdtempSync(join(tmpdir(), "xosomb-worker-"));
   tempDirectories.push(directory);
-  const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
+  const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+    join(directory, "attempts.sqlite"),
+  );
   const input = makeInput();
   const manifest = makeManifest(input);
-  const adapterExecute = vi.fn(async (executionInput: XosombCaptureExecutionInput) => {
-    if (options.adapterExecute) return options.adapterExecute(executionInput);
-    return { manifest, storageKey };
-  });
+  const adapterExecute = vi.fn(
+    async (executionInput: XosombCaptureExecutionInput) => {
+      if (options.adapterExecute) return options.adapterExecute(executionInput);
+      return { manifest, storageKey };
+    },
+  );
   const append = options.auditAppend ?? vi.fn(async () => undefined);
   const audit: LotteryEvidenceCaptureAuditSink = { append };
   let clock = Date.parse("2026-12-03T02:00:00.000Z");
@@ -161,7 +184,7 @@ function createHarness(options: {
     ledger,
     audit,
     leaseOwner: "xosomb-worker-test",
-    createLeaseToken: () => "lease-token-" + (++token),
+    createLeaseToken: () => "lease-token-" + ++token,
     leaseDurationMs: 60_000,
     now: () => new Date(clock),
   });
@@ -172,20 +195,26 @@ function createHarness(options: {
     manifest,
     adapterExecute,
     append,
-    advanceClock: (milliseconds: number) => { clock += milliseconds; },
+    advanceClock: (milliseconds: number) => {
+      clock += milliseconds;
+    },
     close: () => ledger.close(),
   };
 }
 
 afterEach(() => {
-  for (const directory of tempDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
+  for (const directory of tempDirectories.splice(0))
+    rmSync(directory, { recursive: true, force: true });
 });
 
 describe("XosombCaptureExecutionWorker", () => {
   it("captures, persists the attempt, appends an audit event, and marks it audited", async () => {
     const harness = createHarness();
     try {
-      const result = await harness.worker.execute(harness.input, captureAttemptId);
+      const result = await harness.worker.execute(
+        harness.input,
+        captureAttemptId,
+      );
       const record = await harness.ledger.get(captureAttemptId);
       expect(result).toEqual({ manifest: harness.manifest, storageKey });
       expect(record?.status).toBe("audited");
@@ -201,7 +230,10 @@ describe("XosombCaptureExecutionWorker", () => {
 
   it("rejects a backdated request before reserving an attempt when permission has expired", async () => {
     const harness = createHarness();
-    const expiredAuthorization = { ...authorization, effectiveTo: "2026-12-02" };
+    const expiredAuthorization = {
+      ...authorization,
+      effectiveTo: "2026-12-02",
+    };
     const requestResult = createXosombAuthorizedCaptureRequest({
       authorization: expiredAuthorization,
       sourceRegistryEntries: [registry],
@@ -212,14 +244,23 @@ describe("XosombCaptureExecutionWorker", () => {
       drawDate: "2026-12-02",
       requestedPath: "/results/xsmb/2026-12-02",
     });
-    if (!requestResult.valid) throw new Error("Backdated request fixture invalid: " + requestResult.issues.map(issue => issue.code).join(", "));
+    if (!requestResult.valid)
+      throw new Error(
+        "Backdated request fixture invalid: " +
+          requestResult.issues.map((issue) => issue.code).join(", "),
+      );
     try {
-      await expect(harness.worker.execute({
-        ...harness.input,
-        request: requestResult.value,
-        authorization: expiredAuthorization,
-        asOfDate: "2026-12-02",
-      }, captureAttemptId)).rejects.toThrow("trusted current date");
+      await expect(
+        harness.worker.execute(
+          {
+            ...harness.input,
+            request: requestResult.value,
+            authorization: expiredAuthorization,
+            asOfDate: "2026-12-02",
+          },
+          captureAttemptId,
+        ),
+      ).rejects.toThrow("trusted current date");
       expect(await harness.ledger.get(captureAttemptId)).toBeNull();
       expect(harness.adapterExecute).not.toHaveBeenCalled();
       expect(harness.append).not.toHaveBeenCalled();
@@ -232,10 +273,13 @@ describe("XosombCaptureExecutionWorker", () => {
     const harness = createHarness();
     try {
       await harness.worker.execute(harness.input, captureAttemptId);
-      const retry = await harness.worker.execute({
-        ...harness.input,
-        authorization: { ...authorization, status: "expired" },
-      }, captureAttemptId);
+      const retry = await harness.worker.execute(
+        {
+          ...harness.input,
+          authorization: { ...authorization, status: "expired" },
+        },
+        captureAttemptId,
+      );
       expect(retry).toEqual({ manifest: harness.manifest, storageKey });
       expect(harness.adapterExecute).toHaveBeenCalledOnce();
       expect(harness.append).toHaveBeenCalledOnce();
@@ -251,19 +295,23 @@ describe("XosombCaptureExecutionWorker", () => {
     });
     const harness = createHarness({ auditAppend: append });
     try {
-      await expect(harness.worker.execute(harness.input, captureAttemptId))
-        .rejects.toThrow("synthetic audit sink interruption");
+      await expect(
+        harness.worker.execute(harness.input, captureAttemptId),
+      ).rejects.toThrow("synthetic audit sink interruption");
       const stored = await harness.ledger.get(captureAttemptId);
       expect(stored?.status).toBe("stored");
       expect(stored?.manifest).toBeDefined();
 
       failAudit = false;
       harness.advanceClock(120_000);
-      const recovered = await harness.worker.execute({
-        ...harness.input,
-        authorization: { ...authorization, status: "expired" },
-        asOfDate: "2027-01-01",
-      }, captureAttemptId);
+      const recovered = await harness.worker.execute(
+        {
+          ...harness.input,
+          authorization: { ...authorization, status: "expired" },
+          asOfDate: "2027-01-01",
+        },
+        captureAttemptId,
+      );
       const audited = await harness.ledger.get(captureAttemptId);
       expect(recovered).toEqual({ manifest: harness.manifest, storageKey });
       expect(audited?.status).toBe("audited");
@@ -280,10 +328,14 @@ describe("XosombCaptureExecutionWorker", () => {
       await harness.worker.execute(harness.input, captureAttemptId);
       const changed = {
         ...harness.input,
-        request: { ...(harness.input.request as Record<string, unknown>), requestId: "different-request-id" },
+        request: {
+          ...(harness.input.request as Record<string, unknown>),
+          requestId: "different-request-id",
+        },
       };
-      await expect(harness.worker.execute(changed, captureAttemptId))
-        .rejects.toThrow("already bound to a different authorized request");
+      await expect(
+        harness.worker.execute(changed, captureAttemptId),
+      ).rejects.toThrow("already bound to a different authorized request");
       expect(harness.adapterExecute).toHaveBeenCalledOnce();
       expect(harness.append).toHaveBeenCalledOnce();
     } finally {
@@ -292,17 +344,25 @@ describe("XosombCaptureExecutionWorker", () => {
   });
 
   it("rejects reuse of a stored attempt ID with a different request before audit recovery", async () => {
-    const append = vi.fn(async () => { throw new Error("audit unavailable"); });
+    const append = vi.fn(async () => {
+      throw new Error("audit unavailable");
+    });
     const harness = createHarness({ auditAppend: append });
     try {
-      await expect(harness.worker.execute(harness.input, captureAttemptId)).rejects.toThrow("audit unavailable");
+      await expect(
+        harness.worker.execute(harness.input, captureAttemptId),
+      ).rejects.toThrow("audit unavailable");
       harness.advanceClock(120_000);
       const changed = {
         ...harness.input,
-        request: { ...(harness.input.request as Record<string, unknown>), drawDate: "2026-12-01" },
+        request: {
+          ...(harness.input.request as Record<string, unknown>),
+          drawDate: "2026-12-01",
+        },
       };
-      await expect(harness.worker.execute(changed, captureAttemptId))
-        .rejects.toThrow("already bound to a different authorized request");
+      await expect(
+        harness.worker.execute(changed, captureAttemptId),
+      ).rejects.toThrow("already bound to a different authorized request");
       expect(harness.adapterExecute).toHaveBeenCalledOnce();
       expect(append).toHaveBeenCalledOnce();
     } finally {
@@ -310,46 +370,63 @@ describe("XosombCaptureExecutionWorker", () => {
     }
   });
 
-
   it("integrates the XOSOMB adapter with the real immutable filesystem store, SQLite ledger, and SQLite audit chain", async () => {
     const directory = mkdtempSync(join(tmpdir(), "xosomb-worker-integration-"));
     tempDirectories.push(directory);
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"));
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      join(directory, "attempts.sqlite"),
+    );
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      join(directory, "audit.sqlite"),
+    );
     const storeRoot = join(directory, "evidence");
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(storeRoot);
     const input = makeInput();
     const clock = Date.parse("2026-12-03T02:00:00.000Z");
     let token = 0;
-    const transportCapture = vi.fn(async (_request: XosombAuthorizedCaptureRequest, policy: XosombCaptureTransportPolicy) => {
-      expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
-      expect(policy.authorizeRedirect("https://xosomb.com.vn/results/xsmb/2026-12-02")).toBe(true);
-      expect(policy.validateResolvedAddresses(["1.1.1.1"])).toBe(true);
-      return {
-        status: 200,
-        body: bytes,
-        headers: {
-          "content-type": "text/html; charset=utf-8",
-          "content-length": String(bytes.byteLength),
-          "content-encoding": "identity",
-          etag: '"synthetic-etag"',
-        },
-        redirectChain: [],
-        finalUrl: String((input.request as Record<string, unknown>).sourceUrl),
-        transportTrace: [{
-          url: String((input.request as Record<string, unknown>).sourceUrl),
-          resolvedAddresses: ["1.1.1.1"],
-          connectedAddress: "1.1.1.1",
-        }],
-      };
-    });
+    const transportCapture = vi.fn(
+      async (
+        _request: XosombAuthorizedCaptureRequest,
+        policy: XosombCaptureTransportPolicy,
+      ) => {
+        expect(policy.allowedOrigin).toBe("https://xosomb.com.vn");
+        expect(
+          policy.authorizeRedirect(
+            "https://xosomb.com.vn/results/xsmb/2026-12-02",
+          ),
+        ).toBe(true);
+        expect(policy.validateResolvedAddresses(["1.1.1.1"])).toBe(true);
+        return {
+          status: 200,
+          body: bytes,
+          headers: {
+            "content-type": "text/html; charset=utf-8",
+            "content-length": String(bytes.byteLength),
+            "content-encoding": "identity",
+            etag: '"synthetic-etag"',
+          },
+          redirectChain: [],
+          finalUrl: String(
+            (input.request as Record<string, unknown>).sourceUrl,
+          ),
+          transportTrace: [
+            {
+              url: String((input.request as Record<string, unknown>).sourceUrl),
+              resolvedAddresses: ["1.1.1.1"],
+              connectedAddress: "1.1.1.1",
+            },
+          ],
+        };
+      },
+    );
     const adapter = new XosombCaptureExecutionAdapter({
       transport: { capture: transportCapture },
       store,
       maxResponseBytes: 1024 * 1024,
       maxRedirects: 5,
       timeoutMs: 5_000,
-      validateResolvedAddresses: addresses => validateLotteryEvidenceCaptureResolvedAddresses(addresses).valid,
+      validateResolvedAddresses: (addresses) =>
+        validateLotteryEvidenceCaptureResolvedAddresses(addresses).valid,
       workerVersion: "xosomb-integration-worker-1",
       policyVersion: "xosomb-integration-policy-1",
       now: () => new Date(clock),
@@ -359,7 +436,7 @@ describe("XosombCaptureExecutionWorker", () => {
       ledger,
       audit,
       leaseOwner: "xosomb-integration-worker",
-      createLeaseToken: () => "integration-lease-" + (++token),
+      createLeaseToken: () => "integration-lease-" + ++token,
       leaseDurationMs: 60_000,
       now: () => new Date(clock),
     });
@@ -367,7 +444,9 @@ describe("XosombCaptureExecutionWorker", () => {
       const first = await worker.execute(input, captureAttemptId);
       const persisted = await ledger.get(captureAttemptId);
       const auditChain = await audit.verifyChain();
-      const storedBytes = readFileSync(join(storeRoot, "sha256", digest.slice(0, 2), digest));
+      const storedBytes = readFileSync(
+        join(storeRoot, "sha256", digest.slice(0, 2), digest),
+      );
       expect(first.storageKey).toBe(storageKey);
       expect(first.manifest).toMatchObject({
         captureId: captureAttemptId,
@@ -381,13 +460,20 @@ describe("XosombCaptureExecutionWorker", () => {
       });
       expect(persisted?.status).toBe("audited");
       expect(storedBytes.equals(Buffer.from(bytes))).toBe(true);
-      expect(auditChain).toMatchObject({ valid: true, verifiedEventCount: 1, headSequence: 1 });
+      expect(auditChain).toMatchObject({
+        valid: true,
+        verifiedEventCount: 1,
+        headSequence: 1,
+      });
       expect(transportCapture).toHaveBeenCalledOnce();
 
       const retry = await worker.execute(input, captureAttemptId);
       expect(retry).toEqual(first);
       expect(transportCapture).toHaveBeenCalledOnce();
-      expect(await audit.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1 });
+      expect(await audit.verifyChain()).toMatchObject({
+        valid: true,
+        verifiedEventCount: 1,
+      });
     } finally {
       ledger.close();
       audit.close();
@@ -396,12 +482,17 @@ describe("XosombCaptureExecutionWorker", () => {
 
   it.each(["first-before-audit", "first-after-audit"] as const)(
     "recovers XOSOMB durable state after process termination at %s without duplicate capture, storage, or audit",
-    async firstMode => {
+    async (firstMode) => {
       const directory = mkdtempSync(join(tmpdir(), "xosomb-process-crash-"));
       tempDirectories.push(directory);
       const inputPath = join(directory, "request.json");
       writeFileSync(inputPath, JSON.stringify(makeInput()), "utf8");
-      const fixturePath = join(process.cwd(), "tools", "mystic-lottery-evidence-capture", "XosombCaptureExecutionWorker.process-fixture.ts");
+      const fixturePath = join(
+        process.cwd(),
+        "tools",
+        "mystic-lottery-evidence-capture",
+        "XosombCaptureExecutionWorker.process-fixture.ts",
+      );
       const startChild = (mode: string) => {
         const child = fork(fixturePath, [mode, directory, inputPath], {
           execArgv: ["--import", "tsx"],
@@ -409,53 +500,124 @@ describe("XosombCaptureExecutionWorker", () => {
         });
         let stderr = "";
         child.stderr?.setEncoding("utf8");
-        child.stderr?.on("data", chunk => { stderr += chunk; });
+        child.stderr?.on("data", (chunk) => {
+          stderr += chunk;
+        });
         return { child, getStderr: () => stderr };
       };
-      const waitForMessage = (child: ReturnType<typeof startChild>["child"]): Promise<Record<string, unknown>> =>
+      const waitForMessage = (
+        child: ReturnType<typeof startChild>["child"],
+      ): Promise<Record<string, unknown>> =>
         new Promise((resolve, reject) => {
-          const cleanup = () => { child.off("message", onMessage); child.off("error", onError); child.off("exit", onExit); };
-          const onMessage = (message: unknown) => { cleanup(); resolve(message as Record<string, unknown>); };
-          const onError = (error: Error) => { cleanup(); reject(error); };
-          const onExit = (code: number | null, signal: NodeJS.Signals | null) => { cleanup(); reject(new Error("Child exited before checkpoint (" + code + ", " + signal + ")")); };
-          child.once("message", onMessage); child.once("error", onError); child.once("exit", onExit);
+          const cleanup = () => {
+            child.off("message", onMessage);
+            child.off("error", onError);
+            child.off("exit", onExit);
+          };
+          const onMessage = (message: unknown) => {
+            cleanup();
+            resolve(message as Record<string, unknown>);
+          };
+          const onError = (error: Error) => {
+            cleanup();
+            reject(error);
+          };
+          const onExit = (
+            code: number | null,
+            signal: NodeJS.Signals | null,
+          ) => {
+            cleanup();
+            reject(
+              new Error(
+                "Child exited before checkpoint (" + code + ", " + signal + ")",
+              ),
+            );
+          };
+          child.once("message", onMessage);
+          child.once("error", onError);
+          child.once("exit", onExit);
         });
 
       const first = startChild(firstMode);
       const firstMessage = await waitForMessage(first.child);
-      expect(firstMessage.type).toBe(firstMode === "first-before-audit" ? "stored-before-audit" : "audit-appended-before-mark");
+      expect(firstMessage.type).toBe(
+        firstMode === "first-before-audit"
+          ? "stored-before-audit"
+          : "audit-appended-before-mark",
+      );
       first.child.kill("SIGKILL");
-      const [firstExitCode] = await new Promise<[number | null, NodeJS.Signals | null]>(resolve => first.child.once("exit", (code, signal) => resolve([code, signal])));
+      const [firstExitCode] = await new Promise<
+        [number | null, NodeJS.Signals | null]
+      >((resolve) =>
+        first.child.once("exit", (code, signal) => resolve([code, signal])),
+      );
       expect(firstExitCode).not.toBe(0);
 
       const recovery = startChild("recover");
       const recoveredMessage = await waitForMessage(recovery.child);
       expect(recoveredMessage).toMatchObject({ type: "completed", storageKey });
-      const [recoveryExitCode] = await new Promise<[number | null, NodeJS.Signals | null]>(resolve => recovery.child.once("exit", (code, signal) => resolve([code, signal])));
+      const [recoveryExitCode] = await new Promise<
+        [number | null, NodeJS.Signals | null]
+      >((resolve) =>
+        recovery.child.once("exit", (code, signal) => resolve([code, signal])),
+      );
       expect(recoveryExitCode, recovery.getStderr()).toBe(0);
 
-      const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
-      const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"));
+      const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+        join(directory, "attempts.sqlite"),
+      );
+      const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+        join(directory, "audit.sqlite"),
+      );
       try {
-        expect(await ledger.get("xosomb-process-recovery")).toMatchObject({ status: "audited", storageKey, contentHash });
-        expect(await audit.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1, headSequence: 1 });
-        expect(await audit.get("xosomb-process-recovery")).toMatchObject({ idempotencyKey: "xosomb-process-recovery", captureId: "xosomb-process-recovery", contentHash, storageKey });
-        expect(readFileSync(join(directory, "adapter.calls"), "utf8")).toBe("1" + String.fromCharCode(10));
-        expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe("1" + String.fromCharCode(10));
-        expect(readFileSync(join(directory, "objects", "sha256", digest.slice(0, 2), digest)).equals(Buffer.from(bytes))).toBe(true);
-      } finally { audit.close(); ledger.close(); }
+        expect(await ledger.get("xosomb-process-recovery")).toMatchObject({
+          status: "audited",
+          storageKey,
+          contentHash,
+        });
+        expect(await audit.verifyChain()).toMatchObject({
+          valid: true,
+          verifiedEventCount: 1,
+          headSequence: 1,
+        });
+        expect(await audit.get("xosomb-process-recovery")).toMatchObject({
+          idempotencyKey: "xosomb-process-recovery",
+          captureId: "xosomb-process-recovery",
+          contentHash,
+          storageKey,
+        });
+        expect(readFileSync(join(directory, "adapter.calls"), "utf8")).toBe(
+          "1" + String.fromCharCode(10),
+        );
+        expect(readFileSync(join(directory, "store.calls"), "utf8")).toBe(
+          "1" + String.fromCharCode(10),
+        );
+        expect(
+          readFileSync(
+            join(directory, "objects", "sha256", digest.slice(0, 2), digest),
+          ).equals(Buffer.from(bytes)),
+        ).toBe(true);
+      } finally {
+        audit.close();
+        ledger.close();
+      }
     },
   );
   it("does not audit or mark stored when the attempt lease is fenced before the durable transition", async () => {
     const harness = createHarness();
-    const renewLeaseSpy = vi.spyOn(harness.ledger, "renewLease").mockImplementation(async input => {
-      const current = await harness.ledger.get(input.captureAttemptId);
-      return { disposition: "conflict" as const, record: current! };
-    });
+    const renewLeaseSpy = vi
+      .spyOn(harness.ledger, "renewLease")
+      .mockImplementation(async (input) => {
+        const current = await harness.ledger.get(input.captureAttemptId);
+        return { disposition: "conflict" as const, record: current! };
+      });
     try {
-      await expect(harness.worker.execute(harness.input, captureAttemptId))
-        .rejects.toThrow("lease was lost");
-      expect(await harness.ledger.get(captureAttemptId)).toMatchObject({ status: "reserved" });
+      await expect(
+        harness.worker.execute(harness.input, captureAttemptId),
+      ).rejects.toThrow("lease was lost");
+      expect(await harness.ledger.get(captureAttemptId)).toMatchObject({
+        status: "reserved",
+      });
       expect(harness.adapterExecute).toHaveBeenCalledOnce();
       expect(harness.append).not.toHaveBeenCalled();
     } finally {

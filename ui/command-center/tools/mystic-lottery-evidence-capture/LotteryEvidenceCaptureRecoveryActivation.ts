@@ -30,12 +30,16 @@ export interface LotteryEvidenceCaptureRecoveryActivationStore {
 export class LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError extends Error {
   readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
 
-  constructor(pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer, detail: string) {
+  constructor(
+    pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer,
+    detail: string,
+  ) {
     super(
       "Recovery activation committed but exact live-pointer read-back failed; manual reconciliation required: " +
-      detail,
+        detail,
     );
-    this.name = "LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError";
+    this.name =
+      "LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError";
     this.pointer = pointer;
   }
 }
@@ -67,25 +71,39 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
 }> {
   for (const [name, value] of Object.entries(input.candidate)) {
-    if (typeof value !== "string" || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)) {
-      throw new Error("Recovery activation candidate " + name + " is malformed");
+    if (
+      typeof value !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value)
+    ) {
+      throw new Error(
+        "Recovery activation candidate " + name + " is malformed",
+      );
     }
   }
   if (input.candidate.auditStoreId === input.candidate.archiveStoreId) {
-    throw new Error("Recovery activation requires distinct audit and archive store identities");
+    throw new Error(
+      "Recovery activation requires distinct audit and archive store identities",
+    );
   }
 
   const current = await input.activationStore.readCurrent();
   const currentGeneration = current?.generation ?? 0;
-  if (!Number.isSafeInteger(currentGeneration) || currentGeneration < 0 ||
-      (current !== null && !isValidPointer(current))) {
-    throw new Error("Live-state pointer is malformed or has an invalid generation");
+  if (
+    !Number.isSafeInteger(currentGeneration) ||
+    currentGeneration < 0 ||
+    (current !== null && !isValidPointer(current))
+  ) {
+    throw new Error(
+      "Live-state pointer is malformed or has an invalid generation",
+    );
   }
   if (!Number.isSafeInteger(currentGeneration + 1)) {
     throw new Error("Live-state pointer generation is exhausted");
   }
 
-  const audit = input.auditTarget.exportRecoverySnapshotParts(input.snapshot.payload.createdAt);
+  const audit = input.auditTarget.exportRecoverySnapshotParts(
+    input.snapshot.payload.createdAt,
+  );
   const archiveEntries = await input.archiveTarget.exportCanonicalEntries();
   const observed = createLotteryEvidenceCaptureRecoverySnapshot({
     schemaVersion: 1,
@@ -95,9 +113,13 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     checkpointOutbox: audit.checkpointOutbox,
     archiveEntries,
   });
-  if (serializeLotteryEvidenceCaptureRecoverySnapshot(observed) !==
-      serializeLotteryEvidenceCaptureRecoverySnapshot(input.snapshot)) {
-    throw new Error("Recovery activation refused: restored target bytes do not match the verified snapshot");
+  if (
+    serializeLotteryEvidenceCaptureRecoverySnapshot(observed) !==
+    serializeLotteryEvidenceCaptureRecoverySnapshot(input.snapshot)
+  ) {
+    throw new Error(
+      "Recovery activation refused: restored target bytes do not match the verified snapshot",
+    );
   }
 
   const verification = await verifyLotteryEvidenceCaptureRecoverySnapshot({
@@ -107,8 +129,10 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     archiveTrustedKeys: input.trust.archiveTrustedKeys,
   });
   if (!verification.valid) {
-    throw new Error("Recovery activation refused: signed anchor verification failed: " +
-      verification.errors.join(", "));
+    throw new Error(
+      "Recovery activation refused: signed anchor verification failed: " +
+        verification.errors.join(", "),
+    );
   }
 
   const next: LotteryEvidenceCaptureRecoveryLiveStatePointer = Object.freeze({
@@ -119,10 +143,13 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     archiveStoreId: input.candidate.archiveStoreId,
   });
 
-  if (current && current.activationId === next.activationId &&
-      current.payloadDigest === next.payloadDigest &&
-      current.auditStoreId === next.auditStoreId &&
-      current.archiveStoreId === next.archiveStoreId) {
+  if (
+    current &&
+    current.activationId === next.activationId &&
+    current.payloadDigest === next.payloadDigest &&
+    current.auditStoreId === next.auditStoreId &&
+    current.archiveStoreId === next.archiveStoreId
+  ) {
     return Object.freeze({ disposition: "already_active", pointer: current });
   }
 
@@ -140,15 +167,16 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     try {
       readBack = await input.activationStore.readCurrent();
     } catch (failure) {
-      readBackError = failure instanceof Error ? failure.message : "unknown read-back error";
+      readBackError =
+        failure instanceof Error ? failure.message : "unknown read-back error";
     }
     if (readBack && isValidPointer(readBack) && samePointer(readBack, next)) {
       return Object.freeze({ disposition: "promoted", pointer: readBack });
     }
     throw new Error(
       "Recovery activation outcome is ambiguous; live pointer was not confirmed: " +
-      (error instanceof Error ? error.message : "unknown activation error") +
-      (readBackError ? "; read-back failed: " + readBackError : ""),
+        (error instanceof Error ? error.message : "unknown activation error") +
+        (readBackError ? "; read-back failed: " + readBackError : ""),
       { cause: error },
     );
   }
@@ -159,14 +187,15 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     try {
       readBack = await input.activationStore.readCurrent();
     } catch (error) {
-      readBackError = error instanceof Error ? error.message : "unknown read-back error";
+      readBackError =
+        error instanceof Error ? error.message : "unknown read-back error";
     }
     if (readBack && isValidPointer(readBack) && samePointer(readBack, next)) {
       return Object.freeze({ disposition: "promoted", pointer: readBack });
     }
     throw new Error(
       "Recovery activation compare-and-swap conflict; live state was not changed by this request" +
-      (readBackError ? "; pointer read-back failed: " + readBackError : ""),
+        (readBackError ? "; pointer read-back failed: " + readBackError : ""),
     );
   }
 
@@ -175,24 +204,37 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   try {
     readBack = await input.activationStore.readCurrent();
   } catch (error) {
-    readBackError = error instanceof Error ? error.message : "unknown read-back error";
+    readBackError =
+      error instanceof Error ? error.message : "unknown read-back error";
   }
   if (!readBack || !isValidPointer(readBack) || !samePointer(readBack, next)) {
     throw new LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError(
       next,
-      readBackError ?? "the observed pointer did not exactly match the committed candidate",
+      readBackError ??
+        "the observed pointer did not exactly match the committed candidate",
     );
   }
   return Object.freeze({ disposition: "promoted", pointer: readBack });
 }
 
-function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
+function isValidPointer(
+  value: unknown,
+): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const pointer = value as Record<string, unknown>;
   const keys = Object.keys(pointer).sort();
-  const expected = ["activationId", "archiveStoreId", "auditStoreId", "generation", "payloadDigest"];
-  return keys.length === expected.length && keys.every((key, index) => key === expected[index]) &&
-    Number.isSafeInteger(pointer.generation) && (pointer.generation as number) >= 1 &&
+  const expected = [
+    "activationId",
+    "archiveStoreId",
+    "auditStoreId",
+    "generation",
+    "payloadDigest",
+  ];
+  return (
+    keys.length === expected.length &&
+    keys.every((key, index) => key === expected[index]) &&
+    Number.isSafeInteger(pointer.generation) &&
+    (pointer.generation as number) >= 1 &&
     typeof pointer.activationId === "string" &&
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(pointer.activationId) &&
     typeof pointer.auditStoreId === "string" &&
@@ -201,16 +243,19 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(pointer.archiveStoreId) &&
     pointer.auditStoreId !== pointer.archiveStoreId &&
     typeof pointer.payloadDigest === "string" &&
-    /^[a-f0-9]{64}$/.test(pointer.payloadDigest);
+    /^[a-f0-9]{64}$/.test(pointer.payloadDigest)
+  );
 }
 
 function samePointer(
   left: LotteryEvidenceCaptureRecoveryLiveStatePointer,
   right: LotteryEvidenceCaptureRecoveryLiveStatePointer,
 ): boolean {
-  return left.generation === right.generation &&
+  return (
+    left.generation === right.generation &&
     left.activationId === right.activationId &&
     left.payloadDigest === right.payloadDigest &&
     left.auditStoreId === right.auditStoreId &&
-    left.archiveStoreId === right.archiveStoreId;
+    left.archiveStoreId === right.archiveStoreId
+  );
 }

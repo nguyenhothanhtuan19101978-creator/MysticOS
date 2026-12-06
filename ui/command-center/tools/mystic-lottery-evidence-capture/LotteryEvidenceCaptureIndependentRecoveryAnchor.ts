@@ -1,4 +1,10 @@
-import { createHash, createPublicKey, sign, verify, type KeyObject } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  sign,
+  verify,
+  type KeyObject,
+} from "node:crypto";
 
 const HASH_PATTERN = /^[a-f0-9]{64}$/;
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -38,32 +44,48 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatemen
 }
 
 export interface LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver {
-  resolve(keyId: string, keyVersion: number): Promise<{
+  resolve(
+    keyId: string,
+    keyVersion: number,
+  ): Promise<{
     readonly publicKey: KeyObject;
     readonly status: "trusted" | "revoked";
   } | null>;
 }
 
 function canonicalJson(value: unknown): string {
-  if (value === null || typeof value === "string" || typeof value === "boolean") {
+  if (
+    value === null ||
+    typeof value === "string" ||
+    typeof value === "boolean"
+  ) {
     return JSON.stringify(value);
   }
   if (typeof value === "number") {
-    if (!Number.isSafeInteger(value)) throw new Error("Anchor contains a non-safe integer");
+    if (!Number.isSafeInteger(value))
+      throw new Error("Anchor contains a non-safe integer");
     return JSON.stringify(value);
   }
-  if (Array.isArray(value)) return "[" + value.map(canonicalJson).join(",") + "]";
+  if (Array.isArray(value))
+    return "[" + value.map(canonicalJson).join(",") + "]";
   if (typeof value === "object") {
     const entries = Object.entries(value as Record<string, unknown>)
       .filter(([, item]) => item !== undefined)
-      .sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
-    return "{" + entries.map(([key, item]) =>
-      JSON.stringify(key) + ":" + canonicalJson(item)).join(",") + "}";
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    return (
+      "{" +
+      entries
+        .map(([key, item]) => JSON.stringify(key) + ":" + canonicalJson(item))
+        .join(",") +
+      "}"
+    );
   }
   throw new Error("Anchor contains a non-JSON value");
 }
 
-function unsignedPayload(value: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement): string {
+function unsignedPayload(
+  value: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement,
+): string {
   return canonicalJson(value);
 }
 
@@ -75,50 +97,103 @@ function unsignedFromStatement(
   return unsigned;
 }
 
-function isExactObject(value: unknown, keys: readonly string[]): value is Record<string, unknown> {
+function isExactObject(
+  value: unknown,
+  keys: readonly string[],
+): value is Record<string, unknown> {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const actual = Object.keys(value as Record<string, unknown>).sort();
   const expected = [...keys].sort();
-  return actual.length === expected.length && actual.every((key, i) => key === expected[i]);
+  return (
+    actual.length === expected.length &&
+    actual.every((key, i) => key === expected[i])
+  );
 }
 
 const UNSIGNED_KEYS = [
-  "schemaVersion", "domain", "anchorSequence", "previousAnchorDigest",
-  "auditEventSequence", "auditHeadHash", "archiveSequence", "archiveHeadCheckpointDigest",
-  "checkpointSequence", "checkpointDigest", "issuedAt", "keyId", "keyVersion",
+  "schemaVersion",
+  "domain",
+  "anchorSequence",
+  "previousAnchorDigest",
+  "auditEventSequence",
+  "auditHeadHash",
+  "archiveSequence",
+  "archiveHeadCheckpointDigest",
+  "checkpointSequence",
+  "checkpointDigest",
+  "issuedAt",
+  "keyId",
+  "keyVersion",
 ] as const;
 
-function validateUnsigned(value: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement): void {
-  if (!isExactObject(value, UNSIGNED_KEYS)) throw new Error("Anchor unsigned fields are malformed");
-  if (value.schemaVersion !== 1 || value.domain !== DOMAIN) throw new Error("Unsupported anchor schema or domain");
+function validateUnsigned(
+  value: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement,
+): void {
+  if (!isExactObject(value, UNSIGNED_KEYS))
+    throw new Error("Anchor unsigned fields are malformed");
+  if (value.schemaVersion !== 1 || value.domain !== DOMAIN)
+    throw new Error("Unsupported anchor schema or domain");
   if (!Number.isSafeInteger(value.anchorSequence) || value.anchorSequence < 1) {
     throw new Error("Anchor sequence must be a positive safe integer");
   }
-  if (value.previousAnchorDigest !== null && !HASH_PATTERN.test(value.previousAnchorDigest)) {
+  if (
+    value.previousAnchorDigest !== null &&
+    !HASH_PATTERN.test(value.previousAnchorDigest)
+  ) {
     throw new Error("Previous anchor digest is malformed");
   }
-  if (!Number.isSafeInteger(value.auditEventSequence) || value.auditEventSequence < 0 ||
-      !HASH_PATTERN.test(value.auditHeadHash)) throw new Error("Audit head is malformed");
-  if (!Number.isSafeInteger(value.archiveSequence) || value.archiveSequence < 0 ||
-      !(value.archiveHeadCheckpointDigest === null || HASH_PATTERN.test(value.archiveHeadCheckpointDigest))) {
+  if (
+    !Number.isSafeInteger(value.auditEventSequence) ||
+    value.auditEventSequence < 0 ||
+    !HASH_PATTERN.test(value.auditHeadHash)
+  )
+    throw new Error("Audit head is malformed");
+  if (
+    !Number.isSafeInteger(value.archiveSequence) ||
+    value.archiveSequence < 0 ||
+    !(
+      value.archiveHeadCheckpointDigest === null ||
+      HASH_PATTERN.test(value.archiveHeadCheckpointDigest)
+    )
+  ) {
     throw new Error("Archive head is malformed");
   }
-  if (!Number.isSafeInteger(value.checkpointSequence) || value.checkpointSequence < 0 ||
-      !(value.checkpointDigest === null || HASH_PATTERN.test(value.checkpointDigest))) {
+  if (
+    !Number.isSafeInteger(value.checkpointSequence) ||
+    value.checkpointSequence < 0 ||
+    !(
+      value.checkpointDigest === null ||
+      HASH_PATTERN.test(value.checkpointDigest)
+    )
+  ) {
     throw new Error("Checkpoint identity is malformed");
   }
-  if ((value.archiveSequence === 0) !== (value.archiveHeadCheckpointDigest === null) ||
-      (value.checkpointDigest === null && value.checkpointSequence !== 0)) {
-    throw new Error("Empty archive or checkpoint genesis must be represented explicitly");
+  if (
+    (value.archiveSequence === 0) !==
+      (value.archiveHeadCheckpointDigest === null) ||
+    (value.checkpointDigest === null && value.checkpointSequence !== 0)
+  ) {
+    throw new Error(
+      "Empty archive or checkpoint genesis must be represented explicitly",
+    );
   }
-  if (value.archiveSequence === 0 && (value.checkpointSequence !== 0 || value.checkpointDigest !== null)) {
+  if (
+    value.archiveSequence === 0 &&
+    (value.checkpointSequence !== 0 || value.checkpointDigest !== null)
+  ) {
     throw new Error("An empty archive cannot reference a checkpoint");
   }
-  if (!Number.isFinite(Date.parse(value.issuedAt)) ||
-      new Date(value.issuedAt).toISOString() !== value.issuedAt) {
+  if (
+    !Number.isFinite(Date.parse(value.issuedAt)) ||
+    new Date(value.issuedAt).toISOString() !== value.issuedAt
+  ) {
     throw new Error("Anchor issuedAt must be a canonical ISO timestamp");
   }
-  if (!ID_PATTERN.test(value.keyId) || !Number.isSafeInteger(value.keyVersion) || value.keyVersion < 1) {
+  if (
+    !ID_PATTERN.test(value.keyId) ||
+    !Number.isSafeInteger(value.keyVersion) ||
+    value.keyVersion < 1
+  ) {
     throw new Error("Anchor signing key identity is malformed");
   }
   if (value.anchorSequence === 1 && value.previousAnchorDigest !== null) {
@@ -137,7 +212,8 @@ export function serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatemen
   }
   const { signature, ...unsigned } = statement;
   validateUnsigned(unsigned);
-  if (typeof signature !== "string" || signature.length === 0) throw new Error("Anchor signature is missing");
+  if (typeof signature !== "string" || signature.length === 0)
+    throw new Error("Anchor signature is missing");
   return canonicalJson({ ...unsigned, signature });
 }
 
@@ -146,11 +222,19 @@ export function createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(i
   readonly privateKey: KeyObject;
 }): LotteryEvidenceCaptureIndependentRecoveryAnchorStatement {
   validateUnsigned(input.statement);
-  if (input.privateKey.type !== "private" || input.privateKey.asymmetricKeyType !== "ed25519") {
-    throw new Error("Independent recovery anchor requires a dedicated Ed25519 private key");
+  if (
+    input.privateKey.type !== "private" ||
+    input.privateKey.asymmetricKeyType !== "ed25519"
+  ) {
+    throw new Error(
+      "Independent recovery anchor requires a dedicated Ed25519 private key",
+    );
   }
-  const signature = sign(null, Buffer.from(unsignedPayload(input.statement), "utf8"), input.privateKey)
-    .toString("base64");
+  const signature = sign(
+    null,
+    Buffer.from(unsignedPayload(input.statement), "utf8"),
+    input.privateKey,
+  ).toString("base64");
   return Object.freeze({ ...input.statement, signature });
 }
 
@@ -158,16 +242,28 @@ export function parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
   serialized: string,
 ): LotteryEvidenceCaptureIndependentRecoveryAnchorStatement {
   let parsed: unknown;
-  try { parsed = JSON.parse(serialized); } catch { throw new Error("Anchor is not valid JSON"); }
-  if (!isExactObject(parsed, [...UNSIGNED_KEYS, "signature"])) throw new Error("Anchor fields are malformed");
-  const value = parsed as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
+  try {
+    parsed = JSON.parse(serialized);
+  } catch {
+    throw new Error("Anchor is not valid JSON");
+  }
+  if (!isExactObject(parsed, [...UNSIGNED_KEYS, "signature"]))
+    throw new Error("Anchor fields are malformed");
+  const value =
+    parsed as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
   const { signature, ...unsigned } = value;
   validateUnsigned(unsigned);
-  if (typeof signature !== "string" || signature.length === 0 ||
-      Buffer.from(signature, "base64").toString("base64") !== signature) {
+  if (
+    typeof signature !== "string" ||
+    signature.length === 0 ||
+    Buffer.from(signature, "base64").toString("base64") !== signature
+  ) {
     throw new Error("Anchor signature encoding is malformed");
   }
-  if (serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(value) !== serialized) {
+  if (
+    serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(value) !==
+    serialized
+  ) {
     throw new Error("Anchor JSON is not canonical");
   }
   return Object.freeze(value);
@@ -177,7 +273,12 @@ export function digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
   statement: LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 ): string {
   return createHash("sha256")
-    .update(serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(statement), "utf8")
+    .update(
+      serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+        statement,
+      ),
+      "utf8",
+    )
     .digest("hex");
 }
 
@@ -187,14 +288,29 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorState
 }): Promise<{ readonly valid: boolean; readonly errors: readonly string[] }> {
   const errors: string[] = [];
   try {
-    const serialized = serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(input.statement);
-    const parsed = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(serialized);
-    const trusted = await input.trustedKeys.resolve(parsed.keyId, parsed.keyVersion);
+    const serialized =
+      serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+        input.statement,
+      );
+    const parsed =
+      parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(serialized);
+    const trusted = await input.trustedKeys.resolve(
+      parsed.keyId,
+      parsed.keyVersion,
+    );
     if (!trusted) errors.push("anchor_signing_key_unknown");
-    else if (trusted.status !== "trusted") errors.push("anchor_signing_key_revoked");
-    else if (trusted.publicKey.type !== "public" || trusted.publicKey.asymmetricKeyType !== "ed25519" ||
-      !verify(null, Buffer.from(unsignedPayload(unsignedFromStatement(parsed)), "utf8"),
-        trusted.publicKey, Buffer.from(parsed.signature, "base64"))) {
+    else if (trusted.status !== "trusted")
+      errors.push("anchor_signing_key_revoked");
+    else if (
+      trusted.publicKey.type !== "public" ||
+      trusted.publicKey.asymmetricKeyType !== "ed25519" ||
+      !verify(
+        null,
+        Buffer.from(unsignedPayload(unsignedFromStatement(parsed)), "utf8"),
+        trusted.publicKey,
+        Buffer.from(parsed.signature, "base64"),
+      )
+    ) {
       errors.push("anchor_signature_invalid");
     }
   } catch (error) {
@@ -202,7 +318,6 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorState
   }
   return { valid: errors.length === 0, errors };
 }
-
 
 /**
  * Proves that the anchor signing identity and key material are distinct from
@@ -217,26 +332,46 @@ export function assertLotteryEvidenceCaptureIndependentRecoveryAnchorKeySeparati
   readonly archiveKeyVersion: number;
   readonly archivePublicKey: KeyObject;
 }): void {
-  if (!ID_PATTERN.test(input.anchorKeyId) ||
-      !Number.isSafeInteger(input.anchorKeyVersion) || input.anchorKeyVersion < 1 ||
-      !ID_PATTERN.test(input.archiveKeyId) ||
-      !Number.isSafeInteger(input.archiveKeyVersion) || input.archiveKeyVersion < 1) {
+  if (
+    !ID_PATTERN.test(input.anchorKeyId) ||
+    !Number.isSafeInteger(input.anchorKeyVersion) ||
+    input.anchorKeyVersion < 1 ||
+    !ID_PATTERN.test(input.archiveKeyId) ||
+    !Number.isSafeInteger(input.archiveKeyVersion) ||
+    input.archiveKeyVersion < 1
+  ) {
     throw new Error("Signing key identity is malformed");
   }
-  if (input.anchorPrivateKey.type !== "private" ||
-      input.anchorPrivateKey.asymmetricKeyType !== "ed25519" ||
-      input.archivePublicKey.type !== "public" ||
-      input.archivePublicKey.asymmetricKeyType !== "ed25519") {
-    throw new Error("Anchor and archive signing identities must use Ed25519 keys");
+  if (
+    input.anchorPrivateKey.type !== "private" ||
+    input.anchorPrivateKey.asymmetricKeyType !== "ed25519" ||
+    input.archivePublicKey.type !== "public" ||
+    input.archivePublicKey.asymmetricKeyType !== "ed25519"
+  ) {
+    throw new Error(
+      "Anchor and archive signing identities must use Ed25519 keys",
+    );
   }
-  if (input.anchorKeyId === input.archiveKeyId &&
-      input.anchorKeyVersion === input.archiveKeyVersion) {
-    throw new Error("Independent recovery anchor key identity must differ from archive key identity");
+  if (
+    input.anchorKeyId === input.archiveKeyId &&
+    input.anchorKeyVersion === input.archiveKeyVersion
+  ) {
+    throw new Error(
+      "Independent recovery anchor key identity must differ from archive key identity",
+    );
   }
-  const anchorPublicDer = createPublicKey(input.anchorPrivateKey).export({ format: "der", type: "spki" });
-  const archivePublicDer = input.archivePublicKey.export({ format: "der", type: "spki" });
+  const anchorPublicDer = createPublicKey(input.anchorPrivateKey).export({
+    format: "der",
+    type: "spki",
+  });
+  const archivePublicDer = input.archivePublicKey.export({
+    format: "der",
+    type: "spki",
+  });
   if (anchorPublicDer.equals(archivePublicDer)) {
-    throw new Error("Independent recovery anchor key material must differ from archive key material");
+    throw new Error(
+      "Independent recovery anchor key material must differ from archive key material",
+    );
   }
 }
 
@@ -260,7 +395,9 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorCompareAndAppend
  */
 export interface LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
   readLatest(): Promise<LotteryEvidenceCaptureIndependentRecoveryAnchorHead | null>;
-  compareAndAppend(input: LotteryEvidenceCaptureIndependentRecoveryAnchorCompareAndAppendInput): Promise<{
+  compareAndAppend(
+    input: LotteryEvidenceCaptureIndependentRecoveryAnchorCompareAndAppendInput,
+  ): Promise<{
     readonly disposition: "appended" | "already_committed";
     readonly head: LotteryEvidenceCaptureIndependentRecoveryAnchorHead;
   }>;
@@ -272,13 +409,21 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProvi
   readonly expectedDigest: string;
 }): Promise<LotteryEvidenceCaptureIndependentRecoveryAnchorHead> {
   const head = await input.provider.readLatest();
-  if (!head || head.canonicalStatement !== input.expectedCanonicalStatement ||
-      head.anchorDigest !== input.expectedDigest) {
+  if (
+    !head ||
+    head.canonicalStatement !== input.expectedCanonicalStatement ||
+    head.anchorDigest !== input.expectedDigest
+  ) {
     throw new Error("Independent recovery anchor readback mismatch");
   }
-  const parsed = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(head.canonicalStatement);
-  if (parsed.anchorSequence !== head.anchorSequence ||
-      digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(parsed) !== head.anchorDigest) {
+  const parsed = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+    head.canonicalStatement,
+  );
+  if (
+    parsed.anchorSequence !== head.anchorSequence ||
+    digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(parsed) !==
+      head.anchorDigest
+  ) {
     throw new Error("Independent recovery anchor head metadata mismatch");
   }
   return head;
@@ -289,9 +434,9 @@ export async function verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProvi
  * It is intentionally process-local and provides NO independent custody,
  * durability, WORM guarantee, or protection against process/state reset.
  */
-export class InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider
-implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
-  private head: LotteryEvidenceCaptureIndependentRecoveryAnchorHead | null = null;
+export class InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
+  private head: LotteryEvidenceCaptureIndependentRecoveryAnchorHead | null =
+    null;
 
   async readLatest(): Promise<LotteryEvidenceCaptureIndependentRecoveryAnchorHead | null> {
     return this.head ? { ...this.head } : null;
@@ -303,15 +448,25 @@ implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
     readonly disposition: "appended" | "already_committed";
     readonly head: LotteryEvidenceCaptureIndependentRecoveryAnchorHead;
   }> {
-    if (!Number.isSafeInteger(input.expectedPreviousSequence) || input.expectedPreviousSequence < 0) {
+    if (
+      !Number.isSafeInteger(input.expectedPreviousSequence) ||
+      input.expectedPreviousSequence < 0
+    ) {
       throw new Error("Expected previous anchor sequence is malformed");
     }
-    if (input.expectedPreviousDigest !== null && !HASH_PATTERN.test(input.expectedPreviousDigest)) {
+    if (
+      input.expectedPreviousDigest !== null &&
+      !HASH_PATTERN.test(input.expectedPreviousDigest)
+    ) {
       throw new Error("Expected previous anchor digest is malformed");
     }
 
-    const parsed = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(input.canonicalStatement);
-    const digest = digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(parsed);
+    const parsed =
+      parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+        input.canonicalStatement,
+      );
+    const digest =
+      digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(parsed);
     const candidate: LotteryEvidenceCaptureIndependentRecoveryAnchorHead = {
       anchorSequence: parsed.anchorSequence,
       anchorDigest: digest,
@@ -320,24 +475,34 @@ implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
 
     // Exact retry after an ambiguous successful commit is the only accepted
     // operation when the provider has already advanced beyond the caller's CAS base.
-    if (this.head &&
-        input.expectedPreviousSequence === parsed.anchorSequence - 1 &&
-        input.expectedPreviousDigest === parsed.previousAnchorDigest &&
-        this.head.anchorSequence === candidate.anchorSequence &&
-        this.head.anchorDigest === candidate.anchorDigest &&
-        this.head.canonicalStatement === candidate.canonicalStatement) {
+    if (
+      this.head &&
+      input.expectedPreviousSequence === parsed.anchorSequence - 1 &&
+      input.expectedPreviousDigest === parsed.previousAnchorDigest &&
+      this.head.anchorSequence === candidate.anchorSequence &&
+      this.head.anchorDigest === candidate.anchorDigest &&
+      this.head.canonicalStatement === candidate.canonicalStatement
+    ) {
       return { disposition: "already_committed", head: { ...this.head } };
     }
 
     const currentSequence = this.head?.anchorSequence ?? 0;
     const currentDigest = this.head?.anchorDigest ?? null;
-    if (currentSequence !== input.expectedPreviousSequence ||
-        currentDigest !== input.expectedPreviousDigest) {
-      throw new Error("Independent recovery anchor compare-and-append conflict");
+    if (
+      currentSequence !== input.expectedPreviousSequence ||
+      currentDigest !== input.expectedPreviousDigest
+    ) {
+      throw new Error(
+        "Independent recovery anchor compare-and-append conflict",
+      );
     }
-    if (parsed.anchorSequence !== currentSequence + 1 ||
-        parsed.previousAnchorDigest !== currentDigest) {
-      throw new Error("Independent recovery anchor sequence or predecessor mismatch");
+    if (
+      parsed.anchorSequence !== currentSequence + 1 ||
+      parsed.previousAnchorDigest !== currentDigest
+    ) {
+      throw new Error(
+        "Independent recovery anchor sequence or predecessor mismatch",
+      );
     }
 
     // No await occurs between compare and mutation: atomic within this JS process.
@@ -345,4 +510,3 @@ implements LotteryEvidenceCaptureIndependentRecoveryAnchorProvider {
     return { disposition: "appended", head: { ...candidate } };
   }
 }
-

@@ -29,7 +29,10 @@ const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
 
 export interface LotteryEvidenceCaptureRecoveryOrchestratorOptions {
-  readonly targetPairFactory: Pick<LotteryEvidenceCaptureRecoveryTargetPairFactory, "create">;
+  readonly targetPairFactory: Pick<
+    LotteryEvidenceCaptureRecoveryTargetPairFactory,
+    "create"
+  >;
   readonly targetPairResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract;
   readonly activationStore: LotteryEvidenceCaptureRecoveryActivationStore;
   readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
@@ -89,10 +92,14 @@ export type LotteryEvidenceCaptureRecoveryStartupResolution =
     };
 
 function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : "unknown recovery orchestration error";
+  return error instanceof Error
+    ? error.message
+    : "unknown recovery orchestration error";
 }
 
-function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
+function isValidPointer(
+  value: unknown,
+): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const pointer = value as Record<string, unknown>;
   const keys = Object.keys(pointer).sort();
@@ -103,7 +110,8 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     "generation",
     "payloadDigest",
   ];
-  return keys.length === expected.length &&
+  return (
+    keys.length === expected.length &&
     keys.every((key, index) => key === expected[index]) &&
     Number.isSafeInteger(pointer.generation) &&
     (pointer.generation as number) >= 1 &&
@@ -115,18 +123,21 @@ function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecovery
     ID_PATTERN.test(pointer.archiveStoreId) &&
     pointer.auditStoreId !== pointer.archiveStoreId &&
     typeof pointer.payloadDigest === "string" &&
-    DIGEST_PATTERN.test(pointer.payloadDigest);
+    DIGEST_PATTERN.test(pointer.payloadDigest)
+  );
 }
 
 function samePointer(
   left: LotteryEvidenceCaptureRecoveryLiveStatePointer,
   right: LotteryEvidenceCaptureRecoveryLiveStatePointer,
 ): boolean {
-  return left.generation === right.generation &&
+  return (
+    left.generation === right.generation &&
     left.activationId === right.activationId &&
     left.payloadDigest === right.payloadDigest &&
     left.auditStoreId === right.auditStoreId &&
-    left.archiveStoreId === right.archiveStoreId;
+    left.archiveStoreId === right.archiveStoreId
+  );
 }
 
 async function verifySnapshotTrust(
@@ -140,14 +151,19 @@ async function verifySnapshotTrust(
     archiveTrustedKeys: trust.archiveTrustedKeys,
   });
   if (!result.valid) {
-    throw new Error("Recovery snapshot failed signed-anchor verification: " + result.errors.join(", "));
+    throw new Error(
+      "Recovery snapshot failed signed-anchor verification: " +
+        result.errors.join(", "),
+    );
   }
 }
 
 async function exportResolvedSnapshot(
   pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair,
 ): Promise<LotteryEvidenceCaptureRecoverySnapshot> {
-  const audit = pair.auditStore.exportRecoverySnapshotParts(pair.snapshotCreatedAt);
+  const audit = pair.auditStore.exportRecoverySnapshotParts(
+    pair.snapshotCreatedAt,
+  );
   const archiveEntries = await pair.archiveStore.exportCanonicalEntries();
   return createLotteryEvidenceCaptureRecoverySnapshot({
     schemaVersion: 1,
@@ -171,11 +187,15 @@ async function resolveAndVerifyPointer(input: {
 }> {
   const targetPair = await input.resolver.resolve(input.pointer);
   try {
-    if (targetPair.auditStoreId !== input.pointer.auditStoreId ||
-        targetPair.archiveStoreId !== input.pointer.archiveStoreId ||
-        targetPair.payloadDigest !== input.pointer.payloadDigest ||
-        !ID_PATTERN.test(targetPair.pairIdentity)) {
-      throw new Error("Resolved target pair identity does not match the committed live pointer");
+    if (
+      targetPair.auditStoreId !== input.pointer.auditStoreId ||
+      targetPair.archiveStoreId !== input.pointer.archiveStoreId ||
+      targetPair.payloadDigest !== input.pointer.payloadDigest ||
+      !ID_PATTERN.test(targetPair.pairIdentity)
+    ) {
+      throw new Error(
+        "Resolved target pair identity does not match the committed live pointer",
+      );
     }
     const snapshot = await exportResolvedSnapshot(targetPair);
     // The pointer digest is the immutable seed-snapshot identity registered at
@@ -184,26 +204,43 @@ async function resolveAndVerifyPointer(input: {
     // the signed anchor rather than pinning its entire mutable tail to that seed
     // digest. Exact digest/byte equality remains mandatory when an expected
     // snapshot is supplied for recovery idempotency or post-promotion checking.
-    if (input.expectedSnapshot &&
-        (snapshot.payloadDigest !== input.pointer.payloadDigest ||
-         serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot) !==
-         serializeLotteryEvidenceCaptureRecoverySnapshot(input.expectedSnapshot))) {
-      throw new Error("Resolved target pair canonical bytes differ from the requested recovery snapshot");
+    if (
+      input.expectedSnapshot &&
+      (snapshot.payloadDigest !== input.pointer.payloadDigest ||
+        serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot) !==
+          serializeLotteryEvidenceCaptureRecoverySnapshot(
+            input.expectedSnapshot,
+          ))
+    ) {
+      throw new Error(
+        "Resolved target pair canonical bytes differ from the requested recovery snapshot",
+      );
     }
     await verifySnapshotTrust(snapshot, input.trust);
     const confirmedPointer = await input.activationStore.readCurrent();
-    if (!confirmedPointer || !isValidPointer(confirmedPointer) ||
-        !samePointer(confirmedPointer, input.pointer)) {
-      throw new Error("Live-state pointer changed during target resolution; startup must fail closed");
+    if (
+      !confirmedPointer ||
+      !isValidPointer(confirmedPointer) ||
+      !samePointer(confirmedPointer, input.pointer)
+    ) {
+      throw new Error(
+        "Live-state pointer changed during target resolution; startup must fail closed",
+      );
     }
     return { targetPair, snapshot };
   } catch (error) {
-    try { targetPair.close(); } catch { /* preserve the verification failure */ }
+    try {
+      targetPair.close();
+    } catch {
+      /* preserve the verification failure */
+    }
     throw error;
   }
 }
 
-function closeCandidate(pair: LotteryEvidenceCaptureRecoveryTargetPair): string | null {
+function closeCandidate(
+  pair: LotteryEvidenceCaptureRecoveryTargetPair,
+): string | null {
   try {
     pair.close();
     return null;
@@ -212,7 +249,9 @@ function closeCandidate(pair: LotteryEvidenceCaptureRecoveryTargetPair): string 
   }
 }
 
-function abandonCandidate(pair: LotteryEvidenceCaptureRecoveryTargetPair): string | null {
+function abandonCandidate(
+  pair: LotteryEvidenceCaptureRecoveryTargetPair,
+): string | null {
   try {
     pair.abandon();
     return null;
@@ -222,7 +261,10 @@ function abandonCandidate(pair: LotteryEvidenceCaptureRecoveryTargetPair): strin
 }
 
 export class LotteryEvidenceCaptureRecoveryOrchestrator {
-  private readonly targetPairFactory: Pick<LotteryEvidenceCaptureRecoveryTargetPairFactory, "create">;
+  private readonly targetPairFactory: Pick<
+    LotteryEvidenceCaptureRecoveryTargetPairFactory,
+    "create"
+  >;
   private readonly targetPairResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract;
   private readonly activationStore: LotteryEvidenceCaptureRecoveryActivationStore;
   private readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
@@ -244,7 +286,10 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
   }): Promise<LotteryEvidenceCaptureRecoveryOrchestrationResult> {
     let snapshot: LotteryEvidenceCaptureRecoverySnapshot;
     try {
-      if (typeof input.activationId !== "string" || !ID_PATTERN.test(input.activationId)) {
+      if (
+        typeof input.activationId !== "string" ||
+        !ID_PATTERN.test(input.activationId)
+      ) {
         throw new Error("Recovery activation ID is malformed");
       }
       snapshot = parseLotteryEvidenceCaptureRecoverySnapshot(
@@ -273,7 +318,8 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       return {
         disposition: "rejected-before-write",
         stage: "activation-pointer-validation",
-        error: "Existing live-state pointer is malformed; recovery must fail closed",
+        error:
+          "Existing live-state pointer is malformed; recovery must fail closed",
       };
     }
 
@@ -282,7 +328,8 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         return {
           disposition: "rejected-before-write",
           stage: "idempotency-check",
-          error: "An activation ID cannot be reused for a different recovery snapshot",
+          error:
+            "An activation ID cannot be reused for a different recovery snapshot",
         };
       }
       try {
@@ -322,34 +369,42 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       return {
         disposition: "rejected-before-write",
         stage: "target-identity",
-        error: "Target factory returned an object that was not issued by the recovery pair factory",
+        error:
+          "Target factory returned an object that was not issued by the recovery pair factory",
       };
     }
 
-    if (pair.state !== "ready" ||
-        !ID_PATTERN.test(pair.pairIdentity) ||
-        !ID_PATTERN.test(pair.auditStoreId) ||
-        !ID_PATTERN.test(pair.archiveStoreId) ||
-        pair.auditStoreId === pair.archiveStoreId) {
+    if (
+      pair.state !== "ready" ||
+      !ID_PATTERN.test(pair.pairIdentity) ||
+      !ID_PATTERN.test(pair.auditStoreId) ||
+      !ID_PATTERN.test(pair.archiveStoreId) ||
+      pair.auditStoreId === pair.archiveStoreId
+    ) {
       const closeError = closeCandidate(pair);
       return {
         disposition: "rejected-before-write",
         stage: "target-identity",
-        error: "Target factory returned a non-ready or malformed pair" +
+        error:
+          "Target factory returned a non-ready or malformed pair" +
           (closeError ? "; close error: " + closeError : ""),
       };
     }
 
     try {
-      const auditState = pair.auditStore.exportRecoverySnapshotParts(snapshot.payload.createdAt);
+      const auditState = pair.auditStore.exportRecoverySnapshotParts(
+        snapshot.payload.createdAt,
+      );
       // The archive verifier intentionally rejects an empty chain. A newly
       // allocated target is expected to be empty, so use its complete ID list
       // here and reserve canonical export for post-restore verification.
       const archiveIds = await pair.archiveStore.list();
-      if (auditState.auditEvents.length !== 0 ||
-          auditState.auditChain.length !== 0 ||
-          auditState.checkpointOutbox.length !== 0 ||
-          archiveIds.length !== 0) {
+      if (
+        auditState.auditEvents.length !== 0 ||
+        auditState.auditChain.length !== 0 ||
+        auditState.checkpointOutbox.length !== 0 ||
+        archiveIds.length !== 0
+      ) {
         throw new Error("Fresh recovery target pair is not empty");
       }
     } catch (error) {
@@ -360,7 +415,9 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         auditStoreId: pair.auditStoreId,
         archiveStoreId: pair.archiveStoreId,
         directoryPath: pair.directoryPath,
-        error: errorMessage(error) + (closeError ? "; abandon error: " + closeError : ""),
+        error:
+          errorMessage(error) +
+          (closeError ? "; abandon error: " + closeError : ""),
       };
     }
 
@@ -371,7 +428,9 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         archiveTarget: pair.archiveStore,
         trust: this.trust,
       });
-      const restoredAudit = pair.auditStore.exportRecoverySnapshotParts(snapshot.payload.createdAt);
+      const restoredAudit = pair.auditStore.exportRecoverySnapshotParts(
+        snapshot.payload.createdAt,
+      );
       const restoredArchive = await pair.archiveStore.exportCanonicalEntries();
       const restoredSnapshot = createLotteryEvidenceCaptureRecoverySnapshot({
         schemaVersion: 1,
@@ -381,8 +440,10 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         checkpointOutbox: restoredAudit.checkpointOutbox,
         archiveEntries: restoredArchive,
       });
-      if (serializeLotteryEvidenceCaptureRecoverySnapshot(restoredSnapshot) !==
-          serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot)) {
+      if (
+        serializeLotteryEvidenceCaptureRecoverySnapshot(restoredSnapshot) !==
+        serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot)
+      ) {
         throw new Error("Post-restore canonical snapshot read-back mismatch");
       }
       await verifySnapshotTrust(restoredSnapshot, this.trust);
@@ -394,7 +455,9 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         auditStoreId: pair.auditStoreId,
         archiveStoreId: pair.archiveStoreId,
         directoryPath: pair.directoryPath,
-        error: errorMessage(error) + (abandonError ? "; abandon error: " + abandonError : ""),
+        error:
+          errorMessage(error) +
+          (abandonError ? "; abandon error: " + abandonError : ""),
       };
     }
 
@@ -408,11 +471,15 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       return {
         disposition: "rejected-before-write",
         stage: "target-registry-registration",
-        error: errorMessage(error) + (closeError ? "; close error: " + closeError : ""),
+        error:
+          errorMessage(error) +
+          (closeError ? "; close error: " + closeError : ""),
       };
     }
 
-    let promotion: Awaited<ReturnType<typeof promoteLotteryEvidenceCaptureRecoveryCandidate>>;
+    let promotion: Awaited<
+      ReturnType<typeof promoteLotteryEvidenceCaptureRecoveryCandidate>
+    >;
     try {
       promotion = await promoteLotteryEvidenceCaptureRecoveryCandidate({
         snapshot,
@@ -429,7 +496,8 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
     } catch (error) {
       const message = errorMessage(error);
       const closeError = closeCandidate(pair);
-      const combined = message + (closeError ? "; close error: " + closeError : "");
+      const combined =
+        message + (closeError ? "; close error: " + closeError : "");
 
       if (/compare-and-swap conflict/i.test(message)) {
         return {
@@ -449,7 +517,10 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
           error: combined,
         };
       }
-      if (error instanceof LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError) {
+      if (
+        error instanceof
+        LotteryEvidenceCaptureRecoveryActivationPostCommitReadBackError
+      ) {
         return {
           disposition: "committed-but-unresolvable",
           pointer: error.pointer,
@@ -468,7 +539,8 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       return {
         disposition: "committed-but-unresolvable",
         pointer: promotion.pointer,
-        error: "Activation pointer was committed but candidate handles could not be closed for fresh resolution: " +
+        error:
+          "Activation pointer was committed but candidate handles could not be closed for fresh resolution: " +
           candidateCloseError,
       };
     }
@@ -483,10 +555,15 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       });
       if (resolved.targetPair.pairIdentity !== pair.pairIdentity) {
         resolved.targetPair.close();
-        throw new Error("Post-activation resolver returned a different factory-issued pair identity");
+        throw new Error(
+          "Post-activation resolver returned a different factory-issued pair identity",
+        );
       }
       return {
-        disposition: promotion.disposition === "already_active" ? "already-active" : "active-and-verified",
+        disposition:
+          promotion.disposition === "already_active"
+            ? "already-active"
+            : "active-and-verified",
         pointer: promotion.pointer,
         snapshot: resolved.snapshot,
         targetPair: resolved.targetPair,

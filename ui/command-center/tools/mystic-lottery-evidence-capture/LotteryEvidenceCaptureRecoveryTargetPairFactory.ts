@@ -2,15 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-import type {
-  LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
-import {
-  SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider,
-} from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
-import {
-  SqliteLotteryEvidenceCaptureAuditSink,
-} from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
+import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 
 export interface LotteryEvidenceCaptureRecoveryTargetPair {
   readonly pairIdentity: string;
@@ -42,7 +36,11 @@ const FACTORY_ISSUED_PAIRS = new WeakSet<object>();
 export function isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair(
   value: unknown,
 ): value is LotteryEvidenceCaptureRecoveryTargetPair {
-  return typeof value === "object" && value !== null && FACTORY_ISSUED_PAIRS.has(value);
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    FACTORY_ISSUED_PAIRS.has(value)
+  );
 }
 
 function createStoreId(prefix: "audit" | "archive"): string {
@@ -65,11 +63,16 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
 
   constructor(options: LotteryEvidenceCaptureRecoveryTargetPairFactoryOptions) {
-    if (typeof options.rootDirectory !== "string" || !options.rootDirectory.trim()) {
+    if (
+      typeof options.rootDirectory !== "string" ||
+      !options.rootDirectory.trim()
+    ) {
       throw new Error("Recovery target root directory is required");
     }
-    if (!options.archiveTrustedKeys ||
-        typeof options.archiveTrustedKeys.resolve !== "function") {
+    if (
+      !options.archiveTrustedKeys ||
+      typeof options.archiveTrustedKeys.resolve !== "function"
+    ) {
       throw new Error("Recovery archive trusted-key resolver is required");
     }
 
@@ -79,22 +82,27 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
 
   async create(): Promise<LotteryEvidenceCaptureRecoveryTargetPair> {
     mkdirSync(this.rootDirectory, { recursive: true });
-    const directoryPath = mkdtempSync(join(this.rootDirectory, "recovery-candidate-"));
+    const directoryPath = mkdtempSync(
+      join(this.rootDirectory, "recovery-candidate-"),
+    );
     const pairIdentity = randomUUID();
     const auditStoreId = createStoreId("audit");
     const archiveStoreId = createStoreId("archive");
 
-    if (!STORE_ID_PATTERN.test(pairIdentity) ||
-        !STORE_ID_PATTERN.test(auditStoreId) ||
-        !STORE_ID_PATTERN.test(archiveStoreId) ||
-        auditStoreId === archiveStoreId) {
+    if (
+      !STORE_ID_PATTERN.test(pairIdentity) ||
+      !STORE_ID_PATTERN.test(auditStoreId) ||
+      !STORE_ID_PATTERN.test(archiveStoreId) ||
+      auditStoreId === archiveStoreId
+    ) {
       throw new Error(
         "Recovery target allocation generated invalid or duplicate store identities",
       );
     }
 
     let auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
-    let archiveStore: SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
+    let archiveStore:
+      SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
 
     try {
       const createdAuditStore = new SqliteLotteryEvidenceCaptureAuditSink(
@@ -102,26 +110,29 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
       );
       auditStore = createdAuditStore;
 
-      const createdArchiveStore = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-        join(directoryPath, "archive.sqlite"),
-        this.archiveTrustedKeys,
-      );
+      const createdArchiveStore =
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          join(directoryPath, "archive.sqlite"),
+          this.archiveTrustedKeys,
+        );
       archiveStore = createdArchiveStore;
 
       const auditVerification = await createdAuditStore.verifyChain();
       if (!auditVerification.valid) {
         throw new Error(
           "Fresh recovery audit target failed chain verification: " +
-          auditVerification.errors.join(", "),
+            auditVerification.errors.join(", "),
         );
       }
 
       const auditState = createdAuditStore.exportRecoverySnapshotParts(
         new Date().toISOString(),
       );
-      if (auditState.auditEvents.length !== 0 ||
-          auditState.auditChain.length !== 0 ||
-          auditState.checkpointOutbox.length !== 0) {
+      if (
+        auditState.auditEvents.length !== 0 ||
+        auditState.auditChain.length !== 0 ||
+        auditState.checkpointOutbox.length !== 0
+      ) {
         throw new Error("Fresh recovery audit target is not empty");
       }
 
@@ -154,7 +165,9 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
           } catch (error) {
             errors.push(
               "archive: " +
-              (error instanceof Error ? error.message : "unknown close error"),
+                (error instanceof Error
+                  ? error.message
+                  : "unknown close error"),
             );
           }
         }
@@ -165,7 +178,9 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
           } catch (error) {
             errors.push(
               "audit: " +
-              (error instanceof Error ? error.message : "unknown close error"),
+                (error instanceof Error
+                  ? error.message
+                  : "unknown close error"),
             );
           }
         }
@@ -174,7 +189,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
           state = "close_failed";
           throw new Error(
             "Recovery target pair close was incomplete; retry the same disposition: " +
-            errors.join("; "),
+              errors.join("; "),
           );
         }
 
@@ -194,14 +209,18 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
         abandon() {
           if (state === "abandoned") return;
           if (state === "closed") {
-            throw new Error("A closed recovery target pair cannot be abandoned");
+            throw new Error(
+              "A closed recovery target pair cannot be abandoned",
+            );
           }
           closeStores("abandon");
         },
         close() {
           if (state === "closed") return;
           if (state === "abandoned") {
-            throw new Error("An abandoned recovery target pair cannot be closed as retained");
+            throw new Error(
+              "An abandoned recovery target pair cannot be closed as retained",
+            );
           }
           closeStores("close");
         },
@@ -215,7 +234,9 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
       } catch (cleanupError) {
         cleanupErrors.push(
           "archive: " +
-          (cleanupError instanceof Error ? cleanupError.message : "unknown close error"),
+            (cleanupError instanceof Error
+              ? cleanupError.message
+              : "unknown close error"),
         );
       }
       try {
@@ -223,18 +244,25 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
       } catch (cleanupError) {
         cleanupErrors.push(
           "audit: " +
-          (cleanupError instanceof Error ? cleanupError.message : "unknown close error"),
+            (cleanupError instanceof Error
+              ? cleanupError.message
+              : "unknown close error"),
         );
       }
 
-      const originalMessage = error instanceof Error ? error.message : "unknown allocation error";
-      const cleanupMessage = cleanupErrors.length > 0
-        ? " Cleanup errors: " + cleanupErrors.join("; ")
-        : "";
+      const originalMessage =
+        error instanceof Error ? error.message : "unknown allocation error";
+      const cleanupMessage =
+        cleanupErrors.length > 0
+          ? " Cleanup errors: " + cleanupErrors.join("; ")
+          : "";
 
       throw new Error(
         "Recovery target pair allocation failed; preserve and do not reuse candidate directory " +
-        directoryPath + ": " + originalMessage + cleanupMessage,
+          directoryPath +
+          ": " +
+          originalMessage +
+          cleanupMessage,
         { cause: error },
       );
     }

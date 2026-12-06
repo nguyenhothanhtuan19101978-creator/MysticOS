@@ -1,19 +1,13 @@
 import { generateKeyPairSync } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import type {
-  LotteryEvidenceCaptureRequest,
-} from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
+import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 import type {
   LotteryEvidenceCaptureRecoveryOrchestrator,
   LotteryEvidenceCaptureRecoveryStartupResolution,
 } from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
-import type {
-  LotteryEvidenceCaptureResolvedRecoveryTargetPair,
-} from "./LotteryEvidenceCaptureRecoveryTargetPairResolver.js";
-import type {
-  LotteryEvidenceCaptureAttemptLedger,
-} from "./LotteryEvidenceCaptureAttemptLedger.js";
+import type { LotteryEvidenceCaptureResolvedRecoveryTargetPair } from "./LotteryEvidenceCaptureRecoveryTargetPairResolver.js";
+import type { LotteryEvidenceCaptureAttemptLedger } from "./LotteryEvidenceCaptureAttemptLedger.js";
 import type {
   LotteryEvidenceCaptureImmutableStore,
   LotteryEvidenceCaptureWorkerResult,
@@ -27,11 +21,17 @@ import {
 } from "./LotteryEvidenceCaptureWorkerRuntime.js";
 import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
 
-type ActiveResolution = Extract<LotteryEvidenceCaptureRecoveryStartupResolution, {
-  disposition: "active-and-verified";
-}>;
+type ActiveResolution = Extract<
+  LotteryEvidenceCaptureRecoveryStartupResolution,
+  {
+    disposition: "active-and-verified";
+  }
+>;
 
-function makePointer(generation: number, suffix: string): LotteryEvidenceCaptureRecoveryLiveStatePointer {
+function makePointer(
+  generation: number,
+  suffix: string,
+): LotteryEvidenceCaptureRecoveryLiveStatePointer {
   return {
     generation,
     activationId: "activation-" + suffix,
@@ -52,8 +52,10 @@ function makePair(
     directoryPath: "/synthetic/" + pairIdentity,
     snapshotCreatedAt: "2026-12-05T00:00:00.000Z",
     payloadDigest: pointer.payloadDigest,
-    auditStore: {} as LotteryEvidenceCaptureResolvedRecoveryTargetPair["auditStore"],
-    archiveStore: {} as LotteryEvidenceCaptureResolvedRecoveryTargetPair["archiveStore"],
+    auditStore:
+      {} as LotteryEvidenceCaptureResolvedRecoveryTargetPair["auditStore"],
+    archiveStore:
+      {} as LotteryEvidenceCaptureResolvedRecoveryTargetPair["archiveStore"],
     close: vi.fn(),
   };
 }
@@ -103,24 +105,39 @@ const resultTwo: LotteryEvidenceCaptureWorkerResult = {
   storageKey: "sha256/bb/" + "b".repeat(64),
 };
 
-function createRuntimeHarness(options: {
-  readonly initialPointer?: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
-  readonly initialResolution?: LotteryEvidenceCaptureRecoveryStartupResolution;
-  readonly drainTimeoutMs?: number;
-  readonly createWorker?: (pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair) => {
-    capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
-  } | Promise<{
-    capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
-  }>;
-} = {}) {
-  let authoritativePointer = options.initialPointer === undefined
-    ? makePointer(1, "one")
-    : options.initialPointer;
+function createRuntimeHarness(
+  options: {
+    readonly initialPointer?: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
+    readonly initialResolution?: LotteryEvidenceCaptureRecoveryStartupResolution;
+    readonly drainTimeoutMs?: number;
+    readonly createWorker?: (
+      pair: LotteryEvidenceCaptureResolvedRecoveryTargetPair,
+    ) =>
+      | {
+          capture(
+            requestValue: unknown,
+            captureAttemptId: string,
+          ): Promise<LotteryEvidenceCaptureWorkerResult>;
+        }
+      | Promise<{
+          capture(
+            requestValue: unknown,
+            captureAttemptId: string,
+          ): Promise<LotteryEvidenceCaptureWorkerResult>;
+        }>;
+  } = {},
+) {
+  let authoritativePointer =
+    options.initialPointer === undefined
+      ? makePointer(1, "one")
+      : options.initialPointer;
   let nextResolution: LotteryEvidenceCaptureRecoveryStartupResolution =
-    options.initialResolution ?? makeResolution(authoritativePointer ?? makePointer(1, "one"));
-  const initialPair = nextResolution.disposition === "active-and-verified"
-    ? nextResolution.targetPair
-    : null;
+    options.initialResolution ??
+    makeResolution(authoritativePointer ?? makePointer(1, "one"));
+  const initialPair =
+    nextResolution.disposition === "active-and-verified"
+      ? nextResolution.targetPair
+      : null;
   const activationStore = {
     readCurrent: vi.fn(async () => authoritativePointer),
   };
@@ -135,31 +152,39 @@ function createRuntimeHarness(options: {
     readonly pairIdentity: string;
     readonly sharedDependencies: typeof sharedDependencies;
     readonly worker: {
-      capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
+      capture(
+        requestValue: unknown,
+        captureAttemptId: string,
+      ): Promise<LotteryEvidenceCaptureWorkerResult>;
     };
   }> = [];
-  const createWorker = vi.fn(async ({
-    targetPair,
-    sharedDependencies: generationSharedDependencies,
-  }: {
-    readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
-    readonly sharedDependencies: typeof sharedDependencies;
-  }) => {
-    const worker = options.createWorker
-      ? await options.createWorker(targetPair)
-      : {
-          capture: vi.fn(async () => resultOne),
-        };
-    createdWorkers.push({
-      pairIdentity: targetPair.pairIdentity,
-      worker,
+  const createWorker = vi.fn(
+    async ({
+      targetPair,
       sharedDependencies: generationSharedDependencies,
-    });
-    return worker;
-  });
+    }: {
+      readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+      readonly sharedDependencies: typeof sharedDependencies;
+    }) => {
+      const worker = options.createWorker
+        ? await options.createWorker(targetPair)
+        : {
+            capture: vi.fn(async () => resultOne),
+          };
+      createdWorkers.push({
+        pairIdentity: targetPair.pairIdentity,
+        worker,
+        sharedDependencies: generationSharedDependencies,
+      });
+      return worker;
+    },
+  );
   const warnings: string[] = [];
   const runtime = new LotteryEvidenceCaptureWorkerRuntime({
-    orchestrator: orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+    orchestrator: orchestrator as unknown as Pick<
+      LotteryEvidenceCaptureRecoveryOrchestrator,
+      "resolveCurrent"
+    >,
     activationStore,
     sharedDependencies,
     createWorker,
@@ -176,10 +201,14 @@ function createRuntimeHarness(options: {
     createWorker,
     warnings,
     initialPair,
-    setAuthoritativePointer(pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null) {
+    setAuthoritativePointer(
+      pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null,
+    ) {
       authoritativePointer = pointer;
     },
-    setNextResolution(resolution: LotteryEvidenceCaptureRecoveryStartupResolution) {
+    setNextResolution(
+      resolution: LotteryEvidenceCaptureRecoveryStartupResolution,
+    ) {
       nextResolution = resolution;
     },
   };
@@ -232,10 +261,15 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(bound.checkpointArchive?.outbox).toBe(pair.auditStore);
     expect(bound.checkpointArchive?.publisher).toBe(pair.archiveStore);
     expect(bound.checkpointArchive?.reader).toBe(pair.archiveStore);
-    expect(bound.checkpointArchive?.privateKey).toBe(stableOptions.checkpointArchive?.privateKey);
-    expect(bound.checkpointArchive?.trustedKeys).toBe(stableOptions.checkpointArchive?.trustedKeys);
+    expect(bound.checkpointArchive?.privateKey).toBe(
+      stableOptions.checkpointArchive?.privateKey,
+    );
+    expect(bound.checkpointArchive?.trustedKeys).toBe(
+      stableOptions.checkpointArchive?.trustedKeys,
+    );
 
-    const factory = createLotteryEvidenceCaptureWorkerRuntimeFactory(stableOptions);
+    const factory =
+      createLotteryEvidenceCaptureWorkerRuntimeFactory(stableOptions);
     const worker = factory({ targetPair: pair, sharedDependencies });
     expect(worker).toBeInstanceOf(LotteryEvidenceCaptureWorker);
   });
@@ -253,7 +287,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       generation: 1,
       pairIdentity: pair.pairIdentity,
     });
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-1")).resolves.toBe(resultOne);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-1"),
+    ).resolves.toBe(resultOne);
 
     expect(harness.createdWorkers).toHaveLength(1);
     expect(harness.createdWorkers[0].pairIdentity).toBe(pair.pairIdentity);
@@ -264,7 +300,8 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
   it("closes an unresolved startup pair when shutdown races startup", async () => {
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
-    const pendingResolution = deferred<LotteryEvidenceCaptureRecoveryStartupResolution>();
+    const pendingResolution =
+      deferred<LotteryEvidenceCaptureRecoveryStartupResolution>();
     const orchestrator = {
       resolveCurrent: vi.fn(() => pendingResolution.promise),
     };
@@ -276,7 +313,10 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
     };
     const runtime = new LotteryEvidenceCaptureWorkerRuntime({
-      orchestrator: orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+      orchestrator: orchestrator as unknown as Pick<
+        LotteryEvidenceCaptureRecoveryOrchestrator,
+        "resolveCurrent"
+      >,
       activationStore,
       sharedDependencies,
       createWorker: vi.fn(async () => ({ capture: async () => resultOne })),
@@ -309,12 +349,16 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       disposition: "recovery-required",
       reason: "live-pointer-missing",
     });
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-1")).rejects.toThrow(/fail-closed/);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-1"),
+    ).rejects.toThrow(/fail-closed/);
     expect(harness.createdWorkers).toHaveLength(0);
   });
 
   it("uses a 5000ms default drain timeout and rejects invalid values", () => {
-    expect(LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS).toBe(5_000);
+    expect(LOTTERY_EVIDENCE_CAPTURE_RUNTIME_DEFAULT_DRAIN_TIMEOUT_MS).toBe(
+      5_000,
+    );
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
     const harness = createRuntimeHarness({
@@ -323,20 +367,31 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
 
     const defaultRuntime = new LotteryEvidenceCaptureWorkerRuntime({
-      orchestrator: harness.orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
+      orchestrator: harness.orchestrator as unknown as Pick<
+        LotteryEvidenceCaptureRecoveryOrchestrator,
+        "resolveCurrent"
+      >,
       activationStore: harness.activationStore,
       sharedDependencies: harness.sharedDependencies,
       createWorker: vi.fn() as never,
     });
-    expect((defaultRuntime as unknown as { drainTimeoutMs: number }).drainTimeoutMs).toBe(5_000);
+    expect(
+      (defaultRuntime as unknown as { drainTimeoutMs: number }).drainTimeoutMs,
+    ).toBe(5_000);
 
-    expect(() => new LotteryEvidenceCaptureWorkerRuntime({
-      orchestrator: harness.orchestrator as unknown as Pick<LotteryEvidenceCaptureRecoveryOrchestrator, "resolveCurrent">,
-      activationStore: harness.activationStore,
-      sharedDependencies: harness.sharedDependencies,
-      createWorker: vi.fn() as never,
-      drainTimeoutMs: -1,
-    })).toThrow(/drainTimeoutMs/);
+    expect(
+      () =>
+        new LotteryEvidenceCaptureWorkerRuntime({
+          orchestrator: harness.orchestrator as unknown as Pick<
+            LotteryEvidenceCaptureRecoveryOrchestrator,
+            "resolveCurrent"
+          >,
+          activationStore: harness.activationStore,
+          sharedDependencies: harness.sharedDependencies,
+          createWorker: vi.fn() as never,
+          drainTimeoutMs: -1,
+        }),
+    ).toThrow(/drainTimeoutMs/);
   });
 
   it("keeps the current generation when a manual refresh observes the same exact pointer", async () => {
@@ -355,7 +410,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
     expect(harness.createdWorkers).toHaveLength(1);
     expect(pair.close).not.toHaveBeenCalled();
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-unchanged")).resolves.toBe(resultOne);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-unchanged"),
+    ).resolves.toBe(resultOne);
   });
 
   it("does not close a busy old pair after drain timeout and closes it when its lease releases", async () => {
@@ -381,7 +438,10 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
 
     await harness.runtime.start();
-    const pendingOldOperation = harness.runtime.capture(runtimeRequest, "attempt-old");
+    const pendingOldOperation = harness.runtime.capture(
+      runtimeRequest,
+      "attempt-old",
+    );
     await oldEntered.promise;
 
     harness.setAuthoritativePointer(pointerTwo);
@@ -396,8 +456,12 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
 
     expect(pairOne.close).not.toHaveBeenCalled();
     expect(harness.runtime.activeGeneration).toBe(2);
-    expect(harness.warnings.some((message) => /handles remain open/.test(message))).toBe(true);
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-new")).resolves.toBe(resultTwo);
+    expect(
+      harness.warnings.some((message) => /handles remain open/.test(message)),
+    ).toBe(true);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-new"),
+    ).resolves.toBe(resultTwo);
 
     oldCapture.resolve(resultOne);
     await expect(pendingOldOperation).resolves.toBe(resultOne);
@@ -431,8 +495,12 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(secondCall.pairIdentity).toBe(pairTwo.pairIdentity);
     expect(firstCall.sharedDependencies).toBe(harness.sharedDependencies);
     expect(secondCall.sharedDependencies).toBe(harness.sharedDependencies);
-    expect(firstCall.sharedDependencies.attemptLedger).toBe(secondCall.sharedDependencies.attemptLedger);
-    expect(firstCall.sharedDependencies.immutableObjectStore).toBe(secondCall.sharedDependencies.immutableObjectStore);
+    expect(firstCall.sharedDependencies.attemptLedger).toBe(
+      secondCall.sharedDependencies.attemptLedger,
+    );
+    expect(firstCall.sharedDependencies.immutableObjectStore).toBe(
+      secondCall.sharedDependencies.immutableObjectStore,
+    );
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(pairTwo.close).not.toHaveBeenCalled();
   });
@@ -459,7 +527,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
     expect(harness.runtime.state).toBe("recovery-required");
     expect(harness.runtime.activeGeneration).toBeNull();
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-stale")).rejects.toThrow(/fail-closed/);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-stale"),
+    ).rejects.toThrow(/fail-closed/);
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(harness.createdWorkers).toHaveLength(1);
   });
@@ -496,8 +566,14 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       reason: "pointer-resolution-failed",
     });
     expect(pairOne.close).not.toHaveBeenCalled();
-    expect(harness.warnings.some((message) => /fail-closed drain timeout/.test(message))).toBe(true);
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-blocked")).rejects.toThrow(/fail-closed/);
+    expect(
+      harness.warnings.some((message) =>
+        /fail-closed drain timeout/.test(message),
+      ),
+    ).toBe(true);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-blocked"),
+    ).rejects.toThrow(/fail-closed/);
 
     operation.resolve(resultOne);
     await expect(pending).resolves.toBe(resultOne);
@@ -521,7 +597,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       disposition: "recovery-required",
       reason: "authoritative-pointer-rollback-or-same-generation-substitution",
     });
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-substitution")).rejects.toThrow(/fail-closed/);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-substitution"),
+    ).rejects.toThrow(/fail-closed/);
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
 
@@ -552,7 +630,8 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       initialResolution: makeResolution(pointerOne, pairOne),
       createWorker: () => {
         factoryCall += 1;
-        if (factoryCall === 2) throw new Error("synthetic construction failure");
+        if (factoryCall === 2)
+          throw new Error("synthetic construction failure");
         return { capture: async () => resultOne };
       },
     });
@@ -566,7 +645,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(pairTwo.close).toHaveBeenCalledOnce();
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-no-fallback")).rejects.toThrow(/fail-closed/);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-no-fallback"),
+    ).rejects.toThrow(/fail-closed/);
 
     // Manual retry is permitted only because the same authoritative pointer is
     // still current; it must resolve and verify the pair again before admission.
@@ -575,7 +656,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       disposition: "recovered",
       generation: 2,
     });
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-recovered")).resolves.toBe(resultOne);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-recovered"),
+    ).resolves.toBe(resultOne);
   });
 
   it("rejects a stale candidate when the pointer changes during Worker construction", async () => {
@@ -586,7 +669,10 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     const pairTwo = makePair(pointerTwo);
     const factoryEntered = deferred<void>();
     const pendingWorker = deferred<{
-      capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult>;
+      capture(
+        requestValue: unknown,
+        captureAttemptId: string,
+      ): Promise<LotteryEvidenceCaptureWorkerResult>;
     }>();
     const harness = createRuntimeHarness({
       initialPointer: pointerOne,
@@ -615,7 +701,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(pairOne.close).toHaveBeenCalledOnce();
     expect(pairTwo.close).toHaveBeenCalledOnce();
     expect(harness.runtime.activeGeneration).toBeNull();
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-stale-refresh")).rejects.toThrow(/fail-closed/);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-stale-refresh"),
+    ).rejects.toThrow(/fail-closed/);
   });
 
   it("surfaces close failures and retries cleanup without deleting the retired pair", async () => {
@@ -624,9 +712,14 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     const pairOneBase = makePair(pointerOne);
     const pairOne = {
       ...pairOneBase,
-      close: vi.fn()
-        .mockImplementationOnce(() => { throw new Error("synthetic close failure 1"); })
-        .mockImplementationOnce(() => { throw new Error("synthetic close failure 2"); })
+      close: vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic close failure 1");
+        })
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic close failure 2");
+        })
         .mockImplementation(() => undefined),
     } satisfies LotteryEvidenceCaptureResolvedRecoveryTargetPair;
     const pairTwo = makePair(pointerTwo);
@@ -699,7 +792,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       drainTimeoutMs: 10,
     });
     expect(pair.close).not.toHaveBeenCalled();
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-after-stop")).rejects.toThrow(/fail-closed/);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-after-stop"),
+    ).rejects.toThrow(/fail-closed/);
 
     operation.resolve(resultOne);
     await expect(pending).resolves.toBe(resultOne);

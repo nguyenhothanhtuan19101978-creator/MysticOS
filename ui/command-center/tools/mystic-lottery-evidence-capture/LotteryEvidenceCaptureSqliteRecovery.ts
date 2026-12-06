@@ -9,9 +9,7 @@ import type {
   LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
-import type {
-  LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 
 export interface LotteryEvidenceCaptureSqliteRecoveryAuditStore {
   exportRecoverySnapshotParts(createdAt: string): {
@@ -50,7 +48,10 @@ async function assertSnapshotTrusted(input: {
     archiveTrustedKeys: input.trust.archiveTrustedKeys,
   });
   if (!result.valid) {
-    throw new Error("SQLite recovery snapshot failed independent-anchor verification: " + result.errors.join(", "));
+    throw new Error(
+      "SQLite recovery snapshot failed independent-anchor verification: " +
+        result.errors.join(", "),
+    );
   }
 }
 
@@ -102,13 +103,19 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
 
   // Preflight BOTH targets before the first write. This avoids a known
   // non-empty second database causing an unnecessary partial restore.
-  const auditTargetState = input.auditTarget.exportRecoverySnapshotParts(snapshot.payload.createdAt);
+  const auditTargetState = input.auditTarget.exportRecoverySnapshotParts(
+    snapshot.payload.createdAt,
+  );
   const archiveTargetRecordIds = await input.archiveTarget.list();
-  if (auditTargetState.auditEvents.length !== 0 ||
-      auditTargetState.auditChain.length !== 0 ||
-      auditTargetState.checkpointOutbox.length !== 0 ||
-      archiveTargetRecordIds.length !== 0) {
-    throw new Error("Both SQLite recovery targets must be empty before restore begins");
+  if (
+    auditTargetState.auditEvents.length !== 0 ||
+    auditTargetState.auditChain.length !== 0 ||
+    auditTargetState.checkpointOutbox.length !== 0 ||
+    archiveTargetRecordIds.length !== 0
+  ) {
+    throw new Error(
+      "Both SQLite recovery targets must be empty before restore begins",
+    );
   }
 
   try {
@@ -117,9 +124,13 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
       auditChain: snapshot.payload.auditChain,
       checkpointOutbox: snapshot.payload.checkpointOutbox,
     });
-    await input.archiveTarget.restoreCanonicalEntries(snapshot.payload.archiveEntries);
+    await input.archiveTarget.restoreCanonicalEntries(
+      snapshot.payload.archiveEntries,
+    );
 
-    const auditReadback = input.auditTarget.exportRecoverySnapshotParts(snapshot.payload.createdAt);
+    const auditReadback = input.auditTarget.exportRecoverySnapshotParts(
+      snapshot.payload.createdAt,
+    );
     const archiveReadback = await input.archiveTarget.exportCanonicalEntries();
     const restored = createLotteryEvidenceCaptureRecoverySnapshot({
       schemaVersion: 1,
@@ -129,8 +140,10 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
       checkpointOutbox: auditReadback.checkpointOutbox,
       archiveEntries: archiveReadback,
     });
-    if (serializeLotteryEvidenceCaptureRecoverySnapshot(restored) !==
-        serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot)) {
+    if (
+      serializeLotteryEvidenceCaptureRecoverySnapshot(restored) !==
+      serializeLotteryEvidenceCaptureRecoverySnapshot(snapshot)
+    ) {
       throw new Error("Restored SQLite snapshot exact-byte read-back mismatch");
     }
     await assertSnapshotTrusted({ snapshot: restored, trust: input.trust });
@@ -142,7 +155,7 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
   } catch (error) {
     throw new Error(
       "SQLite recovery restore failed; discard BOTH target databases and retry with new empty targets: " +
-      (error instanceof Error ? error.message : "unknown_restore_error"),
+        (error instanceof Error ? error.message : "unknown_restore_error"),
       { cause: error },
     );
   }
