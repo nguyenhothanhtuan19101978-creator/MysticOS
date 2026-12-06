@@ -218,13 +218,11 @@ Then run the complete capture feature folder before accepting the cluster:
 
 The runtime is implemented on `main`, but Machine 1 Vitest and TypeScript verification are still required. Pointer-based mode remains opt-in; production cutover requires the full integration suite and an explicitly accepted shadow run. This does not authorize live capture, scheduler, endpoint or production activation.
 
-
 ## P5.DO.3c.28 — Recovery Acceptance & Operational Safety Gate
 
 See [P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md](./P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md) for the recovery outcome matrix, ambiguous-commit and committed-but-unresolvable runbooks, Worker startup/drain safety, acceptance gates, and Machine 2 verification commands.
 
 This is a documentation and operational-safety gate only. The recovery activation pointer runtime remains opt-in; no production activation, live capture, scheduler, endpoint, external destination, or transfer is authorized. Machine 2 baseline results are recorded as operator-supplied evidence in the milestone document. Independent anchor authority, independent archive custody/WORM, measured RPO/RTO, and production service operations remain open.
-
 
 ## P5.DO.3c.28 — read-only recovery diagnostic
 
@@ -242,18 +240,15 @@ Focused test:
 
 Run the worker TypeScript check and complete feature-folder suite before accepting the tool. G5 operational-use readiness remains conditional until those local results are reviewed. This diagnostic is not production activation approval.
 
-
 ## P5.DO.3c.30 — diagnostic source-race hardening
 
 The read-only diagnostic now performs a second full source DB/WAL/SHM manifest verification after reading the temporary copies and completing cryptographic snapshot verification. This is intended to detect source mutation that begins after the initial four-database copy check but before the report is finalized. A deterministic regression test mutates the source audit database from the trusted-anchor resolver during verification and expects `recovery-required` with `diagnostic_source_changed_after_copy:audit.sqlite`.
 
 This additional check narrows the race window; it does not provide an atomic multi-database snapshot, lock SQLite writers, or eliminate the final check-to-return race. The operator's `captureAdmissionFrozen: true` attestation remains mandatory. The new regression test must pass on Machine 2 before this hardening is accepted.
 
-
 ## P5.DO.3c.31 — coordinated quiescence barrier design
 
 See [P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md](./P5_DO_3c_31_COORDINATED_QUIESCENCE_BARRIER_DESIGN.md) for the design-only proposal to coordinate capture admission, in-flight lease drain, and all evidence-store writers before a read-only diagnostic snapshot. The proposal is not implemented or operationally enabled; all writer call sites must be inventoried and covered before implementation acceptance. Production remains **BLOCKED**.
-
 
 ## P5.DO.3c.31a — quiescence coordinator and lease model
 
@@ -267,11 +262,9 @@ See [P5_DO_3c_31B_ADAPTER_AND_DIRECT_WRITER_INTEGRATION.md](./P5_DO_3c_31B_ADAPT
 
 The isolated coordinator core is in `LotteryEvidenceCaptureQuiescenceCoordinator.ts`, with its static participant allowlist in `LotteryEvidenceCaptureQuiescenceParticipants.ts` and synthetic coverage in `LotteryEvidenceCaptureQuiescenceCoordinator.test.ts`. Machine 2 reported the full feature-folder suite at **37 files / 331 tests passed**, including **11 coordinator tests** (Vitest 4.1.10). Machine 2 also ran `node .\\node_modules\\typescript\\bin\\tsc -p .\\tsconfig.lottery-worker.json --noEmit` at synced `main` commit `391e82d4411adf7ead76ec64997c1ab41f48f3df`; it returned no diagnostics and is recorded as **PASS**. These are operator-supplied local verification results, not independent execution in this review environment. See [P5_DO_3c_32_QUIESCENCE_COORDINATOR_CORE_IMPLEMENTATION.md](./P5_DO_3c_32_QUIESCENCE_COORDINATOR_CORE_IMPLEMENTATION.md) for details. Existing adapters are not yet integrated; the diagnostic still uses its prior boolean attestation. This is not an operational freeze or production enablement; production remains **BLOCKED**.
 
-
 ## P5.DO.3c.33 — signed stale-owner reconciliation
 
 `LotteryEvidenceCaptureQuiescenceCoordinator.ts` now supports an explicitly initiated owner-reconciliation case after a freeze has stopped admission and drain remains pending. A stale lease can be removed only after a trusted Ed25519 authority signs an attestation bound to the exact freeze, lease identity, owner host/PID/instance, participant manifest and evidence digest. The coordinator writes an append-only SQLite receipt, including the SHA-256 fingerprint of the trusted public key, and deletes only the matching lease row in the same transaction. No authority is trusted by default, and this does not infer process death from TTL or PID absence. The mode remains `RECOVERY_REQUIRED` after reconciliation; no API reopens admission. See [P5_DO_3c_33_STALE_OWNER_RECONCILIATION_AND_EVIDENCE_LEDGER.md](./P5_DO_3c_33_STALE_OWNER_RECONCILIATION_AND_EVIDENCE_LEDGER.md). The coordinator test file currently contains **17 synthetic test cases**. Machine 2 synced to `49fbe9877133e6af44014683292bdb72b8d6a28f` and reported the corrected-fixture retest: **17/17 coordinator tests** and **37/37 feature files (337/337 tests)** passed with Vitest 4.1.10. The earlier sole failure was the synthetic stale-lease timestamp later than its freeze; commit `df4e438f912fad32a524b8877e2b9d897c4918e8` corrected only that fixture, without weakening the coordinator guard. These are operator-supplied results. Machine 2 subsequently synced to `e93412366089f8c1f8f1c8c4c3249a109a683376` and ran the post-fix TypeScript command; it returned to the PowerShell prompt with no diagnostics and is recorded as **PASS**. External authority provisioning, process-incarnation proof, stale freeze-owner takeover and adapter integration remain open. Production remains **BLOCKED**.
-
 
 ## P5.DO.3c.34 — stale freeze-owner takeover design
 
@@ -285,9 +278,7 @@ The v2-to-v3 migration accepts OPEN, FREEZING, FROZEN and RECOVERY_REQUIRED stat
 
 The coordinator test suite now exercises all four v2 modes with two leases and a prior .33 receipt, row-for-row preservation, stable UUID across reopen, the takeover receipt append-only triggers and fail-closed manifest mismatch. These are synthetic tests. The takeover tables are inert: no challenge or receipt API, supervisor attestation, owner transfer or recovery-to-OPEN behavior is implemented. See [P5_DO_3c_35_QUIESCENCE_SCHEMA_V3_PRESERVATION_MIGRATION.md](./P5_DO_3c_35_QUIESCENCE_SCHEMA_V3_PRESERVATION_MIGRATION.md). Machine 2 verification is pending. Production remains **BLOCKED**.
 
-
 Machine 2 verification for `.35` is now recorded: Vitest 4.1.10, focused coordinator suite 23/23, full feature suite 37 files / 343 tests, and TypeScript `tsconfig.lottery-worker.json` with no diagnostics. These are operator-supplied local results; see the `.35` milestone record. Freeze-owner takeover remains inactive and production remains **BLOCKED**.
-
 
 ## P5.DO.3c.36 — Windows supervisor process-fencing design
 
@@ -325,16 +316,13 @@ Recorded source-to-manifest mapping for all 29 participant IDs and eight operati
 
 Proposed compatibility design for the approved nested `archive.append` restore path. Recommends adding the existing participant to both recovery operation policies and moving to manifest schema v3, with frozen v1/v2 historical digests and a separate preservation-safe manifest migration requiring OPEN mode and zero leases. No runtime, manifest or database changes are authorized by this proposal; it requires explicit approval. See [P5_DO_3c_37_0E_MANIFEST_POLICY_COMPATIBILITY_MIGRATION_DESIGN.md](./P5_DO_3c_37_0E_MANIFEST_POLICY_COMPATIBILITY_MIGRATION_DESIGN.md). Production remains **BLOCKED**.
 
-
 ## P5.DO.3c.37.0-E-A — Option A Approval Record
 
 Recorded explicit approval of the manifest-policy compatibility Option A as a design direction only. Implementation remains gated on .37.0 closure and a separately approved implementation slice. No runtime, manifest, coordinator database or evidence-store changes. See [P5_DO_3c_37_0E_A_OPTION_A_APPROVAL_RECORD.md](./P5_DO_3c_37_0E_A_OPTION_A_APPROVAL_RECORD.md). Production remains **BLOCKED**.
 
-
 ## P5.DO.3c.37.0-F — Direct-Entry & Bootstrap Policy Closure
 
 Records the approved direct-entry, nested-only, direct-mutator and synchronous bootstrap policies for the source audit. It reconciles the recovery archive append path with approved manifest-v3 Option A without changing runtime or the manifest. .37.0 remains open pending exact source-tree and machine-checkable coverage validation. See [P5_DO_3c_37_0F_DIRECT_ENTRY_AND_BOOTSTRAP_POLICY_CLOSURE.md](./P5_DO_3c_37_0F_DIRECT_ENTRY_AND_BOOTSTRAP_POLICY_CLOSURE.md). Production remains **BLOCKED**.
-
 
 ## P5.DO.3c.37.0-G — Exact-SHA Source Coverage Verification
 
