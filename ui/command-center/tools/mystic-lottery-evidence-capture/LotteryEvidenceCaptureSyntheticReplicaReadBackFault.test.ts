@@ -28,7 +28,9 @@ describe("Synthetic replica read-back fault injection", () => {
   it.each([
     ["replica B read-back missing", "missing"],
     ["replica B read-back bytes divergent", "divergent"],
-  ] as const)("fails closed on %s and recovers after the fault is removed", async (_label, fault) => {
+  ] as const)(
+    "fails closed on %s and recovers after the fault is removed",
+    async (_label, fault) => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-readback-fault-"));
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
@@ -138,5 +140,7 @@ describe("Synthetic replica read-back fault injection", () => {
       ledger.close();
       rmSync(directory, { recursive: true, force: true });
     }
-  }, 30_000);
+    },
+    30_000,
+  );
 });
