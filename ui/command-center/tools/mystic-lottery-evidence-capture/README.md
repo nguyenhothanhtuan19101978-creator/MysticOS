@@ -287,3 +287,8 @@ The coordinator test suite now exercises all four v2 modes with two leases and a
 
 
 Machine 2 verification for `.35` is now recorded: Vitest 4.1.10, focused coordinator suite 23/23, full feature suite 37 files / 343 tests, and TypeScript `tsconfig.lottery-worker.json` with no diagnostics. These are operator-supplied local results; see the `.35` milestone record. Freeze-owner takeover remains inactive and production remains **BLOCKED**.
+
+
+## P5.DO.3c.36 — Windows supervisor process-fencing design
+
+See [P5_DO_3c_36_WINDOWS_SUPERVISOR_FENCING_DESIGN.md](./P5_DO_3c_36_WINDOWS_SUPERVISOR_FENCING_DESIGN.md) for the design-only Windows process-incarnation, supervisor-owned Job Object containment, writer-admission closure, process/delegated-writer fencing, signed evidence contract and required Windows integration tests. No supervisor runtime, takeover API, service installation, or production activation is implemented. Production remains **BLOCKED**.
