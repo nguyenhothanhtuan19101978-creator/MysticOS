@@ -1,12 +1,12 @@
 # P5.DO.3c.37.0-G — Exact-SHA Source Coverage Verification
 
-**Status: EXACT-SHA SOURCE/API INVENTORY VERIFIED — .37.0 AUDIT CLOSURE CANDIDATE; CI GATE PENDING**
-**Reviewed main SHA:** `37b88052739d045ff388f5bb0bf3093dd0d13c83`
-**Git tree SHA:** `a5ad4c80f752fc7a1cb2959317ede57689f3082f` (`truncated=false`)
-**Verification date:** 2026-12-06
-**Runtime / manifest / database changes:** none
-**Tests executed by this audit:** none
-**Production:** **BLOCKED**
+- **Status:** EXACT-SHA SOURCE/API INVENTORY VERIFIED — .37.0 AUDIT CLOSURE CANDIDATE; CI GATE PENDING
+- **Reviewed main SHA:** `37b88052739d045ff388f5bb0bf3093dd0d13c83`
+- **Git tree SHA:** `a5ad4c80f752fc7a1cb2959317ede57689f3082f` (`truncated=false`)
+- **Verification date:** 2026-12-06
+- **Runtime / manifest / database changes:** none
+- **Tests executed by this audit:** none
+- **Production:** **BLOCKED**
 
 ## 1. Executive result
 
