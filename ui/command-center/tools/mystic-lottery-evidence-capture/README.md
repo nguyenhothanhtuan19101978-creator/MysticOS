@@ -308,3 +308,7 @@ Source-level inventory for coordinator integration, recorded against the .37 pla
 ## P5.DO.3c.37.0-A — XOSOMB Nested-Only Adapter Contract Decision
 
 Approved decision: XosombCaptureExecutionAdapter.execute() is nested-only under the XOSOMB Worker operation. Direct invocation must fail before transport or storage; immutable publication remains a nested object.publish participant reusing the parent lease. Enforcement and tests are pending; .37.0 remains open. See [P5_DO_3c_37_0A_XOSOMB_NESTED_ONLY_ADAPTER_CONTRACT_DECISION.md](./P5_DO_3c_37_0A_XOSOMB_NESTED_ONLY_ADAPTER_CONTRACT_DECISION.md). Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0-B — Archive Restore Mapping & Feature Source Sweep
+
+The concrete `archive.restore` adapter is `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.restoreCanonicalEntries()`, invoked by the cross-store SQLite recovery restore helper. The source sweep also records exported archive append/restore helpers that need explicit operation scopes, including the synthetic recovery drill. The inventory is broader but remains partial: source-to-manifest closure and direct-helper invocation policy are still open. See [P5_DO_3c_37_0B_ARCHIVE_RESTORE_MAPPING_AND_FEATURE_SWEEP.md](./P5_DO_3c_37_0B_ARCHIVE_RESTORE_MAPPING_AND_FEATURE_SWEEP.md). No runtime changes or tests are claimed. Production remains **BLOCKED**.
