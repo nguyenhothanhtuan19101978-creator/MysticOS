@@ -17,7 +17,7 @@ describe("MCK-BI-CANH-DASHBOARD-READ-004 Council dashboard consultation", () => 
   // Closing both Vite servers can take several seconds on Windows CI.
   afterAll(async () => {
     await stopViteE2ERuntime();
-  }, 30_000);
+  }, 60_000);
 
   it("answers a live dashboard question through GET_DASHBOARD_SNAPSHOT", async () => {
     const browser = await chromium.launch({
