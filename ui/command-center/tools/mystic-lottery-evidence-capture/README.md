@@ -312,3 +312,7 @@ Approved decision: XosombCaptureExecutionAdapter.execute() is nested-only under 
 ## P5.DO.3c.37.0-B — Archive Restore Mapping & Feature Source Sweep
 
 The concrete `archive.restore` adapter is `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.restoreCanonicalEntries()`, invoked by the cross-store SQLite recovery restore helper. The source sweep also records exported archive append/restore helpers that need explicit operation scopes, including the synthetic recovery drill. The inventory is broader but remains partial: source-to-manifest closure and direct-helper invocation policy are still open. See [P5_DO_3c_37_0B_ARCHIVE_RESTORE_MAPPING_AND_FEATURE_SWEEP.md](./P5_DO_3c_37_0B_ARCHIVE_RESTORE_MAPPING_AND_FEATURE_SWEEP.md). No runtime changes or tests are claimed. Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0-C — Recovery Drill Operation Scope Decision
+
+Approved policy: `runLotteryEvidenceCaptureRecoveryDrill()` is a protected `recovery.restore` operation. The entire destination replay, `archive.restore` scope, nested `archive.append` writes, exact-byte read-back and final chain verification must share one operation lease; direct invocation without coordinator admission must fail before destination writes. No runtime changes or tests are claimed. See [P5_DO_3c_37_0C_RECOVERY_DRILL_OPERATION_SCOPE_DECISION.md](./P5_DO_3c_37_0C_RECOVERY_DRILL_OPERATION_SCOPE_DECISION.md). Production remains **BLOCKED**.
