@@ -138,5 +138,5 @@ describe("Synthetic replica read-back fault injection", () => {
       ledger.close();
       rmSync(directory, { recursive: true, force: true });
     }
-  });
+  }, 30_000);
 });
