@@ -24,9 +24,7 @@ import type { CouncilWorkResult } from "./CouncilWorkContract";
 
 import { PlaywrightBrowserRuntimeOwner } from "../../bicanh/evidence/runtime/PlaywrightBrowserRuntimeOwner";
 import { PlaywrightBrowserScreenshotProvider } from "../../bicanh/evidence/screenshot/PlaywrightBrowserScreenshotProvider";
-import {
-  councilConsultationChannelRuntime,
-} from "../../bicanh/consultation/channel/CouncilConsultationChannelRuntime";
+import { councilConsultationChannelRuntime } from "../../bicanh/consultation/channel/CouncilConsultationChannelRuntime";
 /**
  * TEST-ONLY verifier.
  *
@@ -128,10 +126,10 @@ const runCouncilWork = async (
   if (!browserEvidenceProvider) {
     throw new Error("Test browser evidence provider was not initialized.");
   }
-console.error(
-  "[CHANNEL BEFORE BOOT]",
-  councilConsultationChannelRuntime.isStarted(),
-);
+  console.error(
+    "[CHANNEL BEFORE BOOT]",
+    councilConsultationChannelRuntime.isStarted(),
+  );
   await bootCommunication(
     undefined,
     undefined,
@@ -139,15 +137,12 @@ console.error(
     browserEvidenceProvider,
     verifier ?? null,
   );
-console.error(
-  "[CHANNEL AFTER BOOT]",
-  councilConsultationChannelRuntime.isStarted(),
-);
+  console.error(
+    "[CHANNEL AFTER BOOT]",
+    councilConsultationChannelRuntime.isStarted(),
+  );
 
-console.error(
-  "[TEST-ONLY VERIFIER CALL COUNT]",
-  testOnlyVerifierCallCount,
-);
+  console.error("[TEST-ONLY VERIFIER CALL COUNT]", testOnlyVerifierCallCount);
   const securityContext = createTestSecurityContext();
 
   return queryBus.executeAsync<CouncilWorkResult>({
