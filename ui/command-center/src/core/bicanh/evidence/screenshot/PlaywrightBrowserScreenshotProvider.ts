@@ -650,9 +650,16 @@ export class PlaywrightBrowserScreenshotProvider {
 
     await this.waitForRenderableSurface();
 
+    const visibleContentWaitStartedAt = Date.now();
+
     try {
       await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
         timeout: 5000,
+      });
+      console.log("=== REALITY CONTENT: VISIBLE CONTENT CONFIRMED ===", {
+        diagnosticLabel: this.options.diagnosticLabel ?? "unlabelled-browser",
+        timeoutMs: 5000,
+        elapsedMs: Date.now() - visibleContentWaitStartedAt,
       });
     } catch (error) {
       const diagnostic = await page
@@ -665,11 +672,17 @@ export class PlaywrightBrowserScreenshotProvider {
               : String(diagnosticError),
         }));
 
-      console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
-        url: getSafeDiagnosticUrl(),
-        failureName: error instanceof Error ? error.name : "UnknownError",
-        diagnostic,
-      });
+      console.error(
+        "=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===",
+        JSON.stringify({
+          diagnosticLabel: this.options.diagnosticLabel ?? "unlabelled-browser",
+          timeoutMs: 5000,
+          elapsedMs: Date.now() - visibleContentWaitStartedAt,
+          url: getSafeDiagnosticUrl(),
+          failureName: error instanceof Error ? error.name : "UnknownError",
+          diagnostic,
+        }),
+      );
 
       throw new Error("REALITY_CONTENT_NOT_CAPTURED");
     }
@@ -730,9 +743,16 @@ export class PlaywrightBrowserScreenshotProvider {
     // The app may mount its actual command surface asynchronously after the
     // reality canvas, which otherwise produces a blank PNG paired with a
     // later, populated DOM snapshot.
+    const visibleContentWaitStartedAt = Date.now();
+
     try {
       await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
         timeout: 10000,
+      });
+      console.log("=== REALITY SCREENSHOT: VISIBLE CONTENT CONFIRMED ===", {
+        diagnosticLabel: this.options.diagnosticLabel ?? "unlabelled-browser",
+        timeoutMs: 10000,
+        elapsedMs: Date.now() - visibleContentWaitStartedAt,
       });
 
       // Allow the browser to complete layout and at least two
@@ -767,41 +787,37 @@ export class PlaywrightBrowserScreenshotProvider {
 
         return browser.document.fonts.ready.then(() => undefined);
       });
-    } catch {
-      console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
-        url: getSafeDiagnosticUrl(),
-      });
+    } catch (error) {
+      const diagnostic = await page
+        .evaluate(RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT)
+        .catch((diagnosticError) => ({
+          unavailable: true,
+          message:
+            diagnosticError instanceof Error
+              ? diagnosticError.message
+              : String(diagnosticError),
+        }));
+
+      console.error(
+        "=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===",
+        JSON.stringify({
+          diagnosticLabel: this.options.diagnosticLabel ?? "unlabelled-browser",
+          timeoutMs: 10000,
+          elapsedMs: Date.now() - visibleContentWaitStartedAt,
+          url: getSafeDiagnosticUrl(),
+          failureName: error instanceof Error ? error.name : "UnknownError",
+          diagnostic,
+        }),
+      );
       throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
     }
+    const preScreenshotDiagnostic = await page.evaluate(
+      RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
+    );
     console.log(
       "=== REALITY SCREENSHOT: PRE-SCREENSHOT DOM ===",
-      await page.evaluate(`
-        (() => ({
-          readyState: document.readyState,
-          bodyTextLength:
-            document.body?.innerText.trim().length ?? 0,
-          rootChildCount:
-            document.getElementById("root")?.children.length ?? 0,
-          canvasCount:
-            document.querySelectorAll("canvas").length,
-          realityCanvasCount:
-            document.querySelectorAll(
-              'canvas[data-reality-3d-canvas="true"]',
-            ).length,
-          realitySurfaceCount:
-            document.querySelectorAll(
-              "[data-reality-3d-surface]",
-            ).length,
-          realityReady:
-            Boolean(
-              document.querySelector(
-                '[data-reality-3d-ready="true"]',
-              ),
-            ),
-        }))()
-      `),
+      JSON.stringify(preScreenshotDiagnostic),
     );
-
     console.log("=== REALITY SCREENSHOT: BEFORE PAGE SCREENSHOT ===", {
       startedAt: Date.now(),
     });
