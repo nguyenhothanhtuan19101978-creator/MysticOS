@@ -445,9 +445,17 @@ const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
     documentElement: describeElement(document.documentElement),
     body: describeElement(document.body),
     targets: {
-      realityContent: describeElement(
-        document.querySelector("[data-reality-e2e-content]"),
-      ),
+      realityContent: (() => {
+        const element = document.querySelector(
+          "[data-reality-e2e-content]",
+        );
+
+        return {
+          present: Boolean(element),
+          text: element?.textContent?.trim() ?? null,
+          element: describeElement(element),
+        };
+      })(),
       canvas: describeElement(document.querySelector("canvas")),
       realitySurface: describeElement(
         document.querySelector("[data-reality-3d-surface]"),
@@ -646,9 +654,21 @@ export class PlaywrightBrowserScreenshotProvider {
       await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
         timeout: 5000,
       });
-    } catch {
+    } catch (error) {
+      const diagnostic = await page
+        .evaluate(RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT)
+        .catch((diagnosticError) => ({
+          unavailable: true,
+          message:
+            diagnosticError instanceof Error
+              ? diagnosticError.message
+              : String(diagnosticError),
+        }));
+
       console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
         url: getSafeDiagnosticUrl(),
+        failureName: error instanceof Error ? error.name : "UnknownError",
+        diagnostic,
       });
 
       throw new Error("REALITY_CONTENT_NOT_CAPTURED");
