@@ -163,7 +163,7 @@ const result = spawnSync(
   process.execPath,
   [prettierCli, action, "--end-of-line", "auto", ...files],
   {
-  cwd: workspaceRoot,
+    cwd: workspaceRoot,
     stdio: "inherit",
   },
 );
