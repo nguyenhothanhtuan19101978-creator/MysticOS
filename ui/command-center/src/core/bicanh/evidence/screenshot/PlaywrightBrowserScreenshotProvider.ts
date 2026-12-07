@@ -811,9 +811,21 @@ export class PlaywrightBrowserScreenshotProvider {
       );
       throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
     }
-    const preScreenshotDiagnostic = await page.evaluate(
-      RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
-    );
+    const preScreenshotDiagnostic = await page.evaluate(() => ({
+      readyState: document.readyState,
+      bodyTextLength: document.body?.innerText.trim().length ?? 0,
+      rootChildCount: document.getElementById("root")?.children.length ?? 0,
+      canvasCount: document.querySelectorAll("canvas").length,
+      realityCanvasCount: document.querySelectorAll(
+        'canvas[data-reality-3d-canvas="true"]',
+      ).length,
+      realitySurfaceCount: document.querySelectorAll(
+        "[data-reality-3d-surface]",
+      ).length,
+      realityReady: Boolean(
+        document.querySelector('[data-reality-3d-ready="true"]'),
+      ),
+    }));
     console.log(
       "=== REALITY SCREENSHOT: PRE-SCREENSHOT DOM ===",
       JSON.stringify(preScreenshotDiagnostic),
