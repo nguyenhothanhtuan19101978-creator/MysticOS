@@ -159,10 +159,14 @@ if (!existsSync(prettierCli)) {
 }
 
 const action = writeStaged ? "--write" : "--check";
-const result = spawnSync(process.execPath, [prettierCli, action, ...files], {
+const result = spawnSync(
+  process.execPath,
+  [prettierCli, action, "--end-of-line", "auto", ...files],
+  {
   cwd: workspaceRoot,
-  stdio: "inherit",
-});
+    stdio: "inherit",
+  },
+);
 
 if (result.error) {
   console.error(result.error.message);
