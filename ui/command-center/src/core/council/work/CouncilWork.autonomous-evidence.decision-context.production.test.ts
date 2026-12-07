@@ -203,6 +203,31 @@ describe("MCK-BI-CANH-AUTONOMOUS-EVIDENCE-WORK-016.3 — Council decision contex
     testBrowserRuntime = runtime;
     await runtime.start();
     const surfaceWaitStartedAt = Date.now();
+    const realityExecutionMarkers = [
+      "IMPORTS COMPLETE",
+      "ROOT BEFORE RENDER",
+      "BEFORE CREATE ROOT",
+      "REACT ROOT CREATED",
+      "RENDER CALLED",
+      "DOM POLL",
+      "REALITY READY OBSERVED",
+      "UNMOUNT LISTENER REGISTERED",
+    ];
+
+    runtime.page().on("console", (message) => {
+      const text = message.text();
+
+      if (
+        message.type() === "log" &&
+        realityExecutionMarkers.some((marker) => text.includes(marker))
+      ) {
+        console.log("=== REALITY TARGET EXECUTION TIMING ===", {
+          elapsedMs: Date.now() - surfaceWaitStartedAt,
+          text,
+        });
+      }
+    });
+
     console.log("=== E2E FIXTURE BROWSER: SURFACE WAIT START ===", {
       diagnosticLabel: "fixture-browser",
       timeoutMs: 15000,
