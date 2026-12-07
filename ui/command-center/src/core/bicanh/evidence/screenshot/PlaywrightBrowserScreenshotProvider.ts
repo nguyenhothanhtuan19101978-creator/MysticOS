@@ -618,7 +618,7 @@ export class PlaywrightBrowserScreenshotProvider {
       await page.waitForFunction(
         WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
         undefined,
-        { timeout: timeoutMs },
+        { timeout: timeoutMs, polling: 100 },
       );
     } catch (error) {
       const diagnostic = await page.evaluate(
@@ -653,6 +653,7 @@ export class PlaywrightBrowserScreenshotProvider {
     try {
       await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
         timeout: 5000,
+        polling: 100,
       });
     } catch (error) {
       const diagnostic = await page
@@ -733,6 +734,7 @@ export class PlaywrightBrowserScreenshotProvider {
     try {
       await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
         timeout: 10000,
+        polling: 100,
       });
 
       // Allow the browser to complete layout and at least two
