@@ -358,7 +358,6 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
 })()
 `;
 
-
 const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
 (() => {
   const describeElement = (element) => {
@@ -458,7 +457,6 @@ const RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT = `
 })()
 `;
 
-
 const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
 (() => {
   const selector =
@@ -557,8 +555,7 @@ export class PlaywrightBrowserScreenshotProvider {
       return;
     }
 
-    const endpoint =
-      this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
+    const endpoint = this.options.cdpEndpoint ?? "http://127.0.0.1:9222";
 
     this.browser = await chromium.connectOverCDP(endpoint);
   }
@@ -600,44 +597,44 @@ export class PlaywrightBrowserScreenshotProvider {
     const page = this.resolvePage();
     const startedAt = Date.now();
     const timeoutMs = 10000;
-    const diagnosticLabel = this.options.diagnosticLabel ?? "unlabelled-browser";
+    const diagnosticLabel =
+      this.options.diagnosticLabel ?? "unlabelled-browser";
 
-  console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
-   diagnosticLabel,
-   timeoutMs,
-   currentUrl: getSafeDiagnosticUrl(),
-  });
-
-    try {
-
-    await page.waitForFunction(
-      WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
-      undefined,
-      { timeout: timeoutMs },
-    );
-  } catch (error) {
-    const diagnostic = await page.evaluate(
-      RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
-    );
-
-    console.error("=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===", {
+    console.log("=== REALITY SCREENSHOT: WAIT FOR RENDERABLE PAGE ===", {
       diagnosticLabel,
       timeoutMs,
-      elapsedMs: Date.now() - startedAt,
-      failureName: error instanceof Error ? error.name : "UnknownError",
-      diagnostic,
+      currentUrl: getSafeDiagnosticUrl(),
     });
 
-    throw new Error("REALITY_PAGE_NOT_RENDERABLE", {
-      cause: error,
-    });
-  }
+    try {
+      await page.waitForFunction(
+        WAIT_FOR_RENDERABLE_SURFACE_SCRIPT,
+        undefined,
+        { timeout: timeoutMs },
+      );
+    } catch (error) {
+      const diagnostic = await page.evaluate(
+        RENDERABLE_SURFACE_DIAGNOSTIC_SCRIPT,
+      );
+
+      console.error("=== REALITY SCREENSHOT: RENDERABLE PAGE TIMEOUT ===", {
+        diagnosticLabel,
+        timeoutMs,
+        elapsedMs: Date.now() - startedAt,
+        failureName: error instanceof Error ? error.name : "UnknownError",
+        diagnostic,
+      });
+
+      throw new Error("REALITY_PAGE_NOT_RENDERABLE", {
+        cause: error,
+      });
+    }
 
     console.log("=== REALITY SCREENSHOT: RENDERABLE PAGE CONFIRMED ===", {
-  diagnosticLabel,
-  elapsedMs: Date.now() - startedAt,
-  currentUrl: getSafeDiagnosticUrl(),
-   });
+      diagnosticLabel,
+      elapsedMs: Date.now() - startedAt,
+      currentUrl: getSafeDiagnosticUrl(),
+    });
   }
 
   async captureContent(): Promise<EvidenceContentSnapshot> {
@@ -646,15 +643,13 @@ export class PlaywrightBrowserScreenshotProvider {
     await this.waitForRenderableSurface();
 
     try {
-      await page.waitForFunction(
-        WAIT_FOR_VISIBLE_CONTENT_SCRIPT,
-        undefined,
-        { timeout: 5000 },
-      );
+      await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
+        timeout: 5000,
+      });
     } catch {
-    console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
-  url: getSafeDiagnosticUrl(),
-    });
+      console.error("=== REALITY CONTENT: VISIBLE CONTENT NOT READY ===", {
+        url: getSafeDiagnosticUrl(),
+      });
 
       throw new Error("REALITY_CONTENT_NOT_CAPTURED");
     }
@@ -688,15 +683,15 @@ export class PlaywrightBrowserScreenshotProvider {
     const page = this.resolvePage();
 
     console.log("=== REALITY SCREENSHOT: CAPTURE START ===", {
-  currentUrl: getSafeDiagnosticUrl(),
-  targetUrl: this.options.targetUrl
-    ? getSafeDiagnosticUrl()
-    : "[URL_REDACTED]",
-   });
+      currentUrl: getSafeDiagnosticUrl(),
+      targetUrl: this.options.targetUrl
+        ? getSafeDiagnosticUrl()
+        : "[URL_REDACTED]",
+    });
 
     if (this.options.targetUrl) {
       console.log("=== REALITY SCREENSHOT: BEFORE GOTO ===", {
-  targetUrl: getSafeDiagnosticUrl(),
+        targetUrl: getSafeDiagnosticUrl(),
       });
 
       await page.goto(this.options.targetUrl, {
@@ -704,7 +699,7 @@ export class PlaywrightBrowserScreenshotProvider {
       });
 
       console.log("=== REALITY SCREENSHOT: AFTER GOTO ===", {
-  url: getSafeDiagnosticUrl(),
+        url: getSafeDiagnosticUrl(),
       });
 
       // Navigation invalidates the previous readiness check.
@@ -716,12 +711,9 @@ export class PlaywrightBrowserScreenshotProvider {
     // reality canvas, which otherwise produces a blank PNG paired with a
     // later, populated DOM snapshot.
     try {
-      await page.waitForFunction(
-        WAIT_FOR_VISIBLE_CONTENT_SCRIPT,
-        undefined,
-        { timeout: 10000 },
-      );
-
+      await page.waitForFunction(WAIT_FOR_VISIBLE_CONTENT_SCRIPT, undefined, {
+        timeout: 10000,
+      });
 
       // Allow the browser to complete layout and at least two
       // animation frames before capturing the screenshot.
@@ -755,10 +747,9 @@ export class PlaywrightBrowserScreenshotProvider {
 
         return browser.document.fonts.ready.then(() => undefined);
       });
-
     } catch {
       console.error("=== REALITY SCREENSHOT: VISIBLE CONTENT NOT READY ===", {
-  url: getSafeDiagnosticUrl(),
+        url: getSafeDiagnosticUrl(),
       });
       throw new Error("REALITY_SCREENSHOT_CONTENT_NOT_READY");
     }
@@ -805,10 +796,10 @@ export class PlaywrightBrowserScreenshotProvider {
         fullPage: false,
         timeout: 15000,
       });
-console.log("=== REALITY SCREENSHOT: PAGE SCREENSHOT COMPLETE ===", {
-  elapsedMs: Date.now() - screenshotStartedAt,
-  bytes: buffer.length,
-});
+      console.log("=== REALITY SCREENSHOT: PAGE SCREENSHOT COMPLETE ===", {
+        elapsedMs: Date.now() - screenshotStartedAt,
+        bytes: buffer.length,
+      });
     } catch (error) {
       const diagnostic =
         error instanceof Error
@@ -856,10 +847,10 @@ console.log("=== REALITY SCREENSHOT: PAGE SCREENSHOT COMPLETE ===", {
     };
 
     console.log("=== REALITY SCREENSHOT: CAPTURE COMPLETE ===", {
-  bytes: buffer.length,
-  url: getSafeDiagnosticUrl(),
-  title: result.title,
-});
+      bytes: buffer.length,
+      url: getSafeDiagnosticUrl(),
+      title: result.title,
+    });
     return result;
   }
 
