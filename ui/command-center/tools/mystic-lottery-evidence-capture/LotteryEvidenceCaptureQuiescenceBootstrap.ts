@@ -201,6 +201,7 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
       throw new AggregateError(
         [error, closeError],
         "Canonical quiescence coordinator host bootstrap failed and cleanup could not close the coordinator; path ownership remains reserved",
+        { cause: error },
       );
     }
     throw new Error(
