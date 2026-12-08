@@ -189,33 +189,33 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
   it(
     "captures visible content when requestAnimationFrame callbacks are stalled",
     async () => {
-    const target = await startHtmlServer(
-      "<!doctype html><html><body><main><h1>Stable Reality Content</h1><p>Independent polling</p></main></body></html>",
-    );
+      const target = await startHtmlServer(
+        "<!doctype html><html><body><main><h1>Stable Reality Content</h1><p>Independent polling</p></main></body></html>",
+      );
 
-    const runtime = runtimeFor(target.url);
+      const runtime = runtimeFor(target.url);
 
-    try {
-      await runtime.start();
+      try {
+        await runtime.start();
 
-      const page = runtime.page();
+        const page = runtime.page();
 
-      await page.evaluate(() => {
-        const stalledRequestAnimationFrame: typeof window.requestAnimationFrame =
-          () => 0;
-        window.requestAnimationFrame = stalledRequestAnimationFrame;
-      });
+        await page.evaluate(() => {
+          const stalledRequestAnimationFrame: typeof window.requestAnimationFrame =
+            () => 0;
+          window.requestAnimationFrame = stalledRequestAnimationFrame;
+        });
 
-      const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
-      const evidence = await provider.captureContent();
+        const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
+        const evidence = await provider.captureContent();
 
-      expect(evidence.source.url).toBe(target.url);
-      expect(evidence.visibleText).toContain("Stable Reality Content");
-      expect(evidence.visibleText).toContain("Independent polling");
-    } finally {
-      await runtime.stop();
-      await target.close();
-    }
+        expect(evidence.source.url).toBe(target.url);
+        expect(evidence.visibleText).toContain("Stable Reality Content");
+        expect(evidence.visibleText).toContain("Independent polling");
+      } finally {
+        await runtime.stop();
+        await target.close();
+      }
     },
     15000,
   );
