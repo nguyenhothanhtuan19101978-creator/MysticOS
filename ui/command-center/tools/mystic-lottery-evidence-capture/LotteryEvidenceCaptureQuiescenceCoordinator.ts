@@ -268,7 +268,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   private closed = false;
 
   constructor(options: LotteryEvidenceCaptureQuiescenceCoordinatorOptions) {
-    this.databasePath = canonicalDatabasePath(options.databasePath);
+    this.databasePath = canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(options.databasePath);
     this.coordinatorId = randomUUID();
     this.participantManifestDigest = manifestDigest();
     this.busyTimeoutMs = options.busyTimeoutMs ?? DEFAULT_BUSY_TIMEOUT_MS;
