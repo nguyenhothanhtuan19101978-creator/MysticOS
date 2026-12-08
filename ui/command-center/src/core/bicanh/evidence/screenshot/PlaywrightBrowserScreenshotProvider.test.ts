@@ -186,7 +186,9 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
     }
   });
 
-  it("captures visible content when requestAnimationFrame callbacks are stalled", async () => {
+  it(
+    "captures visible content when requestAnimationFrame callbacks are stalled",
+    async () => {
     const target = await startHtmlServer(
       "<!doctype html><html><body><main><h1>Stable Reality Content</h1><p>Independent polling</p></main></body></html>",
     );
@@ -214,7 +216,9 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
       await runtime.stop();
       await target.close();
     }
-  }, 15000);
+    },
+    15000,
+  );
 
   it("excludes off-viewport elements and text hidden inside visible elements", async () => {
     const target = await startHtmlServer(`
