@@ -107,8 +107,9 @@ function requireDependency(value: unknown): DependencyRecord {
 export function openLotteryEvidenceCaptureQuiescenceHost(
   options: LotteryEvidenceCaptureQuiescenceHostOptions,
 ): LotteryEvidenceCaptureQuiescenceHost {
-  const databasePath =
-    canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(options.databasePath);
+  const databasePath = canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
+    options.databasePath,
+  );
   if (activeHostTokensByDatabasePath.has(databasePath)) {
     throw new Error(
       "A canonical quiescence coordinator host is already open for this database path",
@@ -139,7 +140,8 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
     const status = coordinator.getStatus();
     if (
       status.schemaVersion !== EXPECTED_STORAGE_SCHEMA_VERSION ||
-      status.participantManifestDigest !== coordinator.participantManifestDigest ||
+      status.participantManifestDigest !==
+        coordinator.participantManifestDigest ||
       coordinator.databasePath !== databasePath
     ) {
       throw new Error(
@@ -186,8 +188,10 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
       }
     }
 
-    if (!closeFailed &&
-        activeHostTokensByDatabasePath.get(databasePath) === hostToken) {
+    if (
+      !closeFailed &&
+      activeHostTokensByDatabasePath.get(databasePath) === hostToken
+    ) {
       activeHostTokensByDatabasePath.delete(databasePath);
     }
 
