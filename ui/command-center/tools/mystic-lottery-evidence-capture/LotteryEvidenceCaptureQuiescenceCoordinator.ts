@@ -105,7 +105,7 @@ function isNodeError(error: unknown, code: string): boolean {
     "code" in error && (error as { code?: unknown }).code === code;
 }
 
-function canonicalDatabasePath(databasePath: string): string {
+export function canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(databasePath: string): string {
   if (typeof databasePath !== "string" || !databasePath.trim() || databasePath === ":memory:") {
     throw new Error("Quiescence coordinator requires a persistent SQLite path");
   }
@@ -117,8 +117,7 @@ function canonicalDatabasePath(databasePath: string): string {
   try {
     const info = lstatSync(canonicalPath);
     if (info.isSymbolicLink() || !info.isFile()) {
-      throw new Error("Quiescence coordinator database must be a regular non-symlink file");
-    }
+      throw new Error("Quiescence coordinator database must be a regular non-symlink file");    }
   } catch (error) {
     if (!isNodeError(error, "ENOENT")) throw error;
   }
@@ -237,8 +236,7 @@ export interface LotteryEvidenceCaptureQuiescenceFreezeCapability {
   readonly participantManifestDigest: string;
 }
 
-export type LotteryEvidenceCaptureQuiescenceFreezeResult =
-  | {
+export type LotteryEvidenceCaptureQuiescenceFreezeResult =  | {
       readonly disposition: "frozen";
       readonly attempt: LotteryEvidenceCaptureQuiescenceFreezeAttempt;
       readonly capability: LotteryEvidenceCaptureQuiescenceFreezeCapability;
@@ -357,8 +355,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         )
       `);
       this.database.exec(`
-        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_operation_leases (
-          lease_id TEXT PRIMARY KEY NOT NULL,
+        CREATE TABLE IF NOT EXISTS lottery_evidence_capture_quiescence_operation_leases (          lease_id TEXT PRIMARY KEY NOT NULL,
           epoch INTEGER NOT NULL CHECK (epoch >= 0),
           operation_kind TEXT NOT NULL,
           participant_ids_json TEXT NOT NULL,
@@ -477,8 +474,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           lease_inventory_sha256 TEXT NOT NULL,
           authority_id TEXT NOT NULL,
           authority_public_key_sha256 TEXT NOT NULL,
-          evidence_reference TEXT NOT NULL,
-          evidence_sha256 TEXT NOT NULL,
+          evidence_reference TEXT NOT NULL,          evidence_sha256 TEXT NOT NULL,
           attestation_sha256 TEXT NOT NULL,
           signature_sha256 TEXT NOT NULL,
           verified_at TEXT NOT NULL,
@@ -597,8 +593,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     operationKind: string,
     participantIds: readonly LotteryEvidenceCaptureQuiescenceParticipantId[],
   ): OperationContext {
-    const normalized = this.normalizeParticipantIds(participantIds);
-    return this.transaction(() => {
+    const normalized = this.normalizeParticipantIds(participantIds);    return this.transaction(() => {
       const state = this.requireState();
       if (state.mode !== "OPEN") {
         throw new Error("Quiescence coordinator rejects new operations while mode is " + state.mode);
@@ -718,7 +713,6 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       });
     }
   }
-
   private async executeWithinCurrentContext<T>(work: () => T | PromiseLike<T>): Promise<T> {
     const value = await work();
     return value as T;
@@ -837,8 +831,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   private getLeaseCount(beforeEpoch?: number): number {
     const row = (beforeEpoch === undefined
       ? this.database.prepare(
-          "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases",
-        ).get()
+          "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases",        ).get()
       : this.database.prepare(
           "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases WHERE epoch < ?",
         ).get(beforeEpoch)) as { count: number };
@@ -957,8 +950,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
     }
     return Object.freeze({
       payload,
-      serializedPayload,
-      attestationSha256: createHash("sha256").update(serializedPayload, "utf8").digest("hex"),
+      serializedPayload,      attestationSha256: createHash("sha256").update(serializedPayload, "utf8").digest("hex"),
       signatureSha256: createHash("sha256").update(signature).digest("hex"),
       authorityPublicKeySha256: trustedAuthority.publicKeySha256,
     });
@@ -1077,8 +1069,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       schemaVersion: state.schema_version,
       mode: state.mode,
       epoch: state.epoch,
-      freezeId: state.freeze_id,
-      freezeOwnerInstanceId: state.freeze_owner_instance_id,
+      freezeId: state.freeze_id,      freezeOwnerInstanceId: state.freeze_owner_instance_id,
       freezeOwnerHost: state.freeze_owner_host,
       freezeOwnerPid: state.freeze_owner_pid,
       freezeStartedAt: state.freeze_started_at,
@@ -1197,8 +1188,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
   async acquireFreeze(
     timeoutMs: number,
     pollIntervalMs = DEFAULT_DRAIN_POLL_INTERVAL_MS,
-  ): Promise<LotteryEvidenceCaptureQuiescenceFreezeResult> {
-    const attempt = this.beginFreeze();
+  ): Promise<LotteryEvidenceCaptureQuiescenceFreezeResult> {    const attempt = this.beginFreeze();
     return this.waitForDrain(attempt, timeoutMs, pollIntervalMs);
   }
 
@@ -1317,8 +1307,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         validated.signatureSha256,
         payload.evidence.verifiedAt,
         reconciledAt,
-      );
-      const deletion = this.database.prepare(
+      );      const deletion = this.database.prepare(
         "DELETE FROM lottery_evidence_capture_quiescence_operation_leases WHERE lease_id = ? AND epoch = ? AND owner_instance_id = ?",
       ).run(payload.lease.leaseId, payload.lease.epoch, payload.lease.ownerInstanceId);
       if (Number(deletion.changes) !== 1) {
@@ -1437,8 +1426,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       const state = this.requireState();
       if (state.mode !== "FROZEN" || state.freeze_id !== record.freezeId ||
           state.epoch !== record.epoch ||
-          state.freeze_owner_instance_id !== this.processInstanceId ||
-          this.getLeaseCount(record.epoch) !== 0) {
+          state.freeze_owner_instance_id !== this.processInstanceId ||          this.getLeaseCount(record.epoch) !== 0) {
         throw new Error("Quiescence freeze cannot complete without exact FROZEN ownership and zero active leases");
       }
       const completedAt = this.currentTime();
