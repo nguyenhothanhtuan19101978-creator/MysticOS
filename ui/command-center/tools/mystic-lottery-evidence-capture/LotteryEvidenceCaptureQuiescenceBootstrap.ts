@@ -20,7 +20,13 @@ const bootstrapParticipantIds = [
 export type LotteryEvidenceCaptureQuiescenceBootstrapParticipantId =
   (typeof bootstrapParticipantIds)[number];
 
+export type LotteryEvidenceCaptureQuiescenceHostOptions = Pick<
+  LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
+  "databasePath" | "busyTimeoutMs" | "ownerTerminationAuthorities"
+>;
+
 const bootstrapParticipantSet = new Set<string>(bootstrapParticipantIds);
+const activeHostTokensByDatabasePath = new Map<string, object>();
 
 export interface LotteryEvidenceCaptureQuiescenceCoordinatorDependency {
   readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinator;
@@ -83,19 +89,44 @@ function requireDependency(value: unknown): DependencyRecord {
     );
   }
 
+  if (
+    activeHostTokensByDatabasePath.get(record.databasePath) === undefined
+  ) {
+    throw new Error(
+      "Canonical quiescence coordinator host is no longer registered",
+    );
+  }
+
   return record;
 }
 
 /**
  * Initialize the one coordinator instance owned by a host composition.
  *
- * This opens only the coordinator control-plane database. It deliberately
+ * Host identity and clock values are taken from the running process, not from
+ * configuration. This opens only the coordinator control-plane database; it
  * constructs no evidence adapters and registers no route, scheduler or worker.
  */
 export function openLotteryEvidenceCaptureQuiescenceHost(
-  options: LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
+  options: LotteryEvidenceCaptureQuiescenceHostOptions,
 ): LotteryEvidenceCaptureQuiescenceHost {
-  const coordinator = new LotteryEvidenceCaptureQuiescenceCoordinator(options);
+  const coordinatorOptions: LotteryEvidenceCaptureQuiescenceCoordinatorOptions =
+    {
+      databasePath: options.databasePath,
+      ...(options.busyTimeoutMs === undefined
+        ? {}
+        : { busyTimeoutMs: options.busyTimeoutMs }),
+      ...(options.ownerTerminationAuthorities === undefined
+        ? {}
+        : {
+            ownerTerminationAuthorities: options.ownerTerminationAuthorities,
+          }),
+    };
+  const coordinator =
+    new LotteryEvidenceCaptureQuiescenceCoordinator(coordinatorOptions);
+
+  let registeredDatabasePath: string | null = null;
+  let hostToken: object | null = null;
 
   try {
     const status = coordinator.getStatus();
@@ -108,18 +139,29 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
       );
     }
 
+    const databasePath = coordinator.databasePath;
+    if (activeHostTokensByDatabasePath.has(databasePath)) {
+      throw new Error(
+        "A canonical quiescence coordinator host is already open for this database path",
+      );
+    }
+
+    hostToken = Object.freeze({});
+    activeHostTokensByDatabasePath.set(databasePath, hostToken);
+    registeredDatabasePath = databasePath;
+
     const dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency =
       Object.freeze({
         coordinator,
         coordinatorId: coordinator.coordinatorId,
-        databasePath: coordinator.databasePath,
+        databasePath,
         participantManifestDigest: coordinator.participantManifestDigest,
       });
 
     issuedDependencies.set(dependency, {
       coordinator,
       coordinatorId: coordinator.coordinatorId,
-      databasePath: coordinator.databasePath,
+      databasePath,
       participantManifestDigest: coordinator.participantManifestDigest,
     });
 
@@ -130,12 +172,26 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
         if (closed) return;
         coordinator.close();
         closed = true;
+        if (
+          activeHostTokensByDatabasePath.get(databasePath) === hostToken
+        ) {
+          activeHostTokensByDatabasePath.delete(databasePath);
+        }
       },
     });
   } catch (error) {
+    if (
+      registeredDatabasePath !== null &&
+      hostToken !== null &&
+      activeHostTokensByDatabasePath.get(registeredDatabasePath) === hostToken
+    ) {
+      activeHostTokensByDatabasePath.delete(registeredDatabasePath);
+    }
     coordinator.close();
+    const message =
+      error instanceof Error ? error.message : "unknown bootstrap error";
     throw new Error(
-      "Canonical quiescence coordinator host bootstrap failed",
+      "Canonical quiescence coordinator host bootstrap failed: " + message,
       { cause: error },
     );
   }
@@ -180,8 +236,7 @@ export function assertLotteryEvidenceCaptureQuiescenceDependencyGraph(
  */
 export function constructLotteryEvidenceCaptureProtectedAdapter<T>(input: {
   readonly dependency: unknown;
-  readonly participantId:
-    LotteryEvidenceCaptureQuiescenceBootstrapParticipantId;
+  readonly participantId: LotteryEvidenceCaptureQuiescenceBootstrapParticipantId;
   readonly construct: () => T;
 }): T {
   if (
