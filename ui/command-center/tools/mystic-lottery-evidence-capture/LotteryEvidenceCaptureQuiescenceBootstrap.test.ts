@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -10,7 +10,11 @@ import {
   openLotteryEvidenceCaptureQuiescenceHost,
   type LotteryEvidenceCaptureQuiescenceBootstrapParticipantId,
   type LotteryEvidenceCaptureQuiescenceHost,
+  type LotteryEvidenceCaptureQuiescenceHostOptions,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+
+type BootstrapParticipant =
+  LotteryEvidenceCaptureQuiescenceBootstrapParticipantId;
 
 const roots: string[] = [];
 const hosts: LotteryEvidenceCaptureQuiescenceHost[] = [];
@@ -41,9 +45,6 @@ function makeHost(): {
   roots.push(root);
   const host = openLotteryEvidenceCaptureQuiescenceHost({
     databasePath: join(root, "control", "quiescence.sqlite"),
-    hostId: "synthetic-host",
-    processId: 4242,
-    now: () => new Date("2026-12-08T00:00:00.000Z"),
   });
   hosts.push(host);
   return { root, host };
@@ -192,15 +193,14 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
 
   it("supports all declared synchronous bootstrap participants", () => {
     const { host } = makeHost();
-    const participants: readonly LotteryEvidenceCaptureQuiescenceBootstrapParticipantId[] =
-      [
-        "attempt.bootstrap",
-        "audit.bootstrap",
-        "archive.bootstrap",
-        "activation.bootstrap",
-        "registry.bootstrap",
-        "anchor.prepared.bootstrap",
-      ];
+    const participants: readonly BootstrapParticipant[] = [
+      "attempt.bootstrap",
+      "audit.bootstrap",
+      "archive.bootstrap",
+      "activation.bootstrap",
+      "registry.bootstrap",
+      "anchor.prepared.bootstrap",
+    ];
 
     for (const participantId of participants) {
       expect(
@@ -226,7 +226,61 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
         first.host.dependency,
         second.host.dependency,
       ]),
-    ).toThrow(/share one canonical quiescence coordinator instance and manifest/);
+    ).toThrow(/share one canonical quiescence coordinator/);
+  });
+
+  it("rejects duplicate hosts for the same canonical database path", () => {
+    const { root, host } = makeHost();
+    const equivalentPath = join(
+      root,
+      ".",
+      "control",
+      "quiescence.sqlite",
+    );
+
+    expect(() =>
+      openLotteryEvidenceCaptureQuiescenceHost({
+        databasePath: equivalentPath,
+      }),
+    ).toThrow(/already open for this database path/);
+
+    expect(host.dependency.coordinator.getStatus().mode).toBe("OPEN");
+
+    host.close();
+    const reopened = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: host.dependency.databasePath,
+    });
+    hosts.push(reopened);
+    expect(reopened.dependency.databasePath).toBe(
+      host.dependency.databasePath,
+    );
+  });
+
+  it("uses process identity and system time, not caller-supplied overrides", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-quiescence-identity-"));
+    roots.push(root);
+    const untrustedOptions = {
+      databasePath: join(root, "quiescence.sqlite"),
+      hostId: "forged-host",
+      processId: 1,
+      now: () => new Date("2000-01-01T00:00:00.000Z"),
+    };
+    const host = openLotteryEvidenceCaptureQuiescenceHost(
+      untrustedOptions as unknown as LotteryEvidenceCaptureQuiescenceHostOptions,
+    );
+    hosts.push(host);
+
+    const lease = await host.dependency.coordinator.runOperation(
+      "xosomb.capture",
+      () => host.dependency.coordinator.listActiveLeases()[0],
+    );
+    if (!lease) throw new Error("Synthetic operation lease was not recorded");
+
+    expect(lease.ownerHost).toBe(hostname());
+    expect(lease.ownerPid).toBe(process.pid);
+    expect(Date.parse(lease.acquiredAt)).toBeGreaterThan(
+      Date.parse("2000-01-01T00:00:00.000Z"),
+    );
   });
 
   it("rejects empty or forged dependency graphs", () => {
@@ -246,8 +300,6 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     expect(() =>
       openLotteryEvidenceCaptureQuiescenceHost({
         databasePath: ":memory:",
-        hostId: "synthetic-host",
-        processId: 4242,
       }),
     ).toThrow(/requires a persistent SQLite path/);
   });
