@@ -24,11 +24,19 @@ afterEach(() => {
     }
   }
   for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
   }
 });
 
-function makeHost(): { root: string; host: LotteryEvidenceCaptureQuiescenceHost } {
+function makeHost(): {
+  root: string;
+  host: LotteryEvidenceCaptureQuiescenceHost;
+} {
   const root = mkdtempSync(join(tmpdir(), "mystic-quiescence-bootstrap-"));
   roots.push(root);
   const host = openLotteryEvidenceCaptureQuiescenceHost({
@@ -42,7 +50,7 @@ function makeHost(): { root: string; host: LotteryEvidenceCaptureQuiescenceHost 
 }
 
 describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
-  it("initializes the canonical control database before protected adapter construction", () => {
+  it("opens the coordinator before protected adapter construction", () => {
     const { root, host } = makeHost();
     const adapterPath = join(root, "audit.sqlite");
     expect(existsSync(adapterPath)).toBe(false);
@@ -51,15 +59,20 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
       dependency: host.dependency,
       participantId: "audit.bootstrap",
       construct: () => {
-        const current = host.dependency.coordinator.getCurrentOperationSnapshot();
+        const current =
+          host.dependency.coordinator.getCurrentOperationSnapshot();
         expect(current).not.toBeNull();
         expect(current?.operationKind).toBe("direct:audit.bootstrap");
         expect(current?.participantIds).toEqual(["audit.bootstrap"]);
-        expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(1);
+        expect(
+          host.dependency.coordinator.getStatus().activeLeaseCount,
+        ).toBe(1);
 
         const database = new DatabaseSync(adapterPath);
         try {
-          database.exec("CREATE TABLE bootstrap_probe (id INTEGER PRIMARY KEY)");
+          database.exec(
+            "CREATE TABLE bootstrap_probe (id INTEGER PRIMARY KEY)",
+          );
         } finally {
           database.close();
         }
@@ -73,7 +86,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
-  it("rejects missing and forged dependencies before invoking a constructor callback", () => {
+  it("rejects missing or forged dependencies before construction", () => {
     const { root, host } = makeHost();
     const adapterPath = join(root, "must-not-open.sqlite");
     let invoked = false;
@@ -82,133 +95,160 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
       new DatabaseSync(adapterPath).close();
     };
 
-    expect(() => constructLotteryEvidenceCaptureProtectedAdapter({
-      dependency: undefined,
-      participantId: "audit.bootstrap",
-      construct,
-    })).toThrow(/canonical quiescence coordinator dependency is required/);
+    expect(() =>
+      constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: undefined,
+        participantId: "audit.bootstrap",
+        construct,
+      }),
+    ).toThrow(/canonical quiescence coordinator dependency is required/);
 
     const forged = {
       ...host.dependency,
       participantManifestDigest: "f".repeat(64),
     };
-    expect(() => constructLotteryEvidenceCaptureProtectedAdapter({
-      dependency: forged,
-      participantId: "audit.bootstrap",
-      construct,
-    })).toThrow(/not issued by the canonical host bootstrap/);
+    expect(() =>
+      constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: forged,
+        participantId: "audit.bootstrap",
+        construct,
+      }),
+    ).toThrow(/not issued by the canonical host bootstrap/);
 
     expect(invoked).toBe(false);
     expect(existsSync(adapterPath)).toBe(false);
   });
 
-  it("rejects a closed coordinator before the protected constructor callback", () => {
+  it("rejects construction after coordinator close", () => {
     const { root, host } = makeHost();
     const adapterPath = join(root, "closed-coordinator.sqlite");
     host.close();
     let invoked = false;
 
-    expect(() => constructLotteryEvidenceCaptureProtectedAdapter({
-      dependency: host.dependency,
-      participantId: "audit.bootstrap",
-      construct: () => {
-        invoked = true;
-        new DatabaseSync(adapterPath).close();
-      },
-    })).toThrow(/Quiescence coordinator is closed/);
+    expect(() =>
+      constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: host.dependency,
+        participantId: "audit.bootstrap",
+        construct: () => {
+          invoked = true;
+          new DatabaseSync(adapterPath).close();
+        },
+      }),
+    ).toThrow(/Quiescence coordinator is closed/);
 
     expect(invoked).toBe(false);
     expect(existsSync(adapterPath)).toBe(false);
   });
 
-  it("rejects protected bootstrap while the coordinator is frozen before touching the adapter path", async () => {
+  it("rejects bootstrap while frozen before adapter I/O", async () => {
     const { root, host } = makeHost();
     const adapterPath = join(root, "frozen-bootstrap.sqlite");
     const attempt = host.dependency.coordinator.beginFreeze();
-    const result = await host.dependency.coordinator.waitForDrain(attempt, 100, 1);
+    const result = await host.dependency.coordinator.waitForDrain(
+      attempt,
+      100,
+      1,
+    );
     expect(result.disposition).toBe("frozen");
 
-    expect(() => constructLotteryEvidenceCaptureProtectedAdapter({
-      dependency: host.dependency,
-      participantId: "audit.bootstrap",
-      construct: () => new DatabaseSync(adapterPath).close(),
-    })).toThrow(/rejects new operations while mode is FROZEN/);
+    expect(() =>
+      constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: host.dependency,
+        participantId: "audit.bootstrap",
+        construct: () => new DatabaseSync(adapterPath).close(),
+      }),
+    ).toThrow(/rejects new operations while mode is FROZEN/);
     expect(existsSync(adapterPath)).toBe(false);
   });
 
-  it("reuses the exact parent operation lease for nested adapter bootstrap", async () => {
+  it("reuses the parent operation lease for nested bootstrap", async () => {
     const { host } = makeHost();
     let parentLeaseId: string | null = null;
     let bootstrapLeaseId: string | null = null;
 
-    await host.dependency.coordinator.runOperation("recovery.orchestrator", async () => {
-      parentLeaseId =
-        host.dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
-      constructLotteryEvidenceCaptureProtectedAdapter({
-        dependency: host.dependency,
-        participantId: "audit.bootstrap",
-        construct: () => {
-          bootstrapLeaseId =
-            host.dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
-          return undefined;
-        },
-      });
-    });
+    await host.dependency.coordinator.runOperation(
+      "recovery.orchestrator",
+      async () => {
+        parentLeaseId =
+          host.dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ??
+          null;
+        constructLotteryEvidenceCaptureProtectedAdapter({
+          dependency: host.dependency,
+          participantId: "audit.bootstrap",
+          construct: () => {
+            bootstrapLeaseId =
+              host.dependency.coordinator.getCurrentOperationSnapshot()
+                ?.leaseId ?? null;
+            return undefined;
+          },
+        });
+      },
+    );
 
     expect(parentLeaseId).not.toBeNull();
     expect(bootstrapLeaseId).toBe(parentLeaseId);
     expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
-  it("accepts all and only the declared synchronous bootstrap participants", () => {
+  it("supports all declared synchronous bootstrap participants", () => {
     const { host } = makeHost();
-    const participants: readonly LotteryEvidenceCaptureQuiescenceBootstrapParticipantId[] = [
-      "attempt.bootstrap",
-      "audit.bootstrap",
-      "archive.bootstrap",
-      "activation.bootstrap",
-      "registry.bootstrap",
-      "anchor.prepared.bootstrap",
-    ];
+    const participants: readonly LotteryEvidenceCaptureQuiescenceBootstrapParticipantId[] =
+      [
+        "attempt.bootstrap",
+        "audit.bootstrap",
+        "archive.bootstrap",
+        "activation.bootstrap",
+        "registry.bootstrap",
+        "anchor.prepared.bootstrap",
+      ];
 
     for (const participantId of participants) {
-      expect(constructLotteryEvidenceCaptureProtectedAdapter({
-        dependency: host.dependency,
-        participantId,
-        construct: () => participantId,
-      })).toBe(participantId);
+      expect(
+        constructLotteryEvidenceCaptureProtectedAdapter({
+          dependency: host.dependency,
+          participantId,
+          construct: () => participantId,
+        }),
+      ).toBe(participantId);
     }
     expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
-  it("rejects mixed coordinator instances even when they share the same code manifest", () => {
+  it("rejects mixed coordinator instances with the same code manifest", () => {
     const first = makeHost();
     const second = makeHost();
 
     expect(first.host.dependency.participantManifestDigest).toBe(
       second.host.dependency.participantManifestDigest,
     );
-    expect(() => assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
-      first.host.dependency,
-      second.host.dependency,
-    ])).toThrow(/share one canonical quiescence coordinator instance and manifest/);
+    expect(() =>
+      assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+        first.host.dependency,
+        second.host.dependency,
+      ]),
+    ).toThrow(/share one canonical quiescence coordinator instance and manifest/);
   });
 
-  it("rejects an empty or forged dependency graph", () => {
+  it("rejects empty or forged dependency graphs", () => {
     const { host } = makeHost();
-    expect(() => assertLotteryEvidenceCaptureQuiescenceDependencyGraph([]))
-      .toThrow(/must contain at least one component/);
-    expect(() => assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
-      host.dependency,
-      { ...host.dependency, participantManifestDigest: "e".repeat(64) },
-    ])).toThrow(/not issued by the canonical host bootstrap/);
+    expect(() =>
+      assertLotteryEvidenceCaptureQuiescenceDependencyGraph([]),
+    ).toThrow(/must contain at least one component/);
+    expect(() =>
+      assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+        host.dependency,
+        { ...host.dependency, participantManifestDigest: "e".repeat(64) },
+      ]),
+    ).toThrow(/not issued by the canonical host bootstrap/);
   });
 
-  it("rejects a non-persistent coordinator database path", () => {
-    expect(() => openLotteryEvidenceCaptureQuiescenceHost({
-      databasePath: ":memory:",
-      hostId: "synthetic-host",
-      processId: 4242,
-    })).toThrow(/requires a persistent SQLite path/);
+  it("rejects in-memory coordinator paths", () => {
+    expect(() =>
+      openLotteryEvidenceCaptureQuiescenceHost({
+        databasePath: ":memory:",
+        hostId: "synthetic-host",
+        processId: 4242,
+      }),
+    ).toThrow(/requires a persistent SQLite path/);
   });
 });
