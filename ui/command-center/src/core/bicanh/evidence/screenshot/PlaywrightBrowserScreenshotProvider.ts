@@ -672,7 +672,7 @@ export class PlaywrightBrowserScreenshotProvider {
         diagnostic,
       });
 
-      throw new Error("REALITY_CONTENT_NOT_CAPTURED");
+      throw new Error("REALITY_CONTENT_NOT_CAPTURED", { cause: error });
     }
 
     const result = (await page.evaluate(
