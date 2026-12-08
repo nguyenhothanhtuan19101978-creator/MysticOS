@@ -89,9 +89,7 @@ function requireDependency(value: unknown): DependencyRecord {
     );
   }
 
-  if (
-    activeHostTokensByDatabasePath.get(record.databasePath) === undefined
-  ) {
+  if (!activeHostTokensByDatabasePath.has(record.databasePath)) {
     throw new Error(
       "Canonical quiescence coordinator host is no longer registered",
     );

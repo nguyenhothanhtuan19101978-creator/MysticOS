@@ -256,6 +256,32 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     );
   });
 
+  it("retains path ownership when close is blocked by an active operation", async () => {
+    const { host } = makeHost();
+
+    await host.dependency.coordinator.runOperation(
+      "xosomb.capture",
+      async () => {
+        expect(() => host.close()).toThrow(
+          /cannot close while local operation scopes are active/i,
+        );
+        expect(() =>
+          openLotteryEvidenceCaptureQuiescenceHost({
+            databasePath: host.dependency.databasePath,
+          }),
+        ).toThrow(/already open for this database path/);
+      },
+    );
+
+    expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    host.close();
+
+    const reopened = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: host.dependency.databasePath,
+    });
+    hosts.push(reopened);
+  });
+
   it("ignores caller overrides for process identity and time", async () => {
     const root = mkdtempSync(join(tmpdir(), "mystic-quiescence-identity-"));
     roots.push(root);
