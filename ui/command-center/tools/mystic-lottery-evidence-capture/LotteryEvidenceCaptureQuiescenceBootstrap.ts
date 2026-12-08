@@ -1,8 +1,6 @@
-import type {
-  LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
-} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 import {
   LotteryEvidenceCaptureQuiescenceCoordinator,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
 } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 import type {
   LotteryEvidenceCaptureQuiescenceParticipantId,
@@ -47,7 +45,9 @@ const issuedDependencies = new WeakMap<object, DependencyRecord>();
 
 function requireDependency(value: unknown): DependencyRecord {
   if (typeof value !== "object" || value === null) {
-    throw new Error("A canonical quiescence coordinator dependency is required");
+    throw new Error(
+      "A canonical quiescence coordinator dependency is required",
+    );
   }
 
   const record = issuedDependencies.get(value);
@@ -57,7 +57,8 @@ function requireDependency(value: unknown): DependencyRecord {
     );
   }
 
-  const dependency = value as LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
+  const dependency =
+    value as LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   if (
     dependency.coordinator !== record.coordinator ||
     dependency.coordinatorId !== record.coordinatorId ||
@@ -74,7 +75,8 @@ function requireDependency(value: unknown): DependencyRecord {
     status.participantManifestDigest !== record.participantManifestDigest ||
     record.coordinator.coordinatorId !== record.coordinatorId ||
     record.coordinator.databasePath !== record.databasePath ||
-    record.coordinator.participantManifestDigest !== record.participantManifestDigest
+    record.coordinator.participantManifestDigest !==
+      record.participantManifestDigest
   ) {
     throw new Error(
       "Quiescence coordinator dependency has an incompatible schema, path or participant manifest",
@@ -178,7 +180,8 @@ export function assertLotteryEvidenceCaptureQuiescenceDependencyGraph(
  */
 export function constructLotteryEvidenceCaptureProtectedAdapter<T>(input: {
   readonly dependency: unknown;
-  readonly participantId: LotteryEvidenceCaptureQuiescenceBootstrapParticipantId;
+  readonly participantId:
+    LotteryEvidenceCaptureQuiescenceBootstrapParticipantId;
   readonly construct: () => T;
 }): T {
   if (
