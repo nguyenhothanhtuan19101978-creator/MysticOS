@@ -175,23 +175,25 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
       },
     });
   } catch (error) {
+    let closeFailed = false;
     let closeError: unknown;
     if (coordinator !== null) {
       try {
         coordinator.close();
       } catch (failure) {
+        closeFailed = true;
         closeError = failure;
       }
     }
 
-    if (closeError === undefined &&
+    if (!closeFailed &&
         activeHostTokensByDatabasePath.get(databasePath) === hostToken) {
       activeHostTokensByDatabasePath.delete(databasePath);
     }
 
     const message =
       error instanceof Error ? error.message : "unknown bootstrap error";
-    if (closeError !== undefined) {
+    if (closeFailed) {
       throw new AggregateError(
         [error, closeError],
         "Canonical quiescence coordinator host bootstrap failed and cleanup could not close the coordinator; path ownership remains reserved",
