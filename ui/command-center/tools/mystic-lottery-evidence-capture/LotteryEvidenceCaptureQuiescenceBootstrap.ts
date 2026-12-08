@@ -1,4 +1,5 @@
 import {
+  canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath,
   LotteryEvidenceCaptureQuiescenceCoordinator,
   type LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
 } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
@@ -106,46 +107,45 @@ function requireDependency(value: unknown): DependencyRecord {
 export function openLotteryEvidenceCaptureQuiescenceHost(
   options: LotteryEvidenceCaptureQuiescenceHostOptions,
 ): LotteryEvidenceCaptureQuiescenceHost {
-  const coordinatorOptions: LotteryEvidenceCaptureQuiescenceCoordinatorOptions =
-    {
-      databasePath: options.databasePath,
-      ...(options.busyTimeoutMs === undefined
-        ? {}
-        : { busyTimeoutMs: options.busyTimeoutMs }),
-      ...(options.ownerTerminationAuthorities === undefined
-        ? {}
-        : {
-            ownerTerminationAuthorities: options.ownerTerminationAuthorities,
-          }),
-    };
-  const coordinator = new LotteryEvidenceCaptureQuiescenceCoordinator(
-    coordinatorOptions,
-  );
+  const databasePath =
+    canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(options.databasePath);
+  if (activeHostTokensByDatabasePath.has(databasePath)) {
+    throw new Error(
+      "A canonical quiescence coordinator host is already open for this database path",
+    );
+  }
 
-  let registeredDatabasePath: string | null = null;
-  let hostToken: object | null = null;
+  const hostToken = Object.freeze({});
+  activeHostTokensByDatabasePath.set(databasePath, hostToken);
+  let coordinator: LotteryEvidenceCaptureQuiescenceCoordinator | null = null;
 
   try {
+    const coordinatorOptions: LotteryEvidenceCaptureQuiescenceCoordinatorOptions =
+      {
+        databasePath,
+        ...(options.busyTimeoutMs === undefined
+          ? {}
+          : { busyTimeoutMs: options.busyTimeoutMs }),
+        ...(options.ownerTerminationAuthorities === undefined
+          ? {}
+          : {
+              ownerTerminationAuthorities: options.ownerTerminationAuthorities,
+            }),
+      };
+    coordinator = new LotteryEvidenceCaptureQuiescenceCoordinator(
+      coordinatorOptions,
+    );
+
     const status = coordinator.getStatus();
     if (
       status.schemaVersion !== EXPECTED_STORAGE_SCHEMA_VERSION ||
-      status.participantManifestDigest !== coordinator.participantManifestDigest
+      status.participantManifestDigest !== coordinator.participantManifestDigest ||
+      coordinator.databasePath !== databasePath
     ) {
       throw new Error(
-        "Canonical quiescence coordinator bootstrap returned an incompatible schema or manifest",
+        "Canonical quiescence coordinator bootstrap returned an incompatible schema, path or manifest",
       );
     }
-
-    const databasePath = coordinator.databasePath;
-    if (activeHostTokensByDatabasePath.has(databasePath)) {
-      throw new Error(
-        "A canonical quiescence coordinator host is already open for this database path",
-      );
-    }
-
-    hostToken = Object.freeze({});
-    activeHostTokensByDatabasePath.set(databasePath, hostToken);
-    registeredDatabasePath = databasePath;
 
     const dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency =
       Object.freeze({
@@ -167,7 +167,7 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
       dependency,
       close() {
         if (closed) return;
-        coordinator.close();
+        coordinator?.close();
         closed = true;
         if (activeHostTokensByDatabasePath.get(databasePath) === hostToken) {
           activeHostTokensByDatabasePath.delete(databasePath);
@@ -175,16 +175,28 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
       },
     });
   } catch (error) {
-    if (
-      registeredDatabasePath !== null &&
-      hostToken !== null &&
-      activeHostTokensByDatabasePath.get(registeredDatabasePath) === hostToken
-    ) {
-      activeHostTokensByDatabasePath.delete(registeredDatabasePath);
+    let closeError: unknown;
+    if (coordinator !== null) {
+      try {
+        coordinator.close();
+      } catch (failure) {
+        closeError = failure;
+      }
     }
-    coordinator.close();
+
+    if (closeError === undefined &&
+        activeHostTokensByDatabasePath.get(databasePath) === hostToken) {
+      activeHostTokensByDatabasePath.delete(databasePath);
+    }
+
     const message =
       error instanceof Error ? error.message : "unknown bootstrap error";
+    if (closeError !== undefined) {
+      throw new AggregateError(
+        [error, closeError],
+        "Canonical quiescence coordinator host bootstrap failed and cleanup could not close the coordinator; path ownership remains reserved",
+      );
+    }
     throw new Error(
       "Canonical quiescence coordinator host bootstrap failed: " + message,
       { cause: error },
