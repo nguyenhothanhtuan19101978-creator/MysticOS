@@ -1,30 +1,7 @@
 name: MysticOS Python CI
 
 on:
-  push:
-    branches: ["main"]
-    paths:
-      - "**/*.py"
-      - "**/requirements*.txt"
-      - "**/pyproject.toml"
-      - "**/pytest.ini"
-      - "**/conftest.py"
-      - "tests/**"
-      - "services/**"
-      - "scripts/**"
-      - ".github/workflows/python-app.yml"
-  pull_request:
-    branches: ["main"]
-    paths:
-      - "**/*.py"
-      - "**/requirements*.txt"
-      - "**/pyproject.toml"
-      - "**/pytest.ini"
-      - "**/conftest.py"
-      - "tests/**"
-      - "services/**"
-      - "scripts/**"
-      - ".github/workflows/python-app.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

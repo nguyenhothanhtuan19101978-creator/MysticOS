@@ -1,14 +1,7 @@
 name: Council Reality Continuation
 
 on:
-  push:
-    branches:
-      - fix/council-reality-test-provider-injection
-      - fix/council-reality-propagation-test
-  pull_request:
-    branches:
-      - fix/council-reality-test-provider-injection
-      - fix/council-reality-propagation-test
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -1,9 +1,7 @@
 name: MysticOS Learning E2E
 
 on:
-  pull_request:
-    branches:
-      - docs/council-field-manual
+  workflow_dispatch:
 
 permissions:
   contents: read

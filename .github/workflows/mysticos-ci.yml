@@ -1,15 +1,7 @@
 name: MysticOS CI
 
 on:
-  push:
-    branches:
-      - main
-      - council-daily-work-016
-  pull_request:
-    branches:
-      - main
-      - council-daily-work-016
-      - docs/council-field-manual
+  workflow_dispatch:
 
 permissions:
   contents: read

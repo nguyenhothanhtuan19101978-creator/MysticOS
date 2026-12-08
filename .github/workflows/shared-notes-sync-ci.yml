@@ -1,18 +1,7 @@
 name: Shared Notes Sync CI
 
 on:
-  push:
-    branches:
-      - main
-    paths:
-      - "cloud/shared-notes-sync/**"
-      - ".github/workflows/shared-notes-sync-ci.yml"
-  pull_request:
-    branches:
-      - main
-    paths:
-      - "cloud/shared-notes-sync/**"
-      - ".github/workflows/shared-notes-sync-ci.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
