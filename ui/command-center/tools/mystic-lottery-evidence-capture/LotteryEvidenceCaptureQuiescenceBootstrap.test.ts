@@ -256,7 +256,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     );
   });
 
-  it("retains path ownership when close is blocked by an active operation", async () => {
+  it("retains path ownership when close is blocked by an operation", async () => {
     const { host } = makeHost();
 
     await host.dependency.coordinator.runOperation(
