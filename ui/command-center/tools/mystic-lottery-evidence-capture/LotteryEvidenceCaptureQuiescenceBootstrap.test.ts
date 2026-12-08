@@ -44,7 +44,7 @@ function makeHost(): { root: string; host: LotteryEvidenceCaptureQuiescenceHost 
 describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
   it("initializes the canonical control database before protected adapter construction", () => {
     const { root, host } = makeHost();
-    const adapterPath = join(root, "evidence", "audit.sqlite");
+    const adapterPath = join(root, "audit.sqlite");
     expect(existsSync(adapterPath)).toBe(false);
 
     const constructed = constructLotteryEvidenceCaptureProtectedAdapter({
