@@ -2,9 +2,7 @@ import {
   LotteryEvidenceCaptureQuiescenceCoordinator,
   type LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
 } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
-import type {
-  LotteryEvidenceCaptureQuiescenceParticipantId,
-} from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
+import type { LotteryEvidenceCaptureQuiescenceParticipantId } from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 
 const EXPECTED_STORAGE_SCHEMA_VERSION = 3;
 
@@ -120,8 +118,9 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
             ownerTerminationAuthorities: options.ownerTerminationAuthorities,
           }),
     };
-  const coordinator =
-    new LotteryEvidenceCaptureQuiescenceCoordinator(coordinatorOptions);
+  const coordinator = new LotteryEvidenceCaptureQuiescenceCoordinator(
+    coordinatorOptions,
+  );
 
   let registeredDatabasePath: string | null = null;
   let hostToken: object | null = null;
@@ -170,9 +169,7 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
         if (closed) return;
         coordinator.close();
         closed = true;
-        if (
-          activeHostTokensByDatabasePath.get(databasePath) === hostToken
-        ) {
+        if (activeHostTokensByDatabasePath.get(databasePath) === hostToken) {
           activeHostTokensByDatabasePath.delete(databasePath);
         }
       },

@@ -65,9 +65,9 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
         expect(current).not.toBeNull();
         expect(current?.operationKind).toBe("direct:audit.bootstrap");
         expect(current?.participantIds).toEqual(["audit.bootstrap"]);
-        expect(
-          host.dependency.coordinator.getStatus().activeLeaseCount,
-        ).toBe(1);
+        expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(
+          1,
+        );
 
         const database = new DatabaseSync(adapterPath);
         try {
@@ -231,12 +231,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
 
   it("rejects duplicate hosts for the same canonical database path", () => {
     const { root, host } = makeHost();
-    const equivalentPath = join(
-      root,
-      ".",
-      "control",
-      "quiescence.sqlite",
-    );
+    const equivalentPath = join(root, ".", "control", "quiescence.sqlite");
 
     expect(() =>
       openLotteryEvidenceCaptureQuiescenceHost({
@@ -251,9 +246,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
       databasePath: host.dependency.databasePath,
     });
     hosts.push(reopened);
-    expect(reopened.dependency.databasePath).toBe(
-      host.dependency.databasePath,
-    );
+    expect(reopened.dependency.databasePath).toBe(host.dependency.databasePath);
   });
 
   it("retains path ownership when close is blocked", async () => {

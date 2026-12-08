@@ -229,7 +229,6 @@ The .37.0 source/API audit criteria are satisfied at this exact SHA:
 - No test result is claimed.
 - Production remains **BLOCKED**.
 
-
 ## 10. .37.0 closure evidence — 2026-12-08
 
 The CI gate required by §9 was checked on the report/index commit lineage:
