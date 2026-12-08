@@ -236,6 +236,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     expect(() =>
       openLotteryEvidenceCaptureQuiescenceHost({
         databasePath: equivalentPath,
+        busyTimeoutMs: 0,
       }),
     ).toThrow(/already open for this database path/);
 
