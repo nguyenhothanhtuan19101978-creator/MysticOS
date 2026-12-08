@@ -256,7 +256,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     );
   });
 
-  it("uses process identity and system time, not caller-supplied overrides", async () => {
+  it("ignores caller overrides for process identity and time", async () => {
     const root = mkdtempSync(join(tmpdir(), "mystic-quiescence-identity-"));
     roots.push(root);
     const untrustedOptions = {
@@ -265,9 +265,9 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
       processId: 1,
       now: () => new Date("2000-01-01T00:00:00.000Z"),
     };
-    const host = openLotteryEvidenceCaptureQuiescenceHost(
-      untrustedOptions as unknown as LotteryEvidenceCaptureQuiescenceHostOptions,
-    );
+    const hostOptions: LotteryEvidenceCaptureQuiescenceHostOptions =
+      untrustedOptions;
+    const host = openLotteryEvidenceCaptureQuiescenceHost(hostOptions);
     hosts.push(host);
 
     const lease = await host.dependency.coordinator.runOperation(
