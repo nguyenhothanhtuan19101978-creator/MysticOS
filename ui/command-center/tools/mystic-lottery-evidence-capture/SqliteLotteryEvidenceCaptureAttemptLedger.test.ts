@@ -1,11 +1,12 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 
 const digest = "a".repeat(64);
 const contentHash = "sha256:" + digest;
@@ -34,8 +35,12 @@ const manifest: LotteryEvidenceCaptureManifest = {
 function fixture() {
   const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-ledger-"));
   const databasePath = join(directory, "attempts.sqlite");
-  const cleanup = () => rmSync(directory, { recursive: true, force: true });
-  return { databasePath, cleanup };
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+  const cleanup = () => {
+    host.close();
+    rmSync(directory, { recursive: true, force: true });
+  };
+  return { databasePath, dependency: host.dependency, host, cleanup };
 }
 
 function reservation(overrides: Record<string, unknown> = {}) {
@@ -52,18 +57,94 @@ function reservation(overrides: Record<string, unknown> = {}) {
 }
 
 describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
+  it("rejects missing, forged, and closed coordinator dependencies before opening the evidence database", () => {
+    const f = fixture();
+    const rejectedPath = join(f.databasePath, "must-not-be-created.sqlite");
+    try {
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCaptureAttemptLedger(
+            rejectedPath,
+            undefined as never,
+          ),
+      ).toThrow("canonical quiescence coordinator dependency is required");
+      expect(existsSync(rejectedPath)).toBe(false);
+
+      const forgedDependency = Object.freeze({
+        ...f.dependency,
+        coordinatorId: "forged-coordinator-id",
+      });
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCaptureAttemptLedger(
+            rejectedPath,
+            forgedDependency,
+          ),
+      ).toThrow("was not issued by the canonical host bootstrap");
+      expect(existsSync(rejectedPath)).toBe(false);
+
+      f.host.close();
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCaptureAttemptLedger(
+            rejectedPath,
+            f.dependency,
+          ),
+      ).toThrow("Quiescence coordinator is closed");
+      expect(existsSync(rejectedPath)).toBe(false);
+    } finally {
+      f.cleanup();
+    }
+  });
+  it("blocks attempt writes while the canonical coordinator is freezing", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
+    const freezeAttempt = f.host.dependency.coordinator.beginFreeze();
+    try {
+      await expect(ledger.reserve(reservation())).rejects.toThrow();
+      expect(await ledger.get("attempt-001")).toBeNull();
+      f.host.dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freezeAttempt,
+        "test_freeze_abort",
+      );
+      const acquired = await ledger.reserve(reservation());
+      expect(acquired.disposition).toBe("acquired");
+    } finally {
+      ledger.close();
+      f.cleanup();
+    }
+  });
+
   it("allows exactly one concurrent claimant across independent connections", async () => {
     const f = fixture();
-    const first = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
-    const second = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const first = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
+    const second = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     try {
       const results = await Promise.all([
         first.reserve(reservation()),
-        second.reserve(reservation({ leaseOwner: "worker-b", leaseToken: "lease-b" })),
+        second.reserve(
+          reservation({ leaseOwner: "worker-b", leaseToken: "lease-b" }),
+        ),
       ]);
-      expect(results.filter(result => result.disposition === "acquired")).toHaveLength(1);
-      expect(results.filter(result => result.disposition === "in_progress")).toHaveLength(1);
-      expect(await first.get("attempt-001")).toMatchObject({ status: "reserved", revision: 1 });
+      expect(
+        results.filter((result) => result.disposition === "acquired"),
+      ).toHaveLength(1);
+      expect(
+        results.filter((result) => result.disposition === "in_progress"),
+      ).toHaveLength(1);
+      expect(await first.get("attempt-001")).toMatchObject({
+        status: "reserved",
+        revision: 1,
+      });
     } finally {
       first.close();
       second.close();
@@ -73,7 +154,10 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
 
   it("serializes a competing claim held by an independent Node process", async () => {
     const f = fixture();
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     const childScript = String.raw`
       const { DatabaseSync } = require("node:sqlite");
       const db = new DatabaseSync(process.argv[1]);
@@ -104,26 +188,35 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     const childExit = once(child, "exit");
     let stderr = "";
     child.stderr.setEncoding("utf8");
-    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
     try {
       await new Promise<void>((resolve, reject) => {
         let stdout = "";
         child.stdout.setEncoding("utf8");
-        child.stdout.on("data", chunk => {
+        child.stdout.on("data", (chunk) => {
           stdout += chunk;
           if (stdout.includes("write-lock-held")) resolve();
         });
         child.once("error", reject);
-        child.once("exit", code => {
-          if (code !== 0) reject(new Error("SQLite lock-holder process exited " + code + ": " + stderr));
+        child.once("exit", (code) => {
+          if (code !== 0)
+            reject(
+              new Error(
+                "SQLite lock-holder process exited " + code + ": " + stderr,
+              ),
+            );
         });
       });
 
-      const competingClaim = await ledger.reserve(reservation({
-        reservedAt: "2026-11-26T03:00:01.000Z",
-        leaseOwner: "worker-process-b",
-        leaseToken: "lease-process-b",
-      }));
+      const competingClaim = await ledger.reserve(
+        reservation({
+          reservedAt: "2026-11-26T03:00:01.000Z",
+          leaseOwner: "worker-process-b",
+          leaseToken: "lease-process-b",
+        }),
+      );
       expect(competingClaim.disposition).toBe("in_progress");
       expect(competingClaim.record.leaseOwner).toBe("worker-process-a");
       await childExit;
@@ -136,15 +229,20 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
 
   it("reclaims an expired lease and fences out the stale worker", async () => {
     const f = fixture();
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     try {
       await ledger.reserve(reservation());
-      const reclaimed = await ledger.reserve(reservation({
-        reservedAt: "2026-11-26T03:02:00.000Z",
-        leaseOwner: "worker-b",
-        leaseToken: "lease-b",
-        leaseExpiresAt: "2026-11-26T03:03:00.000Z",
-      }));
+      const reclaimed = await ledger.reserve(
+        reservation({
+          reservedAt: "2026-11-26T03:02:00.000Z",
+          leaseOwner: "worker-b",
+          leaseToken: "lease-b",
+          leaseExpiresAt: "2026-11-26T03:03:00.000Z",
+        }),
+      );
       expect(reclaimed.disposition).toBe("acquired");
       expect(reclaimed.record.revision).toBe(2);
       const staleWrite = await ledger.markStored({
@@ -166,7 +264,10 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
 
   it("fences a stale worker from auditing a stored attempt after lease takeover", async () => {
     const f = fixture();
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     try {
       await ledger.reserve(reservation());
       const stored = await ledger.markStored({
@@ -180,14 +281,20 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
       });
       expect(stored.disposition).toBe("advanced");
 
-      const takeover = await ledger.reserve(reservation({
-        reservedAt: "2026-11-26T03:02:00.000Z",
-        leaseOwner: "worker-b",
-        leaseToken: "lease-b",
-        leaseExpiresAt: "2026-11-26T03:03:00.000Z",
-      }));
+      const takeover = await ledger.reserve(
+        reservation({
+          reservedAt: "2026-11-26T03:02:00.000Z",
+          leaseOwner: "worker-b",
+          leaseToken: "lease-b",
+          leaseExpiresAt: "2026-11-26T03:03:00.000Z",
+        }),
+      );
       expect(takeover.disposition).toBe("acquired");
-      expect(takeover.record).toMatchObject({ status: "stored", revision: 3, leaseToken: "lease-b" });
+      expect(takeover.record).toMatchObject({
+        status: "stored",
+        revision: 3,
+        leaseToken: "lease-b",
+      });
 
       const staleAudit = await ledger.markAudited({
         captureAttemptId: "attempt-001",
@@ -196,7 +303,11 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
         auditedAt: "2026-11-26T03:02:10.000Z",
       });
       expect(staleAudit.disposition).toBe("conflict");
-      expect(staleAudit.record).toMatchObject({ status: "stored", revision: 3, leaseToken: "lease-b" });
+      expect(staleAudit.record).toMatchObject({
+        status: "stored",
+        revision: 3,
+        leaseToken: "lease-b",
+      });
 
       const currentAudit = await ledger.markAudited({
         captureAttemptId: "attempt-001",
@@ -205,7 +316,10 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
         auditedAt: "2026-11-26T03:02:20.000Z",
       });
       expect(currentAudit.disposition).toBe("advanced");
-      expect(currentAudit.record).toMatchObject({ status: "audited", revision: 4 });
+      expect(currentAudit.record).toMatchObject({
+        status: "audited",
+        revision: 4,
+      });
     } finally {
       ledger.close();
       f.cleanup();
@@ -214,7 +328,10 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
 
   it("persists the full manifest atomically with stored state and permits audit completion", async () => {
     const f = fixture();
-    const first = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const first = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     try {
       await first.reserve(reservation());
       const stored = await first.markStored({
@@ -229,7 +346,10 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
       expect(stored.disposition).toBe("advanced");
       first.close();
 
-      const restarted = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+      const restarted = new SqliteLotteryEvidenceCaptureAttemptLedger(
+        f.databasePath,
+        f.dependency,
+      );
       try {
         expect(await restarted.get("attempt-001")).toMatchObject({
           status: "stored",
@@ -245,7 +365,10 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
           auditedAt: "2026-11-26T03:00:20.000Z",
         });
         expect(audited.disposition).toBe("advanced");
-        expect(audited.record).toMatchObject({ status: "audited", revision: 3 });
+        expect(audited.record).toMatchObject({
+          status: "audited",
+          revision: 3,
+        });
       } finally {
         restarted.close();
       }
@@ -258,28 +381,66 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
 
   it("recovers a committed stored attempt after the owning process exits abruptly", async () => {
     const f = fixture();
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     const childScript = [
       'const { DatabaseSync } = require("node:sqlite");',
-      'const db = new DatabaseSync(process.argv[1]);',
-      'const manifest = JSON.parse(process.argv[2]);',
+      "const db = new DatabaseSync(process.argv[1]);",
+      "const manifest = JSON.parse(process.argv[2]);",
       'db.exec("BEGIN IMMEDIATE");',
       'db.prepare("INSERT INTO lottery_evidence_capture_attempts (capture_attempt_id, request_id, request_fingerprint, status, revision, reserved_at, manifest_json, content_hash, storage_key, stored_at, lease_owner, lease_token, lease_expires_at) VALUES (?, ?, ?, \'stored\', 2, ?, ?, ?, ?, ?, ?, ?, ?)").run("attempt-001", "request-001", "sha256:" + "b".repeat(64), "2026-11-26T03:00:00.000Z", JSON.stringify(manifest), "sha256:" + "a".repeat(64), "sha256/aa/" + "a".repeat(64), "2026-11-26T03:00:10.000Z", "worker-that-will-crash", "lease-before-crash", "2026-11-26T03:01:00.000Z");',
       'db.exec("COMMIT");',
-      'process.exit(0);',
+      "process.exit(0);",
     ].join("\n");
-    const child = spawn(process.execPath, ["-e", childScript, f.databasePath, JSON.stringify(manifest)], { stdio: ["ignore", "ignore", "pipe"] });
+    const child = spawn(
+      process.execPath,
+      ["-e", childScript, f.databasePath, JSON.stringify(manifest)],
+      { stdio: ["ignore", "ignore", "pipe"] },
+    );
     let stderr = "";
     child.stderr.setEncoding("utf8");
-    child.stderr.on("data", chunk => { stderr += chunk; });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
     try {
-      const [code] = await once(child, "exit") as [number | null, NodeJS.Signals | null];
+      const [code] = (await once(child, "exit")) as [
+        number | null,
+        NodeJS.Signals | null,
+      ];
       expect(code, stderr).toBe(0);
-      expect(await ledger.get("attempt-001")).toMatchObject({ status: "stored", revision: 2, manifest, contentHash, storageKey, leaseToken: "lease-before-crash" });
-      const takeover = await ledger.reserve(reservation({ reservedAt: "2026-11-26T03:02:00.000Z", leaseOwner: "recovery-worker", leaseToken: "recovery-lease", leaseExpiresAt: "2026-11-26T03:03:00.000Z" }));
+      expect(await ledger.get("attempt-001")).toMatchObject({
+        status: "stored",
+        revision: 2,
+        manifest,
+        contentHash,
+        storageKey,
+        leaseToken: "lease-before-crash",
+      });
+      const takeover = await ledger.reserve(
+        reservation({
+          reservedAt: "2026-11-26T03:02:00.000Z",
+          leaseOwner: "recovery-worker",
+          leaseToken: "recovery-lease",
+          leaseExpiresAt: "2026-11-26T03:03:00.000Z",
+        }),
+      );
       expect(takeover.disposition).toBe("acquired");
-      expect(takeover.record).toMatchObject({ status: "stored", revision: 3, manifest, contentHash, storageKey, leaseToken: "recovery-lease" });
-      const audited = await ledger.markAudited({ captureAttemptId: "attempt-001", expectedRevision: 3, leaseToken: "recovery-lease", auditedAt: "2026-11-26T03:02:10.000Z" });
+      expect(takeover.record).toMatchObject({
+        status: "stored",
+        revision: 3,
+        manifest,
+        contentHash,
+        storageKey,
+        leaseToken: "recovery-lease",
+      });
+      const audited = await ledger.markAudited({
+        captureAttemptId: "attempt-001",
+        expectedRevision: 3,
+        leaseToken: "recovery-lease",
+        auditedAt: "2026-11-26T03:02:10.000Z",
+      });
       expect(audited.disposition).toBe("advanced");
       expect(audited.record).toMatchObject({ status: "audited", revision: 4 });
     } finally {
@@ -289,16 +450,25 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     }
   });
 
-
   it("lists attempt records in stable capture-attempt order for read-only reconciliation", async () => {
     const f = fixture();
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     try {
       await ledger.reserve(reservation({ captureAttemptId: "attempt-z" }));
-      await ledger.reserve(reservation({ captureAttemptId: "attempt-a", requestId: "request-a" }));
+      await ledger.reserve(
+        reservation({ captureAttemptId: "attempt-a", requestId: "request-a" }),
+      );
       const records = await ledger.listAll();
-      expect(records.map(record => record.captureAttemptId)).toEqual(["attempt-a", "attempt-z"]);
-      expect(records.every(record => record.status === "reserved")).toBe(true);
+      expect(records.map((record) => record.captureAttemptId)).toEqual([
+        "attempt-a",
+        "attempt-z",
+      ]);
+      expect(records.every((record) => record.status === "reserved")).toBe(
+        true,
+      );
     } finally {
       ledger.close();
       f.cleanup();
@@ -307,15 +477,20 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
 
   it("rejects attempt-ID reuse with a different request fingerprint", async () => {
     const f = fixture();
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
     try {
       await ledger.reserve(reservation());
-      const conflict = await ledger.reserve(reservation({
-        requestFingerprint: "sha256:" + "c".repeat(64),
-        reservedAt: "2026-11-26T03:00:01.000Z",
-        leaseOwner: "worker-b",
-        leaseToken: "lease-b",
-      }));
+      const conflict = await ledger.reserve(
+        reservation({
+          requestFingerprint: "sha256:" + "c".repeat(64),
+          reservedAt: "2026-11-26T03:00:01.000Z",
+          leaseOwner: "worker-b",
+          leaseToken: "lease-b",
+        }),
+      );
       expect(conflict.disposition).toBe("conflict");
     } finally {
       ledger.close();

@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
@@ -33,6 +34,7 @@ describe("Synthetic replica read-back fault injection", () => {
     "fails closed on %s and recovers after the fault is removed",
     async (_label, fault) => {
       const directory = mkdtempSync(join(tmpdir(), "mystic-readback-fault-"));
+      const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
       const { privateKey, publicKey } = generateKeyPairSync("ed25519");
       const audit = new SqliteLotteryEvidenceCaptureAuditSink(
         join(directory, "audit.sqlite"),
@@ -50,6 +52,7 @@ describe("Synthetic replica read-back fault injection", () => {
       };
       const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
         join(directory, "attempts.sqlite"),
+        host.dependency,
       );
       const replicaA =
         new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
@@ -174,6 +177,7 @@ describe("Synthetic replica read-back fault injection", () => {
         replicaB.close();
         audit.close();
         ledger.close();
+        host.close();
         rmSync(directory, { recursive: true, force: true });
       }
     },

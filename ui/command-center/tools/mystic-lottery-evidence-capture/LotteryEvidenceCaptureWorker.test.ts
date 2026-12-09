@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 import { readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
@@ -365,8 +366,10 @@ describe("LotteryEvidenceCaptureWorker", () => {
 
   it("recovers a stored attempt through the real SQLite ledger without refetching after worker restart", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-worker-recovery-"));
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
       join(directory, "attempts.sqlite"),
+      host.dependency,
     );
     let clock = new Date("2026-11-26T03:00:00.000Z").getTime();
     const now = () => {
@@ -433,6 +436,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       });
     } finally {
       ledger.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
@@ -441,13 +445,17 @@ describe("LotteryEvidenceCaptureWorker", () => {
       join(tmpdir(), "mystic-worker-process-crash-"),
     );
     const databasePath = join(directory, "attempts.sqlite");
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const fixturePath = join(
       process.cwd(),
       "tools",
       "mystic-lottery-evidence-capture",
       "LotteryEvidenceCaptureWorker.process-fixture.ts",
     );
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(databasePath);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      databasePath,
+      host.dependency,
+    );
     const startChild = (mode: "first" | "recover") => {
       const child = fork(fixturePath, [mode, databasePath, directory], {
         execArgv: ["--import", "tsx"],
@@ -555,6 +563,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       expect(auditEvent.storageKey).toMatch(/^sha256\//);
     } finally {
       ledger.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
@@ -994,6 +1003,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
 
   it("drains multiple pending checkpoint batches in sequence with concurrent workers", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-worker-multi-batch-"));
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const auditPath = join(directory, "audit.sqlite");
     const archivePath = join(directory, "archive.sqlite");
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -1020,6 +1030,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       );
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
       join(directory, "attempts.sqlite"),
+      host.dependency,
     );
     let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
     const now = () => {
@@ -1107,6 +1118,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       providerA.close();
       audit.close();
       ledger.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });

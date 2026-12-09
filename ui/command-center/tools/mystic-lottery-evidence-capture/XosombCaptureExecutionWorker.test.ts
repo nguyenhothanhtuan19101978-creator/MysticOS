@@ -18,6 +18,7 @@ import type {
 } from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
 import { createXosombAuthorizedCaptureRequest } from "../../src/features/mystic-number-lab/ingestion/xosomb/createXosombAuthorizedCaptureRequest.js";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
 import { XosombCaptureExecutionWorker } from "./XosombCaptureExecutionWorker.js";
 import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
@@ -164,8 +165,10 @@ function createHarness(
 ) {
   const directory = mkdtempSync(join(tmpdir(), "xosomb-worker-"));
   tempDirectories.push(directory);
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
   const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
     join(directory, "attempts.sqlite"),
+    host.dependency,
   );
   const input = makeInput();
   const manifest = makeManifest(input);
@@ -198,7 +201,10 @@ function createHarness(
     advanceClock: (milliseconds: number) => {
       clock += milliseconds;
     },
-    close: () => ledger.close(),
+    close: () => {
+      ledger.close();
+      host.close();
+    },
   };
 }
 
@@ -373,8 +379,10 @@ describe("XosombCaptureExecutionWorker", () => {
   it("integrates the XOSOMB adapter with the real immutable filesystem store, SQLite ledger, and SQLite audit chain", async () => {
     const directory = mkdtempSync(join(tmpdir(), "xosomb-worker-integration-"));
     tempDirectories.push(directory);
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
       join(directory, "attempts.sqlite"),
+      host.dependency,
     );
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(
       join(directory, "audit.sqlite"),
@@ -477,6 +485,7 @@ describe("XosombCaptureExecutionWorker", () => {
     } finally {
       ledger.close();
       audit.close();
+      host.close();
     }
   });
 
@@ -563,8 +572,10 @@ describe("XosombCaptureExecutionWorker", () => {
       );
       expect(recoveryExitCode, recovery.getStderr()).toBe(0);
 
+      const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
       const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
         join(directory, "attempts.sqlite"),
+        host.dependency,
       );
       const audit = new SqliteLotteryEvidenceCaptureAuditSink(
         join(directory, "audit.sqlite"),
@@ -600,6 +611,7 @@ describe("XosombCaptureExecutionWorker", () => {
       } finally {
         audit.close();
         ledger.close();
+        host.close();
       }
     },
   );

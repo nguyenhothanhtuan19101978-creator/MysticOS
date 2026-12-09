@@ -7,10 +7,12 @@ import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-n
 import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
 import { LotteryEvidenceCaptureOrphanReconciler } from "./LotteryEvidenceCaptureOrphanReconciler.js";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 
 const directories: string[] = [];
 afterEach(() => {
-  for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
+  for (const directory of directories.splice(0))
+    rmSync(directory, { recursive: true, force: true });
 });
 
 function contentAddress(bytes: Uint8Array) {
@@ -26,10 +28,20 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
   it("reports orphaned objects and missing references without mutating either store", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-reconcile-"));
     directories.push(directory);
-    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
-    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(join(directory, "objects"));
-    const orphanBytes = new TextEncoder().encode("orphaned but immutable evidence");
-    const missingBytes = new TextEncoder().encode("evidence whose object is missing");
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      join(directory, "attempts.sqlite"),
+      host.dependency,
+    );
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(
+      join(directory, "objects"),
+    );
+    const orphanBytes = new TextEncoder().encode(
+      "orphaned but immutable evidence",
+    );
+    const missingBytes = new TextEncoder().encode(
+      "evidence whose object is missing",
+    );
     const orphan = contentAddress(orphanBytes);
     const missing = contentAddress(missingBytes);
 
@@ -98,23 +110,34 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
       expect(report).toEqual({
         scannedAt: "2026-11-26T03:10:00.000Z",
         orphanedStorageKeys: [orphan.storageKey],
-        missingReferencedObjects: [{
-          captureAttemptId: "attempt-missing",
-          storageKey: missing.storageKey,
-          status: "stored",
-        }],
+        missingReferencedObjects: [
+          {
+            captureAttemptId: "attempt-missing",
+            storageKey: missing.storageKey,
+            status: "stored",
+          },
+        ],
         referencedObjectCount: 1,
         publishedObjectCount: 1,
       });
 
       const repeated = await reconciler.reconcile();
       expect(repeated).toEqual(report);
-      expect(await ledger.get("attempt-orphan")).toMatchObject({ status: "reserved" });
-      expect(await ledger.get("attempt-missing")).toMatchObject({ status: "stored", storageKey: missing.storageKey });
-      expect(readFileSync(join(directory, "objects", ...orphan.storageKey.split("/"))))
-        .toEqual(Buffer.from(orphanBytes));
+      expect(await ledger.get("attempt-orphan")).toMatchObject({
+        status: "reserved",
+      });
+      expect(await ledger.get("attempt-missing")).toMatchObject({
+        status: "stored",
+        storageKey: missing.storageKey,
+      });
+      expect(
+        readFileSync(
+          join(directory, "objects", ...orphan.storageKey.split("/")),
+        ),
+      ).toEqual(Buffer.from(orphanBytes));
     } finally {
       ledger.close();
+      host.close();
     }
   });
 });

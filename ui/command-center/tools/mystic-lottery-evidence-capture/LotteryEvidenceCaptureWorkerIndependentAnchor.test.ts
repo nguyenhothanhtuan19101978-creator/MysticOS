@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
 import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 import { SqliteLotteryEvidenceCapturePreparedAnchorStore } from "./SqliteLotteryEvidenceCapturePreparedAnchorStore.js";
@@ -33,7 +34,10 @@ function createFixture(options?: {
   failThirdAnchorRead?: boolean;
   loseSecondAnchorCommitResponse?: boolean;
 }) {
-  const directory = mkdtempSync(join(tmpdir(), "mystic-worker-independent-anchor-"));
+  const directory = mkdtempSync(
+    join(tmpdir(), "mystic-worker-independent-anchor-"),
+  );
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
   const archiveKeys = generateKeyPairSync("ed25519");
   const anchorKeys = generateKeyPairSync("ed25519");
   const trustedArchiveKeys = {
@@ -48,20 +52,28 @@ function createFixture(options?: {
         ? { publicKey: anchorKeys.publicKey, status: "trusted" as const }
         : null,
   };
-  const audit = new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite"), {
-    batchSize: 1,
-    privateKey: archiveKeys.privateKey,
-    now: () => new Date("2026-12-05T00:00:00.000Z"),
-  });
-  const archive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-    join(directory, "archive.sqlite"),
-    trustedArchiveKeys,
+  const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+    join(directory, "audit.sqlite"),
+    {
+      batchSize: 1,
+      privateKey: archiveKeys.privateKey,
+      now: () => new Date("2026-12-05T00:00:00.000Z"),
+    },
   );
+  const archive =
+    new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      join(directory, "archive.sqlite"),
+      trustedArchiveKeys,
+    );
   const preparedStore = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
     join(directory, "prepared-anchor.sqlite"),
   );
-  const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(join(directory, "attempts.sqlite"));
-  const innerAnchorProvider = new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
+  const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+    join(directory, "attempts.sqlite"),
+    host.dependency,
+  );
+  const innerAnchorProvider =
+    new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
   let anchorReadCount = 0;
   let anchorAppendCount = 0;
   let captureCount = 0;
@@ -73,7 +85,9 @@ function createFixture(options?: {
       }
       return innerAnchorProvider.readLatest();
     },
-    compareAndAppend: async (input: Parameters<typeof innerAnchorProvider.compareAndAppend>[0]) => {
+    compareAndAppend: async (
+      input: Parameters<typeof innerAnchorProvider.compareAndAppend>[0],
+    ) => {
       anchorAppendCount += 1;
       const result = await innerAnchorProvider.compareAndAppend(input);
       if (options?.loseSecondAnchorCommitResponse && anchorAppendCount === 2) {
@@ -83,7 +97,7 @@ function createFixture(options?: {
     },
   };
   let clock = Date.parse("2026-12-05T00:01:00.000Z");
-  const now = () => new Date(clock += 1_000);
+  const now = () => new Date((clock += 1_000));
   const worker = new LotteryEvidenceCaptureWorker({
     transport: {
       capture: async () => {
@@ -97,7 +111,7 @@ function createFixture(options?: {
         };
       },
     },
-    store: { putIfAbsent: async input => ({ storageKey: input.key }) },
+    store: { putIfAbsent: async (input) => ({ storageKey: input.key }) },
     audit,
     checkpointArchive: {
       outbox: audit,
@@ -135,9 +149,12 @@ function createFixture(options?: {
     innerAnchorProvider,
     worker,
     getCaptureCount: () => captureCount,
-    expireLease: () => { clock += 61_000; },
+    expireLease: () => {
+      clock += 61_000;
+    },
     close() {
       ledger.close();
+      host.close();
       preparedStore.close();
       archive.close();
       audit.close();
@@ -151,12 +168,15 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
     const fixture = createFixture();
     try {
       await fixture.worker.capture(request, "anchor-worker-capture");
-      expect(await fixture.ledger.get("anchor-worker-capture")).toMatchObject({ status: "audited" });
+      expect(await fixture.ledger.get("anchor-worker-capture")).toMatchObject({
+        status: "audited",
+      });
       const head = await fixture.innerAnchorProvider.readLatest();
       expect(head?.anchorSequence).toBe(2);
-      const statement = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
-        head!.canonicalStatement,
-      );
+      const statement =
+        parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+          head!.canonicalStatement,
+        );
       expect(statement.auditEventSequence).toBe(1);
       expect(statement.archiveSequence).toBe(1);
       expect(statement.checkpointSequence).toBe(1);
@@ -170,19 +190,31 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
     const fixture = createFixture({ failThirdAnchorRead: true });
     try {
       await expect(
-        fixture.worker.capture(request, "anchor-worker-archive-acked-anchor-pending"),
+        fixture.worker.capture(
+          request,
+          "anchor-worker-archive-acked-anchor-pending",
+        ),
       ).rejects.toThrow("synthetic anchor authority unavailable");
-      expect(await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"))
-        .toMatchObject({ status: "stored" });
+      expect(
+        await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"),
+      ).toMatchObject({ status: "stored" });
       expect((await fixture.archive.list()).length).toBe(1);
-      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(1);
+      expect(
+        (await fixture.innerAnchorProvider.readLatest())?.anchorSequence,
+      ).toBe(1);
       expect(await fixture.preparedStore.readPrepared()).toBeNull();
 
       fixture.expireLease(); // Simulate the crashed worker's lease expiring before reclaim.
-      await fixture.worker.capture(request, "anchor-worker-archive-acked-anchor-pending");
-      expect(await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"))
-        .toMatchObject({ status: "audited" });
-      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(2);
+      await fixture.worker.capture(
+        request,
+        "anchor-worker-archive-acked-anchor-pending",
+      );
+      expect(
+        await fixture.ledger.get("anchor-worker-archive-acked-anchor-pending"),
+      ).toMatchObject({ status: "audited" });
+      expect(
+        (await fixture.innerAnchorProvider.readLatest())?.anchorSequence,
+      ).toBe(2);
       expect(fixture.getCaptureCount()).toBe(1);
     } finally {
       fixture.close();
@@ -195,8 +227,9 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
       await expect(
         fixture.worker.capture(request, "anchor-worker-anchor-response-lost"),
       ).rejects.toThrow("synthetic anchor commit response lost");
-      expect(await fixture.ledger.get("anchor-worker-anchor-response-lost"))
-        .toMatchObject({ status: "stored" });
+      expect(
+        await fixture.ledger.get("anchor-worker-anchor-response-lost"),
+      ).toMatchObject({ status: "stored" });
       const prepared = await fixture.preparedStore.readPrepared();
       expect(prepared?.canonicalStatement).toBeTruthy();
       const committed = await fixture.innerAnchorProvider.readLatest();
@@ -204,12 +237,19 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
       expect(committed?.canonicalStatement).toBe(prepared?.canonicalStatement);
 
       fixture.expireLease(); // Simulate the crashed worker's lease expiring before reclaim.
-      await fixture.worker.capture(request, "anchor-worker-anchor-response-lost");
-      expect(await fixture.ledger.get("anchor-worker-anchor-response-lost"))
-        .toMatchObject({ status: "audited" });
-      expect((await fixture.innerAnchorProvider.readLatest())?.canonicalStatement)
-        .toBe(prepared?.canonicalStatement);
-      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(2);
+      await fixture.worker.capture(
+        request,
+        "anchor-worker-anchor-response-lost",
+      );
+      expect(
+        await fixture.ledger.get("anchor-worker-anchor-response-lost"),
+      ).toMatchObject({ status: "audited" });
+      expect(
+        (await fixture.innerAnchorProvider.readLatest())?.canonicalStatement,
+      ).toBe(prepared?.canonicalStatement);
+      expect(
+        (await fixture.innerAnchorProvider.readLatest())?.anchorSequence,
+      ).toBe(2);
       expect(await fixture.preparedStore.readPrepared()).toBeNull();
       expect(fixture.getCaptureCount()).toBe(1);
     } finally {
@@ -223,10 +263,14 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
       await expect(
         fixture.worker.capture(request, "anchor-worker-anchor-outage"),
       ).rejects.toThrow("synthetic anchor authority unavailable");
-      expect(await fixture.ledger.get("anchor-worker-anchor-outage")).toMatchObject({ status: "stored" });
+      expect(
+        await fixture.ledger.get("anchor-worker-anchor-outage"),
+      ).toMatchObject({ status: "stored" });
       expect((await fixture.audit.verifyChain()).headSequence).toBe(1);
       expect((await fixture.archive.list()).length).toBe(1);
-      expect((await fixture.innerAnchorProvider.readLatest())?.anchorSequence).toBe(1);
+      expect(
+        (await fixture.innerAnchorProvider.readLatest())?.anchorSequence,
+      ).toBe(1);
     } finally {
       fixture.close();
     }
