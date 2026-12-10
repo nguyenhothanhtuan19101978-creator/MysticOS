@@ -155,8 +155,8 @@ function createFixture(options?: {
     },
     close() {
       ledger.close();
-      host.close();
       preparedStore.close();
+      host.close();
       archive.close();
       audit.close();
       rmSync(directory, { recursive: true, force: true });
