@@ -8,7 +8,9 @@ import {
   serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { SqliteLotteryEvidenceCapturePreparedAnchorStore } from "./SqliteLotteryEvidenceCapturePreparedAnchorStore.js";
-import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
+  openLotteryEvidenceCaptureQuiescenceHost,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 function preparedAnchor(issuedAt = "2026-12-05T00:00:00.000Z") {
   const keys = generateKeyPairSync("ed25519");
@@ -42,7 +44,9 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-"));
     const path = join(directory, "prepared.sqlite");
     const prepared = preparedAnchor();
-    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(directory, "quiescence.sqlite"),
+    });
     const first = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, host.dependency);
     try {
       await first.persistPrepared(prepared);
@@ -71,8 +75,9 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     const prepared = preparedAnchor();
     try {
       await store.persistPrepared(prepared);
-      await expect(store.persistPrepared(preparedAnchor("2026-12-05T00:01:00.000Z")))
-        .rejects.toThrow("A different prepared anchor is already persisted");
+      await expect(
+        store.persistPrepared(preparedAnchor("2026-12-05T00:01:00.000Z")),
+      ).rejects.toThrow("A different prepared anchor is already persisted");
       await expect(store.clearPrepared("different-bytes")).rejects.toThrow(
         "Prepared anchor clear does not match the persisted statement",
       );
@@ -85,7 +90,9 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
   });
 
   it("rejects construction without a canonical coordinator before touching the store path", () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-no-host-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-prepared-anchor-no-host-"),
+    );
     const path = join(directory, "prepared.sqlite");
     try {
       expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, undefined as never))
@@ -97,7 +104,9 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
   });
 
   it("rejects in-memory database paths under the bootstrap participant", () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-memory-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-prepared-anchor-memory-"),
+    );
     const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
     try {
       expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(":memory:", host.dependency))
