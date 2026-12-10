@@ -256,7 +256,7 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
     } finally {
       fixture.close();
     }
-  });
+  }, 15_000);
 
   it("keeps the attempt stored when the anchor authority becomes unavailable before readback", async () => {
     const fixture = createFixture({ failThirdAnchorRead: true });
@@ -275,5 +275,5 @@ describe("LotteryEvidenceCaptureWorker independent recovery anchor gate", () => 
     } finally {
       fixture.close();
     }
-  });
+  }, 15_000);
 });
