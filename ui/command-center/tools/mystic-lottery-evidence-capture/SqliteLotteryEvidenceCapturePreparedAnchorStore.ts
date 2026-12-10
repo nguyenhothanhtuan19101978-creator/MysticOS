@@ -86,66 +86,116 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
     }) : null;
   }
 
-  async persistPrepared(prepared: LotteryEvidenceCapturePreparedAnchor): Promise<void> {
-    return this.coordinator.runParticipant("anchor.prepared.persist", async () => {
-    this.ensureOpen();
-    if (!Number.isSafeInteger(prepared.expectedPreviousSequence) || prepared.expectedPreviousSequence < 0 ||
-        (prepared.expectedPreviousDigest !== null && !/^[a-f0-9]{64}$/.test(prepared.expectedPreviousDigest))) {
-      throw new Error("Prepared anchor CAS base is malformed");
-    }
-    const statement = parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(prepared.canonicalStatement);
-    if (statement.anchorSequence !== prepared.expectedPreviousSequence + 1 ||
-        statement.previousAnchorDigest !== prepared.expectedPreviousDigest) {
-      throw new Error("Prepared anchor statement does not match its CAS base");
-    }
-
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const existing = this.database.prepare(
-        "SELECT expected_previous_sequence, expected_previous_digest, canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
-      ).get() as unknown as PreparedAnchorRow | undefined;
-      if (existing) {
-        if (existing.expected_previous_sequence !== prepared.expectedPreviousSequence ||
-            existing.expected_previous_digest !== prepared.expectedPreviousDigest ||
-            existing.canonical_statement !== prepared.canonicalStatement) {
-          throw new Error("A different prepared anchor is already persisted");
+  async persistPrepared(
+    prepared: LotteryEvidenceCapturePreparedAnchor,
+  ): Promise<void> {
+    return this.coordinator.runParticipant(
+      "anchor.prepared.persist",
+      async () => {
+        this.ensureOpen();
+        if (
+          !Number.isSafeInteger(prepared.expectedPreviousSequence) ||
+          prepared.expectedPreviousSequence < 0 ||
+          (prepared.expectedPreviousDigest !== null &&
+            !/^[a-f0-9]{64}$/.test(prepared.expectedPreviousDigest))
+        ) {
+          throw new Error("Prepared anchor CAS base is malformed");
         }
-        this.database.exec("COMMIT");
-        return;
-      }
-      this.database.prepare(
-        "INSERT INTO lottery_evidence_capture_prepared_anchor (singleton_id, expected_previous_sequence, expected_previous_digest, canonical_statement) VALUES (1, ?, ?, ?)",
-      ).run(prepared.expectedPreviousSequence, prepared.expectedPreviousDigest, prepared.canonicalStatement);
-      this.database.exec("COMMIT");
-    } catch (error) {
-      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
-      throw error;
-    }
-  
-    });
+        const statement =
+          parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+            prepared.canonicalStatement,
+          );
+        if (
+          statement.anchorSequence !== prepared.expectedPreviousSequence + 1 ||
+          statement.previousAnchorDigest !== prepared.expectedPreviousDigest
+        ) {
+          throw new Error(
+            "Prepared anchor statement does not match its CAS base",
+          );
+        }
+
+        this.database.exec("BEGIN IMMEDIATE");
+        try {
+          const existing = this.database
+            .prepare(
+              "SELECT expected_previous_sequence, expected_previous_digest, canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
+            )
+            .get() as unknown as PreparedAnchorRow | undefined;
+          if (existing) {
+            if (
+              existing.expected_previous_sequence !==
+                prepared.expectedPreviousSequence ||
+              existing.expected_previous_digest !==
+                prepared.expectedPreviousDigest ||
+              existing.canonical_statement !== prepared.canonicalStatement
+            ) {
+              throw new Error(
+                "A different prepared anchor is already persisted",
+              );
+            }
+            this.database.exec("COMMIT");
+            return;
+          }
+          this.database
+            .prepare(
+              "INSERT INTO lottery_evidence_capture_prepared_anchor (singleton_id, expected_previous_sequence, expected_previous_digest, canonical_statement) VALUES (1, ?, ?, ?)",
+            )
+            .run(
+              prepared.expectedPreviousSequence,
+              prepared.expectedPreviousDigest,
+              prepared.canonicalStatement,
+            );
+          this.database.exec("COMMIT");
+        } catch (error) {
+          try {
+            this.database.exec("ROLLBACK");
+          } catch {
+            /* transaction may already be closed */
+          }
+          throw error;
+        }
+      },
+    );
   }
 
-  async clearPrepared(expectedCanonicalStatement: string): Promise<void> {
-    return this.coordinator.runParticipant("anchor.prepared.clear", async () => {
-    this.ensureOpen();
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const existing = this.database.prepare(
-        "SELECT canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
-      ).get() as { canonical_statement: string } | undefined;
-      if (!existing || existing.canonical_statement !== expectedCanonicalStatement) {
-        throw new Error("Prepared anchor clear does not match the persisted statement");
-      }
-      this.database.prepare(
-        "DELETE FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
-      ).run();
-      this.database.exec("COMMIT");
-    } catch (error) {
-      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
-      throw error;
-    }
-  
-    });
+  async clearPrepared(
+    expectedCanonicalStatement: string,
+  ): Promise<void> {
+    return this.coordinator.runParticipant(
+      "anchor.prepared.clear",
+      async () => {
+        this.ensureOpen();
+        this.database.exec("BEGIN IMMEDIATE");
+        try {
+          const existing = this.database
+            .prepare(
+              "SELECT canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
+            )
+            .get() as { canonical_statement: string } | undefined;
+          if (
+            !existing ||
+            existing.canonical_statement !== expectedCanonicalStatement
+          ) {
+            throw new Error(
+              "Prepared anchor clear does not match the persisted statement",
+            );
+          }
+          this.database
+            .prepare(
+              "DELETE FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
+            )
+            .run();
+          this.database.exec("COMMIT");
+        } catch (error) {
+          try {
+            this.database.exec("ROLLBACK");
+          } catch {
+            /* transaction may already be closed */
+          }
+          throw error;
+        }
+      },
+    );
   }
 
   close(): void {
