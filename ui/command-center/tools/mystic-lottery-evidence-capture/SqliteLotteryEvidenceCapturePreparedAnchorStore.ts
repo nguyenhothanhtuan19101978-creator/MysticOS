@@ -6,6 +6,10 @@ import type {
   LotteryEvidenceCapturePreparedAnchor,
   LotteryEvidenceCapturePreparedAnchorStore,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.js";
+import {
+  constructLotteryEvidenceCaptureProtectedAdapter,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 interface PreparedAnchorRow {
   readonly expected_previous_sequence: number;
@@ -21,17 +25,26 @@ interface PreparedAnchorRow {
 export class SqliteLotteryEvidenceCapturePreparedAnchorStore
 implements LotteryEvidenceCapturePreparedAnchorStore {
   private readonly database: DatabaseSync;
+  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
   private closed = false;
 
-  constructor(databasePath: string) {
-    if (!databasePath.trim() || databasePath === ":memory:") {
-      throw new Error("Prepared anchor store requires a persistent SQLite path");
-    }
-    this.database = new DatabaseSync(databasePath);
-    this.database.exec("PRAGMA journal_mode = WAL");
-    this.database.exec("PRAGMA synchronous = FULL");
-    this.database.exec("PRAGMA busy_timeout = 5000");
-    this.database.exec(`
+  constructor(
+    databasePath: string,
+    dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+  ) {
+    this.database = constructLotteryEvidenceCaptureProtectedAdapter({
+      dependency,
+      participantId: "anchor.prepared.bootstrap",
+      construct: () => {
+        if (!databasePath.trim() || databasePath === ":memory:") {
+          throw new Error("Prepared anchor store requires a persistent SQLite path");
+        }
+        const database = new DatabaseSync(databasePath);
+        try {
+          database.exec("PRAGMA journal_mode = WAL");
+          database.exec("PRAGMA synchronous = FULL");
+          database.exec("PRAGMA busy_timeout = 5000");
+          database.exec(`
       CREATE TABLE IF NOT EXISTS lottery_evidence_capture_prepared_anchor (
         singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
         expected_previous_sequence INTEGER NOT NULL CHECK (expected_previous_sequence >= 0),
@@ -39,6 +52,22 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
         canonical_statement TEXT NOT NULL
       )
     `);
+          return database;
+        } catch (error) {
+          try {
+            database.close();
+          } catch (closeError) {
+            throw new AggregateError(
+              [error, closeError],
+              "Prepared anchor store bootstrap failed and its SQLite connection could not be closed",
+              { cause: error },
+            );
+          }
+          throw error;
+        }
+      },
+    });
+    this.coordinator = dependency.coordinator;
   }
 
   private ensureOpen(): void {
@@ -58,6 +87,7 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
   }
 
   async persistPrepared(prepared: LotteryEvidenceCapturePreparedAnchor): Promise<void> {
+    return this.coordinator.runParticipant("anchor.prepared.persist", async () => {
     this.ensureOpen();
     if (!Number.isSafeInteger(prepared.expectedPreviousSequence) || prepared.expectedPreviousSequence < 0 ||
         (prepared.expectedPreviousDigest !== null && !/^[a-f0-9]{64}$/.test(prepared.expectedPreviousDigest))) {
@@ -91,9 +121,12 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
       try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
       throw error;
     }
+  
+    });
   }
 
   async clearPrepared(expectedCanonicalStatement: string): Promise<void> {
+    return this.coordinator.runParticipant("anchor.prepared.clear", async () => {
     this.ensureOpen();
     this.database.exec("BEGIN IMMEDIATE");
     try {
@@ -111,6 +144,8 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
       try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
       throw error;
     }
+  
+    });
   }
 
   close(): void {
