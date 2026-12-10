@@ -129,7 +129,7 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
             throw new AggregateError(
               [error, closeError],
               "Evidence capture attempt ledger bootstrap failed and its SQLite connection could not be closed",
-              { cause: error },
+              { cause: closeError },
             );
           }
           throw error;
