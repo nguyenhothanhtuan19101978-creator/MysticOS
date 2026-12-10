@@ -1,7 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import {
-  parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
-} from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
+import { parseLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import type {
   LotteryEvidenceCapturePreparedAnchor,
   LotteryEvidenceCapturePreparedAnchorStore,
@@ -22,8 +20,7 @@ interface PreparedAnchorRow {
  * This SQLite file is in the local mutable trust domain and is NOT the anchor,
  * a monotonic authority, WORM storage, or independent custody.
  */
-export class SqliteLotteryEvidenceCapturePreparedAnchorStore
-implements LotteryEvidenceCapturePreparedAnchorStore {
+export class SqliteLotteryEvidenceCapturePreparedAnchorStore implements LotteryEvidenceCapturePreparedAnchorStore {
   private readonly database: DatabaseSync;
   private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
   private closed = false;
@@ -37,7 +34,9 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
       participantId: "anchor.prepared.bootstrap",
       construct: () => {
         if (!databasePath.trim() || databasePath === ":memory:") {
-          throw new Error("Prepared anchor store requires a persistent SQLite path");
+          throw new Error(
+            "Prepared anchor store requires a persistent SQLite path",
+          );
         }
         const database = new DatabaseSync(databasePath);
         try {
@@ -60,7 +59,7 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
             throw new AggregateError(
               [error, closeError],
               "Prepared anchor store bootstrap failed and its SQLite connection could not be closed",
-              { cause: error },
+              { cause: closeError },
             );
           }
           throw error;
@@ -76,14 +75,18 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
 
   async readPrepared(): Promise<LotteryEvidenceCapturePreparedAnchor | null> {
     this.ensureOpen();
-    const row = this.database.prepare(
-      "SELECT expected_previous_sequence, expected_previous_digest, canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
-    ).get() as unknown as PreparedAnchorRow | undefined;
-    return row ? Object.freeze({
-      expectedPreviousSequence: row.expected_previous_sequence,
-      expectedPreviousDigest: row.expected_previous_digest,
-      canonicalStatement: row.canonical_statement,
-    }) : null;
+    const row = this.database
+      .prepare(
+        "SELECT expected_previous_sequence, expected_previous_digest, canonical_statement FROM lottery_evidence_capture_prepared_anchor WHERE singleton_id = 1",
+      )
+      .get() as unknown as PreparedAnchorRow | undefined;
+    return row
+      ? Object.freeze({
+          expectedPreviousSequence: row.expected_previous_sequence,
+          expectedPreviousDigest: row.expected_previous_digest,
+          canonicalStatement: row.canonical_statement,
+        })
+      : null;
   }
 
   async persistPrepared(
@@ -158,9 +161,7 @@ implements LotteryEvidenceCapturePreparedAnchorStore {
     );
   }
 
-  async clearPrepared(
-    expectedCanonicalStatement: string,
-  ): Promise<void> {
+  async clearPrepared(expectedCanonicalStatement: string): Promise<void> {
     return this.coordinator.runParticipant(
       "anchor.prepared.clear",
       async () => {

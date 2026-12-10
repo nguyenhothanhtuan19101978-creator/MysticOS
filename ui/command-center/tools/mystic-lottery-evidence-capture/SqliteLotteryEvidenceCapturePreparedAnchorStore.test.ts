@@ -8,34 +8,36 @@ import {
   serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { SqliteLotteryEvidenceCapturePreparedAnchorStore } from "./SqliteLotteryEvidenceCapturePreparedAnchorStore.js";
-import {
-  openLotteryEvidenceCaptureQuiescenceHost,
-} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 function preparedAnchor(issuedAt = "2026-12-05T00:00:00.000Z") {
   const keys = generateKeyPairSync("ed25519");
-  const statement = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
-    privateKey: keys.privateKey,
-    statement: {
-      schemaVersion: 1,
-      domain: "mystic-lottery-independent-recovery-anchor-v1",
-      anchorSequence: 1,
-      previousAnchorDigest: null,
-      auditEventSequence: 0,
-      auditHeadHash: "0".repeat(64),
-      archiveSequence: 0,
-      archiveHeadCheckpointDigest: null,
-      checkpointSequence: 0,
-      checkpointDigest: null,
-      issuedAt,
-      keyId: "anchor-store-test-key",
-      keyVersion: 1,
-    },
-  });
+  const statement =
+    createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      privateKey: keys.privateKey,
+      statement: {
+        schemaVersion: 1,
+        domain: "mystic-lottery-independent-recovery-anchor-v1",
+        anchorSequence: 1,
+        previousAnchorDigest: null,
+        auditEventSequence: 0,
+        auditHeadHash: "0".repeat(64),
+        archiveSequence: 0,
+        archiveHeadCheckpointDigest: null,
+        checkpointSequence: 0,
+        checkpointDigest: null,
+        issuedAt,
+        keyId: "anchor-store-test-key",
+        keyVersion: 1,
+      },
+    });
   return {
     expectedPreviousSequence: 0,
     expectedPreviousDigest: null,
-    canonicalStatement: serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(statement),
+    canonicalStatement:
+      serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+        statement,
+      ),
   };
 }
 
@@ -47,7 +49,10 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     const host = openLotteryEvidenceCaptureQuiescenceHost({
       databasePath: join(directory, "quiescence.sqlite"),
     });
-    const first = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, host.dependency);
+    const first = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+      path,
+      host.dependency,
+    );
     try {
       await first.persistPrepared(prepared);
       await first.persistPrepared(prepared);
@@ -56,7 +61,10 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
       first.close();
     }
 
-    const restarted = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, host.dependency);
+    const restarted = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+      path,
+      host.dependency,
+    );
     try {
       expect(await restarted.readPrepared()).toEqual(prepared);
       await restarted.clearPrepared(prepared.canonicalStatement);
@@ -69,9 +77,16 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
   });
 
   it("rejects conflicting prepared bytes and a mismatched clear", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-conflict-"));
-    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
-    const store = new SqliteLotteryEvidenceCapturePreparedAnchorStore(join(directory, "prepared.sqlite"), host.dependency);
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-prepared-anchor-conflict-"),
+    );
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(directory, "quiescence.sqlite"),
+    });
+    const store = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+      join(directory, "prepared.sqlite"),
+      host.dependency,
+    );
     const prepared = preparedAnchor();
     try {
       await store.persistPrepared(prepared);
@@ -95,8 +110,13 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     );
     const path = join(directory, "prepared.sqlite");
     try {
-      expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, undefined as never))
-        .toThrow("A canonical quiescence coordinator dependency is required");
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+            path,
+            undefined as never,
+          ),
+      ).toThrow("A canonical quiescence coordinator dependency is required");
       expect(existsSync(path)).toBe(false);
     } finally {
       rmSync(directory, { recursive: true, force: true });
@@ -107,10 +127,17 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     const directory = mkdtempSync(
       join(tmpdir(), "mystic-prepared-anchor-memory-"),
     );
-    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(directory, "quiescence.sqlite"),
+    });
     try {
-      expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(":memory:", host.dependency))
-        .toThrow("requires a persistent SQLite path");
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+            ":memory:",
+            host.dependency,
+          ),
+      ).toThrow("requires a persistent SQLite path");
     } finally {
       host.close();
       rmSync(directory, { recursive: true, force: true });
