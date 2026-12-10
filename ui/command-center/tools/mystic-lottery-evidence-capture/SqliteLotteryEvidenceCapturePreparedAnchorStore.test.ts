@@ -1,5 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -8,6 +8,7 @@ import {
   serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { SqliteLotteryEvidenceCapturePreparedAnchorStore } from "./SqliteLotteryEvidenceCapturePreparedAnchorStore.js";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 function preparedAnchor(issuedAt = "2026-12-05T00:00:00.000Z") {
   const keys = generateKeyPairSync("ed25519");
@@ -41,7 +42,8 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-"));
     const path = join(directory, "prepared.sqlite");
     const prepared = preparedAnchor();
-    const first = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path);
+    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
+    const first = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, host.dependency);
     try {
       await first.persistPrepared(prepared);
       await first.persistPrepared(prepared);
@@ -50,20 +52,22 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
       first.close();
     }
 
-    const restarted = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path);
+    const restarted = new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, host.dependency);
     try {
       expect(await restarted.readPrepared()).toEqual(prepared);
       await restarted.clearPrepared(prepared.canonicalStatement);
       expect(await restarted.readPrepared()).toBeNull();
     } finally {
       restarted.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
 
   it("rejects conflicting prepared bytes and a mismatched clear", async () => {
     const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-conflict-"));
-    const store = new SqliteLotteryEvidenceCapturePreparedAnchorStore(join(directory, "prepared.sqlite"));
+    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
+    const store = new SqliteLotteryEvidenceCapturePreparedAnchorStore(join(directory, "prepared.sqlite"), host.dependency);
     const prepared = preparedAnchor();
     try {
       await store.persistPrepared(prepared);
@@ -75,12 +79,32 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
       expect(await store.readPrepared()).toEqual(prepared);
     } finally {
       store.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
 
-  it("rejects in-memory database paths", () => {
-    expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(":memory:"))
-      .toThrow("requires a persistent SQLite path");
+  it("rejects construction without a canonical coordinator before touching the store path", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-no-host-"));
+    const path = join(directory, "prepared.sqlite");
+    try {
+      expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(path, undefined as never))
+        .toThrow("A canonical quiescence coordinator dependency is required");
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects in-memory database paths under the bootstrap participant", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-prepared-anchor-memory-"));
+    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
+    try {
+      expect(() => new SqliteLotteryEvidenceCapturePreparedAnchorStore(":memory:", host.dependency))
+        .toThrow("requires a persistent SQLite path");
+    } finally {
+      host.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 });
