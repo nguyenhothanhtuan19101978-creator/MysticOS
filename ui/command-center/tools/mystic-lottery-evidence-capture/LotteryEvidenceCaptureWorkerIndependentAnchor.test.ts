@@ -67,6 +67,7 @@ function createFixture(options?: {
     );
   const preparedStore = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
     join(directory, "prepared-anchor.sqlite"),
+    host.dependency,
   );
   const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
     join(directory, "attempts.sqlite"),
