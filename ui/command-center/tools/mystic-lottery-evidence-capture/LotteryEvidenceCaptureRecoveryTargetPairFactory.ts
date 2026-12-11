@@ -5,7 +5,10 @@ import { join, resolve } from "node:path";
 import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
-import { constructLotteryEvidenceCaptureProtectedAdapter, type LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 export interface LotteryEvidenceCaptureRecoveryTargetPair {
   readonly pairIdentity: string;
@@ -82,15 +85,17 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
     this.rootDirectory = resolve(options.rootDirectory);
     this.archiveTrustedKeys = options.archiveTrustedKeys;
     this.dependency = options.dependency;
-    constructLotteryEvidenceCaptureProtectedAdapter({
-      dependency: this.dependency,
-      participantId: "audit.bootstrap",
-      construct: () => undefined,
-    });
+    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+      this.dependency,
+    ]);
   }
 
   async create(): Promise<LotteryEvidenceCaptureRecoveryTargetPair> {
-    return this.dependency.coordinator.runOperation("recovery.factory", async () => {
+    const coordinator =
+      assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+        this.dependency,
+      ]).coordinator;
+    return coordinator.runOperation("recovery.factory", async () => {
       mkdirSync(this.rootDirectory, { recursive: true });
       const directoryPath = mkdtempSync(
         join(this.rootDirectory, "recovery-candidate-"),
