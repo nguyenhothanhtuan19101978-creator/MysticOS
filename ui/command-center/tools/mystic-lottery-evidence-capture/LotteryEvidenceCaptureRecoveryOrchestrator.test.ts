@@ -517,15 +517,21 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     vi.spyOn(coordinatorInternals, "releaseLease").mockImplementation(() => {
       throw new Error("synthetic_operation_lease_release_failure");
     });
-    let allocatedPair:
-      | Awaited<ReturnType<typeof harness.targetPairFactory.create>>
-      | undefined;
+    let resolvedPairCloseCalls = 0;
     const orchestrator = harness.createOrchestrator({
-      targetPairFactory: {
-        async create() {
-          allocatedPair = await harness.targetPairFactory.create();
-          vi.spyOn(allocatedPair, "close");
-          return allocatedPair;
+      targetPairResolver: {
+        register(pair, snapshot) {
+          return harness.resolver.register(pair, snapshot);
+        },
+        async resolve(pointer) {
+          const resolvedPair = await harness.resolver.resolve(pointer);
+          return Object.freeze({
+            ...resolvedPair,
+            close() {
+              resolvedPairCloseCalls += 1;
+              resolvedPair.close();
+            },
+          });
         },
       },
     });
@@ -537,7 +543,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       }),
     ).rejects.toThrow(/synthetic_operation_lease_release_failure/);
 
-    expect(allocatedPair?.close).toHaveBeenCalledTimes(1);
+    expect(resolvedPairCloseCalls).toBe(1);
     expect(await harness.activationStore.readCurrent()).toMatchObject({
       activationId: "e2e-recovery-release-failure-001",
       generation: 1,
