@@ -2,9 +2,10 @@ import { createHash, generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import {
@@ -32,10 +33,24 @@ function sha256(value: string): string {
 }
 
 const directories: string[] = [];
+const quiescenceHosts: ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>[] = [];
+const dependencies = new Map<string, ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>["dependency"]>();
+function dependencyFor(databasePath: string) {
+  const directory = dirname(databasePath);
+  let dependency = dependencies.get(directory);
+  if (!dependency) {
+    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(directory, "quiescence.sqlite") });
+    quiescenceHosts.push(host);
+    dependency = host.dependency;
+    dependencies.set(directory, dependency);
+  }
+  return dependency;
+}
 function createSink() {
   const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-audit-"));
   directories.push(directory);
-  return { directory, sink: new SqliteLotteryEvidenceCaptureAuditSink(join(directory, "audit.sqlite")) };
+  const databasePath = join(directory, "audit.sqlite");
+  return { directory, sink: new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath)) };
 }
 
 const event = {
@@ -70,6 +85,8 @@ const event = {
 };
 
 afterEach(() => {
+  for (const host of quiescenceHosts.splice(0).reverse()) host.close();
+  dependencies.clear();
   for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
 });
 
@@ -127,7 +144,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     const databasePath = join(directory, "audit.sqlite");
     await sink.append(event);
     sink.close();
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       expect(await reopened.get(event.idempotencyKey)).toEqual(event);
     } finally {
@@ -185,7 +202,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       database.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       const verification = await reopened.verifyChain();
       expect(verification.valid).toBe(false);
@@ -228,7 +245,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       database.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       const verification = await reopened.verifyChain();
       expect(verification.valid).toBe(false);
@@ -256,7 +273,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       database.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       const verification = await reopened.verifyChain();
       expect(verification.valid).toBe(false);
@@ -281,7 +298,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       database.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       const verification = await reopened.verifyChain();
       expect(verification.valid).toBe(false);
@@ -306,7 +323,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       legacyDatabase.close();
     }
 
-    const migrated = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const migrated = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       expect(await migrated.verifyChain()).toMatchObject({
         valid: true,
@@ -380,7 +397,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       database.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath));
     try {
       expect(await reopened.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1 });
       const verification = reopened.verifyCheckpoint(checkpoint, publicKey);
@@ -428,7 +445,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     const databasePath = join(directory, "audit.sqlite");
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const options = { batchSize: 2, privateKey, now: () => new Date("2026-11-27T10:00:00.000Z") };
-    const configured = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    const configured = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath), options);
     try {
       await configured.append(event);
       expect(await configured.listPendingCheckpointBatches()).toEqual([]);
@@ -474,7 +491,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       configured.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath), options);
     try {
       const recovered = await reopened.listPendingCheckpointBatches();
       expect(recovered).toHaveLength(1);
@@ -501,7 +518,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
           : null,
     };
     const options = { batchSize: 2, privateKey, now: () => new Date("2026-11-27T10:00:00.000Z") };
-    const sink = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    const sink = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath), options);
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(archivePath, trustedKeys);
     try {
       await sink.append(event);
@@ -578,7 +595,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       sink.close();
     }
 
-    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, options);
+    const reopened = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath), options);
     try {
       expect((await reopened.listPendingCheckpointBatches())[0]).toMatchObject({
         state: "archived_verified",
@@ -590,7 +607,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
   });
 
   it("requires a persistent database path", () => {
-    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:"))
+    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:", dependencyFor(join(tmpdir(), "audit-memory.sqlite"))))
       .toThrow("requires a persistent SQLite path");
   });
 });
