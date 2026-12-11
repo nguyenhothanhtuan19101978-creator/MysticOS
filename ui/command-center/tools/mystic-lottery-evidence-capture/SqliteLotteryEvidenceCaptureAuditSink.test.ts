@@ -50,7 +50,8 @@ function createSink() {
   const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-audit-"));
   directories.push(directory);
   const databasePath = join(directory, "audit.sqlite");
-  return { directory, sink: new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath)) };
+  const dependency = dependencyFor(databasePath);
+  return { directory, dependency, sink: new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependency) };
 }
 
 const event = {
@@ -96,6 +97,23 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     try {
       await sink.append(event);
       expect(await sink.get(event.idempotencyKey)).toEqual(event);
+    } finally {
+      sink.close();
+    }
+  });
+
+  it("reuses the compatible capture lease when appending an audit event", async () => {
+    const { sink, dependency } = createSink();
+    try {
+      let parentLeaseId: string | null = null;
+      await dependency.coordinator.runOperation("lottery-worker.capture", async () => {
+        parentLeaseId = dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+        await sink.append(event);
+        expect(dependency.coordinator.getCurrentOperationSnapshot()?.leaseId).toBe(parentLeaseId);
+      });
+      expect(parentLeaseId).toBeTypeOf("string");
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+      expect(await sink.verifyChain()).toMatchObject({ valid: true, verifiedEventCount: 1 });
     } finally {
       sink.close();
     }
