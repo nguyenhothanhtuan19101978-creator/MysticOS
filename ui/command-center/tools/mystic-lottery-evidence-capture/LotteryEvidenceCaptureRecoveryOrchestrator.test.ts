@@ -584,7 +584,8 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     if (isSuccessful(result)) rememberClosable(result.targetPair);
     expect(parentLeaseId).not.toBeNull();
     expect(
-      harness.quiescenceHost.dependency.coordinator.getStatus().activeLeaseCount,
+      harness.quiescenceHost.dependency.coordinator.getStatus()
+        .activeLeaseCount,
     ).toBe(0);
   });
 
