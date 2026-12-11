@@ -124,7 +124,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   });
 
   it("accepts exact idempotent retries and rejects overwrite", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     const first = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]);
     await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
@@ -137,7 +137,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   });
 
   it("rejects sequence gaps and invalid link signatures without persisting them", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
       .rejects.toThrow("sequence gap or rollback");
@@ -150,7 +150,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   });
 
   it("refuses to extend an archive when a stored entry's previous digest is altered", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
     let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
     provider.close();
@@ -178,7 +178,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   });
 
   it("refuses to extend an archive when a stored entry's link signature is invalid", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
     let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
     provider.close();
@@ -206,7 +206,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   });
 
   it("refuses to extend an archive when a stored checkpoint record has been modified", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
     let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
     provider.close();
