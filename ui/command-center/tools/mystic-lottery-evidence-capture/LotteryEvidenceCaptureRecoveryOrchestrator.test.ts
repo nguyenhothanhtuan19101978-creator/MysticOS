@@ -374,7 +374,9 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     },
   );
 
-  it("guards registry registration and reuses the recovery orchestrator lease", async () => {
+  it(
+    "guards registry registration and reuses the recovery orchestrator lease",
+    async () => {
     const rootDirectory = mkdtempSync(
       join(tmpdir(), "mystic-recovery-registry-scope-"),
     );
@@ -440,7 +442,8 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     } finally {
       registry.close();
     }
-  });
+    },
+  );
 
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
     const harness = await makeHarness();
