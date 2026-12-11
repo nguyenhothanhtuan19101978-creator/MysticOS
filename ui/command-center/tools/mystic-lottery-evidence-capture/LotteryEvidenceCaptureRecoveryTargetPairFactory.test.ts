@@ -32,7 +32,12 @@ afterEach(() => {
     }
   }
   for (const root of roots.splice(0)) {
-    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
   }
 });
 
@@ -59,10 +64,16 @@ function createHarness() {
 
 describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
   it("rejects missing or closed coordinator dependencies before touching the target root", () => {
-    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-factory-dependency-"));
+    const root = mkdtempSync(
+      join(tmpdir(), "mystic-recovery-factory-dependency-"),
+    );
     roots.push(root);
     const rootDirectory = join(root, "targets");
-    const archiveTrustedKeys = { async resolve() { return null; } };
+    const archiveTrustedKeys = {
+      async resolve() {
+        return null;
+      },
+    };
 
     expect(
       () =>
@@ -93,9 +104,9 @@ describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
     const { rootDirectory, host, factory } = createHarness();
     const coordinator = host.dependency.coordinator;
     const runOperation = coordinator.runOperation.bind(coordinator);
-    let observed:
-      | ReturnType<typeof coordinator.getCurrentOperationSnapshot>
-      | null = null;
+    let observed: ReturnType<
+      typeof coordinator.getCurrentOperationSnapshot
+    > | null = null;
 
     const runOperationSpy = vi
       .spyOn(coordinator, "runOperation")
@@ -175,13 +186,20 @@ describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
 
   it("closes both initialized stores and preserves the candidate directory after validation failure", async () => {
     const { rootDirectory, host, factory } = createHarness();
-    const auditClose = vi.spyOn(SqliteLotteryEvidenceCaptureAuditSink.prototype, "close");
+    const auditClose = vi.spyOn(
+      SqliteLotteryEvidenceCaptureAuditSink.prototype,
+      "close",
+    );
     const archiveClose = vi.spyOn(
       SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.prototype,
       "close",
     );
-    vi.spyOn(SqliteLotteryEvidenceCaptureAuditSink.prototype, "verifyChain")
-      .mockRejectedValueOnce(new Error("synthetic fresh-target verification failure"));
+    vi.spyOn(
+      SqliteLotteryEvidenceCaptureAuditSink.prototype,
+      "verifyChain",
+    ).mockRejectedValueOnce(
+      new Error("synthetic fresh-target verification failure"),
+    );
 
     await expect(factory.create()).rejects.toThrow(
       /allocation failed; preserve and do not reuse candidate directory/i,
@@ -189,8 +207,12 @@ describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
 
     const [candidateName] = readdirSync(rootDirectory);
     expect(candidateName).toMatch(/^recovery-candidate-/);
-    expect(existsSync(join(rootDirectory, candidateName, "audit.sqlite"))).toBe(true);
-    expect(existsSync(join(rootDirectory, candidateName, "archive.sqlite"))).toBe(true);
+    expect(existsSync(join(rootDirectory, candidateName, "audit.sqlite"))).toBe(
+      true,
+    );
+    expect(
+      existsSync(join(rootDirectory, candidateName, "archive.sqlite")),
+    ).toBe(true);
     expect(auditClose).toHaveBeenCalledTimes(1);
     expect(archiveClose).toHaveBeenCalledTimes(1);
     expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
