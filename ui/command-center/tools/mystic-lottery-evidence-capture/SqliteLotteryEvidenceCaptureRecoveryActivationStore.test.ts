@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
+import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 import {
   openLotteryEvidenceCaptureQuiescenceHost,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
@@ -23,7 +24,6 @@ function openTestHost(root: string) {
   activeHost = host;
   return host;
 }
-import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 
 function withDatabase(run: (path: string) => Promise<void>): Promise<void> {
   const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-"));
@@ -185,8 +185,6 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       parent.close();
       host.close();
       activeHost = undefined;
-      host.close();
-      activeHost = undefined;
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   }, 20_000);
@@ -253,8 +251,10 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     const source = `
       import { writeFileSync } from "node:fs";
       import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
-      const [databasePath, committedPath] = process.argv.slice(1);
-      const store = openStore(databasePath);
+      import { openLotteryEvidenceCaptureQuiescenceHost } from "./tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureQuiescenceBootstrap.js";
+      const [databasePath, coordinatorPath, committedPath] = process.argv.slice(1);
+      const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: coordinatorPath });
+      const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath, host.dependency);
       await store.compareAndSwap({
         expectedGeneration: 0,
         next: { generation: 1, activationId: "committed-before-response",
@@ -286,6 +286,8 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       recovered.close();
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill();
+      host.close();
+      activeHost = undefined;
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   }, 20_000);
