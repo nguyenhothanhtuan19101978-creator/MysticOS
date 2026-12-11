@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { link, lstat, mkdir, open, readFile, readdir, unlink } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type { LotteryEvidenceCaptureImmutableStore } from "./LotteryEvidenceCaptureWorker.js";
+import { assertLotteryEvidenceCaptureQuiescenceDependencyGraph, type LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import type { LotteryEvidenceCaptureQuiescenceCoordinator } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 const CONTENT_KEY_PATTERN = /^sha256\/([a-f0-9]{2})\/([a-f0-9]{64})$/;
 
@@ -32,9 +34,11 @@ export interface FileSystemLotteryEvidenceCaptureDurabilityCapabilities {
 
 export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEvidenceCaptureImmutableStore {
   private readonly rootDirectory: string;
+  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinator;
 
-  constructor(rootDirectory: string) {
+  constructor(rootDirectory: string, dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency) {
     if (!rootDirectory.trim()) throw new Error("Evidence object store root directory is required");
+    this.coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([dependency]).coordinator;
     this.rootDirectory = resolve(rootDirectory);
   }
 
@@ -60,6 +64,7 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
     readonly bytes: Uint8Array;
     readonly contentHash: string;
   }): Promise<{ readonly storageKey: string }> {
+    return this.coordinator.runParticipant("object.publish", async () => {
     // ArrayBuffer.isView works across VM realms; instanceof Uint8Array does not.
     if (!ArrayBuffer.isView(input.bytes) || input.bytes.BYTES_PER_ELEMENT !== 1 || input.bytes.byteLength < 1) {
       throw new Error("Evidence object bytes must be a non-empty byte array");
@@ -126,6 +131,7 @@ export class FileSystemLotteryEvidenceCaptureImmutableStore implements LotteryEv
         if (!isNodeError(error, "ENOENT")) throw error;
       });
     }
+    });
   }
 
 

@@ -4,12 +4,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 
 const directories: string[] = [];
+const hosts: Array<ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>> = [];
 async function createStore() {
   const directory = await mkdtemp(join(tmpdir(), "mystic-evidence-objects-"));
   directories.push(directory);
-  return { directory, store: new FileSystemLotteryEvidenceCaptureImmutableStore(directory) };
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+  hosts.push(host);
+  return { directory, host, store: new FileSystemLotteryEvidenceCaptureImmutableStore(directory, host.dependency) };
 }
 
 const bytes = new TextEncoder().encode("%PDF-1.7 immutable fixture");
@@ -18,10 +22,16 @@ const key = "sha256/" + digest.slice(0, 2) + "/" + digest;
 const contentHash = "sha256:" + digest;
 
 afterEach(async () => {
+  for (const host of hosts.splice(0)) host.close();
   for (const directory of directories.splice(0)) await rm(directory, { recursive: true, force: true });
 });
 
 describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
+  it("requires a canonical coordinator dependency before accepting publication", () => {
+    const directory = join(tmpdir(), "mystic-evidence-uncoordinated-" + Date.now());
+    expect(() => new FileSystemLotteryEvidenceCaptureImmutableStore(directory, undefined as never))
+      .toThrow("canonical quiescence coordinator dependency");
+  });
   it("reports file sync and atomic publication without overstating directory or power-loss durability", async () => {
     const { store } = await createStore();
     const capabilities = store.getDurabilityCapabilities();
@@ -69,7 +79,9 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
 
   it("returns an empty inventory when the object root does not exist", async () => {
     const directory = join(tmpdir(), "mystic-evidence-missing-" + Date.now());
-    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(directory);
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+    hosts.push(host);
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(directory, host.dependency);
     await expect(store.listObjectKeys()).resolves.toEqual([]);
   });
 

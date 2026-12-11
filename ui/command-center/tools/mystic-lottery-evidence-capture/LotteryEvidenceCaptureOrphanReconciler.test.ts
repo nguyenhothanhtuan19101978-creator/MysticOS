@@ -35,6 +35,7 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
     );
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(
       join(directory, "objects"),
+      host.dependency,
     );
     const orphanBytes = new TextEncoder().encode(
       "orphaned but immutable evidence",

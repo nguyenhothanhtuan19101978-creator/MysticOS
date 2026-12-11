@@ -65,6 +65,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
     );
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(
       join(sourceDirectory, "objects"),
+      host.dependency,
     );
     const transportCapture = vi.fn(async () => ({
       status: 200,
@@ -122,6 +123,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
     );
     const restoredStore = new FileSystemLotteryEvidenceCaptureImmutableStore(
       join(restoredDirectory, "objects"),
+      host.dependency,
     );
     try {
       const restoredAttempt = await restoredLedger.get(
