@@ -54,6 +54,7 @@ function createFixture(options?: {
   };
   const audit = new SqliteLotteryEvidenceCaptureAuditSink(
     join(directory, "audit.sqlite"),
+    host.dependency,
     {
       batchSize: 1,
       privateKey: archiveKeys.privateKey,
