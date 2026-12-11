@@ -377,72 +377,73 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
   it(
     "guards registry registration and reuses the recovery orchestrator lease",
     async () => {
-    const rootDirectory = mkdtempSync(
-      join(tmpdir(), "mystic-recovery-registry-scope-"),
-    );
-    roots.push(rootDirectory);
-    const { trust } = await createSignedSnapshot(rootDirectory);
-    const targetRoot = join(rootDirectory, "targets");
-    const host = openLotteryEvidenceCaptureQuiescenceHost({
-      databasePath: join(rootDirectory, "quiescence.sqlite"),
-    });
-    rememberClosable(host);
-    const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
-      rootDirectory: targetRoot,
-      archiveTrustedKeys: trust.archiveTrustedKeys,
-      dependency: host.dependency,
-    });
-    rememberClosable(resolver);
-    const factory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
-      rootDirectory: targetRoot,
-      archiveTrustedKeys: trust.archiveTrustedKeys,
-    });
-    const pair = await factory.create();
-    rememberClosable(pair);
-    const snapshotIdentity = {
-      snapshotCreatedAt: createdAt,
-      payloadDigest: "a".repeat(64),
-    };
-
-    let parentLeaseId: string | null = null;
-    await host.dependency.coordinator.runOperation(
-      "recovery.orchestrator",
-      () => {
-        parentLeaseId =
-          host.dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ??
-          null;
-        resolver.register(pair, snapshotIdentity);
-        const nested = host.dependency.coordinator.getCurrentOperationSnapshot();
-        expect(nested?.leaseId).toBe(parentLeaseId);
-        expect(nested?.participantIds).toContain("registry.register");
+      const rootDirectory = mkdtempSync(
+        join(tmpdir(), "mystic-recovery-registry-scope-"),
+      );
+      roots.push(rootDirectory);
+      const { trust } = await createSignedSnapshot(rootDirectory);
+      const targetRoot = join(rootDirectory, "targets");
+      const host = openLotteryEvidenceCaptureQuiescenceHost({
+        databasePath: join(rootDirectory, "quiescence.sqlite"),
+      });
+      rememberClosable(host);
+      const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+        rootDirectory: targetRoot,
+        archiveTrustedKeys: trust.archiveTrustedKeys,
+        dependency: host.dependency,
+      });
+      rememberClosable(resolver);
+      const factory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
+        rootDirectory: targetRoot,
+        archiveTrustedKeys: trust.archiveTrustedKeys,
+      });
+      const pair = await factory.create();
+      rememberClosable(pair);
+      const snapshotIdentity = {
+        snapshotCreatedAt: createdAt,
+        payloadDigest: "a".repeat(64),
+      };
+  
+      let parentLeaseId: string | null = null;
+      await host.dependency.coordinator.runOperation(
+        "recovery.orchestrator",
+        () => {
+          parentLeaseId =
+            host.dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ??
+            null;
+          resolver.register(pair, snapshotIdentity);
+          const nested =
+          host.dependency.coordinator.getCurrentOperationSnapshot();
+          expect(nested?.leaseId).toBe(parentLeaseId);
+          expect(nested?.participantIds).toContain("registry.register");
+        },
+      );
+      expect(parentLeaseId).not.toBeNull();
+      expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  
+      const blockedPair = await factory.create();
+      rememberClosable(blockedPair);
+      const freeze = host.dependency.coordinator.beginFreeze();
+      expect(() => resolver.register(blockedPair, snapshotIdentity)).toThrow(
+        /rejects new operations while mode is FREEZING/,
+      );
+      host.dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freeze,
+        "test_abort",
+      );
+  
+      const registry = new DatabaseSync(
+        join(targetRoot, "recovery-target-pair-registry.sqlite"),
+      );
+      try {
+        const row = registry.prepare(
+          "SELECT COUNT(*) AS count FROM lottery_evidence_capture_recovery_target_pair_registry WHERE pair_identity = ?",
+        ).get(blockedPair.pairIdentity) as { count: number };
+        expect(row.count).toBe(0);
+      } finally {
+        registry.close();
+      }
       },
-    );
-    expect(parentLeaseId).not.toBeNull();
-    expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
-
-    const blockedPair = await factory.create();
-    rememberClosable(blockedPair);
-    const freeze = host.dependency.coordinator.beginFreeze();
-    expect(() => resolver.register(blockedPair, snapshotIdentity)).toThrow(
-      /rejects new operations while mode is FREEZING/,
-    );
-    host.dependency.coordinator.abortFreezeBeforeDiagnostic(
-      freeze,
-      "test_abort",
-    );
-
-    const registry = new DatabaseSync(
-      join(targetRoot, "recovery-target-pair-registry.sqlite"),
-    );
-    try {
-      const row = registry.prepare(
-        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_recovery_target_pair_registry WHERE pair_identity = ?",
-      ).get(blockedPair.pairIdentity) as { count: number };
-      expect(row.count).toBe(0);
-    } finally {
-      registry.close();
-    }
-    },
   );
 
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
