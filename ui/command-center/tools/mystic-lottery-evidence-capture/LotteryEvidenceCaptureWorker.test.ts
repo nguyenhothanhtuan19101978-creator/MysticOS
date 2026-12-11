@@ -1031,11 +1031,13 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
+      host.dependency,
       );
     const providerB =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
+      host.dependency,
       );
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
       join(directory, "attempts.sqlite"),
@@ -1171,6 +1173,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         join(directory, "archive.sqlite"),
         trustedKeys,
+      host.dependency,
       );
     const ledger = new MemoryAttemptLedger();
     const common = {
@@ -1261,6 +1264,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         join(directory, "archive.sqlite"),
         trustedKeys,
+      host.dependency,
       );
     const ledger = new MemoryAttemptLedger();
     const common = {
