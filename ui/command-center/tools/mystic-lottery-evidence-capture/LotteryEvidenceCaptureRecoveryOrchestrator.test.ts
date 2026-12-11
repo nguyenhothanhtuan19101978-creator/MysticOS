@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import {
@@ -506,6 +506,33 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       freeze,
       "test_abort",
     );
+  });
+
+  it("does not report rejected-before-write when the parent lease release fails after activation", async () => {
+    const harness = await makeHarness();
+    const coordinator = harness.quiescenceHost.dependency.coordinator;
+    const coordinatorInternals = coordinator as unknown as {
+      releaseLease(context: unknown): void;
+    };
+    vi.spyOn(coordinatorInternals, "releaseLease").mockImplementation(() => {
+      throw new Error("synthetic_operation_lease_release_failure");
+    });
+
+    await expect(
+      harness.createOrchestrator().recover({
+        snapshot: harness.snapshot,
+        activationId: "e2e-recovery-release-failure-001",
+      }),
+    ).rejects.toThrow(/synthetic_operation_lease_release_failure/);
+
+    expect(await harness.activationStore.readCurrent()).toMatchObject({
+      activationId: "e2e-recovery-release-failure-001",
+      generation: 1,
+    });
+    expect(coordinator.getStatus()).toMatchObject({
+      mode: "RECOVERY_REQUIRED",
+      activeLeaseCount: 1,
+    });
   });
 
   it("holds one parent recovery lease through nested factory work and releases it", async () => {
