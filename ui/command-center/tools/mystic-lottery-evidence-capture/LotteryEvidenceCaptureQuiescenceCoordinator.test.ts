@@ -852,10 +852,15 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const f = fixture();
     const instance = coordinator(f.databasePath);
     try {
-      await expect(instance.runOperation("xosomb.capture", () => {
-        throw undefined;
-      })).rejects.toBeUndefined();
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+      await expect(
+        instance.runOperation("xosomb.capture", () => {
+          throw undefined;
+        }),
+      ).rejects.toBeUndefined();
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
     } finally {
       instance.close();
       f.cleanup();
