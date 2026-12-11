@@ -752,6 +752,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
+        host.dependency,
       );
     const ledger = new MemoryAttemptLedger();
     let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
