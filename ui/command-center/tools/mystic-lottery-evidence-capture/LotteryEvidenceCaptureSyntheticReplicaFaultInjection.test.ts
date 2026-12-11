@@ -53,6 +53,7 @@ describe("Synthetic replica fault injection", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         join(directory, "replica-a.sqlite"),
         trustedKeys,
+        host.dependency,
       );
     const replicaB =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
