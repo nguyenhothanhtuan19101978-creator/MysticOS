@@ -5,6 +5,54 @@
 Resume work after moving to another machine without repeating completed work,
 losing local changes, or weakening approved architecture and evidence requirements.
 
+## Current continuity checkpoint — 2026-12-11 — Recovery Activation Promotion
+
+### Repository and Machine 2 synchronization
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Work remains directly on GitHub `main`; do not create a branch or pull request.
+- GitHub `main` immediately before this handoff update: `82c2d6fb0d27bcbef7708efc7be9a343a8275f2d`.
+- Machine 2 path reported for this verification: `T:\\MysticOs Máy 2\\ui\\command-center`.
+- Owner-provided `git pull --ff-only` fast-forwarded `9f9be60fb` to `82c2d6fb0`; owner-provided local `HEAD` was exactly `82c2d6fb0d27bcbef7708efc7be9a343a8275f2d`.
+- The final terminal output did not include `git status --short --branch`; working-tree cleanliness and the continued presence/absence of older untracked artifacts are **not confirmed**. Inspect before any next pull or edit. Preserve every modification, untracked file and backup. A previously reported Machine 2 backup is `tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureWorker.test.ts.machine2-backup`; its current presence was not rechecked.
+
+### Recovery Activation Promotion — implementation and local evidence
+
+The following implementation was pushed to `main` by source commits culminating at `82c2d6fb0d27bcbef7708efc7be9a343a8275f2d`:
+
+- `LotteryEvidenceCaptureRecoveryActivation.ts`: promotion now requires the canonical quiescence dependency, validates the dependency graph, and keeps the complete promotion consistency boundary under participant `activation.cas`. The scope includes ID validation, live-pointer read, audit/archive exact-byte export and comparison, signed-anchor verification, compare-and-swap, ambiguous/conflict resolution and post-commit exact read-back.
+- `LotteryEvidenceCaptureRecoveryOrchestrator.ts`: the orchestrator requires and validates the same canonical dependency and passes it into the promotion helper. When promotion is nested under `recovery.orchestrator`, the participant reuses the parent operation lease.
+- `LotteryEvidenceCaptureRecoveryActivation.test.ts`: fixture now supplies a canonical quiescence host/dependency. Coverage includes direct `activation.cas` lease coverage, nested parent-lease reuse, and FREEZING rejection before audit/archive/live-pointer/CAS I/O.
+- `LotteryEvidenceCaptureRecoveryOrchestrator.test.ts`: orchestrator fixtures pass the canonical dependency.
+
+Machine 2 verification supplied by the owner after fast-forward:
+
+- ESLint: **PASS**.
+- Vitest: **2 test files / 27 tests PASS**.
+- TypeScript check: **TSC PASS**.
+- Local `HEAD`: `82c2d6fb0d27bcbef7708efc7be9a343a8275f2d`.
+
+These are focused local results only. No full feature-folder suite, full repository verification, production build, production runtime, or deployment is claimed from this checkpoint. No GitHub Actions result is part of this verification.
+
+### Remaining policy boundary and known blocker
+
+- `P5_DO_3c_37_0G_EXACT_SHA_SOURCE_COVERAGE_VERIFICATION.md` closes the .37.0 **source/API inventory milestone only**. It does not certify runtime enforcement completeness or production readiness.
+- `.37.0-F` specifies that `promoteLotteryEvidenceCaptureRecoveryCandidate()` may enter directly through `activation.cas`, and reuses an ambient `recovery.orchestrator` lease when nested. The implementation and focused local verification above now cover that entry point.
+- Recovery restore still has a separate manifest-policy compatibility constraint: nested archive replay requires `archive.append` inside `recovery.restore` and `recovery.orchestrator`. Option A was approved as a **design direction only**. The participant manifest remains schema v2; coordinator storage schema remains v3. The v2→v3 policy/digest change and preservation-safe migration are **not implemented**.
+- Do not bypass the manifest constraint, mutate historical manifest identities casually, auto-migrate from constructors, delete leases, reset freeze state, or reopen `RECOVERY_REQUIRED` state. The approved migration design requires frozen legacy v1/v2 digests and a separate explicit migration limited to integrity-valid storage-v3 databases in OPEN mode, with zero active leases and null active freeze identity; it must preserve unrelated state/leases/receipts and atomically append an immutable migration receipt with the digest transition.
+- Production remains **BLOCKED**. The focused activation tests do not authorize production composition, worker wiring changes, routes, scheduler activation, live capture, external custody or deployment.
+
+### First actions on the next machine/session
+
+1. Locate the actual checkout; read this handoff and `docs/MYSTICOS_DEVELOPMENT_PROTOCOL.md`.
+2. Run `git status --short --branch`, `git rev-parse HEAD`, `git rev-parse origin/main`, `git log -5 --oneline`, and `git remote -v`. Fetch only after inspecting local changes and divergence; fast-forward only when safe.
+3. The handoff-only commit created by this checkpoint will be newer than the Machine 2 code-verification HEAD above. Synchronize it on the next machine only after preserving and reviewing its working tree.
+4. Continue the bounded source-to-policy coverage review at the exact current `main` SHA. Select the next uncovered participant/operation only from current source and policy evidence. Keep manifest-v3 migration as a hard prerequisite for completing nested recovery restore/orchestrator replay; implement it only as a separately reviewed and explicitly approved slice.
+
+**Resume phrase:** "Continue MysticOS from the 2026-12-11 Recovery Activation Promotion checkpoint in MYSTICOS_HANDOFF.md. First verify the new machine's repository, branch, HEAD, origin/main and working tree. Preserve all local/untracked data. Activation promotion is locally verified (ESLint PASS, 2 files/27 tests PASS, TSC PASS); continue bounded quiescence-policy coverage and do not bypass the pending manifest-v3 migration."
+
+---
+
 ## Current continuity checkpoint — 2026-11-20
 
 ### GitHub main and Machine 2 are at different commits
