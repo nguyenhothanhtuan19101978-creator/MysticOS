@@ -405,6 +405,8 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       afterCheckpoint.close();
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill();
+      host.close();
+      activeHost = undefined;
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   }, 20_000);
