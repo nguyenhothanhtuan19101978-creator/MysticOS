@@ -62,6 +62,7 @@ export interface LotteryEvidenceCaptureRecoveryActivationCandidate {
  * copies, deletes, or overwrites SQLite files. The local SQLite implementation
  * provides durable single-file CAS, but is not independent custody or WORM.
  * Any production provider still requires a reviewed durability and trust model.
+ * The participant scope includes verification, CAS and exact post-commit read-back.
  */
 export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   readonly snapshot: LotteryEvidenceCaptureRecoverySnapshot;
@@ -94,7 +95,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
         "Recovery activation requires distinct audit and archive store identities",
       );
     }
-  
+
     const current = await input.activationStore.readCurrent();
     const currentGeneration = current?.generation ?? 0;
     if (
@@ -109,7 +110,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     if (!Number.isSafeInteger(currentGeneration + 1)) {
       throw new Error("Live-state pointer generation is exhausted");
     }
-  
+
     const audit = input.auditTarget.exportRecoverySnapshotParts(
       input.snapshot.payload.createdAt,
     );
@@ -130,7 +131,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
         "Recovery activation refused: restored target bytes do not match the verified snapshot",
       );
     }
-  
+
     const verification = await verifyLotteryEvidenceCaptureRecoverySnapshot({
       snapshot: observed,
       anchor: input.trust.anchor,
@@ -143,7 +144,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
           verification.errors.join(", "),
       );
     }
-  
+
     const next: LotteryEvidenceCaptureRecoveryLiveStatePointer = Object.freeze({
       generation: currentGeneration + 1,
       activationId: input.candidate.activationId,
@@ -151,7 +152,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
       auditStoreId: input.candidate.auditStoreId,
       archiveStoreId: input.candidate.archiveStoreId,
     });
-  
+
     if (
       current &&
       current.activationId === next.activationId &&
@@ -161,7 +162,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     ) {
       return Object.freeze({ disposition: "already_active", pointer: current });
     }
-  
+
     let committed: boolean;
     try {
       committed = await input.activationStore.compareAndSwap({
@@ -189,7 +190,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
         { cause: error },
       );
     }
-  
+
     if (!committed) {
       let readBack: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
       let readBackError: string | null = null;
@@ -207,7 +208,7 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
           (readBackError ? "; pointer read-back failed: " + readBackError : ""),
       );
     }
-  
+
     let readBack: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
     let readBackError: string | null = null;
     try {
@@ -225,7 +226,6 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
     }
     return Object.freeze({ disposition: "promoted", pointer: readBack });
   });
-
 }
 
 function isValidPointer(
