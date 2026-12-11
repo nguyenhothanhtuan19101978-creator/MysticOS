@@ -122,14 +122,11 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
         auditStore = createdAuditStore;
   
         const createdArchiveStore =
-          constructLotteryEvidenceCaptureProtectedAdapter({
-            dependency: this.dependency,
-            participantId: "archive.bootstrap",
-            construct: () => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-              join(directoryPath, "archive.sqlite"),
-              this.archiveTrustedKeys,
-            ),
-          });
+          new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+            join(directoryPath, "archive.sqlite"),
+            this.archiveTrustedKeys,
+            this.dependency,
+          );
         archiveStore = createdArchiveStore;
   
         const auditVerification = await createdAuditStore.verifyChain();
