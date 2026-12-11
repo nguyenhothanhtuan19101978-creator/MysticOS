@@ -13,7 +13,7 @@ async function createStore() {
   directories.push(directory);
   const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
   hosts.push(host);
-  return { directory, host, store: new FileSystemLotteryEvidenceCaptureImmutableStore(directory, host.dependency) };
+  return { directory, host, store: new FileSystemLotteryEvidenceCaptureImmutableStore(join(directory, "objects"), host.dependency) };
 }
 
 const bytes = new TextEncoder().encode("%PDF-1.7 immutable fixture");
@@ -43,12 +43,14 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
     expect(["win32", "linux", "darwin", "freebsd", "openbsd", "sunos", "aix", "android", "cygwin", "netbsd", "haiku"].includes(capabilities.platform)).toBe(true);
   });
 
-  it("writes exact bytes at the content-addressed key", async () => {
-    const { directory, store } = await createStore();
-    const result = await store.putIfAbsent({ key, bytes, contentHash });
+  it("writes exact bytes at the content-addressed key under the parent capture lease", async () => {
+    const { directory, host, store } = await createStore();
+    const result = await host.dependency.coordinator.runOperation("lottery-worker.capture", () =>
+      store.putIfAbsent({ key, bytes, contentHash }),
+    );
     expect(result.storageKey).toBe(key);
-    expect(await readFile(join(directory, ...key.split("/")))).toEqual(Buffer.from(bytes));
-    const objectStats = await (await import("node:fs/promises")).stat(join(directory, ...key.split("/")));
+    expect(await readFile(join(directory, "objects", ...key.split("/")))).toEqual(Buffer.from(bytes));
+    const objectStats = await (await import("node:fs/promises")).stat(join(directory, "objects", ...key.split("/")));
     expect(objectStats.mode & 0o222).toBe(0);
   });
 
@@ -72,22 +74,22 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
   it("lists only published canonical objects without modifying them", async () => {
     const { directory, store } = await createStore();
     await store.putIfAbsent({ key, bytes, contentHash });
-    const before = await readFile(join(directory, ...key.split("/")));
+    const before = await readFile(join(directory, "objects", ...key.split("/")));
     await expect(store.listObjectKeys()).resolves.toEqual([key]);
-    expect(await readFile(join(directory, ...key.split("/")))).toEqual(before);
+    expect(await readFile(join(directory, "objects", ...key.split("/")))).toEqual(before);
   });
 
   it("returns an empty inventory when the object root does not exist", async () => {
     const directory = join(tmpdir(), "mystic-evidence-missing-" + Date.now());
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     hosts.push(host);
-    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(directory, host.dependency);
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(join(directory, "objects"), host.dependency);
     await expect(store.listObjectKeys()).resolves.toEqual([]);
   });
 
   it("does not count an unpublished crash-left temporary file as a published object", async () => {
     const { directory, store } = await createStore();
-    const shard = join(directory, "sha256", digest.slice(0, 2));
+    const shard = join(directory, "objects", "sha256", digest.slice(0, 2));
     await mkdir(shard, { recursive: true });
     await writeFile(join(shard, ".pending-123e4567-e89b-42d3-a456-426614174000"), "partial");
     await expect(store.listObjectKeys()).resolves.toEqual([]);
@@ -95,7 +97,7 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
 
   it("fails closed when the inventory contains an unexpected entry", async () => {
     const { directory, store } = await createStore();
-    await mkdir(join(directory, "unexpected"));
+    await mkdir(join(directory, "objects", "unexpected"));
     await expect(store.listObjectKeys()).rejects.toThrow("unexpected root entry");
   });
 
@@ -111,7 +113,7 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
   it("reports tampered object bytes without changing or deleting the evidence", async () => {
     const { directory, store } = await createStore();
     await store.putIfAbsent({ key, bytes, contentHash });
-    const objectPath = join(directory, ...key.split("/"));
+    const objectPath = join(directory, "objects", ...key.split("/"));
     const { chmod } = await import("node:fs/promises");
     await chmod(objectPath, 0o600);
     await writeFile(objectPath, "tampered bytes");
@@ -146,8 +148,8 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
 
   it("rejects a pre-existing object whose bytes conflict with the content address", async () => {
     const { directory, store } = await createStore();
-    const target = join(directory, ...key.split("/"));
-    await mkdir(join(directory, "sha256", digest.slice(0, 2)), { recursive: true });
+    const target = join(directory, "objects", ...key.split("/"));
+    await mkdir(join(directory, "objects", "sha256", digest.slice(0, 2)), { recursive: true });
     await writeFile(target, "tampered");
     await expect(store.putIfAbsent({ key, bytes, contentHash }))
       .rejects.toThrow("Existing evidence object bytes conflict");
