@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { fork } from "node:child_process";
 import { once } from "node:events";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,6 +19,7 @@ import type {
 import {
   LotteryEvidenceCaptureWorker,
   type LotteryEvidenceCaptureAuditSink,
+  type LotteryEvidenceCaptureCheckpointArchiveRecovery,
   type LotteryEvidenceCaptureHttpResponse,
   type LotteryEvidenceCaptureImmutableStore,
   type LotteryEvidenceCaptureTransport,
@@ -40,6 +41,18 @@ const request: LotteryEvidenceCaptureRequest = {
 };
 
 const bytes = new TextEncoder().encode("%PDF-1.7 synthetic evidence bytes");
+
+const workerTestHosts: Array<{
+  readonly directory: string;
+  readonly host: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>;
+}> = [];
+
+afterEach(() => {
+  for (const { directory, host } of workerTestHosts.splice(0)) {
+    host.close();
+    rmSync(directory, { recursive: true, force: true });
+  }
+});
 
 function response(
   overrides: Partial<LotteryEvidenceCaptureHttpResponse> = {},
@@ -186,8 +199,12 @@ function createHarness(
     store?: LotteryEvidenceCaptureImmutableStore;
     audit?: LotteryEvidenceCaptureAuditSink;
     transport?: LotteryEvidenceCaptureTransport;
+    checkpointArchive?: LotteryEvidenceCaptureCheckpointArchiveRecovery;
   } = {},
 ) {
+  const directory = mkdtempSync(join(tmpdir(), "mystic-worker-quiescence-"));
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+  workerTestHosts.push({ directory, host });
   let clock = new Date("2026-12-03T03:00:00.000Z").getTime();
   const now = () => {
     clock += 1_000;
@@ -211,6 +228,7 @@ function createHarness(
   const ledger = new MemoryAttemptLedger();
   let leaseTokenSequence = 0;
   const worker = new LotteryEvidenceCaptureWorker({
+    dependency: host.dependency,
     transport,
     store,
     audit,
@@ -223,8 +241,11 @@ function createHarness(
     workerVersion: "mystic-capture-worker-test-1",
     policyVersion: "mystic-capture-policy-test-1",
     now,
+    ...(overrides.checkpointArchive
+      ? { checkpointArchive: overrides.checkpointArchive }
+      : {}),
   });
-  return { worker, capture, putIfAbsent, append, ledger, advanceTime };
+  return { worker, capture, putIfAbsent, append, ledger, advanceTime, host };
 }
 
 describe("LotteryEvidenceCaptureWorker", () => {
@@ -253,11 +274,83 @@ describe("LotteryEvidenceCaptureWorker", () => {
       }),
     );
     expect((await harness.ledger.get())?.status).toBe("audited");
+    expect(harness.host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
     expect(harness.capture).toHaveBeenCalledWith(request, {
       maxResponseBytes: 1024,
       maxRedirects: 5,
       timeoutMs: 5_000,
     });
+  });
+
+  it("rejects capture and direct checkpoint recovery during FREEZING before worker effects", async () => {
+    const harness = createHarness();
+    const coordinator = harness.host.dependency.coordinator;
+    const freeze = coordinator.beginFreeze();
+
+    await expect(
+      harness.worker.capture(request, "capture-freezing"),
+    ).rejects.toThrow(/FREEZING/);
+    await expect(
+      harness.worker.recoverPendingCheckpointArchives(),
+    ).rejects.toThrow(/FREEZING/);
+
+    expect(harness.capture).not.toHaveBeenCalled();
+    expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    expect(harness.append).not.toHaveBeenCalled();
+    expect(await harness.ledger.get()).toBeNull();
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+
+    coordinator.abortFreezeBeforeDiagnostic(freeze, "worker_test_abort");
+    expect(coordinator.getStatus()).toMatchObject({
+      mode: "OPEN",
+      activeLeaseCount: 0,
+    });
+  });
+
+  it("reuses the parent capture lease for nested checkpoint drains and releases direct drain leases", async () => {
+    const keys = generateKeyPairSync("ed25519");
+    let coordinator: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>["dependency"]["coordinator"] | undefined;
+    const observed: Array<{ leaseId: string; operationKind: string }> = [];
+    const listPendingCheckpointBatches = vi.fn(async () => {
+      if (!coordinator) throw new Error("coordinator was not initialized");
+      const leases = coordinator.listActiveLeases();
+      expect(leases).toHaveLength(1);
+      observed.push({
+        leaseId: leases[0].leaseId,
+        operationKind: leases[0].operationKind,
+      });
+      return [];
+    });
+    const harness = createHarness({
+      checkpointArchive: {
+        outbox: {
+          listPendingCheckpointBatches,
+          prepareCheckpointBatch: async () => undefined,
+          markCheckpointBatchArchivedVerified: async () => undefined,
+        },
+        publisher: { append: async () => ({ archiveRecordId: "unused" }) },
+        reader: { list: async () => [], get: async () => null },
+        trustedKeys: { resolve: async () => null },
+        privateKey: keys.privateKey,
+        keyId: "worker-lease-test-key",
+        keyVersion: 1,
+      },
+    });
+    coordinator = harness.host.dependency.coordinator;
+
+    await harness.worker.recoverPendingCheckpointArchives();
+    expect(observed[0].operationKind).toBe("checkpoint.recovery");
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+
+    observed.length = 0;
+    await harness.worker.capture(request, "capture-nested-checkpoint");
+    expect(observed).toHaveLength(2);
+    expect(observed.map((lease) => lease.operationKind)).toEqual([
+      "lottery-worker.capture",
+      "lottery-worker.capture",
+    ]);
+    expect(new Set(observed.map((lease) => lease.leaseId)).size).toBe(1);
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
   it("persists the AZ24 draw date and parser provenance in the immutable capture manifest", async () => {
@@ -353,6 +446,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     await expect(
       harness.worker.capture(request, "capture-001"),
     ).rejects.toThrow("audit unavailable");
+    expect(harness.host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
     expect((await harness.ledger.get())?.status).toBe("stored");
 
     harness.advanceTime(61_000);
@@ -386,6 +480,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       .mockResolvedValueOnce(undefined);
     const createWorker = (leaseOwner: string) =>
       new LotteryEvidenceCaptureWorker({
+        dependency: host.dependency,
         transport: { capture: transportCapture },
         store: { putIfAbsent: storePut },
         audit: { append: auditAppend },
@@ -678,6 +773,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       append: vi.fn(async () => ({ archiveRecordId: "unexpected" })),
     };
     const common = {
+      dependency: host.dependency,
       transport: { capture: async () => response() },
       store: {
         putIfAbsent: async (input: { key: string }) => ({
@@ -761,6 +857,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       return new Date(clock);
     };
     const common = {
+      dependency: host.dependency,
       transport: { capture: async () => response() },
       store: {
         putIfAbsent: async (input: { key: string }) => ({
@@ -939,6 +1036,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       return new Date(clock);
     };
     const common = {
+      dependency: host.dependency,
       transport: { capture: async () => response() },
       store: {
         putIfAbsent: async (input: { key: string }) => ({
@@ -1049,6 +1147,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       return new Date(clock);
     };
     const common = {
+      dependency: host.dependency,
       transport: { capture: async () => response() },
       store: {
         putIfAbsent: async (input: { key: string }) => ({
@@ -1177,6 +1276,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       );
     const ledger = new MemoryAttemptLedger();
     const common = {
+      dependency: host.dependency,
       transport: { capture: async () => response() },
       store: {
         putIfAbsent: async (input: { key: string }) => ({
@@ -1268,6 +1368,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       );
     const ledger = new MemoryAttemptLedger();
     const common = {
+      dependency: host.dependency,
       transport: { capture: async () => response() },
       store: {
         putIfAbsent: async (input: { key: string }) => ({

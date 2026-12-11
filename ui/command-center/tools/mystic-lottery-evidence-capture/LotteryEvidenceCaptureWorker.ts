@@ -26,7 +26,10 @@ import {
   advanceLotteryEvidenceCaptureIndependentRecoveryAnchor,
   type LotteryEvidenceCapturePreparedAnchorStore,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.js";
-import type { LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import type {
   LotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
   LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
@@ -159,6 +162,7 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorRecovery {
 }
 
 export interface LotteryEvidenceCaptureWorkerOptions {
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   readonly transport: LotteryEvidenceCaptureTransport;
   readonly store: LotteryEvidenceCaptureImmutableStore;
   readonly audit: LotteryEvidenceCaptureAuditSink;
@@ -188,6 +192,12 @@ export class LotteryEvidenceCaptureWorker {
   private readonly options: LotteryEvidenceCaptureWorkerOptions;
 
   constructor(options: LotteryEvidenceCaptureWorkerOptions) {
+    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+      options.dependency,
+      ...(options.independentRecoveryAnchor
+        ? [options.independentRecoveryAnchor.dependency]
+        : []),
+    ]);
     this.options = options;
     if (!Number.isSafeInteger(options.maxResponseBytes) || options.maxResponseBytes < 1) {
       throw new Error("maxResponseBytes must be a positive safe integer");
@@ -236,7 +246,14 @@ export class LotteryEvidenceCaptureWorker {
    * are replayed byte-for-byte; pending entries are signed once and committed
    * to the outbox before the publisher is called.
    */
-  async recoverPendingCheckpointArchives(): Promise<void> {
+  recoverPendingCheckpointArchives(): Promise<void> {
+    return this.options.dependency.coordinator.runOperation(
+      "checkpoint.recovery",
+      () => this.recoverPendingCheckpointArchivesWithinOperation(),
+    );
+  }
+
+  private async recoverPendingCheckpointArchivesWithinOperation(): Promise<void> {
     const archive = this.options.checkpointArchive;
     if (!archive) return;
     const batches = await archive.outbox.listPendingCheckpointBatches();
@@ -481,7 +498,19 @@ export class LotteryEvidenceCaptureWorker {
     return renewed.record;
   }
 
-  async capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
+  capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
+    const coordinator = this.options.dependency.coordinator;
+    return coordinator.runOperation("lottery-worker.capture", () =>
+      coordinator.runParticipant("capture.worker.direct", () =>
+        this.captureWithinOperation(requestValue, captureAttemptId),
+      ),
+    );
+  }
+
+  private async captureWithinOperation(
+    requestValue: unknown,
+    captureAttemptId: string,
+  ): Promise<LotteryEvidenceCaptureWorkerResult> {
     await this.recoverPendingCheckpointArchives();
     await this.ensureIndependentRecoveryAnchor();
     const requestResult = validateLotteryEvidenceCaptureRequest(requestValue);

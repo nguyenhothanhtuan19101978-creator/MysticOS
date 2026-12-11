@@ -57,7 +57,10 @@ let ledger: SqliteLotteryEvidenceCaptureAttemptLedger | undefined;
 async function run(
   activeLedger: SqliteLotteryEvidenceCaptureAttemptLedger,
 ): Promise<void> {
+  const dependency = host?.dependency;
+  if (!dependency) throw new Error("Canonical quiescence host is required before Worker construction");
   const worker = new LotteryEvidenceCaptureWorker({
+    dependency,
     transport: {
       capture: async () => {
         if (mode !== "first") {
