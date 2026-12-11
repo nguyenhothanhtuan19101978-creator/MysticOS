@@ -7,6 +7,9 @@ import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "
 import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
 import {
+  openLotteryEvidenceCaptureQuiescenceHost,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
   promoteLotteryEvidenceCaptureRecoveryCandidate,
   type LotteryEvidenceCaptureRecoveryActivationStore,
   type LotteryEvidenceCaptureRecoveryLiveStatePointer,
@@ -206,9 +209,16 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
   it("promotes through the durable store and recovers the active pointer after reopen", async () => {
     const root = mkdtempSync(join(tmpdir(), "mystic-activation-integration-"));
     const path = join(root, "activation.sqlite");
+    let quiescenceHost: ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost> | undefined;
     try {
       const value = fixture();
-      const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+      quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
+        databasePath: join(root, "quiescence.sqlite"),
+      });
+      const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
+        path,
+        quiescenceHost.dependency,
+      );
       const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
         ...value,
         activationStore: store,
@@ -217,10 +227,14 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
       expect(result.disposition).toBe("promoted");
       store.close();
 
-      const reopened = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+      const reopened = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
+        path,
+        quiescenceHost.dependency,
+      );
       await expect(reopened.readCurrent()).resolves.toEqual(result.pointer);
       reopened.close();
     } finally {
+      quiescenceHost?.close();
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   });
