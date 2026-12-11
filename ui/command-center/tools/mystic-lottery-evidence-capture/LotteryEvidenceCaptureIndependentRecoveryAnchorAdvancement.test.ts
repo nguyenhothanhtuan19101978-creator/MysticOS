@@ -160,6 +160,7 @@ describe("advanceLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
       expect(nested?.participantIds).toContain("anchor.provider.cas");
     });
     expect(parentLeaseId).not.toBeNull();
+    expect(harness.getObservedScopes().length).toBeGreaterThan(0);
     expect(harness.getObservedScopes().every((scope) => scope.leaseId === parentLeaseId)).toBe(true);
     expect(harness.input().dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
   });
