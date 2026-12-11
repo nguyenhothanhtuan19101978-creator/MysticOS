@@ -6,9 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
-import {
-  openLotteryEvidenceCaptureQuiescenceHost,
-} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import {
   promoteLotteryEvidenceCaptureRecoveryCandidate,
   type LotteryEvidenceCaptureRecoveryActivationStore,
@@ -21,7 +19,9 @@ import type {
 } from "./LotteryEvidenceCaptureSqliteRecovery.js";
 
 const fixtureRoots: string[] = [];
-const fixtureHosts: Array<ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>> = [];
+const fixtureHosts: Array<
+  ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>
+> = [];
 
 afterEach(() => {
   for (const host of fixtureHosts.splice(0).reverse()) {
@@ -32,14 +32,25 @@ afterEach(() => {
     }
   }
   for (const root of fixtureRoots.splice(0)) {
-    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
   }
 });
 
 const createdAt = "2026-12-05T10:00:00.000Z";
 const ZERO_HASH = "0".repeat(64);
 
-function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; conflict?: boolean } = {}) {
+function fixture(
+  options: {
+    mismatch?: boolean;
+    loseCommitResponse?: boolean;
+    conflict?: boolean;
+  } = {},
+) {
   const fixtureRoot = mkdtempSync(join(tmpdir(), "mystic-activation-fixture-"));
   fixtureRoots.push(fixtureRoot);
   const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
@@ -55,26 +66,30 @@ function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; co
     },
   };
   const archiveTrustedKeys = {
-    async resolve() { return null; },
-  };
-  const anchor = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
-    statement: {
-      schemaVersion: 1,
-      domain: "mystic-lottery-independent-recovery-anchor-v1",
-      anchorSequence: 1,
-      previousAnchorDigest: null,
-      auditEventSequence: 0,
-      auditHeadHash: ZERO_HASH,
-      archiveSequence: 0,
-      archiveHeadCheckpointDigest: null,
-      checkpointSequence: 0,
-      checkpointDigest: null,
-      issuedAt: createdAt,
-      keyId: "activation-anchor",
-      keyVersion: 1,
+    async resolve() {
+      return null;
     },
-    privateKey: anchorKeys.privateKey,
-  });
+  };
+  const anchor = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+    {
+      statement: {
+        schemaVersion: 1,
+        domain: "mystic-lottery-independent-recovery-anchor-v1",
+        anchorSequence: 1,
+        previousAnchorDigest: null,
+        auditEventSequence: 0,
+        auditHeadHash: ZERO_HASH,
+        archiveSequence: 0,
+        archiveHeadCheckpointDigest: null,
+        checkpointSequence: 0,
+        checkpointDigest: null,
+        issuedAt: createdAt,
+        keyId: "activation-anchor",
+        keyVersion: 1,
+      },
+      privateKey: anchorKeys.privateKey,
+    },
+  );
   const trust: LotteryEvidenceCaptureSqliteRecoveryTrust = {
     anchor,
     anchorTrustedKeys,
@@ -97,25 +112,45 @@ function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; co
         checkpointOutbox: [],
       };
     },
-    restoreRecoverySnapshotParts() { throw new Error("not_used"); },
+    restoreRecoverySnapshotParts() {
+      throw new Error("not_used");
+    },
   };
   const archiveTarget: LotteryEvidenceCaptureSqliteRecoveryArchiveStore = {
-    async exportCanonicalEntries() { return []; },
-    async list() { return []; },
-    async restoreCanonicalEntries() { throw new Error("not_used"); },
+    async exportCanonicalEntries() {
+      return [];
+    },
+    async list() {
+      return [];
+    },
+    async restoreCanonicalEntries() {
+      throw new Error("not_used");
+    },
   };
 
   let current: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
   const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
-    async readCurrent() { return current; },
+    async readCurrent() {
+      return current;
+    },
     async compareAndSwap({ expectedGeneration, next }) {
-      if (options.conflict || (current?.generation ?? 0) !== expectedGeneration) return false;
+      if (options.conflict || (current?.generation ?? 0) !== expectedGeneration)
+        return false;
       current = next;
-      if (options.loseCommitResponse) throw new Error("synthetic_response_lost");
+      if (options.loseCommitResponse)
+        throw new Error("synthetic_response_lost");
       return true;
     },
   };
-  return { snapshot, trust, auditTarget, archiveTarget, activationStore, dependency: quiescenceHost.dependency, readCurrent: () => current };
+  return {
+    snapshot,
+    trust,
+    auditTarget,
+    archiveTarget,
+    activationStore,
+    dependency: quiescenceHost.dependency,
+    readCurrent: () => current,
+  };
 }
 
 const candidate = {
@@ -135,7 +170,8 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     }> = [];
     const recordLease = () => {
       const snapshot = coordinator.getCurrentOperationSnapshot();
-      if (!snapshot) throw new Error("Activation callback ran without a quiescence lease");
+      if (!snapshot)
+        throw new Error("Activation callback ran without a quiescence lease");
       observations.push({
         leaseId: snapshot.leaseId,
         operationKind: snapshot.operationKind,
@@ -188,8 +224,16 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     expect(result.disposition).toBe("promoted");
     expect(observations.length).toBeGreaterThanOrEqual(5);
     expect(new Set(observations.map((item) => item.leaseId)).size).toBe(1);
-    expect(observations.every((item) => item.operationKind === "direct:activation.cas")).toBe(true);
-    expect(observations.every((item) => item.participantIds.includes("activation.cas"))).toBe(true);
+    expect(
+      observations.every(
+        (item) => item.operationKind === "direct:activation.cas",
+      ),
+    ).toBe(true);
+    expect(
+      observations.every((item) =>
+        item.participantIds.includes("activation.cas"),
+      ),
+    ).toBe(true);
     expect(coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
@@ -200,13 +244,15 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
       async readCurrent() {
         const snapshot = coordinator.getCurrentOperationSnapshot();
-        if (!snapshot) throw new Error("Activation read ran without a parent lease");
+        if (!snapshot)
+          throw new Error("Activation read ran without a parent lease");
         observedLeaseIds.push(snapshot.leaseId);
         return value.activationStore.readCurrent();
       },
       async compareAndSwap(input) {
         const snapshot = coordinator.getCurrentOperationSnapshot();
-        if (!snapshot) throw new Error("Activation CAS ran without a parent lease");
+        if (!snapshot)
+          throw new Error("Activation CAS ran without a parent lease");
         observedLeaseIds.push(snapshot.leaseId);
         return value.activationStore.compareAndSwap(input);
       },
@@ -214,7 +260,8 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
 
     let parentLeaseId: string | null = null;
     await coordinator.runOperation("recovery.orchestrator", async () => {
-      parentLeaseId = coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+      parentLeaseId =
+        coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
       const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
         ...value,
         activationStore,
@@ -237,8 +284,14 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     const value = fixture();
     const coordinator = value.dependency.coordinator;
     const readCurrent = vi.fn(() => value.activationStore.readCurrent());
-    const auditExport = vi.spyOn(value.auditTarget, "exportRecoverySnapshotParts");
-    const archiveExport = vi.spyOn(value.archiveTarget, "exportCanonicalEntries");
+    const auditExport = vi.spyOn(
+      value.auditTarget,
+      "exportRecoverySnapshotParts",
+    );
+    const archiveExport = vi.spyOn(
+      value.archiveTarget,
+      "exportCanonicalEntries",
+    );
     const compareAndSwap = vi.spyOn(value.activationStore, "compareAndSwap");
     const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
       readCurrent,
@@ -287,10 +340,12 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
 
   it("refuses promotion when restored target bytes differ from the snapshot", async () => {
     const value = fixture({ mismatch: true });
-    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
-      ...value,
-      candidate,
-    })).rejects.toThrow(/do not match the verified snapshot/i);
+    await expect(
+      promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        candidate,
+      }),
+    ).rejects.toThrow(/do not match the verified snapshot/i);
     expect(value.readCurrent()).toBeNull();
   });
 
@@ -300,11 +355,13 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
       ...value.trust,
       anchor: { ...value.trust.anchor, auditEventSequence: 1 },
     };
-    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
-      ...value,
-      trust: invalidTrust,
-      candidate,
-    })).rejects.toThrow(/signed anchor verification failed/i);
+    await expect(
+      promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        trust: invalidTrust,
+        candidate,
+      }),
+    ).rejects.toThrow(/signed anchor verification failed/i);
     expect(value.readCurrent()).toBeNull();
   });
 
@@ -315,7 +372,10 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
       async readCurrent() {
         const pointer = await underlying.readCurrent();
         return pointer
-          ? { ...pointer, unexpectedField: "must-not-be-accepted" } as unknown as LotteryEvidenceCaptureRecoveryLiveStatePointer
+          ? ({
+              ...pointer,
+              unexpectedField: "must-not-be-accepted",
+            } as unknown as LotteryEvidenceCaptureRecoveryLiveStatePointer)
           : null;
       },
       async compareAndSwap(input) {
@@ -323,11 +383,13 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
       },
     };
 
-    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
-      ...value,
-      activationStore,
-      candidate,
-    })).rejects.toThrow(/outcome is ambiguous/i);
+    await expect(
+      promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        activationStore,
+        candidate,
+      }),
+    ).rejects.toThrow(/outcome is ambiguous/i);
     expect(value.readCurrent()).toMatchObject({
       generation: 1,
       activationId: candidate.activationId,
@@ -338,10 +400,12 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
 
   it("does not promote after a compare-and-swap conflict", async () => {
     const value = fixture({ conflict: true });
-    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
-      ...value,
-      candidate,
-    })).rejects.toThrow(/compare-and-swap conflict/i);
+    await expect(
+      promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        candidate,
+      }),
+    ).rejects.toThrow(/compare-and-swap conflict/i);
     expect(value.readCurrent()).toBeNull();
   });
 
@@ -370,11 +434,11 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     expect(second.pointer).toEqual(first.pointer);
   });
 
-
   it("promotes through the durable store and recovers the active pointer after reopen", async () => {
     const root = mkdtempSync(join(tmpdir(), "mystic-activation-integration-"));
     const path = join(root, "activation.sqlite");
-    let quiescenceHost: ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost> | undefined;
+    let quiescenceHost:
+      ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost> | undefined;
     try {
       const value = fixture();
       quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
@@ -401,16 +465,23 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
       reopened.close();
     } finally {
       quiescenceHost?.close();
-      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+      rmSync(root, {
+        recursive: true,
+        force: true,
+        maxRetries: 5,
+        retryDelay: 100,
+      });
     }
   });
 
   it("requires distinct store identities", async () => {
     const value = fixture();
-    await expect(promoteLotteryEvidenceCaptureRecoveryCandidate({
-      ...value,
-      candidate: { ...candidate, archiveStoreId: candidate.auditStoreId },
-    })).rejects.toThrow(/distinct audit and archive/i);
+    await expect(
+      promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        candidate: { ...candidate, archiveStoreId: candidate.auditStoreId },
+      }),
+    ).rejects.toThrow(/distinct audit and archive/i);
     expect(value.readCurrent()).toBeNull();
   });
 });
