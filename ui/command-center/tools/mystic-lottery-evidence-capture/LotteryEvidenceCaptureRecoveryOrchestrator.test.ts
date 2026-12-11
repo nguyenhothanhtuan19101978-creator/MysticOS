@@ -146,6 +146,10 @@ async function createSignedSnapshot(rootDirectory: string): Promise<{
         : null;
     },
   };
+  const sourceQuiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
+    databasePath: join(rootDirectory, "source-quiescence.sqlite"),
+  });
+
   const anchorTrustedKeys = {
     async resolve(keyId: string, keyVersion: number) {
       return keyId === "synthetic-recovery-anchor" && keyVersion === 1
@@ -156,6 +160,7 @@ async function createSignedSnapshot(rootDirectory: string): Promise<{
 
   const audit = new SqliteLotteryEvidenceCaptureAuditSink(
     join(sourceDirectory, "audit.sqlite"),
+    sourceQuiescenceHost.dependency,
     {
       batchSize: 1,
       privateKey: archiveKeys.privateKey,
@@ -240,6 +245,7 @@ async function createSignedSnapshot(rootDirectory: string): Promise<{
   } finally {
     archive.close();
     audit.close();
+    sourceQuiescenceHost.close();
   }
 }
 
@@ -250,12 +256,13 @@ async function makeHarness() {
   roots.push(rootDirectory);
   const { snapshot, trust } = await createSignedSnapshot(rootDirectory);
   const targetRoot = join(rootDirectory, "targets");
+  const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
+    databasePath: join(rootDirectory, "quiescence.sqlite"),
+  });
   const baseFactory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
     rootDirectory: targetRoot,
     archiveTrustedKeys: trust.archiveTrustedKeys,
-  });
-  const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
-    databasePath: join(rootDirectory, "quiescence.sqlite"),
+    dependency: quiescenceHost.dependency,
   });
   rememberClosable(quiescenceHost);
   const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
