@@ -484,6 +484,62 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     }
   });
 
+  it("rejects recovery during FREEZING before validation reads or target allocation", async () => {
+    const harness = await makeHarness();
+    const freeze = harness.quiescenceHost.dependency.coordinator.beginFreeze();
+
+    const result = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-recovery-blocked-by-freeze-001",
+    });
+
+    expect(result).toMatchObject({
+      disposition: "rejected-before-write",
+      stage: "quiescence-admission",
+    });
+    expect(harness.allocationCount()).toBe(0);
+    expect(
+      harness.quiescenceHost.dependency.coordinator.getStatus().activeLeaseCount,
+    ).toBe(0);
+
+    harness.quiescenceHost.dependency.coordinator.abortFreezeBeforeDiagnostic(
+      freeze,
+      "test_abort",
+    );
+  });
+
+  it("holds one parent recovery lease through nested factory work and releases it", async () => {
+    const harness = await makeHarness();
+    let parentLeaseId: string | null = null;
+    const orchestrator = harness.createOrchestrator({
+      targetPairFactory: {
+        async create() {
+          const operation =
+            harness.quiescenceHost.dependency.coordinator.getCurrentOperationSnapshot();
+          expect(operation?.operationKind).toBe("recovery.orchestrator");
+          parentLeaseId = operation?.leaseId ?? null;
+          const pair = await harness.targetPairFactory.create();
+          expect(
+            harness.quiescenceHost.dependency.coordinator.getCurrentOperationSnapshot()
+              ?.leaseId,
+          ).toBe(parentLeaseId);
+          return pair;
+        },
+      },
+    });
+
+    const result = await orchestrator.recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-recovery-parent-lease-001",
+    });
+
+    expect(isSuccessful(result)).toBe(true);
+    expect(parentLeaseId).not.toBeNull();
+    expect(
+      harness.quiescenceHost.dependency.coordinator.getStatus().activeLeaseCount,
+    ).toBe(0);
+  });
+
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
     const harness = await makeHarness();
     const activation = await harness.createOrchestrator().recover({
