@@ -22,8 +22,8 @@ import {
   serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 
-let host: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>;
-let rootDirectory: string;
+let host!: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>;
+let rootDirectory!: string;
 
 beforeEach(() => {
   rootDirectory = mkdtempSync(join(tmpdir(), "mystic-checkpoint-store-test-"));

@@ -46,55 +46,55 @@ export async function archiveLotteryEvidenceCaptureAuditCheckpoint(input: {
     input.dependency,
   ]).coordinator;
   return coordinator.runOperation("checkpoint.recovery", async () => {
-  const before = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-    reader: input.reader,
-    trustedKeys: input.trustedKeys,
-  });
-  if (before.loadedRecordIds.length > 0 && !before.valid) {
-    throw new Error("Cannot extend an invalid checkpoint archive chain: " + before.errors.join(", "));
-  }
+    const before = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+      reader: input.reader,
+      trustedKeys: input.trustedKeys,
+    });
+    if (before.loadedRecordIds.length > 0 && !before.valid) {
+      throw new Error("Cannot extend an invalid checkpoint archive chain: " + before.errors.join(", "));
+    }
 
-  const previousId = before.loadedRecordIds.at(-1);
-  let previousCheckpointDigest: string | null = null;
-  if (previousId) {
-    const previousSerialized = await input.reader.get(previousId);
-    if (previousSerialized === null) throw new Error("Checkpoint archive head disappeared during append");
-    const previousEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(previousSerialized);
-    previousCheckpointDigest = previousEntry.record.checkpointDigest;
-  }
+    const previousId = before.loadedRecordIds.at(-1);
+    let previousCheckpointDigest: string | null = null;
+    if (previousId) {
+      const previousSerialized = await input.reader.get(previousId);
+      if (previousSerialized === null) throw new Error("Checkpoint archive head disappeared during append");
+      const previousEntry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(previousSerialized);
+      previousCheckpointDigest = previousEntry.record.checkpointDigest;
+    }
 
-  const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
-    archiveRecordId: input.archiveRecordId,
-    keyId: input.keyId,
-    keyVersion: input.keyVersion,
-    archivedAt: input.archivedAt,
-    checkpoint: input.checkpoint,
-  });
-  const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-    archiveSequence: before.headArchiveSequence + 1,
-    previousCheckpointDigest,
-    record,
-    privateKey: input.privateKey,
-  });
-  await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-    entry,
-    publisher: input.publisher,
-    dependency: input.dependency,
-  });
+    const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+      archiveRecordId: input.archiveRecordId,
+      keyId: input.keyId,
+      keyVersion: input.keyVersion,
+      archivedAt: input.archivedAt,
+      checkpoint: input.checkpoint,
+    });
+    const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+      archiveSequence: before.headArchiveSequence + 1,
+      previousCheckpointDigest,
+      record,
+      privateKey: input.privateKey,
+    });
+    await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+      entry,
+      publisher: input.publisher,
+      dependency: input.dependency,
+    });
 
-  const after = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-    reader: input.reader,
-    trustedKeys: input.trustedKeys,
-  });
-  if (!after.valid || after.headArchiveSequence !== entry.archiveSequence ||
-      after.headCheckpointDigest !== record.checkpointDigest) {
-    throw new Error("Persisted checkpoint archive chain did not verify: " + after.errors.join(", "));
-  }
-  return Object.freeze({
-    archiveRecordId: record.archiveRecordId,
-    archiveSequence: entry.archiveSequence,
-    checkpointDigest: record.checkpointDigest,
-    chainValid: true,
-   });
+    const after = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+      reader: input.reader,
+      trustedKeys: input.trustedKeys,
+    });
+    if (!after.valid || after.headArchiveSequence !== entry.archiveSequence ||
+        after.headCheckpointDigest !== record.checkpointDigest) {
+      throw new Error("Persisted checkpoint archive chain did not verify: " + after.errors.join(", "));
+    }
+    return Object.freeze({
+      archiveRecordId: record.archiveRecordId,
+      archiveSequence: entry.archiveSequence,
+      checkpointDigest: record.checkpointDigest,
+      chainValid: true,
+    });
   });
 }
