@@ -58,6 +58,7 @@ describe("Synthetic acknowledged archive rollback detection", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
+        host.dependency,
       );
     let clock = Date.parse("2026-12-05T00:00:00.000Z");
     let leaseNumber = 0;
