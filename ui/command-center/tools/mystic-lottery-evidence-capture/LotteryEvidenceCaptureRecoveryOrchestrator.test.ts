@@ -171,6 +171,7 @@ async function createSignedSnapshot(rootDirectory: string): Promise<{
     new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
       join(sourceDirectory, "archive.sqlite"),
       archiveTrustedKeys,
+      sourceQuiescenceHost.dependency,
     );
 
   try {
