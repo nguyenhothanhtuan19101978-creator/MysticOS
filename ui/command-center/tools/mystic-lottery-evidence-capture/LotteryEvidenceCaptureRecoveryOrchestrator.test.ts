@@ -508,7 +508,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     );
   });
 
-  it("does not report rejected-before-write when the parent lease release fails after activation", async () => {
+  it("closes the resolved target pair when the parent lease release fails after activation", async () => {
     const harness = await makeHarness();
     const coordinator = harness.quiescenceHost.dependency.coordinator;
     const coordinatorInternals = coordinator as unknown as {
@@ -517,14 +517,27 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     vi.spyOn(coordinatorInternals, "releaseLease").mockImplementation(() => {
       throw new Error("synthetic_operation_lease_release_failure");
     });
+    let allocatedPair:
+      | Awaited<ReturnType<typeof harness.targetPairFactory.create>>
+      | undefined;
+    const orchestrator = harness.createOrchestrator({
+      targetPairFactory: {
+        async create() {
+          allocatedPair = await harness.targetPairFactory.create();
+          vi.spyOn(allocatedPair, "close");
+          return allocatedPair;
+        },
+      },
+    });
 
     await expect(
-      harness.createOrchestrator().recover({
+      orchestrator.recover({
         snapshot: harness.snapshot,
         activationId: "e2e-recovery-release-failure-001",
       }),
     ).rejects.toThrow(/synthetic_operation_lease_release_failure/);
 
+    expect(allocatedPair?.close).toHaveBeenCalledTimes(1);
     expect(await harness.activationStore.readCurrent()).toMatchObject({
       activationId: "e2e-recovery-release-failure-001",
       generation: 1,
