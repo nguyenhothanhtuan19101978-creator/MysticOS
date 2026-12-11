@@ -3,6 +3,13 @@ import type {
   LotteryEvidenceCaptureRecoveryActivationStore,
   LotteryEvidenceCaptureRecoveryLiveStatePointer,
 } from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import {
+  canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  constructLotteryEvidenceCaptureProtectedAdapter,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 interface LivePointerRow {
   readonly generation: number;
@@ -22,17 +29,34 @@ interface LivePointerRow {
 export class SqliteLotteryEvidenceCaptureRecoveryActivationStore
 implements LotteryEvidenceCaptureRecoveryActivationStore {
   private readonly database: DatabaseSync;
+  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
   private closed = false;
 
-  constructor(databasePath: string) {
-    if (!databasePath.trim() || databasePath === ":memory:") {
-      throw new Error("Recovery activation store requires a persistent SQLite path");
-    }
-    this.database = new DatabaseSync(databasePath);
-    this.database.exec("PRAGMA journal_mode = WAL");
-    this.database.exec("PRAGMA synchronous = FULL");
-    this.database.exec("PRAGMA busy_timeout = 5000");
-    this.database.exec(`
+  constructor(
+    databasePath: string,
+    dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+  ) {
+    this.database = constructLotteryEvidenceCaptureProtectedAdapter({
+      dependency,
+      participantId: "activation.bootstrap",
+      construct: () => {
+        if (!databasePath.trim() || databasePath === ":memory:") {
+          throw new Error("Recovery activation store requires a persistent SQLite path");
+        }
+        const canonicalDatabasePath =
+          canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(databasePath);
+        if (canonicalDatabasePath === dependency.databasePath) {
+          throw new Error(
+            "Recovery activation store and quiescence coordinator require distinct database paths",
+          );
+        }
+
+        const database = new DatabaseSync(canonicalDatabasePath);
+        try {
+          database.exec("PRAGMA journal_mode = WAL");
+          database.exec("PRAGMA synchronous = FULL");
+          database.exec("PRAGMA busy_timeout = 5000");
+          database.exec(`
       CREATE TABLE IF NOT EXISTS lottery_evidence_capture_recovery_live_pointer (
         singleton_id INTEGER PRIMARY KEY CHECK (singleton_id = 1),
         generation INTEGER NOT NULL CHECK (generation >= 1),
@@ -47,6 +71,22 @@ implements LotteryEvidenceCaptureRecoveryActivationStore {
         CHECK (length(payload_digest) = 64)
       )
     `);
+          return database;
+        } catch (error) {
+          try {
+            database.close();
+          } catch (closeError) {
+            throw new AggregateError(
+              [error, closeError],
+              "Recovery activation store bootstrap failed and its SQLite connection could not be closed",
+              { cause: error },
+            );
+          }
+          throw error;
+        }
+      },
+    });
+    this.coordinator = dependency.coordinator;
   }
 
   private ensureOpen(): void {
@@ -85,49 +125,51 @@ implements LotteryEvidenceCaptureRecoveryActivationStore {
       throw new Error("Recovery activation CAS request is malformed");
     }
 
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      const row = this.database.prepare(
-        "SELECT generation FROM lottery_evidence_capture_recovery_live_pointer WHERE singleton_id = 1",
-      ).get() as { generation: number } | undefined;
-      const actualGeneration = row?.generation ?? 0;
-      if (actualGeneration !== input.expectedGeneration) {
-        this.database.exec("ROLLBACK");
-        return false;
-      }
+    return this.coordinator.runSynchronousParticipant("activation.cas", () => {
+      this.database.exec("BEGIN IMMEDIATE");
+      try {
+        const row = this.database.prepare(
+          "SELECT generation FROM lottery_evidence_capture_recovery_live_pointer WHERE singleton_id = 1",
+        ).get() as { generation: number } | undefined;
+        const actualGeneration = row?.generation ?? 0;
+        if (actualGeneration !== input.expectedGeneration) {
+          this.database.exec("ROLLBACK");
+          return false;
+        }
 
-      if (actualGeneration === 0) {
-        this.database.prepare(
-          "INSERT INTO lottery_evidence_capture_recovery_live_pointer " +
-          "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
-          "VALUES (1, ?, ?, ?, ?, ?)",
-        ).run(
-          input.next.generation,
-          input.next.activationId,
-          input.next.payloadDigest,
-          input.next.auditStoreId,
-          input.next.archiveStoreId,
-        );
-      } else {
-        this.database.prepare(
-          "UPDATE lottery_evidence_capture_recovery_live_pointer SET " +
-          "generation = ?, activation_id = ?, payload_digest = ?, audit_store_id = ?, archive_store_id = ? " +
-          "WHERE singleton_id = 1 AND generation = ?",
-        ).run(
-          input.next.generation,
-          input.next.activationId,
-          input.next.payloadDigest,
-          input.next.auditStoreId,
-          input.next.archiveStoreId,
-          input.expectedGeneration,
-        );
+        if (actualGeneration === 0) {
+          this.database.prepare(
+            "INSERT INTO lottery_evidence_capture_recovery_live_pointer " +
+            "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
+            "VALUES (1, ?, ?, ?, ?, ?)",
+          ).run(
+            input.next.generation,
+            input.next.activationId,
+            input.next.payloadDigest,
+            input.next.auditStoreId,
+            input.next.archiveStoreId,
+          );
+        } else {
+          this.database.prepare(
+            "UPDATE lottery_evidence_capture_recovery_live_pointer SET " +
+            "generation = ?, activation_id = ?, payload_digest = ?, audit_store_id = ?, archive_store_id = ? " +
+            "WHERE singleton_id = 1 AND generation = ?",
+          ).run(
+            input.next.generation,
+            input.next.activationId,
+            input.next.payloadDigest,
+            input.next.auditStoreId,
+            input.next.archiveStoreId,
+            input.expectedGeneration,
+          );
+        }
+        this.database.exec("COMMIT");
+        return true;
+      } catch (error) {
+        try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+        throw error;
       }
-      this.database.exec("COMMIT");
-      return true;
-    } catch (error) {
-      try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
-      throw error;
-    }
+    });
   }
 
   close(): void {
