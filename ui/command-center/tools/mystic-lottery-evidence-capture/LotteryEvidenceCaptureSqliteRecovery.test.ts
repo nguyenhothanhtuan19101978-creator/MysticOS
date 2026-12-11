@@ -99,6 +99,7 @@ async function sourceFixture() {
   const archive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
     join(sourceDir, "archive.sqlite"),
     archiveTrustedKeys,
+    dependencyFor(sourceDir),
   );
   await audit.append(event);
   const [batch] = await audit.listPendingCheckpointBatches();
@@ -163,6 +164,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
     const targetArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
       join(targetDir, "archive.sqlite"),
       source.trust.archiveTrustedKeys,
+      dependencyFor(targetDir),
     );
     try {
       const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
@@ -298,6 +300,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       const retryArchive = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         join(retryDir, "archive.sqlite"),
         source.trust.archiveTrustedKeys,
+        dependencyFor(retryDir),
       );
       try {
         const result = await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
