@@ -244,14 +244,15 @@ async function makeHarness() {
     rootDirectory: targetRoot,
     archiveTrustedKeys: trust.archiveTrustedKeys,
   });
-  const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
-    rootDirectory: targetRoot,
-    archiveTrustedKeys: trust.archiveTrustedKeys,
-  });
   const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
     databasePath: join(rootDirectory, "quiescence.sqlite"),
   });
   rememberClosable(quiescenceHost);
+  const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+    rootDirectory: targetRoot,
+    archiveTrustedKeys: trust.archiveTrustedKeys,
+    dependency: quiescenceHost.dependency,
+  });
   const activationStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
     join(rootDirectory, "activation.sqlite"),
     quiescenceHost.dependency,
@@ -319,6 +320,107 @@ function isSuccessful(
 }
 
 describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
+  it("requires a canonical coordinator before creating the target registry root", () => {
+    const rootDirectory = mkdtempSync(join(tmpdir(), "mystic-recovery-registry-bootstrap-"));
+    roots.push(rootDirectory);
+    const targetRoot = join(rootDirectory, "targets");
+    const archiveTrustedKeys = { async resolve() { return null; } };
+
+    expect(() => new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+      rootDirectory: targetRoot,
+      archiveTrustedKeys,
+      dependency: undefined as never,
+    })).toThrow(/canonical quiescence coordinator dependency is required/);
+    expect(existsSync(targetRoot)).toBe(false);
+
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(rootDirectory, "quiescence.sqlite"),
+    });
+    rememberClosable(host);
+    const forgedDependency = {
+      ...host.dependency,
+      coordinatorId: "forged-coordinator",
+    };
+
+    expect(() => new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+      rootDirectory: targetRoot,
+      archiveTrustedKeys,
+      dependency: forgedDependency,
+    })).toThrow(/not issued by the canonical host bootstrap/);
+    expect(existsSync(targetRoot)).toBe(false);
+
+    const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+      rootDirectory: targetRoot,
+      archiveTrustedKeys,
+      dependency: host.dependency,
+    });
+    rememberClosable(resolver);
+    expect(existsSync(join(targetRoot, "recovery-target-pair-registry.sqlite"))).toBe(true);
+    expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("guards registry registration and reuses the recovery orchestrator lease", async () => {
+    const rootDirectory = mkdtempSync(join(tmpdir(), "mystic-recovery-registry-scope-"));
+    roots.push(rootDirectory);
+    const { trust } = await createSignedSnapshot(rootDirectory);
+    const targetRoot = join(rootDirectory, "targets");
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(rootDirectory, "quiescence.sqlite"),
+    });
+    rememberClosable(host);
+    const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+      rootDirectory: targetRoot,
+      archiveTrustedKeys: trust.archiveTrustedKeys,
+      dependency: host.dependency,
+    });
+    rememberClosable(resolver);
+    const factory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
+      rootDirectory: targetRoot,
+      archiveTrustedKeys: trust.archiveTrustedKeys,
+    });
+    const pair = await factory.create();
+    rememberClosable(pair);
+    const snapshotIdentity = {
+      snapshotCreatedAt: createdAt,
+      payloadDigest: "a".repeat(64),
+    };
+
+    let parentLeaseId: string | null = null;
+    await host.dependency.coordinator.runOperation(
+      "recovery.orchestrator",
+      () => {
+        parentLeaseId =
+          host.dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ??
+          null;
+        resolver.register(pair, snapshotIdentity);
+        const nested = host.dependency.coordinator.getCurrentOperationSnapshot();
+        expect(nested?.leaseId).toBe(parentLeaseId);
+        expect(nested?.participantIds).toContain("registry.register");
+      },
+    );
+    expect(parentLeaseId).not.toBeNull();
+    expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+
+    const blockedPair = await factory.create();
+    rememberClosable(blockedPair);
+    const freeze = host.dependency.coordinator.beginFreeze();
+    const frozen = await host.dependency.coordinator.waitForDrain(freeze, 100, 1);
+    expect(frozen.disposition).toBe("frozen");
+    expect(() => resolver.register(blockedPair, snapshotIdentity)).toThrow(
+      /rejects new operations while mode is FROZEN/,
+    );
+
+    const registry = new DatabaseSync(join(targetRoot, "recovery-target-pair-registry.sqlite"));
+    try {
+      const row = registry.prepare(
+        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_recovery_target_pair_registry WHERE pair_identity = ?",
+      ).get(blockedPair.pairIdentity) as { count: number };
+      expect(row.count).toBe(0);
+    } finally {
+      registry.close();
+    }
+  });
+
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
     const harness = await makeHarness();
     const activation = await harness.createOrchestrator().recover({
@@ -531,6 +633,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     const reopenedResolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
       rootDirectory: harness.targetRoot,
       archiveTrustedKeys: harness.trust.archiveTrustedKeys,
+      dependency: harness.quiescenceHost.dependency,
     });
     const reopenedActivationStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
       join(harness.rootDirectory, "activation.sqlite"),
