@@ -136,7 +136,6 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
   private readonly rootDirectory: string;
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
   private readonly database: DatabaseSync;
-  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
   private readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   private closed = false;
 
@@ -208,15 +207,10 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
     this.database = initialized.database;
     this.archiveTrustedKeys = options.archiveTrustedKeys;
     this.dependency = options.dependency;
-    this.coordinator = options.dependency.coordinator;
   }
 
   private ensureOpen(): void {
     if (this.closed) throw new Error("Recovery target pair resolver is closed");
-  }
-
-  private coordinatorDependency(): LotteryEvidenceCaptureQuiescenceCoordinatorDependency {
-    return this.dependency;
   }
 
   private resolveDirectoryName(directoryPath: string): string {
@@ -257,95 +251,98 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
     snapshot: LotteryEvidenceCaptureRecoveryTargetPairSnapshotIdentity,
   ): void {
     this.ensureOpen();
-    this.coordinator.runSynchronousParticipant("registry.register", () => {
-    if (!isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair(pair)) {
-      throw new Error(
-        "Recovery target registry accepts only factory-issued pair objects",
-      );
-    }
-    if (pair.state !== "ready") {
-      throw new Error("Only a ready recovery target pair can be registered");
-    }
-    if (
-      !ID_PATTERN.test(pair.pairIdentity) ||
-      !ID_PATTERN.test(pair.auditStoreId) ||
-      !ID_PATTERN.test(pair.archiveStoreId) ||
-      pair.auditStoreId === pair.archiveStoreId
-    ) {
-      throw new Error(
-        "Factory-issued recovery target pair identities are malformed",
-      );
-    }
-    if (
-      !snapshot ||
-      typeof snapshot.snapshotCreatedAt !== "string" ||
-      !isCanonicalUtcTimestamp(snapshot.snapshotCreatedAt) ||
-      typeof snapshot.payloadDigest !== "string" ||
-      !DIGEST_PATTERN.test(snapshot.payloadDigest)
-    ) {
-      throw new Error(
-        "Recovery target registry snapshot identity is malformed",
-      );
-    }
+    this.dependency.coordinator.runSynchronousParticipant(
+      "registry.register",
+      () => {
+        if (!isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair(pair)) {
+          throw new Error(
+            "Recovery target registry accepts only factory-issued pair objects",
+          );
+        }
+        if (pair.state !== "ready") {
+          throw new Error("Only a ready recovery target pair can be registered");
+        }
+        if (
+          !ID_PATTERN.test(pair.pairIdentity) ||
+          !ID_PATTERN.test(pair.auditStoreId) ||
+          !ID_PATTERN.test(pair.archiveStoreId) ||
+          pair.auditStoreId === pair.archiveStoreId
+        ) {
+          throw new Error(
+            "Factory-issued recovery target pair identities are malformed",
+          );
+        }
+        if (
+          !snapshot ||
+          typeof snapshot.snapshotCreatedAt !== "string" ||
+          !isCanonicalUtcTimestamp(snapshot.snapshotCreatedAt) ||
+          typeof snapshot.payloadDigest !== "string" ||
+          !DIGEST_PATTERN.test(snapshot.payloadDigest)
+        ) {
+          throw new Error(
+            "Recovery target registry snapshot identity is malformed",
+          );
+        }
 
-    const directoryName = this.resolveDirectoryName(pair.directoryPath);
-    const existing = this.database
-      .prepare(
-        "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
-          "snapshot_created_at, payload_digest " +
-          "FROM lottery_evidence_capture_recovery_target_pair_registry " +
-          "WHERE pair_identity = ? OR audit_store_id = ? OR archive_store_id = ? OR directory_name = ?",
-      )
-      .all(
-        pair.pairIdentity,
-        pair.auditStoreId,
-        pair.archiveStoreId,
-        directoryName,
-      ) as unknown as RegistryRow[];
+        const directoryName = this.resolveDirectoryName(pair.directoryPath);
+        const existing = this.database
+          .prepare(
+            "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
+              "snapshot_created_at, payload_digest " +
+              "FROM lottery_evidence_capture_recovery_target_pair_registry " +
+              "WHERE pair_identity = ? OR audit_store_id = ? OR archive_store_id = ? OR directory_name = ?",
+          )
+          .all(
+            pair.pairIdentity,
+            pair.auditStoreId,
+            pair.archiveStoreId,
+            directoryName,
+          ) as unknown as RegistryRow[];
 
-    if (existing.length > 0) {
-      const row = existing[0];
-      const exactMatch =
-        existing.length === 1 &&
-        row.pair_identity === pair.pairIdentity &&
-        row.audit_store_id === pair.auditStoreId &&
-        row.archive_store_id === pair.archiveStoreId &&
-        row.directory_name === directoryName &&
-        row.snapshot_created_at === snapshot.snapshotCreatedAt &&
-        row.payload_digest === snapshot.payloadDigest;
-      if (exactMatch) return;
-      throw new Error(
-        "Recovery target registry identity collision or attempted remapping",
-      );
-    }
+        if (existing.length > 0) {
+          const row = existing[0];
+          const exactMatch =
+            existing.length === 1 &&
+            row.pair_identity === pair.pairIdentity &&
+            row.audit_store_id === pair.auditStoreId &&
+            row.archive_store_id === pair.archiveStoreId &&
+            row.directory_name === directoryName &&
+            row.snapshot_created_at === snapshot.snapshotCreatedAt &&
+            row.payload_digest === snapshot.payloadDigest;
+          if (exactMatch) return;
+          throw new Error(
+            "Recovery target registry identity collision or attempted remapping",
+          );
+        }
 
-    this.database.exec("BEGIN IMMEDIATE");
-    try {
-      this.database
-        .prepare(
-          "INSERT INTO lottery_evidence_capture_recovery_target_pair_registry " +
-            "(pair_identity, audit_store_id, archive_store_id, directory_name, " +
-            "snapshot_created_at, payload_digest, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        )
-        .run(
-          pair.pairIdentity,
-          pair.auditStoreId,
-          pair.archiveStoreId,
-          directoryName,
-          snapshot.snapshotCreatedAt,
-          snapshot.payloadDigest,
-          new Date().toISOString(),
-        );
-      this.database.exec("COMMIT");
-    } catch (error) {
-      try {
-        this.database.exec("ROLLBACK");
-      } catch {
-        /* transaction may already be closed */
-      }
-      throw error;
-    }
-    });
+        this.database.exec("BEGIN IMMEDIATE");
+        try {
+          this.database
+            .prepare(
+              "INSERT INTO lottery_evidence_capture_recovery_target_pair_registry " +
+                "(pair_identity, audit_store_id, archive_store_id, directory_name, " +
+                "snapshot_created_at, payload_digest, registered_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(
+              pair.pairIdentity,
+              pair.auditStoreId,
+              pair.archiveStoreId,
+              directoryName,
+              snapshot.snapshotCreatedAt,
+              snapshot.payloadDigest,
+              new Date().toISOString(),
+            );
+          this.database.exec("COMMIT");
+        } catch (error) {
+          try {
+            this.database.exec("ROLLBACK");
+          } catch {
+            /* transaction may already be closed */
+          }
+          throw error;
+        }
+      },
+    );
   }
 
   async resolve(
@@ -407,7 +404,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
     try {
       auditStore = constructLotteryEvidenceCaptureProtectedAdapter({
-        dependency: this.coordinatorDependency(),
+        dependency: this.dependency,
         participantId: "audit.bootstrap",
         construct: () =>
           new SqliteLotteryEvidenceCaptureAuditSink(
@@ -415,7 +412,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
           ),
       });
       archiveStore = constructLotteryEvidenceCaptureProtectedAdapter({
-        dependency: this.coordinatorDependency(),
+        dependency: this.dependency,
         participantId: "archive.bootstrap",
         construct: () =>
           new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
