@@ -67,6 +67,7 @@ describe("Synthetic multi-checkpoint local recovery drill", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archiveAPath,
         trustedKeys,
+        host.dependency,
       );
     const providerB =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
@@ -230,6 +231,7 @@ describe("Synthetic multi-checkpoint local recovery drill", () => {
           new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
             snapshotPath,
             trustedKeys,
+            host.dependency,
           );
         const restored =
           new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
