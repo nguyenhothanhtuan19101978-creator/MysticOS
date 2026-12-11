@@ -65,6 +65,7 @@ describe("Synthetic replica read-back fault injection", () => {
         new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
           join(directory, "replica-b.sqlite"),
           trustedKeys,
+          host.dependency,
         );
       let injectReadFault = true;
       let clock = Date.parse("2026-12-05T00:00:00.000Z");
