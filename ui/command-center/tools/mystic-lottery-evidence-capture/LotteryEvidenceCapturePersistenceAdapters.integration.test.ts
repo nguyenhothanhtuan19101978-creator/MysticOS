@@ -61,6 +61,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
     );
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(
       join(sourceDirectory, "audit.sqlite"),
+      host.dependency,
     );
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(
       join(sourceDirectory, "objects"),
