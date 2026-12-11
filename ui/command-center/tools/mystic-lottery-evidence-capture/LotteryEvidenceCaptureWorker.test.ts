@@ -44,7 +44,9 @@ const bytes = new TextEncoder().encode("%PDF-1.7 synthetic evidence bytes");
 
 const workerTestHosts: Array<{
   readonly directory: string;
-  readonly host: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>;
+  readonly host: ReturnType<
+    typeof openLotteryEvidenceCaptureAttemptLedgerTestHost
+  >;
 }> = [];
 
 afterEach(() => {
@@ -274,7 +276,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
       }),
     );
     expect((await harness.ledger.get())?.status).toBe("audited");
-    expect(harness.host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    expect(
+      harness.host.dependency.coordinator.getStatus().activeLeaseCount,
+    ).toBe(0);
     expect(harness.capture).toHaveBeenCalledWith(request, {
       maxResponseBytes: 1024,
       maxRedirects: 5,
@@ -455,7 +459,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
     await expect(
       harness.worker.capture(request, "capture-001"),
     ).rejects.toThrow("audit unavailable");
-    expect(harness.host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    expect(
+      harness.host.dependency.coordinator.getStatus().activeLeaseCount,
+    ).toBe(0);
     expect((await harness.ledger.get())?.status).toBe("stored");
 
     harness.advanceTime(61_000);
@@ -772,15 +778,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey: checkpointKeys.publicKey, status: "trusted" as const }
           : null,
     };
-    const audit =
-      new SqliteLotteryEvidenceCaptureAuditSink(
-        auditPath,
-        host.dependency,
-        {
-      batchSize: 1,
-      privateKey: checkpointKeys.privateKey,
-      now: () => new Date("2026-12-03T03:00:00.000Z"),
-    });
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      auditPath,
+      host.dependency,
+      {
+        batchSize: 1,
+        privateKey: checkpointKeys.privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
+    );
     const ledger = new MemoryAttemptLedger();
     const publisher = {
       append: vi.fn(async () => ({ archiveRecordId: "unexpected" })),
@@ -852,15 +858,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit =
-      new SqliteLotteryEvidenceCaptureAuditSink(
-        auditPath,
-        host.dependency,
-        {
-      batchSize: 1,
-      privateKey,
-      now: () => new Date("2026-12-03T03:00:00.000Z"),
-    });
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      auditPath,
+      host.dependency,
+      {
+        batchSize: 1,
+        privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
+    );
     const provider =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
@@ -1029,15 +1035,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit =
-      new SqliteLotteryEvidenceCaptureAuditSink(
-        auditPath,
-        host.dependency,
-        {
-      batchSize: 1,
-      privateKey,
-      now: () => new Date("2026-12-03T03:00:00.000Z"),
-    });
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      auditPath,
+      host.dependency,
+      {
+        batchSize: 1,
+        privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
+    );
     const providerA =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
@@ -1141,15 +1147,15 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit =
-      new SqliteLotteryEvidenceCaptureAuditSink(
-        auditPath,
-        host.dependency,
-        {
-      batchSize: 1,
-      privateKey,
-      now: () => new Date("2026-12-03T03:00:00.000Z"),
-    });
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      auditPath,
+      host.dependency,
+      {
+        batchSize: 1,
+        privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
+    );
     const providerA =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
