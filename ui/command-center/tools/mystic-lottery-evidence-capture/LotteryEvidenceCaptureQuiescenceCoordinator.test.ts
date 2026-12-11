@@ -1,5 +1,10 @@
 import { spawn } from "node:child_process";
-import { createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
+import {
+  createHash,
+  generateKeyPairSync,
+  sign,
+  type KeyObject,
+} from "node:crypto";
 import { once } from "node:events";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
@@ -21,7 +26,9 @@ import {
 } from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 
 function fixture() {
-  const directory = mkdtempSync(join(tmpdir(), "mystic-quiescence-coordinator-"));
+  const directory = mkdtempSync(
+    join(tmpdir(), "mystic-quiescence-coordinator-"),
+  );
   const databasePath = join(directory, "coordinator.sqlite");
   return {
     directory,
@@ -34,7 +41,10 @@ function fixture() {
 
 function coordinator(
   databasePath: string,
-  ownerTerminationAuthorities: readonly { readonly authorityId: string; readonly publicKeyPem: string }[] = [],
+  ownerTerminationAuthorities: readonly {
+    readonly authorityId: string;
+    readonly publicKeyPem: string;
+  }[] = [],
 ) {
   return new LotteryEvidenceCaptureQuiescenceCoordinator({
     databasePath,
@@ -46,23 +56,33 @@ function coordinator(
 }
 
 function legacyManifestDigest(): string {
-  const participants = [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort();
-  const operations = Object.entries(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES)
+  const participants = [
+    ...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
+  ].sort();
+  const operations = Object.entries(
+    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+  )
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([kind, ids]) => [kind, [...ids].sort()]);
   return createHash("sha256")
-    .update(JSON.stringify({ schemaVersion: 1, participants, operations }), "utf8")
+    .update(
+      JSON.stringify({ schemaVersion: 1, participants, operations }),
+      "utf8",
+    )
     .digest("hex");
 }
 
-function insertSyntheticStaleLease(databasePath: string, participantManifestDigest: string): void {
+function insertSyntheticStaleLease(
+  databasePath: string,
+  participantManifestDigest: string,
+): void {
   const db = new DatabaseSync(databasePath);
   try {
     db.prepare(
       "INSERT INTO lottery_evidence_capture_quiescence_operation_leases (" +
-      "lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
-      "owner_host, owner_pid, owner_instance_id, acquired_at" +
-      ") VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)",
+        "lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, " +
+        "owner_host, owner_pid, owner_instance_id, acquired_at" +
+        ") VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)",
     ).run(
       "stale-owner-lease-001",
       "xosomb.capture",
@@ -101,7 +121,12 @@ function signedOwnerTerminationAttestation(
     payload,
     signatureBase64: sign(
       null,
-      Buffer.from(serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload(payload), "utf8"),
+      Buffer.from(
+        serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload(
+          payload,
+        ),
+        "utf8",
+      ),
       privateKey,
     ).toString("base64"),
   };
@@ -181,17 +206,22 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
     insertSyntheticStaleLease(f.databasePath, legacyManifestDigest());
 
-    expect(() => coordinator(f.databasePath))
-      .toThrow("schema v1 migration requires matching manifest, OPEN mode and zero active leases");
+    expect(() => coordinator(f.databasePath)).toThrow(
+      "schema v1 migration requires matching manifest, OPEN mode and zero active leases",
+    );
 
     const verify = new DatabaseSync(f.databasePath);
     try {
-      const state = verify.prepare(
-        "SELECT schema_version, mode FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
-      ).get() as { schema_version: number; mode: string };
-      const leases = verify.prepare(
-        "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases",
-      ).get() as { count: number };
+      const state = verify
+        .prepare(
+          "SELECT schema_version, mode FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+        )
+        .get() as { schema_version: number; mode: string };
+      const leases = verify
+        .prepare(
+          "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_operation_leases",
+        )
+        .get() as { count: number };
       expect(state).toEqual({ schema_version: 1, mode: "OPEN" });
       expect(leases.count).toBe(1);
     } finally {
@@ -202,7 +232,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
 
   it.each(["OPEN", "FREEZING", "FROZEN", "RECOVERY_REQUIRED"] as const)(
     "migrates schema v2 from %s while preserving state, leases and .33 receipts",
-    mode => {
+    (mode) => {
       const f = fixture();
       const initial = coordinator(f.databasePath);
       const manifestDigest = initial.participantManifestDigest;
@@ -213,64 +243,223 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       let beforeReceipts: unknown[];
       try {
         const activeFreeze = mode !== "OPEN";
-        db.prepare("UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, mode = ?, epoch = ?, freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, freeze_started_at = ?, last_error_code = ? WHERE singleton_id = 1").run(
-          mode, activeFreeze ? 4 : 0, activeFreeze ? "legacy-freeze-004" : null,
-          activeFreeze ? "legacy-owner-instance" : null, activeFreeze ? "legacy-host" : null,
-          activeFreeze ? 8181 : null, activeFreeze ? "2026-12-01T00:00:00.000Z" : null,
+        db.prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, mode = ?, epoch = ?, freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, freeze_started_at = ?, last_error_code = ? WHERE singleton_id = 1",
+        ).run(
+          mode,
+          activeFreeze ? 4 : 0,
+          activeFreeze ? "legacy-freeze-004" : null,
+          activeFreeze ? "legacy-owner-instance" : null,
+          activeFreeze ? "legacy-host" : null,
+          activeFreeze ? 8181 : null,
+          activeFreeze ? "2026-12-01T00:00:00.000Z" : null,
           mode === "RECOVERY_REQUIRED" ? "legacy_recovery_required" : null,
         );
-        const insertLease = db.prepare("INSERT INTO lottery_evidence_capture_quiescence_operation_leases (lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, owner_host, owner_pid, owner_instance_id, acquired_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)");
-        insertLease.run("legacy-lease-a", 1, "xosomb.capture", JSON.stringify(["capture.xosomb.direct"]), manifestDigest, "legacy-host", 8182, "legacy-worker-a", "2026-11-30T00:00:00.000Z");
-        insertLease.run("legacy-lease-b", 2, "lottery-worker.capture", JSON.stringify(["capture.lottery.direct"]), manifestDigest, "legacy-host", 8183, "legacy-worker-b", "2026-11-30T00:01:00.000Z");
-        db.prepare("INSERT INTO lottery_evidence_capture_quiescence_owner_termination_receipts (receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, reconciled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
-          "legacy-reconciliation-receipt", "legacy-freeze-003", 3, "already-reconciled-lease",
-          JSON.stringify({ leaseId: "already-reconciled-lease", epoch: 2 }), "legacy-supervisor",
-          "a".repeat(64), "incident:legacy/receipt", "b".repeat(64), "c".repeat(64),
-          "d".repeat(64), "2026-11-30T00:02:00.000Z", "2026-11-30T00:03:00.000Z",
+        const insertLease = db.prepare(
+          "INSERT INTO lottery_evidence_capture_quiescence_operation_leases (lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, owner_host, owner_pid, owner_instance_id, acquired_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         );
-        beforeState = db.prepare("SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get() as Record<string, unknown>;
-        beforeLeases = db.prepare("SELECT * FROM lottery_evidence_capture_quiescence_operation_leases ORDER BY lease_id").all();
-        beforeReceipts = db.prepare("SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id").all();
+        insertLease.run(
+          "legacy-lease-a",
+          1,
+          "xosomb.capture",
+          JSON.stringify(["capture.xosomb.direct"]),
+          manifestDigest,
+          "legacy-host",
+          8182,
+          "legacy-worker-a",
+          "2026-11-30T00:00:00.000Z",
+        );
+        insertLease.run(
+          "legacy-lease-b",
+          2,
+          "lottery-worker.capture",
+          JSON.stringify(["capture.lottery.direct"]),
+          manifestDigest,
+          "legacy-host",
+          8183,
+          "legacy-worker-b",
+          "2026-11-30T00:01:00.000Z",
+        );
+        db.prepare(
+          "INSERT INTO lottery_evidence_capture_quiescence_owner_termination_receipts (receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, reconciled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        ).run(
+          "legacy-reconciliation-receipt",
+          "legacy-freeze-003",
+          3,
+          "already-reconciled-lease",
+          JSON.stringify({ leaseId: "already-reconciled-lease", epoch: 2 }),
+          "legacy-supervisor",
+          "a".repeat(64),
+          "incident:legacy/receipt",
+          "b".repeat(64),
+          "c".repeat(64),
+          "d".repeat(64),
+          "2026-11-30T00:02:00.000Z",
+          "2026-11-30T00:03:00.000Z",
+        );
+        beforeState = db
+          .prepare(
+            "SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+          )
+          .get() as Record<string, unknown>;
+        beforeLeases = db
+          .prepare(
+            "SELECT * FROM lottery_evidence_capture_quiescence_operation_leases ORDER BY lease_id",
+          )
+          .all();
+        beforeReceipts = db
+          .prepare(
+            "SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id",
+          )
+          .all();
         db.exec("DROP TABLE lottery_evidence_capture_quiescence_metadata");
-        db.exec("DROP TABLE lottery_evidence_capture_quiescence_takeover_challenges");
-        db.exec("DROP TABLE lottery_evidence_capture_quiescence_takeover_receipts");
-      } finally { db.close(); }
+        db.exec(
+          "DROP TABLE lottery_evidence_capture_quiescence_takeover_challenges",
+        );
+        db.exec(
+          "DROP TABLE lottery_evidence_capture_quiescence_takeover_receipts",
+        );
+      } finally {
+        db.close();
+      }
       const migrated = coordinator(f.databasePath);
       try {
-        expect(migrated.getStatus()).toMatchObject({ schemaVersion: 3, mode, activeLeaseCount: 2, participantManifestDigest: manifestDigest });
+        expect(migrated.getStatus()).toMatchObject({
+          schemaVersion: 3,
+          mode,
+          activeLeaseCount: 2,
+          participantManifestDigest: manifestDigest,
+        });
         const verify = new DatabaseSync(f.databasePath);
         let databaseUuid: string;
         try {
-          const afterState = verify.prepare("SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get() as Record<string, unknown>;
+          const afterState = verify
+            .prepare(
+              "SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+            )
+            .get() as Record<string, unknown>;
           expect({ ...afterState, schema_version: 2 }).toEqual(beforeState);
-          expect(verify.prepare("SELECT * FROM lottery_evidence_capture_quiescence_operation_leases ORDER BY lease_id").all()).toEqual(beforeLeases);
-          expect(verify.prepare("SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id").all()).toEqual(beforeReceipts);
-          const metadata = verify.prepare("SELECT database_uuid, takeover_generation FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1").get() as { database_uuid: string; takeover_generation: number };
-          expect(metadata.database_uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i);
-          expect(metadata.takeover_generation).toBe(0);
-          expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_challenges").get()).toEqual({ count: 0 });
-          expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_receipts").get()).toEqual({ count: 0 });
-          verify.prepare("INSERT INTO lottery_evidence_capture_quiescence_takeover_receipts (receipt_id, takeover_generation, database_uuid, freeze_id, freeze_epoch, prior_mode, prior_owner_instance_id, prior_owner_host, prior_owner_pid, new_owner_instance_id, new_owner_host, new_owner_pid, challenge_id, challenge_sha256, participant_manifest_digest, lease_inventory_sha256, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, taken_over_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
-            "synthetic-takeover-receipt", 1, metadata.database_uuid, "freeze-001", 1, "FROZEN",
-            "old-owner", "old-host", 1111, "new-owner", "new-host", 2222, "challenge-001",
-            "a".repeat(64), manifestDigest, "b".repeat(64), "test-supervisor", "c".repeat(64),
-            "incident:test/takeover", "d".repeat(64), "e".repeat(64), "f".repeat(64),
-            "2026-12-01T00:00:00.000Z", "2026-12-01T00:00:01.000Z",
+          expect(
+            verify
+              .prepare(
+                "SELECT * FROM lottery_evidence_capture_quiescence_operation_leases ORDER BY lease_id",
+              )
+              .all(),
+          ).toEqual(beforeLeases);
+          expect(
+            verify
+              .prepare(
+                "SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id",
+              )
+              .all(),
+          ).toEqual(beforeReceipts);
+          const metadata = verify
+            .prepare(
+              "SELECT database_uuid, takeover_generation FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
+            )
+            .get() as { database_uuid: string; takeover_generation: number };
+          expect(metadata.database_uuid).toMatch(
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
           );
-          expect(() => verify.prepare("UPDATE lottery_evidence_capture_quiescence_takeover_receipts SET authority_id = 'forged'").run()).toThrow("append-only");
-          expect(() => verify.prepare("DELETE FROM lottery_evidence_capture_quiescence_takeover_receipts").run()).toThrow("append-only");
-          expect(verify.prepare("PRAGMA integrity_check").get()).toEqual({ integrity_check: "ok" });
+          expect(metadata.takeover_generation).toBe(0);
+          expect(
+            verify
+              .prepare(
+                "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_challenges",
+              )
+              .get(),
+          ).toEqual({ count: 0 });
+          expect(
+            verify
+              .prepare(
+                "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_takeover_receipts",
+              )
+              .get(),
+          ).toEqual({ count: 0 });
+          verify
+            .prepare(
+              "INSERT INTO lottery_evidence_capture_quiescence_takeover_receipts (receipt_id, takeover_generation, database_uuid, freeze_id, freeze_epoch, prior_mode, prior_owner_instance_id, prior_owner_host, prior_owner_pid, new_owner_instance_id, new_owner_host, new_owner_pid, challenge_id, challenge_sha256, participant_manifest_digest, lease_inventory_sha256, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, taken_over_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            )
+            .run(
+              "synthetic-takeover-receipt",
+              1,
+              metadata.database_uuid,
+              "freeze-001",
+              1,
+              "FROZEN",
+              "old-owner",
+              "old-host",
+              1111,
+              "new-owner",
+              "new-host",
+              2222,
+              "challenge-001",
+              "a".repeat(64),
+              manifestDigest,
+              "b".repeat(64),
+              "test-supervisor",
+              "c".repeat(64),
+              "incident:test/takeover",
+              "d".repeat(64),
+              "e".repeat(64),
+              "f".repeat(64),
+              "2026-12-01T00:00:00.000Z",
+              "2026-12-01T00:00:01.000Z",
+            );
+          expect(() =>
+            verify
+              .prepare(
+                "UPDATE lottery_evidence_capture_quiescence_takeover_receipts SET authority_id = 'forged'",
+              )
+              .run(),
+          ).toThrow("append-only");
+          expect(() =>
+            verify
+              .prepare(
+                "DELETE FROM lottery_evidence_capture_quiescence_takeover_receipts",
+              )
+              .run(),
+          ).toThrow("append-only");
+          expect(verify.prepare("PRAGMA integrity_check").get()).toEqual({
+            integrity_check: "ok",
+          });
           databaseUuid = metadata.database_uuid;
-        } finally { verify.close(); }
+        } finally {
+          verify.close();
+        }
         migrated.close();
         const reopened = coordinator(f.databasePath);
         try {
           const check = new DatabaseSync(f.databasePath);
-          try { expect((check.prepare("SELECT database_uuid FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1").get() as { database_uuid: string }).database_uuid).toBe(databaseUuid); }
-          finally { check.close(); }
-          expect(reopened.getStatus()).toMatchObject({ schemaVersion: 3, mode, activeLeaseCount: 2 });
-        } finally { reopened.close(); }
-      } finally { try { migrated.close(); } catch { /* already closed */ } f.cleanup(); }
+          try {
+            expect(
+              (
+                check
+                  .prepare(
+                    "SELECT database_uuid FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
+                  )
+                  .get() as { database_uuid: string }
+              ).database_uuid,
+            ).toBe(databaseUuid);
+          } finally {
+            check.close();
+          }
+          expect(reopened.getStatus()).toMatchObject({
+            schemaVersion: 3,
+            mode,
+            activeLeaseCount: 2,
+          });
+        } finally {
+          reopened.close();
+        }
+      } finally {
+        try {
+          migrated.close();
+        } catch {
+          /* already closed */
+        }
+        f.cleanup();
+      }
     },
   );
 
@@ -279,28 +468,77 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const initial = coordinator(f.databasePath);
     initial.close();
     const db = new DatabaseSync(f.databasePath);
-    try { db.prepare("DELETE FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1").run(); }
-    finally { db.close(); }
-    expect(() => coordinator(f.databasePath)).toThrow("Quiescence coordinator metadata is malformed");
+    try {
+      db.prepare(
+        "DELETE FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
+      ).run();
+    } finally {
+      db.close();
+    }
+    expect(() => coordinator(f.databasePath)).toThrow(
+      "Quiescence coordinator metadata is malformed",
+    );
     const verify = new DatabaseSync(f.databasePath);
     try {
-      expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_metadata").get()).toEqual({ count: 0 });
-      expect((verify.prepare("SELECT schema_version FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get() as { schema_version: number }).schema_version).toBe(3);
-    } finally { verify.close(); f.cleanup(); }
+      expect(
+        verify
+          .prepare(
+            "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_metadata",
+          )
+          .get(),
+      ).toEqual({ count: 0 });
+      expect(
+        (
+          verify
+            .prepare(
+              "SELECT schema_version FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+            )
+            .get() as { schema_version: number }
+        ).schema_version,
+      ).toBe(3);
+    } finally {
+      verify.close();
+      f.cleanup();
+    }
   });
   it("rejects schema-v2 migration with a mismatched manifest and leaves the legacy state untouched", () => {
     const f = fixture();
     const initial = coordinator(f.databasePath);
     initial.close();
     const db = new DatabaseSync(f.databasePath);
-    try { db.prepare("UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, participant_manifest_digest = ? WHERE singleton_id = 1").run("f".repeat(64)); }
-    finally { db.close(); }
-    expect(() => coordinator(f.databasePath)).toThrow("schema v2 migration requires the exact v2 participant manifest");
+    try {
+      db.prepare(
+        "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, participant_manifest_digest = ? WHERE singleton_id = 1",
+      ).run("f".repeat(64));
+    } finally {
+      db.close();
+    }
+    expect(() => coordinator(f.databasePath)).toThrow(
+      "schema v2 migration requires the exact v2 participant manifest",
+    );
     const verify = new DatabaseSync(f.databasePath);
     try {
-      expect(verify.prepare("SELECT schema_version, participant_manifest_digest FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1").get()).toEqual({ schema_version: 2, participant_manifest_digest: "f".repeat(64) });
-      expect(verify.prepare("SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_metadata").get()).toEqual({ count: 1 });
-    } finally { verify.close(); f.cleanup(); }
+      expect(
+        verify
+          .prepare(
+            "SELECT schema_version, participant_manifest_digest FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
+          )
+          .get(),
+      ).toEqual({
+        schema_version: 2,
+        participant_manifest_digest: "f".repeat(64),
+      });
+      expect(
+        verify
+          .prepare(
+            "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_metadata",
+          )
+          .get(),
+      ).toEqual({ count: 1 });
+    } finally {
+      verify.close();
+      f.cleanup();
+    }
   });
   it("allows concurrent operations and reuses the parent's lease for nested participants", async () => {
     const f = fixture();
@@ -310,36 +548,52 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     let releaseSecond!: () => void;
     let firstStarted!: () => void;
     let secondStarted!: () => void;
-    const firstGate = new Promise<void>(resolveGate => { releaseFirst = resolveGate; });
-    const secondGate = new Promise<void>(resolveGate => { releaseSecond = resolveGate; });
-    const firstReady = new Promise<void>(resolveReady => { firstStarted = resolveReady; });
-    const secondReady = new Promise<void>(resolveReady => { secondStarted = resolveReady; });
+    const firstGate = new Promise<void>((resolveGate) => {
+      releaseFirst = resolveGate;
+    });
+    const secondGate = new Promise<void>((resolveGate) => {
+      releaseSecond = resolveGate;
+    });
+    const firstReady = new Promise<void>((resolveReady) => {
+      firstStarted = resolveReady;
+    });
+    const secondReady = new Promise<void>((resolveReady) => {
+      secondStarted = resolveReady;
+    });
 
     try {
-      const firstOperation = first.runOperation("lottery-worker.capture", async () => {
-        const parent = first.getCurrentOperationSnapshot();
-        expect(parent).not.toBeNull();
-        firstStarted();
+      const firstOperation = first.runOperation(
+        "lottery-worker.capture",
+        async () => {
+          const parent = first.getCurrentOperationSnapshot();
+          expect(parent).not.toBeNull();
+          firstStarted();
 
-        await first.runParticipant("audit.append", async () => {
-          const nested = first.getCurrentOperationSnapshot();
-          expect(nested?.leaseId).toBe(parent?.leaseId);
-          expect(nested?.epoch).toBe(parent?.epoch);
-        });
+          await first.runParticipant("audit.append", async () => {
+            const nested = first.getCurrentOperationSnapshot();
+            expect(nested?.leaseId).toBe(parent?.leaseId);
+            expect(nested?.epoch).toBe(parent?.epoch);
+          });
 
-        await first.runOperation("checkpoint.recovery", async () => {
-          const nestedOperation = first.getCurrentOperationSnapshot();
-          expect(nestedOperation?.leaseId).toBe(parent?.leaseId);
-          expect(nestedOperation?.operationKind).toBe("lottery-worker.capture");
-        });
-        await firstGate;
-      });
+          await first.runOperation("checkpoint.recovery", async () => {
+            const nestedOperation = first.getCurrentOperationSnapshot();
+            expect(nestedOperation?.leaseId).toBe(parent?.leaseId);
+            expect(nestedOperation?.operationKind).toBe(
+              "lottery-worker.capture",
+            );
+          });
+          await firstGate;
+        },
+      );
 
       await firstReady;
-      const secondOperation = second.runOperation("xosomb.capture", async () => {
-        secondStarted();
-        await secondGate;
-      });
+      const secondOperation = second.runOperation(
+        "xosomb.capture",
+        async () => {
+          secondStarted();
+          await secondGate;
+        },
+      );
       await secondReady;
 
       expect(first.getStatus().activeLeaseCount).toBe(2);
@@ -347,7 +601,10 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       releaseFirst();
       releaseSecond();
       await Promise.all([firstOperation, secondOperation]);
-      expect(first.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+      expect(first.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
     } finally {
       releaseFirst();
       releaseSecond();
@@ -368,19 +625,29 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       });
       expect(instance.getStatus().activeLeaseCount).toBe(0);
 
-      const synchronousValue = instance.runSynchronousParticipant("audit.bootstrap", () => {
-        const outer = instance.getCurrentOperationSnapshot();
-        expect(outer?.operationKind).toBe("direct:audit.bootstrap");
-        return instance.runSynchronousParticipant("audit.bootstrap", () => "schema-ready");
-      });
+      const synchronousValue = instance.runSynchronousParticipant(
+        "audit.bootstrap",
+        () => {
+          const outer = instance.getCurrentOperationSnapshot();
+          expect(outer?.operationKind).toBe("direct:audit.bootstrap");
+          return instance.runSynchronousParticipant(
+            "audit.bootstrap",
+            () => "schema-ready",
+          );
+        },
+      );
       expect(synchronousValue).toBe("schema-ready");
       expect(instance.getStatus().activeLeaseCount).toBe(0);
 
-      expect(() => instance.runSynchronousParticipant(
-        "audit.bootstrap",
-        () => Promise.resolve("not-synchronous"),
-      )).toThrow("Synchronous quiescence participant returned a Promise");
-      expect(instance.getStatus()).toMatchObject({ mode: "RECOVERY_REQUIRED", activeLeaseCount: 1 });
+      expect(() =>
+        instance.runSynchronousParticipant("audit.bootstrap", () =>
+          Promise.resolve("not-synchronous"),
+        ),
+      ).toThrow("Synchronous quiescence participant returned a Promise");
+      expect(instance.getStatus()).toMatchObject({
+        mode: "RECOVERY_REQUIRED",
+        activeLeaseCount: 1,
+      });
     } finally {
       instance.close();
       f.cleanup();
@@ -392,30 +659,42 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const instance = coordinator(f.databasePath);
     let releaseNested!: () => void;
     let signalNestedStarted!: () => void;
-    const nestedGate = new Promise<void>(resolveGate => { releaseNested = resolveGate; });
-    const nestedStarted = new Promise<void>(resolveStarted => { signalNestedStarted = resolveStarted; });
+    const nestedGate = new Promise<void>((resolveGate) => {
+      releaseNested = resolveGate;
+    });
+    const nestedStarted = new Promise<void>((resolveStarted) => {
+      signalNestedStarted = resolveStarted;
+    });
     let operationCompleted = false;
 
     try {
-      const operation = instance.runOperation("xosomb.capture", async () => {
-        void instance.runParticipant("audit.append", async () => {
-          signalNestedStarted();
-          await nestedGate;
+      const operation = instance
+        .runOperation("xosomb.capture", async () => {
+          void instance.runParticipant("audit.append", async () => {
+            signalNestedStarted();
+            await nestedGate;
+          });
+          await nestedStarted;
+        })
+        .then(() => {
+          operationCompleted = true;
         });
-        await nestedStarted;
-      }).then(() => {
-        operationCompleted = true;
-      });
 
       await nestedStarted;
       await Promise.resolve();
       expect(operationCompleted).toBe(false);
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 1 });
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 1,
+      });
 
       releaseNested();
       await operation;
       expect(operationCompleted).toBe(true);
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
     } finally {
       releaseNested();
       instance.close();
@@ -426,14 +705,21 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
   it("preserves the original error from an awaited nested participant", async () => {
     const f = fixture();
     const instance = coordinator(f.databasePath);
-    const nestedError = new Error("synthetic_awaited_nested_participant_failure");
+    const nestedError = new Error(
+      "synthetic_awaited_nested_participant_failure",
+    );
     try {
-      await expect(instance.runOperation("xosomb.capture", async () => {
-        await instance.runParticipant("audit.append", async () => {
-          throw nestedError;
-        });
-      })).rejects.toBe(nestedError);
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+      await expect(
+        instance.runOperation("xosomb.capture", async () => {
+          await instance.runParticipant("audit.append", async () => {
+            throw nestedError;
+          });
+        }),
+      ).rejects.toBe(nestedError);
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
     } finally {
       instance.close();
       f.cleanup();
@@ -444,12 +730,17 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const f = fixture();
     const instance = coordinator(f.databasePath);
     try {
-      await expect(instance.runOperation("xosomb.capture", async () => {
-        void instance.runParticipant("audit.append", async () => {
-          throw new Error("synthetic_nested_participant_failure");
-        });
-      })).rejects.toThrow("One or more nested quiescence participants failed");
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+      await expect(
+        instance.runOperation("xosomb.capture", async () => {
+          void instance.runParticipant("audit.append", async () => {
+            throw new Error("synthetic_nested_participant_failure");
+          });
+        }),
+      ).rejects.toThrow("One or more nested quiescence participants failed");
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
     } finally {
       instance.close();
       f.cleanup();
@@ -462,10 +753,12 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const second = coordinator(f.databasePath);
     try {
       await first.runOperation("xosomb.capture", async () => {
-        await expect(first.runParticipant("activation.cas", () => undefined))
-          .rejects.toThrow("not permitted by the active operation lease");
-        await expect(second.runParticipant("audit.append", () => undefined))
-          .rejects.toThrow("different coordinator instance");
+        await expect(
+          first.runParticipant("activation.cas", () => undefined),
+        ).rejects.toThrow("not permitted by the active operation lease");
+        await expect(
+          second.runParticipant("audit.append", () => undefined),
+        ).rejects.toThrow("different coordinator instance");
       });
       expect(first.getStatus().activeLeaseCount).toBe(0);
     } finally {
@@ -480,8 +773,12 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const instance = coordinator(f.databasePath);
     let releaseOperation!: () => void;
     let signalStarted!: () => void;
-    const operationGate = new Promise<void>(resolveGate => { releaseOperation = resolveGate; });
-    const operationStarted = new Promise<void>(resolveStarted => { signalStarted = resolveStarted; });
+    const operationGate = new Promise<void>((resolveGate) => {
+      releaseOperation = resolveGate;
+    });
+    const operationStarted = new Promise<void>((resolveStarted) => {
+      signalStarted = resolveStarted;
+    });
 
     try {
       const operation = instance.runOperation("xosomb.capture", async () => {
@@ -492,38 +789,54 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
 
       const attempt = instance.beginFreeze();
       const pending = await instance.waitForDrain(attempt, 2, 1);
-      expect(pending).toMatchObject({ disposition: "drain-pending", activeLeaseCount: 1 });
-      expect(instance.getStatus()).toMatchObject({ mode: "FREEZING", epoch: attempt.epoch });
+      expect(pending).toMatchObject({
+        disposition: "drain-pending",
+        activeLeaseCount: 1,
+      });
+      expect(instance.getStatus()).toMatchObject({
+        mode: "FREEZING",
+        epoch: attempt.epoch,
+      });
 
-      await expect(instance.runParticipant("audit.append", () => undefined))
-        .rejects.toThrow("rejects new operations while mode is FREEZING");
+      await expect(
+        instance.runParticipant("audit.append", () => undefined),
+      ).rejects.toThrow("rejects new operations while mode is FREEZING");
 
       releaseOperation();
       await operation;
       const acquired = await instance.waitForDrain(attempt, 250, 1);
       expect(acquired.disposition).toBe("frozen");
-      if (acquired.disposition !== "frozen") throw new Error("Expected a frozen result");
+      if (acquired.disposition !== "frozen")
+        throw new Error("Expected a frozen result");
       instance.validateFreezeCapability(acquired.capability);
       expect(instance.getStatus()).toMatchObject({
         mode: "FROZEN",
         epoch: attempt.epoch,
         activeLeaseCount: 0,
       });
-      await expect(instance.runOperation("xosomb.capture", () => undefined))
-        .rejects.toThrow("rejects new operations while mode is FROZEN");
+      await expect(
+        instance.runOperation("xosomb.capture", () => undefined),
+      ).rejects.toThrow("rejects new operations while mode is FROZEN");
 
       instance.completeFreeze(acquired.capability, "a".repeat(64));
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
 
       const receipts = new DatabaseSync(f.databasePath);
       try {
-        const row = receipts.prepare(
-          "SELECT result, active_lease_count, diagnostic_report_sha256 FROM lottery_evidence_capture_quiescence_freeze_receipts WHERE freeze_id = ?",
-        ).get(attempt.freezeId) as {
-          result: string;
-          active_lease_count: number;
-          diagnostic_report_sha256: string;
-        } | undefined;
+        const row = receipts
+          .prepare(
+            "SELECT result, active_lease_count, diagnostic_report_sha256 FROM lottery_evidence_capture_quiescence_freeze_receipts WHERE freeze_id = ?",
+          )
+          .get(attempt.freezeId) as
+          | {
+              result: string;
+              active_lease_count: number;
+              diagnostic_report_sha256: string;
+            }
+          | undefined;
         expect(row).toEqual({
           result: "completed",
           active_lease_count: 0,
@@ -532,7 +845,9 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       } finally {
         receipts.close();
       }
-      expect(() => instance.validateFreezeCapability(acquired.capability)).toThrow("forged, stale, released");
+      expect(() =>
+        instance.validateFreezeCapability(acquired.capability),
+      ).toThrow("forged, stale, released");
     } finally {
       releaseOperation();
       instance.close();
@@ -545,8 +860,12 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const instance = coordinator(f.databasePath);
     let releaseOperation!: () => void;
     let signalStarted!: () => void;
-    const operationGate = new Promise<void>(resolveGate => { releaseOperation = resolveGate; });
-    const operationStarted = new Promise<void>(resolveStarted => { signalStarted = resolveStarted; });
+    const operationGate = new Promise<void>((resolveGate) => {
+      releaseOperation = resolveGate;
+    });
+    const operationStarted = new Promise<void>((resolveStarted) => {
+      signalStarted = resolveStarted;
+    });
 
     try {
       const operation = instance.runOperation("xosomb.capture", async () => {
@@ -558,11 +877,20 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       const pending = await instance.waitForDrain(attempt, 2, 1);
       expect(pending.disposition).toBe("drain-pending");
 
-      instance.abortFreezeBeforeDiagnostic(attempt, "operator_abort_before_copy");
-      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 1 });
+      instance.abortFreezeBeforeDiagnostic(
+        attempt,
+        "operator_abort_before_copy",
+      );
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 1,
+      });
       expect(instance.listActiveLeases()).toHaveLength(1);
 
-      const newOperation = instance.runParticipant("audit.append", () => undefined);
+      const newOperation = instance.runParticipant(
+        "audit.append",
+        () => undefined,
+      );
       await newOperation;
       expect(instance.getStatus().activeLeaseCount).toBe(1);
       releaseOperation();
@@ -602,16 +930,27 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       db.close();
       process.stdout.write("lease-row-persisted\\n");
     `;
-    const child = spawn(process.execPath, ["-e", childScript, f.databasePath, manifestDigest], {
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const [childCode, childSignal] = await once(child, "exit") as [number | null, NodeJS.Signals | null];
+    const child = spawn(
+      process.execPath,
+      ["-e", childScript, f.databasePath, manifestDigest],
+      {
+        stdio: ["ignore", "pipe", "pipe"],
+      },
+    );
+    const [childCode, childSignal] = (await once(child, "exit")) as [
+      number | null,
+      NodeJS.Signals | null,
+    ];
     expect(childCode).toBe(0);
     expect(childSignal).toBeNull();
 
     const restarted = coordinator(f.databasePath);
     try {
-      expect(restarted.getStatus()).toMatchObject({ mode: "OPEN", epoch: 0, activeLeaseCount: 1 });
+      expect(restarted.getStatus()).toMatchObject({
+        mode: "OPEN",
+        epoch: 0,
+        activeLeaseCount: 1,
+      });
       expect(restarted.listActiveLeases()[0]).toMatchObject({
         leaseId: "stale-lease-from-crashed-process",
         ownerPid: 9191,
@@ -619,10 +958,14 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       });
 
       const freeze = await restarted.acquireFreeze(2, 1);
-      expect(freeze).toMatchObject({ disposition: "drain-pending", activeLeaseCount: 1 });
+      expect(freeze).toMatchObject({
+        disposition: "drain-pending",
+        activeLeaseCount: 1,
+      });
       expect(restarted.getStatus().mode).toBe("FREEZING");
-      await expect(restarted.runParticipant("audit.append", () => undefined))
-        .rejects.toThrow("rejects new operations while mode is FREEZING");
+      await expect(
+        restarted.runParticipant("audit.append", () => undefined),
+      ).rejects.toThrow("rejects new operations while mode is FREEZING");
     } finally {
       restarted.close();
       f.cleanup();
@@ -636,12 +979,15 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     try {
       const result = await first.acquireFreeze(100, 1);
       expect(result.disposition).toBe("frozen");
-      if (result.disposition !== "frozen") throw new Error("Expected a frozen result");
+      if (result.disposition !== "frozen")
+        throw new Error("Expected a frozen result");
       const forged = Object.freeze({ ...result.capability });
-      expect(() => first.validateFreezeCapability(forged))
-        .toThrow("forged, stale, released or owned by another coordinator");
-      expect(() => second.validateFreezeCapability(result.capability))
-        .toThrow("forged, stale, released or owned by another coordinator");
+      expect(() => first.validateFreezeCapability(forged)).toThrow(
+        "forged, stale, released or owned by another coordinator",
+      );
+      expect(() => second.validateFreezeCapability(result.capability)).toThrow(
+        "forged, stale, released or owned by another coordinator",
+      );
 
       first.failFreeze(result.capability, "diagnostic_verification_failed");
       expect(first.getStatus()).toMatchObject({
@@ -649,8 +995,11 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         lastErrorCode: "diagnostic_verification_failed",
       });
       expect(() => first.validateFreezeCapability(result.capability)).toThrow();
-      await expect(first.runOperation("xosomb.capture", () => undefined))
-        .rejects.toThrow("rejects new operations while mode is RECOVERY_REQUIRED");
+      await expect(
+        first.runOperation("xosomb.capture", () => undefined),
+      ).rejects.toThrow(
+        "rejects new operations while mode is RECOVERY_REQUIRED",
+      );
     } finally {
       first.close();
       second.close();
@@ -661,16 +1010,26 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
   it("reconciles one abandoned lease only with an exact trusted Ed25519 attestation and remains RECOVERY_REQUIRED", async () => {
     const f = fixture();
     const keyPair = generateKeyPairSync("ed25519");
-    const publicKeyPem = keyPair.publicKey.export({ type: "spki", format: "pem" }).toString();
-    const instance = coordinator(f.databasePath, [{
-      authorityId: "test-host-supervisor",
-      publicKeyPem,
-    }]);
+    const publicKeyPem = keyPair.publicKey
+      .export({ type: "spki", format: "pem" })
+      .toString();
+    const instance = coordinator(f.databasePath, [
+      {
+        authorityId: "test-host-supervisor",
+        publicKeyPem,
+      },
+    ]);
     try {
-      insertSyntheticStaleLease(f.databasePath, instance.participantManifestDigest);
+      insertSyntheticStaleLease(
+        f.databasePath,
+        instance.participantManifestDigest,
+      );
       const attempt = instance.beginFreeze();
       const pending = await instance.waitForDrain(attempt, 2, 1);
-      expect(pending).toMatchObject({ disposition: "drain-pending", activeLeaseCount: 1 });
+      expect(pending).toMatchObject({
+        disposition: "drain-pending",
+        activeLeaseCount: 1,
+      });
 
       const recovery = instance.beginOwnerTerminationReconciliation(attempt);
       expect(recovery).toMatchObject({
@@ -695,7 +1054,10 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       expect(receipt).toMatchObject({
         freezeId: recovery.freezeId,
         epoch: recovery.epoch,
-        lease: { leaseId: lease.leaseId, ownerInstanceId: lease.ownerInstanceId },
+        lease: {
+          leaseId: lease.leaseId,
+          ownerInstanceId: lease.ownerInstanceId,
+        },
         authorityId: "test-host-supervisor",
         authorityPublicKeySha256: createHash("sha256")
           .update(keyPair.publicKey.export({ type: "spki", format: "der" }))
@@ -704,23 +1066,36 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         evidenceSha256: "b".repeat(64),
       });
       expect(instance.listActiveLeases()).toHaveLength(0);
-      expect(instance.listOwnerTerminationReconciliationReceipts()).toEqual([receipt]);
+      expect(instance.listOwnerTerminationReconciliationReceipts()).toEqual([
+        receipt,
+      ]);
       expect(instance.getStatus()).toMatchObject({
         mode: "RECOVERY_REQUIRED",
         lastErrorCode: "stale_owner_reconciliation_required",
         activeLeaseCount: 0,
       });
-      await expect(instance.runParticipant("audit.append", () => undefined))
-        .rejects.toThrow("rejects new operations while mode is RECOVERY_REQUIRED");
+      await expect(
+        instance.runParticipant("audit.append", () => undefined),
+      ).rejects.toThrow(
+        "rejects new operations while mode is RECOVERY_REQUIRED",
+      );
 
       const receiptDb = new DatabaseSync(f.databasePath);
       try {
-        expect(() => receiptDb.prepare(
-          "UPDATE lottery_evidence_capture_quiescence_owner_termination_receipts SET authority_id = 'forged'",
-        ).run()).toThrow("append-only");
-        expect(() => receiptDb.prepare(
-          "DELETE FROM lottery_evidence_capture_quiescence_owner_termination_receipts",
-        ).run()).toThrow("append-only");
+        expect(() =>
+          receiptDb
+            .prepare(
+              "UPDATE lottery_evidence_capture_quiescence_owner_termination_receipts SET authority_id = 'forged'",
+            )
+            .run(),
+        ).toThrow("append-only");
+        expect(() =>
+          receiptDb
+            .prepare(
+              "DELETE FROM lottery_evidence_capture_quiescence_owner_termination_receipts",
+            )
+            .run(),
+        ).toThrow("append-only");
       } finally {
         receiptDb.close();
       }
@@ -734,13 +1109,20 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     const f = fixture();
     const trustedPair = generateKeyPairSync("ed25519");
     const untrustedPair = generateKeyPairSync("ed25519");
-    const trustedPublicKeyPem = trustedPair.publicKey.export({ type: "spki", format: "pem" }).toString();
-    const instance = coordinator(f.databasePath, [{
-      authorityId: "test-host-supervisor",
-      publicKeyPem: trustedPublicKeyPem,
-    }]);
+    const trustedPublicKeyPem = trustedPair.publicKey
+      .export({ type: "spki", format: "pem" })
+      .toString();
+    const instance = coordinator(f.databasePath, [
+      {
+        authorityId: "test-host-supervisor",
+        publicKeyPem: trustedPublicKeyPem,
+      },
+    ]);
     try {
-      insertSyntheticStaleLease(f.databasePath, instance.participantManifestDigest);
+      insertSyntheticStaleLease(
+        f.databasePath,
+        instance.participantManifestDigest,
+      );
       const attempt = instance.beginFreeze();
       const pending = await instance.waitForDrain(attempt, 2, 1);
       expect(pending.disposition).toBe("drain-pending");
@@ -752,10 +1134,13 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         { freezeId: recovery.freezeId, epoch: recovery.epoch },
         untrustedPair.privateKey,
       );
-      await expect(Promise.resolve().then(() => instance.reconcileAbandonedLease(forged)))
-        .rejects.toThrow("signature verification failed");
+      await expect(
+        Promise.resolve().then(() => instance.reconcileAbandonedLease(forged)),
+      ).rejects.toThrow("signature verification failed");
       expect(instance.listActiveLeases()).toHaveLength(1);
-      expect(instance.listOwnerTerminationReconciliationReceipts()).toHaveLength(0);
+      expect(
+        instance.listOwnerTerminationReconciliationReceipts(),
+      ).toHaveLength(0);
 
       const untrustedCoordinator = coordinator(f.databasePath);
       try {
@@ -764,8 +1149,9 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
           { freezeId: recovery.freezeId, epoch: recovery.epoch },
           trustedPair.privateKey,
         );
-        expect(() => untrustedCoordinator.reconcileAbandonedLease(correctlySigned))
-          .toThrow("authority is not trusted");
+        expect(() =>
+          untrustedCoordinator.reconcileAbandonedLease(correctlySigned),
+        ).toThrow("authority is not trusted");
         expect(untrustedCoordinator.listActiveLeases()).toHaveLength(1);
       } finally {
         untrustedCoordinator.close();
@@ -781,15 +1167,18 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         { freezeId: recovery.freezeId, epoch: recovery.epoch },
         trustedPair.privateKey,
       );
-      expect(() => instance.reconcileAbandonedLease(wrongEpoch))
-        .toThrow("lease epoch is not older than its freeze epoch");
-      expect(() => instance.reconcileAbandonedLease({
-        ...valid,
-        payload: {
-          ...valid.payload,
-          lease: { ...valid.payload.lease, ownerPid: 9192 },
-        },
-      })).toThrow("signature verification failed");
+      expect(() => instance.reconcileAbandonedLease(wrongEpoch)).toThrow(
+        "lease epoch is not older than its freeze epoch",
+      );
+      expect(() =>
+        instance.reconcileAbandonedLease({
+          ...valid,
+          payload: {
+            ...valid.payload,
+            lease: { ...valid.payload.lease, ownerPid: 9192 },
+          },
+        }),
+      ).toThrow("signature verification failed");
       expect(instance.listActiveLeases()).toHaveLength(1);
     } finally {
       instance.close();
@@ -800,13 +1189,20 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
   it("rejects owner-termination evidence verified before the freeze began", async () => {
     const f = fixture();
     const keyPair = generateKeyPairSync("ed25519");
-    const publicKeyPem = keyPair.publicKey.export({ type: "spki", format: "pem" }).toString();
-    const instance = coordinator(f.databasePath, [{
-      authorityId: "test-host-supervisor",
-      publicKeyPem,
-    }]);
+    const publicKeyPem = keyPair.publicKey
+      .export({ type: "spki", format: "pem" })
+      .toString();
+    const instance = coordinator(f.databasePath, [
+      {
+        authorityId: "test-host-supervisor",
+        publicKeyPem,
+      },
+    ]);
     try {
-      insertSyntheticStaleLease(f.databasePath, instance.participantManifestDigest);
+      insertSyntheticStaleLease(
+        f.databasePath,
+        instance.participantManifestDigest,
+      );
       const earlierEvidenceTime = new Date(Date.now() - 60_000).toISOString();
       const attempt = instance.beginFreeze();
       const pending = await instance.waitForDrain(attempt, 2, 1);
@@ -820,10 +1216,13 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         earlierEvidenceTime,
       );
 
-      expect(() => instance.reconcileAbandonedLease(attestation))
-        .toThrow("post-freeze evidence time");
+      expect(() => instance.reconcileAbandonedLease(attestation)).toThrow(
+        "post-freeze evidence time",
+      );
       expect(instance.listActiveLeases()).toHaveLength(1);
-      expect(instance.listOwnerTerminationReconciliationReceipts()).toHaveLength(0);
+      expect(
+        instance.listOwnerTerminationReconciliationReceipts(),
+      ).toHaveLength(0);
       expect(instance.getStatus().mode).toBe("RECOVERY_REQUIRED");
     } finally {
       instance.close();
@@ -838,9 +1237,11 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       const attempt = instance.beginFreeze();
       const result = await instance.waitForDrain(attempt, 100, 1);
       expect(result.disposition).toBe("frozen");
-      if (result.disposition !== "frozen") throw new Error("Expected a frozen result");
-      expect(() => instance.beginOwnerTerminationReconciliation(attempt))
-        .toThrow("forged, stale or owned by a different coordinator");
+      if (result.disposition !== "frozen")
+        throw new Error("Expected a frozen result");
+      expect(() =>
+        instance.beginOwnerTerminationReconciliation(attempt),
+      ).toThrow("forged, stale or owned by a different coordinator");
       expect(instance.getStatus().mode).toBe("FROZEN");
     } finally {
       instance.close();
