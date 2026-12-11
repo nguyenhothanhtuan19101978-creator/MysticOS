@@ -10,6 +10,10 @@ import {
 import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import {
+  constructLotteryEvidenceCaptureProtectedAdapter,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
@@ -59,6 +63,7 @@ export interface LotteryEvidenceCaptureRecoveryTargetPairResolverContract {
 export interface LotteryEvidenceCaptureRecoveryTargetPairResolverOptions {
   readonly rootDirectory: string;
   readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 }
 
 function isCanonicalUtcTimestamp(value: string): boolean {
@@ -131,6 +136,8 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
   private readonly rootDirectory: string;
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
   private readonly database: DatabaseSync;
+  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
+  private readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   private closed = false;
 
   constructor(
@@ -151,16 +158,21 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       );
     }
 
-    mkdirSync(resolve(options.rootDirectory), { recursive: true });
-    this.rootDirectory = realpathSync(resolve(options.rootDirectory));
-    this.archiveTrustedKeys = options.archiveTrustedKeys;
-    this.database = new DatabaseSync(
-      join(this.rootDirectory, REGISTRY_FILENAME),
-    );
-    this.database.exec("PRAGMA journal_mode = WAL");
-    this.database.exec("PRAGMA synchronous = FULL");
-    this.database.exec("PRAGMA busy_timeout = 5000");
-    this.database.exec(`
+    const initialized = constructLotteryEvidenceCaptureProtectedAdapter({
+      dependency: options.dependency,
+      participantId: "registry.bootstrap",
+      construct: () => {
+        const requestedRoot = resolve(options.rootDirectory);
+        mkdirSync(requestedRoot, { recursive: true });
+        const rootDirectory = realpathSync(requestedRoot);
+        const database = new DatabaseSync(
+          join(rootDirectory, REGISTRY_FILENAME),
+        );
+        try {
+          database.exec("PRAGMA journal_mode = WAL");
+          database.exec("PRAGMA synchronous = FULL");
+          database.exec("PRAGMA busy_timeout = 5000");
+          database.exec(`
       CREATE TABLE IF NOT EXISTS lottery_evidence_capture_recovery_target_pair_registry (
         pair_identity TEXT PRIMARY KEY NOT NULL,
         audit_store_id TEXT NOT NULL UNIQUE,
@@ -176,10 +188,35 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
         CHECK (length(payload_digest) = 64)
       )
     `);
+          return { rootDirectory, database };
+        } catch (error) {
+          try {
+            database.close();
+          } catch (closeError) {
+            throw new AggregateError(
+              [error, closeError],
+              "Recovery target resolver bootstrap failed and its SQLite connection could not be closed",
+              { cause: closeError },
+            );
+          }
+          throw error;
+        }
+      },
+    });
+
+    this.rootDirectory = initialized.rootDirectory;
+    this.database = initialized.database;
+    this.archiveTrustedKeys = options.archiveTrustedKeys;
+    this.dependency = options.dependency;
+    this.coordinator = options.dependency.coordinator;
   }
 
   private ensureOpen(): void {
     if (this.closed) throw new Error("Recovery target pair resolver is closed");
+  }
+
+  private coordinatorDependency(): LotteryEvidenceCaptureQuiescenceCoordinatorDependency {
+    return this.dependency;
   }
 
   private resolveDirectoryName(directoryPath: string): string {
@@ -220,6 +257,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
     snapshot: LotteryEvidenceCaptureRecoveryTargetPairSnapshotIdentity,
   ): void {
     this.ensureOpen();
+    this.coordinator.runSynchronousParticipant("registry.register", () => {
     if (!isFactoryIssuedLotteryEvidenceCaptureRecoveryTargetPair(pair)) {
       throw new Error(
         "Recovery target registry accepts only factory-issued pair objects",
@@ -307,6 +345,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       }
       throw error;
     }
+    });
   }
 
   async resolve(
@@ -367,14 +406,23 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
     let archiveStore:
       SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
     try {
-      auditStore = new SqliteLotteryEvidenceCaptureAuditSink(
-        join(directoryPath, "audit.sqlite"),
-      );
-      archiveStore =
-        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-          join(directoryPath, "archive.sqlite"),
-          this.archiveTrustedKeys,
-        );
+      auditStore = constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: this.coordinatorDependency(),
+        participantId: "audit.bootstrap",
+        construct: () =>
+          new SqliteLotteryEvidenceCaptureAuditSink(
+            join(directoryPath, "audit.sqlite"),
+          ),
+      });
+      archiveStore = constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: this.coordinatorDependency(),
+        participantId: "archive.bootstrap",
+        construct: () =>
+          new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+            join(directoryPath, "archive.sqlite"),
+            this.archiveTrustedKeys,
+          ),
+      });
 
       const auditVerification = await auditStore.verifyChain();
       if (!auditVerification.valid) {
