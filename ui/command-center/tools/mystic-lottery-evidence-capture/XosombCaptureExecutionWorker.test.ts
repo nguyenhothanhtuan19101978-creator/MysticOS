@@ -386,6 +386,7 @@ describe("XosombCaptureExecutionWorker", () => {
     );
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(
       join(directory, "audit.sqlite"),
+      host.dependency,
     );
     const storeRoot = join(directory, "evidence");
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(storeRoot);
