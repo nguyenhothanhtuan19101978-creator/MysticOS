@@ -135,7 +135,7 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
           new DatabaseSync(adapterPath).close();
         },
       }),
-    ).toThrow(/Quiescence coordinator is closed/);
+    ).toThrow(/Canonical quiescence coordinator host is no longer registered/);
 
     expect(invoked).toBe(false);
     expect(existsSync(adapterPath)).toBe(false);
