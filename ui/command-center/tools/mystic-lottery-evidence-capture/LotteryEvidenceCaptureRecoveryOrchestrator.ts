@@ -332,8 +332,11 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       );
     } catch (error) {
       if (operationStarted) {
-        if (isReportedNestedOperationFailure(error, operationResult)) {
-          return operationResult!;
+        if (
+          operationResult &&
+          isReportedNestedOperationFailure(error, operationResult)
+        ) {
+          return operationResult;
         }
         if (
           operationResult?.disposition === "active-and-verified" ||
