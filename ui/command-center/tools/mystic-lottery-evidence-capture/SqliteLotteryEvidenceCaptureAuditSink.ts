@@ -427,8 +427,9 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
   }
 
   /**
-   * Persist the exact signed archive entry before any provider publish call.
-   * Retries are accepted only when the canonical bytes and archive identity match.
+   * Persist the first signed archive entry before any provider publish call.
+   * Concurrent retries for the same checkpoint and deterministic archive
+   * identity retain the first durable bytes; callers must read them back.
    */
   async prepareCheckpointBatch(input: {
     readonly checkpointSequence: number;
@@ -458,10 +459,13 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
           throw new Error("Prepared archive entry contains a different checkpoint");
         }
         if (row.state === "prepared" || row.state === "archived_verified") {
-          if (row.archive_entry_json !== input.archiveEntryJson ||
+          if (!row.archive_entry_json ||
               row.archive_record_id !== input.archiveRecordId) {
-            throw new Error("Checkpoint batch is already prepared with different archive bytes");
+            throw new Error("Checkpoint batch is already prepared with a different archive identity");
           }
+          // Another drainer may have won with different signed bytes for the
+          // same checkpoint and deterministic archive identity. Preserve the
+          // first durable bytes; the caller must read them back before publish.
           this.database.exec("COMMIT");
           return;
         }

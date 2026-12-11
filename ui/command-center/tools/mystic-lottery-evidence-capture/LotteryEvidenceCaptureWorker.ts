@@ -334,21 +334,24 @@ export class LotteryEvidenceCaptureWorker {
           privateKey: archive.privateKey,
         });
         const candidateBytes = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
-        try {
-          await archive.outbox.prepareCheckpointBatch({
-            checkpointSequence: batch.checkpointSequence,
-            archiveEntryJson: candidateBytes,
-            archiveRecordId,
-          });
-          exactEntryJson = candidateBytes;
-        } catch (error) {
-          // A competing drainer may have won the pending -> prepared transition.
-          const refreshed = (await archive.outbox.listPendingCheckpointBatches())
-            .find(item => item.checkpointSequence === batch.checkpointSequence);
-          if (refreshed?.state !== "prepared" && refreshed?.state !== "archived_verified") throw error;
-          exactEntryJson = refreshed.archiveEntryJson;
-          archiveRecordId = refreshed.archiveRecordId;
+        await archive.outbox.prepareCheckpointBatch({
+          checkpointSequence: batch.checkpointSequence,
+          archiveEntryJson: candidateBytes,
+          archiveRecordId,
+        });
+
+        // A competing drainer may have persisted a different signed timestamp
+        // for this same deterministic archive identity. The outbox retains the
+        // first prepared bytes; always use those exact durable bytes for publish.
+        const refreshed = (await archive.outbox.listPendingCheckpointBatches())
+          .find(item => item.checkpointSequence === batch.checkpointSequence);
+        if ((refreshed?.state !== "prepared" && refreshed?.state !== "archived_verified") ||
+            !refreshed.archiveEntryJson ||
+            refreshed.archiveRecordId !== archiveRecordId) {
+          throw new Error("Checkpoint batch did not read back its prepared archive identity and bytes");
         }
+        exactEntryJson = refreshed.archiveEntryJson;
+        archiveRecordId = refreshed.archiveRecordId;
       }
 
       if (!exactEntryJson || !archiveRecordId) {
