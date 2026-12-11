@@ -537,7 +537,7 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
     };
     const options = { batchSize: 2, privateKey, now: () => new Date("2026-11-27T10:00:00.000Z") };
     const sink = new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependencyFor(databasePath), options);
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(archivePath, trustedKeys);
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(archivePath, trustedKeys, dependencyFor(archivePath));
     try {
       await sink.append(event);
       const digest = "b".repeat(64);
