@@ -80,7 +80,7 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
   });
 
   it("returns an empty inventory when the object root does not exist", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-missing-"));
+    const directory = await mkdtemp(join(tmpdir(), "mystic-evidence-missing-"));
     directories.push(directory);
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     hosts.push(host);
@@ -98,6 +98,7 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
 
   it("fails closed when the inventory contains an unexpected entry", async () => {
     const { directory, store } = await createStore();
+    await mkdir(join(directory, "objects"), { recursive: true });
     await mkdir(join(directory, "objects", "unexpected"));
     await expect(store.listObjectKeys()).rejects.toThrow("unexpected root entry");
   });
