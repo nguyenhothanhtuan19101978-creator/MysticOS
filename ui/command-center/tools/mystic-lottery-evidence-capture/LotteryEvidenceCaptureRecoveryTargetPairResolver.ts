@@ -1,4 +1,4 @@
-import { lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { basename, dirname, join, resolve } from "node:path";
 
@@ -14,6 +14,7 @@ import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
@@ -161,12 +162,17 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       dependency: options.dependency,
       participantId: "registry.bootstrap",
       construct: () => {
-        const requestedRoot = resolve(options.rootDirectory);
-        mkdirSync(requestedRoot, { recursive: true });
-        const rootDirectory = realpathSync(requestedRoot);
-        const database = new DatabaseSync(
-          join(rootDirectory, REGISTRY_FILENAME),
-        );
+        const registryPath =
+          canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
+            join(resolve(options.rootDirectory), REGISTRY_FILENAME),
+          );
+        if (registryPath === options.dependency.databasePath) {
+          throw new Error(
+            "Recovery target registry and quiescence coordinator require distinct database paths",
+          );
+        }
+        const rootDirectory = dirname(registryPath);
+        const database = new DatabaseSync(registryPath);
         try {
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");
