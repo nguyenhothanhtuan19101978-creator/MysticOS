@@ -2,13 +2,29 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
 import {
   openLotteryEvidenceCaptureQuiescenceHost,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+
+const fixtureRoots: string[] = [];
+const fixtureHosts: Array<ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>> = [];
+
+afterEach(() => {
+  for (const host of fixtureHosts.splice(0).reverse()) {
+    try {
+      host.close();
+    } catch {
+      /* preserve the test result */
+    }
+  }
+  for (const root of fixtureRoots.splice(0)) {
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
+});
 import {
   promoteLotteryEvidenceCaptureRecoveryCandidate,
   type LotteryEvidenceCaptureRecoveryActivationStore,
@@ -24,6 +40,12 @@ const createdAt = "2026-12-05T10:00:00.000Z";
 const ZERO_HASH = "0".repeat(64);
 
 function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; conflict?: boolean } = {}) {
+  const fixtureRoot = mkdtempSync(join(tmpdir(), "mystic-activation-fixture-"));
+  fixtureRoots.push(fixtureRoot);
+  const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
+    databasePath: join(fixtureRoot, "quiescence.sqlite"),
+  });
+  fixtureHosts.push(quiescenceHost);
   const anchorKeys = generateKeyPairSync("ed25519");
   const anchorTrustedKeys = {
     async resolve(keyId: string, keyVersion: number) {
@@ -93,7 +115,7 @@ function fixture(options: { mismatch?: boolean; loseCommitResponse?: boolean; co
       return true;
     },
   };
-  return { snapshot, trust, auditTarget, archiveTarget, activationStore, readCurrent: () => current };
+  return { snapshot, trust, auditTarget, archiveTarget, activationStore, dependency: quiescenceHost.dependency, readCurrent: () => current };
 }
 
 const candidate = {
@@ -103,6 +125,143 @@ const candidate = {
 };
 
 describe("LotteryEvidenceCaptureRecoveryActivation", () => {
+  it("holds one direct activation.cas lease across verification, CAS and exact read-back", async () => {
+    const value = fixture();
+    const coordinator = value.dependency.coordinator;
+    const observations: Array<{
+      readonly leaseId: string;
+      readonly operationKind: string;
+      readonly participantIds: readonly string[];
+    }> = [];
+    const recordLease = () => {
+      const snapshot = coordinator.getCurrentOperationSnapshot();
+      if (!snapshot) throw new Error("Activation callback ran without a quiescence lease");
+      observations.push({
+        leaseId: snapshot.leaseId,
+        operationKind: snapshot.operationKind,
+        participantIds: snapshot.participantIds,
+      });
+    };
+    const auditTarget = {
+      ...value.auditTarget,
+      exportRecoverySnapshotParts(createdAt: string) {
+        recordLease();
+        return value.auditTarget.exportRecoverySnapshotParts(createdAt);
+      },
+    };
+    const archiveTarget = {
+      ...value.archiveTarget,
+      async exportCanonicalEntries() {
+        recordLease();
+        return value.archiveTarget.exportCanonicalEntries();
+      },
+    };
+    const trust = {
+      ...value.trust,
+      anchorTrustedKeys: {
+        async resolve(keyId: string, keyVersion: number) {
+          recordLease();
+          return value.trust.anchorTrustedKeys.resolve(keyId, keyVersion);
+        },
+      },
+    };
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() {
+        recordLease();
+        return value.activationStore.readCurrent();
+      },
+      async compareAndSwap(input) {
+        recordLease();
+        return value.activationStore.compareAndSwap(input);
+      },
+    };
+
+    const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+      ...value,
+      auditTarget,
+      archiveTarget,
+      trust,
+      activationStore,
+      candidate,
+    });
+
+    expect(result.disposition).toBe("promoted");
+    expect(observations.length).toBeGreaterThanOrEqual(5);
+    expect(new Set(observations.map((item) => item.leaseId)).size).toBe(1);
+    expect(observations.every((item) => item.operationKind === "direct:activation.cas")).toBe(true);
+    expect(observations.every((item) => item.participantIds.includes("activation.cas"))).toBe(true);
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("reuses an ambient recovery.orchestrator lease for the complete activation promotion", async () => {
+    const value = fixture();
+    const coordinator = value.dependency.coordinator;
+    const observedLeaseIds: string[] = [];
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() {
+        const snapshot = coordinator.getCurrentOperationSnapshot();
+        if (!snapshot) throw new Error("Activation read ran without a parent lease");
+        observedLeaseIds.push(snapshot.leaseId);
+        return value.activationStore.readCurrent();
+      },
+      async compareAndSwap(input) {
+        const snapshot = coordinator.getCurrentOperationSnapshot();
+        if (!snapshot) throw new Error("Activation CAS ran without a parent lease");
+        observedLeaseIds.push(snapshot.leaseId);
+        return value.activationStore.compareAndSwap(input);
+      },
+    };
+
+    let parentLeaseId: string | null = null;
+    await coordinator.runOperation("recovery.orchestrator", async () => {
+      parentLeaseId = coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+      const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
+        ...value,
+        activationStore,
+        candidate,
+      });
+      expect(result.disposition).toBe("promoted");
+      const current = coordinator.getCurrentOperationSnapshot();
+      expect(current?.leaseId).toBe(parentLeaseId);
+      expect(current?.operationKind).toBe("recovery.orchestrator");
+      expect(current?.participantIds).toContain("activation.cas");
+    });
+
+    expect(parentLeaseId).not.toBeNull();
+    expect(observedLeaseIds.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(observedLeaseIds)).toEqual(new Set([parentLeaseId]));
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("rejects activation during FREEZING before reading targets or the live pointer", async () => {
+    const value = fixture();
+    const coordinator = value.dependency.coordinator;
+    const readCurrent = vi.fn(() => value.activationStore.readCurrent());
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      readCurrent,
+      compareAndSwap(input) {
+        return value.activationStore.compareAndSwap(input);
+      },
+    };
+    const freeze = coordinator.beginFreeze();
+
+    try {
+      await expect(
+        promoteLotteryEvidenceCaptureRecoveryCandidate({
+          ...value,
+          activationStore,
+          candidate,
+        }),
+      ).rejects.toThrow(/rejects new operations while mode is FREEZING/i);
+    } finally {
+      coordinator.abortFreezeBeforeDiagnostic(freeze, "test_abort");
+    }
+
+    expect(readCurrent).not.toHaveBeenCalled();
+    expect(value.readCurrent()).toBeNull();
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
   it("promotes only an exact snapshot whose signed anchor verifies", async () => {
     const value = fixture();
     const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
@@ -222,6 +381,7 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
       const result = await promoteLotteryEvidenceCaptureRecoveryCandidate({
         ...value,
         activationStore: store,
+        dependency: quiescenceHost.dependency,
         candidate,
       });
       expect(result.disposition).toBe("promoted");
