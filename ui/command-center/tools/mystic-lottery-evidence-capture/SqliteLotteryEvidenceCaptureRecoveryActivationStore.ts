@@ -79,7 +79,7 @@ implements LotteryEvidenceCaptureRecoveryActivationStore {
             throw new AggregateError(
               [error, closeError],
               "Recovery activation store bootstrap failed and its SQLite connection could not be closed",
-              { cause: error },
+              { cause: closeError },
             );
           }
           throw error;
