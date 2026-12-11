@@ -411,14 +411,10 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
     let archiveStore:
       SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
     try {
-      auditStore = constructLotteryEvidenceCaptureProtectedAdapter({
-        dependency: this.dependency,
-        participantId: "audit.bootstrap",
-        construct: () =>
-          new SqliteLotteryEvidenceCaptureAuditSink(
-            join(directoryPath, "audit.sqlite"),
-          ),
-      });
+      auditStore = new SqliteLotteryEvidenceCaptureAuditSink(
+        join(directoryPath, "audit.sqlite"),
+        this.dependency,
+      );
       archiveStore = constructLotteryEvidenceCaptureProtectedAdapter({
         dependency: this.dependency,
         participantId: "archive.bootstrap",
