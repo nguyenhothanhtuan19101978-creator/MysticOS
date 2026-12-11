@@ -423,6 +423,23 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it("preserves the original error from an awaited nested participant", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    const nestedError = new Error("synthetic_awaited_nested_participant_failure");
+    try {
+      await expect(instance.runOperation("xosomb.capture", async () => {
+        await instance.runParticipant("audit.append", async () => {
+          throw nestedError;
+        });
+      })).rejects.toBe(nestedError);
+      expect(instance.getStatus()).toMatchObject({ mode: "OPEN", activeLeaseCount: 0 });
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
   it("fails the parent operation when a dropped nested participant rejects", async () => {
     const f = fixture();
     const instance = coordinator(f.databasePath);
