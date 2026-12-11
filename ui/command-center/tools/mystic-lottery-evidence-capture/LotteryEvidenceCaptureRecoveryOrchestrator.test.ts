@@ -499,7 +499,8 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     });
     expect(harness.allocationCount()).toBe(0);
     expect(
-      harness.quiescenceHost.dependency.coordinator.getStatus().activeLeaseCount,
+      harness.quiescenceHost.dependency.coordinator.getStatus()
+        .activeLeaseCount,
     ).toBe(0);
 
     harness.quiescenceHost.dependency.coordinator.abortFreezeBeforeDiagnostic(
