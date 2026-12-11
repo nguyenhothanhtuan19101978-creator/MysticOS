@@ -917,10 +917,13 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           callbackError = error;
         }
         await this.waitForNestedOperations(context);
-        if (context.nestedErrors.length > 0) {
+        const additionalNestedErrors = callbackFailed
+          ? context.nestedErrors.filter((error) => error !== callbackError)
+          : context.nestedErrors;
+        if (additionalNestedErrors.length > 0) {
           const errors = callbackFailed
-            ? [callbackError, ...context.nestedErrors]
-            : [...context.nestedErrors];
+            ? [callbackError, ...additionalNestedErrors]
+            : [...additionalNestedErrors];
           throw new AggregateError(
             errors,
             "One or more nested quiescence participants failed",
