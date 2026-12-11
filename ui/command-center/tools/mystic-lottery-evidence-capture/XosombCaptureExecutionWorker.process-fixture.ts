@@ -202,7 +202,7 @@ async function main(): Promise<void> {
       host.dependency,
     );
 
-    audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath);
+    audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency);
 
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(storeRoot);
 
