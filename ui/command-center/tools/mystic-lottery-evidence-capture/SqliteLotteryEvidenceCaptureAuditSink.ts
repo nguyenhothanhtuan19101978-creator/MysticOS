@@ -197,7 +197,6 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
     checkpointBatchOptions?: LotteryEvidenceCaptureAuditCheckpointBatchOptions,
   ) {
     this.checkpointBatchOptions = checkpointBatchOptions;
-    this.coordinator = dependency.coordinator;
     this.database = constructLotteryEvidenceCaptureProtectedAdapter({
       dependency,
       participantId: "audit.bootstrap",
@@ -302,6 +301,7 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
         }
       },
     });
+    this.coordinator = dependency.coordinator;
   }
 
   private ensureOpen(): void {
