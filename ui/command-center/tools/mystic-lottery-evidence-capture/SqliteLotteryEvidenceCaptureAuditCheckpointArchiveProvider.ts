@@ -1,4 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
+import { constructLotteryEvidenceCaptureProtectedAdapter, type LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 import type {
   LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
   LotteryEvidenceCaptureAuditCheckpointArchiveReader,
@@ -30,38 +32,57 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
     LotteryEvidenceCaptureAuditCheckpointArchiveReader {
   private readonly database: DatabaseSync;
   private readonly trustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
   private closed = false;
   private appendInProgress = false;
 
   constructor(
     databasePath: string,
     trustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
+    dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
   ) {
-    if (!databasePath.trim() || databasePath === ":memory:") {
-      throw new Error("Checkpoint archive provider requires a persistent SQLite path");
-    }
     this.trustedKeys = trustedKeys;
-    this.database = new DatabaseSync(databasePath);
-    this.database.exec("PRAGMA journal_mode = WAL");
-    this.database.exec("PRAGMA synchronous = FULL");
-    this.database.exec("PRAGMA busy_timeout = 5000");
-    this.database.exec(`
-      CREATE TABLE IF NOT EXISTS lottery_evidence_capture_checkpoint_archive (
-        archive_sequence INTEGER PRIMARY KEY NOT NULL CHECK (archive_sequence > 0),
-        archive_record_id TEXT NOT NULL UNIQUE,
-        canonical_entry TEXT NOT NULL
-      )
-    `);
-    this.database.exec(`
-      CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_checkpoint_archive_no_update
-      BEFORE UPDATE ON lottery_evidence_capture_checkpoint_archive
-      BEGIN SELECT RAISE(ABORT, 'checkpoint archive is append-only'); END
-    `);
-    this.database.exec(`
-      CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_checkpoint_archive_no_delete
-      BEFORE DELETE ON lottery_evidence_capture_checkpoint_archive
-      BEGIN SELECT RAISE(ABORT, 'checkpoint archive is append-only'); END
-    `);
+    this.database = constructLotteryEvidenceCaptureProtectedAdapter({
+      dependency,
+      participantId: "archive.bootstrap",
+      construct: () => {
+        if (!databasePath.trim() || databasePath === ":memory:") {
+          throw new Error("Checkpoint archive provider requires a persistent SQLite path");
+        }
+        const canonicalPath = canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(databasePath);
+        if (canonicalPath === dependency.databasePath) {
+          throw new Error("Checkpoint archive provider and quiescence coordinator require distinct database paths");
+        }
+        const database = new DatabaseSync(canonicalPath);
+        try {
+          database.exec("PRAGMA journal_mode = WAL");
+          database.exec("PRAGMA synchronous = FULL");
+          database.exec("PRAGMA busy_timeout = 5000");
+          database.exec(`
+            CREATE TABLE IF NOT EXISTS lottery_evidence_capture_checkpoint_archive (
+              archive_sequence INTEGER PRIMARY KEY NOT NULL CHECK (archive_sequence > 0),
+              archive_record_id TEXT NOT NULL UNIQUE,
+              canonical_entry TEXT NOT NULL
+            )
+          `);
+          database.exec(`
+            CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_checkpoint_archive_no_update
+            BEFORE UPDATE ON lottery_evidence_capture_checkpoint_archive
+            BEGIN SELECT RAISE(ABORT, 'checkpoint archive is append-only'); END
+          `);
+          database.exec(`
+            CREATE TRIGGER IF NOT EXISTS lottery_evidence_capture_checkpoint_archive_no_delete
+            BEFORE DELETE ON lottery_evidence_capture_checkpoint_archive
+            BEGIN SELECT RAISE(ABORT, 'checkpoint archive is append-only'); END
+          `);
+          return database;
+        } catch (error) {
+          database.close();
+          throw error;
+        }
+      },
+    });
+    this.coordinator = dependency.coordinator;
   }
 
   private ensureOpen(): void {
@@ -82,6 +103,12 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
   }
 
   async append(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }> {
+    return this.coordinator.runParticipant("archive.append", () =>
+      this.appendCore(canonicalRecord),
+    );
+  }
+
+  private async appendCore(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }> {
     this.ensureOpen();
     if (this.appendInProgress) throw new Error("Concurrent append on the same archive provider is not supported");
     const candidate = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(canonicalRecord);
@@ -163,6 +190,12 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
    * must discard that target and retry into another empty DB, never reuse it.
    */
   async restoreCanonicalEntries(entries: readonly string[]): Promise<void> {
+    return this.coordinator.runParticipant("archive.restore", () =>
+      this.restoreCore(entries),
+    );
+  }
+
+  private async restoreCore(entries: readonly string[]): Promise<void> {
     this.ensureOpen();
     if (this.readRows().length !== 0) {
       throw new Error("Archive restore target must be empty");
@@ -172,7 +205,7 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
       if (parsed.archiveSequence !== index + 1) {
         throw new Error("Archive restore entries are not contiguous from genesis");
       }
-      await this.append(entries[index]);
+      await this.appendCore(entries[index]);
       const readBack = await this.get(parsed.record.archiveRecordId);
       if (readBack !== entries[index]) {
         throw new Error("Archive restore exact-byte read-back failed at sequence " + (index + 1));
