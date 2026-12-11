@@ -430,6 +430,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     const factory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
       rootDirectory: targetRoot,
       archiveTrustedKeys: trust.archiveTrustedKeys,
+      dependency: host.dependency,
     });
     const pair = await factory.create();
     rememberClosable(pair);
