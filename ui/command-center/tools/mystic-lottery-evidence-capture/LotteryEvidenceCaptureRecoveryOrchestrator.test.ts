@@ -403,7 +403,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
         snapshotCreatedAt: createdAt,
         payloadDigest: "a".repeat(64),
       };
-  
+
       let parentLeaseId: string | null = null;
       await host.dependency.coordinator.runOperation(
         "recovery.orchestrator",
@@ -413,14 +413,14 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
             null;
           resolver.register(pair, snapshotIdentity);
           const nested =
-          host.dependency.coordinator.getCurrentOperationSnapshot();
+            host.dependency.coordinator.getCurrentOperationSnapshot();
           expect(nested?.leaseId).toBe(parentLeaseId);
           expect(nested?.participantIds).toContain("registry.register");
         },
       );
       expect(parentLeaseId).not.toBeNull();
       expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
-  
+
       const blockedPair = await factory.create();
       rememberClosable(blockedPair);
       const freeze = host.dependency.coordinator.beginFreeze();
@@ -431,7 +431,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
         freeze,
         "test_abort",
       );
-  
+
       const registry = new DatabaseSync(
         join(targetRoot, "recovery-target-pair-registry.sqlite"),
       );
@@ -443,7 +443,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       } finally {
         registry.close();
       }
-      },
+    },
   );
 
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
