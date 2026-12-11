@@ -310,12 +310,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
   it("reuses the parent capture lease for nested checkpoint drains and releases direct drain leases", async () => {
     const keys = generateKeyPairSync("ed25519");
 
-    type TestCoordinator = ReturnType<
+    type TestHost = ReturnType<
       typeof openLotteryEvidenceCaptureAttemptLedgerTestHost
-    >["dependency"]["coordinator"];
-    const coordinatorRef: {
-      current: TestCoordinator | undefined;
-    } = {
+    >;
+    type TestCoordinator = TestHost["dependency"]["coordinator"];
+    const coordinatorRef: { current: TestCoordinator | undefined } = {
       current: undefined,
     };
     const observed: Array<{ leaseId: string; operationKind: string }> = [];
