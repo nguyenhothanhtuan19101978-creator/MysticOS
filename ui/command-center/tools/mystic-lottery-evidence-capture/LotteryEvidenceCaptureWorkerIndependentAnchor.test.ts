@@ -129,6 +129,7 @@ function createFixture(options?: {
       provider: anchorProvider,
       trustedKeys: trustedAnchorKeys,
       preparedStore,
+      dependency: host.dependency,
       privateKey: anchorKeys.privateKey,
       keyId: "anchor-test-key",
       keyVersion: 1,

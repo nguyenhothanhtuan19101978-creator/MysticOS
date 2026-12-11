@@ -26,6 +26,7 @@ import {
   advanceLotteryEvidenceCaptureIndependentRecoveryAnchor,
   type LotteryEvidenceCapturePreparedAnchorStore,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.js";
+import type { LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import type {
   LotteryEvidenceCaptureIndependentRecoveryAnchorProvider,
   LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
@@ -150,6 +151,7 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorRecovery {
   readonly provider: LotteryEvidenceCaptureIndependentRecoveryAnchorProvider;
   readonly trustedKeys: LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver;
   readonly preparedStore: LotteryEvidenceCapturePreparedAnchorStore;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   /** Dedicated Ed25519 key; must not be the archive/checkpoint signing key. */
   readonly privateKey: KeyObject;
   readonly keyId: string;
@@ -438,6 +440,7 @@ export class LotteryEvidenceCaptureWorker {
       archiveTrustedKeys: archive.trustedKeys,
       outbox: archive.outbox,
       preparedStore: anchor.preparedStore,
+      dependency: anchor.dependency,
       anchorPrivateKey: anchor.privateKey,
       anchorKeyId: anchor.keyId,
       anchorKeyVersion: anchor.keyVersion,

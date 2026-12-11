@@ -1,5 +1,9 @@
 import { generateKeyPairSync } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 import { InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import {
   advanceLotteryEvidenceCaptureIndependentRecoveryAnchor,
@@ -8,18 +12,34 @@ import {
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancement.js";
 
 const GENESIS_HASH = "0".repeat(64);
+const harnesses: Array<{ close(): void }> = [];
+
+afterEach(() => {
+  for (const harness of harnesses.splice(0)) harness.close();
+});
 
 function createHarness(options?: { loseCommitResponse?: boolean }) {
+  const rootDirectory = mkdtempSync(join(tmpdir(), "mystic-anchor-advancement-test-"));
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(rootDirectory);
+  const observedScopes: Array<{ leaseId: string; operationKind: string; participantIds: readonly string[] }> = [];
   const anchorKeys = generateKeyPairSync("ed25519");
   const archiveKeys = generateKeyPairSync("ed25519");
   const innerProvider =
     new InMemoryLotteryEvidenceCaptureIndependentRecoveryAnchorProvider();
   let loseNextResponse = options?.loseCommitResponse ?? false;
+  const observeScope = () => {
+    const snapshot = host.dependency.coordinator.getCurrentOperationSnapshot();
+    if (snapshot) observedScopes.push(snapshot);
+  };
   const provider = {
-    readLatest: () => innerProvider.readLatest(),
+    readLatest: () => {
+      observeScope();
+      return innerProvider.readLatest();
+    },
     compareAndAppend: async (
       input: Parameters<typeof innerProvider.compareAndAppend>[0],
     ) => {
+      observeScope();
       const result = await innerProvider.compareAndAppend(input);
       if (loseNextResponse) {
         loseNextResponse = false;
@@ -74,6 +94,7 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
   };
   const input = () => ({
     provider,
+    dependency: host.dependency,
     anchorTrustedKeys: {
       resolve: async (keyId: string, keyVersion: number) =>
         keyId === "anchor-test-key" && keyVersion === 1
@@ -103,11 +124,61 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
       loseNextResponse = true;
     },
     getPrepared: () => prepared,
+    getObservedScopes: () => [...observedScopes],
     provider,
+    close() {
+      host.close();
+      rmSync(rootDirectory, { recursive: true, force: true });
+    },
   };
+  harnesses.push(harness);
+  return harness;
 }
 
 describe("advanceLotteryEvidenceCaptureIndependentRecoveryAnchor", () => {
+  it("holds a direct anchor.advance lease across provider read and nested provider CAS", async () => {
+    const harness = createHarness();
+    const result = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+    expect(result.status).toBe("advanced");
+    const scopes = harness.getObservedScopes();
+    expect(scopes.length).toBeGreaterThan(0);
+    expect(new Set(scopes.map((scope) => scope.leaseId)).size).toBe(1);
+    expect(scopes.every((scope) => scope.operationKind === "anchor.advance")).toBe(true);
+    expect(scopes.some((scope) => scope.participantIds.includes("anchor.provider.cas"))).toBe(true);
+    expect(harness.input().dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("reuses a compatible capture parent lease for the complete anchor advancement", async () => {
+    const harness = createHarness();
+    let parentLeaseId: string | null = null;
+    await harness.input().dependency.coordinator.runOperation("lottery-worker.capture", async () => {
+      parentLeaseId = harness.input().dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+      await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input());
+      const nested = harness.input().dependency.coordinator.getCurrentOperationSnapshot();
+      expect(nested?.leaseId).toBe(parentLeaseId);
+      expect(nested?.participantIds).toContain("anchor.advance");
+      expect(nested?.participantIds).toContain("anchor.provider.cas");
+    });
+    expect(parentLeaseId).not.toBeNull();
+    expect(harness.getObservedScopes().every((scope) => scope.leaseId === parentLeaseId)).toBe(true);
+    expect(harness.input().dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("rejects anchor admission while freezing before any provider read or CAS", async () => {
+    const harness = createHarness();
+    const coordinator = harness.input().dependency.coordinator;
+    const freezeAttempt = coordinator.beginFreeze();
+    try {
+      await expect(
+        advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(harness.input()),
+      ).rejects.toThrow(/rejects new operations while mode is FREEZING/);
+      expect(harness.getObservedScopes()).toEqual([]);
+      expect(harness.getPrepared()).toBeNull();
+    } finally {
+      coordinator.abortFreezeBeforeDiagnostic(freezeAttempt, "test_anchor_advance_freeze_abort");
+    }
+  });
+
   it("creates and reads back an explicit empty genesis anchor", async () => {
     const harness = createHarness();
     const result = await advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(

@@ -19,6 +19,10 @@ import type {
   LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
   reconcileLotteryEvidenceCaptureIndependentRecoveryAnchor,
   type LotteryEvidenceCaptureIndependentRecoveryAnchorAuditReader,
   type LotteryEvidenceCaptureIndependentRecoveryAnchorOutboxReader,
@@ -56,6 +60,7 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancementInput
   readonly archiveKeyVersion: number;
   readonly archivePublicKey: import("node:crypto").KeyObject;
   readonly now: () => Date;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 }
 
 export interface LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancementResult {
@@ -73,6 +78,10 @@ export interface LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancementResul
 export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
   input: LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancementInput,
 ): Promise<LotteryEvidenceCaptureIndependentRecoveryAnchorAdvancementResult> {
+  const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+    input.dependency,
+  ]).coordinator;
+  return coordinator.runOperation("anchor.advance", async () => {
   assertLotteryEvidenceCaptureIndependentRecoveryAnchorKeySeparation({
     anchorKeyId: input.anchorKeyId,
     anchorKeyVersion: input.anchorKeyVersion,
@@ -362,11 +371,13 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
 
   const digest =
     digestLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(candidate);
-  await input.provider.compareAndAppend({
-    expectedPreviousSequence,
-    expectedPreviousDigest,
-    canonicalStatement: exactPrepared.canonicalStatement,
-  });
+  await coordinator.runParticipant("anchor.provider.cas", async () =>
+    input.provider.compareAndAppend({
+      expectedPreviousSequence,
+      expectedPreviousDigest,
+      canonicalStatement: exactPrepared.canonicalStatement,
+    }),
+  );
   await verifyLotteryEvidenceCaptureIndependentRecoveryAnchorProviderReadback({
     provider: input.provider,
     expectedCanonicalStatement: exactPrepared.canonicalStatement,
@@ -389,4 +400,5 @@ export async function advanceLotteryEvidenceCaptureIndependentRecoveryAnchor(
     anchorSequence: candidate.anchorSequence,
     anchorDigest: digest,
   };
+  });
 }
