@@ -58,6 +58,37 @@ function createHarness() {
 }
 
 describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
+  it("rejects missing or closed coordinator dependencies before touching the target root", () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-factory-dependency-"));
+    roots.push(root);
+    const rootDirectory = join(root, "targets");
+    const archiveTrustedKeys = { async resolve() { return null; } };
+
+    expect(
+      () =>
+        new LotteryEvidenceCaptureRecoveryTargetPairFactory({
+          rootDirectory,
+          archiveTrustedKeys,
+          dependency: undefined as never,
+        }),
+    ).toThrow(/canonical quiescence coordinator dependency is required/i);
+    expect(existsSync(rootDirectory)).toBe(false);
+
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(root, "quiescence.sqlite"),
+    });
+    host.close();
+    expect(
+      () =>
+        new LotteryEvidenceCaptureRecoveryTargetPairFactory({
+          rootDirectory,
+          archiveTrustedKeys,
+          dependency: host.dependency,
+        }),
+    ).toThrow(/host is no longer registered/i);
+    expect(existsSync(rootDirectory)).toBe(false);
+  });
+
   it("creates a fresh target pair under one direct recovery.factory lease", async () => {
     const { rootDirectory, host, factory } = createHarness();
     const coordinator = host.dependency.coordinator;
