@@ -246,7 +246,7 @@ export class LotteryEvidenceCaptureWorker {
    * are replayed byte-for-byte; pending entries are signed once and committed
    * to the outbox before the publisher is called.
    */
-  recoverPendingCheckpointArchives(): Promise<void> {
+  async recoverPendingCheckpointArchives(): Promise<void> {
     return this.options.dependency.coordinator.runOperation(
       "checkpoint.recovery",
       () => this.recoverPendingCheckpointArchivesWithinOperation(),
@@ -498,7 +498,7 @@ export class LotteryEvidenceCaptureWorker {
     return renewed.record;
   }
 
-  capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
+  async capture(requestValue: unknown, captureAttemptId: string): Promise<LotteryEvidenceCaptureWorkerResult> {
     const coordinator = this.options.dependency.coordinator;
     return coordinator.runOperation("lottery-worker.capture", () =>
       coordinator.runParticipant("capture.worker.direct", () =>
