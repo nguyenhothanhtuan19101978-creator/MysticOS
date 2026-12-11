@@ -75,7 +75,6 @@ export async function promoteLotteryEvidenceCaptureRecoveryCandidate(input: {
   readonly disposition: "promoted" | "already_active";
   readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer;
 }> {
-}> {
   const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
     input.dependency,
   ]).coordinator;
