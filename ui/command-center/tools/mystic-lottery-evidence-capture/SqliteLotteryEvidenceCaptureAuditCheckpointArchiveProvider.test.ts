@@ -1,9 +1,10 @@
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import { archiveLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpointArchiveCoordinator.js";
 import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
@@ -20,7 +21,9 @@ import {
 } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 
 const roots: string[] = [];
+const hosts: ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>[] = [];
 afterEach(() => {
+  for (const host of hosts.splice(0).reverse()) host.close();
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
@@ -28,6 +31,8 @@ function fixture() {
   const root = mkdtempSync(join(tmpdir(), "mystic-checkpoint-archive-"));
   roots.push(root);
   const databasePath = join(root, "archive.sqlite");
+  const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: join(root, "quiescence.sqlite") });
+  hosts.push(host);
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const trustedKeys = {
     resolve: async (keyId: string, keyVersion: number) =>
@@ -63,20 +68,41 @@ function fixture() {
       record,
       privateKey,
     }));
-  return { databasePath, trustedKeys, entries, privateKey };
+  return { databasePath, trustedKeys, entries, privateKey, dependency: host.dependency };
 }
 
 describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
+  it("fails closed before opening the archive path without a canonical dependency", () => {
+    const { databasePath, trustedKeys, dependency } = fixture();
+    expect(
+      () => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        trustedKeys,
+        undefined as never,
+      ),
+    ).toThrow(/canonical quiescence coordinator dependency is required/);
+    expect(existsSync(databasePath)).toBe(false);
+    const forgedDependency = { ...dependency, coordinatorId: "forged-coordinator" };
+    expect(
+      () => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        trustedKeys,
+        forgedDependency,
+      ),
+    ).toThrow(/not issued by the canonical host bootstrap/);
+    expect(existsSync(databasePath)).toBe(false);
+  });
+
   it("persists a signed chain and verifies it after closing and reopening", async () => {
-    const { databasePath, trustedKeys, entries } = fixture();
-    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     for (const entry of entries) {
       await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry));
     }
     expect(await provider.list()).toEqual(entries.map(entry => entry.record.archiveRecordId));
     provider.close();
 
-    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
       reader: provider,
       trustedKeys,
@@ -92,7 +118,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
 
   it("accepts exact idempotent retries and rejects overwrite", async () => {
     const { databasePath, trustedKeys, entries } = fixture();
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     const first = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]);
     await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
     await expect(provider.append(first)).resolves.toEqual({ archiveRecordId: entries[0].record.archiveRecordId });
@@ -201,8 +227,32 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     }
   });
 
+  it("reuses the parent operation lease for a nested direct archive append", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      databasePath,
+      trustedKeys,
+      dependency,
+    );
+    const parentLeaseId = await dependency.coordinator.runOperation(
+      "lottery-worker.capture",
+      async () => {
+        const parent = dependency.coordinator.getCurrentOperationSnapshot();
+        const result = await provider.append(
+          serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]),
+        );
+        expect(result.archiveRecordId).toBe(entries[0].record.archiveRecordId);
+        expect(dependency.coordinator.getCurrentOperationSnapshot()?.leaseId).toBe(parent?.leaseId);
+        return parent?.leaseId ?? null;
+      },
+    );
+    expect(parentLeaseId).not.toBeNull();
+    expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    provider.close();
+  });
+
   it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
-    const { databasePath, trustedKeys, entries, privateKey } = fixture();
+    const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
     const first = await archiveLotteryEvidenceCaptureAuditCheckpoint({
       checkpoint: entries[0].record.checkpoint,
