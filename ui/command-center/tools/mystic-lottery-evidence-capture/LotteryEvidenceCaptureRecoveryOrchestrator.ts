@@ -102,6 +102,28 @@ function errorMessage(error: unknown): string {
     : "unknown recovery orchestration error";
 }
 
+function isReportedNestedOperationFailure(
+  error: unknown,
+  result: LotteryEvidenceCaptureRecoveryOrchestrationResult | undefined,
+): boolean {
+  if (
+    !(error instanceof AggregateError) ||
+    error.message !== "One or more nested quiescence participants failed" ||
+    !result ||
+    !("error" in result)
+  ) {
+    return false;
+  }
+
+  return (
+    error.errors.length > 0 &&
+    error.errors.every((nestedError) => {
+      const message = errorMessage(nestedError);
+      return result.error.includes(message);
+    })
+  );
+}
+
 function isValidPointer(
   value: unknown,
 ): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
@@ -308,6 +330,9 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
       );
     } catch (error) {
       if (operationStarted) {
+        if (isReportedNestedOperationFailure(error, operationResult)) {
+          return operationResult!;
+        }
         if (
           operationResult?.disposition === "active-and-verified" ||
           operationResult?.disposition === "already-active"
