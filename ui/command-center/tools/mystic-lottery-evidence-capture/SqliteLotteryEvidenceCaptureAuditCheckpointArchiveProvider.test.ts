@@ -251,6 +251,29 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     provider.close();
   });
 
+  it("holds one archive.restore participant across replay and exact-byte read-back", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      databasePath,
+      trustedKeys,
+      dependency,
+    );
+    const canonicalEntries = entries.map(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry);
+    let parentLeaseId: string | null = null;
+    await dependency.coordinator.runOperation("recovery.restore", async () => {
+      parentLeaseId = dependency.coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+      await provider.restoreCanonicalEntries(canonicalEntries);
+      const nested = dependency.coordinator.getCurrentOperationSnapshot();
+      expect(nested?.leaseId).toBe(parentLeaseId);
+      expect(nested?.participantIds).toContain("archive.restore");
+      expect(nested?.participantIds).not.toContain("archive.append");
+    });
+    expect(parentLeaseId).not.toBeNull();
+    expect(await provider.list()).toEqual(entries.map(entry => entry.record.archiveRecordId));
+    expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    provider.close();
+  });
+
   it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
     const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
