@@ -743,7 +743,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, {
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
       batchSize: 1,
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -895,6 +895,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     } finally {
       provider.close();
       audit.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
@@ -905,6 +906,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     );
     const auditPath = join(directory, "audit.sqlite");
     const archivePath = join(directory, "archive.sqlite");
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const trustedKeys = {
       resolve: async (keyId: string, keyVersion: number) =>
@@ -1243,6 +1245,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     };
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(
       join(directory, "audit.sqlite"),
+      host.dependency,
       {
         batchSize: 1,
         privateKey: keys.privateKey,
