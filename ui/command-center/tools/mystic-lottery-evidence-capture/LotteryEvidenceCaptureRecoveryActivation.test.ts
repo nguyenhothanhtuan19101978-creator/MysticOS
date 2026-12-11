@@ -237,6 +237,9 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     const value = fixture();
     const coordinator = value.dependency.coordinator;
     const readCurrent = vi.fn(() => value.activationStore.readCurrent());
+    const auditExport = vi.spyOn(value.auditTarget, "exportRecoverySnapshotParts");
+    const archiveExport = vi.spyOn(value.archiveTarget, "exportCanonicalEntries");
+    const compareAndSwap = vi.spyOn(value.activationStore, "compareAndSwap");
     const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
       readCurrent,
       compareAndSwap(input) {
@@ -258,6 +261,9 @@ describe("LotteryEvidenceCaptureRecoveryActivation", () => {
     }
 
     expect(readCurrent).not.toHaveBeenCalled();
+    expect(auditExport).not.toHaveBeenCalled();
+    expect(archiveExport).not.toHaveBeenCalled();
+    expect(compareAndSwap).not.toHaveBeenCalled();
     expect(value.readCurrent()).toBeNull();
     expect(coordinator.getStatus().activeLeaseCount).toBe(0);
   });
