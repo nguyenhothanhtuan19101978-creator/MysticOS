@@ -234,6 +234,33 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     }
   });
 
+  it("rejects direct append and restore while the coordinator is freezing", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      databasePath,
+      trustedKeys,
+      dependency,
+    );
+    const freezeAttempt = dependency.coordinator.beginFreeze();
+    try {
+      await expect(
+        provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0])),
+      ).rejects.toThrow(/rejects new operations while mode is FREEZING/);
+      await expect(
+        provider.restoreCanonicalEntries(
+          entries.map(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry),
+        ),
+      ).rejects.toThrow(/rejects new operations while mode is FREEZING/);
+      expect(await provider.list()).toEqual([]);
+    } finally {
+      dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freezeAttempt,
+        "test_archive_freeze_abort",
+      );
+      provider.close();
+    }
+  });
+
   it("reuses the parent operation lease for a nested direct archive append", async () => {
     const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
