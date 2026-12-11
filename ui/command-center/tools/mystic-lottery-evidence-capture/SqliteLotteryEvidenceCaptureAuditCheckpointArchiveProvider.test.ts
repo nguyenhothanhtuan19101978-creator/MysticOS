@@ -91,6 +91,13 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
       ),
     ).toThrow(/not issued by the canonical host bootstrap/);
     expect(existsSync(databasePath)).toBe(false);
+    expect(
+      () => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        dependency.databasePath,
+        trustedKeys,
+        dependency,
+      ),
+    ).toThrow(/require distinct database paths/);
   });
 
   it("persists a signed chain and verifies it after closing and reopening", async () => {
