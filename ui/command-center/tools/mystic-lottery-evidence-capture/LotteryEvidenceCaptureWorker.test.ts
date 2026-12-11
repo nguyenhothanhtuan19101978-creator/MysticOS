@@ -904,6 +904,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     const directory = mkdtempSync(
       join(tmpdir(), "mystic-worker-archive-concurrency-"),
     );
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const auditPath = join(directory, "audit.sqlite");
     const archivePath = join(directory, "archive.sqlite");
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
@@ -914,7 +915,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, {
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
       batchSize: 1,
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -1002,6 +1003,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       providerB.close();
       providerA.close();
       audit.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
@@ -1018,7 +1020,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, {
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
       batchSize: 1,
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -1227,6 +1229,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     } finally {
       provider.close();
       audit.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
@@ -1311,6 +1314,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
     } finally {
       provider.close();
       audit.close();
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
