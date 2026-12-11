@@ -73,6 +73,7 @@ describe("Synthetic multi-checkpoint local recovery drill", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archiveBPath,
         trustedKeys,
+        host.dependency,
       );
     let clock = Date.parse("2026-12-05T00:00:00.000Z");
     let leaseNumber = 0;
@@ -237,6 +238,7 @@ describe("Synthetic multi-checkpoint local recovery drill", () => {
           new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
             restoredPath,
             trustedKeys,
+            host.dependency,
           );
         try {
           const sourceIds = await source.list();
