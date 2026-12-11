@@ -907,7 +907,6 @@ describe("LotteryEvidenceCaptureWorker", () => {
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const auditPath = join(directory, "audit.sqlite");
     const archivePath = join(directory, "archive.sqlite");
-    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const { privateKey, publicKey } = generateKeyPairSync("ed25519");
     const trustedKeys = {
       resolve: async (keyId: string, keyVersion: number) =>
