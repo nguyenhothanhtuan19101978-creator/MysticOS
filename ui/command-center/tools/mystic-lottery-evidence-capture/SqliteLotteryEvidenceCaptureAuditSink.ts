@@ -124,16 +124,6 @@ export interface LotteryEvidenceCaptureAuditChainVerification {
   readonly errors: readonly string[];
 }
 
-/**
- * Durable, append-only, single-host audit sink.
- *
- * SQLite WAL + FULL synchronous commits, unique idempotency, and a chronological
- * hash chain committed atomically with each event. UPDATE and DELETE are rejected
- * by triggers. A privileged actor can still rewrite the entire DB and
- * recompute the chain; independently retained signed Merkle checkpoints detect
- * changes to previously checkpointed history, provided the signing key and
- * checkpoint archive are controlled outside this database trust domain.
- */
 function backfillMissingChainRows(database: DatabaseSync, allowLegacyBackfill: boolean): void {
     database.exec("BEGIN IMMEDIATE");
     try {
@@ -185,6 +175,16 @@ function backfillMissingChainRows(database: DatabaseSync, allowLegacyBackfill: b
   }
 
 
+/**
+ * Durable, append-only, single-host audit sink.
+ *
+ * SQLite WAL + FULL synchronous commits, unique idempotency, and a chronological
+ * hash chain committed atomically with each event. UPDATE and DELETE are rejected
+ * by triggers. A privileged actor can still rewrite the entire DB and
+ * recompute the chain; independently retained signed Merkle checkpoints detect
+ * changes to previously checkpointed history, provided the signing key and
+ * checkpoint archive are controlled outside this database trust domain.
+ */
 export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCaptureAuditSink {
   private readonly checkpointBatchOptions?: LotteryEvidenceCaptureAuditCheckpointBatchOptions;
   private readonly database: DatabaseSync;
