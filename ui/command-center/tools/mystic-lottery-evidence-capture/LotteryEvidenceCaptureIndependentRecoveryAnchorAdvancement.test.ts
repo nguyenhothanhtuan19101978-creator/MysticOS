@@ -114,7 +114,7 @@ function createHarness(options?: { loseCommitResponse?: boolean }) {
     archivePublicKey: archiveKeys.publicKey,
     now: () => new Date("2026-12-05T00:00:00.000Z"),
   });
-  return {
+  const harness = {
     input,
     setAuditHead(sequence: number, hash: string) {
       auditSequence = sequence;
