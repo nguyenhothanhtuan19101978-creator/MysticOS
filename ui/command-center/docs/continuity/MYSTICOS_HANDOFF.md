@@ -5,6 +5,65 @@
 Resume work after moving to another machine without repeating completed work,
 losing local changes, or weakening approved architecture and evidence requirements.
 
+## Current continuity checkpoint — 2026-12-11 — Recovery orchestration verification and quiescence audit
+
+### Repository and local verification
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Work remains directly on GitHub `main`; no branch or pull request was created.
+- Exact reviewed and owner-verified local/remote HEAD: `467df0d960acee4bee643936e2141172905c83e9`.
+- Owner's latest local status: `## main...origin/main` (clean).
+- Targeted `LotteryEvidenceCaptureRecoveryOrchestrator.test.ts`: **21/21 PASS**.
+- Targeted ESLint for orchestrator and its test: **PASS**.
+- Targeted Prettier check for the same two files: **PASS** after applying Prettier formatting. The resulting index-refresh diagnostic printed `needs update`, but the subsequent `git status --short --branch` was clean and HEAD equaled origin/main.
+- These are targeted local results only. No full feature-folder suite, full repository verification, TSC, production build, production runtime or deployment is claimed here.
+
+### Recovery orchestrator changes verified at this checkpoint
+
+- The complete recovery sequence is protected by `recovery.orchestrator`.
+- The orchestrator preserves the distinction between pre-admission rejection and failures after the recovery callback starts.
+- If lease release fails after activation produced a successfully resolved pair but the result cannot be delivered, the resolved pair is closed; if closing also fails, both errors are retained in an `AggregateError`.
+- Classified nested activation failures are not overwritten by the coordinator's handled nested-participant aggregate.
+- The source/test formatting is committed at `467df0d960acee4bee643936e2141172905c83e9`.
+- Production remains **BLOCKED**.
+
+### Bounded quiescence implementation audit at exact main SHA 467df0d
+
+The following current-source facts were checked against GitHub blobs at `467df0d960acee4bee643936e2141172905c83e9`:
+
+- .37.1 canonical coordinator bootstrap/dependency primitive exists in `LotteryEvidenceCaptureQuiescenceBootstrap.ts` (blob `8144bd4d7481000ef8100bf0159c9f2d39257a21`). Its focused test module contains 12 cases covering bootstrap-before-construction, missing/forged/closed dependencies, FREEZING rejection, nested lease reuse, all six synchronous bootstrap participant IDs, mixed coordinator instances, duplicate path ownership, close-blocked path retention, process identity/time ownership, invalid graphs and in-memory path rejection. Test presence was source-inspected; these 12 tests were **not run in this continuation**.
+- Foundation adapter bootstrap/direct-mutator guards are present in the attempt ledger, audit sink, archive provider, recovery activation store, target-pair resolver, prepared-anchor store and filesystem immutable store. This is source inspection, not a fresh test run for each adapter.
+- Recovery activation and recovery orchestrator have complete high-level operation/participant wrappers and the orchestrator target-pair cleanup hardening described above.
+- The participant manifest remains schema v2; coordinator storage schema remains v3. `recovery.restore` and `recovery.orchestrator` do not include `archive.append`.
+- The following whole-operation entry points still have no coordinator `runOperation()` wrapper at this SHA:
+  - `LotteryEvidenceCaptureWorker.capture()` and direct `recoverPendingCheckpointArchives()`;
+  - `LotteryEvidenceCaptureWorkerRuntime.capture()` (generation pinning is currently an in-memory runtime lease);
+  - `XosombCaptureExecutionWorker.execute()`;
+  - `restoreLotteryEvidenceCaptureSqliteRecoverySnapshot()`;
+  - `runLotteryEvidenceCaptureRecoveryDrill()`.
+- `LotteryEvidenceCaptureAuditCheckpointArchiveCoordinator.archiveLotteryEvidenceCaptureAuditCheckpoint()` already uses `checkpoint.recovery`; `advanceLotteryEvidenceCaptureIndependentRecoveryAnchor()` already uses `anchor.advance`; target-pair factory uses `recovery.factory`.
+- The archive replay compatibility conflict is a hard blocker: `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.restoreCanonicalEntries()` enters `archive.restore` and replays through `append()`, which nests `archive.append`. The current recovery policies do not authorize that nested participant. The approved Option A is design approval only; do not change the manifest digest, auto-migrate, or bypass the policy until the separate preservation-safe manifest v2→v3 migration is explicitly approved and implemented.
+- No production composition root, route, scheduler or live capture was enabled or authorized.
+
+### Next implementation slice
+
+Proceed with **P5.DO.3c.37.3 — whole-operation boundaries**, starting with **Worker capture** only after reviewing every Worker construction/test fixture that must receive the canonical coordinator dependency. Keep the change bounded:
+1. Add a required canonical dependency to Worker options; do not add a default/no-op coordinator.
+2. Wrap the complete direct Worker capture lifetime with `lottery-worker.capture` and `capture.worker.direct`, including both pre- and post-audit checkpoint drains and optional anchor advancement.
+3. Wrap direct `recoverPendingCheckpointArchives()` as `checkpoint.recovery`; nested calls under Worker capture must reuse the parent lease.
+4. Add adversarial tests for FREEZING rejection before the first ledger/transport/store/audit effect, nested lease ID reuse, direct checkpoint drain, and lease release on success/failure.
+5. Update all synthetic Worker construction sites/fixtures to use fresh temporary canonical hosts. Do not enable production composition.
+6. Run targeted Vitest, ESLint and Prettier on the exact resulting SHA; report only observed results.
+
+After that separate slice, proceed to runtime capture/generation pinning, then XOSOMB and recovery restore/drill boundaries in plan order. Do not bypass the manifest-v2 archive append incompatibility. Preserve all user local changes, untracked files and backups on any machine.
+
+---
+
+## Purpose
+
+Resume work after moving to another machine without repeating completed work,
+losing local changes, or weakening approved architecture and evidence requirements.
+
 ## Current continuity checkpoint — 2026-12-11 — Recovery Activation Promotion
 
 ### Repository and Machine 2 synchronization
