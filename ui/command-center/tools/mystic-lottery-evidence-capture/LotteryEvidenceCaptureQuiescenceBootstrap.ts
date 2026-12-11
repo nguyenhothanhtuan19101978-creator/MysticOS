@@ -74,6 +74,12 @@ function requireDependency(value: unknown): DependencyRecord {
     throw new Error("Quiescence coordinator dependency identity was altered");
   }
 
+  if (!activeHostTokensByDatabasePath.has(record.databasePath)) {
+    throw new Error(
+      "Canonical quiescence coordinator host is no longer registered",
+    );
+  }
+
   const status = record.coordinator.getStatus();
   if (
     status.schemaVersion !== EXPECTED_STORAGE_SCHEMA_VERSION ||
@@ -85,12 +91,6 @@ function requireDependency(value: unknown): DependencyRecord {
   ) {
     throw new Error(
       "Quiescence coordinator dependency has an incompatible schema, path or participant manifest",
-    );
-  }
-
-  if (!activeHostTokensByDatabasePath.has(record.databasePath)) {
-    throw new Error(
-      "Canonical quiescence coordinator host is no longer registered",
     );
   }
 
