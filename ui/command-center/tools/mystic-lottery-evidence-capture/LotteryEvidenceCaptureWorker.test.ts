@@ -309,11 +309,10 @@ describe("LotteryEvidenceCaptureWorker", () => {
 
   it("reuses the parent capture lease for nested checkpoint drains and releases direct drain leases", async () => {
     const keys = generateKeyPairSync("ed25519");
-    let coordinator: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>["dependency"]["coordinator"] | undefined;
+
     const observed: Array<{ leaseId: string; operationKind: string }> = [];
     const listPendingCheckpointBatches = vi.fn(async () => {
-      if (!coordinator) throw new Error("coordinator was not initialized");
-      const leases = coordinator.listActiveLeases();
+      const leases = harness.host.dependency.coordinator.listActiveLeases();
       expect(leases).toHaveLength(1);
       observed.push({
         leaseId: leases[0].leaseId,
@@ -336,7 +335,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
         keyVersion: 1,
       },
     });
-    coordinator = harness.host.dependency.coordinator;
+    const coordinator = harness.host.dependency.coordinator;
 
     await harness.worker.recoverPendingCheckpointArchives();
     expect(observed[0].operationKind).toBe("checkpoint.recovery");
