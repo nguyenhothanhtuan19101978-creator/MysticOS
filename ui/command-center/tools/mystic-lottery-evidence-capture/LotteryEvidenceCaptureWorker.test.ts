@@ -924,6 +924,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
+        host.dependency,
       );
     const providerB =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
