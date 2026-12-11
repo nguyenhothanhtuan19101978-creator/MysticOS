@@ -27,7 +27,9 @@ import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEviden
 
 const runtimeTestHosts: Array<{
   readonly directory: string;
-  readonly host: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>;
+  readonly host: ReturnType<
+    typeof openLotteryEvidenceCaptureAttemptLedgerTestHost
+  >;
 }> = [];
 
 afterEach(() => {
@@ -232,7 +234,9 @@ function createRuntimeHarness(
 
 describe("LotteryEvidenceCaptureWorkerRuntime", () => {
   it("binds generation-owned audit/archive stores and preserves shared durable resources", () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-runtime-binding-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-runtime-binding-"),
+    );
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     runtimeTestHosts.push({ directory, host });
     const pointer = makePointer(1, "one");
