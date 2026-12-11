@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -607,7 +607,35 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
   });
 
   it("requires a persistent database path", () => {
-    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:", dependencyFor(join(tmpdir(), "audit-memory.sqlite"))))
+    const directory = mkdtempSync(join(tmpdir(), "mystic-audit-memory-rejection-"));
+    directories.push(directory);
+    const dependency = dependencyFor(join(directory, "audit.sqlite"));
+    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(":memory:", dependency))
       .toThrow("requires a persistent SQLite path");
+  });
+
+  it("fails closed before opening the audit database without a canonical dependency", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-audit-dependency-"));
+    directories.push(directory);
+    const databasePath = join(directory, "audit.sqlite");
+    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(databasePath, undefined as never))
+      .toThrow(/canonical quiescence coordinator dependency is required/);
+    expect(existsSync(databasePath)).toBe(false);
+
+    const dependency = dependencyFor(databasePath);
+    const forged = { ...dependency, coordinatorId: "forged-audit-coordinator" };
+    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(databasePath, forged))
+      .toThrow(/not issued by the canonical host bootstrap/);
+    expect(existsSync(databasePath)).toBe(false);
+  });
+
+  it("rejects an audit database path that aliases the coordinator database", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-audit-path-alias-"));
+    directories.push(directory);
+    const coordinatorPath = join(directory, "quiescence.sqlite");
+    const host = openLotteryEvidenceCaptureQuiescenceHost({ databasePath: coordinatorPath });
+    quiescenceHosts.push(host);
+    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(coordinatorPath, host.dependency))
+      .toThrow(/require distinct database paths/);
   });
 });
