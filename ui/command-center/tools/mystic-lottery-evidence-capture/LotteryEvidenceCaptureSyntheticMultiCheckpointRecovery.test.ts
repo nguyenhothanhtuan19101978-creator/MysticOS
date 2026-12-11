@@ -54,11 +54,15 @@ describe("Synthetic multi-checkpoint local recovery drill", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
-      batchSize: 1,
-      privateKey,
-      now: () => new Date("2026-12-05T00:00:00.000Z"),
-    });
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      auditPath,
+      host.dependency,
+      {
+        batchSize: 1,
+        privateKey,
+        now: () => new Date("2026-12-05T00:00:00.000Z"),
+      },
+    );
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
       attemptsPath,
       host.dependency,
