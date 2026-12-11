@@ -259,12 +259,12 @@ async function makeHarness() {
   const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
     databasePath: join(rootDirectory, "quiescence.sqlite"),
   });
+  rememberClosable(quiescenceHost);
   const baseFactory = new LotteryEvidenceCaptureRecoveryTargetPairFactory({
     rootDirectory: targetRoot,
     archiveTrustedKeys: trust.archiveTrustedKeys,
     dependency: quiescenceHost.dependency,
   });
-  rememberClosable(quiescenceHost);
   const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
     rootDirectory: targetRoot,
     archiveTrustedKeys: trust.archiveTrustedKeys,
