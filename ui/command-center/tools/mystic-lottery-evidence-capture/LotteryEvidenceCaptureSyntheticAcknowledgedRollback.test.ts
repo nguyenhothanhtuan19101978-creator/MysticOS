@@ -144,6 +144,7 @@ describe("Synthetic acknowledged archive rollback detection", () => {
       provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
+        host.dependency,
       );
       expect(await provider.list()).toHaveLength(1);
 
