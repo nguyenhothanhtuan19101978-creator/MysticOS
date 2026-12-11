@@ -80,7 +80,8 @@ describe("FileSystemLotteryEvidenceCaptureImmutableStore", () => {
   });
 
   it("returns an empty inventory when the object root does not exist", async () => {
-    const directory = join(tmpdir(), "mystic-evidence-missing-" + Date.now());
+    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-missing-"));
+    directories.push(directory);
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     hosts.push(host);
     const store = new FileSystemLotteryEvidenceCaptureImmutableStore(join(directory, "objects"), host.dependency);
