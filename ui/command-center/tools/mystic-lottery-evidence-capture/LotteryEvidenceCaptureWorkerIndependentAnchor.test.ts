@@ -65,6 +65,7 @@ function createFixture(options?: {
     new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
       join(directory, "archive.sqlite"),
       trustedArchiveKeys,
+      host.dependency,
     );
   const preparedStore = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
     join(directory, "prepared-anchor.sqlite"),
