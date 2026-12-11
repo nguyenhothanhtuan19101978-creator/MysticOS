@@ -136,7 +136,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
   }));
 
   it("rejects a stale generation without changing the current pointer", async () => withDatabase(async path => {
-    const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+    const store = openStore(path);
     const first = pointer(1);
     await expect(store.compareAndSwap({ expectedGeneration: 0, next: first })).resolves.toBe(true);
     await expect(store.compareAndSwap({ expectedGeneration: 0, next: pointer(1, "stale") }))
@@ -146,7 +146,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
   }));
 
   it("allows only one competing connection to win the same generation", async () => withDatabase(async path => {
-    const first = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+    const first = openStore(path);
     const second = openStore(path);
     const results = await Promise.all([
       first.compareAndSwap({ expectedGeneration: 0, next: pointer(1, "operator-a") }),
@@ -236,6 +236,8 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       recovered.close();
     } finally {
       if (child.exitCode === null && child.signalCode === null) child.kill();
+      host.close();
+      activeHost = undefined;
       rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     }
   }, 20_000);
@@ -247,6 +249,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     const committedPath = join(root, "commit-complete");
     const expected = pointer(1, "committed-before-response");
     const coordinatorPath = join(root, "quiescence.sqlite");
+    const host = openTestHost(root);
     const source = `
       import { writeFileSync } from "node:fs";
       import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./tools/mystic-lottery-evidence-capture/SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
@@ -273,7 +276,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       const termination = await exited;
       expect(termination.code).not.toBe(0);
 
-      const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      const recovered = openStore(databasePath);
       await expect(recovered.readCurrent()).resolves.toEqual(expected);
       await expect(recovered.compareAndSwap({
         expectedGeneration: 0,
@@ -294,6 +297,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
     const committedPath = join(root, "wal-commit-complete");
     const expected = pointer(1, "wal-committed-candidate");
     const coordinatorPath = join(root, "quiescence.sqlite");
+    const host = openTestHost(root);
     const source = `
       import { writeFileSync } from "node:fs";
       import { DatabaseSync } from "node:sqlite";
@@ -332,7 +336,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       const termination = await exited;
       expect(termination.code).not.toBe(0);
 
-      const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      const recovered = openStore(databasePath);
       await expect(recovered.readCurrent()).resolves.toEqual(expected);
       recovered.close();
 
@@ -406,7 +410,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       committedProcess.kill();
       const postCommitTermination = await postCommitExit;
       expect(postCommitTermination.code).not.toBe(0);
-      const recovered = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      const recovered = openStore(databasePath);
       await expect(recovered.readCurrent()).resolves.toEqual(expectedGenerationTwo);
       recovered.close();
 
@@ -416,7 +420,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
       };
       expect(checkpoint.busy).toBe(0);
       checkpointDb.close();
-      const afterCheckpoint = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(databasePath);
+      const afterCheckpoint = openStore(databasePath);
       await expect(afterCheckpoint.readCurrent()).resolves.toEqual(expectedGenerationTwo);
       afterCheckpoint.close();
 
@@ -460,7 +464,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
   }, 30_000);
 
   it("rejects malformed or non-consecutive pointer updates before writing", async () => withDatabase(async path => {
-    const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+    const store = openStore(path);
     await expect(store.compareAndSwap({
       expectedGeneration: 0,
       next: { ...pointer(1), payloadDigest: "not-a-digest" },
@@ -474,7 +478,7 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
   }));
 
   it("rejects operations after close", async () => withDatabase(async path => {
-    const store = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path);
+    const store = openStore(path);
     store.close();
     await expect(store.readCurrent()).rejects.toThrow(/closed/i);
     await expect(store.compareAndSwap({ expectedGeneration: 0, next: pointer(1) }))
