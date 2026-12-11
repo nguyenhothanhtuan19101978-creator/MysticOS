@@ -43,6 +43,7 @@ describe("Synthetic acknowledged archive rollback detection", () => {
     };
     const audit = new SqliteLotteryEvidenceCaptureAuditSink(
       join(directory, "audit.sqlite"),
+      host.dependency,
       {
         batchSize: 1,
         privateKey,
