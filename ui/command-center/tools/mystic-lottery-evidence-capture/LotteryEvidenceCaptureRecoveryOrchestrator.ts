@@ -294,16 +294,36 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
     readonly activationId: string;
   }): Promise<LotteryEvidenceCaptureRecoveryOrchestrationResult> {
     let operationStarted = false;
+    let operationResult:
+      | LotteryEvidenceCaptureRecoveryOrchestrationResult
+      | undefined;
     try {
       return await this.dependency.coordinator.runOperation(
         "recovery.orchestrator",
-        () => {
+        async () => {
           operationStarted = true;
-          return this.recoverWithinOperation(input);
+          operationResult = await this.recoverWithinOperation(input);
+          return operationResult;
         },
       );
     } catch (error) {
-      if (operationStarted) throw error;
+      if (operationStarted) {
+        if (
+          operationResult?.disposition === "active-and-verified" ||
+          operationResult?.disposition === "already-active"
+        ) {
+          try {
+            operationResult.targetPair.close();
+          } catch (closeError) {
+            throw new AggregateError(
+              [error, closeError],
+              "Recovery completed but its result could not be delivered after quiescence lease release failed, and the resolved target pair could not be closed",
+              { cause: error },
+            );
+          }
+        }
+        throw error;
+      }
       return {
         disposition: "rejected-before-write",
         stage: "quiescence-admission",
