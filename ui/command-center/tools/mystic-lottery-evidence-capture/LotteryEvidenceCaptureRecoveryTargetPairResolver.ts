@@ -415,15 +415,11 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
         join(directoryPath, "audit.sqlite"),
         this.dependency,
       );
-      archiveStore = constructLotteryEvidenceCaptureProtectedAdapter({
-        dependency: this.dependency,
-        participantId: "archive.bootstrap",
-        construct: () =>
-          new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-            join(directoryPath, "archive.sqlite"),
-            this.archiveTrustedKeys,
-          ),
-      });
+      archiveStore = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(directoryPath, "archive.sqlite"),
+        this.archiveTrustedKeys,
+        this.dependency,
+      );
 
       const auditVerification = await auditStore.verifyChain();
       if (!auditVerification.valid) {
