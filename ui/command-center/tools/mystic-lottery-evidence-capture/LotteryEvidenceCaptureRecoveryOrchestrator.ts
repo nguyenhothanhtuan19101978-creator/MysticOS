@@ -20,6 +20,10 @@ import {
   type LotteryEvidenceCaptureRecoveryTargetPair,
   type LotteryEvidenceCaptureRecoveryTargetPairFactory,
 } from "./LotteryEvidenceCaptureRecoveryTargetPairFactory.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import type {
   LotteryEvidenceCaptureRecoveryTargetPairResolverContract,
   LotteryEvidenceCaptureResolvedRecoveryTargetPair,
@@ -36,6 +40,7 @@ export interface LotteryEvidenceCaptureRecoveryOrchestratorOptions {
   readonly targetPairResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract;
   readonly activationStore: LotteryEvidenceCaptureRecoveryActivationStore;
   readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 }
 
 export type LotteryEvidenceCaptureRecoveryOrchestrationResult =
@@ -268,12 +273,16 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
   private readonly targetPairResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract;
   private readonly activationStore: LotteryEvidenceCaptureRecoveryActivationStore;
   private readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
+  private readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 
   constructor(options: LotteryEvidenceCaptureRecoveryOrchestratorOptions) {
     this.targetPairFactory = options.targetPairFactory;
     this.targetPairResolver = options.targetPairResolver;
     this.activationStore = options.activationStore;
     this.trust = options.trust;
+    this.dependency = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+      options.dependency,
+    ]);
   }
 
   /**
@@ -487,6 +496,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
         archiveTarget: pair.archiveStore,
         trust: this.trust,
         activationStore: this.activationStore,
+        dependency: this.dependency,
         candidate: {
           activationId: input.activationId,
           auditStoreId: pair.auditStoreId,
