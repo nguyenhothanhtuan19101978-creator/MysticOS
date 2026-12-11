@@ -104,6 +104,52 @@ function pointer(generation: number, activationId = "restore-001"): LotteryEvide
 }
 
 describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
+  it("rejects a missing canonical dependency before opening the activation database", () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-no-host-"));
+    const path = join(root, "activation.sqlite");
+    try {
+      expect(
+        () => new SqliteLotteryEvidenceCaptureRecoveryActivationStore(path, undefined as never),
+      ).toThrow(/canonical quiescence coordinator dependency is required/i);
+      expect(existsSync(path)).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  it("rejects using the coordinator database as the activation database", () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-shared-db-"));
+    const host = openTestHost(root);
+    try {
+      expect(
+        () => new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
+          join(root, "quiescence.sqlite"),
+          host.dependency,
+        ),
+      ).toThrow(/distinct database paths/i);
+    } finally {
+      host.close();
+      activeHost = undefined;
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
+  it("rejects CAS after the canonical coordinator has closed", async () => {
+    const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-closed-host-"));
+    const host = openTestHost(root);
+    const store = openStore(join(root, "activation.sqlite"));
+    host.close();
+    activeHost = undefined;
+    try {
+      await expect(
+        store.compareAndSwap({ expectedGeneration: 0, next: pointer(1) }),
+      ).rejects.toThrow(/closed/i);
+    } finally {
+      store.close();
+      rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    }
+  });
+
   it("requires a persistent database path", () => {
     const root = mkdtempSync(join(tmpdir(), "mystic-recovery-activation-invalid-path-"));
     const host = openTestHost(root);
