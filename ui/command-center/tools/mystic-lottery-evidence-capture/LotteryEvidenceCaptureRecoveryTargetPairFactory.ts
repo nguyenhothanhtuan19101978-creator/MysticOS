@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider } from "./SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { constructLotteryEvidenceCaptureProtectedAdapter, type LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 export interface LotteryEvidenceCaptureRecoveryTargetPair {
   readonly pairIdentity: string;
@@ -27,6 +28,7 @@ export interface LotteryEvidenceCaptureRecoveryTargetPair {
 export interface LotteryEvidenceCaptureRecoveryTargetPairFactoryOptions {
   readonly rootDirectory: string;
   readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 }
 
 const STORE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -61,6 +63,7 @@ function createStoreId(prefix: "audit" | "archive"): string {
 export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
   private readonly rootDirectory: string;
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  private readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 
   constructor(options: LotteryEvidenceCaptureRecoveryTargetPairFactoryOptions) {
     if (
@@ -78,193 +81,207 @@ export class LotteryEvidenceCaptureRecoveryTargetPairFactory {
 
     this.rootDirectory = resolve(options.rootDirectory);
     this.archiveTrustedKeys = options.archiveTrustedKeys;
+    this.dependency = options.dependency;
+    constructLotteryEvidenceCaptureProtectedAdapter({
+      dependency: this.dependency,
+      participantId: "audit.bootstrap",
+      construct: () => undefined,
+    });
   }
 
   async create(): Promise<LotteryEvidenceCaptureRecoveryTargetPair> {
-    mkdirSync(this.rootDirectory, { recursive: true });
-    const directoryPath = mkdtempSync(
-      join(this.rootDirectory, "recovery-candidate-"),
-    );
-    const pairIdentity = randomUUID();
-    const auditStoreId = createStoreId("audit");
-    const archiveStoreId = createStoreId("archive");
-
-    if (
-      !STORE_ID_PATTERN.test(pairIdentity) ||
-      !STORE_ID_PATTERN.test(auditStoreId) ||
-      !STORE_ID_PATTERN.test(archiveStoreId) ||
-      auditStoreId === archiveStoreId
-    ) {
-      throw new Error(
-        "Recovery target allocation generated invalid or duplicate store identities",
+    return this.dependency.coordinator.runOperation("recovery.factory", async () => {
+      mkdirSync(this.rootDirectory, { recursive: true });
+      const directoryPath = mkdtempSync(
+        join(this.rootDirectory, "recovery-candidate-"),
       );
-    }
-
-    let auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
-    let archiveStore:
-      SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
-
-    try {
-      const createdAuditStore = new SqliteLotteryEvidenceCaptureAuditSink(
-        join(directoryPath, "audit.sqlite"),
-      );
-      auditStore = createdAuditStore;
-
-      const createdArchiveStore =
-        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-          join(directoryPath, "archive.sqlite"),
-          this.archiveTrustedKeys,
-        );
-      archiveStore = createdArchiveStore;
-
-      const auditVerification = await createdAuditStore.verifyChain();
-      if (!auditVerification.valid) {
-        throw new Error(
-          "Fresh recovery audit target failed chain verification: " +
-            auditVerification.errors.join(", "),
-        );
-      }
-
-      const auditState = createdAuditStore.exportRecoverySnapshotParts(
-        new Date().toISOString(),
-      );
+      const pairIdentity = randomUUID();
+      const auditStoreId = createStoreId("audit");
+      const archiveStoreId = createStoreId("archive");
+  
       if (
-        auditState.auditEvents.length !== 0 ||
-        auditState.auditChain.length !== 0 ||
-        auditState.checkpointOutbox.length !== 0
+        !STORE_ID_PATTERN.test(pairIdentity) ||
+        !STORE_ID_PATTERN.test(auditStoreId) ||
+        !STORE_ID_PATTERN.test(archiveStoreId) ||
+        auditStoreId === archiveStoreId
       ) {
-        throw new Error("Fresh recovery audit target is not empty");
-      }
-
-      // A new archive has no genesis entry yet, so exportCanonicalEntries()
-      // correctly rejects it as an empty chain. Verify emptiness through the
-      // provider's complete record listing instead.
-      const archiveRecordIds = await createdArchiveStore.list();
-      if (archiveRecordIds.length !== 0) {
-        throw new Error("Fresh recovery archive target is not empty");
-      }
-
-      let state: LotteryEvidenceCaptureRecoveryTargetPair["state"] = "ready";
-      let terminalIntent: "abandon" | "close" | null = null;
-      let auditClosed = false;
-      let archiveClosed = false;
-
-      const closeStores = (intent: "abandon" | "close"): void => {
-        if (terminalIntent !== null && terminalIntent !== intent) {
-          throw new Error(
-            "Recovery target pair cannot change its terminal disposition after closing begins",
-          );
-        }
-        terminalIntent = intent;
-
-        const errors: string[] = [];
-        if (!archiveClosed) {
-          try {
-            createdArchiveStore.close();
-            archiveClosed = true;
-          } catch (error) {
-            errors.push(
-              "archive: " +
-                (error instanceof Error
-                  ? error.message
-                  : "unknown close error"),
-            );
-          }
-        }
-        if (!auditClosed) {
-          try {
-            createdAuditStore.close();
-            auditClosed = true;
-          } catch (error) {
-            errors.push(
-              "audit: " +
-                (error instanceof Error
-                  ? error.message
-                  : "unknown close error"),
-            );
-          }
-        }
-
-        if (errors.length > 0) {
-          state = "close_failed";
-          throw new Error(
-            "Recovery target pair close was incomplete; retry the same disposition: " +
-              errors.join("; "),
-          );
-        }
-
-        state = intent === "abandon" ? "abandoned" : "closed";
-      };
-
-      const pair = Object.freeze({
-        pairIdentity,
-        auditStoreId,
-        archiveStoreId,
-        directoryPath,
-        auditStore: createdAuditStore,
-        archiveStore: createdArchiveStore,
-        get state() {
-          return state;
-        },
-        abandon() {
-          if (state === "abandoned") return;
-          if (state === "closed") {
-            throw new Error(
-              "A closed recovery target pair cannot be abandoned",
-            );
-          }
-          closeStores("abandon");
-        },
-        close() {
-          if (state === "closed") return;
-          if (state === "abandoned") {
-            throw new Error(
-              "An abandoned recovery target pair cannot be closed as retained",
-            );
-          }
-          closeStores("close");
-        },
-      });
-      FACTORY_ISSUED_PAIRS.add(pair);
-      return pair;
-    } catch (error) {
-      const cleanupErrors: string[] = [];
-      try {
-        archiveStore?.close();
-      } catch (cleanupError) {
-        cleanupErrors.push(
-          "archive: " +
-            (cleanupError instanceof Error
-              ? cleanupError.message
-              : "unknown close error"),
+        throw new Error(
+          "Recovery target allocation generated invalid or duplicate store identities",
         );
       }
+  
+      let auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
+      let archiveStore:
+        SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
+  
       try {
-        auditStore?.close();
-      } catch (cleanupError) {
-        cleanupErrors.push(
-          "audit: " +
-            (cleanupError instanceof Error
-              ? cleanupError.message
-              : "unknown close error"),
+        const createdAuditStore = new SqliteLotteryEvidenceCaptureAuditSink(
+          join(directoryPath, "audit.sqlite"),
+          this.dependency,
+        );
+        auditStore = createdAuditStore;
+  
+        const createdArchiveStore =
+          constructLotteryEvidenceCaptureProtectedAdapter({
+            dependency: this.dependency,
+            participantId: "archive.bootstrap",
+            construct: () => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+              join(directoryPath, "archive.sqlite"),
+              this.archiveTrustedKeys,
+            ),
+          });
+        archiveStore = createdArchiveStore;
+  
+        const auditVerification = await createdAuditStore.verifyChain();
+        if (!auditVerification.valid) {
+          throw new Error(
+            "Fresh recovery audit target failed chain verification: " +
+              auditVerification.errors.join(", "),
+          );
+        }
+  
+        const auditState = createdAuditStore.exportRecoverySnapshotParts(
+          new Date().toISOString(),
+        );
+        if (
+          auditState.auditEvents.length !== 0 ||
+          auditState.auditChain.length !== 0 ||
+          auditState.checkpointOutbox.length !== 0
+        ) {
+          throw new Error("Fresh recovery audit target is not empty");
+        }
+  
+        // A new archive has no genesis entry yet, so exportCanonicalEntries()
+        // correctly rejects it as an empty chain. Verify emptiness through the
+        // provider's complete record listing instead.
+        const archiveRecordIds = await createdArchiveStore.list();
+        if (archiveRecordIds.length !== 0) {
+          throw new Error("Fresh recovery archive target is not empty");
+        }
+  
+        let state: LotteryEvidenceCaptureRecoveryTargetPair["state"] = "ready";
+        let terminalIntent: "abandon" | "close" | null = null;
+        let auditClosed = false;
+        let archiveClosed = false;
+  
+        const closeStores = (intent: "abandon" | "close"): void => {
+          if (terminalIntent !== null && terminalIntent !== intent) {
+            throw new Error(
+              "Recovery target pair cannot change its terminal disposition after closing begins",
+            );
+          }
+          terminalIntent = intent;
+  
+          const errors: string[] = [];
+          if (!archiveClosed) {
+            try {
+              createdArchiveStore.close();
+              archiveClosed = true;
+            } catch (error) {
+              errors.push(
+                "archive: " +
+                  (error instanceof Error
+                    ? error.message
+                    : "unknown close error"),
+              );
+            }
+          }
+          if (!auditClosed) {
+            try {
+              createdAuditStore.close();
+              auditClosed = true;
+            } catch (error) {
+              errors.push(
+                "audit: " +
+                  (error instanceof Error
+                    ? error.message
+                    : "unknown close error"),
+              );
+            }
+          }
+  
+          if (errors.length > 0) {
+            state = "close_failed";
+            throw new Error(
+              "Recovery target pair close was incomplete; retry the same disposition: " +
+                errors.join("; "),
+            );
+          }
+  
+          state = intent === "abandon" ? "abandoned" : "closed";
+        };
+  
+        const pair = Object.freeze({
+          pairIdentity,
+          auditStoreId,
+          archiveStoreId,
+          directoryPath,
+          auditStore: createdAuditStore,
+          archiveStore: createdArchiveStore,
+          get state() {
+            return state;
+          },
+          abandon() {
+            if (state === "abandoned") return;
+            if (state === "closed") {
+              throw new Error(
+                "A closed recovery target pair cannot be abandoned",
+              );
+            }
+            closeStores("abandon");
+          },
+          close() {
+            if (state === "closed") return;
+            if (state === "abandoned") {
+              throw new Error(
+                "An abandoned recovery target pair cannot be closed as retained",
+              );
+            }
+            closeStores("close");
+          },
+        });
+        FACTORY_ISSUED_PAIRS.add(pair);
+        return pair;
+      } catch (error) {
+        const cleanupErrors: string[] = [];
+        try {
+          archiveStore?.close();
+        } catch (cleanupError) {
+          cleanupErrors.push(
+            "archive: " +
+              (cleanupError instanceof Error
+                ? cleanupError.message
+                : "unknown close error"),
+          );
+        }
+        try {
+          auditStore?.close();
+        } catch (cleanupError) {
+          cleanupErrors.push(
+            "audit: " +
+              (cleanupError instanceof Error
+                ? cleanupError.message
+                : "unknown close error"),
+          );
+        }
+  
+        const originalMessage =
+          error instanceof Error ? error.message : "unknown allocation error";
+        const cleanupMessage =
+          cleanupErrors.length > 0
+            ? " Cleanup errors: " + cleanupErrors.join("; ")
+            : "";
+  
+        throw new Error(
+          "Recovery target pair allocation failed; preserve and do not reuse candidate directory " +
+            directoryPath +
+            ": " +
+            originalMessage +
+            cleanupMessage,
+          { cause: error },
         );
       }
+    });
 
-      const originalMessage =
-        error instanceof Error ? error.message : "unknown allocation error";
-      const cleanupMessage =
-        cleanupErrors.length > 0
-          ? " Cleanup errors: " + cleanupErrors.join("; ")
-          : "";
-
-      throw new Error(
-        "Recovery target pair allocation failed; preserve and do not reuse candidate directory " +
-          directoryPath +
-          ": " +
-          originalMessage +
-          cleanupMessage,
-        { cause: error },
-      );
-    }
   }
 }
