@@ -580,6 +580,7 @@ describe("XosombCaptureExecutionWorker", () => {
       );
       const audit = new SqliteLotteryEvidenceCaptureAuditSink(
         join(directory, "audit.sqlite"),
+        host.dependency,
       );
       try {
         expect(await ledger.get("xosomb-process-recovery")).toMatchObject({
