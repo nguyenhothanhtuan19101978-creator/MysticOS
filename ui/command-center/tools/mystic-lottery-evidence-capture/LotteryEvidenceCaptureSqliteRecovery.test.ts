@@ -250,6 +250,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
     const archiveTarget = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
       join(targetDir, "archive.sqlite"),
       source.trust.archiveTrustedKeys,
+      dependencyFor(targetDir),
     );
     try {
       const existing = snapshot.payload.archiveEntries[0];
