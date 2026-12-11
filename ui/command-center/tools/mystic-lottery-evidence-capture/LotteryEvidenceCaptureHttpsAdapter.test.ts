@@ -1,6 +1,10 @@
 import { EventEmitter } from "node:events";
 import type { IncomingMessage } from "node:http";
-import { createServer, request as httpsRequest, type RequestOptions } from "node:https";
+import {
+  createServer,
+  request as httpsRequest,
+  type RequestOptions,
+} from "node:https";
 import { describe, expect, it, vi } from "vitest";
 
 import { requestLotteryEvidenceCapturePinnedHttpsHop } from "./LotteryEvidenceCaptureHttpsTransport.js";
@@ -21,19 +25,27 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       socket: { remoteAddress?: string };
     };
     response.statusCode = 200;
-    response.headers = { "content-type": "application/pdf", "content-length": "3" };
+    response.headers = {
+      "content-type": "application/pdf",
+      "content-length": "3",
+    };
     response.destroy = vi.fn();
     response.socket = { remoteAddress: "8.8.8.8" };
 
-    const requestMock = vi.fn((options: Record<string, unknown>, callback: (value: typeof response) => void) => {
-      requestOptions = options;
-      req.end = () => {
-        callback(response);
-        response.emit("data", Buffer.from([1, 2, 3]));
-        response.emit("end");
-      };
-      return req;
-    });
+    const requestMock = vi.fn(
+      (
+        options: Record<string, unknown>,
+        callback: (value: typeof response) => void,
+      ) => {
+        requestOptions = options;
+        req.end = () => {
+          callback(response);
+          response.emit("data", Buffer.from([1, 2, 3]));
+          response.emit("end");
+        };
+        return req;
+      },
+    );
 
     const destination = {
       hostname: "issuer-one.example.vn",
@@ -75,21 +87,32 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
         family?: number,
       ) => void,
     ) => void;
-    const resolved = await new Promise<{ address: string; family: number }>((resolve, reject) => {
-      lookup("issuer-one.example.vn", {}, (error, address, family) => {
-        if (error) reject(error);
-        else if (typeof address === "string") resolve({ address, family: family ?? 0 });
-        else reject(new Error("Expected a single pinned lookup result"));
-      });
-    });
+    const resolved = await new Promise<{ address: string; family: number }>(
+      (resolve, reject) => {
+        lookup("issuer-one.example.vn", {}, (error, address, family) => {
+          if (error) reject(error);
+          else if (typeof address === "string")
+            resolve({ address, family: family ?? 0 });
+          else reject(new Error("Expected a single pinned lookup result"));
+        });
+      },
+    );
     expect(resolved).toEqual({ address: "8.8.8.8", family: 4 });
-    const resolvedAll = await new Promise<Array<{ address: string; family: number }>>((resolve, reject) => {
-      lookup("issuer-one.example.vn", { all: true }, (error, address, family) => {
-        if (error) reject(error);
-        else if (Array.isArray(address)) resolve(address);
-        else if (typeof address === "string") resolve([{ address, family: family ?? 0 }]);
-        else reject(new Error("Expected a multi-address pinned lookup result"));
-      });
+    const resolvedAll = await new Promise<
+      Array<{ address: string; family: number }>
+    >((resolve, reject) => {
+      lookup(
+        "issuer-one.example.vn",
+        { all: true },
+        (error, address, family) => {
+          if (error) reject(error);
+          else if (Array.isArray(address)) resolve(address);
+          else if (typeof address === "string")
+            resolve([{ address, family: family ?? 0 }]);
+          else
+            reject(new Error("Expected a multi-address pinned lookup result"));
+        },
+      );
     });
     expect(resolvedAll).toEqual([{ address: "8.8.8.8", family: 4 }]);
     expect(result).toMatchObject({
@@ -99,9 +122,8 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     });
   });
 
-  it(
-    "completes a real TLS handshake using the pinned socket and trusted hostname certificate",
-    async () => withLocalTlsServer(async (_port, trustedRequest) => {
+  it("completes a real TLS handshake using the pinned socket and trusted hostname certificate", async () =>
+    withLocalTlsServer(async (_port, trustedRequest) => {
       const hostname = "issuer-one.example.vn";
       const result = await requestLotteryEvidenceCapturePinnedHttpsHop(
         new URL(`https://${hostname}/fixture.pdf`),
@@ -115,22 +137,20 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
         headers: { "content-type": "application/pdf" },
         body: new Uint8Array([7, 8, 9]),
       });
-    }),
-  );
+    }));
 
-  it(
-    "rejects a trusted certificate whose SAN does not match the requested hostname",
-    async () => withLocalTlsServer(async (_port, trustedRequest) => {
+  it("rejects a trusted certificate whose SAN does not match the requested hostname", async () =>
+    withLocalTlsServer(async (_port, trustedRequest) => {
       const hostname = "issuer-two.example.vn";
-      await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
-        new URL(`https://${hostname}/fixture.pdf`),
-        localTlsDestination(hostname),
-        { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 3000 },
-        trustedRequest,
-      )).rejects.toThrow(/hostname|altname|certificate/i);
-    }),
-  );
-
+      await expect(
+        requestLotteryEvidenceCapturePinnedHttpsHop(
+          new URL(`https://${hostname}/fixture.pdf`),
+          localTlsDestination(hostname),
+          { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 3000 },
+          trustedRequest,
+        ),
+      ).rejects.toThrow(/hostname|altname|certificate/i);
+    }));
 
   it("rejects when the established socket peer differs from the pinned IP", async () => {
     const req = new EventEmitter() as EventEmitter & { end: () => void };
@@ -144,23 +164,27 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     response.headers = {};
     response.socket = { remoteAddress: "1.1.1.1" };
     response.destroy = vi.fn();
-    const requestMock = vi.fn((_options: unknown, callback: (value: typeof response) => void) => {
-      req.end = () => callback(response);
-      return req;
-    });
-    await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
-      new URL("https://issuer-one.example.vn/peer"),
-      {
-        hostname: "issuer-one.example.vn",
-        port: 443,
-        addresses: [{ address: "8.8.8.8", family: 4 }],
-        pinnedAddress: "8.8.8.8",
-        family: 4,
-        tlsServername: "issuer-one.example.vn",
+    const requestMock = vi.fn(
+      (_options: unknown, callback: (value: typeof response) => void) => {
+        req.end = () => callback(response);
+        return req;
       },
-      { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 1000 },
-      requestMock as never,
-    )).rejects.toThrow(/socket peer does not match/i);
+    );
+    await expect(
+      requestLotteryEvidenceCapturePinnedHttpsHop(
+        new URL("https://issuer-one.example.vn/peer"),
+        {
+          hostname: "issuer-one.example.vn",
+          port: 443,
+          addresses: [{ address: "8.8.8.8", family: 4 }],
+          pinnedAddress: "8.8.8.8",
+          family: 4,
+          tlsServername: "issuer-one.example.vn",
+        },
+        { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 1000 },
+        requestMock as never,
+      ),
+    ).rejects.toThrow(/socket peer does not match/i);
     expect(response.destroy).toHaveBeenCalledOnce();
   });
 
@@ -176,13 +200,15 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     response.headers = {};
     response.destroy = vi.fn();
     response.socket = { remoteAddress: "8.8.8.8" };
-    const requestMock = vi.fn((_options: unknown, callback: (value: typeof response) => void) => {
-      req.end = () => {
-        callback(response);
-        response.emit("data", Buffer.alloc(5));
-      };
-      return req;
-    });
+    const requestMock = vi.fn(
+      (_options: unknown, callback: (value: typeof response) => void) => {
+        req.end = () => {
+          callback(response);
+          response.emit("data", Buffer.alloc(5));
+        };
+        return req;
+      },
+    );
 
     const destination = {
       hostname: "issuer-one.example.vn",
@@ -193,16 +219,17 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
       tlsServername: "issuer-one.example.vn",
     } satisfies LotteryEvidenceCaptureResolvedDestination;
 
-    await expect(requestLotteryEvidenceCapturePinnedHttpsHop(
-      new URL("https://issuer-one.example.vn/large"),
-      destination,
-      { maxResponseBytes: 4, maxRedirects: 0, timeoutMs: 1000 },
-      requestMock as never,
-    )).rejects.toThrow(/streaming byte limit/i);
+    await expect(
+      requestLotteryEvidenceCapturePinnedHttpsHop(
+        new URL("https://issuer-one.example.vn/large"),
+        destination,
+        { maxResponseBytes: 4, maxRedirects: 0, timeoutMs: 1000 },
+        requestMock as never,
+      ),
+    ).rejects.toThrow(/streaming byte limit/i);
     expect(response.destroy).toHaveBeenCalledOnce();
   });
 });
-
 
 async function withLocalTlsServer<T>(
   run: (port: number, trustedRequest: typeof httpsRequest) => Promise<T>,
@@ -210,16 +237,19 @@ async function withLocalTlsServer<T>(
   let server: ReturnType<typeof createServer> | undefined;
 
   try {
-    server = createServer({
-      key: TEST_TLS_PRIVATE_KEY,
-      cert: TEST_TLS_CERTIFICATE,
-    }, (_request, response) => {
-      response.writeHead(200, {
-        "content-type": "application/pdf",
-        "content-length": "3",
-      });
-      response.end(Buffer.from([7, 8, 9]));
-    });
+    server = createServer(
+      {
+        key: TEST_TLS_PRIVATE_KEY,
+        cert: TEST_TLS_CERTIFICATE,
+      },
+      (_request, response) => {
+        response.writeHead(200, {
+          "content-type": "application/pdf",
+          "content-length": "3",
+        });
+        response.end(Buffer.from([7, 8, 9]));
+      },
+    );
 
     const port = await new Promise<number>((resolve, reject) => {
       server?.once("error", reject);
@@ -233,23 +263,29 @@ async function withLocalTlsServer<T>(
     const trustedRequest = ((
       options: RequestOptions,
       callback: (response: IncomingMessage) => void,
-    ) => httpsRequest({
-      ...options,
-      // Trust only the static test CA; normal production requests use Node defaults.
-      ca: TEST_TLS_CERTIFICATE,
-      // Redirect only the test socket to the ephemeral loopback listener.
-      port,
-    }, callback)) as typeof httpsRequest;
+    ) =>
+      httpsRequest(
+        {
+          ...options,
+          // Trust only the static test CA; normal production requests use Node defaults.
+          ca: TEST_TLS_CERTIFICATE,
+          // Redirect only the test socket to the ephemeral loopback listener.
+          port,
+        },
+        callback,
+      )) as typeof httpsRequest;
 
     return await run(port, trustedRequest);
   } finally {
     if (server?.listening) {
-      await new Promise<void>(resolve => server?.close(() => resolve()));
+      await new Promise<void>((resolve) => server?.close(() => resolve()));
     }
   }
 }
 
-function localTlsDestination(hostname: string): LotteryEvidenceCaptureResolvedDestination {
+function localTlsDestination(
+  hostname: string,
+): LotteryEvidenceCaptureResolvedDestination {
   return {
     hostname,
     port: 443,

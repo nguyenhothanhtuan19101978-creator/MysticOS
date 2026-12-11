@@ -4,17 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
-import {
-  createLotteryEvidenceCaptureAuditCheckpoint,
-} from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import { createLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
   type LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
   type LotteryEvidenceCaptureAuditCheckpointArchiveReader,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
-import {
-  createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
+import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import {
   appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
@@ -44,7 +40,9 @@ function createFixture() {
         : null,
   };
   const firstCheckpoint = createLotteryEvidenceCaptureAuditCheckpoint(
-    [], privateKey, "2026-12-05T08:00:00.000Z",
+    [],
+    privateKey,
+    "2026-12-05T08:00:00.000Z",
   );
   const firstRecord = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
     archiveRecordId: "store-checkpoint-000001",
@@ -54,24 +52,28 @@ function createFixture() {
     checkpoint: firstCheckpoint,
   });
   const secondCheckpoint = createLotteryEvidenceCaptureAuditCheckpoint(
-    [{
-      sequence: 1,
-      idempotency_key: "store-audit-entry-1",
-      event_hash: "a".repeat(64),
-      previous_chain_hash: "0".repeat(64),
-      chain_hash: "b".repeat(64),
-      algorithm_version: 1,
-    }],
+    [
+      {
+        sequence: 1,
+        idempotency_key: "store-audit-entry-1",
+        event_hash: "a".repeat(64),
+        previous_chain_hash: "0".repeat(64),
+        chain_hash: "b".repeat(64),
+        algorithm_version: 1,
+      },
+    ],
     privateKey,
     "2026-12-05T08:01:00.000Z",
   );
-  const secondRecord = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
-    archiveRecordId: "store-checkpoint-000002",
-    keyId: "test-key",
-    keyVersion: 1,
-    archivedAt: "2026-12-05T08:01:01.000Z",
-    checkpoint: secondCheckpoint,
-  });
+  const secondRecord = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord(
+    {
+      archiveRecordId: "store-checkpoint-000002",
+      keyId: "test-key",
+      keyVersion: 1,
+      archivedAt: "2026-12-05T08:01:01.000Z",
+      checkpoint: secondCheckpoint,
+    },
+  );
   const entries = [
     createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
       archiveSequence: 1,
@@ -89,18 +91,26 @@ function createFixture() {
   return { entries, trustedKeys };
 }
 
-class FakeArchiveProvider implements
-  LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
-  LotteryEvidenceCaptureAuditCheckpointArchiveReader {
+class FakeArchiveProvider
+  implements
+    LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
+    LotteryEvidenceCaptureAuditCheckpointArchiveReader
+{
   private readonly records = new Map<string, string>();
   private readonly orderedIds: string[] = [];
 
-  async append(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }> {
-    const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(canonicalRecord);
+  async append(
+    canonicalRecord: string,
+  ): Promise<{ readonly archiveRecordId: string }> {
+    const entry =
+      parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        canonicalRecord,
+      );
     const id = entry.record.archiveRecordId;
     const existing = this.records.get(id);
     if (existing !== undefined) {
-      if (existing !== canonicalRecord) throw new Error("archive overwrite forbidden");
+      if (existing !== canonicalRecord)
+        throw new Error("archive overwrite forbidden");
       return { archiveRecordId: id };
     }
     this.records.set(id, canonicalRecord);
@@ -120,35 +130,55 @@ class FakeArchiveProvider implements
 describe("LotteryEvidenceCaptureAuditCheckpointArchiveStore", () => {
   it("round-trips canonical chain-entry bytes without dropping link metadata", () => {
     const { entries } = createFixture();
-    const serialized = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1]);
-    const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(serialized);
+    const serialized =
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        entries[1],
+      );
+    const parsed =
+      parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(serialized);
     expect(parsed).toEqual(entries[1]);
-    expect(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(parsed)).toBe(serialized);
+    expect(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(parsed),
+    ).toBe(serialized);
   });
 
   it("rejects non-canonical bytes and unknown envelope fields", () => {
     const { entries } = createFixture();
-    const serialized = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]);
-    expect(() => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(" " + serialized))
-      .toThrow("not canonical");
+    const serialized =
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        entries[0],
+      );
+    expect(() =>
+      parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        " " + serialized,
+      ),
+    ).toThrow("not canonical");
     const altered = JSON.parse(serialized) as Record<string, unknown>;
     altered.injected = "untrusted";
-    expect(() => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(JSON.stringify(altered)))
-      .toThrow("fields are malformed");
+    expect(() =>
+      parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        JSON.stringify(altered),
+      ),
+    ).toThrow("fields are malformed");
   });
 
   it("appends and reads the complete two-entry chain through publisher and reader ports", async () => {
     const { entries, trustedKeys } = createFixture();
     const provider = new FakeArchiveProvider();
     for (const entry of entries) {
-      await expect(appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-        entry, publisher: provider, dependency: host.dependency,
-      })).resolves.toEqual({ archiveRecordId: entry.record.archiveRecordId });
+      await expect(
+        appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+          entry,
+          publisher: provider,
+          dependency: host.dependency,
+        }),
+      ).resolves.toEqual({ archiveRecordId: entry.record.archiveRecordId });
     }
-    const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-      reader: provider,
-      trustedKeys,
-    });
+    const result =
+      await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        reader: provider,
+        trustedKeys,
+      });
     expect(result).toMatchObject({
       valid: true,
       verifiedRecordCount: 2,
@@ -163,14 +193,16 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveStore", () => {
     const provider = new FakeArchiveProvider();
     let observedOperation: string | undefined;
     let observedParticipants: readonly string[] | undefined;
-    const observingPublisher: LotteryEvidenceCaptureAuditCheckpointArchivePublisher = {
-      append: async (canonicalRecord) => {
-        const snapshot = host.dependency.coordinator.getCurrentOperationSnapshot();
-        observedOperation = snapshot?.operationKind;
-        observedParticipants = snapshot?.participantIds;
-        return provider.append(canonicalRecord);
-      },
-    };
+    const observingPublisher: LotteryEvidenceCaptureAuditCheckpointArchivePublisher =
+      {
+        append: async (canonicalRecord) => {
+          const snapshot =
+            host.dependency.coordinator.getCurrentOperationSnapshot();
+          observedOperation = snapshot?.operationKind;
+          observedParticipants = snapshot?.participantIds;
+          return provider.append(canonicalRecord);
+        },
+      };
 
     await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
       entry: entries[0],
@@ -187,16 +219,23 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveStore", () => {
     const { entries, trustedKeys } = createFixture();
     const provider = new FakeArchiveProvider();
     await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-      entry: entries[0], publisher: provider, dependency: host.dependency,
+      entry: entries[0],
+      publisher: provider,
+      dependency: host.dependency,
     });
-    const mismatchedReader: LotteryEvidenceCaptureAuditCheckpointArchiveReader = {
-      get: async () => serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]),
-      list: async () => ["unexpected-record-id"],
-    };
-    const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-      reader: mismatchedReader,
-      trustedKeys,
-    });
+    const mismatchedReader: LotteryEvidenceCaptureAuditCheckpointArchiveReader =
+      {
+        get: async () =>
+          serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+            entries[0],
+          ),
+        list: async () => ["unexpected-record-id"],
+      };
+    const result =
+      await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        reader: mismatchedReader,
+        trustedKeys,
+      });
     expect(result.valid).toBe(false);
     expect(result.errors).toContain("archive_record_identity_mismatch_at_1");
   });
@@ -207,10 +246,11 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveStore", () => {
       get: async () => null,
       list: async () => ["missing-checkpoint"],
     };
-    const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-      reader,
-      trustedKeys,
-    });
+    const result =
+      await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        reader,
+        trustedKeys,
+      });
     expect(result.valid).toBe(false);
     expect(result.errors).toContain("archive_record_missing_at_1");
   });

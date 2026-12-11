@@ -4,7 +4,16 @@ import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./Lott
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import { DatabaseSync } from "node:sqlite";
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -17,16 +26,12 @@ import type {
   LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
-import type {
-  LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   type LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
-import {
-  createLotteryEvidenceCaptureRecoverySnapshot,
-} from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
 
 const roots: string[] = [];
 
@@ -55,8 +60,8 @@ function createActivationDb(path: string, withPointer: boolean): void {
   if (withPointer) {
     db.prepare(
       "INSERT INTO lottery_evidence_capture_recovery_live_pointer " +
-      "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
-      "VALUES (1, 1, ?, ?, ?, ?)",
+        "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
+        "VALUES (1, 1, ?, ?, ?, ?)",
     ).run("activation-001", "a".repeat(64), "audit-001", "archive-001");
   }
   db.close();
@@ -80,11 +85,15 @@ function createRegistryDb(path: string): void {
 
 const fixtureCreatedAt = "2026-12-05T00:00:00.000Z";
 
-function populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture: ReturnType<typeof createVerifiedDiagnosticFixture>) {
+function populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(
+  fixture: ReturnType<typeof createVerifiedDiagnosticFixture>,
+) {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const idempotencyKey = "capture-semantic-1";
   const eventJson = JSON.stringify({ idempotencyKey });
-  const eventHash = createHash("sha256").update(eventJson, "utf8").digest("hex");
+  const eventHash = createHash("sha256")
+    .update(eventJson, "utf8")
+    .digest("hex");
   const previousChainHash = "0".repeat(64);
   const chainPayload = JSON.stringify({
     algorithmVersion: 1,
@@ -94,15 +103,23 @@ function populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture: Return
     previousChainHash,
     sequence: 1,
   });
-  const chainHash = createHash("sha256").update(chainPayload, "utf8").digest("hex");
-  const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint([{
-    sequence: 1,
-    idempotency_key: idempotencyKey,
-    event_hash: eventHash,
-    previous_chain_hash: previousChainHash,
-    chain_hash: chainHash,
-    algorithm_version: 1,
-  }], privateKey, fixtureCreatedAt);
+  const chainHash = createHash("sha256")
+    .update(chainPayload, "utf8")
+    .digest("hex");
+  const checkpoint = createLotteryEvidenceCaptureAuditCheckpoint(
+    [
+      {
+        sequence: 1,
+        idempotency_key: idempotencyKey,
+        event_hash: eventHash,
+        previous_chain_hash: previousChainHash,
+        chain_hash: chainHash,
+        algorithm_version: 1,
+      },
+    ],
+    privateKey,
+    fixtureCreatedAt,
+  );
   const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
     archiveRecordId: "synthetic-diagnostic-archive-1",
     keyId: "synthetic-diagnostic-archive",
@@ -116,32 +133,43 @@ function populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture: Return
     record,
     privateKey,
   });
-  const entryJson = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+  const entryJson =
+    serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
 
   const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
   const audit = new DatabaseSync(auditPath);
-  audit.prepare(
-    "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json, appended_at) VALUES (?, ?, ?, ?)",
-  ).run(idempotencyKey, "capture", eventJson, fixtureCreatedAt);
-  audit.prepare(
-    "INSERT INTO lottery_evidence_capture_audit_chain (sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(1, idempotencyKey, eventHash, previousChainHash, chainHash, 1);
-  audit.prepare(
-    "INSERT INTO lottery_evidence_capture_audit_checkpoint_outbox (checkpoint_sequence, checkpoint_json, state, archive_entry_json, archive_record_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-  ).run(
-    1,
-    JSON.stringify(checkpoint, Object.keys(checkpoint).sort()),
-    "archived_verified",
-    entryJson,
-    record.archiveRecordId,
-    fixtureCreatedAt,
-  );
+  audit
+    .prepare(
+      "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json, appended_at) VALUES (?, ?, ?, ?)",
+    )
+    .run(idempotencyKey, "capture", eventJson, fixtureCreatedAt);
+  audit
+    .prepare(
+      "INSERT INTO lottery_evidence_capture_audit_chain (sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .run(1, idempotencyKey, eventHash, previousChainHash, chainHash, 1);
+  audit
+    .prepare(
+      "INSERT INTO lottery_evidence_capture_audit_checkpoint_outbox (checkpoint_sequence, checkpoint_json, state, archive_entry_json, archive_record_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+    .run(
+      1,
+      JSON.stringify(checkpoint, Object.keys(checkpoint).sort()),
+      "archived_verified",
+      entryJson,
+      record.archiveRecordId,
+      fixtureCreatedAt,
+    );
   audit.close();
 
-  const archive = new DatabaseSync(join(fixture.candidateDirectory, "archive.sqlite"));
-  archive.prepare(
-    "INSERT INTO lottery_evidence_capture_checkpoint_archive (archive_sequence, archive_record_id, canonical_entry) VALUES (?, ?, ?)",
-  ).run(1, record.archiveRecordId, entryJson);
+  const archive = new DatabaseSync(
+    join(fixture.candidateDirectory, "archive.sqlite"),
+  );
+  archive
+    .prepare(
+      "INSERT INTO lottery_evidence_capture_checkpoint_archive (archive_sequence, archive_record_id, canonical_entry) VALUES (?, ?, ?)",
+    )
+    .run(1, record.archiveRecordId, entryJson);
   archive.close();
 
   return {
@@ -189,11 +217,18 @@ function createVerifiedDiagnosticFixture(root: string) {
       archive_store_id TEXT NOT NULL
     )
   `);
-  activation.prepare(
-    "INSERT INTO lottery_evidence_capture_recovery_live_pointer " +
-    "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
-    "VALUES (1, 1, ?, ?, ?, ?)",
-  ).run("activation-001", snapshot.payloadDigest, pair.auditStoreId, pair.archiveStoreId);
+  activation
+    .prepare(
+      "INSERT INTO lottery_evidence_capture_recovery_live_pointer " +
+        "(singleton_id, generation, activation_id, payload_digest, audit_store_id, archive_store_id) " +
+        "VALUES (1, 1, ?, ?, ?, ?)",
+    )
+    .run(
+      "activation-001",
+      snapshot.payloadDigest,
+      pair.auditStoreId,
+      pair.archiveStoreId,
+    );
   activation.close();
 
   const registry = new DatabaseSync(registryPath);
@@ -208,14 +243,21 @@ function createVerifiedDiagnosticFixture(root: string) {
       registered_at TEXT NOT NULL
     )
   `);
-  registry.prepare(
-    "INSERT INTO lottery_evidence_capture_recovery_target_pair_registry " +
-    "(pair_identity, audit_store_id, archive_store_id, directory_name, snapshot_created_at, payload_digest, registered_at) " +
-    "VALUES (?, ?, ?, ?, ?, ?, ?)",
-  ).run(
-    pair.pairIdentity, pair.auditStoreId, pair.archiveStoreId, pair.directoryName,
-    fixtureCreatedAt, snapshot.payloadDigest, fixtureCreatedAt,
-  );
+  registry
+    .prepare(
+      "INSERT INTO lottery_evidence_capture_recovery_target_pair_registry " +
+        "(pair_identity, audit_store_id, archive_store_id, directory_name, snapshot_created_at, payload_digest, registered_at) " +
+        "VALUES (?, ?, ?, ?, ?, ?, ?)",
+    )
+    .run(
+      pair.pairIdentity,
+      pair.auditStoreId,
+      pair.archiveStoreId,
+      pair.directoryName,
+      fixtureCreatedAt,
+      snapshot.payloadDigest,
+      fixtureCreatedAt,
+    );
   registry.close();
 
   const audit = new DatabaseSync(auditPath);
@@ -256,25 +298,27 @@ function createVerifiedDiagnosticFixture(root: string) {
   archive.close();
 
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-  const unsignedAnchor: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement = {
-    schemaVersion: 1,
-    domain: "mystic-lottery-independent-recovery-anchor-v1",
-    anchorSequence: 1,
-    previousAnchorDigest: null,
-    auditEventSequence: 0,
-    auditHeadHash: "0".repeat(64),
-    archiveSequence: 0,
-    archiveHeadCheckpointDigest: null,
-    checkpointSequence: 0,
-    checkpointDigest: null,
-    issuedAt: fixtureCreatedAt,
-    keyId: "synthetic-anchor",
-    keyVersion: 1,
-  };
-  const signedAnchor = createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
-    statement: unsignedAnchor,
-    privateKey,
-  });
+  const unsignedAnchor: LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement =
+    {
+      schemaVersion: 1,
+      domain: "mystic-lottery-independent-recovery-anchor-v1",
+      anchorSequence: 1,
+      previousAnchorDigest: null,
+      auditEventSequence: 0,
+      auditHeadHash: "0".repeat(64),
+      archiveSequence: 0,
+      archiveHeadCheckpointDigest: null,
+      checkpointSequence: 0,
+      checkpointDigest: null,
+      issuedAt: fixtureCreatedAt,
+      keyId: "synthetic-anchor",
+      keyVersion: 1,
+    };
+  const signedAnchor =
+    createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement({
+      statement: unsignedAnchor,
+      privateKey,
+    });
   return {
     activationPath,
     targetRoot,
@@ -290,12 +334,16 @@ function createVerifiedDiagnosticFixture(root: string) {
   };
 }
 
-const anchor = {} as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
-const anchorTrustedKeys = {} as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver;
-const archiveTrustedKeys = {} as unknown as LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+const anchor =
+  {} as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorStatement;
+const anchorTrustedKeys =
+  {} as unknown as LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver;
+const archiveTrustedKeys =
+  {} as unknown as LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
 
 afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  for (const root of roots.splice(0))
+    rmSync(root, { recursive: true, force: true });
 });
 
 describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
@@ -313,17 +361,23 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
       join(fixture.targetRoot, "recovery-candidate-001", "audit.sqlite"),
       join(fixture.targetRoot, "recovery-candidate-001", "archive.sqlite"),
     ];
-    const before = sourcePaths.map(path => sha256(path));
+    const before = sourcePaths.map((path) => sha256(path));
     const targetEntriesBefore = readdirSync(fixture.targetRoot).sort();
 
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: true,
-      activationDatabasePath: fixture.activationPath,
-      targetRootDirectory: fixture.targetRoot,
-      anchor: fixture.signedAnchor,
-      anchorTrustedKeys: fixture.anchorTrustedKeys,
-      archiveTrustedKeys: { async resolve() { return null; } },
-    });
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: true,
+        activationDatabasePath: fixture.activationPath,
+        targetRootDirectory: fixture.targetRoot,
+        anchor: fixture.signedAnchor,
+        anchorTrustedKeys: fixture.anchorTrustedKeys,
+        archiveTrustedKeys: {
+          async resolve() {
+            return null;
+          },
+        },
+      },
+    );
 
     expect(report.status).toBe("verified");
     expect(report.errors).toEqual([]);
@@ -358,31 +412,34 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
       sha256: sha256(activationShmPath),
       sizeBytes: Buffer.byteLength("synthetic-source-shm-sidecar"),
     });
-    expect(sourcePaths.map(path => sha256(path))).toEqual(before);
+    expect(sourcePaths.map((path) => sha256(path))).toEqual(before);
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(targetEntriesBefore);
   });
 
   it("verifies a populated audit and signed archive tail while preserving the immutable seed identity", async () => {
     const root = makeRoot();
     const fixture = createVerifiedDiagnosticFixture(root);
-    const populated = populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture);
+    const populated =
+      populateVerifiedDiagnosticFixtureWithArchivedAuditEvent(fixture);
     const sourcePaths = [
       fixture.activationPath,
       join(fixture.targetRoot, "recovery-target-pair-registry.sqlite"),
       join(fixture.candidateDirectory, "audit.sqlite"),
       join(fixture.candidateDirectory, "archive.sqlite"),
     ];
-    const before = sourcePaths.map(path => sha256(path));
+    const before = sourcePaths.map((path) => sha256(path));
     const targetEntriesBefore = readdirSync(fixture.targetRoot).sort();
 
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: true,
-      activationDatabasePath: fixture.activationPath,
-      targetRootDirectory: fixture.targetRoot,
-      anchor: fixture.signedAnchor,
-      anchorTrustedKeys: fixture.anchorTrustedKeys,
-      archiveTrustedKeys: populated.archiveTrustedKeys,
-    });
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: true,
+        activationDatabasePath: fixture.activationPath,
+        targetRootDirectory: fixture.targetRoot,
+        anchor: fixture.signedAnchor,
+        anchorTrustedKeys: fixture.anchorTrustedKeys,
+        archiveTrustedKeys: populated.archiveTrustedKeys,
+      },
+    );
 
     expect(report.status).toBe("verified");
     expect(report.errors).toEqual([]);
@@ -393,8 +450,10 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
       archiveEntryCount: 1,
       errors: [],
     });
-    expect(report.snapshot?.currentPayloadDigest).not.toBe(report.snapshot?.seedPayloadDigest);
-    expect(sourcePaths.map(path => sha256(path))).toEqual(before);
+    expect(report.snapshot?.currentPayloadDigest).not.toBe(
+      report.snapshot?.seedPayloadDigest,
+    );
+    expect(sourcePaths.map((path) => sha256(path))).toEqual(before);
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(targetEntriesBefore);
   });
 
@@ -403,30 +462,45 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const fixture = createVerifiedDiagnosticFixture(root);
     let mutated = false;
     const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: true,
-      activationDatabasePath: fixture.activationPath,
-      targetRootDirectory: fixture.targetRoot,
-      anchor: fixture.signedAnchor,
-      anchorTrustedKeys: {
-        async resolve(keyId: string, keyVersion: number) {
-          if (!mutated) {
-            mutated = true;
-            const source = new DatabaseSync(auditPath);
-            source.prepare(
-              "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json, appended_at) VALUES (?, ?, ?, ?)",
-            ).run("concurrent-source-mutation", "capture", "{}", fixtureCreatedAt);
-            source.close();
-          }
-          return fixture.anchorTrustedKeys.resolve(keyId, keyVersion);
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: true,
+        activationDatabasePath: fixture.activationPath,
+        targetRootDirectory: fixture.targetRoot,
+        anchor: fixture.signedAnchor,
+        anchorTrustedKeys: {
+          async resolve(keyId: string, keyVersion: number) {
+            if (!mutated) {
+              mutated = true;
+              const source = new DatabaseSync(auditPath);
+              source
+                .prepare(
+                  "INSERT INTO lottery_evidence_capture_audit_events (idempotency_key, event_type, event_json, appended_at) VALUES (?, ?, ?, ?)",
+                )
+                .run(
+                  "concurrent-source-mutation",
+                  "capture",
+                  "{}",
+                  fixtureCreatedAt,
+                );
+              source.close();
+            }
+            return fixture.anchorTrustedKeys.resolve(keyId, keyVersion);
+          },
+        },
+        archiveTrustedKeys: {
+          async resolve() {
+            return null;
+          },
         },
       },
-      archiveTrustedKeys: { async resolve() { return null; } },
-    });
+    );
 
     expect(mutated).toBe(true);
     expect(report.status).toBe("recovery-required");
-    expect(report.errors).toContain("diagnostic_source_changed_after_copy:audit.sqlite");
+    expect(report.errors).toContain(
+      "diagnostic_source_changed_after_copy:audit.sqlite",
+    );
     expect(report.snapshot).toBeNull();
   });
 
@@ -446,34 +520,46 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const beforeArchive = sha256(archivePath);
     const beforeTargetEntries = readdirSync(fixture.targetRoot).sort();
 
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: true,
-      activationDatabasePath: fixture.activationPath,
-      targetRootDirectory: fixture.targetRoot,
-      anchor: fixture.signedAnchor,
-      anchorTrustedKeys: fixture.anchorTrustedKeys,
-      archiveTrustedKeys: { async resolve() { return null; } },
-    });
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: true,
+        activationDatabasePath: fixture.activationPath,
+        targetRootDirectory: fixture.targetRoot,
+        anchor: fixture.signedAnchor,
+        anchorTrustedKeys: fixture.anchorTrustedKeys,
+        archiveTrustedKeys: {
+          async resolve() {
+            return null;
+          },
+        },
+      },
+    );
 
     expect(report.status).toBe("recovery-required");
-    expect(report.errors).toContain("diagnostic_candidate_directory_missing_redirected_or_escaped");
+    expect(report.errors).toContain(
+      "diagnostic_candidate_directory_missing_redirected_or_escaped",
+    );
     expect(sha256(auditPath)).toBe(beforeAudit);
     expect(sha256(archivePath)).toBe(beforeArchive);
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(beforeTargetEntries);
   });
 
   it("refuses to inspect state unless capture admission is explicitly frozen", async () => {
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: false,
-      activationDatabasePath: "must-not-be-opened.sqlite",
-      targetRootDirectory: "must-not-be-opened",
-      anchor,
-      anchorTrustedKeys,
-      archiveTrustedKeys,
-    });
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: false,
+        activationDatabasePath: "must-not-be-opened.sqlite",
+        targetRootDirectory: "must-not-be-opened",
+        anchor,
+        anchorTrustedKeys,
+        archiveTrustedKeys,
+      },
+    );
 
     expect(report.status).toBe("recovery-required");
-    expect(report.errors).toContain("diagnostic_requires_capture_admission_frozen");
+    expect(report.errors).toContain(
+      "diagnostic_requires_capture_admission_frozen",
+    );
     expect(report.pointer).toBeNull();
     expect(report.sqlite).toBeNull();
   });
@@ -482,7 +568,10 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const root = makeRoot();
     const activationPath = join(root, "activation.sqlite");
     const targetRoot = join(root, "targets");
-    const registryPath = join(targetRoot, "recovery-target-pair-registry.sqlite");
+    const registryPath = join(
+      targetRoot,
+      "recovery-target-pair-registry.sqlite",
+    );
     mkdirSync(targetRoot);
     createActivationDb(activationPath, false);
     createRegistryDb(registryPath);
@@ -491,14 +580,16 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const activationEntriesBefore = readdirSync(root).sort();
     const targetEntriesBefore = readdirSync(targetRoot).sort();
 
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: true,
-      activationDatabasePath: activationPath,
-      targetRootDirectory: targetRoot,
-      anchor,
-      anchorTrustedKeys,
-      archiveTrustedKeys,
-    });
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: true,
+        activationDatabasePath: activationPath,
+        targetRootDirectory: targetRoot,
+        anchor,
+        anchorTrustedKeys,
+        archiveTrustedKeys,
+      },
+    );
 
     expect(report.status).toBe("recovery-required");
     expect(report.errors).toContain("diagnostic_activation_pointer_missing");
@@ -513,7 +604,10 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const root = makeRoot();
     const activationPath = join(root, "activation.sqlite");
     const targetRoot = join(root, "targets");
-    const registryPath = join(targetRoot, "recovery-target-pair-registry.sqlite");
+    const registryPath = join(
+      targetRoot,
+      "recovery-target-pair-registry.sqlite",
+    );
     const { mkdirSync } = await import("node:fs");
     mkdirSync(targetRoot);
     createActivationDb(activationPath, true);
@@ -522,17 +616,21 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const beforeRegistry = sha256(registryPath);
     const entriesBefore = readdirSync(targetRoot).sort();
 
-    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic({
-      captureAdmissionFrozen: true,
-      activationDatabasePath: activationPath,
-      targetRootDirectory: targetRoot,
-      anchor,
-      anchorTrustedKeys,
-      archiveTrustedKeys,
-    });
+    const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
+      {
+        captureAdmissionFrozen: true,
+        activationDatabasePath: activationPath,
+        targetRootDirectory: targetRoot,
+        anchor,
+        anchorTrustedKeys,
+        archiveTrustedKeys,
+      },
+    );
 
     expect(report.status).toBe("recovery-required");
-    expect(report.errors).toContain("diagnostic_registry_pair_missing_or_ambiguous");
+    expect(report.errors).toContain(
+      "diagnostic_registry_pair_missing_or_ambiguous",
+    );
     expect(report.pointer).toMatchObject({
       generation: 1,
       activationId: "activation-001",
@@ -542,8 +640,8 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     expect(sha256(activationPath)).toBe(beforeActivation);
     expect(sha256(registryPath)).toBe(beforeRegistry);
     expect(readdirSync(targetRoot).sort()).toEqual(entriesBefore);
-    expect(serializeLotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport(report)).toContain(
-      '"readOnly": true',
-    );
+    expect(
+      serializeLotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport(report),
+    ).toContain('"readOnly": true');
   });
 });

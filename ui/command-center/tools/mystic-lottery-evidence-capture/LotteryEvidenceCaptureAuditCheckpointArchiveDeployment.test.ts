@@ -7,13 +7,21 @@ import {
 
 function createCandidate(): LotteryEvidenceCaptureAuditArchiveProviderCandidate {
   const capabilities = Object.fromEntries(
-    LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES.map((capability) => [capability, true]),
-  ) as Record<typeof LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES[number], boolean>;
+    LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES.map(
+      (capability) => [capability, true],
+    ),
+  ) as Record<
+    (typeof LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES)[number],
+    boolean
+  >;
   const evidenceReferences = Object.fromEntries(
     LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES.map(
       (capability) => [capability, `security-review/${capability}`],
     ),
-  ) as Record<typeof LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES[number], string>;
+  ) as Record<
+    (typeof LOTTERY_EVIDENCE_CAPTURE_AUDIT_ARCHIVE_REQUIRED_CAPABILITIES)[number],
+    string
+  >;
   return {
     providerId: "candidate-archive-a",
     providerAdministrationDomain: "independent-archive-operations",
@@ -41,18 +49,27 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveDeployment", () => {
 
   it("fails closed when required provider controls or their evidence are absent", () => {
     const candidate = createCandidate();
-    const capabilities = { ...candidate.capabilities, retentionLock: false, offHostReplication: false };
-    const evidenceReferences = { ...candidate.evidenceReferences, immutableAuditLogs: " " };
+    const capabilities = {
+      ...candidate.capabilities,
+      retentionLock: false,
+      offHostReplication: false,
+    };
+    const evidenceReferences = {
+      ...candidate.evidenceReferences,
+      immutableAuditLogs: " ",
+    };
     const result = assessLotteryEvidenceCaptureAuditArchiveProviderCandidate({
       candidate: { ...candidate, capabilities, evidenceReferences },
       minimumRetentionDays: 365,
     });
     expect(result.eligibleForFormalReview).toBe(false);
-    expect(result.blockers).toEqual(expect.arrayContaining([
-      "capability_missing:retentionLock",
-      "capability_missing:offHostReplication",
-      "evidence_reference_missing:immutableAuditLogs",
-    ]));
+    expect(result.blockers).toEqual(
+      expect.arrayContaining([
+        "capability_missing:retentionLock",
+        "capability_missing:offHostReplication",
+        "evidence_reference_missing:immutableAuditLogs",
+      ]),
+    );
     expect(result.productionActivationAllowed).toBe(false);
   });
 
@@ -66,10 +83,12 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveDeployment", () => {
       },
       minimumRetentionDays: 365,
     });
-    expect(result.blockers).toEqual(expect.arrayContaining([
-      "provider_administration_not_independent",
-      "retention_period_below_policy",
-    ]));
+    expect(result.blockers).toEqual(
+      expect.arrayContaining([
+        "provider_administration_not_independent",
+        "retention_period_below_policy",
+      ]),
+    );
   });
 
   it("rejects invalid provider identity, policy and oversized or missing evidence references", () => {
@@ -83,12 +102,14 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveDeployment", () => {
       candidate: { ...candidate, providerId: "../invalid", evidenceReferences },
       minimumRetentionDays: 0,
     });
-    expect(result.blockers).toEqual(expect.arrayContaining([
-      "provider_id_invalid",
-      "minimum_retention_policy_invalid",
-      "evidence_reference_missing:appendOnly",
-      "evidence_reference_missing:tlsInTransit",
-    ]));
+    expect(result.blockers).toEqual(
+      expect.arrayContaining([
+        "provider_id_invalid",
+        "minimum_retention_policy_invalid",
+        "evidence_reference_missing:appendOnly",
+        "evidence_reference_missing:tlsInTransit",
+      ]),
+    );
     expect(result.productionActivationAllowed).toBe(false);
   });
 });

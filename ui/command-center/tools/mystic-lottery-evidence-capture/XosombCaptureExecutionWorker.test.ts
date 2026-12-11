@@ -389,7 +389,10 @@ describe("XosombCaptureExecutionWorker", () => {
       host.dependency,
     );
     const storeRoot = join(directory, "evidence");
-    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(storeRoot, host.dependency);
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(
+      storeRoot,
+      host.dependency,
+    );
     const input = makeInput();
     const clock = Date.parse("2026-12-03T02:00:00.000Z");
     let token = 0;

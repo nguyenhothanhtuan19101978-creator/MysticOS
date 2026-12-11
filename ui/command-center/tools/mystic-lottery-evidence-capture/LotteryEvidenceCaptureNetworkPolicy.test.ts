@@ -16,7 +16,7 @@ describe("lottery evidence network policy", () => {
       "2001:200::1",
       "2001:400::1",
       "2620:fe::fe",
-    ])("accepts globally routable address %s", address => {
+    ])("accepts globally routable address %s", (address) => {
       expect(isPublicLotteryEvidenceCaptureIp(address)).toBe(true);
     });
 
@@ -63,17 +63,23 @@ describe("lottery evidence network policy", () => {
       "3fff:0fff:ffff::1",
       "2002:0808:0808::1",
       "not-an-ip",
-    ])("rejects non-public, special-use or malformed address %s", address => {
+    ])("rejects non-public, special-use or malformed address %s", (address) => {
       expect(isPublicLotteryEvidenceCaptureIp(address)).toBe(false);
     });
   });
 
   describe("validateLotteryEvidenceCaptureHttpsUrl", () => {
     it("accepts HTTPS with the standard port or implicit port", () => {
-      expect(validateLotteryEvidenceCaptureHttpsUrl("https://issuer.example.vn/rules.pdf"))
-        .toEqual({ valid: true });
-      expect(validateLotteryEvidenceCaptureHttpsUrl("https://issuer.example.vn:443/rules.pdf"))
-        .toEqual({ valid: true });
+      expect(
+        validateLotteryEvidenceCaptureHttpsUrl(
+          "https://issuer.example.vn/rules.pdf",
+        ),
+      ).toEqual({ valid: true });
+      expect(
+        validateLotteryEvidenceCaptureHttpsUrl(
+          "https://issuer.example.vn:443/rules.pdf",
+        ),
+      ).toEqual({ valid: true });
     });
 
     it.each([
@@ -89,29 +95,41 @@ describe("lottery evidence network policy", () => {
       "https://example.test/rules.pdf",
       "https://127.0.0.1/rules.pdf",
       "https://[::1]/rules.pdf",
-    ])("rejects unsafe destination URL %s", url => {
+    ])("rejects unsafe destination URL %s", (url) => {
       expect(validateLotteryEvidenceCaptureHttpsUrl(url).valid).toBe(false);
     });
   });
 
   describe("validateLotteryEvidenceCaptureResolvedAddresses", () => {
     it("requires at least one DNS answer", () => {
-      expect(validateLotteryEvidenceCaptureResolvedAddresses([]).valid).toBe(false);
+      expect(validateLotteryEvidenceCaptureResolvedAddresses([]).valid).toBe(
+        false,
+      );
     });
 
     it("accepts a set containing only public addresses", () => {
-      expect(validateLotteryEvidenceCaptureResolvedAddresses(["8.8.8.8", "2606:4700:4700::1111"]))
-        .toEqual({ valid: true });
+      expect(
+        validateLotteryEvidenceCaptureResolvedAddresses([
+          "8.8.8.8",
+          "2606:4700:4700::1111",
+        ]),
+      ).toEqual({ valid: true });
     });
 
     it("rejects the entire DNS set if even one answer is private", () => {
-      expect(validateLotteryEvidenceCaptureResolvedAddresses(["8.8.8.8", "10.0.0.5"]).valid)
-        .toBe(false);
+      expect(
+        validateLotteryEvidenceCaptureResolvedAddresses(["8.8.8.8", "10.0.0.5"])
+          .valid,
+      ).toBe(false);
     });
 
     it("rejects malformed DNS answers", () => {
-      expect(validateLotteryEvidenceCaptureResolvedAddresses(["8.8.8.8", "not-an-ip"]).valid)
-        .toBe(false);
+      expect(
+        validateLotteryEvidenceCaptureResolvedAddresses([
+          "8.8.8.8",
+          "not-an-ip",
+        ]).valid,
+      ).toBe(false);
     });
   });
 });

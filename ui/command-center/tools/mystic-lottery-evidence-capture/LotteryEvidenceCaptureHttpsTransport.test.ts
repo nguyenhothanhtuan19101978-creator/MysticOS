@@ -21,33 +21,43 @@ const request: LotteryEvidenceCaptureRequest = {
   expectedMediaTypes: ["application/pdf"],
 };
 
-const policy = { maxResponseBytes: 1024, maxRedirects: 5 as const, timeoutMs: 5_000 };
+const policy = {
+  maxResponseBytes: 1024,
+  maxRedirects: 5 as const,
+  timeoutMs: 5_000,
+};
 
 describe("LotteryEvidenceCaptureHttpsTransport", () => {
   it("resolves and pins each redirect destination independently", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
       .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
       .mockResolvedValueOnce([{ address: "1.1.1.1", family: 4 }]);
     const seenPins: string[] = [];
-    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async (url, destination) => {
-      seenPins.push(destination.pinnedAddress);
-      if (url.hostname === "issuer-one.example.vn") {
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(
+      async (url, destination) => {
+        seenPins.push(destination.pinnedAddress);
+        if (url.hostname === "issuer-one.example.vn") {
+          return {
+            status: 302,
+            connectedAddress: "8.8.8.8",
+            headers: { location: "https://issuer-two.example.vn/final.pdf" },
+            location: "https://issuer-two.example.vn/final.pdf",
+            body: new Uint8Array(),
+          };
+        }
         return {
-          status: 302,
-          connectedAddress: "8.8.8.8",
-          headers: { location: "https://issuer-two.example.vn/final.pdf" },
-          location: "https://issuer-two.example.vn/final.pdf",
-          body: new Uint8Array(),
+          status: 200,
+          connectedAddress: "1.1.1.1",
+          headers: { "content-type": "application/pdf" },
+          body: new Uint8Array([1, 2, 3]),
         };
-      }
-      return {
-        status: 200,
-        connectedAddress: "1.1.1.1",
-        headers: { "content-type": "application/pdf" },
-        body: new Uint8Array([1, 2, 3]),
-      };
+      },
+    );
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
     });
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
 
     const result = await transport.capture(request, policy);
 
@@ -64,7 +74,8 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
   });
 
   it("rejects a redirect outside the request hostname allowlist before DNS resolution", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
       .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
@@ -73,18 +84,24 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       location: "https://untrusted.example/redirect",
       body: new Uint8Array(),
     }));
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, {
-      ...policy,
-      allowedHosts: ["issuer-one.example.vn"]
-    })).rejects.toThrow(/hostname is not in the request allowlist/i);
+    await expect(
+      transport.capture(request, {
+        ...policy,
+        allowedHosts: ["issuer-one.example.vn"],
+      }),
+    ).rejects.toThrow(/hostname is not in the request allowlist/i);
     expect(dnsLookup).toHaveBeenCalledOnce();
     expect(requestHop).toHaveBeenCalledOnce();
   });
 
   it("rejects a DNS-rebinding redirect target before opening its socket", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
       .mockResolvedValueOnce([{ address: "8.8.8.8", family: 4 }])
       .mockResolvedValueOnce([{ address: "127.0.0.1", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
@@ -94,9 +111,14 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       location: "https://issuer-two.example.vn/private",
       body: new Uint8Array(),
     }));
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, policy)).rejects.toThrow(/DNS policy rejected/i);
+    await expect(transport.capture(request, policy)).rejects.toThrow(
+      /DNS policy rejected/i,
+    );
     expect(dnsLookup).toHaveBeenCalledTimes(2);
     expect(dnsLookup.mock.calls[1]?.[0]).toBe("issuer-two.example.vn");
     // Only the first, public destination reaches the request adapter.
@@ -110,10 +132,14 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       return new Promise(() => undefined);
     };
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn();
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, { ...policy, timeoutMs: 15 }))
-      .rejects.toThrow(/overall deadline/i);
+    await expect(
+      transport.capture(request, { ...policy, timeoutMs: 15 }),
+    ).rejects.toThrow(/overall deadline/i);
     expect(receivedSignal?.aborted).toBe(true);
     expect(requestHop).not.toHaveBeenCalled();
   });
@@ -121,16 +147,21 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
   it("rejects invalid limits before performing DNS or opening a request", async () => {
     const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>();
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn();
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, { ...policy, timeoutMs: 0 }))
-      .rejects.toThrow(/policy limits are invalid/i);
+    await expect(
+      transport.capture(request, { ...policy, timeoutMs: 0 }),
+    ).rejects.toThrow(/policy limits are invalid/i);
     expect(dnsLookup).not.toHaveBeenCalled();
     expect(requestHop).not.toHaveBeenCalled();
   });
 
   it("rejects an unsafe redirect before performing DNS for its target", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>()
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
       .mockResolvedValue([{ address: "8.8.8.8", family: 4 }]);
     const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async () => ({
       status: 302,
@@ -139,9 +170,14 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       location: "http://127.0.0.1/private",
       body: new Uint8Array(),
     }));
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, policy)).rejects.toThrow(/destination rejected/i);
+    await expect(transport.capture(request, policy)).rejects.toThrow(
+      /destination rejected/i,
+    );
     expect(dnsLookup).toHaveBeenCalledOnce();
     expect(requestHop).toHaveBeenCalledOnce();
   });
@@ -150,21 +186,29 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
     const dnsLookup: LotteryEvidenceCaptureDnsLookup = async () => [
       { address: "8.8.8.8", family: 4 },
     ];
-    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async url => ({
+    const requestHop: LotteryEvidenceCaptureHttpsHop = vi.fn(async (url) => ({
       status: 302,
       connectedAddress: "8.8.8.8",
-      headers: { location: url.hostname === "issuer-one.example.vn"
-        ? "https://issuer-two.example.vn/a"
-        : "https://issuer-three.example.vn/b" },
-      location: url.hostname === "issuer-one.example.vn"
-        ? "https://issuer-two.example.vn/a"
-        : "https://issuer-three.example.vn/b",
+      headers: {
+        location:
+          url.hostname === "issuer-one.example.vn"
+            ? "https://issuer-two.example.vn/a"
+            : "https://issuer-three.example.vn/b",
+      },
+      location:
+        url.hostname === "issuer-one.example.vn"
+          ? "https://issuer-two.example.vn/a"
+          : "https://issuer-three.example.vn/b",
       body: new Uint8Array(),
     }));
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, { ...policy, maxRedirects: 1 }))
-      .rejects.toThrow(/redirect limit/);
+    await expect(
+      transport.capture(request, { ...policy, maxRedirects: 1 }),
+    ).rejects.toThrow(/redirect limit/);
     expect(requestHop).toHaveBeenCalledTimes(2);
   });
 
@@ -178,8 +222,13 @@ describe("LotteryEvidenceCaptureHttpsTransport", () => {
       headers: {},
       body: new Uint8Array(),
     });
-    const transport = new LotteryEvidenceCaptureHttpsTransport({ dnsLookup, requestHop });
+    const transport = new LotteryEvidenceCaptureHttpsTransport({
+      dnsLookup,
+      requestHop,
+    });
 
-    await expect(transport.capture(request, policy)).rejects.toThrow(/missing its Location/);
+    await expect(transport.capture(request, policy)).rejects.toThrow(
+      /missing its Location/,
+    );
   });
 });

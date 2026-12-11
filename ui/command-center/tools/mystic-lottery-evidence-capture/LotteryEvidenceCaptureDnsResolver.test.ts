@@ -14,8 +14,14 @@ describe("lottery evidence DNS resolver", () => {
       reject6?.(Object.assign(new Error("cancelled"), { code: "ECANCELLED" }));
     });
     const lookup = createLotteryEvidenceCaptureSystemDnsLookup(() => ({
-      resolve4: () => new Promise<string[]>((_resolve, reject) => { reject4 = reject; }),
-      resolve6: () => new Promise<string[]>((_resolve, reject) => { reject6 = reject; }),
+      resolve4: () =>
+        new Promise<string[]>((_resolve, reject) => {
+          reject4 = reject;
+        }),
+      resolve6: () =>
+        new Promise<string[]>((_resolve, reject) => {
+          reject6 = reject;
+        }),
       cancel,
     }));
     const controller = new AbortController();
@@ -28,10 +34,12 @@ describe("lottery evidence DNS resolver", () => {
   });
 
   it("resolves all records and returns a deterministic pinned public address", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>().mockResolvedValue([
-      { address: "8.8.8.8", family: 4 },
-      { address: "2606:4700:4700::1111", family: 6 },
-    ]);
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValue([
+        { address: "8.8.8.8", family: 4 },
+        { address: "2606:4700:4700::1111", family: 6 },
+      ]);
 
     const destination = await resolveLotteryEvidenceCaptureDestination(
       "https://issuer.example.vn/rules.pdf",
@@ -57,24 +65,32 @@ describe("lottery evidence DNS resolver", () => {
   });
 
   it("rejects the complete DNS set when one answer is private", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>().mockResolvedValue([
-      { address: "8.8.8.8", family: 4 },
-      { address: "10.0.0.8", family: 4 },
-    ]);
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValue([
+        { address: "8.8.8.8", family: 4 },
+        { address: "10.0.0.8", family: 4 },
+      ]);
 
-    await expect(resolveLotteryEvidenceCaptureDestination(
-      "https://issuer.example.vn/",
-      dnsLookup,
-    )).rejects.toThrow(/DNS policy rejected/);
+    await expect(
+      resolveLotteryEvidenceCaptureDestination(
+        "https://issuer.example.vn/",
+        dnsLookup,
+      ),
+    ).rejects.toThrow(/DNS policy rejected/);
   });
 
   it("rejects empty DNS answers", async () => {
-    const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>().mockResolvedValue([]);
+    const dnsLookup = vi
+      .fn<LotteryEvidenceCaptureDnsLookup>()
+      .mockResolvedValue([]);
 
-    await expect(resolveLotteryEvidenceCaptureDestination(
-      "https://issuer.example.vn/",
-      dnsLookup,
-    )).rejects.toThrow(/DNS policy rejected/);
+    await expect(
+      resolveLotteryEvidenceCaptureDestination(
+        "https://issuer.example.vn/",
+        dnsLookup,
+      ),
+    ).rejects.toThrow(/DNS policy rejected/);
   });
 
   it("rejects malformed addresses and mismatched address families", async () => {
@@ -85,14 +101,18 @@ describe("lottery evidence DNS resolver", () => {
       { address: "8.8.8.8", family: 6 },
     ];
 
-    await expect(resolveLotteryEvidenceCaptureDestination(
-      "https://issuer.example.vn/",
-      malformed,
-    )).rejects.toThrow(/DNS policy rejected|metadata is invalid/);
-    await expect(resolveLotteryEvidenceCaptureDestination(
-      "https://issuer.example.vn/",
-      mismatched,
-    )).rejects.toThrow(/metadata is invalid/);
+    await expect(
+      resolveLotteryEvidenceCaptureDestination(
+        "https://issuer.example.vn/",
+        malformed,
+      ),
+    ).rejects.toThrow(/DNS policy rejected|metadata is invalid/);
+    await expect(
+      resolveLotteryEvidenceCaptureDestination(
+        "https://issuer.example.vn/",
+        mismatched,
+      ),
+    ).rejects.toThrow(/metadata is invalid/);
   });
 
   it("does not perform DNS for a public literal IP", async () => {
@@ -111,10 +131,12 @@ describe("lottery evidence DNS resolver", () => {
   it("rejects unsafe URLs before DNS", async () => {
     const dnsLookup = vi.fn<LotteryEvidenceCaptureDnsLookup>();
 
-    await expect(resolveLotteryEvidenceCaptureDestination(
-      "http://issuer.example.vn/",
-      dnsLookup,
-    )).rejects.toThrow(/destination rejected/i);
+    await expect(
+      resolveLotteryEvidenceCaptureDestination(
+        "http://issuer.example.vn/",
+        dnsLookup,
+      ),
+    ).rejects.toThrow(/destination rejected/i);
     expect(dnsLookup).not.toHaveBeenCalled();
   });
 
@@ -123,9 +145,11 @@ describe("lottery evidence DNS resolver", () => {
       throw new Error("private resolver topology");
     };
 
-    await expect(resolveLotteryEvidenceCaptureDestination(
-      "https://issuer.example.vn/",
-      dnsLookup,
-    )).rejects.toThrow("Evidence destination DNS resolution failed");
+    await expect(
+      resolveLotteryEvidenceCaptureDestination(
+        "https://issuer.example.vn/",
+        dnsLookup,
+      ),
+    ).rejects.toThrow("Evidence destination DNS resolution failed");
   });
 });

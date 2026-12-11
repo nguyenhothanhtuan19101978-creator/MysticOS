@@ -1,14 +1,16 @@
 import { createHash } from "node:crypto";
-import { createServer, request as httpsRequest, type RequestOptions } from "node:https";
+import {
+  createServer,
+  request as httpsRequest,
+  type RequestOptions,
+} from "node:https";
 import type { AddressInfo } from "node:net";
 import type { TLSSocket } from "node:tls";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LotterySourceEvidenceRecord } from "../../src/features/mystic-number-lab/contracts/LotterySourceEvidenceContracts.js";
 import type { LotterySourceRegistryEntry } from "../../src/features/mystic-number-lab/contracts/LotterySourceRegistryContracts.js";
 import type { XosombCaptureAuthorization } from "../../src/features/mystic-number-lab/contracts/XosombCaptureAuthorizationContracts.js";
-import type {
-  XosombCaptureImmutableStore,
-} from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
+import type { XosombCaptureImmutableStore } from "../../src/features/mystic-number-lab/contracts/XosombCaptureExecutionContracts.js";
 import { createXosombAuthorizedCaptureRequest } from "../../src/features/mystic-number-lab/ingestion/xosomb/createXosombAuthorizedCaptureRequest.js";
 import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
 import {
@@ -24,7 +26,9 @@ import { XosombLotteryEvidenceCaptureHttpsTransport } from "./XosombLotteryEvide
 const hostname = "issuer-one.example.vn";
 const origin = "https://" + hostname;
 const sourceUrl = origin + "/results/xsmb/2026-12-02";
-const responseBytes = new TextEncoder().encode("<html><h1>Synthetic XSMB integration</h1></html>");
+const responseBytes = new TextEncoder().encode(
+  "<html><h1>Synthetic XSMB integration</h1></html>",
+);
 const permissionHash = "sha256:" + "b".repeat(64);
 
 const permissionEvidence: LotterySourceEvidenceRecord = {
@@ -56,11 +60,13 @@ const registryEntry: LotterySourceRegistryEntry = {
   accessPolicy: "public",
   reviewStatus: "approved",
   effectiveFrom: "2026-01-01",
-  reviewEvidence: [{
-    sourceId: permissionEvidence.sourceId,
-    sourceRecordId: permissionEvidence.sourceRecordId,
-    contentHash: permissionEvidence.contentHash,
-  }],
+  reviewEvidence: [
+    {
+      sourceId: permissionEvidence.sourceId,
+      sourceRecordId: permissionEvidence.sourceRecordId,
+      contentHash: permissionEvidence.contentHash,
+    },
+  ],
 };
 
 const authorization: XosombCaptureAuthorization = {
@@ -96,7 +102,10 @@ const requestResult = createXosombAuthorizedCaptureRequest({
   requestedPath: "/results/xsmb/2026-12-02",
 });
 if (!requestResult.valid) {
-  throw new Error("Synthetic integration request fixture invalid: " + requestResult.issues.map(issue => issue.code).join(", "));
+  throw new Error(
+    "Synthetic integration request fixture invalid: " +
+      requestResult.issues.map((issue) => issue.code).join(", "),
+  );
 }
 const captureRequest = requestResult.value;
 
@@ -108,19 +117,25 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     const server = activeServer;
     activeServer = undefined;
     await new Promise<void>((resolve, reject) => {
-      server.close(error => error ? reject(error) : resolve());
+      server.close((error) => (error ? reject(error) : resolve()));
     });
   });
 
   it("runs authorization, pinned real TLS socket, exact-byte hashing and pending immutable storage together", async () => {
-    const observed: { host?: string; servername?: string; requests: number; peer?: string } = { requests: 0 };
+    const observed: {
+      host?: string;
+      servername?: string;
+      requests: number;
+      peer?: string;
+    } = { requests: 0 };
     const server = createServer(
       { key: TEST_TLS_PRIVATE_KEY, cert: TEST_TLS_CERTIFICATE },
       (incoming, outgoing) => {
         observed.requests += 1;
         observed.host = incoming.headers.host;
         const servername = (incoming.socket as TLSSocket).servername;
-        observed.servername = typeof servername === "string" ? servername : undefined;
+        observed.servername =
+          typeof servername === "string" ? servername : undefined;
         outgoing.writeHead(200, {
           "content-type": "text/html; charset=utf-8",
           "content-length": String(responseBytes.byteLength),
@@ -148,23 +163,36 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       return Object.freeze({
         hostname,
         port: 443 as const,
-        addresses: Object.freeze([Object.freeze({ address: "127.0.0.1", family: 4 })]),
+        addresses: Object.freeze([
+          Object.freeze({ address: "127.0.0.1", family: 4 }),
+        ]),
         pinnedAddress: "127.0.0.1",
         family: 4 as const,
         tlsServername: hostname,
       });
     });
 
-    const requestHop: LotteryEvidenceCaptureHttpsHop = async (url, destination, hopPolicy) => {
+    const requestHop: LotteryEvidenceCaptureHttpsHop = async (
+      url,
+      destination,
+      hopPolicy,
+    ) => {
       const hopResult = await requestLotteryEvidenceCapturePinnedHttpsHop(
         url,
         destination,
         hopPolicy,
-        ((options: RequestOptions, callback?: (response: import("node:http").IncomingMessage) => void) => httpsRequest({
-          ...options,
-          port: String(address.port),
-          ca: TEST_TLS_CERTIFICATE,
-        }, callback)) as unknown as typeof httpsRequest,
+        ((
+          options: RequestOptions,
+          callback?: (response: import("node:http").IncomingMessage) => void,
+        ) =>
+          httpsRequest(
+            {
+              ...options,
+              port: String(address.port),
+              ca: TEST_TLS_CERTIFICATE,
+            },
+            callback,
+          )) as unknown as typeof httpsRequest,
       );
       observed.peer = hopResult.connectedAddress;
       return hopResult;
@@ -175,9 +203,13 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       requestHop,
     });
 
-    const stored: Array<{ key: string; bytes: Uint8Array; contentHash: string }> = [];
+    const stored: Array<{
+      key: string;
+      bytes: Uint8Array;
+      contentHash: string;
+    }> = [];
     const store: XosombCaptureImmutableStore = {
-      putIfAbsent: vi.fn(async input => {
+      putIfAbsent: vi.fn(async (input) => {
         stored.push({
           key: input.key,
           bytes: Uint8Array.from(input.bytes),
@@ -194,7 +226,7 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       maxResponseBytes: 1024,
       maxRedirects: 5,
       timeoutMs: 5_000,
-      validateResolvedAddresses: addresses => {
+      validateResolvedAddresses: (addresses) => {
         policyAddresses.push([...addresses]);
         return addresses.length === 1 && addresses[0] === "127.0.0.1";
       },
@@ -220,7 +252,11 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     expect(observed.host).toBe(hostname);
     expect(observed.servername).toBe(hostname);
     expect(observed.peer).toBe("127.0.0.1");
-    expect(policyAddresses).toEqual([["127.0.0.1"], ["127.0.0.1"], ["127.0.0.1"]]);
+    expect(policyAddresses).toEqual([
+      ["127.0.0.1"],
+      ["127.0.0.1"],
+      ["127.0.0.1"],
+    ]);
 
     expect(result.storageKey).toBe(expectedKey);
     expect(result.manifest).toMatchObject({
@@ -235,7 +271,9 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
     expect(stored).toHaveLength(1);
     expect(stored[0]?.key).toBe(expectedKey);
     expect(stored[0]?.contentHash).toBe("sha256:" + digest);
-    expect(Array.from(stored[0]?.bytes ?? [])).toEqual(Array.from(responseBytes));
+    expect(Array.from(stored[0]?.bytes ?? [])).toEqual(
+      Array.from(responseBytes),
+    );
 
     // The real HTTPS helper only returns after checking the actual socket peer
     // against the injected loopback pin; the trace is validated again by adapter.
