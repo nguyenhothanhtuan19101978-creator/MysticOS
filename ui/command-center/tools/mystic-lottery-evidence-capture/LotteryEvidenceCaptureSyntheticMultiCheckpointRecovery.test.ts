@@ -132,6 +132,7 @@ describe("Synthetic multi-checkpoint local recovery drill", () => {
       },
     };
     const worker = new LotteryEvidenceCaptureWorker({
+      dependency: host.dependency,
       transport: {
         capture: async () => ({
           status: 200,

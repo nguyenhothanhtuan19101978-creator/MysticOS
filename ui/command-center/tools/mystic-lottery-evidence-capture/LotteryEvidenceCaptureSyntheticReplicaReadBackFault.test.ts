@@ -106,6 +106,7 @@ describe("Synthetic replica read-back fault injection", () => {
         },
       };
       const worker = new LotteryEvidenceCaptureWorker({
+      dependency: host.dependency,
         transport: {
           capture: async () => ({
             status: 200,

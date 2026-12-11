@@ -1,4 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
@@ -20,6 +23,7 @@ import {
   type LotteryEvidenceCaptureRuntimeStableWorkerOptions,
 } from "./LotteryEvidenceCaptureWorkerRuntime.js";
 import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 
 type ActiveResolution = Extract<
   LotteryEvidenceCaptureRecoveryStartupResolution,
@@ -216,7 +220,10 @@ function createRuntimeHarness(
 
 describe("LotteryEvidenceCaptureWorkerRuntime", () => {
   it("binds generation-owned audit/archive stores and preserves shared durable resources", () => {
-    const pointer = makePointer(1, "one");
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-runtime-binding-"));
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+    try {
+      const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
     const sharedDependencies = {
       attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
@@ -224,6 +231,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     };
     const archiveKeys = generateKeyPairSync("ed25519");
     const stableOptions: LotteryEvidenceCaptureRuntimeStableWorkerOptions = {
+      dependency: host.dependency,
       transport: {
         capture: async () => {
           throw new Error("the binding test must not perform network access");
@@ -272,6 +280,10 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       createLotteryEvidenceCaptureWorkerRuntimeFactory(stableOptions);
     const worker = factory({ targetPair: pair, sharedDependencies });
     expect(worker).toBeInstanceOf(LotteryEvidenceCaptureWorker);
+    } finally {
+      host.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it("starts only from a verified pointer and generation-pins capture", async () => {

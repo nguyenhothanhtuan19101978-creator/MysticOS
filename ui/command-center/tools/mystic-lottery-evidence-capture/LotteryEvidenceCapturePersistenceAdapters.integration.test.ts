@@ -77,6 +77,7 @@ describe("Lottery evidence concrete persistence adapters", () => {
     let clock = Date.parse("2026-11-26T03:00:00.000Z");
     let leaseTokenSequence = 0;
     const worker = new LotteryEvidenceCaptureWorker({
+      dependency: host.dependency,
       transport: { capture: transportCapture },
       store,
       audit,

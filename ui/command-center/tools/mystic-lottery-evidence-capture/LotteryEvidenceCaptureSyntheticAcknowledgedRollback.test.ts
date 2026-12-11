@@ -74,6 +74,7 @@ describe("Synthetic acknowledged archive rollback detection", () => {
       append: async (entryJson: string) => provider.append(entryJson),
     };
     const worker = new LotteryEvidenceCaptureWorker({
+      dependency: host.dependency,
       transport: {
         capture: async () => ({
           status: 200,

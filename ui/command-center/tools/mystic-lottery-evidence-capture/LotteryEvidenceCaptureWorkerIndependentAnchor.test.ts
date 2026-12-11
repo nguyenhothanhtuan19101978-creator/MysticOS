@@ -102,6 +102,7 @@ function createFixture(options?: {
   let clock = Date.parse("2026-12-05T00:01:00.000Z");
   const now = () => new Date((clock += 1_000));
   const worker = new LotteryEvidenceCaptureWorker({
+      dependency: host.dependency,
     transport: {
       capture: async () => {
         captureCount += 1;
