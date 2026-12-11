@@ -131,7 +131,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
 
   it("rejects sequence gaps and invalid link signatures without persisting them", async () => {
     const { databasePath, trustedKeys, entries } = fixture();
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
       .rejects.toThrow("sequence gap or rollback");
     expect(await provider.list()).toEqual([]);
@@ -144,7 +144,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
 
   it("refuses to extend an archive when a stored entry's previous digest is altered", async () => {
     const { databasePath, trustedKeys, entries } = fixture();
-    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
     provider.close();
 
@@ -160,7 +160,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     ).run(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken));
     tamper.close();
 
-    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     try {
       await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
         .rejects.toThrow("Checkpoint archive chain verification failed");
@@ -172,7 +172,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
 
   it("refuses to extend an archive when a stored entry's link signature is invalid", async () => {
     const { databasePath, trustedKeys, entries } = fixture();
-    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
     provider.close();
 
@@ -188,7 +188,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     ).run(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken));
     tamper.close();
 
-    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     try {
       await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
         .rejects.toThrow("Checkpoint archive chain verification failed");
@@ -200,7 +200,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
 
   it("refuses to extend an archive when a stored checkpoint record has been modified", async () => {
     const { databasePath, trustedKeys, entries } = fixture();
-    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    let provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     await provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]));
     provider.close();
 
@@ -217,7 +217,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     ).run(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(broken));
     tamper.close();
 
-    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     try {
       await expect(provider.append(serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[1])))
         .rejects.toThrow("Archive checkpoint digest mismatch");
@@ -276,7 +276,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
 
   it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
     const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
-    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys);
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
     const first = await archiveLotteryEvidenceCaptureAuditCheckpoint({
       checkpoint: entries[0].record.checkpoint,
       archiveRecordId: "coordinated-checkpoint-000001",
