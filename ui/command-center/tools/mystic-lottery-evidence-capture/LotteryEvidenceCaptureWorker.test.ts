@@ -772,7 +772,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey: checkpointKeys.publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
+    const audit =
+      new SqliteLotteryEvidenceCaptureAuditSink(
+        auditPath,
+        host.dependency,
+        {
       batchSize: 1,
       privateKey: checkpointKeys.privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -848,7 +852,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
+    const audit =
+      new SqliteLotteryEvidenceCaptureAuditSink(
+        auditPath,
+        host.dependency,
+        {
       batchSize: 1,
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -1021,7 +1029,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
+    const audit =
+      new SqliteLotteryEvidenceCaptureAuditSink(
+        auditPath,
+        host.dependency,
+        {
       batchSize: 1,
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -1129,7 +1141,11 @@ describe("LotteryEvidenceCaptureWorker", () => {
           ? { publicKey, status: "trusted" as const }
           : null,
     };
-    const audit = new SqliteLotteryEvidenceCaptureAuditSink(auditPath, host.dependency, {
+    const audit =
+      new SqliteLotteryEvidenceCaptureAuditSink(
+        auditPath,
+        host.dependency,
+        {
       batchSize: 1,
       privateKey,
       now: () => new Date("2026-12-03T03:00:00.000Z"),
@@ -1138,13 +1154,13 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
-      host.dependency,
+        host.dependency,
       );
     const providerB =
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         archivePath,
         trustedKeys,
-      host.dependency,
+        host.dependency,
       );
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
       join(directory, "attempts.sqlite"),
@@ -1281,7 +1297,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         join(directory, "archive.sqlite"),
         trustedKeys,
-      host.dependency,
+        host.dependency,
       );
     const ledger = new MemoryAttemptLedger();
     const common = {
@@ -1373,7 +1389,7 @@ describe("LotteryEvidenceCaptureWorker", () => {
       new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         join(directory, "archive.sqlite"),
         trustedKeys,
-      host.dependency,
+        host.dependency,
       );
     const ledger = new MemoryAttemptLedger();
     const common = {
