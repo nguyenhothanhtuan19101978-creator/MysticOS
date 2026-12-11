@@ -9,6 +9,16 @@ import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLot
 import {
   openLotteryEvidenceCaptureQuiescenceHost,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
+  promoteLotteryEvidenceCaptureRecoveryCandidate,
+  type LotteryEvidenceCaptureRecoveryActivationStore,
+  type LotteryEvidenceCaptureRecoveryLiveStatePointer,
+} from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type {
+  LotteryEvidenceCaptureSqliteRecoveryAuditStore,
+  LotteryEvidenceCaptureSqliteRecoveryArchiveStore,
+  LotteryEvidenceCaptureSqliteRecoveryTrust,
+} from "./LotteryEvidenceCaptureSqliteRecovery.js";
 
 const fixtureRoots: string[] = [];
 const fixtureHosts: Array<ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>> = [];
@@ -25,16 +35,6 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 });
-import {
-  promoteLotteryEvidenceCaptureRecoveryCandidate,
-  type LotteryEvidenceCaptureRecoveryActivationStore,
-  type LotteryEvidenceCaptureRecoveryLiveStatePointer,
-} from "./LotteryEvidenceCaptureRecoveryActivation.js";
-import type {
-  LotteryEvidenceCaptureSqliteRecoveryAuditStore,
-  LotteryEvidenceCaptureSqliteRecoveryArchiveStore,
-  LotteryEvidenceCaptureSqliteRecoveryTrust,
-} from "./LotteryEvidenceCaptureSqliteRecovery.js";
 
 const createdAt = "2026-12-05T10:00:00.000Z";
 const ZERO_HASH = "0".repeat(64);
