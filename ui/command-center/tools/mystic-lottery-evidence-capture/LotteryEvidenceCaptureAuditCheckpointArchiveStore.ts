@@ -5,6 +5,10 @@ import {
   type LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
   verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
   type LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   type LotteryEvidenceCaptureAuditCheckpointArchiveChainVerification,
@@ -97,13 +101,19 @@ export function parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
 export async function appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(input: {
   readonly entry: LotteryEvidenceCaptureAuditCheckpointArchiveChainEntry;
   readonly publisher: LotteryEvidenceCaptureAuditCheckpointArchivePublisher;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 }): Promise<{ readonly archiveRecordId: string }> {
-  const serialized = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(input.entry);
-  const result = await input.publisher.append(serialized);
-  if (result.archiveRecordId !== input.entry.record.archiveRecordId) {
-    throw new Error("Archive publisher returned a mismatched record identity");
-  }
-  return Object.freeze({ archiveRecordId: result.archiveRecordId });
+  const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+    input.dependency,
+  ]).coordinator;
+  return coordinator.runParticipant("archive.append", async () => {
+    const serialized = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(input.entry);
+    const result = await input.publisher.append(serialized);
+    if (result.archiveRecordId !== input.entry.record.archiveRecordId) {
+      throw new Error("Archive publisher returned a mismatched record identity");
+    }
+    return Object.freeze({ archiveRecordId: result.archiveRecordId });
+  });
 }
 
 /**

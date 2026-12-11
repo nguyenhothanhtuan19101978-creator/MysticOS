@@ -308,37 +308,108 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     provider.close();
   });
 
-  it("archives successive audit-sink checkpoints through the coordinator and verifies each persisted head", async () => {
+  it("archives successive checkpoints under one checkpoint.recovery lease and nested archive.append", async () => {
     const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
     const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(databasePath, trustedKeys, dependency);
-    const first = await archiveLotteryEvidenceCaptureAuditCheckpoint({
-      checkpoint: entries[0].record.checkpoint,
-      archiveRecordId: "coordinated-checkpoint-000001",
-      keyId: "archive-test-key",
-      keyVersion: 1,
-      archivedAt: "2026-12-05T09:00:00.000Z",
-      privateKey,
-      publisher: provider,
-      reader: provider,
+    const observedLeaseIds = new Set<string>();
+    const scopedReader = {
+      async list() {
+        const snapshot = dependency.coordinator.getCurrentOperationSnapshot();
+        expect(snapshot?.operationKind).toBe("checkpoint.recovery");
+        if (snapshot?.leaseId) observedLeaseIds.add(snapshot.leaseId);
+        return provider.list();
+      },
+      async get(id: string) {
+        const snapshot = dependency.coordinator.getCurrentOperationSnapshot();
+        expect(snapshot?.operationKind).toBe("checkpoint.recovery");
+        if (snapshot?.leaseId) observedLeaseIds.add(snapshot.leaseId);
+        return provider.get(id);
+      },
+    };
+    const scopedPublisher = {
+      async append(canonicalEntry: string) {
+        const snapshot = dependency.coordinator.getCurrentOperationSnapshot();
+        expect(snapshot?.operationKind).toBe("checkpoint.recovery");
+        expect(snapshot?.participantIds).toContain("archive.append");
+        if (snapshot?.leaseId) observedLeaseIds.add(snapshot.leaseId);
+        return provider.append(canonicalEntry);
+      },
+    };
+    try {
+      const first = await archiveLotteryEvidenceCaptureAuditCheckpoint({
+        checkpoint: entries[0].record.checkpoint,
+        archiveRecordId: "coordinated-checkpoint-000001",
+        keyId: "archive-test-key",
+        keyVersion: 1,
+        archivedAt: "2026-12-05T09:00:00.000Z",
+        privateKey,
+        publisher: scopedPublisher,
+        reader: scopedReader,
+        trustedKeys,
+        dependency,
+      });
+      expect(first).toMatchObject({ archiveSequence: 1, chainValid: true });
+      const second = await archiveLotteryEvidenceCaptureAuditCheckpoint({
+        checkpoint: entries[1].record.checkpoint,
+        archiveRecordId: "coordinated-checkpoint-000002",
+        keyId: "archive-test-key",
+        keyVersion: 1,
+        archivedAt: "2026-12-05T09:01:00.000Z",
+        privateKey,
+        publisher: scopedPublisher,
+        reader: scopedReader,
+        trustedKeys,
+        dependency,
+      });
+      expect(second).toMatchObject({ archiveSequence: 2, chainValid: true });
+      expect(await provider.list()).toEqual([
+        "coordinated-checkpoint-000001",
+        "coordinated-checkpoint-000002",
+      ]);
+      expect(observedLeaseIds.size).toBe(2);
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      provider.close();
+    }
+  });
+
+  it("rejects checkpoint archive admission while the coordinator is freezing before reading or publishing", async () => {
+    const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
+    const provider = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      databasePath,
       trustedKeys,
-    });
-    expect(first).toMatchObject({ archiveSequence: 1, chainValid: true });
-    const second = await archiveLotteryEvidenceCaptureAuditCheckpoint({
-      checkpoint: entries[1].record.checkpoint,
-      archiveRecordId: "coordinated-checkpoint-000002",
-      keyId: "archive-test-key",
-      keyVersion: 1,
-      archivedAt: "2026-12-05T09:01:00.000Z",
-      privateKey,
-      publisher: provider,
-      reader: provider,
-      trustedKeys,
-    });
-    expect(second).toMatchObject({ archiveSequence: 2, chainValid: true });
-    expect(await provider.list()).toEqual([
-      "coordinated-checkpoint-000001",
-      "coordinated-checkpoint-000002",
-    ]);
-    provider.close();
+      dependency,
+    );
+    let readStarted = false;
+    const reader = {
+      async list() {
+        readStarted = true;
+        return provider.list();
+      },
+      get: provider.get.bind(provider),
+    };
+    const freezeAttempt = dependency.coordinator.beginFreeze();
+    try {
+      await expect(archiveLotteryEvidenceCaptureAuditCheckpoint({
+        checkpoint: entries[0].record.checkpoint,
+        archiveRecordId: "freeze-blocked-checkpoint",
+        keyId: "archive-test-key",
+        keyVersion: 1,
+        archivedAt: "2026-12-05T09:02:00.000Z",
+        privateKey,
+        publisher: provider,
+        reader,
+        trustedKeys,
+        dependency,
+      })).rejects.toThrow(/rejects new operations while mode is FREEZING/);
+      expect(readStarted).toBe(false);
+      expect(await provider.list()).toEqual([]);
+    } finally {
+      dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freezeAttempt,
+        "test_checkpoint_archive_freeze_abort",
+      );
+      provider.close();
+    }
   });
 });

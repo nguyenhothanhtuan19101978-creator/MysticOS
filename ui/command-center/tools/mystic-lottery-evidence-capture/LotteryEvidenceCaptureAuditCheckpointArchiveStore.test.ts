@@ -1,5 +1,9 @@
 import { generateKeyPairSync } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 import {
   createLotteryEvidenceCaptureAuditCheckpoint,
 } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
@@ -17,6 +21,19 @@ import {
   readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
   serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+
+let host: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>;
+let rootDirectory: string;
+
+beforeEach(() => {
+  rootDirectory = mkdtempSync(join(tmpdir(), "mystic-checkpoint-store-test-"));
+  host = openLotteryEvidenceCaptureAttemptLedgerTestHost(rootDirectory);
+});
+
+afterEach(() => {
+  host.close();
+  rmSync(rootDirectory, { recursive: true, force: true });
+});
 
 function createFixture() {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -125,7 +142,7 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveStore", () => {
     const provider = new FakeArchiveProvider();
     for (const entry of entries) {
       await expect(appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-        entry, publisher: provider,
+        entry, publisher: provider, dependency: host.dependency,
       })).resolves.toEqual({ archiveRecordId: entry.record.archiveRecordId });
     }
     const result = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
@@ -141,11 +158,36 @@ describe("LotteryEvidenceCaptureAuditCheckpointArchiveStore", () => {
     });
   });
 
+  it("guards a direct chain-entry append with its own archive.append lease", async () => {
+    const { entries } = createFixture();
+    const provider = new FakeArchiveProvider();
+    let observedOperation: string | undefined;
+    let observedParticipants: readonly string[] | undefined;
+    const observingPublisher: LotteryEvidenceCaptureAuditCheckpointArchivePublisher = {
+      append: async (canonicalRecord) => {
+        const snapshot = host.dependency.coordinator.getCurrentOperationSnapshot();
+        observedOperation = snapshot?.operationKind;
+        observedParticipants = snapshot?.participantIds;
+        return provider.append(canonicalRecord);
+      },
+    };
+
+    await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+      entry: entries[0],
+      publisher: observingPublisher,
+      dependency: host.dependency,
+    });
+
+    expect(observedOperation).toBe("direct:archive.append");
+    expect(observedParticipants).toContain("archive.append");
+    expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
   it("fails closed when the provider returns bytes under a different record identity", async () => {
     const { entries, trustedKeys } = createFixture();
     const provider = new FakeArchiveProvider();
     await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-      entry: entries[0], publisher: provider,
+      entry: entries[0], publisher: provider, dependency: host.dependency,
     });
     const mismatchedReader: LotteryEvidenceCaptureAuditCheckpointArchiveReader = {
       get: async () => serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[0]),

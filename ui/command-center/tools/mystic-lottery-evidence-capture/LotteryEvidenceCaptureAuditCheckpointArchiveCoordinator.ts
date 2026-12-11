@@ -6,11 +6,15 @@ import {
   type LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import type { LotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
 import {
+  appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
-  serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 
 export interface LotteryEvidenceCaptureAuditCheckpointArchiveCoordinatorResult {
@@ -36,7 +40,12 @@ export async function archiveLotteryEvidenceCaptureAuditCheckpoint(input: {
   readonly publisher: LotteryEvidenceCaptureAuditCheckpointArchivePublisher;
   readonly reader: LotteryEvidenceCaptureAuditCheckpointArchiveReader;
   readonly trustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
 }): Promise<LotteryEvidenceCaptureAuditCheckpointArchiveCoordinatorResult> {
+  const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+    input.dependency,
+  ]).coordinator;
+  return coordinator.runOperation("checkpoint.recovery", async () => {
   const before = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
     reader: input.reader,
     trustedKeys: input.trustedKeys,
@@ -67,11 +76,11 @@ export async function archiveLotteryEvidenceCaptureAuditCheckpoint(input: {
     record,
     privateKey: input.privateKey,
   });
-  const serialized = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
-  const appended = await input.publisher.append(serialized);
-  if (appended.archiveRecordId !== input.archiveRecordId) {
-    throw new Error("Checkpoint archive publisher returned a mismatched identity");
-  }
+  await appendLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+    entry,
+    publisher: input.publisher,
+    dependency: input.dependency,
+  });
 
   const after = await readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
     reader: input.reader,
@@ -86,5 +95,6 @@ export async function archiveLotteryEvidenceCaptureAuditCheckpoint(input: {
     archiveSequence: entry.archiveSequence,
     checkpointDigest: record.checkpointDigest,
     chainValid: true,
+   });
   });
 }
