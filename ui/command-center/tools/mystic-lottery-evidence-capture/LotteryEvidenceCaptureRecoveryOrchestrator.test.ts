@@ -297,6 +297,7 @@ async function makeHarness() {
       targetPairResolver: overrides.targetPairResolver ?? resolver,
       activationStore: overrides.activationStore ?? activationStore,
       trust: overrides.trust ?? trust,
+      dependency: overrides.dependency ?? quiescenceHost.dependency,
     });
   }
 
@@ -769,6 +770,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       targetPairResolver: reopenedResolver,
       activationStore: reopenedActivationStore,
       trust: harness.trust,
+      dependency: harness.quiescenceHost.dependency,
     });
     const result = await restarted.resolveCurrent();
     expect(result.disposition).toBe("active-and-verified");
