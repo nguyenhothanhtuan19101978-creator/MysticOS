@@ -293,12 +293,17 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
     readonly snapshot: LotteryEvidenceCaptureRecoverySnapshot;
     readonly activationId: string;
   }): Promise<LotteryEvidenceCaptureRecoveryOrchestrationResult> {
+    let operationStarted = false;
     try {
       return await this.dependency.coordinator.runOperation(
         "recovery.orchestrator",
-        () => this.recoverWithinOperation(input),
+        () => {
+          operationStarted = true;
+          return this.recoverWithinOperation(input);
+        },
       );
     } catch (error) {
+      if (operationStarted) throw error;
       return {
         disposition: "rejected-before-write",
         stage: "quiescence-admission",
