@@ -348,7 +348,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
             throw new AggregateError(
               [error, closeError],
               "Recovery completed but its result could not be delivered after quiescence lease release failed, and the resolved target pair could not be closed",
-              { cause: error },
+              { cause: closeError },
             );
           }
         }
