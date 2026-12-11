@@ -90,7 +90,7 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
             rejectedPath,
             f.dependency,
           ),
-      ).toThrow("Quiescence coordinator is closed");
+      ).toThrow("Canonical quiescence coordinator host is no longer registered");
       expect(existsSync(rejectedPath)).toBe(false);
     } finally {
       f.cleanup();
