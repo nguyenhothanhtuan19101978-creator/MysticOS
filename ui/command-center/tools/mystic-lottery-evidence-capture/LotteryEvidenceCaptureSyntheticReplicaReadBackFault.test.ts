@@ -38,6 +38,7 @@ describe("Synthetic replica read-back fault injection", () => {
       const { privateKey, publicKey } = generateKeyPairSync("ed25519");
       const audit = new SqliteLotteryEvidenceCaptureAuditSink(
         join(directory, "audit.sqlite"),
+        host.dependency,
         {
           batchSize: 1,
           privateKey,
