@@ -359,6 +359,23 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       ).toThrow(/not issued by the canonical host bootstrap/);
       expect(existsSync(targetRoot)).toBe(false);
 
+      const aliasedRoot = join(rootDirectory, "aliased-registry");
+      const aliasedHost = openLotteryEvidenceCaptureQuiescenceHost({
+        databasePath: join(
+          aliasedRoot,
+          "recovery-target-pair-registry.sqlite",
+        ),
+      });
+      rememberClosable(aliasedHost);
+      expect(
+        () =>
+          new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+            rootDirectory: aliasedRoot,
+            archiveTrustedKeys,
+            dependency: aliasedHost.dependency,
+          }),
+      ).toThrow(/require distinct database paths/);
+
       const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
         rootDirectory: targetRoot,
         archiveTrustedKeys,
