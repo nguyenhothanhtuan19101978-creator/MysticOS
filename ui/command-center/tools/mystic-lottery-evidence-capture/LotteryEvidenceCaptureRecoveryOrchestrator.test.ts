@@ -27,6 +27,9 @@ import {
   SqliteLotteryEvidenceCaptureRecoveryActivationStore,
 } from "./SqliteLotteryEvidenceCaptureRecoveryActivationStore.js";
 import {
+  openLotteryEvidenceCaptureQuiescenceHost,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
   exportLotteryEvidenceCaptureSqliteRecoverySnapshot,
   type LotteryEvidenceCaptureSqliteRecoveryTrust,
 } from "./LotteryEvidenceCaptureSqliteRecovery.js";
@@ -245,8 +248,13 @@ async function makeHarness() {
     rootDirectory: targetRoot,
     archiveTrustedKeys: trust.archiveTrustedKeys,
   });
+  const quiescenceHost = openLotteryEvidenceCaptureQuiescenceHost({
+    databasePath: join(rootDirectory, "quiescence.sqlite"),
+  });
+  rememberClosable(quiescenceHost);
   const activationStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
     join(rootDirectory, "activation.sqlite"),
+    quiescenceHost.dependency,
   );
   rememberClosable(resolver);
   rememberClosable(activationStore);
@@ -274,6 +282,7 @@ async function makeHarness() {
 
   return {
     rootDirectory,
+    quiescenceHost,
     targetRoot,
     snapshot,
     trust,
@@ -525,6 +534,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     });
     const reopenedActivationStore = new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
       join(harness.rootDirectory, "activation.sqlite"),
+      harness.quiescenceHost.dependency,
     );
     rememberClosable(reopenedResolver);
     rememberClosable(reopenedActivationStore);
