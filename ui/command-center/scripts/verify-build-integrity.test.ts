@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 
@@ -50,9 +51,9 @@ function verifyManifest(
       !entry.file ||
       entry.file.startsWith("/") ||
       entry.file.includes("\\") ||
-      entry.file.split("/").some(
-        (part) => !part || part === "." || part === "..",
-      )
+      entry.file
+        .split("/")
+        .some((part) => !part || part === "." || part === "..")
     ) {
       throw new Error("Invalid path.");
     }
@@ -93,9 +94,9 @@ describe("build artifact integrity manifest v2", () => {
   it("rejects missing files", () => {
     const files = { ...payload };
     delete (files as Record<string, Uint8Array>)["icons.svg"];
-    expect(() =>
-      verifyManifest(makeManifest(), files),
-    ).toThrow(/missing|coverage/i);
+    expect(() => verifyManifest(makeManifest(), files)).toThrow(
+      /missing|coverage/i,
+    );
   });
 
   it("rejects unlisted files of any extension", () => {

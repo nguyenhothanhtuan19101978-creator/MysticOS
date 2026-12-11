@@ -1,9 +1,13 @@
+// @vitest-environment node
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const workflow = await readFile(
-  resolve(process.cwd(), "../../.github/workflows/mysticos-signed-release-provenance.yml"),
+  resolve(
+    process.cwd(),
+    "../../.github/workflows/mysticos-signed-release-provenance.yml",
+  ),
   "utf8",
 );
 const verifier = await readFile(
@@ -15,7 +19,9 @@ describe("signed release workflow enforcement", () => {
   it("builds only from the exact requested release tag and captures its full commit SHA", () => {
     expect(workflow).toContain("workflow_dispatch:");
     expect(workflow).toContain("ref: ${{ inputs.release_tag }}");
-    expect(workflow).toContain('git rev-parse "refs/tags/$RELEASE_TAG^{commit}"');
+    expect(workflow).toContain(
+      'git rev-parse "refs/tags/$RELEASE_TAG^{commit}"',
+    );
     expect(workflow).toContain("git rev-parse HEAD");
     expect(workflow).toContain('echo "sha=$head_commit"');
     expect(workflow).toContain("npm ci");
@@ -55,7 +61,11 @@ describe("signed release workflow enforcement", () => {
     expect(verifier).toContain("verifyIndependentBuildProvenance");
     expect(verifier).toContain("resolveTrustedReleaseKey");
     expect(verifier).toContain("MYSTICOS_EXPECTED_RELEASE_SOURCE_REVISION");
-    expect(verifier).toContain("MYSTICOS_RELEASE_ATTESTATION_PATH is required when strict signature verification is enabled.");
-    expect(verifier).toContain("An independently supplied expected release source revision is required");
+    expect(verifier).toContain(
+      "MYSTICOS_RELEASE_ATTESTATION_PATH is required when strict signature verification is enabled.",
+    );
+    expect(verifier).toContain(
+      "An independently supplied expected release source revision is required",
+    );
   });
 });
