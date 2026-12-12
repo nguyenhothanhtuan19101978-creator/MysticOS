@@ -62,37 +62,210 @@ function fileHash(databasePath: string): string {
     .digest("hex");
 }
 
-function canonicalDigest(version: number): string {
-  const participants = [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort();
-  const operations = Object.entries(
-    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
-  )
+const CANONICAL_PARTICIPANTS = [
+  "activation.bootstrap",
+  "activation.cas",
+  "anchor.advance",
+  "anchor.prepared.bootstrap",
+  "anchor.prepared.clear",
+  "anchor.prepared.persist",
+  "anchor.provider.cas",
+  "archive.append",
+  "archive.bootstrap",
+  "archive.restore",
+  "attempt.bootstrap",
+  "attempt.mark-audited",
+  "attempt.mark-stored",
+  "attempt.renew",
+  "attempt.reserve",
+  "audit.append",
+  "audit.bootstrap",
+  "audit.outbox.acknowledge",
+  "audit.outbox.prepare",
+  "audit.restore",
+  "capture.worker.direct",
+  "capture.worker.runtime",
+  "capture.xosomb.direct",
+  "object.publish",
+  "recovery.factory",
+  "recovery.orchestrator",
+  "recovery.restore",
+  "registry.bootstrap",
+  "registry.register",
+] as const;
+
+const HISTORICAL_MANIFEST_V2_OPERATIONS = {
+  "anchor.advance": [
+    "anchor.advance",
+    "anchor.prepared.clear",
+    "anchor.prepared.persist",
+    "anchor.provider.cas",
+  ],
+  "checkpoint.recovery": [
+    "archive.append",
+    "audit.outbox.acknowledge",
+    "audit.outbox.prepare",
+  ],
+  "lottery-worker.capture": [
+    "anchor.advance",
+    "anchor.prepared.clear",
+    "anchor.prepared.persist",
+    "anchor.provider.cas",
+    "archive.append",
+    "attempt.mark-audited",
+    "attempt.mark-stored",
+    "attempt.renew",
+    "attempt.reserve",
+    "audit.append",
+    "audit.outbox.acknowledge",
+    "audit.outbox.prepare",
+    "capture.worker.direct",
+    "object.publish",
+  ],
+  "lottery-worker.runtime-capture": [
+    "anchor.advance",
+    "anchor.prepared.clear",
+    "anchor.prepared.persist",
+    "anchor.provider.cas",
+    "archive.append",
+    "attempt.mark-audited",
+    "attempt.mark-stored",
+    "attempt.renew",
+    "attempt.reserve",
+    "audit.append",
+    "audit.outbox.acknowledge",
+    "audit.outbox.prepare",
+    "capture.worker.direct",
+    "capture.worker.runtime",
+    "object.publish",
+  ],
+  "recovery.factory": [
+    "archive.bootstrap",
+    "audit.bootstrap",
+    "recovery.factory",
+  ],
+  "recovery.orchestrator": [
+    "activation.bootstrap",
+    "activation.cas",
+    "archive.bootstrap",
+    "archive.restore",
+    "audit.bootstrap",
+    "audit.restore",
+    "recovery.factory",
+    "recovery.orchestrator",
+    "recovery.restore",
+    "registry.bootstrap",
+    "registry.register",
+  ],
+  "recovery.restore": [
+    "archive.restore",
+    "audit.restore",
+    "recovery.restore",
+  ],
+  "xosomb.capture": [
+    "attempt.mark-audited",
+    "attempt.mark-stored",
+    "attempt.renew",
+    "attempt.reserve",
+    "audit.append",
+    "capture.xosomb.direct",
+    "object.publish",
+  ],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+const TARGET_MANIFEST_V3_OPERATIONS = {
+  ...HISTORICAL_MANIFEST_V2_OPERATIONS,
+  "recovery.orchestrator": [
+    "activation.bootstrap",
+    "activation.cas",
+    "archive.append",
+    "archive.bootstrap",
+    "archive.restore",
+    "audit.bootstrap",
+    "audit.restore",
+    "recovery.factory",
+    "recovery.orchestrator",
+    "recovery.restore",
+    "registry.bootstrap",
+    "registry.register",
+  ],
+  "recovery.restore": [
+    "archive.append",
+    "archive.restore",
+    "audit.restore",
+    "recovery.restore",
+  ],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+function canonicalManifestBytes(
+  schemaVersion: number,
+  operations: Readonly<Record<string, readonly string[]>>,
+  participants: readonly string[] = CANONICAL_PARTICIPANTS,
+): string {
+  const canonicalOperations = Object.entries(operations)
     .sort(([left], [right]) => left.localeCompare(right))
     .map(([kind, ids]) => [kind, [...ids].sort()]);
-  return createHash("sha256")
-    .update(JSON.stringify({ schemaVersion: version, participants, operations }))
-    .digest("hex");
+  return JSON.stringify({
+    schemaVersion,
+    participants: [...participants].sort(),
+    operations: canonicalOperations,
+  });
+}
+
+function sha256(value: string): string {
+  return createHash("sha256").update(value, "utf8").digest("hex");
+}
+
+const HISTORICAL_MANIFEST_V1_CANONICAL_BYTES = canonicalManifestBytes(
+  1,
+  HISTORICAL_MANIFEST_V2_OPERATIONS,
+);
+const HISTORICAL_MANIFEST_V2_CANONICAL_BYTES = canonicalManifestBytes(
+  2,
+  HISTORICAL_MANIFEST_V2_OPERATIONS,
+);
+const TARGET_MANIFEST_V3_CANONICAL_BYTES = canonicalManifestBytes(
+  3,
+  TARGET_MANIFEST_V3_OPERATIONS,
+);
+
+function currentPolicyCanonicalBytes(): string {
+  return canonicalManifestBytes(
+    3,
+    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
+  );
 }
 
 describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
-  it("keeps the historical v1/v2 identities frozen and computes the current v3 policy digest", () => {
-    expect(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST).toBe(
-      "f558268df239b7e8b2f557fdcd7ab4d1bbc088b6cf4c38b5567df825aae9de92",
+  it("pins canonical v1/v2/v3 manifests independently of the mutable live policy", () => {
+    expect(sha256(HISTORICAL_MANIFEST_V1_CANONICAL_BYTES)).toBe(
+      HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST,
     );
-    expect(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST).toBe(
-      "1ebf453066706558b0850a7ade2292df0ffe83b1ae1362b3016acf1aaac69617",
+    expect(sha256(HISTORICAL_MANIFEST_V2_CANONICAL_BYTES)).toBe(
+      HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
     );
-    expect(canonicalDigest(3)).toBe(
+    expect(sha256(TARGET_MANIFEST_V3_CANONICAL_BYTES)).toBe(
       CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
     );
+    expect(currentPolicyCanonicalBytes()).toBe(
+      TARGET_MANIFEST_V3_CANONICAL_BYTES,
+    );
     expect(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS).toHaveLength(29);
+    expect([...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort()).toEqual(
+      [...CANONICAL_PARTICIPANTS].sort(),
+    );
     expect(
-      LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES["recovery.restore"],
+      HISTORICAL_MANIFEST_V2_OPERATIONS["recovery.restore"],
+    ).not.toContain("archive.append");
+    expect(
+      HISTORICAL_MANIFEST_V2_OPERATIONS["recovery.orchestrator"],
+    ).not.toContain("archive.append");
+    expect(
+      TARGET_MANIFEST_V3_OPERATIONS["recovery.restore"],
     ).toContain("archive.append");
     expect(
-      LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES[
-        "recovery.orchestrator"
-      ],
+      TARGET_MANIFEST_V3_OPERATIONS["recovery.orchestrator"],
     ).toContain("archive.append");
   });
 
