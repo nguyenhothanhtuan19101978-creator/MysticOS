@@ -111,14 +111,31 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(
   const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
     input.dependency,
   ]).coordinator;
-  return coordinator.runOperation("recovery.restore", () =>
-    coordinator.runParticipant("recovery.restore", () =>
-      restoreLotteryEvidenceCaptureSqliteRecoverySnapshotWithinOperation(
-        input,
-        coordinator,
+  return coordinator
+    .runOperation("recovery.restore", () =>
+      coordinator.runParticipant("recovery.restore", () =>
+        restoreLotteryEvidenceCaptureSqliteRecoverySnapshotWithinOperation(
+          input,
+          coordinator,
+        ),
       ),
-    ),
-  );
+    )
+    .catch((error: unknown) => {
+      if (
+        error instanceof AggregateError &&
+        error.message === "One or more nested quiescence participants failed"
+      ) {
+        const restoreFailure = error.errors.find(
+          (nestedError): nestedError is Error =>
+            nestedError instanceof Error &&
+            nestedError.message.startsWith(
+              "SQLite recovery restore failed; discard BOTH target databases and retry with new empty targets:",
+            ),
+        );
+        if (restoreFailure) throw restoreFailure;
+      }
+      throw error;
+    });
 }
 
 async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshotWithinOperation(
