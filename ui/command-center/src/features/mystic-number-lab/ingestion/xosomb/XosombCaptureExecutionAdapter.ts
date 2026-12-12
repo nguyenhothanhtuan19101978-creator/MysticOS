@@ -12,6 +12,7 @@ import type { XosombAuthorizedCaptureManifest } from "../../contracts/XosombAuth
 import { validateXosombAuthorizedCaptureManifest, validateXosombAuthorizedCaptureRequest } from "../../validation/validateXosombAuthorizedCapture";
 import { validateXosombCaptureAuthorization } from "../../validation/validateXosombCaptureAuthorization";
 import { getXosombAuthorizationEvaluationDate } from "./XosombCaptureClock";
+import { assertLotteryEvidenceCaptureQuiescenceDependencyGraph } from "../../../../../tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 const ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 
@@ -79,6 +80,7 @@ export class XosombCaptureExecutionAdapter {
 
     constructor(options: XosombCaptureExecutionAdapterOptions) {
         this.options = options;
+        assertLotteryEvidenceCaptureQuiescenceDependencyGraph([options.dependency]);
         if (!Number.isSafeInteger(options.maxResponseBytes) || options.maxResponseBytes < 1) {
             throw new Error("maxResponseBytes must be a positive safe integer");
         }
@@ -99,6 +101,12 @@ export class XosombCaptureExecutionAdapter {
     }
 
     async execute(input: XosombCaptureExecutionInput): Promise<XosombCaptureExecutionResult> {
+        const coordinator = this.options.dependency.coordinator;
+        const parent = coordinator.getCurrentOperationSnapshot();
+        if (!parent || parent.operationKind !== "xosomb.capture" ||
+            !parent.participantIds.includes("capture.xosomb.direct")) {
+            fail("XOSOMB_EXECUTION_SCOPE_REQUIRED", "XOSOMB adapter execution is permitted only inside its owning Worker operation.");
+        }
         if (!input || typeof input !== "object") fail("INVALID_XOSOMB_EXECUTION_INPUT", "Execution input must be an object.");
         if (typeof input.captureId !== "string" || !ID.test(input.captureId)) {
             fail("INVALID_XOSOMB_CAPTURE_ID", "captureId must be a stable identifier.");
@@ -283,16 +291,19 @@ export class XosombCaptureExecutionAdapter {
         }
 
         const storageKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
-        const stored = await this.options.store.putIfAbsent({
-            key: storageKey,
-            bytes,
-            contentHash,
-            manifest
+        const storedStorageKey = await coordinator.runParticipant("object.publish", async () => {
+            const stored = await this.options.store.putIfAbsent({
+                key: storageKey,
+                bytes,
+                contentHash,
+                manifest
+            });
+            if (!stored || stored.storageKey !== storageKey) {
+                fail("XOSOMB_IMMUTABLE_STORE_KEY_MISMATCH", "Immutable store did not confirm the content-addressed storage key.");
+            }
+            return stored.storageKey;
         });
-        if (!stored || stored.storageKey !== storageKey) {
-            fail("XOSOMB_IMMUTABLE_STORE_KEY_MISMATCH", "Immutable store did not confirm the content-addressed storage key.");
-        }
 
-        return Object.freeze({ manifest, storageKey: stored.storageKey });
+        return Object.freeze({ manifest, storageKey: storedStorageKey });
     }
 }
