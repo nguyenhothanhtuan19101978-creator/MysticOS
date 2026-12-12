@@ -90,7 +90,9 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
             rejectedPath,
             f.dependency,
           ),
-      ).toThrow("Canonical quiescence coordinator host is no longer registered");
+      ).toThrow(
+        "Canonical quiescence coordinator host is no longer registered",
+      );
       expect(existsSync(rejectedPath)).toBe(false);
     } finally {
       f.cleanup();
@@ -396,8 +398,12 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
         manifest,
         storedAt: "2026-11-26T03:00:10.000Z",
       };
-      expect((await ledger.markStored(storedInput)).disposition).toBe("advanced");
-      expect((await ledger.markStored(storedInput)).disposition).toBe("already_applied");
+      expect((await ledger.markStored(storedInput)).disposition).toBe(
+        "advanced",
+      );
+      expect((await ledger.markStored(storedInput)).disposition).toBe(
+        "already_applied",
+      );
       expect(
         (
           await ledger.markStored({
@@ -413,8 +419,12 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
         leaseToken: "lease-a",
         auditedAt: "2026-11-26T03:00:20.000Z",
       };
-      expect((await ledger.markAudited(auditedInput)).disposition).toBe("advanced");
-      expect((await ledger.markAudited(auditedInput)).disposition).toBe("already_applied");
+      expect((await ledger.markAudited(auditedInput)).disposition).toBe(
+        "advanced",
+      );
+      expect((await ledger.markAudited(auditedInput)).disposition).toBe(
+        "already_applied",
+      );
       expect(
         (
           await ledger.markAudited({
