@@ -584,8 +584,8 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     );
 
     expect(report.status).toBe("recovery-required");
-    expect(report.errors).toContain(
-      "diagnostic_requires_valid_coordinator_freeze_capability:",
+    expect(report.errors[0]).toMatch(
+      /^diagnostic_requires_valid_coordinator_freeze_capability:/,
     );
     expect(report.pointer).toBeNull();
     expect(report.sqlite).toBeNull();
