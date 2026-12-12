@@ -21,8 +21,6 @@ import {
   type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
 } from "./LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.js";
 import {
-  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
-  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
 } from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 
 function fixture() {
@@ -56,20 +54,7 @@ function coordinator(
 }
 
 function legacyManifestDigest(): string {
-  const participants = [
-    ...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
-  ].sort();
-  const operations = Object.entries(
-    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
-  )
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([kind, ids]) => [kind, [...ids].sort()]);
-  return createHash("sha256")
-    .update(
-      JSON.stringify({ schemaVersion: 1, participants, operations }),
-      "utf8",
-    )
-    .digest("hex");
+  return "f558268df239b7e8b2f557fdcd7ab4d1bbc088b6cf4c38b5567df825aae9de92";
 }
 
 function insertSyntheticStaleLease(
@@ -235,7 +220,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     (mode) => {
       const f = fixture();
       const initial = coordinator(f.databasePath);
-      const manifestDigest = initial.participantManifestDigest;
+      const manifestDigest = "1ebf453066706558b0850a7ade2292df0ffe83b1ae1362b3016acf1aaac69617";
       initial.close();
       const db = new DatabaseSync(f.databasePath);
       let beforeState: Record<string, unknown>;
@@ -244,8 +229,9 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       try {
         const activeFreeze = mode !== "OPEN";
         db.prepare(
-          "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, mode = ?, epoch = ?, freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, freeze_started_at = ?, last_error_code = ? WHERE singleton_id = 1",
+          "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 2, participant_manifest_digest = ?, mode = ?, epoch = ?, freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, freeze_started_at = ?, last_error_code = ? WHERE singleton_id = 1",
         ).run(
+          manifestDigest,
           mode,
           activeFreeze ? 4 : 0,
           activeFreeze ? "legacy-freeze-004" : null,
