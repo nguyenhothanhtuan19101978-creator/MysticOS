@@ -385,7 +385,10 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         createdAt,
         trust: source.trust,
       });
-      await waitForSignal(verificationGate.started, "archive_verification_started");
+      await waitForSignal(
+        verificationGate.started,
+        "archive_verification_started",
+      );
 
       await source.audit.append(concurrentEvent);
       const batch = (await source.audit.listPendingCheckpointBatches()).find(
@@ -399,13 +402,14 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         archivedAt: "2026-12-05T09:04:00.000Z",
         checkpoint: batch.checkpoint,
       });
-      const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-        archiveSequence: 2,
-        previousCheckpointDigest:
-          source.trust.anchor.archiveHeadCheckpointDigest,
-        record,
-        privateKey: source.archivePrivateKey,
-      });
+      const entry =
+        createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+          archiveSequence: 2,
+          previousCheckpointDigest:
+            source.trust.anchor.archiveHeadCheckpointDigest,
+          record,
+          privateKey: source.archivePrivateKey,
+        });
       const entryJson =
         serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
       await source.audit.prepareCheckpointBatch({
