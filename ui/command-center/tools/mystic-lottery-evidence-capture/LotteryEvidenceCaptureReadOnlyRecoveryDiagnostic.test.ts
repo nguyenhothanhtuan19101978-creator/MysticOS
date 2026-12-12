@@ -44,9 +44,13 @@ function makeRoot(): string {
   return root;
 }
 
-async function createDiagnosticFreeze(root: string) {
+async function createDiagnosticFreeze(_root: string) {
+  const coordinatorRoot = mkdtempSync(
+    join(tmpdir(), "xosomb-diagnostic-coordinator-test-"),
+  );
+  roots.push(coordinatorRoot);
   const host = openLotteryEvidenceCaptureQuiescenceHost({
-    databasePath: join(root, "diagnostic-quiescence.sqlite"),
+    databasePath: join(coordinatorRoot, "diagnostic-quiescence.sqlite"),
   });
   freezeHosts.push(host);
   const attempt = host.dependency.coordinator.beginFreeze();
