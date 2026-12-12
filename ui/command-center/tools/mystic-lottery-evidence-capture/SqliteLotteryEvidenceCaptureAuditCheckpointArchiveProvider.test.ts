@@ -497,6 +497,37 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     }
   });
 
+  it("leaves a failed multi-entry restore disposable and rejects reuse of its partial target", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        trustedKeys,
+        dependency,
+      );
+    const canonicalEntries = entries.map(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+    );
+    const partialEntries = [canonicalEntries[0], "{"];
+    try {
+      await expect(
+        provider.restoreCanonicalEntries(partialEntries),
+      ).rejects.toThrow();
+      expect(await provider.list()).toEqual([
+        entries[0].record.archiveRecordId,
+      ]);
+      await expect(
+        provider.restoreCanonicalEntries(canonicalEntries),
+      ).rejects.toThrow("Archive restore target must be empty");
+      expect(await provider.list()).toEqual([
+        entries[0].record.archiveRecordId,
+      ]);
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      provider.close();
+    }
+  });
+
   it("holds one archive.restore participant across replay and exact-byte read-back", async () => {
     const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider =
