@@ -103,6 +103,7 @@ const operationPolicies = {
     "recovery.restore",
     "audit.restore",
     "archive.restore",
+    "archive.append",
   ],
   "recovery.orchestrator": [
     "recovery.orchestrator",
@@ -114,6 +115,7 @@ const operationPolicies = {
     "recovery.restore",
     "audit.restore",
     "archive.restore",
+    "archive.append",
     "registry.register",
     "activation.cas",
   ],
