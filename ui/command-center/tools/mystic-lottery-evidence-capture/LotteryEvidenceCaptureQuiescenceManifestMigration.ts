@@ -280,7 +280,11 @@ function validateBaseSchema(
         METADATA_TABLE +
         " ORDER BY singleton_id",
     )
-    .all() as Array<{ database_uuid: string; takeover_generation: number }>;
+    .all() as Array<{
+      singleton_id: number;
+      database_uuid: string;
+      takeover_generation: number;
+    }>;
   if (
     metadataRows.length !== 1 ||
     metadataRows[0]?.singleton_id !== 1 ||
