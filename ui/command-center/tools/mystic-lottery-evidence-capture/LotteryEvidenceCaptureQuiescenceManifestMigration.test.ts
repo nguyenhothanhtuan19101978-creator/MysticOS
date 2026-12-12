@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -339,18 +340,55 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
     }
   });
 
-  it("serializes repeated invocations into one transition and one receipt", () => {
+  it("serializes concurrent independent processes into one transition and one receipt", async () => {
     const f = fixture();
     try {
-      const first = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
-        databasePath: f.databasePath,
-      });
-      const second = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
-        databasePath: f.databasePath,
-      });
-      expect([first.disposition, second.disposition]).toEqual([
-        "migrated",
+      const moduleUrl = new URL(
+        "./LotteryEvidenceCaptureQuiescenceManifestMigration.ts",
+        import.meta.url,
+      ).href;
+      const source = [
+        'import { migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3 } from ' +
+          JSON.stringify(moduleUrl) +
+          ";",
+        "const result = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({ databasePath: process.argv.at(-1), busyTimeoutMs: 5000 });",
+        "process.stdout.write(JSON.stringify(result));",
+      ].join("\\n");
+      const runChild = (): Promise<{ disposition: string }> =>
+        new Promise((resolve, reject) => {
+          const child = spawn(
+            process.execPath,
+            ["--input-type=module", "-e", source, f.databasePath],
+            { stdio: ["ignore", "pipe", "pipe"] },
+          );
+          let stdout = "";
+          let stderr = "";
+          child.stdout.setEncoding("utf8");
+          child.stderr.setEncoding("utf8");
+          child.stdout.on("data", (chunk: string) => {
+            stdout += chunk;
+          });
+          child.stderr.on("data", (chunk: string) => {
+            stderr += chunk;
+          });
+          child.once("error", reject);
+          child.once("close", (code) => {
+            if (code !== 0) {
+              reject(new Error("migration child failed: " + stderr));
+              return;
+            }
+            try {
+              resolve(JSON.parse(stdout) as { disposition: string });
+            } catch (error) {
+              reject(error);
+            }
+          });
+        });
+
+      const results = await Promise.all([runChild(), runChild()]);
+      expect(results.map((result) => result.disposition).sort()).toEqual([
         "already-applied",
+        "migrated",
       ]);
       const database = new DatabaseSync(f.databasePath);
       try {
