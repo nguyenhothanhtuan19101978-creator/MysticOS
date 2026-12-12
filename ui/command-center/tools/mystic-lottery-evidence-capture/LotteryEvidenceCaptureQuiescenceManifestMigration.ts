@@ -369,6 +369,7 @@ function validateMigrationReceiptSchema(database: DatabaseSync): void {
 function validateCompletedReceipt(
   database: DatabaseSync,
   databaseUuid: string,
+  currentEpoch: number,
 ): MigrationReceiptRow {
   if (!objectSql(database, "table", MIGRATION_TABLE)) {
     fail("v3 digest requires exactly one completed migration receipt");
@@ -394,6 +395,7 @@ function validateCompletedReceipt(
       CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST ||
     !Number.isSafeInteger(receipt.observed_epoch) ||
     receipt.observed_epoch < 0 ||
+    receipt.observed_epoch > currentEpoch ||
     !canonicalUtcTimestamp(receipt.migrated_at)
   ) {
     fail("v3 state has a missing, malformed or conflicting migration receipt");
@@ -430,7 +432,11 @@ export function migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3(
       state.participant_manifest_digest ===
       CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST
     ) {
-      const receipt = validateCompletedReceipt(database, databaseUuid);
+      const receipt = validateCompletedReceipt(
+        database,
+        databaseUuid,
+        state.epoch,
+      );
       database.exec("COMMIT");
       transactionOpen = false;
       return {
