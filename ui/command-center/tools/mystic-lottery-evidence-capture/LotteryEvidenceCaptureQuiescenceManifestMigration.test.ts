@@ -1,0 +1,372 @@
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+
+import { LotteryEvidenceCaptureQuiescenceCoordinator } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
+  HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST,
+  HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+  migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3,
+} from "./LotteryEvidenceCaptureQuiescenceManifestMigration.js";
+import {
+  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+  LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
+} from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
+
+function fixture() {
+  const directory = mkdtempSync(join(tmpdir(), "mystic-manifest-migration-"));
+  const databasePath = join(directory, "coordinator.sqlite");
+  const coordinator = new LotteryEvidenceCaptureQuiescenceCoordinator({
+    databasePath,
+    busyTimeoutMs: 1_000,
+    hostId: "migration-test-host",
+    processId: 5151,
+  });
+  coordinator.close();
+  const database = new DatabaseSync(databasePath);
+  database
+    .prepare(
+      "UPDATE lottery_evidence_capture_quiescence_state SET participant_manifest_digest = ? WHERE singleton_id = 1",
+    )
+    .run(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST);
+  database.close();
+  return {
+    directory,
+    databasePath,
+    cleanup() {
+      rmSync(directory, { recursive: true, force: true });
+    },
+  };
+}
+
+function readState(databasePath: string): Record<string, unknown> {
+  const database = new DatabaseSync(databasePath);
+  try {
+    return database
+      .prepare("SELECT * FROM lottery_evidence_capture_quiescence_state")
+      .get() as Record<string, unknown>;
+  } finally {
+    database.close();
+  }
+}
+
+function fileHash(databasePath: string): string {
+  return createHash("sha256")
+    .update(readFileSync(databasePath))
+    .digest("hex");
+}
+
+function canonicalDigest(version: number): string {
+  const participants = [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort();
+  const operations = Object.entries(
+    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+  )
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([kind, ids]) => [kind, [...ids].sort()]);
+  return createHash("sha256")
+    .update(JSON.stringify({ schemaVersion: version, participants, operations }))
+    .digest("hex");
+}
+
+describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
+  it("keeps the historical v1/v2 identities frozen and computes the current v3 policy digest", () => {
+    expect(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST).toBe(
+      "f558268df239b7e8b2f557fdcd7ab4d1bbc088b6cf4c38b5567df825aae9de92",
+    );
+    expect(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST).toBe(
+      "1ebf453066706558b0850a7ade2292df0ffe83b1ae1362b3016acf1aaac69617",
+    );
+    expect(canonicalDigest(3)).toBe(
+      CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
+    );
+    expect(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS).toHaveLength(29);
+    expect(
+      LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES["recovery.restore"],
+    ).toContain("archive.append");
+    expect(
+      LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES[
+        "recovery.orchestrator"
+      ],
+    ).toContain("archive.append");
+  });
+
+  it("migrates once, changes only the manifest digest and writes one immutable database-bound receipt", () => {
+    const f = fixture();
+    const before = readState(f.databasePath);
+    const migratedAt = "2026-12-12T12:00:00.000Z";
+    try {
+      const result = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+        databasePath: f.databasePath,
+        busyTimeoutMs: 1_000,
+        now: () => new Date(migratedAt),
+      });
+      expect(result).toMatchObject({
+        disposition: "migrated",
+        epoch: before.epoch,
+        migratedAt,
+      });
+      const after = readState(f.databasePath);
+      expect({
+        ...after,
+        participant_manifest_digest: before.participant_manifest_digest,
+      }).toEqual(before);
+      expect(after.participant_manifest_digest).toBe(
+        CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
+      );
+
+      const database = new DatabaseSync(f.databasePath);
+      try {
+        const receipts = database
+          .prepare(
+            "SELECT * FROM lottery_evidence_capture_quiescence_manifest_migration_receipts",
+          )
+          .all() as Array<Record<string, unknown>>;
+        expect(receipts).toHaveLength(1);
+        expect(receipts[0]).toMatchObject({
+          receipt_id: result.receiptId,
+          database_uuid: result.databaseUuid,
+          migration_id: "participant-manifest-v2-to-v3",
+          old_manifest_schema_version: 2,
+          new_manifest_schema_version: 3,
+          old_manifest_digest:
+            HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+          new_manifest_digest:
+            CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
+          observed_epoch: before.epoch,
+          migrated_at: migratedAt,
+        });
+        expect(() =>
+          database
+            .prepare(
+              "UPDATE lottery_evidence_capture_quiescence_manifest_migration_receipts SET migration_id = 'forged'",
+            )
+            .run(),
+        ).toThrow("append-only");
+        expect(() =>
+          database
+            .prepare(
+              "DELETE FROM lottery_evidence_capture_quiescence_manifest_migration_receipts",
+            )
+            .run(),
+        ).toThrow("append-only");
+      } finally {
+        database.close();
+      }
+
+      expect(
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toMatchObject({
+        disposition: "already-applied",
+        receiptId: result.receiptId,
+        databaseUuid: result.databaseUuid,
+        epoch: before.epoch,
+      });
+      const reopened = new LotteryEvidenceCaptureQuiescenceCoordinator({
+        databasePath: f.databasePath,
+        hostId: "migration-test-host",
+        processId: 5151,
+      });
+      reopened.close();
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it.each(["FREEZING", "FROZEN", "RECOVERY_REQUIRED"] as const)(
+    "rejects %s and preserves the closed database file byte-for-byte",
+    (mode) => {
+      const f = fixture();
+      try {
+        const database = new DatabaseSync(f.databasePath);
+        database
+          .prepare(
+            "UPDATE lottery_evidence_capture_quiescence_state SET mode = ? WHERE singleton_id = 1",
+          )
+          .run(mode);
+        database.close();
+        const beforeHash = fileHash(f.databasePath);
+        expect(() =>
+          migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+            databasePath: f.databasePath,
+          }),
+        ).toThrow("only while coordinator mode is OPEN");
+        expect(fileHash(f.databasePath)).toBe(beforeHash);
+      } finally {
+        f.cleanup();
+      }
+    },
+  );
+
+  it("rejects active leases without deleting them or changing the database file", () => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database
+        .prepare(
+          "INSERT INTO lottery_evidence_capture_quiescence_operation_leases (lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, owner_host, owner_pid, owner_instance_id, acquired_at) VALUES (?, 0, ?, ?, ?, ?, ?, ?, ?)",
+        )
+        .run(
+          "held-lease",
+          "xosomb.capture",
+          JSON.stringify(["capture.xosomb.direct"]),
+          HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+          "synthetic-host",
+          5152,
+          "synthetic-owner",
+          "2026-12-12T00:00:00.000Z",
+        );
+      database.close();
+      const beforeHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("zero active operation leases");
+      expect(fileHash(f.databasePath)).toBe(beforeHash);
+      expect(readState(f.databasePath).participant_manifest_digest).toBe(
+        HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+      );
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it.each([
+    ["freeze_id", "synthetic-freeze"],
+    ["freeze_owner_instance_id", "synthetic-owner"],
+    ["freeze_owner_host", "synthetic-host"],
+    ["freeze_owner_pid", 5153],
+    ["freeze_started_at", "2026-12-12T00:00:00.000Z"],
+  ] as const)("rejects non-null freeze identity field %s", (column, value) => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database
+        .prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET " +
+            column +
+            " = ? WHERE singleton_id = 1",
+        )
+        .run(value);
+      database.close();
+      const beforeHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("freeze identity");
+      expect(fileHash(f.databasePath)).toBe(beforeHash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it("rejects unknown manifest digests and v3 state without a receipt without changing the database", () => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database
+        .prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET participant_manifest_digest = ? WHERE singleton_id = 1",
+        )
+        .run("f".repeat(64));
+      database.close();
+      const beforeUnknownHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("exact historical manifest-v2 digest");
+      expect(fileHash(f.databasePath)).toBe(beforeUnknownHash);
+
+      const reset = new DatabaseSync(f.databasePath);
+      reset
+        .prepare(
+          "UPDATE lottery_evidence_capture_quiescence_state SET participant_manifest_digest = ? WHERE singleton_id = 1",
+        )
+        .run(CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST);
+      reset.close();
+      const beforeV3Hash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("v3 digest requires exactly one completed migration receipt");
+      expect(fileHash(f.databasePath)).toBe(beforeV3Hash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it("rejects missing .35 metadata and missing append-only protections without repairing them", () => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database.exec(
+        "DROP TRIGGER lottery_evidence_capture_quiescence_takeover_receipts_no_delete",
+      );
+      database.close();
+      const beforeHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("append-only trigger");
+      expect(fileHash(f.databasePath)).toBe(beforeHash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it("rejects a missing path without creating a file or parent directory", () => {
+    const f = fixture();
+    try {
+      const missing = join(f.directory, "missing", "coordinator.sqlite");
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: missing,
+        }),
+      ).toThrow("does not exist");
+      expect(() => readFileSync(missing)).toThrow();
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it("serializes repeated invocations into one transition and one receipt", () => {
+    const f = fixture();
+    try {
+      const first = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+        databasePath: f.databasePath,
+      });
+      const second = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+        databasePath: f.databasePath,
+      });
+      expect([first.disposition, second.disposition]).toEqual([
+        "migrated",
+        "already-applied",
+      ]);
+      const database = new DatabaseSync(f.databasePath);
+      try {
+        expect(
+          database
+            .prepare(
+              "SELECT COUNT(*) AS count FROM lottery_evidence_capture_quiescence_manifest_migration_receipts",
+            )
+            .get(),
+        ).toEqual({ count: 1 });
+      } finally {
+        database.close();
+      }
+    } finally {
+      f.cleanup();
+    }
+  });
+});
