@@ -347,3 +347,21 @@ The XOSOMB execution path now uses the canonical quiescence dependency. `XosombC
 Synthetic tests now cover FREEZING rejection before attempt-ledger access, standalone adapter rejection before transport/storage, nested publication lease identity, the real local TLS integration under a coordinated parent scope, and the existing child-process attempt recovery fixture. No participant ID, manifest policy, coordinator schema, evidence-store schema, authorization policy or production composition was changed.
 
 Machine-local Prettier, ESLint, TypeScript and targeted Vitest verification are pending. Source commits do not constitute runtime acceptance. XOSOMB remains synthetic/opt-in; no live capture, route, scheduler or production activation is enabled. Production remains **BLOCKED**.
+
+## P5.DO.3c.37.0-E-B — Participant Manifest v2→v3 Migration
+
+**IMPLEMENTED — local acceptance gates PASS; production remains BLOCKED.** The approved Option A compatibility migration advances the participant-manifest schema from v2 to v3 while retaining coordinator SQLite storage schema v3. The existing `archive.append` participant is now included in both `recovery.restore` and `recovery.orchestrator`; the participant inventory remains 29 IDs and eight operation policies.
+
+The explicit `migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3()` API requires an existing coordinator database in OPEN mode with zero active leases. It writes an immutable migration receipt and changes only the participant-manifest digest in the guarded transaction. Coordinator construction does not run this migration automatically. No real coordinator database was migrated during implementation verification.
+
+Operator-supplied local verification on Windows PowerShell with Vitest 4.1.10:
+- Targeted coordinator + manifest migration tests: **43/43 passed**.
+- Archive-provider nested-lease regression: **19/19 passed**.
+- Full evidence-capture feature suite: **40 files / 425 tests passed**.
+- `tsc -p tsconfig.lottery-worker.json --noEmit`: **PASS**, no diagnostics.
+- Prettier `--check --end-of-line auto` on the five quiescence source/test files: **PASS**.
+- ESLint: no result recorded for this acceptance sequence.
+
+The initial full-suite run exposed one stale archive-provider expectation; the test was corrected to require the `archive.append` participant under `recovery.restore`. The isolated regression and complete feature suite then passed. Exact implementation source SHA: `2c479eb60bf5dea1527bf90fade565ad8a1e8f90`. The implementation comparison from baseline `4c6e29fb7927e0f2d2d5f823415778202682f079` covered the approved participant/coordinator/migration files, their synthetic tests, the required archive-provider policy assertion, and the implementation plan.
+
+See [P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_PLAN.md](./P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_PLAN.md) and [P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_RECORD.md](./P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_RECORD.md) for the contract and exact evidence. At the reported final local status, five Prettier-formatted files remained modified but uncommitted; the local branch HEAD matched origin at the implementation SHA. Production activation, live capture and deployment remain **BLOCKED**.
