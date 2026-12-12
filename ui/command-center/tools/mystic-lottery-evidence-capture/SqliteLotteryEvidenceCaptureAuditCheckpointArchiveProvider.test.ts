@@ -621,7 +621,8 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   });
 
   it("rejects a concurrent append from another provider during final restore verification", async () => {
-    const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
+    const { databasePath, trustedKeys, entries, privateKey, dependency } =
+      fixture();
     let resolveCount = 0;
     let releaseFinalVerification!: () => void;
     let notifyFinalVerificationStarted!: () => void;
@@ -671,21 +672,24 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
       privateKey,
       "2026-12-05T08:03:00.000Z",
     );
-    const nextRecord = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
-      archiveRecordId: "sqlite-checkpoint-000004",
-      keyId: "archive-test-key",
-      keyVersion: 1,
-      archivedAt: "2026-12-05T08:03:01.000Z",
-      checkpoint: nextCheckpoint,
-    });
-    const concurrentEntry = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
-      createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
-        archiveSequence: 4,
-        previousCheckpointDigest: entries[2].record.checkpointDigest,
-        record: nextRecord,
-        privateKey,
-      }),
+    const nextRecord = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord(
+      {
+        archiveRecordId: "sqlite-checkpoint-000004",
+        keyId: "archive-test-key",
+        keyVersion: 1,
+        archivedAt: "2026-12-05T08:03:01.000Z",
+        checkpoint: nextCheckpoint,
+      },
     );
+    const concurrentEntry =
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+          archiveSequence: 4,
+          previousCheckpointDigest: entries[2].record.checkpointDigest,
+          record: nextRecord,
+          privateKey,
+        }),
+      );
     let restoring: Promise<void> | undefined;
     try {
       restoring = restoringProvider.restoreCanonicalEntries(canonicalEntries);
