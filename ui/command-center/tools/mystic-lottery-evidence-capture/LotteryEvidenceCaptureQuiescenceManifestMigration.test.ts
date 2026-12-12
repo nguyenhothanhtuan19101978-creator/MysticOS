@@ -237,6 +237,137 @@ function currentPolicyCanonicalBytes(): string {
   );
 }
 
+function seedPreservedRows(databasePath: string): void {
+  const database = new DatabaseSync(databasePath);
+  try {
+    const metadata = database
+      .prepare(
+        "SELECT database_uuid FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
+      )
+      .get() as { database_uuid: string };
+    database
+      .prepare(
+        "UPDATE lottery_evidence_capture_quiescence_metadata SET takeover_generation = 1 WHERE singleton_id = 1",
+      )
+      .run();
+    database
+      .prepare(
+        "INSERT INTO lottery_evidence_capture_quiescence_freeze_receipts (freeze_id, epoch, owner_instance_id, owner_host, owner_pid, participant_manifest_digest, started_at, completed_at, result, active_lease_count, diagnostic_report_sha256, reason_code) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        "preserved-freeze-001",
+        1,
+        "preserved-owner",
+        "preserved-host",
+        5155,
+        HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+        "2026-12-11T08:00:00.000Z",
+        "2026-12-11T08:01:00.000Z",
+        "completed",
+        0,
+        "a".repeat(64),
+        null,
+      );
+    database
+      .prepare(
+        "INSERT INTO lottery_evidence_capture_quiescence_owner_termination_receipts (receipt_id, freeze_id, epoch, lease_id, lease_snapshot_json, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, reconciled_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        "preserved-owner-receipt",
+        "preserved-freeze-001",
+        1,
+        "preserved-reconciled-lease",
+        JSON.stringify({ leaseId: "preserved-reconciled-lease", epoch: 1 }),
+        "preserved-supervisor",
+        "b".repeat(64),
+        "incident:preserved/owner",
+        "c".repeat(64),
+        "d".repeat(64),
+        "e".repeat(64),
+        "2026-12-11T08:02:00.000Z",
+        "2026-12-11T08:03:00.000Z",
+      );
+    database
+      .prepare(
+        "INSERT INTO lottery_evidence_capture_quiescence_takeover_challenges (challenge_id, challenge, created_at, expires_at, status) VALUES (?, ?, ?, ?, ?)",
+      )
+      .run(
+        "preserved-challenge-001",
+        "preserved-challenge-token",
+        "2026-12-11T08:04:00.000Z",
+        "2026-12-11T09:04:00.000Z",
+        "CONSUMED",
+      );
+    database
+      .prepare(
+        "INSERT INTO lottery_evidence_capture_quiescence_takeover_receipts (receipt_id, takeover_generation, database_uuid, freeze_id, freeze_epoch, prior_mode, prior_owner_instance_id, prior_owner_host, prior_owner_pid, new_owner_instance_id, new_owner_host, new_owner_pid, challenge_id, challenge_sha256, participant_manifest_digest, lease_inventory_sha256, authority_id, authority_public_key_sha256, evidence_reference, evidence_sha256, attestation_sha256, signature_sha256, verified_at, taken_over_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        "preserved-takeover-receipt",
+        1,
+        metadata.database_uuid,
+        "preserved-freeze-001",
+        1,
+        "FROZEN",
+        "previous-owner",
+        "previous-host",
+        5156,
+        "current-owner",
+        "current-host",
+        5157,
+        "preserved-challenge-001",
+        "f".repeat(64),
+        HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+        "1".repeat(64),
+        "preserved-supervisor",
+        "2".repeat(64),
+        "incident:preserved/takeover",
+        "3".repeat(64),
+        "4".repeat(64),
+        "5".repeat(64),
+        "2026-12-11T08:05:00.000Z",
+        "2026-12-11T08:06:00.000Z",
+      );
+  } finally {
+    database.close();
+  }
+}
+
+function readPreservationSnapshot(databasePath: string) {
+  const database = new DatabaseSync(databasePath);
+  try {
+    return {
+      metadata: database
+        .prepare(
+          "SELECT * FROM lottery_evidence_capture_quiescence_metadata ORDER BY singleton_id",
+        )
+        .all(),
+      freezeReceipts: database
+        .prepare(
+          "SELECT * FROM lottery_evidence_capture_quiescence_freeze_receipts ORDER BY freeze_id",
+        )
+        .all(),
+      ownerTerminationReceipts: database
+        .prepare(
+          "SELECT * FROM lottery_evidence_capture_quiescence_owner_termination_receipts ORDER BY receipt_id",
+        )
+        .all(),
+      takeoverChallenges: database
+        .prepare(
+          "SELECT * FROM lottery_evidence_capture_quiescence_takeover_challenges ORDER BY challenge_id",
+        )
+        .all(),
+      takeoverReceipts: database
+        .prepare(
+          "SELECT * FROM lottery_evidence_capture_quiescence_takeover_receipts ORDER BY receipt_id",
+        )
+        .all(),
+    };
+  } finally {
+    database.close();
+  }
+}
+
 describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
   it("pins canonical v1/v2/v3 manifests independently of the mutable live policy", () => {
     expect(sha256(HISTORICAL_MANIFEST_V1_CANONICAL_BYTES)).toBe(
@@ -271,7 +402,9 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
 
   it("migrates once, changes only the manifest digest and writes one immutable database-bound receipt", () => {
     const f = fixture();
+    seedPreservedRows(f.databasePath);
     const before = readState(f.databasePath);
+    const preservedBefore = readPreservationSnapshot(f.databasePath);
     const migratedAt = "2026-12-12T12:00:00.000Z";
     try {
       const result = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
@@ -292,6 +425,7 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
       expect(after.participant_manifest_digest).toBe(
         CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
       );
+      expect(readPreservationSnapshot(f.databasePath)).toEqual(preservedBefore);
 
       const database = new DatabaseSync(f.databasePath);
       try {
