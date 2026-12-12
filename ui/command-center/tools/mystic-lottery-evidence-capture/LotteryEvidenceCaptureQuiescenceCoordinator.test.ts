@@ -1253,4 +1253,31 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       f.cleanup();
     }
   });
+  it("keeps nested recovery archive append inside the orchestrator's single lease", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    try {
+      await instance.runOperation("recovery.orchestrator", async () => {
+        const parent = instance.getCurrentOperationSnapshot();
+        expect(parent).not.toBeNull();
+        await instance.runOperation("recovery.restore", async () => {
+          const nested = instance.getCurrentOperationSnapshot();
+          expect(nested?.leaseId).toBe(parent?.leaseId);
+          await instance.runParticipant("archive.append", () => {
+            const append = instance.getCurrentOperationSnapshot();
+            expect(append?.leaseId).toBe(parent?.leaseId);
+            expect(append?.epoch).toBe(parent?.epoch);
+          });
+        });
+      });
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
 });
