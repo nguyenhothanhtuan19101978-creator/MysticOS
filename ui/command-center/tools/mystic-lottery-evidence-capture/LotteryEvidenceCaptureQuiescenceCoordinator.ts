@@ -18,6 +18,11 @@ import {
   type LotteryEvidenceCaptureQuiescenceParticipantId,
 } from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 import {
+  CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
+  HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST,
+  HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+} from "./LotteryEvidenceCaptureQuiescenceManifestMigration.js";
+import {
   serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload,
   type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
   type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestationPayload,
@@ -25,7 +30,7 @@ import {
 } from "./LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.js";
 
 const SCHEMA_VERSION = 3;
-const PARTICIPANT_MANIFEST_SCHEMA_VERSION = 2;
+const PARTICIPANT_MANIFEST_SCHEMA_VERSION = 3;
 const STALE_OWNER_RECONCILIATION_REASON = "stale_owner_reconciliation_required";
 const DEFAULT_BUSY_TIMEOUT_MS = 5_000;
 const DEFAULT_DRAIN_POLL_INTERVAL_MS = 25;
@@ -145,22 +150,8 @@ export function canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
   return canonicalPath;
 }
 
-function manifestDigestForSchema(schemaVersion: number): string {
-  const participants = [
-    ...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
-  ].sort();
-  const operations = Object.entries(
-    LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
-  )
-    .sort(([left], [right]) => left.localeCompare(right))
-    .map(([kind, ids]) => [kind, [...ids].sort()]);
-  return createHash("sha256")
-    .update(JSON.stringify({ schemaVersion, participants, operations }), "utf8")
-    .digest("hex");
-}
-
 function manifestDigest(): string {
-  return manifestDigestForSchema(PARTICIPANT_MANIFEST_SCHEMA_VERSION);
+  return CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST;
 }
 
 function isCanonicalUtcTimestamp(value: string): boolean {
@@ -618,7 +609,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         if (
           existing.mode !== "OPEN" ||
           this.getLeaseCount() !== 0 ||
-          existing.participant_manifest_digest !== manifestDigestForSchema(1)
+          existing.participant_manifest_digest !== HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST
         ) {
           throw new Error(
             "Quiescence schema v1 migration requires matching manifest, OPEN mode and zero active leases",
@@ -639,10 +630,10 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
 
       if (existing.schema_version === 2) {
         if (
-          existing.participant_manifest_digest !== manifestDigestForSchema(2)
+          existing.participant_manifest_digest !== HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST
         ) {
           throw new Error(
-            "Quiescence schema v2 migration requires the exact v2 participant manifest; state and evidence were not modified",
+            "Quiescence schema v2 migration requires the exact frozen v2 participant manifest; state and evidence were not modified",
           );
         }
         if (
@@ -663,7 +654,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
             "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 3 " +
               "WHERE singleton_id = 1 AND schema_version = 2 AND participant_manifest_digest = ?",
           )
-          .run(manifestDigestForSchema(2));
+          .run(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST);
         if (Number(update.changes) !== 1) {
           throw new Error(
             "Quiescence schema v2 migration compare-and-swap failed",
@@ -681,7 +672,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         existing.participant_manifest_digest !== this.participantManifestDigest
       ) {
         throw new Error(
-          "Quiescence participant manifest changed; explicit coordinator migration/reconciliation is required",
+          "Quiescence participant manifest changed; run the explicit v2-to-v3 manifest migration while OPEN with zero leases before constructing the coordinator",
         );
       }
     });
