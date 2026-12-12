@@ -151,6 +151,9 @@ export function canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
 }
 
 function manifestDigest(): string {
+  if (PARTICIPANT_MANIFEST_SCHEMA_VERSION !== 3) {
+    throw new Error("Unsupported participant manifest schema version");
+  }
   return CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST;
 }
 
