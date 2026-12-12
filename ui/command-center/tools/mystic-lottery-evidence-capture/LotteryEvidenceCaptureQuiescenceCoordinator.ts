@@ -359,6 +359,19 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
       this.database.exec("PRAGMA synchronous = FULL");
       this.database.exec("PRAGMA busy_timeout = " + this.busyTimeoutMs);
       this.initializeSchema();
+      const initializedState = this.readState();
+      if (
+        initializedState &&
+        initializedState.schema_version === SCHEMA_VERSION &&
+        initializedState.participant_manifest_digest !==
+          this.participantManifestDigest
+      ) {
+        throw new Error(
+          "Quiescence participant manifest is incompatible; run " +
+            "migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3() " +
+            "while the coordinator is OPEN with zero active leases",
+        );
+      }
     } catch (error) {
       this.database.close();
       this.closed = true;
@@ -636,7 +649,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
           existing.participant_manifest_digest !== HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST
         ) {
           throw new Error(
-            "Quiescence schema v2 migration requires the exact frozen v2 participant manifest; state and evidence were not modified",
+            "Quiescence schema v2 migration requires the exact v2 participant manifest; state and evidence were not modified",
           );
         }
         if (
@@ -675,7 +688,7 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         existing.participant_manifest_digest !== this.participantManifestDigest
       ) {
         throw new Error(
-          "Quiescence participant manifest changed; run the explicit v2-to-v3 manifest migration while OPEN with zero leases before constructing the coordinator",
+          "Quiescence participant manifest is incompatible; run migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3() while the coordinator is OPEN with zero active leases",
         );
       }
     });
