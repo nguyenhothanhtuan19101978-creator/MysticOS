@@ -620,6 +620,94 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     }
   });
 
+  it("rejects a concurrent append from another provider during final restore verification", async () => {
+    const { databasePath, trustedKeys, entries, privateKey, dependency } = fixture();
+    let resolveCount = 0;
+    let releaseFinalVerification!: () => void;
+    let notifyFinalVerificationStarted!: () => void;
+    const finalVerificationStarted = new Promise<void>((resolve) => {
+      notifyFinalVerificationStarted = resolve;
+    });
+    const finalVerificationGate = new Promise<void>((resolve) => {
+      releaseFinalVerification = resolve;
+    });
+    const gatedTrustedKeys = {
+      async resolve(keyId: string, keyVersion: number) {
+        resolveCount += 1;
+        if (resolveCount === 13) {
+          notifyFinalVerificationStarted();
+          await finalVerificationGate;
+        }
+        return trustedKeys.resolve(keyId, keyVersion);
+      },
+    };
+    const restoringProvider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        gatedTrustedKeys,
+        dependency,
+      );
+    const concurrentProvider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        trustedKeys,
+        dependency,
+      );
+    const canonicalEntries = entries.map(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+    );
+    const nextCheckpoint = createLotteryEvidenceCaptureAuditCheckpoint(
+      Array.from({ length: 3 }, (_, entryIndex) => ({
+        sequence: entryIndex + 1,
+        idempotency_key: "audit-" + (entryIndex + 1),
+        event_hash: String.fromCharCode(97 + entryIndex).repeat(64),
+        previous_chain_hash:
+          entryIndex === 0
+            ? "0".repeat(64)
+            : String.fromCharCode(97 + entryIndex).repeat(64),
+        chain_hash: String.fromCharCode(100 + entryIndex).repeat(64),
+        algorithm_version: 1,
+      })),
+      privateKey,
+      "2026-12-05T08:03:00.000Z",
+    );
+    const nextRecord = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+      archiveRecordId: "sqlite-checkpoint-000004",
+      keyId: "archive-test-key",
+      keyVersion: 1,
+      archivedAt: "2026-12-05T08:03:01.000Z",
+      checkpoint: nextCheckpoint,
+    });
+    const concurrentEntry = serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+      createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+        archiveSequence: 4,
+        previousCheckpointDigest: entries[2].record.checkpointDigest,
+        record: nextRecord,
+        privateKey,
+      }),
+    );
+    let restoring: Promise<void> | undefined;
+    try {
+      restoring = restoringProvider.restoreCanonicalEntries(canonicalEntries);
+      await finalVerificationStarted;
+      await concurrentProvider.append(concurrentEntry);
+      releaseFinalVerification();
+      await expect(restoring).rejects.toThrow(
+        "Restored archive changed during final chain verification",
+      );
+      expect(await restoringProvider.list()).toEqual([
+        ...entries.map((entry) => entry.record.archiveRecordId),
+        nextRecord.archiveRecordId,
+      ]);
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      releaseFinalVerification();
+      if (restoring) await restoring.catch(() => undefined);
+      concurrentProvider.close();
+      restoringProvider.close();
+    }
+  });
+
   it("holds one archive.restore participant across replay and exact-byte read-back", async () => {
     const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider =
