@@ -91,7 +91,11 @@ class MemoryArchive
     LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
     LotteryEvidenceCaptureAuditCheckpointArchiveReader
 {
-  constructor(private readonly onAppend?: () => void) {}
+  private readonly onAppend?: () => void;
+
+  constructor(onAppend?: () => void) {
+    this.onAppend = onAppend;
+  }
 
   private readonly values = new Map<string, string>();
   private readonly order: string[] = [];
