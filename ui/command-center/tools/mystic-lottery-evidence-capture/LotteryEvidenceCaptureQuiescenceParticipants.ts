@@ -36,7 +36,8 @@ const quiescenceParticipants = [
   "object.publish",
 ] as const;
 
-export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS = Object.freeze(quiescenceParticipants);
+export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS =
+  Object.freeze(quiescenceParticipants);
 
 export type LotteryEvidenceCaptureQuiescenceParticipantId =
   typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS[number];
@@ -130,8 +131,10 @@ const operationPolicies = {
   readonly LotteryEvidenceCaptureQuiescenceParticipantId[]
 >;
 
-for (const participants of Object.values(operationPolicies)) Object.freeze(participants);
-export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES = Object.freeze(operationPolicies);
+for (const participants of Object.values(operationPolicies))
+  Object.freeze(participants);
+export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES =
+  Object.freeze(operationPolicies);
 
 export type LotteryEvidenceCaptureQuiescenceOperationKind =
   keyof typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES;
