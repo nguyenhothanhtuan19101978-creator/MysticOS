@@ -167,6 +167,68 @@ describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
     expect(coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
+  it("holds the recovery.factory lease until both candidate adapters finish initialization and verification", async () => {
+    const { host, factory } = createHarness();
+    const coordinator = host.dependency.coordinator;
+    const originalVerifyChain =
+      SqliteLotteryEvidenceCaptureAuditSink.prototype.verifyChain;
+    let signalVerificationStarted!: () => void;
+    let releaseVerification!: () => void;
+    const verificationStarted = new Promise<void>((resolve) => {
+      signalVerificationStarted = resolve;
+    });
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+
+    vi.spyOn(
+      SqliteLotteryEvidenceCaptureAuditSink.prototype,
+      "verifyChain",
+    ).mockImplementation(async function (
+      this: SqliteLotteryEvidenceCaptureAuditSink,
+    ) {
+      signalVerificationStarted();
+      await verificationGate;
+      return originalVerifyChain.call(this);
+    });
+
+    const creation = factory.create();
+    const pairCreationStarted = verificationStarted.then(() => undefined);
+    await pairCreationStarted;
+    const freeze = coordinator.beginFreeze();
+
+    try {
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FREEZING",
+        activeLeaseCount: 1,
+      });
+
+      const pending = await coordinator.waitForDrain(freeze, 30, 1);
+      expect(pending).toMatchObject({
+        disposition: "drain-pending",
+        activeLeaseCount: 1,
+      });
+
+      releaseVerification();
+      const pair = await creation;
+      pairs.push(pair);
+      expect(pair.state).toBe("ready");
+
+      const drained = await coordinator.waitForDrain(freeze, 1_000, 1);
+      expect(drained.disposition).toBe("frozen");
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FROZEN",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      releaseVerification();
+      coordinator.abortFreezeBeforeDiagnostic(
+        freeze,
+        "test_recovery_factory_drain",
+      );
+    }
+  });
+
   it("rejects admission during FREEZING before creating the target root", async () => {
     const { rootDirectory, host, factory } = createHarness();
     const coordinator = host.dependency.coordinator;
