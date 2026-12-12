@@ -44,7 +44,7 @@ function makeRoot(): string {
   return root;
 }
 
-async function createDiagnosticFreeze(_root: string) {
+async function createDiagnosticFreeze() {
   const coordinatorRoot = mkdtempSync(
     join(tmpdir(), "xosomb-diagnostic-coordinator-test-"),
   );
@@ -387,7 +387,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...(await createDiagnosticFreeze(root)),
+        ...(await createDiagnosticFreeze()),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -453,7 +453,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...(await createDiagnosticFreeze(root)),
+        ...(await createDiagnosticFreeze()),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -485,7 +485,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...(await createDiagnosticFreeze(root)),
+        ...(await createDiagnosticFreeze()),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -543,7 +543,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...(await createDiagnosticFreeze(root)),
+        ...(await createDiagnosticFreeze()),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -609,7 +609,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...(await createDiagnosticFreeze(root)),
+        ...(await createDiagnosticFreeze()),
         activationDatabasePath: activationPath,
         targetRootDirectory: targetRoot,
         anchor,
@@ -645,7 +645,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...(await createDiagnosticFreeze(root)),
+        ...(await createDiagnosticFreeze()),
         activationDatabasePath: activationPath,
         targetRootDirectory: targetRoot,
         anchor,
