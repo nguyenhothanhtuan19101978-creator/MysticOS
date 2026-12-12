@@ -180,6 +180,62 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
     }
   });
 
+  it("returns already-applied after later coordinator activity without requiring OPEN mode or zero leases", () => {
+    const f = fixture();
+    try {
+      const first = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+        databasePath: f.databasePath,
+        now: () => new Date("2026-12-12T12:00:00.000Z"),
+      });
+      const database = new DatabaseSync(f.databasePath);
+      try {
+        database
+          .prepare(
+            "UPDATE lottery_evidence_capture_quiescence_state SET mode = 'FROZEN', epoch = 1, freeze_id = ?, freeze_owner_instance_id = ?, freeze_owner_host = ?, freeze_owner_pid = ?, freeze_started_at = ? WHERE singleton_id = 1",
+          )
+          .run(
+            "later-freeze",
+            "later-owner-instance",
+            "later-host",
+            6161,
+            "2026-12-12T12:01:00.000Z",
+          );
+        database
+          .prepare(
+            "INSERT INTO lottery_evidence_capture_quiescence_operation_leases (lease_id, epoch, operation_kind, participant_ids_json, participant_manifest_digest, owner_host, owner_pid, owner_instance_id, acquired_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+          )
+          .run(
+            "later-active-lease",
+            1,
+            "xosomb.capture",
+            JSON.stringify(["capture.xosomb.direct"]),
+            CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST,
+            "later-host",
+            6162,
+            "later-worker",
+            "2026-12-12T12:01:01.000Z",
+          );
+      } finally {
+        database.close();
+      }
+      const beforeRepeatHash = fileHash(f.databasePath);
+      expect(
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toMatchObject({
+        disposition: "already-applied",
+        receiptId: first.receiptId,
+        databaseUuid: first.databaseUuid,
+        epoch: 1,
+        migratedAt: "2026-12-12T12:00:00.000Z",
+      });
+      expect(fileHash(f.databasePath)).toBe(beforeRepeatHash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
   it.each(["FREEZING", "FROZEN", "RECOVERY_REQUIRED"] as const)(
     "rejects %s and preserves the closed database file byte-for-byte",
     (mode) => {
