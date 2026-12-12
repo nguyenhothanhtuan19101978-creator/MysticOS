@@ -352,7 +352,10 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       await verificationGate.started;
 
       await source.audit.append(concurrentEvent);
-      const [batch] = await source.audit.listPendingCheckpointBatches();
+      const batch = (await source.audit.listPendingCheckpointBatches()).find(
+        (candidate) => candidate.checkpointSequence === 2,
+      );
+      if (!batch) throw new Error("synthetic_second_checkpoint_batch_missing");
       const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
         archiveRecordId: "synthetic-recovery-checkpoint-002",
         keyId: "synthetic-archive",
@@ -369,7 +372,18 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       });
       const entryJson =
         serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+      await source.audit.prepareCheckpointBatch({
+        checkpointSequence: batch.checkpointSequence,
+        archiveEntryJson: entryJson,
+        archiveRecordId: record.archiveRecordId,
+      });
       await source.archive.append(entryJson);
+      await source.audit.markCheckpointBatchArchivedVerified({
+        checkpointSequence: batch.checkpointSequence,
+        archiveRecordId: record.archiveRecordId,
+        reader: source.archive,
+        trustedKeys: source.trust.archiveTrustedKeys,
+      });
       verificationGate.release();
 
       const snapshot = await exporting;
