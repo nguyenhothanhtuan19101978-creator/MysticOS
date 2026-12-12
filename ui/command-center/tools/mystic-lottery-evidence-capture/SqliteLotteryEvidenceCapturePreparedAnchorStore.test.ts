@@ -121,9 +121,7 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
       const freezeAttempt = host.dependency.coordinator.beginFreeze();
 
       await expect(
-        store.persistPrepared(
-          preparedAnchor("2026-12-05T00:01:00.000Z"),
-        ),
+        store.persistPrepared(preparedAnchor("2026-12-05T00:01:00.000Z")),
       ).rejects.toThrow();
       await expect(
         store.clearPrepared(prepared.canonicalStatement),
