@@ -117,26 +117,47 @@ function exactKeys(value: unknown, expected: readonly string[]): boolean {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const keys = Object.keys(value as Record<string, unknown>).sort();
   const wanted = [...expected].sort();
-  return keys.length === wanted.length && keys.every((key, index) => key === wanted[index]);
+  return (
+    keys.length === wanted.length &&
+    keys.every((key, index) => key === wanted[index])
+  );
 }
 
-function isValidPointer(value: unknown): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
-  if (!exactKeys(value, [
-    "generation", "activationId", "payloadDigest", "auditStoreId", "archiveStoreId",
-  ])) return false;
+function isValidPointer(
+  value: unknown,
+): value is LotteryEvidenceCaptureRecoveryLiveStatePointer {
+  if (
+    !exactKeys(value, [
+      "generation",
+      "activationId",
+      "payloadDigest",
+      "auditStoreId",
+      "archiveStoreId",
+    ])
+  )
+    return false;
   const pointer = value as Record<string, unknown>;
-  return Number.isSafeInteger(pointer.generation) && (pointer.generation as number) >= 1 &&
-    typeof pointer.activationId === "string" && ID_PATTERN.test(pointer.activationId) &&
-    typeof pointer.auditStoreId === "string" && ID_PATTERN.test(pointer.auditStoreId) &&
-    typeof pointer.archiveStoreId === "string" && ID_PATTERN.test(pointer.archiveStoreId) &&
+  return (
+    Number.isSafeInteger(pointer.generation) &&
+    (pointer.generation as number) >= 1 &&
+    typeof pointer.activationId === "string" &&
+    ID_PATTERN.test(pointer.activationId) &&
+    typeof pointer.auditStoreId === "string" &&
+    ID_PATTERN.test(pointer.auditStoreId) &&
+    typeof pointer.archiveStoreId === "string" &&
+    ID_PATTERN.test(pointer.archiveStoreId) &&
     pointer.auditStoreId !== pointer.archiveStoreId &&
-    typeof pointer.payloadDigest === "string" && DIGEST_PATTERN.test(pointer.payloadDigest);
+    typeof pointer.payloadDigest === "string" &&
+    DIGEST_PATTERN.test(pointer.payloadDigest)
+  );
 }
 
 function sameCanonicalPath(left: string, right: string): boolean {
   const a = resolve(left);
   const b = resolve(right);
-  return process.platform === "win32" ? a.toLowerCase() === b.toLowerCase() : a === b;
+  return process.platform === "win32"
+    ? a.toLowerCase() === b.toLowerCase()
+    : a === b;
 }
 
 function assertRegularNonSymlinkFile(path: string): void {
@@ -172,18 +193,27 @@ async function assertSourceSnapshotUnchanged(
 ): Promise<void> {
   for (const item of manifest) {
     if (!existsSync(item.path)) {
-      throw new Error("diagnostic_source_changed_after_copy:" + basename(item.path));
+      throw new Error(
+        "diagnostic_source_changed_after_copy:" + basename(item.path),
+      );
     }
     assertRegularNonSymlinkFile(item.path);
-    if (fingerprint(item.path) !== item.fingerprint ||
-        statSync(item.path).size !== item.sizeBytes ||
-        await sha256File(item.path) !== item.sha256) {
-      throw new Error("diagnostic_source_changed_after_copy:" + basename(item.path));
+    if (
+      fingerprint(item.path) !== item.fingerprint ||
+      statSync(item.path).size !== item.sizeBytes ||
+      (await sha256File(item.path)) !== item.sha256
+    ) {
+      throw new Error(
+        "diagnostic_source_changed_after_copy:" + basename(item.path),
+      );
     }
   }
 }
 
-async function copySqliteSnapshot(sourcePath: string, destinationDirectory: string): Promise<{
+async function copySqliteSnapshot(
+  sourcePath: string,
+  destinationDirectory: string,
+): Promise<{
   readonly databasePath: string;
   readonly hashes: readonly {
     readonly component: "database" | "wal" | "shm";
@@ -201,7 +231,10 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
   const before = new Map<string, SourceSnapshotManifestItem>();
   for (const item of sourcePaths) {
     if (!existsSync(item.path)) {
-      if (item.required) throw new Error("diagnostic_source_database_missing:" + basename(item.path));
+      if (item.required)
+        throw new Error(
+          "diagnostic_source_database_missing:" + basename(item.path),
+        );
       continue;
     }
     assertRegularNonSymlinkFile(item.path);
@@ -224,13 +257,18 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     const source = before.get(item.path);
     if (!source) continue;
     if (item.component !== "shm") {
-      const destination = item.component === "database"
-        ? destinationPath
-        : destinationPath + "-wal";
+      const destination =
+        item.component === "database"
+          ? destinationPath
+          : destinationPath + "-wal";
       copyFileSync(item.path, destination);
-      if (await sha256File(destination) !== source.sha256 ||
-          statSync(destination).size !== source.sizeBytes) {
-        throw new Error("diagnostic_copy_digest_mismatch:" + basename(item.path));
+      if (
+        (await sha256File(destination)) !== source.sha256 ||
+        statSync(destination).size !== source.sizeBytes
+      ) {
+        throw new Error(
+          "diagnostic_copy_digest_mismatch:" + basename(item.path),
+        );
       }
     }
     hashes.push({
@@ -243,9 +281,14 @@ async function copySqliteSnapshot(sourcePath: string, destinationDirectory: stri
     const existedBefore = before.has(item.path);
     const existsAfter = existsSync(item.path);
     if (existedBefore && existsAfter) assertRegularNonSymlinkFile(item.path);
-    if (existedBefore !== existsAfter ||
-        (existedBefore && fingerprint(item.path) !== before.get(item.path)!.fingerprint)) {
-      throw new Error("diagnostic_source_changed_during_copy:" + basename(item.path));
+    if (
+      existedBefore !== existsAfter ||
+      (existedBefore &&
+        fingerprint(item.path) !== before.get(item.path)!.fingerprint)
+    ) {
+      throw new Error(
+        "diagnostic_source_changed_during_copy:" + basename(item.path),
+      );
     }
   }
   return {
@@ -260,8 +303,10 @@ function openReadOnlyDatabase(path: string): DatabaseSync {
   try {
     // query_only is connection-local; no source database is opened by this helper.
     database.exec("PRAGMA query_only = ON");
-    const setting = database.prepare("PRAGMA query_only").get() as { query_only?: number } | undefined;
-    if (setting?.query_only !== 1) throw new Error("diagnostic_sqlite_query_only_not_enabled");
+    const setting = database.prepare("PRAGMA query_only").get() as
+      { query_only?: number } | undefined;
+    if (setting?.query_only !== 1)
+      throw new Error("diagnostic_sqlite_query_only_not_enabled");
     return database;
   } catch (error) {
     database.close();
@@ -269,31 +314,57 @@ function openReadOnlyDatabase(path: string): DatabaseSync {
   }
 }
 
-function assertTableColumns(database: DatabaseSync, table: string, columns: readonly string[]): void {
-  const rows = database.prepare("PRAGMA table_info('" + table + "')").all() as unknown as Array<{ name: string }>;
-  const actual = rows.map(row => row.name).sort();
+function assertTableColumns(
+  database: DatabaseSync,
+  table: string,
+  columns: readonly string[],
+): void {
+  const rows = database
+    .prepare("PRAGMA table_info('" + table + "')")
+    .all() as unknown as Array<{ name: string }>;
+  const actual = rows.map((row) => row.name).sort();
   const expected = [...columns].sort();
-  if (actual.length !== expected.length || actual.some((name, index) => name !== expected[index])) {
+  if (
+    actual.length !== expected.length ||
+    actual.some((name, index) => name !== expected[index])
+  ) {
     throw new Error("diagnostic_schema_mismatch:" + table);
   }
 }
 
 function integrityCheck(database: DatabaseSync, role: string): void {
-  const rows = database.prepare("PRAGMA integrity_check").all() as unknown as Array<{ integrity_check: string }>;
+  const rows = database
+    .prepare("PRAGMA integrity_check")
+    .all() as unknown as Array<{ integrity_check: string }>;
   if (rows.length !== 1 || rows[0].integrity_check !== "ok") {
-    throw new Error("diagnostic_sqlite_integrity_failed:" + role + ":" +
-      rows.map(row => row.integrity_check).join("|"));
+    throw new Error(
+      "diagnostic_sqlite_integrity_failed:" +
+        role +
+        ":" +
+        rows.map((row) => row.integrity_check).join("|"),
+    );
   }
 }
 
-function readPointer(database: DatabaseSync): LotteryEvidenceCaptureRecoveryLiveStatePointer | null {
+function readPointer(
+  database: DatabaseSync,
+): LotteryEvidenceCaptureRecoveryLiveStatePointer | null {
   assertTableColumns(database, POINTER_TABLE, [
-    "singleton_id", "generation", "activation_id", "payload_digest", "audit_store_id", "archive_store_id",
+    "singleton_id",
+    "generation",
+    "activation_id",
+    "payload_digest",
+    "audit_store_id",
+    "archive_store_id",
   ]);
-  const rows = database.prepare(
-    "SELECT generation, activation_id, payload_digest, audit_store_id, archive_store_id " +
-    "FROM " + POINTER_TABLE + " WHERE singleton_id = 1",
-  ).all() as unknown as Array<{
+  const rows = database
+    .prepare(
+      "SELECT generation, activation_id, payload_digest, audit_store_id, archive_store_id " +
+        "FROM " +
+        POINTER_TABLE +
+        " WHERE singleton_id = 1",
+    )
+    .all() as unknown as Array<{
     generation: number;
     activation_id: string;
     payload_digest: string;
@@ -301,7 +372,8 @@ function readPointer(database: DatabaseSync): LotteryEvidenceCaptureRecoveryLive
     archive_store_id: string;
   }>;
   if (rows.length === 0) return null;
-  if (rows.length !== 1) throw new Error("diagnostic_activation_pointer_cardinality_invalid");
+  if (rows.length !== 1)
+    throw new Error("diagnostic_activation_pointer_cardinality_invalid");
   const row = rows[0];
   const pointer = {
     generation: row.generation,
@@ -310,7 +382,8 @@ function readPointer(database: DatabaseSync): LotteryEvidenceCaptureRecoveryLive
     auditStoreId: row.audit_store_id,
     archiveStoreId: row.archive_store_id,
   };
-  if (!isValidPointer(pointer)) throw new Error("diagnostic_activation_pointer_malformed");
+  if (!isValidPointer(pointer))
+    throw new Error("diagnostic_activation_pointer_malformed");
   return Object.freeze(pointer);
 }
 
@@ -319,23 +392,37 @@ function readRegistryRow(
   pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer,
 ): RegistryRow {
   assertTableColumns(database, REGISTRY_TABLE, [
-    "pair_identity", "audit_store_id", "archive_store_id", "directory_name",
-    "snapshot_created_at", "payload_digest", "registered_at",
+    "pair_identity",
+    "audit_store_id",
+    "archive_store_id",
+    "directory_name",
+    "snapshot_created_at",
+    "payload_digest",
+    "registered_at",
   ]);
-  const rows = database.prepare(
-    "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
-    "snapshot_created_at, payload_digest FROM " + REGISTRY_TABLE +
-    " WHERE audit_store_id = ? OR archive_store_id = ?",
-  ).all(pointer.auditStoreId, pointer.archiveStoreId) as unknown as RegistryRow[];
-  if (rows.length !== 1) throw new Error("diagnostic_registry_pair_missing_or_ambiguous");
+  const rows = database
+    .prepare(
+      "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
+        "snapshot_created_at, payload_digest FROM " +
+        REGISTRY_TABLE +
+        " WHERE audit_store_id = ? OR archive_store_id = ?",
+    )
+    .all(
+      pointer.auditStoreId,
+      pointer.archiveStoreId,
+    ) as unknown as RegistryRow[];
+  if (rows.length !== 1)
+    throw new Error("diagnostic_registry_pair_missing_or_ambiguous");
   const row = rows[0];
-  if (row.audit_store_id !== pointer.auditStoreId ||
-      row.archive_store_id !== pointer.archiveStoreId ||
-      row.payload_digest !== pointer.payloadDigest ||
-      !ID_PATTERN.test(row.pair_identity) ||
-      !DIRECTORY_PATTERN.test(row.directory_name) ||
-      !Number.isFinite(Date.parse(row.snapshot_created_at)) ||
-      new Date(row.snapshot_created_at).toISOString() !== row.snapshot_created_at) {
+  if (
+    row.audit_store_id !== pointer.auditStoreId ||
+    row.archive_store_id !== pointer.archiveStoreId ||
+    row.payload_digest !== pointer.payloadDigest ||
+    !ID_PATTERN.test(row.pair_identity) ||
+    !DIRECTORY_PATTERN.test(row.directory_name) ||
+    !Number.isFinite(Date.parse(row.snapshot_created_at)) ||
+    new Date(row.snapshot_created_at).toISOString() !== row.snapshot_created_at
+  ) {
     throw new Error("diagnostic_pointer_registry_pair_mismatch");
   }
   return row;
@@ -347,26 +434,48 @@ function readSnapshotPayload(
   createdAt: string,
 ) {
   assertTableColumns(audit, AUDIT_EVENTS_TABLE, [
-    "idempotency_key", "event_type", "event_json", "appended_at",
+    "idempotency_key",
+    "event_type",
+    "event_json",
+    "appended_at",
   ]);
   assertTableColumns(audit, AUDIT_CHAIN_TABLE, [
-    "sequence", "idempotency_key", "event_hash", "previous_chain_hash", "chain_hash", "algorithm_version",
+    "sequence",
+    "idempotency_key",
+    "event_hash",
+    "previous_chain_hash",
+    "chain_hash",
+    "algorithm_version",
   ]);
   assertTableColumns(audit, OUTBOX_TABLE, [
-    "checkpoint_sequence", "checkpoint_json", "state", "archive_entry_json", "archive_record_id", "created_at",
+    "checkpoint_sequence",
+    "checkpoint_json",
+    "state",
+    "archive_entry_json",
+    "archive_record_id",
+    "created_at",
   ]);
   assertTableColumns(archive, ARCHIVE_TABLE, [
-    "archive_sequence", "archive_record_id", "canonical_entry",
+    "archive_sequence",
+    "archive_record_id",
+    "canonical_entry",
   ]);
 
-  const events = audit.prepare(
-    "SELECT idempotency_key, event_json FROM " + AUDIT_EVENTS_TABLE +
-    " ORDER BY appended_at ASC, idempotency_key ASC",
-  ).all() as unknown as Array<{ idempotency_key: string; event_json: string }>;
-  const chain = audit.prepare(
-    "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version " +
-    "FROM " + AUDIT_CHAIN_TABLE + " ORDER BY sequence ASC",
-  ).all() as unknown as Array<{
+  const events = audit
+    .prepare(
+      "SELECT idempotency_key, event_json FROM " +
+        AUDIT_EVENTS_TABLE +
+        " ORDER BY appended_at ASC, idempotency_key ASC",
+    )
+    .all() as unknown as Array<{ idempotency_key: string; event_json: string }>;
+  const chain = audit
+    .prepare(
+      "SELECT sequence, idempotency_key, event_hash, previous_chain_hash, chain_hash, algorithm_version " +
+        "FROM " +
+        AUDIT_CHAIN_TABLE +
+        " ORDER BY sequence ASC",
+    )
+    .all() as unknown as Array<{
     sequence: number;
     idempotency_key: string;
     event_hash: string;
@@ -374,10 +483,14 @@ function readSnapshotPayload(
     chain_hash: string;
     algorithm_version: 1;
   }>;
-  const outbox = audit.prepare(
-    "SELECT checkpoint_sequence, checkpoint_json, state, archive_entry_json, archive_record_id, created_at " +
-    "FROM " + OUTBOX_TABLE + " ORDER BY checkpoint_sequence ASC",
-  ).all() as unknown as Array<{
+  const outbox = audit
+    .prepare(
+      "SELECT checkpoint_sequence, checkpoint_json, state, archive_entry_json, archive_record_id, created_at " +
+        "FROM " +
+        OUTBOX_TABLE +
+        " ORDER BY checkpoint_sequence ASC",
+    )
+    .all() as unknown as Array<{
     checkpoint_sequence: number;
     checkpoint_json: string;
     state: "pending" | "prepared" | "archived_verified";
@@ -385,10 +498,13 @@ function readSnapshotPayload(
     archive_record_id: string | null;
     created_at: string;
   }>;
-  const archiveRows = archive.prepare(
-    "SELECT archive_sequence, archive_record_id, canonical_entry FROM " + ARCHIVE_TABLE +
-    " ORDER BY archive_sequence ASC",
-  ).all() as unknown as Array<{
+  const archiveRows = archive
+    .prepare(
+      "SELECT archive_sequence, archive_record_id, canonical_entry FROM " +
+        ARCHIVE_TABLE +
+        " ORDER BY archive_sequence ASC",
+    )
+    .all() as unknown as Array<{
     archive_sequence: number;
     archive_record_id: string;
     canonical_entry: string;
@@ -397,11 +513,11 @@ function readSnapshotPayload(
   return {
     schemaVersion: 1 as const,
     createdAt,
-    auditEvents: events.map(row => ({
+    auditEvents: events.map((row) => ({
       idempotencyKey: row.idempotency_key,
       eventJson: row.event_json,
     })),
-    auditChain: chain.map(row => ({
+    auditChain: chain.map((row) => ({
       sequence: row.sequence,
       idempotencyKey: row.idempotency_key,
       eventHash: row.event_hash,
@@ -409,7 +525,7 @@ function readSnapshotPayload(
       chainHash: row.chain_hash,
       algorithmVersion: row.algorithm_version,
     })),
-    checkpointOutbox: outbox.map(row => ({
+    checkpointOutbox: outbox.map((row) => ({
       checkpointSequence: row.checkpoint_sequence,
       checkpointJson: row.checkpoint_json,
       state: row.state,
@@ -417,7 +533,7 @@ function readSnapshotPayload(
       archiveRecordId: row.archive_record_id,
       createdAt: row.created_at,
     })),
-    archiveEntries: archiveRows.map(row => row.canonical_entry),
+    archiveEntries: archiveRows.map((row) => row.canonical_entry),
   };
 }
 
@@ -468,7 +584,9 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     return emptyReport({
       generatedAt,
       captureAdmissionFrozen: false,
-      errors: ["diagnostic_requires_valid_coordinator_freeze_capability:" + detail],
+      errors: [
+        "diagnostic_requires_valid_coordinator_freeze_capability:" + detail,
+      ],
     });
   }
 
@@ -483,9 +601,13 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
   const integrity: Record<string, "ok"> = {};
   const databases: DatabaseSync[] = [];
   let pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null = null;
-  let registry: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport["registry"] = null;
-  let snapshotResult: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport["snapshot"] = null;
-  const temporaryRoot = mkdtempSync(join(tmpdir(), "xosomb-recovery-diagnostic-"));
+  let registry: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport["registry"] =
+    null;
+  let snapshotResult: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport["snapshot"] =
+    null;
+  const temporaryRoot = mkdtempSync(
+    join(tmpdir(), "xosomb-recovery-diagnostic-"),
+  );
   try {
     const targetRoot = realpathSync(resolve(options.targetRootDirectory));
     const registrySourcePath = join(targetRoot, REGISTRY_FILENAME);
@@ -495,11 +617,24 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     mkdirSync(activationCopyDir);
     mkdirSync(registryCopyDir);
 
-    const activationCopy = await copySqliteSnapshot(activationSourcePath, activationCopyDir);
-    const registryCopy = await copySqliteSnapshot(registrySourcePath, registryCopyDir);
-    sourceFiles.push(...activationCopy.hashes.map(item => ({ role: "activation", ...item })));
-    sourceFiles.push(...registryCopy.hashes.map(item => ({ role: "registry", ...item })));
-    sourceManifest.push(...activationCopy.sourceManifest, ...registryCopy.sourceManifest);
+    const activationCopy = await copySqliteSnapshot(
+      activationSourcePath,
+      activationCopyDir,
+    );
+    const registryCopy = await copySqliteSnapshot(
+      registrySourcePath,
+      registryCopyDir,
+    );
+    sourceFiles.push(
+      ...activationCopy.hashes.map((item) => ({ role: "activation", ...item })),
+    );
+    sourceFiles.push(
+      ...registryCopy.hashes.map((item) => ({ role: "registry", ...item })),
+    );
+    sourceManifest.push(
+      ...activationCopy.sourceManifest,
+      ...registryCopy.sourceManifest,
+    );
 
     const activationDb = openReadOnlyDatabase(activationCopy.databasePath);
     databases.push(activationDb);
@@ -516,10 +651,15 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
 
     const candidatePath = resolve(targetRoot, row.directory_name);
     const candidateInfo = lstatSync(candidatePath);
-    if (candidateInfo.isSymbolicLink() || !candidateInfo.isDirectory() ||
-        dirname(candidatePath) !== targetRoot ||
-        !sameCanonicalPath(realpathSync(candidatePath), candidatePath)) {
-      throw new Error("diagnostic_candidate_directory_missing_redirected_or_escaped");
+    if (
+      candidateInfo.isSymbolicLink() ||
+      !candidateInfo.isDirectory() ||
+      dirname(candidatePath) !== targetRoot ||
+      !sameCanonicalPath(realpathSync(candidatePath), candidatePath)
+    ) {
+      throw new Error(
+        "diagnostic_candidate_directory_missing_redirected_or_escaped",
+      );
     }
     const auditSourcePath = join(candidatePath, "audit.sqlite");
     const archiveSourcePath = join(candidatePath, "archive.sqlite");
@@ -531,10 +671,20 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     mkdirSync(auditCopyDir);
     mkdirSync(archiveCopyDir);
     const auditCopy = await copySqliteSnapshot(auditSourcePath, auditCopyDir);
-    const archiveCopy = await copySqliteSnapshot(archiveSourcePath, archiveCopyDir);
-    sourceFiles.push(...auditCopy.hashes.map(item => ({ role: "audit", ...item })));
-    sourceFiles.push(...archiveCopy.hashes.map(item => ({ role: "archive", ...item })));
-    sourceManifest.push(...auditCopy.sourceManifest, ...archiveCopy.sourceManifest);
+    const archiveCopy = await copySqliteSnapshot(
+      archiveSourcePath,
+      archiveCopyDir,
+    );
+    sourceFiles.push(
+      ...auditCopy.hashes.map((item) => ({ role: "audit", ...item })),
+    );
+    sourceFiles.push(
+      ...archiveCopy.hashes.map((item) => ({ role: "archive", ...item })),
+    );
+    sourceManifest.push(
+      ...auditCopy.sourceManifest,
+      ...archiveCopy.sourceManifest,
+    );
     // Recheck every source DB and sidecar after all four copies have completed.
     // Per-database checks alone cannot detect a later source changing while a
     // different database is being copied.
@@ -549,16 +699,19 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     integrityCheck(archiveDb, "archive");
     integrity.archive = "ok";
 
-    const snapshot: LotteryEvidenceCaptureRecoverySnapshot = createLotteryEvidenceCaptureRecoverySnapshot(
-      readSnapshotPayload(auditDb, archiveDb, row.snapshot_created_at),
-    );
+    const snapshot: LotteryEvidenceCaptureRecoverySnapshot =
+      createLotteryEvidenceCaptureRecoverySnapshot(
+        readSnapshotPayload(auditDb, archiveDb, row.snapshot_created_at),
+      );
     // The pointer/registry digest is the immutable seed-snapshot identity.
     // The active audit/archive pair may have a valid appended tail, so its
     // current snapshot digest is expected to differ after live operations.
     const seedDigestMatches = pointer.payloadDigest === row.payload_digest;
     // Validate the external anchor only after pointer and registry structure are
     // established, so earlier fail-closed diagnostics retain their precise cause.
-    serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(options.anchor);
+    serializeLotteryEvidenceCaptureIndependentRecoveryAnchorStatement(
+      options.anchor,
+    );
     const verification = await verifyLotteryEvidenceCaptureRecoverySnapshot({
       snapshot,
       anchor: options.anchor,
@@ -572,7 +725,9 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     // operator's quiescence attestation remains mandatory.
     await assertSourceSnapshotUnchanged(sourceManifest);
     const verificationErrors = [
-      ...(!seedDigestMatches ? ["diagnostic_seed_digest_does_not_match_pointer_and_registry"] : []),
+      ...(!seedDigestMatches
+        ? ["diagnostic_seed_digest_does_not_match_pointer_and_registry"]
+        : []),
       ...verification.errors,
     ];
     snapshotResult = Object.freeze({
@@ -596,10 +751,16 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       payloadDigest: row.payload_digest,
     });
   } catch (error) {
-    errors.push(error instanceof Error ? error.message : "diagnostic_unknown_error");
+    errors.push(
+      error instanceof Error ? error.message : "diagnostic_unknown_error",
+    );
   } finally {
     for (const database of databases.reverse()) {
-      try { database.close(); } catch { errors.push("diagnostic_temporary_database_close_failed"); }
+      try {
+        database.close();
+      } catch {
+        errors.push("diagnostic_temporary_database_close_failed");
+      }
     }
     try {
       rmSync(temporaryRoot, { recursive: true, force: true });
@@ -615,7 +776,9 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     freezeCapabilityValid = false;
     errors.push(
       "diagnostic_freeze_capability_invalidated:" +
-        (error instanceof Error ? error.message : "unknown_freeze_validation_error"),
+        (error instanceof Error
+          ? error.message
+          : "unknown_freeze_validation_error"),
     );
   }
 
@@ -632,12 +795,18 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     pointer,
     registry,
     snapshot: snapshotResult,
-    sqlite: integrity.activation && integrity.registry && integrity.audit && integrity.archive
-      ? Object.freeze({
-          integrity: Object.freeze(integrity),
-          sourceFiles: Object.freeze(sourceFiles.map(item => Object.freeze(item))),
-        })
-      : null,
+    sqlite:
+      integrity.activation &&
+      integrity.registry &&
+      integrity.audit &&
+      integrity.archive
+        ? Object.freeze({
+            integrity: Object.freeze(integrity),
+            sourceFiles: Object.freeze(
+              sourceFiles.map((item) => Object.freeze(item)),
+            ),
+          })
+        : null,
     errors: Object.freeze(errors),
   });
 }
