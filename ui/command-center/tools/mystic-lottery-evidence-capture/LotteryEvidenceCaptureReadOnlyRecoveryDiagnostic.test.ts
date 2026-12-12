@@ -447,7 +447,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: true,
+        ...await createDiagnosticFreeze(root),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -479,7 +479,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: true,
+        ...await createDiagnosticFreeze(root),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -537,7 +537,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: true,
+        ...await createDiagnosticFreeze(root),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -603,7 +603,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: true,
+        ...await createDiagnosticFreeze(root),
         activationDatabasePath: activationPath,
         targetRootDirectory: targetRoot,
         anchor,
@@ -639,7 +639,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: true,
+        ...await createDiagnosticFreeze(root),
         activationDatabasePath: activationPath,
         targetRootDirectory: targetRoot,
         anchor,
