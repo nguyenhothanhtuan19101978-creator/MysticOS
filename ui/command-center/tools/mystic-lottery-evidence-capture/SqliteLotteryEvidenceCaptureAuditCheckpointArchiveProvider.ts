@@ -35,6 +35,7 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
   private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
   private closed = false;
   private appendInProgress = false;
+  private restoreInProgress = false;
 
   constructor(
     databasePath: string,
@@ -103,9 +104,12 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
   }
 
   async append(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }> {
-    return this.coordinator.runParticipant("archive.append", () =>
-      this.appendCore(canonicalRecord),
-    );
+    return this.coordinator.runParticipant("archive.append", () => {
+      if (this.restoreInProgress) {
+        throw new Error("Cannot append checkpoint archive during restore");
+      }
+      return this.appendCore(canonicalRecord);
+    });
   }
 
   private async appendCore(canonicalRecord: string): Promise<{ readonly archiveRecordId: string }> {
@@ -197,27 +201,38 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
 
   private async restoreCore(entries: readonly string[]): Promise<void> {
     this.ensureOpen();
-    if (this.readRows().length !== 0) {
-      throw new Error("Archive restore target must be empty");
+    if (this.restoreInProgress) {
+      throw new Error("Concurrent restore on the same archive provider is not supported");
     }
-    for (let index = 0; index < entries.length; index += 1) {
-      const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[index]);
-      if (parsed.archiveSequence !== index + 1) {
-        throw new Error("Archive restore entries are not contiguous from genesis");
-      }
-      await this.appendCore(entries[index]);
-      const readBack = await this.get(parsed.record.archiveRecordId);
-      if (readBack !== entries[index]) {
-        throw new Error("Archive restore exact-byte read-back failed at sequence " + (index + 1));
-      }
+    if (this.appendInProgress) {
+      throw new Error("Cannot restore checkpoint archive during append");
     }
-    const rows = this.readRows();
-    const verification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
-      entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
-      trustedKeys: this.trustedKeys,
-    });
-    if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
-      throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
+    this.restoreInProgress = true;
+    try {
+      if (this.readRows().length !== 0) {
+        throw new Error("Archive restore target must be empty");
+      }
+      for (let index = 0; index < entries.length; index += 1) {
+        const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[index]);
+        if (parsed.archiveSequence !== index + 1) {
+          throw new Error("Archive restore entries are not contiguous from genesis");
+        }
+        await this.appendCore(entries[index]);
+        const readBack = await this.get(parsed.record.archiveRecordId);
+        if (readBack !== entries[index]) {
+          throw new Error("Archive restore exact-byte read-back failed at sequence " + (index + 1));
+        }
+      }
+      const rows = this.readRows();
+      const verification = await verifyLotteryEvidenceCaptureAuditCheckpointArchiveChain({
+        entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
+        trustedKeys: this.trustedKeys,
+      });
+      if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
+        throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
+      }
+    } finally {
+      this.restoreInProgress = false;
     }
   }
 
@@ -239,7 +254,9 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
 
   close(): void {
     if (this.closed) return;
-    if (this.appendInProgress) throw new Error("Cannot close checkpoint archive provider during append");
+    if (this.appendInProgress || this.restoreInProgress) {
+      throw new Error("Cannot close checkpoint archive provider during append or restore");
+    }
     this.database.close();
     this.closed = true;
   }
