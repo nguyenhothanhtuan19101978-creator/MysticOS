@@ -1249,10 +1249,14 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         await instance.runOperation("recovery.restore", async () => {
           const nested = instance.getCurrentOperationSnapshot();
           expect(nested?.leaseId).toBe(parent?.leaseId);
-          await instance.runParticipant("archive.append", () => {
-            const append = instance.getCurrentOperationSnapshot();
-            expect(append?.leaseId).toBe(parent?.leaseId);
-            expect(append?.epoch).toBe(parent?.epoch);
+          await instance.runParticipant("archive.restore", async () => {
+            const restore = instance.getCurrentOperationSnapshot();
+            expect(restore?.leaseId).toBe(parent?.leaseId);
+            await instance.runParticipant("archive.append", () => {
+              const append = instance.getCurrentOperationSnapshot();
+              expect(append?.leaseId).toBe(parent?.leaseId);
+              expect(append?.epoch).toBe(parent?.epoch);
+            });
           });
         });
       });
