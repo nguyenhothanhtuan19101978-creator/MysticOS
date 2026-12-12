@@ -1,4 +1,5 @@
 import type { XosombAuthorizedCaptureManifest, XosombAuthorizedCaptureRequest } from "./XosombAuthorizedCaptureContracts";
+import type { LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "../../../../tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 /**
  * The transport MUST manually follow redirects, invoke authorizeRedirect before
@@ -70,6 +71,8 @@ export interface XosombCaptureImmutableStore {
 }
 
 export interface XosombCaptureExecutionAdapterOptions {
+    /** Canonical coordinator shared with the owning XOSOMB Worker. */
+    readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
     readonly transport: XosombCaptureTransport;
     readonly store: XosombCaptureImmutableStore;
     readonly maxResponseBytes: number;
