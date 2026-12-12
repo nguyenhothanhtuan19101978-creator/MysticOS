@@ -297,6 +297,12 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         await archiveExportGate;
         return source.archive.exportCanonicalEntries();
       },
+      async list() {
+        return source.archive.list();
+      },
+      async restoreCanonicalEntries(entries: readonly string[]) {
+        return source.archive.restoreCanonicalEntries(entries);
+      },
     };
     const concurrentEvent = {
       ...event,
