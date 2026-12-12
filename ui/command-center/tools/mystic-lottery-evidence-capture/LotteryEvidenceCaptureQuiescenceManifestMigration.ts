@@ -89,7 +89,10 @@ function nullableString(
   column: string,
 ): string | null {
   const value = row[column];
-  if (value !== null && typeof value !== "string") {
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== "string") {
     fail("SQLite row contains an invalid nullable string column: " + column);
   }
   return value;
@@ -111,7 +114,10 @@ function nullableSafeInteger(
   column: string,
 ): number | null {
   const value = row[column];
-  if (value !== null && (typeof value !== "number" || !Number.isSafeInteger(value))) {
+  if (value === null) {
+    return null;
+  }
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
     fail("SQLite row contains an invalid nullable safe-integer column: " + column);
   }
   return value;
