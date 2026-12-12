@@ -308,14 +308,10 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       } finally {
         db.close();
       }
-      const migrated = coordinator(f.databasePath);
+      expect(() => coordinator(f.databasePath)).toThrow(
+        "migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3()",
+      );
       try {
-        expect(migrated.getStatus()).toMatchObject({
-          schemaVersion: 3,
-          mode,
-          activeLeaseCount: 2,
-          participantManifestDigest: manifestDigest,
-        });
         const verify = new DatabaseSync(f.databasePath);
         let databaseUuid: string;
         try {
@@ -324,6 +320,8 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
               "SELECT * FROM lottery_evidence_capture_quiescence_state WHERE singleton_id = 1",
             )
             .get() as Record<string, unknown>;
+          expect(afterState.schema_version).toBe(3);
+          expect(afterState.participant_manifest_digest).toBe(manifestDigest);
           expect({ ...afterState, schema_version: 2 }).toEqual(beforeState);
           expect(
             verify
@@ -413,37 +411,25 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         } finally {
           verify.close();
         }
-        migrated.close();
-        const reopened = coordinator(f.databasePath);
+
+        expect(() => coordinator(f.databasePath)).toThrow(
+          "migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3()",
+        );
+        const check = new DatabaseSync(f.databasePath);
         try {
-          const check = new DatabaseSync(f.databasePath);
-          try {
-            expect(
-              (
-                check
-                  .prepare(
-                    "SELECT database_uuid FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
-                  )
-                  .get() as { database_uuid: string }
-              ).database_uuid,
-            ).toBe(databaseUuid);
-          } finally {
-            check.close();
-          }
-          expect(reopened.getStatus()).toMatchObject({
-            schemaVersion: 3,
-            mode,
-            activeLeaseCount: 2,
-          });
+          expect(
+            (
+              check
+                .prepare(
+                  "SELECT database_uuid FROM lottery_evidence_capture_quiescence_metadata WHERE singleton_id = 1",
+                )
+                .get() as { database_uuid: string }
+            ).database_uuid,
+          ).toBe(databaseUuid);
         } finally {
-          reopened.close();
+          check.close();
         }
       } finally {
-        try {
-          migrated.close();
-        } catch {
-          /* already closed */
-        }
         f.cleanup();
       }
     },
