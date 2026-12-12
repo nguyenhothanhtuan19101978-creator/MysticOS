@@ -88,8 +88,30 @@ async function sourceFixture() {
   const sourceDir = directory("mystic-sqlite-recovery-source-");
   const archiveKeys = generateKeyPairSync("ed25519");
   const anchorKeys = generateKeyPairSync("ed25519");
+  let nextArchiveVerificationGate: {
+    readonly notifyStarted: () => void;
+    readonly wait: Promise<void>;
+  } | null = null;
+  const pauseNextArchiveVerification = () => {
+    let notifyStarted!: () => void;
+    let release!: () => void;
+    const started = new Promise<void>((resolve) => {
+      notifyStarted = resolve;
+    });
+    const wait = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    nextArchiveVerificationGate = { notifyStarted, wait };
+    return { started, release };
+  };
   const archiveTrustedKeys = {
     async resolve(keyId: string, keyVersion: number) {
+      const gate = nextArchiveVerificationGate;
+      if (gate) {
+        nextArchiveVerificationGate = null;
+        gate.notifyStarted();
+        await gate.wait;
+      }
       return keyId === "synthetic-archive" && keyVersion === 1
         ? { publicKey: archiveKeys.publicKey, status: "trusted" as const }
         : null;
@@ -172,7 +194,13 @@ async function sourceFixture() {
     anchorTrustedKeys,
     archiveTrustedKeys,
   };
-  return { audit, archive, trust };
+  return {
+    audit,
+    archive,
+    trust,
+    pauseNextArchiveVerification,
+    archivePrivateKey: archiveKeys.privateKey,
+  };
 }
 
 describe("LotteryEvidenceCaptureSqliteRecovery", () => {
@@ -287,6 +315,72 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       ).toHaveLength(2);
     } finally {
       releaseArchiveExport();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
+  it("returns the independently anchored archive point-in-time snapshot when a writer appends during signature verification", async () => {
+    const source = await sourceFixture();
+    const verificationGate = source.pauseNextArchiveVerification();
+    const concurrentEvent = {
+      ...event,
+      idempotencyKey: "capture-recovery-archive-concurrent-002",
+      occurredAt: "2026-12-05T09:03:00.000Z",
+      requestId: "request-recovery-archive-concurrent-002",
+      captureId: "capture-recovery-archive-concurrent-002",
+      sourceRecordId: "sha256-" + "c".repeat(64),
+      contentHash: "sha256:" + "c".repeat(64),
+      storageKey: "sha256/cc/" + "c".repeat(64),
+      manifest: {
+        ...event.manifest,
+        captureId: "capture-recovery-archive-concurrent-002",
+        requestId: "request-recovery-archive-concurrent-002",
+        sourceId: "source-recovery-archive-concurrent-002",
+        sourceRecordId: "sha256-" + "c".repeat(64),
+        capturedAt: "2026-12-05T09:03:00.000Z",
+        contentHash: "sha256:" + "c".repeat(64),
+      },
+    };
+    try {
+      const exporting = exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        auditStore: source.audit,
+        archiveStore: source.archive,
+        createdAt,
+        trust: source.trust,
+      });
+      await verificationGate.started;
+
+      await source.audit.append(concurrentEvent);
+      const [batch] = await source.audit.listPendingCheckpointBatches();
+      const record = createLotteryEvidenceCaptureAuditCheckpointArchiveRecord({
+        archiveRecordId: "synthetic-recovery-checkpoint-002",
+        keyId: "synthetic-archive",
+        keyVersion: 1,
+        archivedAt: "2026-12-05T09:04:00.000Z",
+        checkpoint: batch.checkpoint,
+      });
+      const entry = createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry({
+        archiveSequence: 2,
+        previousCheckpointDigest:
+          source.trust.anchor.archiveHeadCheckpointDigest,
+        record,
+        privateKey: source.archivePrivateKey,
+      });
+      const entryJson =
+        serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entry);
+      await source.archive.append(entryJson);
+      verificationGate.release();
+
+      const snapshot = await exporting;
+      expect(snapshot.payload.auditEvents).toHaveLength(1);
+      expect(snapshot.payload.archiveEntries).toHaveLength(1);
+      expect(await source.archive.exportCanonicalEntries()).toHaveLength(2);
+      expect(
+        source.audit.exportRecoverySnapshotParts(createdAt).auditEvents,
+      ).toHaveLength(2);
+    } finally {
+      verificationGate.release();
       source.archive.close();
       source.audit.close();
     }
