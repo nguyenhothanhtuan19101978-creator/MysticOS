@@ -9,6 +9,10 @@ import type {
 } from "./LotteryEvidenceCaptureRecoveryOrchestrator.js";
 import type { LotteryEvidenceCaptureResolvedRecoveryTargetPair } from "./LotteryEvidenceCaptureRecoveryTargetPairResolver.js";
 import type { LotteryEvidenceCaptureAttemptLedger } from "./LotteryEvidenceCaptureAttemptLedger.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import {
   LotteryEvidenceCaptureWorker,
@@ -44,6 +48,7 @@ export interface LotteryEvidenceCaptureRuntimeWorker {
 export interface LotteryEvidenceCaptureRuntimeWorkerFactoryInput<
   TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
 > {
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   readonly targetPair: LotteryEvidenceCaptureResolvedRecoveryTargetPair;
   readonly sharedDependencies: TShared;
 }
@@ -107,19 +112,26 @@ export function bindLotteryEvidenceCaptureWorkerRuntimeDependencies(input: {
 export function createLotteryEvidenceCaptureWorkerRuntimeFactory(
   stableOptions: LotteryEvidenceCaptureRuntimeStableWorkerOptions,
 ): LotteryEvidenceCaptureRuntimeWorkerFactory<LotteryEvidenceCaptureRuntimeSharedDependencies> {
-  return ({ targetPair, sharedDependencies }) =>
-    new LotteryEvidenceCaptureWorker(
+  return ({ dependency, targetPair, sharedDependencies }) => {
+    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+      dependency,
+      stableOptions.dependency,
+    ]);
+    return new LotteryEvidenceCaptureWorker(
       bindLotteryEvidenceCaptureWorkerRuntimeDependencies({
         stableOptions,
         targetPair,
         sharedDependencies,
       }),
     );
+  };
 }
 
 export interface LotteryEvidenceCaptureWorkerRuntimeOptions<
   TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
 > {
+  /** The canonical coordinator shared by runtime admission and every generated Worker. */
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   /** Explicit opt-in: constructing this runtime does not alter existing Worker callers. */
   readonly orchestrator: Pick<
     LotteryEvidenceCaptureRecoveryOrchestrator,
@@ -286,6 +298,7 @@ function isVerifiedResolution(
 export class LotteryEvidenceCaptureWorkerRuntime<
   TShared extends LotteryEvidenceCaptureRuntimeSharedDependencies,
 > {
+  private readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   private readonly orchestrator: Pick<
     LotteryEvidenceCaptureRecoveryOrchestrator,
     "resolveCurrent"
@@ -314,6 +327,10 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     null;
 
   constructor(options: LotteryEvidenceCaptureWorkerRuntimeOptions<TShared>) {
+    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+      options.dependency,
+    ]);
+    this.dependency = options.dependency;
     this.orchestrator = options.orchestrator;
     this.activationStore = options.activationStore;
     this.sharedDependencies = options.sharedDependencies;
@@ -441,6 +458,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     let worker: LotteryEvidenceCaptureRuntimeWorker;
     try {
       worker = await this.createWorker({
+        dependency: this.dependency,
         targetPair: resolution.targetPair,
         sharedDependencies: this.sharedDependencies,
       });
@@ -511,12 +529,17 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     requestValue: LotteryEvidenceCaptureRequest,
     captureAttemptId: string,
   ): Promise<LotteryEvidenceCaptureWorkerResult> {
-    const slot = this.acquireGeneration();
-    try {
-      return await slot.worker.capture(requestValue, captureAttemptId);
-    } finally {
-      this.releaseGeneration(slot);
-    }
+    const coordinator = this.dependency.coordinator;
+    return coordinator.runOperation("lottery-worker.runtime-capture", () =>
+      coordinator.runParticipant("capture.worker.runtime", async () => {
+        const slot = this.acquireGeneration();
+        try {
+          return await slot.worker.capture(requestValue, captureAttemptId);
+        } finally {
+          this.releaseGeneration(slot);
+        }
+      }),
+    );
   }
 
   stop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
@@ -699,6 +722,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     let worker: LotteryEvidenceCaptureRuntimeWorker;
     try {
       worker = await this.createWorker({
+        dependency: this.dependency,
         targetPair: resolution.targetPair,
         sharedDependencies: this.sharedDependencies,
       });
