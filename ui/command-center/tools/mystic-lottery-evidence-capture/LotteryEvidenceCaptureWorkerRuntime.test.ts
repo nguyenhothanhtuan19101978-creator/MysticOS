@@ -162,6 +162,10 @@ function createRuntimeHarness(
   const orchestrator = {
     resolveCurrent: vi.fn(async () => nextResolution),
   };
+  const directory = mkdtempSync(join(tmpdir(), "mystic-worker-runtime-"));
+  const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+  runtimeTestHosts.push({ directory, host });
+  const dependency = host.dependency;
   const sharedDependencies = {
     attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
     immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
@@ -199,6 +203,7 @@ function createRuntimeHarness(
   );
   const warnings: string[] = [];
   const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+    dependency,
     orchestrator: orchestrator as unknown as Pick<
       LotteryEvidenceCaptureRecoveryOrchestrator,
       "resolveCurrent"
@@ -212,6 +217,7 @@ function createRuntimeHarness(
 
   return {
     runtime,
+    dependency,
     activationStore,
     orchestrator,
     sharedDependencies,
@@ -294,7 +300,11 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
 
     const factory =
       createLotteryEvidenceCaptureWorkerRuntimeFactory(stableOptions);
-    const worker = factory({ targetPair: pair, sharedDependencies });
+    const worker = factory({
+      dependency: host.dependency,
+      targetPair: pair,
+      sharedDependencies,
+    });
     expect(worker).toBeInstanceOf(LotteryEvidenceCaptureWorker);
   });
 
@@ -321,6 +331,62 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(harness.runtime.state).toBe("active");
   });
 
+  it("holds one coordinator lease across runtime admission, generation pinning and nested Worker capture", async () => {
+    const pointer = makePointer(1, "coordinated");
+    const pair = makePair(pointer);
+    let runtimeLeaseId: string | null = null;
+    let workerLeaseId: string | null = null;
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      createWorker: () => ({
+        capture: async () => {
+          const coordinator = harness.dependency.coordinator;
+          const runtimeScope = coordinator.getCurrentOperationSnapshot();
+          runtimeLeaseId = runtimeScope?.leaseId ?? null;
+          expect(runtimeScope?.operationKind).toBe("lottery-worker.runtime-capture");
+          expect(runtimeScope?.participantIds).toContain("capture.worker.runtime");
+          return coordinator.runOperation("lottery-worker.capture", () =>
+            coordinator.runParticipant("capture.worker.direct", () => {
+              workerLeaseId = coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+              return resultOne;
+            }),
+          );
+        },
+      }),
+    });
+    await harness.runtime.start();
+    await expect(harness.runtime.capture(runtimeRequest, "attempt-coordinated")).resolves.toBe(resultOne);
+    expect(runtimeLeaseId).not.toBeNull();
+    expect(workerLeaseId).toBe(runtimeLeaseId);
+    expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("rejects runtime capture during FREEZING before generation admission or Worker effects", async () => {
+    const pointer = makePointer(1, "freezing");
+    const pair = makePair(pointer);
+    const capture = vi.fn(async () => resultOne);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      createWorker: () => ({ capture }),
+    });
+    await harness.runtime.start();
+    const freezeAttempt = harness.dependency.coordinator.beginFreeze();
+    try {
+      await expect(
+        harness.runtime.capture(runtimeRequest, "attempt-freezing"),
+      ).rejects.toThrow(/rejects new operations while mode is FREEZING/);
+      expect(capture).not.toHaveBeenCalled();
+      expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      harness.dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freezeAttempt,
+        "test_runtime_capture_freezing",
+      );
+    }
+  });
+
   it("closes an unresolved startup pair when shutdown races startup", async () => {
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
@@ -336,7 +402,11 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
       immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
     };
+    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-runtime-start-stop-"));
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+    runtimeTestHosts.push({ directory, host });
     const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+      dependency: host.dependency,
       orchestrator: orchestrator as unknown as Pick<
         LotteryEvidenceCaptureRecoveryOrchestrator,
         "resolveCurrent"
@@ -391,6 +461,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     });
 
     const defaultRuntime = new LotteryEvidenceCaptureWorkerRuntime({
+      dependency: harness.dependency,
       orchestrator: harness.orchestrator as unknown as Pick<
         LotteryEvidenceCaptureRecoveryOrchestrator,
         "resolveCurrent"
@@ -406,6 +477,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(
       () =>
         new LotteryEvidenceCaptureWorkerRuntime({
+          dependency: harness.dependency,
           orchestrator: harness.orchestrator as unknown as Pick<
             LotteryEvidenceCaptureRecoveryOrchestrator,
             "resolveCurrent"
