@@ -10,6 +10,10 @@ import type {
   LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 export interface LotteryEvidenceCaptureSqliteRecoveryAuditStore {
   exportRecoverySnapshotParts(createdAt: string): {
@@ -86,16 +90,41 @@ export async function exportLotteryEvidenceCaptureSqliteRecoverySnapshot(input: 
  * atomically commit across these files. If either phase or final read-back
  * fails, BOTH targets are disposable and must never be activated or reused.
  */
-export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input: {
+
+type LotteryEvidenceCaptureSqliteRecoveryRestoreInput = {
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   readonly snapshot: LotteryEvidenceCaptureRecoverySnapshot;
   readonly auditTarget: LotteryEvidenceCaptureSqliteRecoveryAuditStore;
   readonly archiveTarget: LotteryEvidenceCaptureSqliteRecoveryArchiveStore;
   readonly trust: LotteryEvidenceCaptureSqliteRecoveryTrust;
-}): Promise<{
+};
+
+type LotteryEvidenceCaptureSqliteRecoveryRestoreResult = {
   readonly payloadDigest: string;
   readonly restoredAuditEvents: number;
   readonly restoredArchiveEntries: number;
-}> {
+};
+
+export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(
+  input: LotteryEvidenceCaptureSqliteRecoveryRestoreInput,
+): Promise<LotteryEvidenceCaptureSqliteRecoveryRestoreResult> {
+  const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+    input.dependency,
+  ]).coordinator;
+  return coordinator.runOperation("recovery.restore", () =>
+    coordinator.runParticipant("recovery.restore", () =>
+      restoreLotteryEvidenceCaptureSqliteRecoverySnapshotWithinOperation(
+        input,
+        coordinator,
+      ),
+    ),
+  );
+}
+
+async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshotWithinOperation(
+  input: LotteryEvidenceCaptureSqliteRecoveryRestoreInput,
+  coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"],
+): Promise<LotteryEvidenceCaptureSqliteRecoveryRestoreResult> {
   const snapshot = parseLotteryEvidenceCaptureRecoverySnapshot(
     serializeLotteryEvidenceCaptureRecoverySnapshot(input.snapshot),
   );
@@ -119,13 +148,17 @@ export async function restoreLotteryEvidenceCaptureSqliteRecoverySnapshot(input:
   }
 
   try {
-    input.auditTarget.restoreRecoverySnapshotParts({
-      auditEvents: snapshot.payload.auditEvents,
-      auditChain: snapshot.payload.auditChain,
-      checkpointOutbox: snapshot.payload.checkpointOutbox,
-    });
-    await input.archiveTarget.restoreCanonicalEntries(
-      snapshot.payload.archiveEntries,
+    await coordinator.runParticipant("audit.restore", () =>
+      input.auditTarget.restoreRecoverySnapshotParts({
+        auditEvents: snapshot.payload.auditEvents,
+        auditChain: snapshot.payload.auditChain,
+        checkpointOutbox: snapshot.payload.checkpointOutbox,
+      }),
+    );
+    await coordinator.runParticipant("archive.restore", () =>
+      input.archiveTarget.restoreCanonicalEntries(
+        snapshot.payload.archiveEntries,
+      ),
     );
 
     const auditReadback = input.auditTarget.exportRecoverySnapshotParts(

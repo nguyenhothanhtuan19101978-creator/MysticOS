@@ -1,5 +1,9 @@
 import { generateKeyPairSync } from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import { createLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import {
   createLotteryEvidenceCaptureAuditCheckpointArchiveRecord,
@@ -10,7 +14,22 @@ import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./
 import { serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
 import { runLotteryEvidenceCaptureRecoveryDrill } from "./LotteryEvidenceCaptureRecoveryDrill.js";
 
+const roots: string[] = [];
+const hosts: ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>[] = [];
+
+afterEach(() => {
+  for (const host of hosts.splice(0).reverse()) host.close();
+  for (const root of roots.splice(0))
+    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
+
 function fixture() {
+  const root = mkdtempSync(join(tmpdir(), "mystic-recovery-drill-"));
+  roots.push(root);
+  const host = openLotteryEvidenceCaptureQuiescenceHost({
+    databasePath: join(root, "quiescence.sqlite"),
+  });
+  hosts.push(host);
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const trustedKeys = {
     resolve: async (keyId: string, keyVersion: number) =>
@@ -60,6 +79,7 @@ function fixture() {
     source.seed(entry.record.archiveRecordId, bytes);
   }
   return {
+    dependency: host.dependency,
     source,
     trustedKeys,
     expectedHeadCheckpointDigest: records[records.length - 1].checkpointDigest,
@@ -71,6 +91,8 @@ class MemoryArchive
     LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
     LotteryEvidenceCaptureAuditCheckpointArchiveReader
 {
+  constructor(private readonly onAppend?: () => void) {}
+
   private readonly values = new Map<string, string>();
   private readonly order: string[] = [];
 
@@ -80,6 +102,7 @@ class MemoryArchive
   }
 
   async append(canonicalRecord: string) {
+    this.onAppend?.();
     const parsed = JSON.parse(canonicalRecord) as {
       record: { archiveRecordId: string };
     };
@@ -106,9 +129,18 @@ class MemoryArchive
 describe("LotteryEvidenceCaptureRecoveryDrill", () => {
   it("restores the complete anchored chain and verifies exact bytes and signatures", async () => {
     const data = fixture();
-    const destination = new MemoryArchive();
+    const observed: Array<{ leaseId: string; operationKind: string }> = [];
+    const destination = new MemoryArchive(() => {
+      const scope = data.dependency.coordinator.getCurrentOperationSnapshot();
+      if (!scope) throw new Error("archive append has no recovery operation scope");
+      observed.push({
+        leaseId: scope.leaseId,
+        operationKind: scope.operationKind,
+      });
+    });
     let clock = 100;
     const result = await runLotteryEvidenceCaptureRecoveryDrill({
+      dependency: data.dependency,
       source: data.source,
       destination,
       trustedKeys: data.trustedKeys,
@@ -124,12 +156,47 @@ describe("LotteryEvidenceCaptureRecoveryDrill", () => {
       elapsedMilliseconds: 25,
     });
     expect(await destination.list()).toEqual(await data.source.list());
+    expect(observed).toHaveLength(3);
+    expect(observed.map((scope) => scope.operationKind)).toEqual([
+      "recovery.restore",
+      "recovery.restore",
+      "recovery.restore",
+    ]);
+    expect(new Set(observed.map((scope) => scope.leaseId)).size).toBe(1);
+    expect(data.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
+  it("rejects direct drill admission during FREEZING before destination writes", async () => {
+    const data = fixture();
+    const destination = new MemoryArchive();
+    const coordinator = data.dependency.coordinator;
+    const freeze = coordinator.beginFreeze();
+    try {
+      await expect(
+        runLotteryEvidenceCaptureRecoveryDrill({
+          dependency: data.dependency,
+          source: data.source,
+          destination,
+          trustedKeys: data.trustedKeys,
+          expectedArchiveSequence: 3,
+          expectedHeadCheckpointDigest: data.expectedHeadCheckpointDigest,
+        }),
+      ).rejects.toThrow(/FREEZING/);
+      expect(await destination.list()).toEqual([]);
+      expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      coordinator.abortFreezeBeforeDiagnostic(
+        freeze,
+        "test_recovery_drill_freezing",
+      );
+    }
   });
 
   it("fails closed when the source is behind the independently anchored head", async () => {
     const data = fixture();
     await expect(
       runLotteryEvidenceCaptureRecoveryDrill({
+        dependency: data.dependency,
         source: data.source,
         destination: new MemoryArchive(),
         trustedKeys: data.trustedKeys,
@@ -149,6 +216,7 @@ describe("LotteryEvidenceCaptureRecoveryDrill", () => {
     };
     await expect(
       runLotteryEvidenceCaptureRecoveryDrill({
+        dependency: data.dependency,
         source: data.source,
         destination: new MemoryArchive(),
         trustedKeys: revoked,
@@ -163,6 +231,7 @@ describe("LotteryEvidenceCaptureRecoveryDrill", () => {
     const times = [200, 199];
     await expect(
       runLotteryEvidenceCaptureRecoveryDrill({
+        dependency: data.dependency,
         source: data.source,
         destination: new MemoryArchive(),
         trustedKeys: data.trustedKeys,

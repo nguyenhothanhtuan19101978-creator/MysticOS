@@ -504,6 +504,7 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
 
     try {
       await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        dependency: this.dependency,
         snapshot,
         auditTarget: pair.auditStore,
         archiveTarget: pair.archiveStore,

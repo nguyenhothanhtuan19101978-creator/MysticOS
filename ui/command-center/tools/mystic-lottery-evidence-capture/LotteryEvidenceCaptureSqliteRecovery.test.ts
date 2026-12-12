@@ -2,7 +2,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveRecord } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
 import { createLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry } from "./LotteryEvidenceCaptureAuditCheckpointArchiveChain.js";
@@ -250,6 +250,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       );
       const restored =
         await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          dependency: dependencyFor(targetDir),
           snapshot,
           auditTarget: targetAudit,
           archiveTarget: targetArchive,
@@ -457,6 +458,116 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
     }
   });
 
+  it("holds audit and archive restore under one recovery lease", async () => {
+    const source = await sourceFixture();
+    const targetDir = directory("mystic-sqlite-recovery-scope-");
+    const dependency = dependencyFor(targetDir);
+    const targetAudit = new SqliteLotteryEvidenceCaptureAuditSink(
+      join(targetDir, "audit.sqlite"),
+      dependency,
+    );
+    const targetArchive =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(targetDir, "archive.sqlite"),
+        source.trust.archiveTrustedKeys,
+        dependency,
+      );
+    const observed: Array<{ leaseId: string; operationKind: string }> = [];
+    const observeScope = () => {
+      const scope = dependency.coordinator.getCurrentOperationSnapshot();
+      if (!scope) throw new Error("restore participant has no operation scope");
+      observed.push({
+        leaseId: scope.leaseId,
+        operationKind: scope.operationKind,
+      });
+    };
+    const restoreAudit = targetAudit.restoreRecoverySnapshotParts.bind(targetAudit);
+    const restoreArchive = targetArchive.restoreCanonicalEntries.bind(targetArchive);
+    vi.spyOn(targetAudit, "restoreRecoverySnapshotParts").mockImplementation((parts) => {
+      observeScope();
+      restoreAudit(parts);
+    });
+    vi.spyOn(targetArchive, "restoreCanonicalEntries").mockImplementation(async (entries) => {
+      observeScope();
+      await restoreArchive(entries);
+    });
+    try {
+      const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        auditStore: source.audit,
+        archiveStore: source.archive,
+        createdAt,
+        trust: source.trust,
+      });
+      await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        dependency,
+        snapshot,
+        auditTarget: targetAudit,
+        archiveTarget: targetArchive,
+        trust: source.trust,
+      });
+      expect(observed).toHaveLength(2);
+      expect(observed.map((scope) => scope.operationKind)).toEqual([
+        "recovery.restore",
+        "recovery.restore",
+      ]);
+      expect(new Set(observed.map((scope) => scope.leaseId)).size).toBe(1);
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      targetArchive.close();
+      targetAudit.close();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
+  it("rejects direct restore during FREEZING before either target is mutated", async () => {
+    const source = await sourceFixture();
+    const targetDir = directory("mystic-sqlite-recovery-freezing-");
+    const dependency = dependencyFor(targetDir);
+    const targetAudit = new SqliteLotteryEvidenceCaptureAuditSink(
+      join(targetDir, "audit.sqlite"),
+      dependency,
+    );
+    const targetArchive =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(targetDir, "archive.sqlite"),
+        source.trust.archiveTrustedKeys,
+        dependency,
+      );
+    const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      auditStore: source.audit,
+      archiveStore: source.archive,
+      createdAt,
+      trust: source.trust,
+    });
+    const freeze = dependency.coordinator.beginFreeze();
+    try {
+      await expect(
+        restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          dependency,
+          snapshot,
+          auditTarget: targetAudit,
+          archiveTarget: targetArchive,
+          trust: source.trust,
+        }),
+      ).rejects.toThrow(/FREEZING/);
+      expect(
+        targetAudit.exportRecoverySnapshotParts(createdAt).auditEvents,
+      ).toHaveLength(0);
+      expect(await targetArchive.list()).toHaveLength(0);
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freeze,
+        "test_sqlite_recovery_restore_freezing",
+      );
+      targetArchive.close();
+      targetAudit.close();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
   it("rejects an invalid signed anchor before writing either restore target", async () => {
     const source = await sourceFixture();
     const targetDir = directory("mystic-sqlite-recovery-reject-");
@@ -485,6 +596,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       };
       await expect(
         restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          dependency: dependencyFor(targetDir),
           snapshot,
           auditTarget: targetAudit,
           archiveTarget: targetArchive,
@@ -527,6 +639,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       await archiveTarget.append(existing);
       await expect(
         restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          dependency: dependencyFor(targetDir),
           snapshot,
           auditTarget,
           archiveTarget,
@@ -575,6 +688,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       };
       await expect(
         restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          dependency: dependencyFor(failedDir),
           snapshot,
           auditTarget: failedAudit,
           archiveTarget: interruptedArchive,
@@ -602,6 +716,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       try {
         const result =
           await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+            dependency: dependencyFor(retryDir),
             snapshot,
             auditTarget: retryAudit,
             archiveTarget: retryArchive,

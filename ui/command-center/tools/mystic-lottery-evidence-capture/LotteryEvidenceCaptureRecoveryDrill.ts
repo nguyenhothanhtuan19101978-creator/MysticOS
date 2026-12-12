@@ -8,6 +8,10 @@ import {
   parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
   readAndVerifyLotteryEvidenceCaptureAuditCheckpointArchiveChain,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchiveStore.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 export interface LotteryEvidenceCaptureRecoveryDrillResult {
   readonly status: "verified";
@@ -18,6 +22,7 @@ export interface LotteryEvidenceCaptureRecoveryDrillResult {
 }
 
 export interface LotteryEvidenceCaptureRecoveryDrillInput {
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   /** Complete surviving source chain, read from genesis. */
   readonly source: LotteryEvidenceCaptureAuditCheckpointArchiveReader;
   /** Empty restore target; append semantics must reject replacement. */
@@ -40,8 +45,28 @@ export interface LotteryEvidenceCaptureRecoveryDrillInput {
  * This measures only the adapter/restore path exercised by this drill. It does
  * not establish independent custody or production RTO.
  */
+
 export async function runLotteryEvidenceCaptureRecoveryDrill(
   input: LotteryEvidenceCaptureRecoveryDrillInput,
+): Promise<LotteryEvidenceCaptureRecoveryDrillResult> {
+  const coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+    input.dependency,
+  ]).coordinator;
+  return coordinator.runOperation("recovery.restore", () =>
+    coordinator.runParticipant("recovery.restore", () =>
+      coordinator.runParticipant("archive.restore", () =>
+        runLotteryEvidenceCaptureRecoveryDrillWithinOperation(
+          input,
+          coordinator,
+        ),
+      ),
+    ),
+  );
+}
+
+async function runLotteryEvidenceCaptureRecoveryDrillWithinOperation(
+  input: LotteryEvidenceCaptureRecoveryDrillInput,
+  coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"],
 ): Promise<LotteryEvidenceCaptureRecoveryDrillResult> {
   if (!Number.isSafeInteger(input.expectedArchiveSequence) || input.expectedArchiveSequence < 1) {
     throw new Error("Recovery drill requires a positive anchored archive sequence");
@@ -73,7 +98,9 @@ export async function runLotteryEvidenceCaptureRecoveryDrill(
       throw new Error("Recovery drill source entry disappeared during restore: " + archiveRecordId);
     }
     const entry = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(sourceBytes);
-    const appended = await input.destination.append(sourceBytes);
+    const appended = await coordinator.runParticipant("archive.append", () =>
+      input.destination.append(sourceBytes),
+    );
     if (appended.archiveRecordId !== entry.record.archiveRecordId) {
       throw new Error("Recovery drill destination returned a mismatched archive identity");
     }
