@@ -76,6 +76,89 @@ interface MigrationReceiptRow {
   readonly migrated_at: string;
 }
 
+function requiredString(row: Record<string, unknown>, column: string): string {
+  const value = row[column];
+  if (typeof value !== "string") {
+    fail("SQLite row contains an invalid string column: " + column);
+  }
+  return value;
+}
+
+function nullableString(
+  row: Record<string, unknown>,
+  column: string,
+): string | null {
+  const value = row[column];
+  if (value !== null && typeof value !== "string") {
+    fail("SQLite row contains an invalid nullable string column: " + column);
+  }
+  return value;
+}
+
+function requiredSafeInteger(
+  row: Record<string, unknown>,
+  column: string,
+): number {
+  const value = row[column];
+  if (typeof value !== "number" || !Number.isSafeInteger(value)) {
+    fail("SQLite row contains an invalid safe-integer column: " + column);
+  }
+  return value;
+}
+
+function nullableSafeInteger(
+  row: Record<string, unknown>,
+  column: string,
+): number | null {
+  const value = row[column];
+  if (value !== null && (typeof value !== "number" || !Number.isSafeInteger(value))) {
+    fail("SQLite row contains an invalid nullable safe-integer column: " + column);
+  }
+  return value;
+}
+
+function coordinatorStateRow(
+  row: Record<string, unknown>,
+): CoordinatorStateRow {
+  return {
+    singleton_id: requiredSafeInteger(row, "singleton_id"),
+    schema_version: requiredSafeInteger(row, "schema_version"),
+    mode: requiredString(row, "mode"),
+    epoch: requiredSafeInteger(row, "epoch"),
+    freeze_id: nullableString(row, "freeze_id"),
+    freeze_owner_instance_id: nullableString(row, "freeze_owner_instance_id"),
+    freeze_owner_host: nullableString(row, "freeze_owner_host"),
+    freeze_owner_pid: nullableSafeInteger(row, "freeze_owner_pid"),
+    freeze_started_at: nullableString(row, "freeze_started_at"),
+    participant_manifest_digest: requiredString(
+      row,
+      "participant_manifest_digest",
+    ),
+  };
+}
+
+function migrationReceiptRow(
+  row: Record<string, unknown>,
+): MigrationReceiptRow {
+  return {
+    receipt_id: requiredString(row, "receipt_id"),
+    database_uuid: requiredString(row, "database_uuid"),
+    migration_id: requiredString(row, "migration_id"),
+    old_manifest_schema_version: requiredSafeInteger(
+      row,
+      "old_manifest_schema_version",
+    ),
+    new_manifest_schema_version: requiredSafeInteger(
+      row,
+      "new_manifest_schema_version",
+    ),
+    old_manifest_digest: requiredString(row, "old_manifest_digest"),
+    new_manifest_digest: requiredString(row, "new_manifest_digest"),
+    observed_epoch: requiredSafeInteger(row, "observed_epoch"),
+    migrated_at: requiredString(row, "migrated_at"),
+  };
+}
+
 function fail(message: string): never {
   throw new Error("Quiescence manifest migration: " + message);
 }
@@ -261,7 +344,8 @@ function validateBaseSchema(
 
   const states = database
     .prepare("SELECT * FROM " + STATE_TABLE)
-    .all() as CoordinatorStateRow[];
+    .all()
+    .map(coordinatorStateRow);
   if (states.length !== 1 || states[0]?.singleton_id !== 1) {
     fail("exactly one coordinator singleton state row is required");
   }
@@ -381,7 +465,8 @@ function validateCompletedReceipt(
   validateMigrationReceiptSchema(database);
   const receipts = database
     .prepare("SELECT * FROM " + MIGRATION_TABLE)
-    .all() as MigrationReceiptRow[];
+    .all()
+    .map(migrationReceiptRow);
   if (receipts.length !== 1) {
     fail("v3 digest requires exactly one completed migration receipt");
   }
