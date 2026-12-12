@@ -15,6 +15,10 @@ import type {
 } from "./LotteryEvidenceCaptureAttemptLedger.js";
 import type { LotteryEvidenceCaptureAuditSink } from "./LotteryEvidenceCaptureWorker.js";
 import { getXosombAuthorizationEvaluationDate } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureClock.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 const ATTEMPT_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
 
@@ -23,6 +27,7 @@ export interface XosombCaptureExecutionAdapterPort {
 }
 
 export interface XosombCaptureExecutionWorkerOptions {
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
   readonly adapter: XosombCaptureExecutionAdapterPort;
   readonly ledger: LotteryEvidenceCaptureAttemptLedger;
   readonly audit: LotteryEvidenceCaptureAuditSink;
@@ -77,6 +82,7 @@ export class XosombCaptureExecutionWorker {
 
   constructor(options: XosombCaptureExecutionWorkerOptions) {
     this.options = options;
+    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([options.dependency]);
     if (!options.leaseOwner.trim()) throw new Error("leaseOwner is required");
     if (!Number.isSafeInteger(options.leaseDurationMs) || options.leaseDurationMs < 1) {
       throw new Error("leaseDurationMs must be a positive safe integer");
@@ -115,7 +121,19 @@ export class XosombCaptureExecutionWorker {
     return renewed.record;
   }
 
-  async execute(
+  execute(
+    input: Omit<XosombCaptureExecutionInput, "captureId">,
+    captureAttemptId: string,
+  ): Promise<XosombCaptureExecutionWorkerResult> {
+    const coordinator = this.options.dependency.coordinator;
+    return coordinator.runOperation("xosomb.capture", () =>
+      coordinator.runParticipant("capture.xosomb.direct", () =>
+        this.executeWithinOperation(input, captureAttemptId),
+      ),
+    );
+  }
+
+  private async executeWithinOperation(
     input: Omit<XosombCaptureExecutionInput, "captureId">,
     captureAttemptId: string,
   ): Promise<XosombCaptureExecutionWorkerResult> {
