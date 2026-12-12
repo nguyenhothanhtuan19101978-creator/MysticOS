@@ -331,6 +331,9 @@ function validateCompletedReceipt(
   databaseUuid: string,
   epoch: number,
 ): MigrationReceiptRow {
+  if (!objectSql(database, "table", MIGRATION_TABLE)) {
+    fail("v3 digest requires exactly one completed migration receipt");
+  }
   validateMigrationReceiptSchema(database);
   const receipts = database
     .prepare("SELECT * FROM " + MIGRATION_TABLE)
