@@ -193,6 +193,7 @@ function createHarness(
     now: () => new Date(clock),
   });
   return {
+    dependency: host.dependency,
     worker,
     ledger,
     input,
