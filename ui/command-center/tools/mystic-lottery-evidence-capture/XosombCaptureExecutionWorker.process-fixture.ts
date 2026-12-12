@@ -155,6 +155,7 @@ async function run(
   };
 
   const worker = new XosombCaptureExecutionWorker({
+    dependency: host!.dependency,
     adapter,
     ledger: activeLedger,
     audit: auditPort,
