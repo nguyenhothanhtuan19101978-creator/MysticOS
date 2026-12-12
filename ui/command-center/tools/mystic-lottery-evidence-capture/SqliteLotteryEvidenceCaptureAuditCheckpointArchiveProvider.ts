@@ -207,19 +207,22 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
     if (this.appendInProgress) {
       throw new Error("Cannot restore checkpoint archive during append");
     }
+    // Snapshot caller-owned input before the first await to prevent TOCTOU mutation.
+    const restoreEntries = [...entries];
     this.restoreInProgress = true;
     try {
       if (this.readRows().length !== 0) {
         throw new Error("Archive restore target must be empty");
       }
-      for (let index = 0; index < entries.length; index += 1) {
-        const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(entries[index]);
+      for (let index = 0; index < restoreEntries.length; index += 1) {
+        const canonicalEntry = restoreEntries[index];
+        const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(canonicalEntry);
         if (parsed.archiveSequence !== index + 1) {
           throw new Error("Archive restore entries are not contiguous from genesis");
         }
-        await this.appendCore(entries[index]);
+        await this.appendCore(canonicalEntry);
         const readBack = await this.get(parsed.record.archiveRecordId);
-        if (readBack !== entries[index]) {
+        if (readBack !== canonicalEntry) {
           throw new Error("Archive restore exact-byte read-back failed at sequence " + (index + 1));
         }
       }
@@ -228,7 +231,7 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
         entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
         trustedKeys: this.trustedKeys,
       });
-      if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
+      if (!verification.valid || verification.verifiedRecordCount !== restoreEntries.length) {
         throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
       }
     } finally {
