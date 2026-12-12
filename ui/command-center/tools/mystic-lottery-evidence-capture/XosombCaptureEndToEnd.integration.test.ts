@@ -6,6 +6,9 @@ import {
 } from "node:https";
 import type { AddressInfo } from "node:net";
 import type { TLSSocket } from "node:tls";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LotterySourceEvidenceRecord } from "../../src/features/mystic-number-lab/contracts/LotterySourceEvidenceContracts.js";
 import type { LotterySourceRegistryEntry } from "../../src/features/mystic-number-lab/contracts/LotterySourceRegistryContracts.js";
@@ -22,6 +25,7 @@ import {
   TEST_TLS_PRIVATE_KEY,
 } from "./LotteryEvidenceCaptureTestTlsFixtures.js";
 import { XosombLotteryEvidenceCaptureHttpsTransport } from "./XosombLotteryEvidenceCaptureHttpsTransport.js";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "./LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
 
 const hostname = "issuer-one.example.vn";
 const origin = "https://" + hostname;
@@ -111,14 +115,23 @@ const captureRequest = requestResult.value;
 
 describe("XOSOMB end-to-end offline HTTPS capture", () => {
   let activeServer: ReturnType<typeof createServer> | undefined;
+  let activeCoordinatorHost: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost> | undefined;
+  let activeCoordinatorDirectory: string | undefined;
 
   afterEach(async () => {
-    if (!activeServer) return;
-    const server = activeServer;
-    activeServer = undefined;
-    await new Promise<void>((resolve, reject) => {
-      server.close((error) => (error ? reject(error) : resolve()));
-    });
+    if (activeServer) {
+      const server = activeServer;
+      activeServer = undefined;
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => (error ? reject(error) : resolve()));
+      });
+    }
+    activeCoordinatorHost?.close();
+    activeCoordinatorHost = undefined;
+    if (activeCoordinatorDirectory) {
+      rmSync(activeCoordinatorDirectory, { recursive: true, force: true });
+      activeCoordinatorDirectory = undefined;
+    }
   });
 
   it("runs authorization, pinned real TLS socket, exact-byte hashing and pending immutable storage together", async () => {
@@ -219,8 +232,12 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       }),
     };
 
+    activeCoordinatorDirectory = mkdtempSync(join(tmpdir(), "xosomb-e2e-coordinator-"));
+    activeCoordinatorHost = openLotteryEvidenceCaptureAttemptLedgerTestHost(activeCoordinatorDirectory);
+    const dependency = activeCoordinatorHost.dependency;
     const policyAddresses: string[][] = [];
     const adapter = new XosombCaptureExecutionAdapter({
+      dependency,
       transport,
       store,
       maxResponseBytes: 1024,
@@ -235,14 +252,18 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       now: () => new Date("2026-12-03T02:00:00.000Z"),
     });
 
-    const result = await adapter.execute({
-      request: captureRequest,
-      captureId: "synthetic-xosomb-e2e-capture",
-      authorization,
-      sourceRegistryEntries: [registryEntry],
-      sourceEvidenceRecords: [permissionEvidence],
-      asOfDate: "2026-12-03",
-    });
+    const result = await dependency.coordinator.runOperation("xosomb.capture", () =>
+      dependency.coordinator.runParticipant("capture.xosomb.direct", () =>
+        adapter.execute({
+          request: captureRequest,
+          captureId: "synthetic-xosomb-e2e-capture",
+          authorization,
+          sourceRegistryEntries: [registryEntry],
+          sourceEvidenceRecords: [permissionEvidence],
+          asOfDate: "2026-12-03",
+        }),
+      ),
+    );
 
     const digest = createHash("sha256").update(responseBytes).digest("hex");
     const expectedKey = "sha256/" + digest.slice(0, 2) + "/" + digest;
