@@ -20,7 +20,12 @@ const hosts: ReturnType<typeof openLotteryEvidenceCaptureQuiescenceHost>[] = [];
 afterEach(() => {
   for (const host of hosts.splice(0).reverse()) host.close();
   for (const root of roots.splice(0))
-    rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    rmSync(root, {
+      recursive: true,
+      force: true,
+      maxRetries: 5,
+      retryDelay: 100,
+    });
 });
 
 function fixture() {
@@ -136,7 +141,8 @@ describe("LotteryEvidenceCaptureRecoveryDrill", () => {
     const observed: Array<{ leaseId: string; operationKind: string }> = [];
     const destination = new MemoryArchive(() => {
       const scope = data.dependency.coordinator.getCurrentOperationSnapshot();
-      if (!scope) throw new Error("archive append has no recovery operation scope");
+      if (!scope)
+        throw new Error("archive append has no recovery operation scope");
       observed.push({
         leaseId: scope.leaseId,
         operationKind: scope.operationKind,
