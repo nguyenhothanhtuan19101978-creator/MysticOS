@@ -731,7 +731,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
       const nested = dependency.coordinator.getCurrentOperationSnapshot();
       expect(nested?.leaseId).toBe(parentLeaseId);
       expect(nested?.participantIds).toContain("archive.restore");
-      expect(nested?.participantIds).not.toContain("archive.append");
+      expect(nested?.participantIds).toContain("archive.append");
     });
     expect(parentLeaseId).not.toBeNull();
     expect(await provider.list()).toEqual(
