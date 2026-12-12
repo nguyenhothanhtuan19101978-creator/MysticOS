@@ -47,7 +47,7 @@ Environment: Windows PowerShell, Vitest 4.1.10.
 | Complete evidence-capture feature folder | PASS | 40 files, 425/425 tests |
 | TypeScript worker project | PASS | `tsc -p tsconfig.lottery-worker.json --noEmit`; no diagnostics before returning to the final status output |
 | Prettier | PASS | `--check --end-of-line auto` on the five locally formatted quiescence source/test files |
-| ESLint | NOT RECORDED | No operator-supplied result is available in this verification sequence |
+| ESLint | PASS | Targeted ESLint command completed with exit code 0; PowerShell proceeded to the final status block |
 
 The full feature suite initially exposed one stale assertion in the archive-provider test. The assertion was corrected in the one-line test-only change above; the isolated archive-provider test then passed 19/19, followed by the complete feature suite passing 425/425. The earlier cleanup `EPERM` did not recur after the assertion correction.
 
@@ -55,7 +55,7 @@ These are operator-supplied local results; they were not executed independently 
 
 ## 4. Working-tree qualification
 
-At the final reported local status, the branch was synchronized with `origin/main`, but five local files remained modified by Prettier formatting:
+After documentation synchronization at `15e23bd4628a1dc8fb87828ec319a3b23190ff9c`, the branch was synchronized with `origin/main`, but five local files remained modified by Prettier formatting:
 
 - `LotteryEvidenceCaptureQuiescenceParticipants.ts`
 - `LotteryEvidenceCaptureQuiescenceCoordinator.ts`
