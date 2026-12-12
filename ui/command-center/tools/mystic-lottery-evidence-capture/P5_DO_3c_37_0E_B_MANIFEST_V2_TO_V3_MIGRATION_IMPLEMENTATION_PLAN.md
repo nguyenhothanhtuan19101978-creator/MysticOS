@@ -1,7 +1,8 @@
 # P5.DO.3c.37.0-E-B — Participant Manifest v2→v3 Migration Implementation Plan
 
-**Status: IMPLEMENTATION PLAN — REVIEW AND EXPLICIT APPROVAL REQUIRED BEFORE CODE CHANGES**  
+**Status: APPROVED IMPLEMENTATION PLAN — IMPLEMENTATION COMPLETE; ACCEPTANCE EVIDENCE RECORDED BELOW**  
 **Branch policy:** direct to `main`; one bounded implementation slice with exact-SHA review  
+**Implementation approval:** “Phê duyệt triển khai manifest v2 → v3 theo kế hoạch .37.0-E-B.”  
 **Reviewed main baseline:** `4c6e29fb7927e0f2d2d5f823415778202682f079`  
 **Design authority:** .37.0-E Option A migration design; .37.0-E-A approval record; .35 coordinator storage-schema-v3 preservation migration  
 **Scope:** participant-manifest compatibility migration only  
@@ -65,6 +66,7 @@ The implementation change must remain within the following bounded perimeter. Co
 | `LotteryEvidenceCaptureQuiescenceManifestMigration.ts` | New explicit migration API and transaction implementation, isolated from coordinator construction and adapter bootstrap. |
 | `LotteryEvidenceCaptureQuiescenceCoordinator.test.ts` | Pin canonical v1/v2/v3 manifest representations/digests; preserve existing storage-v2→v3 migration behavior and its four-mode regression coverage. |
 | `LotteryEvidenceCaptureQuiescenceManifestMigration.test.ts` | New synthetic SQLite suite for explicit v2→v3 migration, immutability, preservation, rejection and concurrency. |
+| `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.test.ts` | Update the existing nested `recovery.restore` lease assertion to require the newly authorized `archive.append` participant; no provider runtime behavior change. |
 | `README.md` | Document the migration API, operator preconditions, explicit invocation boundary and verified implementation status only after code and local gates are accepted. |
 
 Do not broaden this slice into protected adapter constructor/mutator changes, a production composition root, service/routes/schedulers, Windows process fencing, evidence-store migrations, or snapshot restore. If source inspection reveals an unavoidable additional file, stop and amend this plan before editing it.
@@ -240,4 +242,4 @@ Production remains **BLOCKED** before, during and after this migration.
 
 Review this plan against the current source and approve the exact implementation perimeter, migration API, receipt schema, transaction/CAS contract, idempotency behavior and regression matrix.
 
-**Disposition:** implementation plan drafted; runtime implementation not authorized. Await separate explicit approval before changing source code or any coordinator database.
+**Disposition:** implementation approved by the user with the explicit approval recorded above. The bounded source and regression-test implementation is complete at `2c479eb60bf5dea1527bf90fade565ad8a1e8f90`; local acceptance evidence and the exact-SHA review are recorded in [P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_RECORD.md](./P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_RECORD.md). No coordinator database was migrated by this implementation work, and production remains **BLOCKED**.
