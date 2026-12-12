@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { lstatSync, realpathSync } from "node:fs";
+import { lstatSync, realpathSync, type Stats } from "node:fs";
 import { resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
@@ -89,7 +89,7 @@ function canonicalDatabasePath(databasePath: string): string {
     return fail("an existing persistent SQLite database path is required");
   }
   const absolutePath = resolve(databasePath);
-  let info;
+  let info: Stats;
   try {
     info = lstatSync(absolutePath);
   } catch (error) {
@@ -236,13 +236,14 @@ function validateBaseSchema(
 
   const metadataRows = database
     .prepare(
-      "SELECT database_uuid, takeover_generation FROM " +
+      "SELECT singleton_id, database_uuid, takeover_generation FROM " +
         METADATA_TABLE +
         " ORDER BY singleton_id",
     )
     .all() as Array<{ database_uuid: string; takeover_generation: number }>;
   if (
     metadataRows.length !== 1 ||
+    metadataRows[0]?.singleton_id !== 1 ||
     !UUID_PATTERN.test(metadataRows[0]?.database_uuid ?? "") ||
     !Number.isSafeInteger(metadataRows[0]?.takeover_generation) ||
     metadataRows[0]!.takeover_generation < 0
