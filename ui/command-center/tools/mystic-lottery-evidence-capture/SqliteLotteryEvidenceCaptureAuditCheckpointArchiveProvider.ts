@@ -231,9 +231,16 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
         entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
         trustedKeys: this.trustedKeys,
       });
-      const rowsAfterVerification = this.readRows();
-      if (!this.rowsMatch(rows, rowsAfterVerification)) {
-        throw new Error("Restored archive changed during final chain verification");
+      this.database.exec("BEGIN IMMEDIATE");
+      try {
+        const rowsAfterVerification = this.readRows();
+        if (!this.rowsMatch(rows, rowsAfterVerification)) {
+          throw new Error("Restored archive changed during final chain verification");
+        }
+        this.database.exec("COMMIT");
+      } catch (error) {
+        try { this.database.exec("ROLLBACK"); } catch { /* transaction may already be closed */ }
+        throw error;
       }
       if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
         throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
