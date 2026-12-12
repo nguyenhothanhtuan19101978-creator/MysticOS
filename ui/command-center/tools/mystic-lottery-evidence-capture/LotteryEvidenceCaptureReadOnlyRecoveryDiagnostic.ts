@@ -450,20 +450,26 @@ function emptyReport(input: {
  * Produce a bounded evidence report using temporary copies of the SQLite files.
  * This function never opens a source database with SQLite and never writes to
  * source DB/WAL/SHM files. A coordinator-issued freeze capability is validated
- * before and after the copy so a caller-supplied boolean cannot assert quiescence.
+ * before and after the copy so a caller-supplied boolean cannot assert
+ * quiescence.
  */
 export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
   options: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticOptions,
 ): Promise<LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport> {
   const generatedAt = new Date().toISOString();
-  let coordinator: ReturnType<typeof assertLotteryEvidenceCaptureQuiescenceDependencyGraph>["coordinator"];
+  let coordinator: ReturnType<
+    typeof assertLotteryEvidenceCaptureQuiescenceDependencyGraph
+  >["coordinator"];
   try {
     coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
       options.dependency,
     ]).coordinator;
     coordinator.validateFreezeCapability(options.freezeCapability);
   } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown_freeze_validation_error";
+    const detail =
+      error instanceof Error
+        ? error.message
+        : "unknown_freeze_validation_error";
     return emptyReport({
       generatedAt,
       captureAdmissionFrozen: false,
@@ -621,7 +627,10 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
   return Object.freeze({
     schemaVersion: 1,
     generatedAt,
-    status: errors.length === 0 && snapshotResult?.valid && freezeCapabilityValid ? "verified" : "recovery-required",
+    status:
+      errors.length === 0 && snapshotResult?.valid && freezeCapabilityValid
+        ? "verified"
+        : "recovery-required",
     readOnly: true,
     sourceSnapshot: "temporary-copy-of-quiesced-local-files",
     captureAdmissionFrozen: freezeCapabilityValid,
