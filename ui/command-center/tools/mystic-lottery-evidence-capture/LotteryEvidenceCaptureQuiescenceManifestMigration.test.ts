@@ -4,6 +4,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { LotteryEvidenceCaptureQuiescenceCoordinator } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
@@ -343,9 +344,13 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
   it("serializes concurrent independent processes into one transition and one receipt", async () => {
     const f = fixture();
     try {
-      const moduleUrl = new URL(
-        "./LotteryEvidenceCaptureQuiescenceManifestMigration.ts",
-        import.meta.url,
+      const moduleUrl = pathToFileURL(
+        join(
+          process.cwd(),
+          "tools",
+          "mystic-lottery-evidence-capture",
+          "LotteryEvidenceCaptureQuiescenceManifestMigration.ts",
+        ),
       ).href;
       const source = [
         'import { migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3 } from ' +
@@ -353,7 +358,7 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
           ";",
         "const result = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({ databasePath: process.argv.at(-1), busyTimeoutMs: 5000 });",
         "process.stdout.write(JSON.stringify(result));",
-      ].join("\\n");
+      ].join("\n");
       const runChild = (): Promise<{ disposition: string }> =>
         new Promise((resolve, reject) => {
           const child = spawn(
