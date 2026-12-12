@@ -535,7 +535,69 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
     }
   });
 
-  it("rejects missing .35 metadata and missing append-only protections without repairing them", () => {
+  it("rejects missing .35 metadata without recreating database identity", () => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database.exec(
+        "DROP TABLE lottery_evidence_capture_quiescence_metadata",
+      );
+      database.close();
+      const beforeHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("required table is missing");
+      expect(fileHash(f.databasePath)).toBe(beforeHash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it("rejects malformed .35 database identity without mutation", () => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database
+        .prepare(
+          "UPDATE lottery_evidence_capture_quiescence_metadata SET database_uuid = ? WHERE singleton_id = 1",
+        )
+        .run("not-a-uuid");
+      database.close();
+      const beforeHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("metadata singleton/database UUID/takeover generation is invalid");
+      expect(fileHash(f.databasePath)).toBe(beforeHash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+  it("rejects missing append-only protections without repairing them", () => {
+    const f = fixture();
+    try {
+      const database = new DatabaseSync(f.databasePath);
+      database.exec(
+        "DROP TRIGGER lottery_evidence_capture_quiescence_takeover_receipts_no_delete",
+      );
+      database.close();
+      const beforeHash = fileHash(f.databasePath);
+      expect(() =>
+        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
+          databasePath: f.databasePath,
+        }),
+      ).toThrow("append-only trigger");
+      expect(fileHash(f.databasePath)).toBe(beforeHash);
+    } finally {
+      f.cleanup();
+    }
+  });
+
+
     const f = fixture();
     try {
       const database = new DatabaseSync(f.databasePath);
