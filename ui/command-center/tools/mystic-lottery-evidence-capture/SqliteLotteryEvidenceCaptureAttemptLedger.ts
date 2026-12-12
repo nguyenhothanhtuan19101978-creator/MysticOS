@@ -345,6 +345,7 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
           const identical =
             current.contentHash === input.contentHash &&
             current.storageKey === input.storageKey &&
+            current.storedAt === input.storedAt &&
             JSON.stringify(current.manifest) === JSON.stringify(input.manifest);
           return {
             disposition: identical ? "already_applied" : "conflict",
@@ -415,7 +416,13 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
         if (!current)
           throw new Error("Evidence capture attempt does not exist");
         if (current.status === "audited") {
-          return { disposition: "already_applied", record: current };
+          return {
+            disposition:
+              current.auditedAt === input.auditedAt
+                ? "already_applied"
+                : "conflict",
+            record: current,
+          };
         }
         if (
           current.status !== "stored" ||
