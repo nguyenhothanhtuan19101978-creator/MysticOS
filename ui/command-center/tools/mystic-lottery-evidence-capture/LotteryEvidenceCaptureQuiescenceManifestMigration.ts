@@ -194,6 +194,46 @@ function validateBaseSchema(
   ]) {
     requireTable(database, table);
   }
+  requireColumns(database, METADATA_TABLE, [
+    "singleton_id",
+    "database_uuid",
+    "takeover_generation",
+  ]);
+  requireColumns(
+    database,
+    "lottery_evidence_capture_quiescence_takeover_challenges",
+    ["challenge_id", "challenge", "created_at", "expires_at", "status"],
+  );
+  requireColumns(
+    database,
+    "lottery_evidence_capture_quiescence_takeover_receipts",
+    [
+      "receipt_id",
+      "takeover_generation",
+      "database_uuid",
+      "freeze_id",
+      "freeze_epoch",
+      "prior_mode",
+      "prior_owner_instance_id",
+      "prior_owner_host",
+      "prior_owner_pid",
+      "new_owner_instance_id",
+      "new_owner_host",
+      "new_owner_pid",
+      "challenge_id",
+      "challenge_sha256",
+      "participant_manifest_digest",
+      "lease_inventory_sha256",
+      "authority_id",
+      "authority_public_key_sha256",
+      "evidence_reference",
+      "evidence_sha256",
+      "attestation_sha256",
+      "signature_sha256",
+      "verified_at",
+      "taken_over_at",
+    ],
+  );
   requireAppendOnlyTrigger(
     database,
     "lottery_evidence_capture_quiescence_owner_receipts_no_update",
@@ -329,7 +369,6 @@ function validateMigrationReceiptSchema(database: DatabaseSync): void {
 function validateCompletedReceipt(
   database: DatabaseSync,
   databaseUuid: string,
-  epoch: number,
 ): MigrationReceiptRow {
   if (!objectSql(database, "table", MIGRATION_TABLE)) {
     fail("v3 digest requires exactly one completed migration receipt");
@@ -353,7 +392,8 @@ function validateCompletedReceipt(
       HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST ||
     receipt.new_manifest_digest !==
       CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST ||
-    receipt.observed_epoch !== epoch ||
+    !Number.isSafeInteger(receipt.observed_epoch) ||
+    receipt.observed_epoch < 0 ||
     !canonicalUtcTimestamp(receipt.migrated_at)
   ) {
     fail("v3 state has a missing, malformed or conflicting migration receipt");
@@ -390,18 +430,7 @@ export function migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3(
       state.participant_manifest_digest ===
       CURRENT_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_DIGEST
     ) {
-      if (
-        state.mode !== "OPEN" ||
-        leaseCount.count !== 0 ||
-        state.freeze_id !== null ||
-        state.freeze_owner_instance_id !== null ||
-        state.freeze_owner_host !== null ||
-        state.freeze_owner_pid !== null ||
-        state.freeze_started_at !== null
-      ) {
-        fail("already-applied state must remain OPEN with zero leases and null freeze identity");
-      }
-      const receipt = validateCompletedReceipt(database, databaseUuid, state.epoch);
+      const receipt = validateCompletedReceipt(database, databaseUuid);
       database.exec("COMMIT");
       transactionOpen = false;
       return {
