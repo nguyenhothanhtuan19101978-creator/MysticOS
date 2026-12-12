@@ -30,6 +30,13 @@ import {
 import type {
   LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import type {
+  LotteryEvidenceCaptureQuiescenceFreezeCapability,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
+  type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
+} from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 const POINTER_TABLE = "lottery_evidence_capture_recovery_live_pointer";
 const REGISTRY_TABLE = "lottery_evidence_capture_recovery_target_pair_registry";
@@ -52,8 +59,9 @@ interface RegistryRow {
 }
 
 export interface LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticOptions {
-  /** Must be true only after capture admission and all recovery mutations are paused. */
-  readonly captureAdmissionFrozen: boolean;
+  /** Canonical coordinator and opaque capability returned by a completed freeze drain. */
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
+  readonly freezeCapability: LotteryEvidenceCaptureQuiescenceFreezeCapability;
   readonly activationDatabasePath: string;
   readonly targetRootDirectory: string;
   /** Obtain this statement from the independent anchor authority, not local SQLite. */
@@ -441,15 +449,26 @@ function emptyReport(input: {
 /**
  * Produce a bounded evidence report using temporary copies of the SQLite files.
  * This function never opens a source database with SQLite and never writes to
- * source DB/WAL/SHM files. It requires capture admission and recovery mutations
- * to be frozen so the copied multi-file state is coherent.
+ * source DB/WAL/SHM files. A coordinator-issued freeze capability is validated
+ * before and after the copy so a caller-supplied boolean cannot assert quiescence.
  */
 export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
   options: LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticOptions,
 ): Promise<LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport> {
   const generatedAt = new Date().toISOString();
-  if (options.captureAdmissionFrozen !== true) {
-    return emptyReport({ generatedAt, captureAdmissionFrozen: false, errors: ["diagnostic_requires_capture_admission_frozen"] });
+  let coordinator: ReturnType<typeof assertLotteryEvidenceCaptureQuiescenceDependencyGraph>["coordinator"];
+  try {
+    coordinator = assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
+      options.dependency,
+    ]).coordinator;
+    coordinator.validateFreezeCapability(options.freezeCapability);
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : "unknown_freeze_validation_error";
+    return emptyReport({
+      generatedAt,
+      captureAdmissionFrozen: false,
+      errors: ["diagnostic_requires_valid_coordinator_freeze_capability:" + detail],
+    });
   }
 
   const errors: string[] = [];
@@ -588,13 +607,24 @@ export async function createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
     }
   }
 
+  let freezeCapabilityValid = true;
+  try {
+    coordinator.validateFreezeCapability(options.freezeCapability);
+  } catch (error) {
+    freezeCapabilityValid = false;
+    errors.push(
+      "diagnostic_freeze_capability_invalidated:" +
+        (error instanceof Error ? error.message : "unknown_freeze_validation_error"),
+    );
+  }
+
   return Object.freeze({
     schemaVersion: 1,
     generatedAt,
-    status: errors.length === 0 && snapshotResult?.valid ? "verified" : "recovery-required",
+    status: errors.length === 0 && snapshotResult?.valid && freezeCapabilityValid ? "verified" : "recovery-required",
     readOnly: true,
     sourceSnapshot: "temporary-copy-of-quiesced-local-files",
-    captureAdmissionFrozen: true,
+    captureAdmissionFrozen: freezeCapabilityValid,
     pointer,
     registry,
     snapshot: snapshotResult,
