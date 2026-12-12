@@ -320,7 +320,8 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
   }): Promise<LotteryEvidenceCaptureRecoveryOrchestrationResult> {
     let operationStarted = false;
     let operationResult:
-      LotteryEvidenceCaptureRecoveryOrchestrationResult | undefined;
+      | LotteryEvidenceCaptureRecoveryOrchestrationResult
+      | undefined;
     try {
       return await this.dependency.coordinator.runOperation(
         "recovery.orchestrator",
