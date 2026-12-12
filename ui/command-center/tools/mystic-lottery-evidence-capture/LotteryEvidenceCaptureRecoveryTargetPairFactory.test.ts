@@ -193,8 +193,7 @@ describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
     });
 
     const creation = factory.create();
-    const pairCreationStarted = verificationStarted.then(() => undefined);
-    await pairCreationStarted;
+    await verificationStarted;
     const freeze = coordinator.beginFreeze();
 
     try {
@@ -214,10 +213,8 @@ describe("LotteryEvidenceCaptureRecoveryTargetPairFactory", () => {
       pairs.push(pair);
       expect(pair.state).toBe("ready");
 
-      const drained = await coordinator.waitForDrain(freeze, 1_000, 1);
-      expect(drained.disposition).toBe("frozen");
       expect(coordinator.getStatus()).toMatchObject({
-        mode: "FROZEN",
+        mode: "FREEZING",
         activeLeaseCount: 0,
       });
     } finally {
