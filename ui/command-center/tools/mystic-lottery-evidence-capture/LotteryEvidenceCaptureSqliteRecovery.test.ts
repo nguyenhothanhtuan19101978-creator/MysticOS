@@ -35,6 +35,27 @@ function dependencyFor(directory: string) {
   return dependency;
 }
 const createdAt = "2026-12-05T10:00:00.000Z";
+
+async function waitForSignal(
+  signal: Promise<void>,
+  label: string,
+  timeoutMs = 5_000,
+): Promise<void> {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      signal,
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(
+          () => reject(new Error(`timed_out_waiting_for_${label}`)),
+          timeoutMs,
+        );
+      }),
+    ]);
+  } finally {
+    if (timeout) clearTimeout(timeout);
+  }
+}
 const event = {
   idempotencyKey: "capture-recovery-001",
   eventType: "lottery.evidence_capture.stored" as const,
@@ -306,7 +327,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         createdAt,
         trust: source.trust,
       });
-      await archiveExportStarted;
+      await waitForSignal(archiveExportStarted, "archive_export_started");
       await source.audit.append(concurrentEvent);
       releaseArchiveExport();
 
@@ -364,7 +385,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         createdAt,
         trust: source.trust,
       });
-      await verificationGate.started;
+      await waitForSignal(verificationGate.started, "archive_verification_started");
 
       await source.audit.append(concurrentEvent);
       const batch = (await source.audit.listPendingCheckpointBatches()).find(
