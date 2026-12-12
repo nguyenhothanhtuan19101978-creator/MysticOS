@@ -183,6 +183,7 @@ function createHarness(
   let clock = Date.parse("2026-12-03T02:00:00.000Z");
   let token = 0;
   const worker = new XosombCaptureExecutionWorker({
+    dependency: host.dependency,
     adapter: { execute: adapterExecute },
     ledger,
     audit,
@@ -432,6 +433,7 @@ describe("XosombCaptureExecutionWorker", () => {
       },
     );
     const adapter = new XosombCaptureExecutionAdapter({
+      dependency: host.dependency,
       transport: { capture: transportCapture },
       store,
       maxResponseBytes: 1024 * 1024,
@@ -444,6 +446,7 @@ describe("XosombCaptureExecutionWorker", () => {
       now: () => new Date(clock),
     });
     const worker = new XosombCaptureExecutionWorker({
+      dependency: host.dependency,
       adapter,
       ledger,
       audit,
