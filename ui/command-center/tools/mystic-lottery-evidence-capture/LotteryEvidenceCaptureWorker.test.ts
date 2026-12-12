@@ -1355,7 +1355,9 @@ describe("LotteryEvidenceCaptureWorker", () => {
           return audit.prepareCheckpointBatch(input);
         },
         markCheckpointBatchArchivedVerified: async (
-          input: Parameters<typeof audit.markCheckpointBatchArchivedVerified>[0],
+          input: Parameters<
+            typeof audit.markCheckpointBatchArchivedVerified
+          >[0],
         ) => {
           observe("outbox.acknowledge");
           return audit.markCheckpointBatchArchivedVerified(input);
@@ -1395,10 +1397,12 @@ describe("LotteryEvidenceCaptureWorker", () => {
       await publisherStarted;
       const freeze = coordinator.beginFreeze();
       let freezeSettled = false;
-      const freezeDrain = coordinator.waitForDrain(freeze, 3_000).then((result) => {
-        freezeSettled = true;
-        return result;
-      });
+      const freezeDrain = coordinator
+        .waitForDrain(freeze, 3_000)
+        .then((result) => {
+          freezeSettled = true;
+          return result;
+        });
       await new Promise((resolve) => setTimeout(resolve, 40));
       expect(freezeSettled).toBe(false);
       expect(coordinator.getStatus()).toMatchObject({
@@ -1425,12 +1429,19 @@ describe("LotteryEvidenceCaptureWorker", () => {
         ]),
       );
       expect(new Set(observed.map((entry) => entry.leaseId)).size).toBe(1);
-      expect(observed.every((entry) => entry.operationKind === "checkpoint.recovery")).toBe(true);
-      expect(observed.every((entry) =>
-        entry.participantIds.includes("audit.outbox.prepare") &&
-        entry.participantIds.includes("archive.append") &&
-        entry.participantIds.includes("audit.outbox.acknowledge"),
-      )).toBe(true);
+      expect(
+        observed.every(
+          (entry) => entry.operationKind === "checkpoint.recovery",
+        ),
+      ).toBe(true);
+      expect(
+        observed.every(
+          (entry) =>
+            entry.participantIds.includes("audit.outbox.prepare") &&
+            entry.participantIds.includes("archive.append") &&
+            entry.participantIds.includes("audit.outbox.acknowledge"),
+        ),
+      ).toBe(true);
       expect((await audit.listPendingCheckpointBatches())[0].state).toBe(
         "archived_verified",
       );
