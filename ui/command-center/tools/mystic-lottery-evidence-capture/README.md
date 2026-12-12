@@ -365,3 +365,17 @@ Operator-supplied local verification on Windows PowerShell with Vitest 4.1.10:
 The initial full-suite run exposed one stale archive-provider expectation; the test was corrected to require the `archive.append` participant under `recovery.restore`. The isolated regression and complete feature suite then passed. Exact implementation source SHA: `2c479eb60bf5dea1527bf90fade565ad8a1e8f90`. The implementation comparison from baseline `4c6e29fb7927e0f2d2d5f823415778202682f079` covered the approved participant/coordinator/migration files, their synthetic tests, the required archive-provider policy assertion, and the implementation plan.
 
 See [P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_PLAN.md](./P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_PLAN.md) and [P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_RECORD.md](./P5_DO_3c_37_0E_B_MANIFEST_V2_TO_V3_MIGRATION_IMPLEMENTATION_RECORD.md) for the contract and exact evidence. At the reported final local status, five Prettier-formatted files remained modified but uncommitted; the local branch HEAD matched origin at the implementation SHA. Production activation, live capture and deployment remain **BLOCKED**.
+
+## P5.DO.3c.37.5 — SQLite Recovery Restore & Drill operation boundary
+
+**IMPLEMENTED — targeted local acceptance evidence recorded; production remains BLOCKED.** The direct SQLite recovery restore helper now requires the canonical quiescence dependency and holds preflight, audit restore, archive restore, exact-byte read-back and signed-anchor verification inside one `recovery.restore` lease. The synthetic recovery drill uses the same lease for the complete archive replay, nested `archive.append` writes, exact-byte read-back and final chain verification. The recovery orchestrator passes its canonical dependency into restore and preserves the explicit `restore-abandoned` outcome when the nested coordinator errors match the reported result.
+
+Operator-supplied Machine 2 verification:
+- Focused recovery cluster: **3 files / 34 tests passed**.
+- Prettier: **5 files PASS**.
+- Targeted ESLint: **PASS**.
+- `tsc -p tsconfig.lottery-worker.json --noEmit`: **PASS** after replacing a non-erasable constructor parameter property with an explicit class field.
+
+The five Recovery files were synchronized from the operator's formatted ZIP and their Git blob SHAs were verified against `main`. The test result predates formatting/type-syntax synchronization; no recovery behavior changed in that synchronization. See [P5_DO_3c_37_5_SQLITE_RECOVERY_RESTORE_AND_DRILL_OPERATION_BOUNDARY_IMPLEMENTATION_RECORD.md](./P5_DO_3c_37_5_SQLITE_RECOVERY_RESTORE_AND_DRILL_OPERATION_BOUNDARY_IMPLEMENTATION_RECORD.md) for exact source blob SHAs, test scope and evidence qualifications.
+
+This closes only the direct SQLite restore/drill boundary, not the complete .37 integration plan. Checkpoint outbox-to-archive drain, candidate factory/paired adapter initialization, independent recovery-anchor advancement and diagnostic freeze-capability cutover remain to be reconciled and verified. No real coordinator/evidence database was migrated or modified; no production composition, endpoint, scheduler, live capture or activation was enabled. Production remains **BLOCKED**.
