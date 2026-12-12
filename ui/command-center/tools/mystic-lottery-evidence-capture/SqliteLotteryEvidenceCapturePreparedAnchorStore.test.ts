@@ -104,6 +104,45 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
     }
   });
 
+  it("blocks prepared-anchor writes while the canonical coordinator is freezing", async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-prepared-anchor-freeze-"),
+    );
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(directory, "quiescence.sqlite"),
+    });
+    const store = new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+      join(directory, "prepared.sqlite"),
+      host.dependency,
+    );
+    const prepared = preparedAnchor();
+    try {
+      await store.persistPrepared(prepared);
+      const freezeAttempt = host.dependency.coordinator.beginFreeze();
+
+      await expect(
+        store.persistPrepared(
+          preparedAnchor("2026-12-05T00:01:00.000Z"),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        store.clearPrepared(prepared.canonicalStatement),
+      ).rejects.toThrow();
+      expect(await store.readPrepared()).toEqual(prepared);
+
+      host.dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freezeAttempt,
+        "test_freeze_abort",
+      );
+      await store.clearPrepared(prepared.canonicalStatement);
+      expect(await store.readPrepared()).toBeNull();
+    } finally {
+      store.close();
+      host.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("rejects construction without a canonical coordinator before touching the store path", () => {
     const directory = mkdtempSync(
       join(tmpdir(), "mystic-prepared-anchor-no-host-"),
