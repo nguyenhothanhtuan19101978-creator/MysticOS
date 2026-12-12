@@ -470,19 +470,29 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     const canonicalEntries = entries.map(
       serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
     );
+    let restoring: Promise<void> | undefined;
     try {
-      const restore = provider.restoreCanonicalEntries(canonicalEntries);
+      restoring = provider.restoreCanonicalEntries(canonicalEntries);
       await verificationStarted;
       await expect(provider.append(canonicalEntries[0])).rejects.toThrow(
         "Cannot append checkpoint archive during restore",
       );
+      await expect(
+        provider.restoreCanonicalEntries(canonicalEntries),
+      ).rejects.toThrow(
+        "Concurrent restore on the same archive provider is not supported",
+      );
+      expect(() => provider.close()).toThrow(
+        "Cannot close checkpoint archive provider during append or restore",
+      );
       releaseVerification();
-      await restore;
+      await restoring;
       expect(await provider.list()).toEqual(
         entries.map((entry) => entry.record.archiveRecordId),
       );
     } finally {
       releaseVerification();
+      if (restoring) await restoring.catch(() => undefined);
       provider.close();
     }
   });
@@ -583,6 +593,105 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
       expect(observedLeaseIds.size).toBe(2);
       expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
     } finally {
+      provider.close();
+    }
+  });
+
+  it("rejects restore and close while an append is verifying its signature", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    let releaseVerification!: () => void;
+    let notifyVerificationStarted!: () => void;
+    const verificationStarted = new Promise<void>((resolve) => {
+      notifyVerificationStarted = resolve;
+    });
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    const gatedTrustedKeys = {
+      async resolve(keyId: string, keyVersion: number) {
+        notifyVerificationStarted();
+        await verificationGate;
+        return trustedKeys.resolve(keyId, keyVersion);
+      },
+    };
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        gatedTrustedKeys,
+        dependency,
+      );
+    const canonicalEntry =
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        entries[0],
+      );
+    let appending: Promise<{ readonly archiveRecordId: string }> | undefined;
+    try {
+      appending = provider.append(canonicalEntry);
+      await verificationStarted;
+      await expect(
+        provider.restoreCanonicalEntries([canonicalEntry]),
+      ).rejects.toThrow("Cannot restore checkpoint archive during append");
+      expect(() => provider.close()).toThrow(
+        "Cannot close checkpoint archive provider during append or restore",
+      );
+      releaseVerification();
+      await expect(appending).resolves.toEqual({
+        archiveRecordId: entries[0].record.archiveRecordId,
+      });
+      expect(await provider.list()).toEqual([
+        entries[0].record.archiveRecordId,
+      ]);
+    } finally {
+      releaseVerification();
+      if (appending) await appending.catch(() => undefined);
+      provider.close();
+    }
+  });
+
+  it("rejects a concurrent append on the same provider while the first signature verification is pending", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    let releaseVerification!: () => void;
+    let notifyVerificationStarted!: () => void;
+    const verificationStarted = new Promise<void>((resolve) => {
+      notifyVerificationStarted = resolve;
+    });
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    const gatedTrustedKeys = {
+      async resolve(keyId: string, keyVersion: number) {
+        notifyVerificationStarted();
+        await verificationGate;
+        return trustedKeys.resolve(keyId, keyVersion);
+      },
+    };
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        gatedTrustedKeys,
+        dependency,
+      );
+    const canonicalEntry =
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+        entries[0],
+      );
+    let appending: Promise<{ readonly archiveRecordId: string }> | undefined;
+    try {
+      appending = provider.append(canonicalEntry);
+      await verificationStarted;
+      await expect(provider.append(canonicalEntry)).rejects.toThrow(
+        "Concurrent append on the same archive provider is not supported",
+      );
+      releaseVerification();
+      await expect(appending).resolves.toEqual({
+        archiveRecordId: entries[0].record.archiveRecordId,
+      });
+      expect(await provider.list()).toEqual([
+        entries[0].record.archiveRecordId,
+      ]);
+    } finally {
+      releaseVerification();
+      if (appending) await appending.catch(() => undefined);
       provider.close();
     }
   });
