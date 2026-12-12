@@ -309,10 +309,18 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
 
       const snapshot = await exporting;
       expect(snapshot.payload.auditEvents).toHaveLength(1);
+      expect(snapshot.payload.auditChain).toHaveLength(1);
+      expect(snapshot.payload.checkpointOutbox).toMatchObject([
+        { checkpointSequence: 1, state: "archived_verified" },
+      ]);
       expect(snapshot.payload.archiveEntries).toHaveLength(1);
-      expect(
-        source.audit.exportRecoverySnapshotParts(createdAt).auditEvents,
-      ).toHaveLength(2);
+      const liveAudit = source.audit.exportRecoverySnapshotParts(createdAt);
+      expect(liveAudit.auditEvents).toHaveLength(2);
+      expect(liveAudit.auditChain).toHaveLength(2);
+      expect(liveAudit.checkpointOutbox).toMatchObject([
+        { checkpointSequence: 1, state: "archived_verified" },
+        { checkpointSequence: 2, state: "pending" },
+      ]);
     } finally {
       releaseArchiveExport();
       source.archive.close();
