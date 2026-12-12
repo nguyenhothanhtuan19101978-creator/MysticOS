@@ -54,7 +54,11 @@ async function createDiagnosticFreeze() {
   });
   freezeHosts.push(host);
   const attempt = host.dependency.coordinator.beginFreeze();
-  const result = await host.dependency.coordinator.waitForDrain(attempt, 1000, 1);
+  const result = await host.dependency.coordinator.waitForDrain(
+    attempt,
+    1000,
+    1,
+  );
   if (result.disposition !== "frozen") {
     throw new Error("test coordinator did not reach FROZEN");
   }
@@ -574,7 +578,8 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
         dependency: host.dependency,
-        freezeCapability: {} as LotteryEvidenceCaptureQuiescenceFreezeCapability,
+        freezeCapability:
+          {} as LotteryEvidenceCaptureQuiescenceFreezeCapability,
         activationDatabasePath: "must-not-be-opened.sqlite",
         targetRootDirectory: "must-not-be-opened",
         anchor,
