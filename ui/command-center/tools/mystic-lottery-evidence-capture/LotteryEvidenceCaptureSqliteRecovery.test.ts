@@ -378,18 +378,28 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         archiveRecordId: record.archiveRecordId,
       });
       await source.archive.append(entryJson);
+      // Release the export's paused key lookup before the independent outbox
+      // acknowledgement performs its own full-chain verification.
+      verificationGate.release();
       await source.audit.markCheckpointBatchArchivedVerified({
         checkpointSequence: batch.checkpointSequence,
         archiveRecordId: record.archiveRecordId,
         reader: source.archive,
         trustedKeys: source.trust.archiveTrustedKeys,
       });
-      verificationGate.release();
 
       const snapshot = await exporting;
       expect(snapshot.payload.auditEvents).toHaveLength(1);
       expect(snapshot.payload.archiveEntries).toHaveLength(1);
       expect(await source.archive.exportCanonicalEntries()).toHaveLength(2);
+      expect(await source.audit.listPendingCheckpointBatches()).toMatchObject([
+        { checkpointSequence: 1, state: "archived_verified" },
+        {
+          checkpointSequence: 2,
+          state: "archived_verified",
+          archiveRecordId: "synthetic-recovery-checkpoint-002",
+        },
+      ]);
       expect(
         source.audit.exportRecoverySnapshotParts(createdAt).auditEvents,
       ).toHaveLength(2);
