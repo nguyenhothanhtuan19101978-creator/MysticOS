@@ -110,7 +110,8 @@ function isReportedNestedOperationFailure(
     !(error instanceof AggregateError) ||
     error.message !== "One or more nested quiescence participants failed" ||
     !result ||
-    (result.disposition !== "cas-conflict" &&
+    (result.disposition !== "restore-abandoned" &&
+      result.disposition !== "cas-conflict" &&
       result.disposition !== "ambiguous-commit" &&
       result.disposition !== "committed-but-unresolvable")
   ) {
