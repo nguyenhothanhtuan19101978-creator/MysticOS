@@ -194,8 +194,10 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
    * must discard that target and retry into another empty DB, never reuse it.
    */
   async restoreCanonicalEntries(entries: readonly string[]): Promise<void> {
+    // Snapshot caller-owned input at the public boundary, before coordinator admission can yield.
+    const restoreEntries = [...entries];
     return this.coordinator.runParticipant("archive.restore", () =>
-      this.restoreCore(entries),
+      this.restoreCore(restoreEntries),
     );
   }
 
@@ -207,8 +209,6 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
     if (this.appendInProgress) {
       throw new Error("Cannot restore checkpoint archive during append");
     }
-    // Snapshot caller-owned input before the first await to prevent TOCTOU mutation.
-    const restoreEntries = [...entries];
     this.restoreInProgress = true;
     try {
       if (this.readRows().length !== 0) {
