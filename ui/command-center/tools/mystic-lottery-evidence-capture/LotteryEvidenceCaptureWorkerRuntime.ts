@@ -327,9 +327,7 @@ export class LotteryEvidenceCaptureWorkerRuntime<
     null;
 
   constructor(options: LotteryEvidenceCaptureWorkerRuntimeOptions<TShared>) {
-    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([
-      options.dependency,
-    ]);
+    assertLotteryEvidenceCaptureQuiescenceDependencyGraph([options.dependency]);
     this.dependency = options.dependency;
     this.orchestrator = options.orchestrator;
     this.activationStore = options.activationStore;

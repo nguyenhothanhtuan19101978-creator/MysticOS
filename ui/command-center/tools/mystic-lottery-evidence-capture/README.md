@@ -334,7 +334,6 @@ This closes source/API inventory only. Runtime adapter integration, manifest-v3 
 
 Proceed with the canonical coordinator bootstrap and dependency contract only. This slice must not change protected adapter constructors/mutators, coordinator manifest arrays/digests, coordinator storage schema, production composition, routes, schedulers or live capture. The current participant manifest remains v2; the approved Option A manifest migration is a separate later implementation gate.
 
-
 ## P5.DO.3c.37.3 — Worker runtime capture operation boundary
 
 The opt-in `LotteryEvidenceCaptureWorkerRuntime` now requires the canonical quiescence dependency used by the generated Worker. Its runtime factory receives that dependency and rejects a mixed coordinator graph before constructing a Worker. Each runtime capture acquires one `lottery-worker.runtime-capture` operation lease and `capture.worker.runtime` participant before generation admission; the nested `lottery-worker.capture` / `capture.worker.direct` scope reuses that exact lease. This keeps FREEZING admission ahead of generation pinning and all Worker effects, and holds the lease until the generation lease is released after Worker settlement.

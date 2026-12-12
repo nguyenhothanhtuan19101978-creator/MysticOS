@@ -12,13 +12,13 @@
 
 The XOSOMB execution adapter is **nested-only**. The supported top-level execution entry point is:
 
-~~~text
+```text
 XosombCaptureExecutionWorker.execute()
   └─ coordinator operation: xosomb.capture
       └─ XosombCaptureExecutionAdapter.execute()
           └─ coordinator participant: object.publish
               └─ immutable store.putIfAbsent()
-~~~
+```
 
 The Worker owns the complete logical XOSOMB operation, including the durable attempt lifecycle, transport execution, immutable object publication, audit append and final result settlement. The adapter is an internal execution port within that operation. It is not a second public top-level capture API.
 
@@ -31,6 +31,7 @@ The audited Worker source defines the adapter port as an injected XosombCaptureE
 The audited adapter source documents that durable attempt leasing, retry/recovery orchestration and audit delivery are intentionally outside the adapter. It performs transport, validates the response and generated manifest, then calls the injected immutable store's putIfAbsent().
 
 The current adapter source does not receive or call the quiescence coordinator. The current Worker source also has no coordinator operation scope. The participant manifest already contains:
+
 - capture.xosomb.direct for the Worker-owned top-level operation;
 - object.publish for immutable publication.
 
@@ -77,6 +78,7 @@ All tests use synthetic transport, temporary storage and isolated coordinator da
 No new participant ID is approved by this decision.
 
 Keep the existing conceptual mapping:
+
 - capture.xosomb.direct — top-level Worker operation under xosomb.capture;
 - object.publish — nested immutable object publication participant.
 
@@ -85,6 +87,7 @@ The current manifest remains an allowlist definition, not proof of enforcement. 
 ## 6. Non-goals and safety boundaries
 
 This decision does not:
+
 - modify Worker or adapter runtime code;
 - make the adapter coordinator-aware today;
 - create a standalone adapter operation;
@@ -101,6 +104,7 @@ This decision does not:
 This decision resolves only the XOSOMB direct-entry contract question recorded in .37.0.
 
 The inventory remains **OPEN** until:
+
 1. the concrete archive restore adapter is identified and mapped to archive.restore;
 2. the complete feature-directory constructor/mutator sweep is finished;
 3. production-facing composition sites, re-exports and direct call paths are traced;

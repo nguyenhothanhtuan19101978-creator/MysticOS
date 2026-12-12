@@ -344,11 +344,16 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
           const coordinator = harness.dependency.coordinator;
           const runtimeScope = coordinator.getCurrentOperationSnapshot();
           runtimeLeaseId = runtimeScope?.leaseId ?? null;
-          expect(runtimeScope?.operationKind).toBe("lottery-worker.runtime-capture");
-          expect(runtimeScope?.participantIds).toContain("capture.worker.runtime");
+          expect(runtimeScope?.operationKind).toBe(
+            "lottery-worker.runtime-capture",
+          );
+          expect(runtimeScope?.participantIds).toContain(
+            "capture.worker.runtime",
+          );
           return coordinator.runOperation("lottery-worker.capture", () =>
             coordinator.runParticipant("capture.worker.direct", () => {
-              workerLeaseId = coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
+              workerLeaseId =
+                coordinator.getCurrentOperationSnapshot()?.leaseId ?? null;
               return resultOne;
             }),
           );
@@ -356,7 +361,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       }),
     });
     await harness.runtime.start();
-    await expect(harness.runtime.capture(runtimeRequest, "attempt-coordinated")).resolves.toBe(resultOne);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-coordinated"),
+    ).resolves.toBe(resultOne);
     expect(runtimeLeaseId).not.toBeNull();
     expect(workerLeaseId).toBe(runtimeLeaseId);
     expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
@@ -378,7 +385,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
         harness.runtime.capture(runtimeRequest, "attempt-freezing"),
       ).rejects.toThrow(/rejects new operations while mode is FREEZING/);
       expect(capture).not.toHaveBeenCalled();
-      expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+      expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(
+        0,
+      );
     } finally {
       harness.dependency.coordinator.abortFreezeBeforeDiagnostic(
         freezeAttempt,
@@ -402,7 +411,9 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       attemptLedger: {} as LotteryEvidenceCaptureAttemptLedger,
       immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
     };
-    const directory = mkdtempSync(join(tmpdir(), "mystic-worker-runtime-start-stop-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-runtime-start-stop-"),
+    );
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     runtimeTestHosts.push({ directory, host });
     const runtime = new LotteryEvidenceCaptureWorkerRuntime({
