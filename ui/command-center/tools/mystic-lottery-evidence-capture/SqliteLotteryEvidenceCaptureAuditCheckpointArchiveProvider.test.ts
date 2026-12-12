@@ -528,6 +528,45 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     }
   });
 
+  it("leaves a fully replayed target disposable when final chain verification fails", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    let resolveCount = 0;
+    const failingFinalVerificationKeys = {
+      async resolve(keyId: string, keyVersion: number) {
+        resolveCount += 1;
+        if (resolveCount > 12) return null;
+        return trustedKeys.resolve(keyId, keyVersion);
+      },
+    };
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        failingFinalVerificationKeys,
+        dependency,
+      );
+    const canonicalEntries = entries.map(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+    );
+    try {
+      await expect(
+        provider.restoreCanonicalEntries(canonicalEntries),
+      ).rejects.toThrow("Restored archive verification failed");
+      expect(resolveCount).toBeGreaterThan(12);
+      expect(await provider.list()).toEqual(
+        entries.map((entry) => entry.record.archiveRecordId),
+      );
+      await expect(
+        provider.restoreCanonicalEntries(canonicalEntries),
+      ).rejects.toThrow("Archive restore target must be empty");
+      expect(await provider.list()).toEqual(
+        entries.map((entry) => entry.record.archiveRecordId),
+      );
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      provider.close();
+    }
+  });
+
   it("holds one archive.restore participant across replay and exact-byte read-back", async () => {
     const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider =
