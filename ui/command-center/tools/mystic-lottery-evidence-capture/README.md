@@ -360,7 +360,7 @@ Operator-supplied local verification on Windows PowerShell with Vitest 4.1.10:
 - Full evidence-capture feature suite: **40 files / 425 tests passed**.
 - `tsc -p tsconfig.lottery-worker.json --noEmit`: **PASS**, no diagnostics.
 - Prettier `--check --end-of-line auto` on the five quiescence source/test files: **PASS**.
-- ESLint: no result recorded for this acceptance sequence.
+- Targeted ESLint on the six participant/coordinator/migration/archive-provider source and test files: **PASS** (exit code 0; PowerShell reached the final status block).
 
 The initial full-suite run exposed one stale archive-provider expectation; the test was corrected to require the `archive.append` participant under `recovery.restore`. The isolated regression and complete feature suite then passed. Exact implementation source SHA: `2c479eb60bf5dea1527bf90fade565ad8a1e8f90`. The implementation comparison from baseline `4c6e29fb7927e0f2d2d5f823415778202682f079` covered the approved participant/coordinator/migration files, their synthetic tests, the required archive-provider policy assertion, and the implementation plan.
 
