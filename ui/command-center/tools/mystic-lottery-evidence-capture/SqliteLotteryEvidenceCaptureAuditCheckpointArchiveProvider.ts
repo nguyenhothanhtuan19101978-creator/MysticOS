@@ -214,8 +214,8 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
       if (this.readRows().length !== 0) {
         throw new Error("Archive restore target must be empty");
       }
-      for (let index = 0; index < restoreEntries.length; index += 1) {
-        const canonicalEntry = restoreEntries[index];
+      for (let index = 0; index < entries.length; index += 1) {
+        const canonicalEntry = entries[index];
         const parsed = parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(canonicalEntry);
         if (parsed.archiveSequence !== index + 1) {
           throw new Error("Archive restore entries are not contiguous from genesis");
@@ -231,7 +231,7 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
         entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
         trustedKeys: this.trustedKeys,
       });
-      if (!verification.valid || verification.verifiedRecordCount !== restoreEntries.length) {
+      if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
         throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
       }
     } finally {
