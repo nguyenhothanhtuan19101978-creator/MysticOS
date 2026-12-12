@@ -56,6 +56,7 @@ async function waitForSignal(
     if (timeout) clearTimeout(timeout);
   }
 }
+
 const event = {
   idempotencyKey: "capture-recovery-001",
   eventType: "lottery.evidence_capture.stored" as const,
@@ -279,7 +280,6 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       source.audit.close();
     }
   });
-
 
   it("returns the independently anchored audit point-in-time snapshot when a writer appends during archive export", async () => {
     const source = await sourceFixture();
