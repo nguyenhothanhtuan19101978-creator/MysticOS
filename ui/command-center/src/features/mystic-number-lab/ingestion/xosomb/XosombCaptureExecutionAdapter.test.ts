@@ -1,5 +1,8 @@
 import { createHash } from "node:crypto";
-import { describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import type { LotterySourceEvidenceRecord } from "../../contracts/LotterySourceEvidenceContracts";
 import type { LotterySourceRegistryEntry } from "../../contracts/LotterySourceRegistryContracts";
 import type { XosombCaptureAuthorization } from "../../contracts/XosombCaptureAuthorizationContracts";
@@ -11,6 +14,15 @@ import type {
 import { validateLotteryEvidenceCaptureResolvedAddresses } from "../../../../../tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureNetworkPolicy";
 import { createXosombAuthorizedCaptureRequest } from "./createXosombAuthorizedCaptureRequest";
 import { XosombCaptureExecutionAdapter } from "./XosombCaptureExecutionAdapter";
+import { openLotteryEvidenceCaptureAttemptLedgerTestHost } from "../../../../../tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureAttemptLedgerTestSupport.js";
+
+const coordinatorDirectory = mkdtempSync(join(tmpdir(), "xosomb-adapter-scope-"));
+const coordinatorHost = openLotteryEvidenceCaptureAttemptLedgerTestHost(coordinatorDirectory);
+const dependency = coordinatorHost.dependency;
+afterAll(() => {
+  coordinatorHost.close();
+  rmSync(coordinatorDirectory, { recursive: true, force: true });
+});
 
 const permissionHash = "sha256:" + "b".repeat(64);
 const evidence: LotterySourceEvidenceRecord = {
@@ -114,6 +126,7 @@ function createHarness(overrides: {
     const transport = overrides.transport ?? { capture };
     const store = overrides.store ?? { putIfAbsent };
     const adapter = new XosombCaptureExecutionAdapter({
+        dependency,
         transport,
         store,
         maxResponseBytes: overrides.maxResponseBytes ?? 1024,
@@ -132,13 +145,14 @@ function createHarness(overrides: {
         sourceEvidenceRecords: overrides.sourceEvidenceRecords ?? [evidence],
         asOfDate
     };
-    return { adapter, input, capture, putIfAbsent };
+    const execute = (value: typeof input) => dependency.coordinator.runOperation("xosomb.capture", () => dependency.coordinator.runParticipant("capture.xosomb.direct", () => adapter.execute(value)));
+    return { adapter, input, capture, putIfAbsent, execute };
 }
 
 describe("XosombCaptureExecutionAdapter", () => {
     it("stores exact response bytes by SHA-256 and returns a pending manifest bound to authorization", async () => {
         const harness = createHarness();
-        const result = await harness.adapter.execute(harness.input);
+        const result = await harness.execute(harness.input);
         const digest = createHash("sha256").update(bytes).digest("hex");
         expect(result.storageKey).toBe("sha256/" + digest.slice(0, 2) + "/" + digest);
         expect(result.manifest.contentHash).toBe("sha256:" + digest);
@@ -237,14 +251,14 @@ describe("XosombCaptureExecutionAdapter", () => {
                 finalUrl: "https://attacker.example/results/xsmb"
             })
         });
-        await expect(redirect.adapter.execute(redirect.input)).rejects.toMatchObject({
+        await expect(redirect.execute(redirect.input)).rejects.toMatchObject({
             code: "XOSOMB_REDIRECT_NOT_AUTHORIZED"
         });
 
         const final = createHarness({
             response: response({ finalUrl: "https://attacker.example/results/xsmb" })
         });
-        await expect(final.adapter.execute(final.input)).rejects.toMatchObject({
+        await expect(final.execute(final.input)).rejects.toMatchObject({
             code: "XOSOMB_FINAL_URL_NOT_AUTHORIZED"
         });
     });
@@ -256,7 +270,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 finalUrl: sourceUrl
             })
         });
-        await expect(duplicate.adapter.execute(duplicate.input)).rejects.toMatchObject({
+        await expect(duplicate.execute(duplicate.input)).rejects.toMatchObject({
             code: "XOSOMB_REDIRECT_NOT_AUTHORIZED"
         });
 
@@ -266,7 +280,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 finalUrl: sourceUrl
             })
         });
-        await expect(mismatch.adapter.execute(mismatch.input)).rejects.toMatchObject({
+        await expect(mismatch.execute(mismatch.input)).rejects.toMatchObject({
             code: "XOSOMB_FINAL_URL_CHAIN_MISMATCH"
         });
     });
@@ -275,14 +289,14 @@ describe("XosombCaptureExecutionAdapter", () => {
         const missing = createHarness({
             response: response({ transportTrace: undefined as unknown as XosombCaptureHttpResponse["transportTrace"] })
         });
-        await expect(missing.adapter.execute(missing.input)).rejects.toMatchObject({
+        await expect(missing.execute(missing.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_TRACE_INVALID"
         });
 
         const missingHop = createHarness({
             response: response({ transportTrace: [] })
         });
-        await expect(missingHop.adapter.execute(missingHop.input)).rejects.toMatchObject({
+        await expect(missingHop.execute(missingHop.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_TRACE_INVALID"
         });
 
@@ -295,7 +309,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 }]
             })
         });
-        await expect(mismatchedUrl.adapter.execute(mismatchedUrl.input)).rejects.toMatchObject({
+        await expect(mismatchedUrl.execute(mismatchedUrl.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_TRACE_INVALID"
         });
 
@@ -308,7 +322,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 }]
             })
         });
-        await expect(privateDnsAnswer.adapter.execute(privateDnsAnswer.input)).rejects.toMatchObject({
+        await expect(privateDnsAnswer.execute(privateDnsAnswer.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_ADDRESS_REJECTED"
         });
 
@@ -321,7 +335,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 }]
             })
         });
-        await expect(malformedAddress.adapter.execute(malformedAddress.input)).rejects.toMatchObject({
+        await expect(malformedAddress.execute(malformedAddress.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_TRACE_INVALID"
         });
 
@@ -334,7 +348,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 }]
             })
         });
-        await expect(unpinnedAddress.adapter.execute(unpinnedAddress.input)).rejects.toMatchObject({
+        await expect(unpinnedAddress.execute(unpinnedAddress.input)).rejects.toMatchObject({
             code: "XOSOMB_TRANSPORT_ADDRESS_REJECTED"
         });
     });
@@ -376,28 +390,28 @@ describe("XosombCaptureExecutionAdapter", () => {
 
     it("rejects non-success HTTP statuses and empty or oversized bodies", async () => {
         const status = createHarness({ response: response({ status: 503 }) });
-        await expect(status.adapter.execute(status.input)).rejects.toMatchObject({ code: "XOSOMB_HTTP_STATUS_REJECTED" });
+        await expect(status.execute(status.input)).rejects.toMatchObject({ code: "XOSOMB_HTTP_STATUS_REJECTED" });
 
         const empty = createHarness({ response: response({ body: new Uint8Array() }) });
-        await expect(empty.adapter.execute(empty.input)).rejects.toMatchObject({ code: "XOSOMB_RESPONSE_BYTES_INVALID" });
+        await expect(empty.execute(empty.input)).rejects.toMatchObject({ code: "XOSOMB_RESPONSE_BYTES_INVALID" });
 
         const large = createHarness({ maxResponseBytes: 4 });
-        await expect(large.adapter.execute(large.input)).rejects.toMatchObject({ code: "XOSOMB_RESPONSE_TOO_LARGE" });
+        await expect(large.execute(large.input)).rejects.toMatchObject({ code: "XOSOMB_RESPONSE_TOO_LARGE" });
     });
 
     it("rejects unexpected media types, compressed bodies and inconsistent content length", async () => {
         const media = createHarness({ response: response({ headers: { "content-type": "application/json" } }) });
-        await expect(media.adapter.execute(media.input)).rejects.toMatchObject({ code: "XOSOMB_MEDIA_TYPE_REJECTED" });
+        await expect(media.execute(media.input)).rejects.toMatchObject({ code: "XOSOMB_MEDIA_TYPE_REJECTED" });
 
         const compressed = createHarness({
             response: response({ headers: { "content-type": "text/html", "content-encoding": "gzip" } })
         });
-        await expect(compressed.adapter.execute(compressed.input)).rejects.toMatchObject({ code: "XOSOMB_CONTENT_ENCODING_REJECTED" });
+        await expect(compressed.execute(compressed.input)).rejects.toMatchObject({ code: "XOSOMB_CONTENT_ENCODING_REJECTED" });
 
         const length = createHarness({
             response: response({ headers: { "content-type": "text/html", "content-length": "1" } })
         });
-        await expect(length.adapter.execute(length.input)).rejects.toMatchObject({ code: "XOSOMB_CONTENT_LENGTH_MISMATCH" });
+        await expect(length.execute(length.input)).rejects.toMatchObject({ code: "XOSOMB_CONTENT_LENGTH_MISMATCH" });
     });
 
     it("rejects excessive redirects before storage", async () => {
