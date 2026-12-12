@@ -444,6 +444,49 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     provider.close();
   });
 
+  it("rejects an independent append for the full duration of archive restore", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    let releaseVerification!: () => void;
+    let notifyVerificationStarted!: () => void;
+    const verificationStarted = new Promise<void>((resolve) => {
+      notifyVerificationStarted = resolve;
+    });
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    const gatedTrustedKeys = {
+      async resolve(keyId: string, keyVersion: number) {
+        notifyVerificationStarted();
+        await verificationGate;
+        return trustedKeys.resolve(keyId, keyVersion);
+      },
+    };
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        gatedTrustedKeys,
+        dependency,
+      );
+    const canonicalEntries = entries.map(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+    );
+    try {
+      const restore = provider.restoreCanonicalEntries(canonicalEntries);
+      await verificationStarted;
+      await expect(provider.append(canonicalEntries[0])).rejects.toThrow(
+        "Cannot append checkpoint archive during restore",
+      );
+      releaseVerification();
+      await restore;
+      expect(await provider.list()).toEqual(
+        entries.map((entry) => entry.record.archiveRecordId),
+      );
+    } finally {
+      releaseVerification();
+      provider.close();
+    }
+  });
+
   it("holds one archive.restore participant across replay and exact-byte read-back", async () => {
     const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider =
