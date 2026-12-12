@@ -567,6 +567,59 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
     }
   });
 
+  it("restores the original input snapshot when the caller mutates its array during signature verification", async () => {
+    const { databasePath, trustedKeys, entries, dependency } = fixture();
+    let releaseVerification!: () => void;
+    let notifyVerificationStarted!: () => void;
+    let verificationPaused = false;
+    const verificationStarted = new Promise<void>((resolve) => {
+      notifyVerificationStarted = resolve;
+    });
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    const gatedTrustedKeys = {
+      async resolve(keyId: string, keyVersion: number) {
+        if (!verificationPaused) {
+          verificationPaused = true;
+          notifyVerificationStarted();
+          await verificationGate;
+        }
+        return trustedKeys.resolve(keyId, keyVersion);
+      },
+    };
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        databasePath,
+        gatedTrustedKeys,
+        dependency,
+      );
+    const canonicalEntries = entries.map(
+      serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry,
+    );
+    let restoring: Promise<void> | undefined;
+    try {
+      restoring = provider.restoreCanonicalEntries(canonicalEntries);
+      await verificationStarted;
+      canonicalEntries[1] = "{";
+      releaseVerification();
+      await restoring;
+      expect(await provider.list()).toEqual(
+        entries.map((entry) => entry.record.archiveRecordId),
+      );
+      expect(await provider.get(entries[1].record.archiveRecordId)).toBe(
+        serializeLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(
+          entries[1],
+        ),
+      );
+      expect(dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      releaseVerification();
+      if (restoring) await restoring.catch(() => undefined);
+      provider.close();
+    }
+  });
+
   it("holds one archive.restore participant across replay and exact-byte read-back", async () => {
     const { databasePath, trustedKeys, entries, dependency } = fixture();
     const provider =
