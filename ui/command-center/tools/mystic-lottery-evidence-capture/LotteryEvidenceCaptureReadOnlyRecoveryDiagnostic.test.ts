@@ -32,13 +32,27 @@ import {
   type LotteryEvidenceCaptureIndependentRecoveryAnchorUnsignedStatement,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
 import { createLotteryEvidenceCaptureRecoverySnapshot } from "./LotteryEvidenceCaptureRecoverySnapshot.js";
+import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import type { LotteryEvidenceCaptureQuiescenceFreezeCapability } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 const roots: string[] = [];
+const freezeHosts: Array<{ close(): void }> = [];
 
 function makeRoot(): string {
   const root = mkdtempSync(join(tmpdir(), "xosomb-readonly-diagnostic-test-"));
   roots.push(root);
   return root;
+}
+
+async function createDiagnosticFreeze(root: string) {
+  const host = openLotteryEvidenceCaptureQuiescenceHost({
+    databasePath: join(root, "diagnostic-quiescence.sqlite"),
+  });
+  freezeHosts.push(host);
+  const attempt = host.dependency.coordinator.beginFreeze();
+  const result = await host.dependency.coordinator.waitForDrain(attempt, 1000, 1);
+  if (result.disposition !== "frozen") throw new Error("test coordinator did not reach FROZEN");
+  return { dependency: host.dependency, freezeCapability: result.capability };
 }
 
 function sha256(path: string): string {
@@ -342,6 +356,7 @@ const archiveTrustedKeys =
   {} as unknown as LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
 
 afterEach(() => {
+  for (const host of freezeHosts.splice(0)) host.close();
   for (const root of roots.splice(0))
     rmSync(root, { recursive: true, force: true });
 });
@@ -366,7 +381,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: true,
+        ...await createDiagnosticFreeze(root),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -544,10 +559,16 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     expect(readdirSync(fixture.targetRoot).sort()).toEqual(beforeTargetEntries);
   });
 
-  it("refuses to inspect state unless capture admission is explicitly frozen", async () => {
+  it("refuses to inspect state without a coordinator-issued freeze capability", async () => {
+    const root = makeRoot();
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(root, "diagnostic-quiescence.sqlite"),
+    });
+    freezeHosts.push(host);
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        captureAdmissionFrozen: false,
+        dependency: host.dependency,
+        freezeCapability: {} as LotteryEvidenceCaptureQuiescenceFreezeCapability,
         activationDatabasePath: "must-not-be-opened.sqlite",
         targetRootDirectory: "must-not-be-opened",
         anchor,
@@ -558,7 +579,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     expect(report.status).toBe("recovery-required");
     expect(report.errors).toContain(
-      "diagnostic_requires_capture_admission_frozen",
+      "diagnostic_requires_valid_coordinator_freeze_capability:",
     );
     expect(report.pointer).toBeNull();
     expect(report.sqlite).toBeNull();
