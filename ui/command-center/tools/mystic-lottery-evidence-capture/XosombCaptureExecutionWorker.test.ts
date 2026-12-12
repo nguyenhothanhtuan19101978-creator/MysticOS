@@ -215,6 +215,25 @@ afterEach(() => {
 });
 
 describe("XosombCaptureExecutionWorker", () => {
+  it("rejects FREEZING admission before reading or reserving an attempt", async () => {
+    const harness = createHarness();
+    const getSpy = vi.spyOn(harness.ledger, "get");
+    const freeze = harness.dependency.coordinator.beginFreeze();
+    try {
+      await expect(
+        harness.worker.execute(harness.input, captureAttemptId),
+      ).rejects.toThrow();
+      expect(getSpy).not.toHaveBeenCalled();
+      expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      harness.dependency.coordinator.abortFreezeBeforeDiagnostic(
+        freeze,
+        "test_xosomb_admission",
+      );
+      harness.close();
+    }
+  });
+
   it("captures, persists the attempt, appends an audit event, and marks it audited", async () => {
     const harness = createHarness();
     try {
