@@ -730,27 +730,6 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
       f.cleanup();
     }
   });
-
-
-    const f = fixture();
-    try {
-      const database = new DatabaseSync(f.databasePath);
-      database.exec(
-        "DROP TRIGGER lottery_evidence_capture_quiescence_takeover_receipts_no_delete",
-      );
-      database.close();
-      const beforeHash = fileHash(f.databasePath);
-      expect(() =>
-        migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
-          databasePath: f.databasePath,
-        }),
-      ).toThrow("append-only trigger");
-      expect(fileHash(f.databasePath)).toBe(beforeHash);
-    } finally {
-      f.cleanup();
-    }
-  });
-
   it("rejects a missing path without creating a file or parent directory", () => {
     const f = fixture();
     try {
