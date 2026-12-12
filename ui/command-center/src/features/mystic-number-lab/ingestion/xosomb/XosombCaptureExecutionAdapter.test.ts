@@ -150,6 +150,15 @@ function createHarness(overrides: {
 }
 
 describe("XosombCaptureExecutionAdapter", () => {
+    it("rejects standalone execution before transport or immutable publication", async () => {
+        const harness = createHarness();
+        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+            code: "XOSOMB_EXECUTION_SCOPE_REQUIRED"
+        });
+        expect(harness.capture).not.toHaveBeenCalled();
+        expect(harness.putIfAbsent).not.toHaveBeenCalled();
+    });
+
     it("stores exact response bytes by SHA-256 and returns a pending manifest bound to authorization", async () => {
         const harness = createHarness();
         const result = await harness.execute(harness.input);
@@ -195,7 +204,7 @@ describe("XosombCaptureExecutionAdapter", () => {
             })
         };
         const harness = createHarness({ transport });
-        await harness.adapter.execute(harness.input);
+        await harness.execute(harness.input);
         expect(transport.capture).toHaveBeenCalledOnce();
     });
 
@@ -213,7 +222,7 @@ describe("XosombCaptureExecutionAdapter", () => {
         });
         if (!requestResult.valid) throw new Error("Backdated request fixture invalid: " + requestResult.issues.map(item => item.code).join(", "));
         const harness = createHarness({ authorization: expiredAuthorization });
-        await expect(harness.adapter.execute({
+        await expect(harness.execute({
             ...harness.input,
             request: requestResult.value,
             asOfDate: "2026-12-02"
@@ -224,7 +233,7 @@ describe("XosombCaptureExecutionAdapter", () => {
 
     it("rejects pending authorization before invoking transport or storage", async () => {
         const harness = createHarness({ authorization: { ...authorization, status: "pending_review" } });
-        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+        await expect(harness.execute(harness.input)).rejects.toMatchObject({
             code: "XOSOMB_CAPTURE_REQUEST_REJECTED"
         });
         expect(harness.capture).not.toHaveBeenCalled();
@@ -238,7 +247,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 finalUrl: "https://xosomb.com.vn/legal/terms"
             })
         });
-        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+        await expect(harness.execute(harness.input)).rejects.toMatchObject({
             code: "XOSOMB_REDIRECT_NOT_AUTHORIZED"
         });
         expect(harness.putIfAbsent).not.toHaveBeenCalled();
@@ -373,7 +382,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 ]
             })
         });
-        const result = await harness.adapter.execute(harness.input);
+        const result = await harness.execute(harness.input);
         expect(result.manifest.redirectChain).toEqual([redirectedUrl]);
     });
 
@@ -382,7 +391,7 @@ describe("XosombCaptureExecutionAdapter", () => {
             capture: vi.fn(async () => null as unknown as XosombCaptureHttpResponse)
         };
         const harness = createHarness({ transport });
-        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+        await expect(harness.execute(harness.input)).rejects.toMatchObject({
             code: "XOSOMB_RESPONSE_SHAPE_INVALID"
         });
         expect(harness.putIfAbsent).not.toHaveBeenCalled();
@@ -425,7 +434,7 @@ describe("XosombCaptureExecutionAdapter", () => {
                 finalUrl: "https://xosomb.com.vn/results/xsmb/step-two"
             })
         });
-        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+        await expect(harness.execute(harness.input)).rejects.toMatchObject({
             code: "XOSOMB_REDIRECT_LIMIT_EXCEEDED"
         });
         expect(harness.putIfAbsent).not.toHaveBeenCalled();
@@ -436,14 +445,14 @@ describe("XosombCaptureExecutionAdapter", () => {
             putIfAbsent: vi.fn(async () => ({ storageKey: "wrong-key" }))
         };
         const harness = createHarness({ store });
-        await expect(harness.adapter.execute(harness.input)).rejects.toMatchObject({
+        await expect(harness.execute(harness.input)).rejects.toMatchObject({
             code: "XOSOMB_IMMUTABLE_STORE_KEY_MISMATCH"
         });
     });
 
     it("rejects an invalid capture identity and never performs external I/O", async () => {
         const harness = createHarness();
-        await expect(harness.adapter.execute({ ...harness.input, captureId: "../bad" })).rejects.toMatchObject({
+        await expect(harness.execute({ ...harness.input, captureId: "../bad" })).rejects.toMatchObject({
             code: "INVALID_XOSOMB_CAPTURE_ID"
         });
         expect(harness.capture).not.toHaveBeenCalled();
