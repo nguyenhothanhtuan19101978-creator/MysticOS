@@ -296,8 +296,11 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         contentHash: "sha256:" + "b".repeat(64),
       },
     };
+    let exporting:
+      | ReturnType<typeof exportLotteryEvidenceCaptureSqliteRecoverySnapshot>
+      | undefined;
     try {
-      const exporting = exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      exporting = exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
         auditStore: source.audit,
         archiveStore: gatedArchive,
         createdAt,
@@ -323,6 +326,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       ]);
     } finally {
       releaseArchiveExport();
+      if (exporting) await exporting.catch(() => undefined);
       source.archive.close();
       source.audit.close();
     }
@@ -331,6 +335,9 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
   it("returns the independently anchored archive point-in-time snapshot when a writer appends during signature verification", async () => {
     const source = await sourceFixture();
     const verificationGate = source.pauseNextArchiveVerification();
+    let exporting:
+      | ReturnType<typeof exportLotteryEvidenceCaptureSqliteRecoverySnapshot>
+      | undefined;
     const concurrentEvent = {
       ...event,
       idempotencyKey: "capture-recovery-archive-concurrent-002",
@@ -351,7 +358,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       },
     };
     try {
-      const exporting = exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      exporting = exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
         auditStore: source.audit,
         archiveStore: source.archive,
         createdAt,
@@ -413,6 +420,7 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
       ).toHaveLength(2);
     } finally {
       verificationGate.release();
+      if (exporting) await exporting.catch(() => undefined);
       source.archive.close();
       source.audit.close();
     }
