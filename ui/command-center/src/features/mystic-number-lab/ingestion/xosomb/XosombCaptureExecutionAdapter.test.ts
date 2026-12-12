@@ -159,6 +159,29 @@ describe("XosombCaptureExecutionAdapter", () => {
         expect(harness.putIfAbsent).not.toHaveBeenCalled();
     });
 
+    it("reuses the Worker lease through transport and nested object publication", async () => {
+        let transportLeaseId: string | undefined;
+        let publicationLeaseId: string | undefined;
+        const runParticipant = vi.spyOn(dependency.coordinator, "runParticipant");
+        const transport: XosombCaptureTransport = {
+            capture: vi.fn(async () => {
+                transportLeaseId = dependency.coordinator.getCurrentOperationSnapshot()?.leaseId;
+                return response();
+            })
+        };
+        const store: XosombCaptureImmutableStore = {
+            putIfAbsent: vi.fn(async ({ key }) => {
+                publicationLeaseId = dependency.coordinator.getCurrentOperationSnapshot()?.leaseId;
+                return { storageKey: key };
+            })
+        };
+        const harness = createHarness({ transport, store });
+        await harness.execute(harness.input);
+        expect(transportLeaseId).toBeDefined();
+        expect(publicationLeaseId).toBe(transportLeaseId);
+        expect(runParticipant).toHaveBeenCalledWith("object.publish", expect.any(Function));
+    });
+
     it("stores exact response bytes by SHA-256 and returns a pending manifest bound to authorization", async () => {
         const harness = createHarness();
         const result = await harness.execute(harness.input);
