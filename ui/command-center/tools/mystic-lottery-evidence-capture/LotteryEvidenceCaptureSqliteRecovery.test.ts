@@ -231,6 +231,67 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
     }
   });
 
+
+  it("returns the independently anchored audit point-in-time snapshot when a writer appends during archive export", async () => {
+    const source = await sourceFixture();
+    let releaseArchiveExport!: () => void;
+    let notifyArchiveExportStarted!: () => void;
+    const archiveExportStarted = new Promise<void>((resolve) => {
+      notifyArchiveExportStarted = resolve;
+    });
+    const archiveExportGate = new Promise<void>((resolve) => {
+      releaseArchiveExport = resolve;
+    });
+    const gatedArchive = {
+      async exportCanonicalEntries() {
+        notifyArchiveExportStarted();
+        await archiveExportGate;
+        return source.archive.exportCanonicalEntries();
+      },
+    };
+    const concurrentEvent = {
+      ...event,
+      idempotencyKey: "capture-recovery-concurrent-002",
+      occurredAt: "2026-12-05T09:03:00.000Z",
+      requestId: "request-recovery-concurrent-002",
+      captureId: "capture-recovery-concurrent-002",
+      sourceRecordId: "sha256-" + "b".repeat(64),
+      contentHash: "sha256:" + "b".repeat(64),
+      storageKey: "sha256/bb/" + "b".repeat(64),
+      manifest: {
+        ...event.manifest,
+        captureId: "capture-recovery-concurrent-002",
+        requestId: "request-recovery-concurrent-002",
+        sourceId: "source-recovery-concurrent-002",
+        sourceRecordId: "sha256-" + "b".repeat(64),
+        capturedAt: "2026-12-05T09:03:00.000Z",
+        contentHash: "sha256:" + "b".repeat(64),
+      },
+    };
+    try {
+      const exporting = exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
+        auditStore: source.audit,
+        archiveStore: gatedArchive,
+        createdAt,
+        trust: source.trust,
+      });
+      await archiveExportStarted;
+      await source.audit.append(concurrentEvent);
+      releaseArchiveExport();
+
+      const snapshot = await exporting;
+      expect(snapshot.payload.auditEvents).toHaveLength(1);
+      expect(snapshot.payload.archiveEntries).toHaveLength(1);
+      expect(
+        source.audit.exportRecoverySnapshotParts(createdAt).auditEvents,
+      ).toHaveLength(2);
+    } finally {
+      releaseArchiveExport();
+      source.archive.close();
+      source.audit.close();
+    }
+  });
+
   it("rejects an invalid signed anchor before writing either restore target", async () => {
     const source = await sourceFixture();
     const targetDir = directory("mystic-sqlite-recovery-reject-");
