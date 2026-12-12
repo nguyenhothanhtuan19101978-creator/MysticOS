@@ -332,7 +332,7 @@ This closes source/API inventory only. Runtime adapter integration, manifest-v3 
 
 ## Next implementation slice — P5.DO.3c.37.1
 
-Proceed with the canonical coordinator bootstrap and dependency contract only. This slice must not change protected adapter constructors/mutators, coordinator manifest arrays/digests, coordinator storage schema, production composition, routes, schedulers or live capture. The current participant manifest remains v2; the approved Option A manifest migration is a separate later implementation gate.
+This sequencing note predates .37.0-E-B. The participant-manifest v2→v3 compatibility migration is now implemented and recorded below. The canonical coordinator bootstrap/dependency contract remains a separate integration concern; this note does not authorize protected adapter constructor/mutator changes, coordinator storage-schema changes, production composition, routes, schedulers or live capture.
 
 ## P5.DO.3c.37.3 — Worker runtime capture operation boundary
 
