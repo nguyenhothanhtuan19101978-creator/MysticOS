@@ -39,7 +39,7 @@ const createdAt = "2026-12-05T10:00:00.000Z";
 async function waitForSignal(
   signal: Promise<void>,
   label: string,
-  timeoutMs = 5_000,
+  timeoutMs = 3_000,
 ): Promise<void> {
   let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
