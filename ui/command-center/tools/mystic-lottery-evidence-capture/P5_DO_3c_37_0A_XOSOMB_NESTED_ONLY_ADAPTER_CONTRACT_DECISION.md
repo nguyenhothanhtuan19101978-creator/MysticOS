@@ -1,11 +1,12 @@
 # P5.DO.3c.37.0-A — XOSOMB Nested-Only Adapter Contract Decision
 
-**Status: APPROVED DECISION — IMPLEMENTATION NOT YET APPLIED**  
+**Status: APPROVED DECISION — SOURCE IMPLEMENTATION APPLIED; MACHINE VERIFICATION PENDING**  
 **Decision authority:** explicit user approval  
 **Decision:** Contract A — nested-only adapter  
 **Decision baseline:** .37.0 source audit on main at 955071f2f23ee29d8d4b7a8aa6fcfa148579d147  
 **Reviewed source blobs:** XOSOMB adapter e354fb1756a27d884ad27be633e22f4fc34e0702; XOSOMB Worker d963c16802903eddd94dbc77216111814f4917cc; participant manifest b0f0ca16be84070803fbcfabf2391ccd7ec1f000  
 **Production:** **BLOCKED**
+**Implementation commits:** `8a0e385d77af37115419177d104fdbfe11148106`, `a180d255b6747b7472bc1bf48be42933de1485ba`, `4a16901d822e283a8592d44f5ce5685d30a8b4d5`, `1570ddae3ab8f2ee7a4260a4245545f1a5143784`, `eec289646fb176ee2b3760c9943224355b6fe0ce`, `ab444819d56d3e8a8e348453ad786d0e8a0934b6`, `a345b7f014e12d98da96352a9d3d94d8621afae1`, `120da1dd661075ff793f31a9bb465e2a69135bb1`, `1b0d46320c8737de9eb488e13cf2112e5f30482f`, `68bafb11dacd55b0d009f8163a0ec8d3cd45c02a`, `295daeadc50492d8fe27b5e7e8757c7d6ab9d070`.
 
 ## 1. Decision
 
@@ -109,3 +110,7 @@ The inventory remains **OPEN** until:
 After the remaining .37.0 items close, proceed to .37.1 canonical coordinator bootstrap. Implementation of this decision belongs in the separately reviewed .37.1/.37.2 slices; do not make runtime changes solely because this contract has been approved.
 
 **Disposition:** Contract A — nested-only adapter — is approved. Enforcement is pending implementation and tests. .37.0 remains open. Production remains **BLOCKED**.
+
+## 8. Implementation disposition
+
+The approved contract is now enforced in source: the XOSOMB Worker owns the top-level `xosomb.capture` operation and `capture.xosomb.direct` participant; the adapter requires the canonical coordinator dependency, rejects standalone/wrong-operation execution before transport, and wraps immutable publication in nested `object.publish`. The Worker and adapter tests, child-process recovery fixture and offline TLS integration were updated to use canonical coordinator dependencies. Synthetic regressions include FREEZING admission rejection, standalone adapter rejection and nested publication lease reuse. Machine-local Prettier, ESLint, TypeScript and targeted Vitest results remain pending; no test pass is claimed here. The source change does not close the broader .37.0 inventory or authorize production activation.
