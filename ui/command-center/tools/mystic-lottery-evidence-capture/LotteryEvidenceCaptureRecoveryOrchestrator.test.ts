@@ -718,6 +718,7 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
       immutableObjectStore: {} as LotteryEvidenceCaptureImmutableStore,
     };
     const runtime = new LotteryEvidenceCaptureWorkerRuntime({
+      dependency: harness.quiescenceHost.dependency,
       orchestrator: harness.createOrchestrator(),
       activationStore: harness.activationStore,
       sharedDependencies,
