@@ -481,23 +481,31 @@ describe("LotteryEvidenceCaptureSqliteRecovery", () => {
         operationKind: scope.operationKind,
       });
     };
-    const restoreAudit = targetAudit.restoreRecoverySnapshotParts.bind(targetAudit);
-    const restoreArchive = targetArchive.restoreCanonicalEntries.bind(targetArchive);
-    vi.spyOn(targetAudit, "restoreRecoverySnapshotParts").mockImplementation((parts) => {
-      observeScope();
-      restoreAudit(parts);
-    });
-    vi.spyOn(targetArchive, "restoreCanonicalEntries").mockImplementation(async (entries) => {
-      observeScope();
-      await restoreArchive(entries);
-    });
+    const restoreAudit =
+      targetAudit.restoreRecoverySnapshotParts.bind(targetAudit);
+    const restoreArchive =
+      targetArchive.restoreCanonicalEntries.bind(targetArchive);
+    vi.spyOn(targetAudit, "restoreRecoverySnapshotParts").mockImplementation(
+      (parts) => {
+        observeScope();
+        restoreAudit(parts);
+      },
+    );
+    vi.spyOn(targetArchive, "restoreCanonicalEntries").mockImplementation(
+      async (entries) => {
+        observeScope();
+        await restoreArchive(entries);
+      },
+    );
     try {
-      const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot({
-        auditStore: source.audit,
-        archiveStore: source.archive,
-        createdAt,
-        trust: source.trust,
-      });
+      const snapshot = await exportLotteryEvidenceCaptureSqliteRecoverySnapshot(
+        {
+          auditStore: source.audit,
+          archiveStore: source.archive,
+          createdAt,
+          trust: source.trust,
+        },
+      );
       await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
         dependency,
         snapshot,
