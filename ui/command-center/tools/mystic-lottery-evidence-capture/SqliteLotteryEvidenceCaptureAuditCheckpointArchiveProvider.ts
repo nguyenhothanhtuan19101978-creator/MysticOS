@@ -231,6 +231,10 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
         entries: rows.map(row => parseLotteryEvidenceCaptureAuditCheckpointArchiveChainEntry(row.canonical_entry)),
         trustedKeys: this.trustedKeys,
       });
+      const rowsAfterVerification = this.readRows();
+      if (!this.rowsMatch(rows, rowsAfterVerification)) {
+        throw new Error("Restored archive changed during final chain verification");
+      }
       if (!verification.valid || verification.verifiedRecordCount !== entries.length) {
         throw new Error("Restored archive verification failed: " + verification.errors.join(", "));
       }
