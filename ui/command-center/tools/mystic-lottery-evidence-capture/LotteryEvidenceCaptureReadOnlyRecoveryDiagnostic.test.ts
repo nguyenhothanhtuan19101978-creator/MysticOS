@@ -51,7 +51,9 @@ async function createDiagnosticFreeze(root: string) {
   freezeHosts.push(host);
   const attempt = host.dependency.coordinator.beginFreeze();
   const result = await host.dependency.coordinator.waitForDrain(attempt, 1000, 1);
-  if (result.disposition !== "frozen") throw new Error("test coordinator did not reach FROZEN");
+  if (result.disposition !== "frozen") {
+    throw new Error("test coordinator did not reach FROZEN");
+  }
   return { dependency: host.dependency, freezeCapability: result.capability };
 }
 
@@ -381,7 +383,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...await createDiagnosticFreeze(root),
+        ...(await createDiagnosticFreeze(root)),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -447,7 +449,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...await createDiagnosticFreeze(root),
+        ...(await createDiagnosticFreeze(root)),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -479,7 +481,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
     const auditPath = join(fixture.candidateDirectory, "audit.sqlite");
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...await createDiagnosticFreeze(root),
+        ...(await createDiagnosticFreeze(root)),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -537,7 +539,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...await createDiagnosticFreeze(root),
+        ...(await createDiagnosticFreeze(root)),
         activationDatabasePath: fixture.activationPath,
         targetRootDirectory: fixture.targetRoot,
         anchor: fixture.signedAnchor,
@@ -603,7 +605,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...await createDiagnosticFreeze(root),
+        ...(await createDiagnosticFreeze(root)),
         activationDatabasePath: activationPath,
         targetRootDirectory: targetRoot,
         anchor,
@@ -639,7 +641,7 @@ describe("LotteryEvidenceCaptureReadOnlyRecoveryDiagnostic", () => {
 
     const report = await createLotteryEvidenceCaptureReadOnlyRecoveryDiagnostic(
       {
-        ...await createDiagnosticFreeze(root),
+        ...(await createDiagnosticFreeze(root)),
         activationDatabasePath: activationPath,
         targetRootDirectory: targetRoot,
         anchor,
