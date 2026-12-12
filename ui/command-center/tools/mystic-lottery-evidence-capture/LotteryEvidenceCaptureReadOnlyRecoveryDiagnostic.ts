@@ -14,9 +14,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import type {
-  LotteryEvidenceCaptureRecoveryLiveStatePointer,
-} from "./LotteryEvidenceCaptureRecoveryActivation.js";
+import type { LotteryEvidenceCaptureRecoveryLiveStatePointer } from "./LotteryEvidenceCaptureRecoveryActivation.js";
 import {
   verifyLotteryEvidenceCaptureRecoverySnapshot,
   createLotteryEvidenceCaptureRecoverySnapshot,
@@ -27,12 +25,8 @@ import {
   type LotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
   type LotteryEvidenceCaptureIndependentRecoveryAnchorTrustedKeyResolver,
 } from "./LotteryEvidenceCaptureIndependentRecoveryAnchor.js";
-import type {
-  LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver,
-} from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
-import type {
-  LotteryEvidenceCaptureQuiescenceFreezeCapability,
-} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import type { LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver } from "./LotteryEvidenceCaptureAuditCheckpointArchive.js";
+import type { LotteryEvidenceCaptureQuiescenceFreezeCapability } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 import {
   assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
@@ -75,7 +69,8 @@ export interface LotteryEvidenceCaptureReadOnlyRecoveryDiagnosticReport {
   readonly generatedAt: string;
   readonly status: "verified" | "recovery-required";
   readonly readOnly: true;
-  readonly sourceSnapshot: "not-created" | "temporary-copy-of-quiesced-local-files";
+  readonly sourceSnapshot:
+    "not-created" | "temporary-copy-of-quiesced-local-files";
   readonly captureAdmissionFrozen: boolean;
   readonly pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
   readonly registry: {
@@ -112,7 +107,7 @@ async function sha256File(path: string): Promise<string> {
   return await new Promise<string>((resolveHash, rejectHash) => {
     const hash = createHash("sha256");
     const stream = createReadStream(path);
-    stream.on("data", chunk => hash.update(chunk));
+    stream.on("data", (chunk) => hash.update(chunk));
     stream.on("error", rejectHash);
     stream.on("end", () => resolveHash(hash.digest("hex")));
   });
