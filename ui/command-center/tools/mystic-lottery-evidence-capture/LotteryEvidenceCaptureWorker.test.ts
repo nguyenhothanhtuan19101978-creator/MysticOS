@@ -1264,6 +1264,185 @@ describe("LotteryEvidenceCaptureWorker", () => {
     }
   });
 
+  it("holds one checkpoint recovery lease through prepare, publish, read-back and outbox acknowledgement while freeze drains", async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-worker-checkpoint-freeze-drain-"),
+    );
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+    const { privateKey, publicKey } = generateKeyPairSync("ed25519");
+    const trustedKeys = {
+      resolve: async (keyId: string, keyVersion: number) =>
+        keyId === "checkpoint-freeze-key" && keyVersion === 1
+          ? { publicKey, status: "trusted" as const }
+          : null,
+    };
+    const audit = new SqliteLotteryEvidenceCaptureAuditSink(
+      join(directory, "audit.sqlite"),
+      host.dependency,
+      {
+        batchSize: 1,
+        privateKey,
+        now: () => new Date("2026-12-03T03:00:00.000Z"),
+      },
+    );
+    const provider =
+      new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+        join(directory, "archive.sqlite"),
+        trustedKeys,
+        host.dependency,
+      );
+    const common = {
+      dependency: host.dependency,
+      transport: { capture: async () => response() },
+      store: {
+        putIfAbsent: async (input: { key: string }) => ({
+          storageKey: input.key,
+        }),
+      },
+      audit,
+      ledger: new MemoryAttemptLedger(),
+      maxResponseBytes: 1024,
+      timeoutMs: 5_000,
+      leaseOwner: "worker-checkpoint-freeze-test",
+      createLeaseToken: () => "lease-checkpoint-freeze-test",
+      leaseDurationMs: 60_000,
+      workerVersion: "mystic-capture-worker-test-1",
+      policyVersion: "mystic-capture-policy-test-1",
+      now: () => new Date("2026-12-03T03:01:00.000Z"),
+    };
+    let releasePublisher: (() => void) | undefined;
+    let publisherEntered: (() => void) | undefined;
+    const publisherGate = new Promise<void>((resolve) => {
+      releasePublisher = resolve;
+    });
+    const publisherStarted = new Promise<void>((resolve) => {
+      publisherEntered = resolve;
+    });
+    const observed: Array<{
+      stage: string;
+      leaseId: string;
+      operationKind: string;
+      participantIds: readonly string[];
+    }> = [];
+    const coordinator = host.dependency.coordinator;
+    const observe = (stage: string) => {
+      const [lease] = coordinator.listActiveLeases();
+      expect(lease).toBeDefined();
+      expect(coordinator.listActiveLeases()).toHaveLength(1);
+      observed.push({
+        stage,
+        leaseId: lease.leaseId,
+        operationKind: lease.operationKind,
+        participantIds: lease.participantIds,
+      });
+    };
+
+    try {
+      const captureWorker = new LotteryEvidenceCaptureWorker(common);
+      await captureWorker.capture(request, "capture-checkpoint-freeze-drain");
+      const [pending] = await audit.listPendingCheckpointBatches();
+      expect(pending.state).toBe("pending");
+
+      const outbox = {
+        listPendingCheckpointBatches: async () => {
+          observe("outbox.list");
+          return audit.listPendingCheckpointBatches();
+        },
+        prepareCheckpointBatch: async (
+          input: Parameters<typeof audit.prepareCheckpointBatch>[0],
+        ) => {
+          observe("outbox.prepare");
+          return audit.prepareCheckpointBatch(input);
+        },
+        markCheckpointBatchArchivedVerified: async (
+          input: Parameters<typeof audit.markCheckpointBatchArchivedVerified>[0],
+        ) => {
+          observe("outbox.acknowledge");
+          return audit.markCheckpointBatchArchivedVerified(input);
+        },
+      };
+      const reader = {
+        list: async () => {
+          observe("archive.read-list");
+          return provider.list();
+        },
+        get: async (archiveRecordId: string) => {
+          observe("archive.read-entry");
+          return provider.get(archiveRecordId);
+        },
+      };
+      const worker = new LotteryEvidenceCaptureWorker({
+        ...common,
+        checkpointArchive: {
+          outbox,
+          publisher: {
+            append: async (canonicalEntry: string) => {
+              observe("archive.publish");
+              publisherEntered?.();
+              await publisherGate;
+              return provider.append(canonicalEntry);
+            },
+          },
+          reader,
+          trustedKeys,
+          privateKey,
+          keyId: "checkpoint-freeze-key",
+          keyVersion: 1,
+        },
+      });
+
+      const drain = worker.recoverPendingCheckpointArchives();
+      await publisherStarted;
+      const freeze = coordinator.beginFreeze();
+      let freezeSettled = false;
+      const freezeDrain = coordinator.waitForDrain(freeze, 3_000).then((result) => {
+        freezeSettled = true;
+        return result;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      expect(freezeSettled).toBe(false);
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FREEZING",
+        activeLeaseCount: 1,
+      });
+
+      releasePublisher?.();
+      await drain;
+      await freezeDrain;
+
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FROZEN",
+        activeLeaseCount: 0,
+      });
+      expect(observed.map((entry) => entry.stage)).toEqual(
+        expect.arrayContaining([
+          "outbox.list",
+          "outbox.prepare",
+          "archive.read-list",
+          "archive.publish",
+          "archive.read-entry",
+          "outbox.acknowledge",
+        ]),
+      );
+      expect(new Set(observed.map((entry) => entry.leaseId)).size).toBe(1);
+      expect(observed.every((entry) => entry.operationKind === "checkpoint.recovery")).toBe(true);
+      expect(observed.every((entry) =>
+        entry.participantIds.includes("audit.outbox.prepare") &&
+        entry.participantIds.includes("archive.append") &&
+        entry.participantIds.includes("audit.outbox.acknowledge"),
+      )).toBe(true);
+      expect((await audit.listPendingCheckpointBatches())[0].state).toBe(
+        "archived_verified",
+      );
+    } finally {
+      releasePublisher?.();
+      provider.close();
+      audit.close();
+      host.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
   it("does not append a successful audit event when immutable storage fails", async () => {
     const append = vi.fn(async () => undefined);
     const store: LotteryEvidenceCaptureImmutableStore = {
