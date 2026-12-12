@@ -379,6 +379,56 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
     }
   });
 
+  it("treats only identical stored and audited transition payloads as idempotent", async () => {
+    const f = fixture();
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      f.databasePath,
+      f.dependency,
+    );
+    try {
+      await ledger.reserve(reservation());
+      const storedInput = {
+        captureAttemptId: "attempt-001",
+        expectedRevision: 1,
+        leaseToken: "lease-a",
+        contentHash,
+        storageKey,
+        manifest,
+        storedAt: "2026-11-26T03:00:10.000Z",
+      };
+      expect((await ledger.markStored(storedInput)).disposition).toBe("advanced");
+      expect((await ledger.markStored(storedInput)).disposition).toBe("already_applied");
+      expect(
+        (
+          await ledger.markStored({
+            ...storedInput,
+            storedAt: "2026-11-26T03:00:11.000Z",
+          })
+        ).disposition,
+      ).toBe("conflict");
+
+      const auditedInput = {
+        captureAttemptId: "attempt-001",
+        expectedRevision: 2,
+        leaseToken: "lease-a",
+        auditedAt: "2026-11-26T03:00:20.000Z",
+      };
+      expect((await ledger.markAudited(auditedInput)).disposition).toBe("advanced");
+      expect((await ledger.markAudited(auditedInput)).disposition).toBe("already_applied");
+      expect(
+        (
+          await ledger.markAudited({
+            ...auditedInput,
+            auditedAt: "2026-11-26T03:00:21.000Z",
+          })
+        ).disposition,
+      ).toBe("conflict");
+    } finally {
+      ledger.close();
+      f.cleanup();
+    }
+  });
+
   it("recovers a committed stored attempt after the owning process exits abruptly", async () => {
     const f = fixture();
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
