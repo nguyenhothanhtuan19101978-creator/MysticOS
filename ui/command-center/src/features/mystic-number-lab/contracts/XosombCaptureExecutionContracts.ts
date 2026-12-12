@@ -1,4 +1,7 @@
-import type { XosombAuthorizedCaptureManifest, XosombAuthorizedCaptureRequest } from "./XosombAuthorizedCaptureContracts";
+import type {
+  XosombAuthorizedCaptureManifest,
+  XosombAuthorizedCaptureRequest,
+} from "./XosombAuthorizedCaptureContracts";
 import type { LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "../../../../tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureQuiescenceBootstrap.js";
 
 /**
@@ -14,13 +17,13 @@ import type { LotteryEvidenceCaptureQuiescenceCoordinatorDependency } from "../.
  * abort behavior. The adapter cannot make an unsafe transport safe by itself.
  */
 export interface XosombCaptureTransportPolicy {
-    readonly maxResponseBytes: number;
-    readonly maxRedirects: number;
-    readonly timeoutMs: number;
-    readonly allowedOrigin: string;
-    readonly authorizeRedirect: (destinationUrl: string) => boolean;
-    /** Must reject the entire DNS answer set if any address is non-public or malformed. */
-    readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
+  readonly maxResponseBytes: number;
+  readonly maxRedirects: number;
+  readonly timeoutMs: number;
+  readonly allowedOrigin: string;
+  readonly authorizeRedirect: (destinationUrl: string) => boolean;
+  /** Must reject the entire DNS answer set if any address is non-public or malformed. */
+  readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
 }
 
 /**
@@ -30,31 +33,31 @@ export interface XosombCaptureTransportPolicy {
  * and preserve normal TLS certificate/hostname verification.
  */
 export interface XosombCaptureTransportHopReceipt {
-    /** Exact URL requested for this hop, before receiving its response. */
-    readonly url: string;
-    /** Complete DNS answer set observed immediately before connecting. */
-    readonly resolvedAddresses: readonly string[];
-    /** Numeric IP actually used by the connection; must be in resolvedAddresses. */
-    readonly connectedAddress: string;
+  /** Exact URL requested for this hop, before receiving its response. */
+  readonly url: string;
+  /** Complete DNS answer set observed immediately before connecting. */
+  readonly resolvedAddresses: readonly string[];
+  /** Numeric IP actually used by the connection; must be in resolvedAddresses. */
+  readonly connectedAddress: string;
 }
 
 export interface XosombCaptureHttpResponse {
-    readonly status: number;
-    /** Exact response entity bytes; do not decode, normalize, or re-encode. */
-    readonly body: Uint8Array;
-    readonly headers: Readonly<Record<string, string | undefined>>;
-    /** Ordered redirect destinations, excluding the original request URL. */
-    readonly redirectChain: readonly string[];
-    readonly finalUrl: string;
-    /** One receipt for the initial request and each followed redirect, in order. */
-    readonly transportTrace: readonly XosombCaptureTransportHopReceipt[];
+  readonly status: number;
+  /** Exact response entity bytes; do not decode, normalize, or re-encode. */
+  readonly body: Uint8Array;
+  readonly headers: Readonly<Record<string, string | undefined>>;
+  /** Ordered redirect destinations, excluding the original request URL. */
+  readonly redirectChain: readonly string[];
+  readonly finalUrl: string;
+  /** One receipt for the initial request and each followed redirect, in order. */
+  readonly transportTrace: readonly XosombCaptureTransportHopReceipt[];
 }
 
 export interface XosombCaptureTransport {
-    capture(
-        request: XosombAuthorizedCaptureRequest,
-        policy: XosombCaptureTransportPolicy
-    ): Promise<XosombCaptureHttpResponse>;
+  capture(
+    request: XosombAuthorizedCaptureRequest,
+    policy: XosombCaptureTransportPolicy,
+  ): Promise<XosombCaptureHttpResponse>;
 }
 
 /**
@@ -62,49 +65,49 @@ export interface XosombCaptureTransport {
  * bytes or metadata already stored under the same key.
  */
 export interface XosombCaptureImmutableStore {
-    putIfAbsent(input: {
-        readonly key: string;
-        readonly bytes: Uint8Array;
-        readonly contentHash: string;
-        readonly manifest: XosombAuthorizedCaptureManifest;
-    }): Promise<{ readonly storageKey: string }>;
+  putIfAbsent(input: {
+    readonly key: string;
+    readonly bytes: Uint8Array;
+    readonly contentHash: string;
+    readonly manifest: XosombAuthorizedCaptureManifest;
+  }): Promise<{ readonly storageKey: string }>;
 }
 
 export interface XosombCaptureExecutionAdapterOptions {
-    /** Canonical coordinator shared with the owning XOSOMB Worker. */
-    readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
-    readonly transport: XosombCaptureTransport;
-    readonly store: XosombCaptureImmutableStore;
-    readonly maxResponseBytes: number;
-    readonly maxRedirects: number;
-    readonly timeoutMs: number;
-    /** Wire this to validateLotteryEvidenceCaptureResolvedAddresses from the shared network policy. */
-    readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
-    readonly workerVersion: string;
-    readonly policyVersion: string;
-    readonly now: () => Date;
+  /** Canonical coordinator shared with the owning XOSOMB Worker. */
+  readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
+  readonly transport: XosombCaptureTransport;
+  readonly store: XosombCaptureImmutableStore;
+  readonly maxResponseBytes: number;
+  readonly maxRedirects: number;
+  readonly timeoutMs: number;
+  /** Wire this to validateLotteryEvidenceCaptureResolvedAddresses from the shared network policy. */
+  readonly validateResolvedAddresses: (addresses: readonly string[]) => boolean;
+  readonly workerVersion: string;
+  readonly policyVersion: string;
+  readonly now: () => Date;
 }
 
 export interface XosombCaptureExecutionInput {
-    readonly request: unknown;
-    readonly captureId: string;
-    readonly authorization: unknown;
-    readonly sourceRegistryEntries: readonly import("./LotterySourceRegistryContracts").LotterySourceRegistryEntry[];
-    readonly sourceEvidenceRecords: readonly import("./LotterySourceEvidenceContracts").LotterySourceEvidenceRecord[];
-    readonly asOfDate: string;
+  readonly request: unknown;
+  readonly captureId: string;
+  readonly authorization: unknown;
+  readonly sourceRegistryEntries: readonly import("./LotterySourceRegistryContracts").LotterySourceRegistryEntry[];
+  readonly sourceEvidenceRecords: readonly import("./LotterySourceEvidenceContracts").LotterySourceEvidenceRecord[];
+  readonly asOfDate: string;
 }
 
 export interface XosombCaptureExecutionResult {
-    readonly manifest: XosombAuthorizedCaptureManifest;
-    readonly storageKey: string;
+  readonly manifest: XosombAuthorizedCaptureManifest;
+  readonly storageKey: string;
 }
 
 export class XosombCaptureExecutionError extends Error {
-    readonly code: string;
+  readonly code: string;
 
-    constructor(code: string, message: string) {
-        super(message);
-        this.name = "XosombCaptureExecutionError";
-        this.code = code;
-    }
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = "XosombCaptureExecutionError";
+    this.code = code;
+  }
 }

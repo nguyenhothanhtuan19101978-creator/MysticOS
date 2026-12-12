@@ -224,7 +224,9 @@ describe("XosombCaptureExecutionWorker", () => {
         harness.worker.execute(harness.input, captureAttemptId),
       ).rejects.toThrow();
       expect(getSpy).not.toHaveBeenCalled();
-      expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+      expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(
+        0,
+      );
     } finally {
       harness.dependency.coordinator.abortFreezeBeforeDiagnostic(
         freeze,

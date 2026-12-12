@@ -115,7 +115,9 @@ const captureRequest = requestResult.value;
 
 describe("XOSOMB end-to-end offline HTTPS capture", () => {
   let activeServer: ReturnType<typeof createServer> | undefined;
-  let activeCoordinatorHost: ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost> | undefined;
+  let activeCoordinatorHost:
+    | ReturnType<typeof openLotteryEvidenceCaptureAttemptLedgerTestHost>
+    | undefined;
   let activeCoordinatorDirectory: string | undefined;
 
   afterEach(async () => {
@@ -232,8 +234,12 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       }),
     };
 
-    activeCoordinatorDirectory = mkdtempSync(join(tmpdir(), "xosomb-e2e-coordinator-"));
-    activeCoordinatorHost = openLotteryEvidenceCaptureAttemptLedgerTestHost(activeCoordinatorDirectory);
+    activeCoordinatorDirectory = mkdtempSync(
+      join(tmpdir(), "xosomb-e2e-coordinator-"),
+    );
+    activeCoordinatorHost = openLotteryEvidenceCaptureAttemptLedgerTestHost(
+      activeCoordinatorDirectory,
+    );
     const dependency = activeCoordinatorHost.dependency;
     const policyAddresses: string[][] = [];
     const adapter = new XosombCaptureExecutionAdapter({
@@ -252,17 +258,19 @@ describe("XOSOMB end-to-end offline HTTPS capture", () => {
       now: () => new Date("2026-12-03T02:00:00.000Z"),
     });
 
-    const result = await dependency.coordinator.runOperation("xosomb.capture", () =>
-      dependency.coordinator.runParticipant("capture.xosomb.direct", () =>
-        adapter.execute({
-          request: captureRequest,
-          captureId: "synthetic-xosomb-e2e-capture",
-          authorization,
-          sourceRegistryEntries: [registryEntry],
-          sourceEvidenceRecords: [permissionEvidence],
-          asOfDate: "2026-12-03",
-        }),
-      ),
+    const result = await dependency.coordinator.runOperation(
+      "xosomb.capture",
+      () =>
+        dependency.coordinator.runParticipant("capture.xosomb.direct", () =>
+          adapter.execute({
+            request: captureRequest,
+            captureId: "synthetic-xosomb-e2e-capture",
+            authorization,
+            sourceRegistryEntries: [registryEntry],
+            sourceEvidenceRecords: [permissionEvidence],
+            asOfDate: "2026-12-03",
+          }),
+        ),
     );
 
     const digest = createHash("sha256").update(responseBytes).digest("hex");
