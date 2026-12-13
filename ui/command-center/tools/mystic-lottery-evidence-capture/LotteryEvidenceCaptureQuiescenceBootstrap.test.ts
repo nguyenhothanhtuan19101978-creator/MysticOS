@@ -191,6 +191,30 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
+  it("rejects an undeclared bootstrap participant before construction", () => {
+    const { root, host } = makeHost();
+    const adapterPath = join(root, "undeclared-bootstrap.sqlite");
+    let invoked = false;
+
+    expect(() =>
+      constructLotteryEvidenceCaptureProtectedAdapter({
+        dependency: host.dependency,
+        participantId:
+          "capture.worker.direct" as unknown as BootstrapParticipant,
+        construct: () => {
+          invoked = true;
+          return new DatabaseSync(adapterPath).close();
+        },
+      }),
+    ).toThrow(
+      "Protected adapter construction requires a declared bootstrap participant",
+    );
+
+    expect(invoked).toBe(false);
+    expect(existsSync(adapterPath)).toBe(false);
+    expect(host.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
+
   it("supports all declared synchronous bootstrap participants", () => {
     const { host } = makeHost();
     const participants: readonly BootstrapParticipant[] = [

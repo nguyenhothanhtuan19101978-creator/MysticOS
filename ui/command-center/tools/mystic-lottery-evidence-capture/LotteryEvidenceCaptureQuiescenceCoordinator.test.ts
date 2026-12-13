@@ -742,6 +742,45 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it("rejects nested operations that exceed the parent participant scope", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    let nestedWorkInvoked = false;
+
+    try {
+      await instance.runOperation("xosomb.capture", async () => {
+        const parent = instance.getCurrentOperationSnapshot();
+        expect(parent?.operationKind).toBe("xosomb.capture");
+        expect(parent).not.toBeNull();
+
+        await expect(
+          instance.runOperation("lottery-worker.capture", () => {
+            nestedWorkInvoked = true;
+          }),
+        ).rejects.toThrow(
+          "Nested quiescence operation exceeds its parent participant scope",
+        );
+
+        expect(nestedWorkInvoked).toBe(false);
+        expect(instance.getCurrentOperationSnapshot()?.leaseId).toBe(
+          parent?.leaseId,
+        );
+        expect(instance.getStatus()).toMatchObject({
+          mode: "OPEN",
+          activeLeaseCount: 1,
+        });
+      });
+
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      instance.close();
+      f.cleanup();
+    }
+  });
+
   it("blocks new admission while FREEZING, drains existing leases, and releases only after a receipt is committed", async () => {
     const f = fixture();
     const instance = coordinator(f.databasePath);
