@@ -1,0 +1,152 @@
+# XOSOMB — Completion Priority Roadmap
+
+**Status:** Active execution order — source and evidence checkpoint reviewed 2026-12-13  
+**Reviewed repository baseline:** main at 53e8dc46ad8306e99934c0701364ec35e1a62fb8  
+**Production status:** **BLOCKED — no live capture, scheduler, endpoint or research ingestion is authorized**
+
+## 1. Purpose and decision rule
+
+This roadmap orders the remaining work by dependency and product-completion value. It supersedes older "next step" notes only where those notes describe work that the current source has since implemented. Historical test records remain historical evidence; they are not silently promoted to a fresh PASS for the current main SHA.
+
+Work is complete only when:
+1. the required source behavior exists;
+2. the relevant targeted and regression tests pass on the exact reviewed SHA;
+3. the required broader feature suite and TypeScript/lint/format checks pass where specified;
+4. local machine evidence is recorded accurately; and
+5. the change is committed and pushed directly to main.
+
+No branch or pull request is part of this workflow. Do not run GitHub Actions CI. Preserve all local, untracked and backup files. Never migrate or modify a real evidence/coordinator database as part of synthetic implementation tests.
+
+## 2. Current verified source position
+
+The following coordinator integration is present in the source fetched from main at the reviewed baseline:
+
+| Boundary | Current source behavior | Acceptance interpretation |
+|---|---|---|
+| Worker capture | lottery-worker.capture plus capture.worker.direct | Implemented in source; run exact-SHA regression |
+| Direct checkpoint drain | recoverPendingCheckpointArchives() uses checkpoint.recovery | Implemented in source; verify direct and nested invocation |
+| Runtime capture | lottery-worker.runtime-capture plus capture.worker.runtime; generation released after Worker settles | Implemented in source; runtime targeted suite has 42/42 PASS at code checkpoint 7a082b30 |
+| XOSOMB execution | xosomb.capture plus capture.xosomb.direct | Implemented in source; current local acceptance must be recorded on the active checkout |
+| SQLite recovery restore | recovery.restore covers preflight, audit/archive restore, exact-byte read-back and trust verification | Implemented in source; targeted recovery evidence recorded |
+| Recovery drill | recovery.restore, archive.restore, nested archive.append | Implemented in source; targeted recovery evidence recorded |
+| Manifest compatibility | Manifest v2→v3 migration adds archive.append to recovery policies; explicit migration, not constructor auto-migration | Implemented and preservation-oriented tests recorded |
+| Read-only recovery diagnostic | Requires canonical coordinator dependency and opaque freeze capability; validates before and after copy/verification | Implemented; 7/7 targeted tests recorded |
+| Source coverage | LotteryEvidenceCaptureQuiescenceSourceCoverage.test.ts maps participants and operation policies to production callsites | Test harness exists; execute it on the current exact SHA |
+
+### Existing evidence — retain its scope
+
+- Manifest v2→v3 implementation record: 43/43 coordinator/migration tests; 19/19 archive-provider nested-lease regression; 40 files / 425 feature tests; TypeScript, Prettier and targeted ESLint PASS at the recorded implementation checkpoint 2c479eb60bf5dea1527bf90fade565ad8a1e8f90.
+- Recovery restore/drill: 3 files / 34 tests; Prettier, targeted ESLint and TypeScript PASS as recorded in the .37.5 implementation record.
+- Read-only diagnostic freeze-capability cutover: 7/7 targeted tests; Prettier, targeted ESLint and TypeScript PASS as recorded in the .37.6 implementation record.
+- Worker runtime refresh during quiescence freeze: 42/42 tests; Prettier, targeted ESLint and TypeScript PASS, followed by push of code commit 7a082b3004402420aef86148acb41f41e496747d.
+- Offline transport-to-adapter E2E: 6 files / 48 tests, and XOSOMB process-crash recovery: 10/10 tests, recorded as Machine 1 evidence in the production readiness review.
+
+**Important:** these are results from their recorded checkpoints. They do not establish that the complete feature-folder suite has passed on the current main baseline after all later changes. The current exact-SHA acceptance run remains a P0 task.
+
+## 3. Priority order
+
+### P0 — Close application-level integration acceptance
+
+**Objective:** prove that every in-scope writer and multi-step operation is admitted through the canonical coordinator and that freeze/drain covers the full operation.
+
+Execution order:
+
+1. Synchronize the development checkout safely to current origin/main. Inspect local branch, HEAD, divergence and working tree first; preserve every local change, untracked file and backup.
+2. Run focused tests for:
+   - LotteryEvidenceCaptureWorker.test.ts — full capture, direct checkpoint drain, nested lease reuse, FREEZING rejection before side effects, and release on success/failure;
+   - LotteryEvidenceCaptureWorkerRuntime.test.ts — startup, refresh, capture generation pinning, stop/drain races and close-failure recovery;
+   - XosombCaptureExecutionWorker.test.ts and XosombCaptureExecutionAdapter.test.ts — standalone adapter rejection, parent lease reuse, authorization-before-DNS and attempt recovery;
+   - LotteryEvidenceCaptureQuiescenceSourceCoverage.test.ts — all declared participant IDs, all operation policies, direct entry points and nested-policy constraints;
+   - LotteryEvidenceCaptureSqliteRecovery.test.ts, LotteryEvidenceCaptureRecoveryDrill.test.ts, archive-provider and recovery-orchestrator tests — restore, replay, read-back and cleanup.
+3. Resolve only failures demonstrated by the tests and source. Do not weaken fail-closed behavior, lease ownership or manifest policy to make a test pass.
+4. Run the complete tools/mystic-lottery-evidence-capture feature suite and the relevant TypeScript project check on the exact resulting SHA. Run targeted ESLint, Prettier and diff checks for changed files.
+5. Record command, test-file count, test count, duration, Vitest version, exact SHA and actual exit status. Do not infer PASS from source inspection or older test records.
+
+**P0 exit criteria:**
+- All 29 participant IDs and eight operation policies have source-backed callsites and correct nested scopes.
+- No protected direct mutator or constructor bypasses canonical coordinator admission.
+- FREEZING rejects before the first protected side effect.
+- FROZEN is impossible while any protected logical operation or nested awaited work remains active.
+- Worker, runtime, XOSOMB, checkpoint drain, restore, recovery drill and diagnostic regression tests pass on the exact SHA.
+- Complete feature-folder suite and relevant TypeScript/lint/format gates pass and are recorded.
+
+### P1 — Implement Windows process and delegated-writer fencing
+
+**Objective:** extend application-level coordination to the actual Windows process boundary.
+
+The current .36 document is a **design**, not an implemented supervisor. It does not prove that every process capable of writing to protected stores has been fenced.
+
+Implementation sequence:
+1. Inventory the service process, child processes, brokers, scheduled tasks, external services and every delegated writer with access to protected database/object paths.
+2. Implement a supervisor-owned process-incarnation identity (host/boot identity, process creation time, supervisor instance identity and launch generation); PID alone is not authoritative.
+3. Implement a controlled process-launch boundary and supervisor-owned Job Object with breakaway prohibited, launch serialization and complete in-flight launch drain.
+4. Close writer admission before termination; account for handles, child processes and delegated execution paths.
+5. Produce signed, supervisor-originated termination/fencing evidence bound to the exact coordinator freeze, owner, leases, manifest digest and process scope.
+6. Add Windows integration tests for launch races, child creation, shutdown, process-handle identity, incomplete containment and fail-closed outcomes.
+
+**P1 exit criteria:** a witnessed Windows integration test proves that the old process incarnation and every inventoried delegated writer cannot continue writing before any freeze-owner takeover or admission recovery is accepted. A PID absence, timeout, SCM status or Job Object process count alone is not proof.
+
+Do not install a service, terminate processes, alter ACLs/firewall rules or configure production Job Objects without a separately authorized deployment step.
+
+### P2 — Complete offline end-to-end and durability acceptance
+
+**Objective:** demonstrate the complete synthetic/offline product flow and its recovery behavior without contacting a live publisher.
+
+Required end-to-end chain:
+
+authorization fixture → HTTPS transport → exact response bytes/hash → immutable object → attempt ledger → append-only audit → signed checkpoint/archive → independent-anchor contract → coordinated backup → restore → exact-byte and cryptographic verification
+
+Required fault scenarios:
+- DNS answer mix, redirect authorization, TLS identity mismatch, timeout and response-size limit;
+- duplicate attempt, competing lease, stale-token fencing and idempotent audit replay;
+- process termination before and after audit commit;
+- checkpoint publication ambiguity, archive replay and acknowledged-row rollback detection;
+- backup/restore of object root, attempt ledger and audit/archive state as one coordinated recovery set;
+- missing object, orphaned object, corrupt database, broken chain and invalid anchor all fail closed.
+
+**NTFS durability remains a separate explicit limitation:** the immutable store reports directory-entry sync as not provided and host/power-loss durability as not proven. File-content sync and process-crash tests are not power-loss evidence. Retain the reviewed implementation; do not add an unverified Win32 directory-flush workaround. Close this gate only with deployment-volume validation and explicit residual-risk acceptance.
+
+**P2 exit criteria:** complete offline E2E and adversarial suite pass on the exact SHA; coordinated restore is independently verified; NTFS residual risk is documented and accepted by the authorized owner.
+
+### P3 — Production composition and operational readiness
+
+Only begin production wiring after P0 and the required P1/P2 evidence are accepted.
+
+- Build a separately reviewed, fail-closed production composition root.
+- Wire the approved XOSOMB transport, shared address validator, persistent ledger, immutable object store, audit sink, archive and recovery dependencies.
+- Keep endpoints, UI actions and scheduler disabled until authorization and deployment approval.
+- Establish least-privilege service identities, database/object/key/archive ACLs, egress policy, secrets/key custody, retention, disk-capacity controls, backup/restore, monitoring, alerting, incident response and operator runbooks.
+- Validate DNS, TLS, CA trust, firewall/egress and filesystem semantics in the actual deployment environment.
+
+**P3 exit criteria:** deployment-specific configuration and recovery drills pass; operational ownership and rollback/disable procedure are documented; production composition has a reviewed activation gate.
+
+### P4 — Close external governance gates before any live capture
+
+| Gate | Required closure evidence | Current disposition |
+|---|---|---|
+| B1 — Publisher permission | Original written permission/license/terms, verified publisher identity, scope, effective dates, paths, methods, rate limits and retention restrictions | **Open — no live capture authorization** |
+| B2 — Production composition | Reviewed service composition and explicit fail-closed activation controls | **Open — no production service/route/scheduler** |
+| B3 — Process-crash recovery | Same persistent ledger, audit and object root recover across the tested process-crash windows | **Verified within synthetic test boundary** |
+| B4 — NTFS durability | Deployment-volume restart/recovery evidence and explicit acceptance of the directory-entry/power-loss limitation | **Open** |
+| B5 — Independent archive/key custody | Approved provider/account, separate administration, retention lock, IAM, off-host replication, key custody, trusted-key process, export and restore evidence | **Open — no cloud account/provider selected** |
+| B6 — Deployment operations | Environment conformance, ACLs, capacity, backup/restore, monitoring, alerts, incident response and witnessed drills | **Open** |
+
+The archive requirements baseline still has TBD retention, residency, RPO/RTO, budget, volume and operational-owner decisions. Do not create a cloud account, resource, key or billable service by implication. Obtain owner decisions and approval before provider selection or resource creation.
+
+**P4 exit criteria:** every B1–B6 gate has its required evidence and authorized approval. Only then may a separately reviewed production activation decision be made.
+
+## 4. Release definitions
+
+| Milestone | Meaning | Permitted outcome |
+|---|---|---|
+| **A — Offline engineering complete** | P0 and P2 pass; P1 fencing status and residual limitations are explicitly reported | Synthetic/offline engineering acceptance; no live capture |
+| **B — Production readiness** | P0–P4 requirements and B1–B6 evidence are accepted | Eligible for a separate production activation decision |
+| **DONE — Production operation** | Activation is explicitly approved and deployment/recovery/monitoring evidence is recorded | Live operation within the approved publisher and retention scope |
+
+Do not use "complete", "production-ready" or "live" interchangeably. A passing unit suite is not publisher permission, OS-level fencing or deployment approval.
+
+## 5. Immediate next action
+
+Start with **P0.1 — verify the active development machine against current main without overwriting local state**, then execute the focused tests in P0.2. The first implementation change after that verification must be driven by an observed failing test or an uncovered source callsite from the source-coverage audit.
+
+No new feature expansion is prioritized ahead of these completion gates.
