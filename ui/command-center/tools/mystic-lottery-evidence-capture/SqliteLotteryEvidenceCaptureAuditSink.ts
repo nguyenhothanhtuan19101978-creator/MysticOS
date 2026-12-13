@@ -1,5 +1,6 @@
 import { createHash, type KeyObject } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
+import { assertLotteryEvidenceCaptureSqliteFileHeader, assertLotteryEvidenceCaptureSqliteSchema } from "./LotteryEvidenceCaptureSqliteBootstrapGuard.js";
 import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
@@ -291,8 +292,37 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
             "Audit sink and quiescence coordinator require distinct database paths",
           );
         }
+        assertLotteryEvidenceCaptureSqliteFileHeader(canonicalPath);
         const database = new DatabaseSync(canonicalPath);
         try {
+          assertLotteryEvidenceCaptureSqliteSchema(database, "Audit sink", [
+            {
+              name: "lottery_evidence_capture_audit_events",
+              required: true,
+              columns: {
+                idempotency_key: "TEXT", event_type: "TEXT",
+                event_json: "TEXT", appended_at: "TEXT",
+              },
+            },
+            {
+              name: "lottery_evidence_capture_audit_chain",
+              required: false,
+              columns: {
+                sequence: "INTEGER", idempotency_key: "TEXT",
+                event_hash: "TEXT", previous_chain_hash: "TEXT",
+                chain_hash: "TEXT", algorithm_version: "INTEGER",
+              },
+            },
+            {
+              name: "lottery_evidence_capture_audit_checkpoint_outbox",
+              required: true,
+              columns: {
+                checkpoint_sequence: "INTEGER", checkpoint_json: "TEXT",
+                state: "TEXT", archive_entry_json: "TEXT",
+                archive_record_id: "TEXT", created_at: "TEXT",
+              },
+            }
+          ]);
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");
           database.exec("PRAGMA busy_timeout = 5000");
