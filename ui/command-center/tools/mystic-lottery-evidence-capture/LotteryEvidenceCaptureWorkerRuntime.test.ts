@@ -1088,6 +1088,54 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       harness.runtime.capture(runtimeRequest, "attempt-after-refresh-stop"),
     ).rejects.toThrow(/fail-closed/);
   });
+  it("fails closed when shutdown races a failed refresh pointer read", async () => {
+    const pointer = makePointer(1, "refresh-read-stop-failure");
+    const pair = makePair(pointer);
+    let rejectPointerRead!: (reason?: unknown) => void;
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    await harness.runtime.start();
+    harness.activationStore.readCurrent.mockImplementationOnce(
+      () =>
+        new Promise<LotteryEvidenceCaptureRecoveryLiveStatePointer | null>(
+          (_resolve, reject) => {
+            rejectPointerRead = reject;
+          },
+        ),
+    );
+
+    const refreshing = harness.runtime.refresh();
+    await vi.waitFor(() => {
+      expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    });
+
+    const stopping = harness.runtime.stop();
+    rejectPointerRead(new Error("Injected refresh pointer read failure"));
+
+    await expect(refreshing).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "authoritative-pointer-read-failed",
+      error: "Injected refresh pointer read failure",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(1);
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(pair.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-after-failed-refresh-stop",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("keeps admission blocked when shutdown races refresh drain completion", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
