@@ -446,6 +446,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       await archiveStore.exportCanonicalEntries();
 
       let closed = false;
+      let closePending = false;
       return Object.freeze({
         pairIdentity: row.pair_identity,
         auditStoreId: row.audit_store_id,
@@ -455,10 +456,16 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
         payloadDigest: row.payload_digest,
         auditStore,
         archiveStore,
-        close() {
-          if (closed) return;
-          closeStores(archiveStore, auditStore);
-          closed = true;
+        close: () => {
+          if (closed || closePending) return;
+          try {
+            closeStores(archiveStore, auditStore);
+            closed = true;
+          } catch (error) {
+            closePending = true;
+            this.pendingClosePairs.push({ archiveStore, auditStore });
+            throw error;
+          }
         },
       });
     } catch (error) {

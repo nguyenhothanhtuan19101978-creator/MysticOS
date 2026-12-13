@@ -25,6 +25,7 @@ import { SqliteLotteryEvidenceCaptureRecoveryActivationStore } from "./SqliteLot
 import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import {
   exportLotteryEvidenceCaptureSqliteRecoverySnapshot,
+  restoreLotteryEvidenceCaptureSqliteRecoverySnapshot,
   type LotteryEvidenceCaptureSqliteRecoveryTrust,
 } from "./LotteryEvidenceCaptureSqliteRecovery.js";
 import {
@@ -101,6 +102,7 @@ const syntheticEvent = {
 };
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const cleanup of cleanups.splice(0).reverse()) {
     try {
       cleanup();
@@ -1470,6 +1472,50 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     await expect(harness.resolver.resolve(crossPairedPointer)).rejects.toThrow(
       /unknown or cross-paired/i,
     );
+  });
+
+  it("retains and retries resolved target stores when pair close fails", async () => {
+    const harness = await makeHarness();
+    const pair = await harness.baseFactory.create();
+    rememberClosable(pair);
+
+    await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      dependency: harness.quiescenceHost.dependency,
+      snapshot: harness.snapshot,
+      auditTarget: pair.auditStore,
+      archiveTarget: pair.archiveStore,
+      trust: harness.trust,
+    });
+    harness.resolver.register(pair, {
+      snapshotCreatedAt: harness.snapshot.payload.createdAt,
+      payloadDigest: harness.snapshot.payloadDigest,
+    });
+    pair.close();
+
+    const resolved = await harness.resolver.resolve(
+      pointerFor(
+        pair,
+        harness.snapshot.payloadDigest,
+        "resolved-pair-close-retry-001",
+      ),
+    );
+    const archiveClose = vi
+      .spyOn(
+        SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.prototype,
+        "close",
+      )
+      .mockImplementationOnce(() => {
+        throw new Error("synthetic_resolved_pair_close_failure");
+      });
+
+    expect(() => resolved.close()).toThrow(
+      /synthetic_resolved_pair_close_failure/i,
+    );
+    expect(archiveClose).toHaveBeenCalledTimes(1);
+    expect(() => resolved.close()).not.toThrow();
+    expect(archiveClose).toHaveBeenCalledTimes(1);
+    expect(() => harness.resolver.close()).not.toThrow();
+    expect(archiveClose).toHaveBeenCalledTimes(2);
   });
 
   it("retains and retries target stores when resolver cleanup close fails", async () => {
