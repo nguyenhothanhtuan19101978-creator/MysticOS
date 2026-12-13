@@ -8,6 +8,7 @@ import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 interface PreparedAnchorRow {
   readonly expected_previous_sequence: number;
@@ -38,7 +39,16 @@ export class SqliteLotteryEvidenceCapturePreparedAnchorStore implements LotteryE
             "Prepared anchor store requires a persistent SQLite path",
           );
         }
-        const database = new DatabaseSync(databasePath);
+        const canonicalPath =
+          canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
+            databasePath,
+          );
+        if (canonicalPath === dependency.databasePath) {
+          throw new Error(
+            "Prepared anchor store and quiescence coordinator require distinct database paths",
+          );
+        }
+        const database = new DatabaseSync(canonicalPath);
         try {
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");

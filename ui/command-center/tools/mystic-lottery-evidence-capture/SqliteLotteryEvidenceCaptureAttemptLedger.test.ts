@@ -1,8 +1,9 @@
+import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { LotteryEvidenceCaptureManifest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
@@ -98,6 +99,47 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
       f.cleanup();
     }
   });
+  it("rejects the coordinator database path before creating attempt schema", () => {
+    const f = fixture();
+    const coordinatorPath = f.dependency.databasePath;
+    const equivalentPath =
+      dirname(coordinatorPath) +
+      sep +
+      "nested" +
+      sep +
+      ".." +
+      sep +
+      basename(coordinatorPath);
+
+    try {
+      for (const databasePath of [coordinatorPath, equivalentPath]) {
+        expect(
+          () =>
+            new SqliteLotteryEvidenceCaptureAttemptLedger(
+              databasePath,
+              f.dependency,
+            ),
+        ).toThrow(
+          "Evidence capture attempt ledger and quiescence coordinator require distinct database paths",
+        );
+      }
+
+      const database = new DatabaseSync(coordinatorPath);
+      try {
+        const table = database
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+          )
+          .get("lottery_evidence_capture_attempts");
+        expect(table).toBeUndefined();
+      } finally {
+        database.close();
+      }
+    } finally {
+      f.cleanup();
+    }
+  });
+
   it("blocks attempt writes while the canonical coordinator is freezing", async () => {
     const f = fixture();
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(

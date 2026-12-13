@@ -1,7 +1,8 @@
 import { generateKeyPairSync } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import { existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   createLotteryEvidenceCaptureIndependentRecoveryAnchorStatement,
@@ -156,6 +157,53 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
       ).toThrow("A canonical quiescence coordinator dependency is required");
       expect(existsSync(path)).toBe(false);
     } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects the coordinator database path before creating prepared-anchor schema", () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-prepared-anchor-coordinator-path-"),
+    );
+    const host = openLotteryEvidenceCaptureQuiescenceHost({
+      databasePath: join(directory, "quiescence.sqlite"),
+    });
+    const coordinatorPath = host.dependency.databasePath;
+    const equivalentPath =
+      dirname(coordinatorPath) +
+      sep +
+      "nested" +
+      sep +
+      ".." +
+      sep +
+      basename(coordinatorPath);
+
+    try {
+      for (const databasePath of [coordinatorPath, equivalentPath]) {
+        expect(
+          () =>
+            new SqliteLotteryEvidenceCapturePreparedAnchorStore(
+              databasePath,
+              host.dependency,
+            ),
+        ).toThrow(
+          "Prepared anchor store and quiescence coordinator require distinct database paths",
+        );
+      }
+
+      const database = new DatabaseSync(coordinatorPath);
+      try {
+        const table = database
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+          )
+          .get("lottery_evidence_capture_prepared_anchor");
+        expect(table).toBeUndefined();
+      } finally {
+        database.close();
+      }
+    } finally {
+      host.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });

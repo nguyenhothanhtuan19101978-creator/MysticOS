@@ -14,6 +14,7 @@ import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 interface AttemptRow {
   capture_attempt_id: string;
@@ -89,7 +90,16 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
             "Evidence capture attempt ledger requires a persistent SQLite path",
           );
         }
-        const database = new DatabaseSync(databasePath);
+        const canonicalPath =
+          canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
+            databasePath,
+          );
+        if (canonicalPath === dependency.databasePath) {
+          throw new Error(
+            "Evidence capture attempt ledger and quiescence coordinator require distinct database paths",
+          );
+        }
+        const database = new DatabaseSync(canonicalPath);
         try {
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");
