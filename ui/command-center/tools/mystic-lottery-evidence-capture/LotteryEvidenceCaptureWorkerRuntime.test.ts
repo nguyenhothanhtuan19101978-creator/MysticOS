@@ -755,6 +755,53 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(pairTwo.close).toHaveBeenCalledOnce();
   });
 
+  it("fails refresh closed when the authoritative pointer read-back fails after Worker construction", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const candidateCapture = vi.fn(async () => resultTwo);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: (pair) => ({
+        capture:
+          pair.pairIdentity === pairTwo.pairIdentity
+            ? candidateCapture
+            : vi.fn(async () => resultOne),
+      }),
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    harness.activationStore.readCurrent
+      .mockResolvedValueOnce(pointerTwo)
+      .mockRejectedValueOnce(
+        new Error("Injected refresh pointer read-back failure"),
+      );
+
+    await expect(harness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "refreshed-worker-construction-failed",
+      error: "Injected refresh pointer read-back failure",
+    });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(3);
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.createdWorkers).toHaveLength(2);
+    expect(harness.runtime.state).toBe("recovery-required");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-refresh-read-back-failure",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+    expect(candidateCapture).not.toHaveBeenCalled();
+  });
   it("retries a failed candidate construction only against the same authoritative generation", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
