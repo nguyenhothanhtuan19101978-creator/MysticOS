@@ -802,6 +802,52 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).rejects.toThrow(/fail-closed/);
     expect(candidateCapture).not.toHaveBeenCalled();
   });
+  it("closes a resolved refresh pair when shutdown races recovery resolution", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const pendingResolution =
+      deferred<LotteryEvidenceCaptureRecoveryStartupResolution>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.orchestrator.resolveCurrent.mockImplementationOnce(
+      () => pendingResolution.promise,
+    );
+    harness.setAuthoritativePointer(pointerTwo);
+
+    const refreshing = harness.runtime.refresh();
+    await vi.waitFor(() => {
+      expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    });
+
+    const stopping = harness.runtime.stop();
+    pendingResolution.resolve(makeResolution(pointerTwo, pairTwo));
+
+    await expect(refreshing).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "runtime-closed-during-refresh",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-refresh-resolution-stop-race",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("closes an uninstalled refresh pair when shutdown races Worker construction", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
