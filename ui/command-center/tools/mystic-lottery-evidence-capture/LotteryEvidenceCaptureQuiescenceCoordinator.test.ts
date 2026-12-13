@@ -20,8 +20,7 @@ import {
   serializeLotteryEvidenceCaptureQuiescenceOwnerTerminationPayload,
   type LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation,
 } from "./LotteryEvidenceCaptureQuiescenceOwnerTerminationAttestation.js";
-import {
-} from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
+import {} from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 
 function fixture() {
   const directory = mkdtempSync(
@@ -220,7 +219,8 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     (mode) => {
       const f = fixture();
       const initial = coordinator(f.databasePath);
-      const manifestDigest = "1ebf453066706558b0850a7ade2292df0ffe83b1ae1362b3016acf1aaac69617";
+      const manifestDigest =
+        "1ebf453066706558b0850a7ade2292df0ffe83b1ae1362b3016acf1aaac69617";
       initial.close();
       const db = new DatabaseSync(f.databasePath);
       let beforeState: Record<string, unknown>;
@@ -875,6 +875,62 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
     }
   });
 
+  it("rejects inherited asynchronous work that starts after the parent lease settles", async () => {
+    const f = fixture();
+    const instance = coordinator(f.databasePath);
+    let releaseLateWork!: () => void;
+    let signalReady!: () => void;
+    let signalSettled!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      releaseLateWork = resolve;
+    });
+    const ready = new Promise<void>((resolve) => {
+      signalReady = resolve;
+    });
+    const settled = new Promise<void>((resolve) => {
+      signalSettled = resolve;
+    });
+    let mutationCount = 0;
+    let lateError: unknown;
+
+    try {
+      await instance.runOperation("xosomb.capture", async () => {
+        setImmediate(() => {
+          signalReady();
+          void (async () => {
+            await gate;
+            try {
+              await instance.runParticipant("audit.append", () => {
+                mutationCount += 1;
+              });
+            } catch (error) {
+              lateError = error;
+            } finally {
+              signalSettled();
+            }
+          })();
+        });
+      });
+
+      await ready;
+      releaseLateWork();
+      await settled;
+
+      expect(lateError).toBeInstanceOf(Error);
+      expect((lateError as Error).message).toBe(
+        "Quiescence operation context has already been released",
+      );
+      expect(mutationCount).toBe(0);
+      expect(instance.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      releaseLateWork();
+      instance.close();
+      f.cleanup();
+    }
+  });
   it("does not auto-expire a persisted lease row after coordinator restart", async () => {
     const f = fixture();
     const initial = coordinator(f.databasePath);
@@ -1269,5 +1325,4 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       f.cleanup();
     }
   });
-
 });
