@@ -11,6 +11,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -934,9 +935,13 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
   });
   it("enforces freeze ownership across independent coordinator processes", async () => {
     const f = fixture();
-    const coordinatorModuleUrl = new URL(
-      "./LotteryEvidenceCaptureQuiescenceCoordinator.ts",
-      import.meta.url,
+    const coordinatorModuleUrl = pathToFileURL(
+      join(
+        process.cwd(),
+        "tools",
+        "mystic-lottery-evidence-capture",
+        "LotteryEvidenceCaptureQuiescenceCoordinator.ts",
+      ),
     ).href;
     const ownerScript = String.raw`
       import { createInterface } from "node:readline";
