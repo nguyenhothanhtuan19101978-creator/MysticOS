@@ -384,7 +384,18 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       throw new Error("Worker runtime can be started only once");
     }
     this.stateValue = "starting";
-    const work = this.performStart();
+    const work = this.dependency.coordinator
+      .runOperation("recovery.orchestrator", () => this.performStart())
+      .catch((error) => {
+        if (!this.isStopRequestedOrClosed()) {
+          this.stateValue = "recovery-required";
+        }
+        return {
+          disposition: "recovery-required" as const,
+          reason: "startup-operation-failed",
+          error: errorMessage(error),
+        };
+      });
     this.startInFlight = work;
     void work
       .finally(() => {
