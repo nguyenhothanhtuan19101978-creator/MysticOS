@@ -14,7 +14,10 @@ import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
-import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath,
+  isSameLotteryEvidenceCaptureQuiescenceDatabaseFile,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 interface AttemptRow {
   capture_attempt_id: string;
@@ -94,7 +97,13 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
           canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
             databasePath,
           );
-        if (canonicalPath === dependency.databasePath) {
+        if (
+          canonicalPath === dependency.databasePath ||
+          isSameLotteryEvidenceCaptureQuiescenceDatabaseFile(
+            canonicalPath,
+            dependency.databasePath,
+          )
+        ) {
           throw new Error(
             "Evidence capture attempt ledger and quiescence coordinator require distinct database paths",
           );

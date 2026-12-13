@@ -1,5 +1,6 @@
 import {
   existsSync,
+  linkSync,
   mkdtempSync,
   rmSync,
   statSync,
@@ -191,6 +192,15 @@ describe("SqliteLotteryEvidenceCaptureRecoveryActivationStore", () => {
         () =>
           new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
             join(root, "quiescence.sqlite"),
+            host.dependency,
+          ),
+      ).toThrow(/distinct database paths/i);
+      const hardLinkPath = join(root, "quiescence-hardlink.sqlite");
+      linkSync(join(root, "quiescence.sqlite"), hardLinkPath);
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCaptureRecoveryActivationStore(
+            hardLinkPath,
             host.dependency,
           ),
       ).toThrow(/distinct database paths/i);

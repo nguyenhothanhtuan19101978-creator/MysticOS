@@ -3,7 +3,10 @@ import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
-import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath,
+  isSameLotteryEvidenceCaptureQuiescenceDatabaseFile,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 import type {
   LotteryEvidenceCaptureAuditCheckpointArchivePublisher,
   LotteryEvidenceCaptureAuditCheckpointArchiveReader,
@@ -59,7 +62,13 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
           canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
             databasePath,
           );
-        if (canonicalPath === dependency.databasePath) {
+        if (
+          canonicalPath === dependency.databasePath ||
+          isSameLotteryEvidenceCaptureQuiescenceDatabaseFile(
+            canonicalPath,
+            dependency.databasePath,
+          )
+        ) {
           throw new Error(
             "Checkpoint archive provider and quiescence coordinator require distinct database paths",
           );

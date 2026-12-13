@@ -1,7 +1,7 @@
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createLotteryEvidenceCaptureAuditCheckpoint } from "./LotteryEvidenceCaptureAuditCheckpoint.js";
 import { openLotteryEvidenceCaptureQuiescenceHost } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
@@ -111,6 +111,19 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
       () =>
         new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
           dependency.databasePath,
+          trustedKeys,
+          dependency,
+        ),
+    ).toThrow(/require distinct database paths/);
+    const hardLinkPath = join(
+      dirname(dependency.databasePath),
+      "quiescence-hardlink.sqlite",
+    );
+    linkSync(dependency.databasePath, hardLinkPath);
+    expect(
+      () =>
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          hardLinkPath,
           trustedKeys,
           dependency,
         ),

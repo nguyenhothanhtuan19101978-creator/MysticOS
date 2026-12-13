@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -177,9 +177,18 @@ describe("SqliteLotteryEvidenceCapturePreparedAnchorStore", () => {
       ".." +
       sep +
       basename(coordinatorPath);
+    const hardLinkPath = join(
+      dirname(coordinatorPath),
+      "quiescence-hardlink.sqlite",
+    );
 
     try {
-      for (const databasePath of [coordinatorPath, equivalentPath]) {
+      linkSync(coordinatorPath, hardLinkPath);
+      for (const databasePath of [
+        coordinatorPath,
+        equivalentPath,
+        hardLinkPath,
+      ]) {
         expect(
           () =>
             new SqliteLotteryEvidenceCapturePreparedAnchorStore(

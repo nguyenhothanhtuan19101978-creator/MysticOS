@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -838,12 +838,16 @@ describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
       databasePath: coordinatorPath,
     });
     quiescenceHosts.push(host);
-    expect(
-      () =>
-        new SqliteLotteryEvidenceCaptureAuditSink(
-          coordinatorPath,
-          host.dependency,
-        ),
-    ).toThrow(/require distinct database paths/);
+    const hardLinkPath = join(directory, "quiescence-hardlink.sqlite");
+    linkSync(coordinatorPath, hardLinkPath);
+    for (const databasePath of [coordinatorPath, hardLinkPath]) {
+      expect(
+        () =>
+          new SqliteLotteryEvidenceCaptureAuditSink(
+            databasePath,
+            host.dependency,
+          ),
+      ).toThrow(/require distinct database paths/);
+    }
   });
 });

@@ -6,7 +6,7 @@ import {
   verify as verifySignature,
   type KeyObject,
 } from "node:crypto";
-import { lstatSync, mkdirSync, realpathSync } from "node:fs";
+import { lstatSync, mkdirSync, realpathSync, statSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -148,6 +148,38 @@ export function canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
     if (!isNodeError(error, "ENOENT")) throw error;
   }
   return canonicalPath;
+}
+
+export function isSameLotteryEvidenceCaptureQuiescenceDatabaseFile(
+  candidateDatabasePath: string,
+  coordinatorDatabasePath: string,
+): boolean {
+  const coordinatorInfo = statSync(coordinatorDatabasePath, {
+    bigint: true,
+  });
+  const candidateInfo = (() => {
+    try {
+      return statSync(candidateDatabasePath, { bigint: true });
+    } catch (error) {
+      if (isNodeError(error, "ENOENT")) return null;
+      throw error;
+    }
+  })();
+  if (candidateInfo === null) return false;
+  if (
+    coordinatorInfo.dev === 0n ||
+    coordinatorInfo.ino === 0n ||
+    candidateInfo.dev === 0n ||
+    candidateInfo.ino === 0n
+  ) {
+    throw new Error(
+      "SQLite database file identity cannot be established reliably",
+    );
+  }
+  return (
+    candidateInfo.dev === coordinatorInfo.dev &&
+    candidateInfo.ino === coordinatorInfo.ino
+  );
 }
 
 function manifestDigest(): string {
@@ -625,7 +657,8 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
         if (
           existing.mode !== "OPEN" ||
           this.getLeaseCount() !== 0 ||
-          existing.participant_manifest_digest !== HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST
+          existing.participant_manifest_digest !==
+            HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V1_DIGEST
         ) {
           throw new Error(
             "Quiescence schema v1 migration requires matching manifest, OPEN mode and zero active leases",
@@ -646,7 +679,8 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
 
       if (existing.schema_version === 2) {
         if (
-          existing.participant_manifest_digest !== HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST
+          existing.participant_manifest_digest !==
+          HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST
         ) {
           throw new Error(
             "Quiescence schema v2 migration requires the exact v2 participant manifest; state and evidence were not modified",
@@ -670,7 +704,9 @@ export class LotteryEvidenceCaptureQuiescenceCoordinator {
             "UPDATE lottery_evidence_capture_quiescence_state SET schema_version = 3 " +
               "WHERE singleton_id = 1 AND schema_version = 2 AND participant_manifest_digest = ?",
           )
-          .run(HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST);
+          .run(
+            HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
+          );
         if (Number(update.changes) !== 1) {
           throw new Error(
             "Quiescence schema v2 migration compare-and-swap failed",
