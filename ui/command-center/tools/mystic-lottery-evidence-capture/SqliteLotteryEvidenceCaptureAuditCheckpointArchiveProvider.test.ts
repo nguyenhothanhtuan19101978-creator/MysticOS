@@ -86,31 +86,26 @@ function fixture() {
 describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
   it("rejects pre-existing empty, invalid-header, and incompatible databases without rewriting them", () => {
     const f = fixture();
-    try {
-      for (const bytes of [Buffer.alloc(0), Buffer.from("not a SQLite database")]) {
-        writeFileSync(f.databasePath, bytes);
-        expect(() => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-          f.databasePath, f.trustedKeys, f.dependency,
-        )).toThrow("empty or has an invalid SQLite header");
-        expect(readFileSync(f.databasePath)).toEqual(bytes);
-        rmSync(f.databasePath);
-      }
-      const incompatible = new DatabaseSync(f.databasePath);
-      incompatible.exec("CREATE TABLE lottery_evidence_capture_checkpoint_archive (wrong TEXT)");
-      incompatible.close();
-      const before = readFileSync(f.databasePath);
+    for (const bytes of [Buffer.alloc(0), Buffer.from("not a SQLite database")]) {
+      writeFileSync(f.databasePath, bytes);
       expect(() => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
         f.databasePath, f.trustedKeys, f.dependency,
-      )).toThrow(/incompatible existing SQLite schema/);
-      expect(readFileSync(f.databasePath)).toEqual(before);
-      const verify = new (require("node:sqlite").DatabaseSync)(f.databasePath);
-      expect(verify.prepare("SELECT name FROM sqlite_master WHERE name = 'wrong'").get()).toBeTruthy();
-      verify.close();
-    } finally {
-      /* fixture cleanup is handled by afterEach */
+      )).toThrow("empty or has an invalid SQLite header");
+      expect(readFileSync(f.databasePath)).toEqual(bytes);
+      rmSync(f.databasePath);
     }
-  });
-  it("fails closed before opening the archive path without a canonical dependency", () => {
+    const incompatible = new DatabaseSync(f.databasePath);
+    incompatible.exec("CREATE TABLE lottery_evidence_capture_checkpoint_archive (wrong TEXT)");
+    incompatible.close();
+    const before = readFileSync(f.databasePath);
+    expect(() => new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+      f.databasePath, f.trustedKeys, f.dependency,
+    )).toThrow(/incompatible existing SQLite schema/);
+    expect(readFileSync(f.databasePath)).toEqual(before);
+    const verify = new DatabaseSync(f.databasePath);
+    expect(verify.prepare("SELECT name FROM sqlite_master WHERE name = 'wrong'").get()).toBeTruthy();
+    verify.close();
+  });  it("fails closed before opening the archive path without a canonical dependency", () => {
     const { databasePath, trustedKeys, dependency } = fixture();
     expect(
       () =>
