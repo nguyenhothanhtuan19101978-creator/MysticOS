@@ -1294,6 +1294,50 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).rejects.toThrow(/fail-closed/);
   });
 
+  it("coalesces concurrent stop calls when retired pair close fails", async () => {
+    const pointer = makePointer(1, "concurrent-stop-close-failure");
+    const pairBase = makePair(pointer);
+    const pair = {
+      ...pairBase,
+      close: vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic concurrent close failure 1");
+        })
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic concurrent close failure 2");
+        })
+        .mockImplementation(() => undefined),
+    } satisfies LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    await harness.runtime.start();
+
+    const firstStop = harness.runtime.stop();
+    const secondStop = harness.runtime.stop();
+    expect(secondStop).toBe(firstStop);
+
+    const expectedPending = {
+      disposition: "drain-pending",
+      pendingGenerations: [1],
+      drainTimeoutMs: 5_000,
+    } as const;
+    await expect(Promise.all([firstStop, secondStop])).resolves.toEqual([
+      expectedPending,
+      expectedPending,
+    ]);
+    expect(pair.close).toHaveBeenCalledTimes(2);
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([1]);
+
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "stopped",
+    });
+    expect(pair.close).toHaveBeenCalledTimes(3);
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+  });
   it("retries a failed stop close without dropping the retired generation", async () => {
     const pointer = makePointer(1, "stop-close-retry");
     const pairBase = makePair(pointer);
