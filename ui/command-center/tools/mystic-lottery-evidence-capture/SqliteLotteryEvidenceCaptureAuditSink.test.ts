@@ -1,5 +1,5 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
-import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -121,6 +121,29 @@ afterEach(() => {
 });
 
 describe("SqliteLotteryEvidenceCaptureAuditSink", () => {
+  it("rejects pre-existing empty, invalid-header, and incompatible databases without rewriting them", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-audit-bootstrap-"));
+    directories.push(directory);
+    const databasePath = join(directory, "audit.sqlite");
+    const dependency = dependencyFor(databasePath);
+    for (const bytes of [Buffer.alloc(0), Buffer.from("not a SQLite database")]) {
+      writeFileSync(databasePath, bytes);
+      expect(() => new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependency))
+        .toThrow("empty or has an invalid SQLite header");
+      expect(readFileSync(databasePath)).toEqual(bytes);
+      rmSync(databasePath);
+    }
+    const incompatible = new DatabaseSync(databasePath);
+    incompatible.exec("CREATE TABLE lottery_evidence_capture_audit_events (wrong TEXT)");
+    incompatible.close();
+    const before = readFileSync(databasePath);
+    expect(() => new SqliteLotteryEvidenceCaptureAuditSink(databasePath, dependency))
+      .toThrow(/incompatible existing SQLite schema/);
+    expect(readFileSync(databasePath)).toEqual(before);
+    const verify = new DatabaseSync(databasePath);
+    expect(verify.prepare("SELECT name FROM sqlite_master WHERE name = 'wrong'").get()).toBeTruthy();
+    verify.close();
+  });
   it("durably appends an event and reads it back", async () => {
     const { sink } = createSink();
     try {
