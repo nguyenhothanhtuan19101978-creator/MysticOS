@@ -90,3 +90,15 @@ The six Node services with health integration expose fixed `GET /_ops/live` and 
 - `tools/excel-csdl-server/CsdlHttpServer.ts` and `src/features/excel-center/csdlLookupClient.ts` — CSDL lookup.
 - `src/core/bicanh/consultation/reality/CouncilRealityInspectionNodeHandler.ts` and `vite.config.ts` — Vite-only reality inspection.
 - `src/core/bicanh/evidence/retrieval/BrowserCouncilBicanhCodeEvidenceProvider.ts` and `vite.config.ts` — Vite-only code evidence.
+
+
+## 8. Current release boundary — reaffirmed 2026-12-13
+
+This inventory remains **inventory-only**. No browser-facing API route, internal service route, Vite-only handler, or operator endpoint is approved for production/public ingress by this update.
+
+- Preserve every existing **DENY**, **DO NOT ROUTE**, and loopback-only disposition above.
+- This document does not approve a hostname, TLS topology, Caddy configuration, proxy rule, service credential, production composition, or deployment.
+- A route may be reconsidered only through an individual source-backed security review and explicit approval. The review must cover identity/authorization, Origin and cookie semantics, request/resource limits, rate controls, secret delivery, logging, failure behavior, and route-denial tests.
+- The 2026-12-13 Worker Runtime test result (1 file / 34 tests PASS) is targeted lifecycle evidence. It does not establish production authentication, trusted Reality Proof authority, API exposure safety, or deployment readiness.
+- Internal Node listeners and operator health endpoints remain loopback-only. Development-only Vite middleware must not be reverse-proxied in production.
+- Any future approval must update the specific route disposition and its evidence; do not infer approval from a passing test, source presence, or this inventory refresh.
