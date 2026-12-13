@@ -1691,11 +1691,13 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     await harness.runtime.start();
     const pending = harness.runtime.capture(runtimeRequest, "attempt-shutdown");
     await entered.promise;
+    expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(1);
     await expect(harness.runtime.stop()).resolves.toEqual({
       disposition: "drain-pending",
       pendingGenerations: [1],
       drainTimeoutMs: 10,
     });
+    expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(1);
     expect(pair.close).not.toHaveBeenCalled();
     await expect(
       harness.runtime.capture(runtimeRequest, "attempt-after-stop"),
@@ -1703,6 +1705,7 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
 
     operation.resolve(resultOne);
     await expect(pending).resolves.toBe(resultOne);
+    expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
     expect(pair.close).toHaveBeenCalledOnce();
     expect(harness.runtime.state).toBe("closed");
   });
