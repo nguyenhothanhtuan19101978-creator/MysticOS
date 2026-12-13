@@ -1294,6 +1294,43 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).rejects.toThrow(/fail-closed/);
   });
 
+  it("retries a failed stop close without dropping the retired generation", async () => {
+    const pointer = makePointer(1, "stop-close-retry");
+    const pairBase = makePair(pointer);
+    const pair = {
+      ...pairBase,
+      close: vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic stop close failure 1");
+        })
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic stop close failure 2");
+        })
+        .mockImplementation(() => undefined),
+    } satisfies LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+
+    await harness.runtime.start();
+
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "drain-pending",
+      pendingGenerations: [1],
+      drainTimeoutMs: 5_000,
+    });
+    expect(pair.close).toHaveBeenCalledTimes(2);
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([1]);
+    expect(harness.runtime.state).toBe("closed");
+
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "stopped",
+    });
+    expect(pair.close).toHaveBeenCalledTimes(3);
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+  });
   it("surfaces close failures and retries cleanup without deleting the retired pair", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
