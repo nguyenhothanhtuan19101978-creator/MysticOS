@@ -934,6 +934,54 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       ),
     ).rejects.toThrow(/fail-closed/);
   });
+  it("prefers shutdown when refresh recovery resolution returns recovery-required", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pendingResolution =
+      deferred<LotteryEvidenceCaptureRecoveryStartupResolution>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.orchestrator.resolveCurrent.mockImplementationOnce(
+      () => pendingResolution.promise,
+    );
+    harness.setAuthoritativePointer(pointerTwo);
+
+    const refreshing = harness.runtime.refresh();
+    await vi.waitFor(() => {
+      expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    });
+
+    const stopping = harness.runtime.stop();
+    pendingResolution.resolve({
+      disposition: "recovery-required",
+      reason: "Injected recovery verification failure",
+    });
+
+    await expect(refreshing).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "runtime-closed-during-refresh",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-refresh-recovery-required-stop-race",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("closes a resolved refresh pair when shutdown races recovery resolution", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
