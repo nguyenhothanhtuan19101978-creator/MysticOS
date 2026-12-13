@@ -962,7 +962,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         status: instance.getStatus(),
       }) + "\\n");
       instance.close();
-    \`;
+    `;
     const contenderScript = String.raw`
       const { LotteryEvidenceCaptureQuiescenceCoordinator } = await import(process.argv[1]);
       const instance = new LotteryEvidenceCaptureQuiescenceCoordinator({
@@ -990,7 +990,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         after,
       }) + "\\n");
       instance.close();
-    \`;
+    `;
     const owner = spawn(
       process.execPath,
       [
