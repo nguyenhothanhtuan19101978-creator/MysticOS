@@ -1,4 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
+import { assertLotteryEvidenceCaptureSqliteFileHeader, assertLotteryEvidenceCaptureSqliteSchema } from "./LotteryEvidenceCaptureSqliteBootstrapGuard.js";
 import type {
   LotteryEvidenceCaptureAttemptLedger,
   LotteryEvidenceCaptureAttemptRecord,
@@ -108,8 +109,22 @@ export class SqliteLotteryEvidenceCaptureAttemptLedger implements LotteryEvidenc
             "Evidence capture attempt ledger and quiescence coordinator require distinct database paths",
           );
         }
+        assertLotteryEvidenceCaptureSqliteFileHeader(canonicalPath);
         const database = new DatabaseSync(canonicalPath);
         try {
+          assertLotteryEvidenceCaptureSqliteSchema(database, "Attempt ledger", [
+            {
+              name: "lottery_evidence_capture_attempts",
+              required: true,
+              columns: {
+                capture_attempt_id: "TEXT", request_id: "TEXT",
+                request_fingerprint: "TEXT", status: "TEXT", revision: "INTEGER",
+                reserved_at: "TEXT", manifest_json: "TEXT", content_hash: "TEXT",
+                storage_key: "TEXT", stored_at: "TEXT", audited_at: "TEXT",
+                lease_owner: "TEXT", lease_token: "TEXT", lease_expires_at: "TEXT",
+              },
+            }
+          ]);
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");
           database.exec("PRAGMA busy_timeout = 5000");
