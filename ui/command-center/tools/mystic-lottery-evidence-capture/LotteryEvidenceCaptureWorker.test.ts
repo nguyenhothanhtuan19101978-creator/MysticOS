@@ -366,6 +366,129 @@ describe("LotteryEvidenceCaptureWorker", () => {
     expect(coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
+  it("holds one direct capture lease through transport, object publication and audit settlement while freeze drains", async () => {
+    type TestCoordinator = ReturnType<
+      typeof openLotteryEvidenceCaptureAttemptLedgerTestHost
+    >["dependency"]["coordinator"];
+
+    const coordinatorRef: { current?: TestCoordinator } = {};
+    let releaseAudit!: () => void;
+    let signalAuditStarted!: () => void;
+
+    const auditGate = new Promise<void>((resolve) => {
+      releaseAudit = resolve;
+    });
+    const auditStarted = new Promise<void>((resolve) => {
+      signalAuditStarted = resolve;
+    });
+
+    const observed: Array<{
+      stage: string;
+      leaseId: string;
+      operationKind: string;
+      participantIds: readonly string[];
+    }> = [];
+
+    const observe = (stage: string) => {
+      const coordinator = coordinatorRef.current;
+      if (!coordinator) throw new Error("coordinator was not initialized");
+
+      const leases = coordinator.listActiveLeases();
+      expect(leases).toHaveLength(1);
+
+      observed.push({
+        stage,
+        leaseId: leases[0].leaseId,
+        operationKind: leases[0].operationKind,
+        participantIds: leases[0].participantIds,
+      });
+    };
+
+    const harness = createHarness({
+      transport: {
+        capture: async () => {
+          observe("transport");
+          return response();
+        },
+      },
+      store: {
+        putIfAbsent: async (input) => {
+          observe("object.publish");
+          return { storageKey: input.key };
+        },
+      },
+      audit: {
+        append: async () => {
+          observe("audit.append");
+          signalAuditStarted();
+          await auditGate;
+        },
+      },
+    });
+
+    const coordinator = harness.host.dependency.coordinator;
+    coordinatorRef.current = coordinator;
+
+    let capturePromise: Promise<unknown> | undefined;
+
+    try {
+      capturePromise = harness.worker.capture(
+        request,
+        "capture-worker-freeze-drain",
+      );
+
+      await auditStarted;
+
+      const freeze = coordinator.beginFreeze();
+      let freezeSettled = false;
+
+      const freezeDrain = coordinator
+        .waitForDrain(freeze, 3_000)
+        .then((result) => {
+          freezeSettled = true;
+          return result;
+        });
+
+      await new Promise((resolve) => setTimeout(resolve, 40));
+
+      expect(freezeSettled).toBe(false);
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FREEZING",
+        activeLeaseCount: 1,
+      });
+
+      releaseAudit();
+
+      await capturePromise;
+      await freezeDrain;
+
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FROZEN",
+        activeLeaseCount: 0,
+      });
+
+      expect(observed.map((entry) => entry.stage)).toEqual([
+        "transport",
+        "object.publish",
+        "audit.append",
+      ]);
+      expect(new Set(observed.map((entry) => entry.leaseId)).size).toBe(1);
+      expect(
+        observed.every(
+          (entry) => entry.operationKind === "lottery-worker.capture",
+        ),
+      ).toBe(true);
+      expect(
+        observed.every((entry) =>
+          entry.participantIds.includes("capture.worker.direct"),
+        ),
+      ).toBe(true);
+      expect((await harness.ledger.get())?.status).toBe("audited");
+    } finally {
+      releaseAudit();
+      await capturePromise?.catch(() => undefined);
+    }
+  });
   it("persists the AZ24 draw date and parser provenance in the immutable capture manifest", async () => {
     const sourceUrl = "https://az24.vn/xsmb-sxmb-xo-so-mien-bac.html";
     const drawRequest: LotteryEvidenceCaptureRequest = {
