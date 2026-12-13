@@ -1,5 +1,6 @@
 import {
   canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath,
+  isSameLotteryEvidenceCaptureQuiescenceDatabaseFile,
   LotteryEvidenceCaptureQuiescenceCoordinator,
   type LotteryEvidenceCaptureQuiescenceCoordinatorOptions,
 } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
@@ -110,7 +111,17 @@ export function openLotteryEvidenceCaptureQuiescenceHost(
   const databasePath = canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
     options.databasePath,
   );
-  if (activeHostTokensByDatabasePath.has(databasePath)) {
+  const alreadyOpenForSameDatabaseFile = [
+    ...activeHostTokensByDatabasePath.keys(),
+  ].some(
+    (activeDatabasePath) =>
+      databasePath === activeDatabasePath ||
+      isSameLotteryEvidenceCaptureQuiescenceDatabaseFile(
+        databasePath,
+        activeDatabasePath,
+      ),
+  );
+  if (alreadyOpenForSameDatabaseFile) {
     throw new Error(
       "A canonical quiescence coordinator host is already open for this database path",
     );

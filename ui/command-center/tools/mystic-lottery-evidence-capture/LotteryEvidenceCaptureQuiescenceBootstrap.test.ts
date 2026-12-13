@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
 import { hostname, tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -272,6 +272,20 @@ describe("LotteryEvidenceCaptureQuiescenceBootstrap", () => {
     });
     hosts.push(reopened);
     expect(reopened.dependency.databasePath).toBe(host.dependency.databasePath);
+  });
+
+  it("rejects duplicate hosts opened through a hard-link alias", () => {
+    const { root, host } = makeHost();
+    const hardLinkPath = join(root, "control", "quiescence-hardlink.sqlite");
+    linkSync(host.dependency.databasePath, hardLinkPath);
+
+    expect(() =>
+      openLotteryEvidenceCaptureQuiescenceHost({
+        databasePath: hardLinkPath,
+      }),
+    ).toThrow(/already open for this database path/);
+
+    expect(host.dependency.coordinator.getStatus().mode).toBe("OPEN");
   });
 
   it("retains path ownership when close is blocked", async () => {
