@@ -1005,13 +1005,23 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       { stdio: ["pipe", "pipe", "pipe"] },
     );
     const ownerLines = createInterface({ input: owner.stdout });
+    const ownerStderr: string[] = [];
+    owner.stderr.setEncoding("utf8");
+    owner.stderr.on("data", (chunk: string) => ownerStderr.push(chunk));
     const ownerExit = once(owner, "exit");
     let ownerExited = false;
     void ownerExit.then(() => {
       ownerExited = true;
     });
-    const ownerReadyPromise = once(ownerLines, "line").then(([line]) =>
-      JSON.parse(String(line)) as {
+    const ownerReadyPromise = Promise.race([
+      once(ownerLines, "line").then(([line]) => String(line)),
+      ownerExit.then(([code, signal]) => {
+        throw new Error(
+          "Owner process exited before ready (code=" + code + ", signal=" + signal + "): " + ownerStderr.join(""),
+        );
+      }),
+    ]).then((line) =>
+      JSON.parse(line) as {
         event: string;
         pid: number;
         attempt: { freezeId: string; epoch: number; ownerInstanceId: string; ownerPid: number };
@@ -1043,8 +1053,19 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         { stdio: ["ignore", "pipe", "pipe"] },
       );
       const contenderLines = createInterface({ input: contender.stdout });
-      const contenderResultPromise = once(contenderLines, "line").then(([line]) =>
-        JSON.parse(String(line)) as {
+      const contenderStderr: string[] = [];
+      contender.stderr.setEncoding("utf8");
+      contender.stderr.on("data", (chunk: string) => contenderStderr.push(chunk));
+      const contenderExit = once(contender, "exit");
+      const contenderResultPromise = Promise.race([
+        once(contenderLines, "line").then(([line]) => String(line)),
+        contenderExit.then(([code, signal]) => {
+          throw new Error(
+            "Contender process exited before result (code=" + code + ", signal=" + signal + "): " + contenderStderr.join(""),
+          );
+        }),
+      ]).then((line) =>
+        JSON.parse(line) as {
           event: string;
           pid: number;
           operationError: string;
@@ -1053,7 +1074,6 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
           after: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
         },
       );
-      const contenderExit = once(contender, "exit");
       const contenderResult = await contenderResultPromise;
       const [contenderCode, contenderSignal] = (await contenderExit) as [
         number | null,
@@ -1082,8 +1102,15 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
 
       owner.stdin.write("drain\n");
       owner.stdin.end();
-      const drained = await once(ownerLines, "line").then(([line]) =>
-        JSON.parse(String(line)) as {
+      const drained = await Promise.race([
+        once(ownerLines, "line").then(([line]) => String(line)),
+        ownerExit.then(([code, signal]) => {
+          throw new Error(
+            "Owner process exited before drain result (code=" + code + ", signal=" + signal + "): " + ownerStderr.join(""),
+          );
+        }),
+      ]).then((line) =>
+        JSON.parse(line) as {
           event: string;
           disposition: string;
           status: { mode: string; epoch: number; freezeOwnerPid: number; activeLeaseCount: number };
@@ -1113,7 +1140,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       }
       f.cleanup();
     }
-  });
+  }, 15_000);
 
   it("does not auto-expire a persisted lease row after coordinator restart", async () => {
     const f = fixture();
