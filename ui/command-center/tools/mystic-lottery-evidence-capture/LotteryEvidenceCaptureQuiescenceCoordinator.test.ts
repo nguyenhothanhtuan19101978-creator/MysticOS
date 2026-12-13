@@ -951,7 +951,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         pid: process.pid,
         attempt,
         status: instance.getStatus(),
-      }) + "\\n");
+      }) + "\n");
       for await (const line of createInterface({ input: process.stdin })) {
         if (line === "drain") break;
       }
@@ -960,7 +960,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         event: "drained",
         disposition: result.disposition,
         status: instance.getStatus(),
-      }) + "\\n");
+      }) + "\n");
       instance.close();
     `;
     const contenderScript = String.raw`
@@ -988,7 +988,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         freezeError,
         before,
         after,
-      }) + "\\n");
+      }) + "\n");
       instance.close();
     `;
     const owner = spawn(
