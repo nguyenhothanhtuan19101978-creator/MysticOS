@@ -146,6 +146,90 @@ const expectedOperationOwners = {
   readonly string[]
 >;
 
+const expectedOperationParticipants = {
+  "lottery-worker.capture": [
+    "capture.worker.direct",
+    "attempt.reserve",
+    "attempt.renew",
+    "attempt.mark-stored",
+    "attempt.mark-audited",
+    "object.publish",
+    "audit.append",
+    "audit.outbox.prepare",
+    "archive.append",
+    "audit.outbox.acknowledge",
+    "anchor.advance",
+    "anchor.prepared.persist",
+    "anchor.prepared.clear",
+    "anchor.provider.cas",
+  ],
+  "lottery-worker.runtime-capture": [
+    "capture.worker.runtime",
+    "capture.worker.direct",
+    "attempt.reserve",
+    "attempt.renew",
+    "attempt.mark-stored",
+    "attempt.mark-audited",
+    "object.publish",
+    "audit.append",
+    "audit.outbox.prepare",
+    "archive.append",
+    "audit.outbox.acknowledge",
+    "anchor.advance",
+    "anchor.prepared.persist",
+    "anchor.prepared.clear",
+    "anchor.provider.cas",
+  ],
+  "xosomb.capture": [
+    "capture.xosomb.direct",
+    "attempt.reserve",
+    "attempt.renew",
+    "attempt.mark-stored",
+    "attempt.mark-audited",
+    "object.publish",
+    "audit.append",
+  ],
+  "checkpoint.recovery": [
+    "audit.outbox.prepare",
+    "archive.append",
+    "audit.outbox.acknowledge",
+  ],
+  "recovery.factory": [
+    "recovery.factory",
+    "audit.bootstrap",
+    "archive.bootstrap",
+  ],
+  "recovery.restore": [
+    "recovery.restore",
+    "audit.restore",
+    "archive.restore",
+    "archive.append",
+  ],
+  "recovery.orchestrator": [
+    "recovery.orchestrator",
+    "recovery.factory",
+    "audit.bootstrap",
+    "archive.bootstrap",
+    "activation.bootstrap",
+    "registry.bootstrap",
+    "recovery.restore",
+    "audit.restore",
+    "archive.restore",
+    "archive.append",
+    "registry.register",
+    "activation.cas",
+  ],
+  "anchor.advance": [
+    "anchor.advance",
+    "anchor.prepared.persist",
+    "anchor.prepared.clear",
+    "anchor.provider.cas",
+  ],
+} as const satisfies Record<
+  keyof typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+  readonly LotteryEvidenceCaptureQuiescenceParticipantId[]
+>;
+
 interface SourceReferences {
   readonly participants: Set<string>;
   readonly operations: Set<string>;
@@ -332,6 +416,43 @@ describe("LotteryEvidenceCaptureQuiescenceSourceCoverage", () => {
       expect(
         hasOwnerCallsite,
         `Missing runOperation callsite for ${operation}; expected owner: ${owners.join(", ")}`,
+      ).toBe(true);
+    }
+  });
+
+  it("matches the reviewed participant set for every operation policy", () => {
+    const sortEntries = (
+      entries: Readonly<Record<string, readonly string[]>>,
+    ) =>
+      Object.fromEntries(
+        Object.entries(entries).map(([operation, participants]) => [
+          operation,
+          [...participants].sort(),
+        ]),
+      );
+
+    expect(
+      sortEntries(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES),
+    ).toEqual(sortEntries(expectedOperationParticipants));
+
+    for (const [operation, participants] of Object.entries(
+      LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
+    )) {
+      expect(
+        new Set(participants).size,
+        `Duplicate participant in operation policy ${operation}`,
+      ).toBe(participants.length);
+
+      expect(
+        participants.length,
+        `Empty participant policy ${operation}`,
+      ).toBeGreaterThan(0);
+
+      expect(
+        participants.every((participant) =>
+          declaredParticipants.has(participant),
+        ),
+        `Undeclared participant in operation policy ${operation}`,
       ).toBe(true);
     }
   });
