@@ -14,7 +14,10 @@ import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
-import { canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath } from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
+import {
+  canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath,
+  isSameLotteryEvidenceCaptureQuiescenceDatabaseFile,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const DIGEST_PATTERN = /^[a-f0-9]{64}$/;
@@ -166,7 +169,13 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
           canonicalizeLotteryEvidenceCaptureQuiescenceDatabasePath(
             join(resolve(options.rootDirectory), REGISTRY_FILENAME),
           );
-        if (registryPath === options.dependency.databasePath) {
+        if (
+          registryPath === options.dependency.databasePath ||
+          isSameLotteryEvidenceCaptureQuiescenceDatabaseFile(
+            registryPath,
+            options.dependency.databasePath,
+          )
+        ) {
           throw new Error(
             "Recovery target registry and quiescence coordinator require distinct database paths",
           );
@@ -415,11 +424,12 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
         join(directoryPath, "audit.sqlite"),
         this.dependency,
       );
-      archiveStore = new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-        join(directoryPath, "archive.sqlite"),
-        this.archiveTrustedKeys,
-        this.dependency,
-      );
+      archiveStore =
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          join(directoryPath, "archive.sqlite"),
+          this.archiveTrustedKeys,
+          this.dependency,
+        );
 
       const auditVerification = await auditStore.verifyChain();
       if (!auditVerification.valid) {

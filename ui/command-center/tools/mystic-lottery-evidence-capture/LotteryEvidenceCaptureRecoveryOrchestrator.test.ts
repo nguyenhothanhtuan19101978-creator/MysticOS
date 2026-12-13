@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -399,6 +399,37 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
           dependency: aliasedHost.dependency,
         }),
     ).toThrow(/require distinct database paths/);
+
+    const hardLinkedRoot = join(rootDirectory, "hardlinked-registry");
+    mkdirSync(hardLinkedRoot);
+    const hardLinkRegistryPath = join(
+      hardLinkedRoot,
+      "recovery-target-pair-registry.sqlite",
+    );
+    linkSync(host.dependency.databasePath, hardLinkRegistryPath);
+
+    expect(
+      () =>
+        new LotteryEvidenceCaptureRecoveryTargetPairResolver({
+          rootDirectory: hardLinkedRoot,
+          archiveTrustedKeys,
+          dependency: host.dependency,
+        }),
+    ).toThrow(/require distinct database paths/);
+    expect(existsSync(hardLinkRegistryPath)).toBe(true);
+
+    const coordinatorDatabase = new DatabaseSync(host.dependency.databasePath);
+    try {
+      expect(
+        coordinatorDatabase
+          .prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?",
+          )
+          .get("lottery_evidence_capture_recovery_target_pair_registry"),
+      ).toBeUndefined();
+    } finally {
+      coordinatorDatabase.close();
+    }
 
     const resolver = new LotteryEvidenceCaptureRecoveryTargetPairResolver({
       rootDirectory: targetRoot,
