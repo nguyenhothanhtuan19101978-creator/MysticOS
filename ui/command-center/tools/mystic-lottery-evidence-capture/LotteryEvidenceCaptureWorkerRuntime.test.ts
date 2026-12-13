@@ -1113,6 +1113,79 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       harness.runtime.capture(runtimeRequest, "attempt-after-stop-completion"),
     ).rejects.toThrow(/fail-closed/);
   });
+  it("preserves the retired refresh pair when shutdown reaches the drain deadline", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const oldEntered = deferred<void>();
+    const oldCapture = deferred<LotteryEvidenceCaptureWorkerResult>();
+    const candidateCapture = vi.fn(async () => resultTwo);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      drainTimeoutMs: 40,
+      createWorker: (pair) => ({
+        capture:
+          pair.pairIdentity === pairOne.pairIdentity
+            ? async () => {
+                oldEntered.resolve();
+                return oldCapture.promise;
+              }
+            : candidateCapture,
+      }),
+    });
+
+    await harness.runtime.start();
+    const pendingOldCapture = harness.runtime.capture(
+      runtimeRequest,
+      "attempt-refresh-drain-timeout-stop-race",
+    );
+    await oldEntered.promise;
+
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    const refreshing = harness.runtime.refresh();
+
+    await vi.waitFor(() => {
+      expect(harness.runtime.activeGeneration).toBe(2);
+    });
+    const stopping = harness.runtime.stop();
+
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-after-stop-request"),
+    ).rejects.toThrow(/fail-closed/);
+
+    await expect(refreshing).resolves.toEqual({
+      disposition: "refreshed-drain-pending",
+      generation: 2,
+      previousGeneration: 1,
+      previousPairClosed: false,
+      drainTimeoutMs: 40,
+    });
+    await expect(stopping).resolves.toEqual({
+      disposition: "drain-pending",
+      pendingGenerations: [1],
+      drainTimeoutMs: 40,
+    });
+
+    expect(pairOne.close).not.toHaveBeenCalled();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([1]);
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(candidateCapture).not.toHaveBeenCalled();
+
+    oldCapture.resolve(resultOne);
+    await expect(pendingOldCapture).resolves.toBe(resultOne);
+
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-after-drain-release"),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("does not force-close a busy pair when stop reaches the drain deadline", async () => {
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
