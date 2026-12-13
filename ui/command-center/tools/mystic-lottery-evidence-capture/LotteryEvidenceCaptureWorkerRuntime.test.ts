@@ -1364,6 +1364,49 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).resolves.toBe(resultOne);
   });
 
+  it("retains and retries an uninstalled refresh pair when candidate close fails", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwoBase = makePair(pointerTwo);
+    const pairTwo = {
+      ...pairTwoBase,
+      close: vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic refresh candidate close failure");
+        })
+        .mockImplementation(() => undefined),
+    } satisfies LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: (pair) => {
+        if (pair.pairIdentity === pairTwo.pairIdentity) {
+          throw new Error("synthetic refresh Worker construction failure");
+        }
+        return { capture: async () => resultOne };
+      },
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+
+    await expect(harness.runtime.refresh()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "refreshed-worker-construction-failed",
+    });
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("recovery-required");
+
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "stopped",
+    });
+    expect(pairTwo.close).toHaveBeenCalledTimes(2);
+  });
+
   it("rejects a stale candidate when the pointer changes during Worker construction", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
