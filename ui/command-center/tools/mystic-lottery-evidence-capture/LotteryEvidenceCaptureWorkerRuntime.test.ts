@@ -687,6 +687,71 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
   });
 
+  it("retries a retired refresh pair after final-lease close fails", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOneBase = makePair(pointerOne);
+    const pairOne = {
+      ...pairOneBase,
+      close: vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic final-lease close failure");
+        })
+        .mockImplementation(() => undefined),
+    } satisfies LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+    const pairTwo = makePair(pointerTwo);
+    const oldEntered = deferred<void>();
+    const oldCapture = deferred<LotteryEvidenceCaptureWorkerResult>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      drainTimeoutMs: 10,
+      createWorker: (pair) => ({
+        capture:
+          pair.pairIdentity === pairOne.pairIdentity
+            ? async () => {
+                oldEntered.resolve();
+                return oldCapture.promise;
+              }
+            : async () => resultTwo,
+      }),
+    });
+
+    await harness.runtime.start();
+    const pendingOldOperation = harness.runtime.capture(
+      runtimeRequest,
+      "attempt-final-lease-close-failure",
+    );
+    await oldEntered.promise;
+
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    await expect(harness.runtime.refresh()).resolves.toEqual({
+      disposition: "refreshed-drain-pending",
+      generation: 2,
+      previousGeneration: 1,
+      previousPairClosed: false,
+      drainTimeoutMs: 10,
+    });
+
+    expect(pairOne.close).not.toHaveBeenCalled();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([1]);
+
+    oldCapture.resolve(resultOne);
+    await expect(pendingOldOperation).resolves.toBe(resultOne);
+
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([1]);
+
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "stopped",
+    });
+    expect(pairOne.close).toHaveBeenCalledTimes(2);
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+  });
+
   it("keeps ledger and immutable object store references stable across generations", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
