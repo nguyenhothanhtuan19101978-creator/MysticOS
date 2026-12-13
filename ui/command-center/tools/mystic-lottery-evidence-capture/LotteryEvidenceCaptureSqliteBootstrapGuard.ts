@@ -29,7 +29,7 @@ export function assertLotteryEvidenceCaptureSqliteFileHeader(
   try {
     const bytes = Buffer.alloc(16);
     const read = readSync(descriptor, bytes, 0, bytes.byteLength, 0);
-    const header = Buffer.from("SQLite format 3\\0", "binary");
+    const header = Buffer.from("SQLite format 3\0", "binary");
     if (read !== 16 || !bytes.equals(header)) {
       throw new Error(
         "Existing evidence SQLite database is empty or has an invalid SQLite header",
