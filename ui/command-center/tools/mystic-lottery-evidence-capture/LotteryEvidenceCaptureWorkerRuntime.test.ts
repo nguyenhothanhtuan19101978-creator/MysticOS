@@ -1186,6 +1186,51 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       harness.runtime.capture(runtimeRequest, "attempt-after-drain-release"),
     ).rejects.toThrow(/fail-closed/);
   });
+  it("coalesces concurrent stop calls while a generation lease is active", async () => {
+    const pointer = makePointer(1, "concurrent-stop");
+    const pair = makePair(pointer);
+    const entered = deferred<void>();
+    const operation = deferred<LotteryEvidenceCaptureWorkerResult>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      drainTimeoutMs: 5_000,
+      createWorker: () => ({
+        capture: async () => {
+          entered.resolve();
+          return operation.promise;
+        },
+      }),
+    });
+
+    await harness.runtime.start();
+    const pendingCapture = harness.runtime.capture(
+      runtimeRequest,
+      "attempt-concurrent-stop",
+    );
+    await entered.promise;
+
+    const firstStop = harness.runtime.stop();
+    const secondStop = harness.runtime.stop();
+
+    expect(secondStop).toBe(firstStop);
+    expect(harness.runtime.state).toBe("closed");
+    expect(pair.close).not.toHaveBeenCalled();
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-after-concurrent-stop"),
+    ).rejects.toThrow(/fail-closed/);
+
+    operation.resolve(resultOne);
+    await expect(pendingCapture).resolves.toBe(resultOne);
+    await expect(Promise.all([firstStop, secondStop])).resolves.toEqual([
+      { disposition: "stopped" },
+      { disposition: "stopped" },
+    ]);
+
+    expect(pair.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+  });
   it("does not force-close a busy pair when stop reaches the drain deadline", async () => {
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
