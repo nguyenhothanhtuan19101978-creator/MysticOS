@@ -441,6 +441,49 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(runtime.state).toBe("closed");
   });
 
+  it("closes the initial startup pair when shutdown races Worker construction", async () => {
+    const pointer = makePointer(1, "startup-worker-stop-race");
+    const pair = makePair(pointer);
+    const pendingWorker = deferred<{
+      capture(
+        requestValue: unknown,
+        captureAttemptId: string,
+      ): Promise<LotteryEvidenceCaptureWorkerResult>;
+    }>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      createWorker: () => pendingWorker.promise,
+    });
+
+    const starting = harness.runtime.start();
+    await vi.waitFor(() => {
+      expect(harness.createWorker).toHaveBeenCalledOnce();
+    });
+
+    const stopping = harness.runtime.stop();
+    pendingWorker.resolve({
+      capture: vi.fn(async () => resultOne),
+    });
+
+    await expect(starting).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "startup-worker-construction-failed",
+      error: "Runtime stopped while the initial Worker was being constructed",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledOnce();
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledOnce();
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(pair.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-after-startup-stop"),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("fails startup closed when the authoritative pointer read-back fails after Worker construction", async () => {
     const pointer = makePointer(1, "read-back-failure");
     const pair = makePair(pointer);
