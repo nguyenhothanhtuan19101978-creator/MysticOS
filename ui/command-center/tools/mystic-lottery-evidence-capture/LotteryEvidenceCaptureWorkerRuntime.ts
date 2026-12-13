@@ -527,7 +527,18 @@ export class LotteryEvidenceCaptureWorkerRuntime<
    */
   refresh(): Promise<LotteryEvidenceCaptureWorkerRuntimeRefreshResult> {
     if (this.refreshInFlight) return this.refreshInFlight;
-    const work = this.performRefresh();
+    const work = this.dependency.coordinator
+      .runOperation("recovery.orchestrator", () => this.performRefresh())
+      .catch((error) => {
+        if (!this.isStopRequestedOrClosed()) {
+          this.stateValue = "recovery-required";
+        }
+        return {
+          disposition: "recovery-required" as const,
+          reason: "refresh-operation-failed",
+          error: errorMessage(error),
+        };
+      });
     this.refreshInFlight = work;
     void work
       .finally(() => {

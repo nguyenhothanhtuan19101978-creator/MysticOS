@@ -388,6 +388,78 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     }
   });
 
+  it("holds a coordinator lease until refreshed Worker construction and pointer verification finish", async () => {
+    const pointerOne = makePointer(1, "refresh-lease-one");
+    const pointerTwo = makePointer(2, "refresh-lease-two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const factoryEntered = deferred<void>();
+    const pendingWorker = deferred<{
+      capture(
+        requestValue: unknown,
+        captureAttemptId: string,
+      ): Promise<LotteryEvidenceCaptureWorkerResult>;
+    }>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: (pair) => {
+        if (pair.pairIdentity === pairTwo.pairIdentity) {
+          factoryEntered.resolve();
+          return pendingWorker.promise;
+        }
+        return { capture: async () => resultOne };
+      },
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+
+    const coordinator = harness.dependency.coordinator;
+    const refreshing = harness.runtime.refresh();
+    await factoryEntered.promise;
+
+    expect(coordinator.getStatus().activeLeaseCount).toBe(1);
+    const freezeAttempt = coordinator.beginFreeze();
+    try {
+      const drainWhileRefreshing = await coordinator.waitForDrain(
+        freezeAttempt,
+        25,
+        2,
+      );
+      pendingWorker.resolve({ capture: async () => resultTwo });
+
+      await expect(refreshing).resolves.toEqual({
+        disposition: "refreshed",
+        generation: 2,
+        previousGeneration: 1,
+        previousPairClosed: true,
+      });
+
+      expect(drainWhileRefreshing).toMatchObject({
+        disposition: "drain-pending",
+        activeLeaseCount: 1,
+      });
+      const drained = await coordinator.waitForDrain(freezeAttempt, 1000, 2);
+      expect(drained.disposition).toBe("frozen");
+      if (drained.disposition === "frozen") {
+        coordinator.completeFreeze(drained.capability, "c".repeat(64));
+      }
+      expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      if (coordinator.getStatus().mode === "FREEZING") {
+        coordinator.abortFreezeBeforeDiagnostic(
+          freezeAttempt,
+          "test_refresh_lease_cleanup",
+        );
+      }
+    }
+
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.activeGeneration).toBe(2);
+  });
+
   it("holds one coordinator lease across runtime admission, generation pinning and nested Worker capture", async () => {
     const pointer = makePointer(1, "coordinated");
     const pair = makePair(pointer);
