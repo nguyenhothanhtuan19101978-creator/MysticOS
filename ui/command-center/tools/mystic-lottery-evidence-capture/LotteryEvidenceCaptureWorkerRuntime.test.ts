@@ -1217,6 +1217,52 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       ),
     ).rejects.toThrow(/fail-closed/);
   });
+  it("stops a changed-pointer refresh before recovery resolution when shutdown races the pointer read", async () => {
+    const pointerOne = makePointer(1, "refresh-stop-changed-read-one");
+    const pointerTwo = makePointer(2, "refresh-stop-changed-read-two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const pendingPointer =
+      deferred<LotteryEvidenceCaptureRecoveryLiveStatePointer | null>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.activationStore.readCurrent.mockImplementationOnce(
+      () => pendingPointer.promise,
+    );
+    harness.setAuthoritativePointer(pointerTwo);
+
+    const refreshing = harness.runtime.refresh();
+    await vi.waitFor(() => {
+      expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    });
+
+    const stopping = harness.runtime.stop();
+    pendingPointer.resolve(pointerTwo);
+
+    await expect(refreshing).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "runtime-closed",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledOnce();
+    expect(harness.createWorker).toHaveBeenCalledOnce();
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).not.toHaveBeenCalled();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-after-changed-read-stop",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("keeps admission blocked when shutdown races refresh drain completion", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");

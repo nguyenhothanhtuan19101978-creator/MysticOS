@@ -598,6 +598,12 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       return this.failClosed("authoritative-pointer-read-failed", error);
     }
 
+    if (this.isStopRequestedOrClosed()) {
+      return {
+        disposition: "recovery-required",
+        reason: "runtime-closed",
+      };
+    }
     if (!observedPointer || !isValidPointer(observedPointer)) {
       return this.failClosed(
         observedPointer === null
