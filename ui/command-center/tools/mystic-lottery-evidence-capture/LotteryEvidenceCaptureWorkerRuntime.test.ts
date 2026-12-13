@@ -802,6 +802,58 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).rejects.toThrow(/fail-closed/);
     expect(candidateCapture).not.toHaveBeenCalled();
   });
+  it("closes an uninstalled refresh pair when shutdown races Worker construction", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    const factoryEntered = deferred<void>();
+    const pendingWorker = deferred<{
+      capture(
+        requestValue: unknown,
+        captureAttemptId: string,
+      ): Promise<LotteryEvidenceCaptureWorkerResult>;
+    }>();
+    const candidateCapture = vi.fn(async () => resultTwo);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: (pair) => {
+        if (pair.pairIdentity === pairTwo.pairIdentity) {
+          factoryEntered.resolve();
+          return pendingWorker.promise;
+        }
+        return { capture: vi.fn(async () => resultOne) };
+      },
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+
+    const refreshing = harness.runtime.refresh();
+    await factoryEntered.promise;
+    const stopping = harness.runtime.stop();
+    pendingWorker.resolve({ capture: candidateCapture });
+
+    await expect(refreshing).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "refreshed-worker-construction-failed",
+      error: "Runtime stopped while the refreshed Worker was being constructed",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.createdWorkers).toHaveLength(2);
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(3);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-refresh-stop-race"),
+    ).rejects.toThrow(/fail-closed/);
+    expect(candidateCapture).not.toHaveBeenCalled();
+  });
   it("retries a failed candidate construction only against the same authoritative generation", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
