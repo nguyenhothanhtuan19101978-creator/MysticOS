@@ -1022,16 +1022,31 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       once(ownerLines, "line").then(([line]) => String(line)),
       ownerExit.then(([code, signal]) => {
         throw new Error(
-          "Owner process exited before ready (code=" + code + ", signal=" + signal + "): " + ownerStderr.join(""),
+          "Owner process exited before ready (code=" +
+            code +
+            ", signal=" +
+            signal +
+            "): " +
+            ownerStderr.join(""),
         );
       }),
-    ]).then((line) =>
-      JSON.parse(line) as {
-        event: string;
-        pid: number;
-        attempt: { freezeId: string; epoch: number; ownerInstanceId: string; ownerPid: number };
-        status: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
-      },
+    ]).then(
+      (line) =>
+        JSON.parse(line) as {
+          event: string;
+          pid: number;
+          attempt: {
+            freezeId: string;
+            epoch: number;
+            ownerInstanceId: string;
+            ownerPid: number;
+          };
+          status: {
+            mode: string;
+            freezeOwnerInstanceId: string | null;
+            freezeOwnerPid: number | null;
+          };
+        },
     );
 
     try {
@@ -1060,24 +1075,40 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       const contenderLines = createInterface({ input: contender.stdout });
       const contenderStderr: string[] = [];
       contender.stderr.setEncoding("utf8");
-      contender.stderr.on("data", (chunk: string) => contenderStderr.push(chunk));
+      contender.stderr.on("data", (chunk: string) =>
+        contenderStderr.push(chunk),
+      );
       const contenderExit = once(contender, "exit");
       const contenderResultPromise = Promise.race([
         once(contenderLines, "line").then(([line]) => String(line)),
         contenderExit.then(([code, signal]) => {
           throw new Error(
-            "Contender process exited before result (code=" + code + ", signal=" + signal + "): " + contenderStderr.join(""),
+            "Contender process exited before result (code=" +
+              code +
+              ", signal=" +
+              signal +
+              "): " +
+              contenderStderr.join(""),
           );
         }),
-      ]).then((line) =>
-        JSON.parse(line) as {
-          event: string;
-          pid: number;
-          operationError: string;
-          freezeError: string;
-          before: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
-          after: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
-        },
+      ]).then(
+        (line) =>
+          JSON.parse(line) as {
+            event: string;
+            pid: number;
+            operationError: string;
+            freezeError: string;
+            before: {
+              mode: string;
+              freezeOwnerInstanceId: string | null;
+              freezeOwnerPid: number | null;
+            };
+            after: {
+              mode: string;
+              freezeOwnerInstanceId: string | null;
+              freezeOwnerPid: number | null;
+            };
+          },
       );
       const contenderResult = await contenderResultPromise;
       const [contenderCode, contenderSignal] = (await contenderExit) as [
@@ -1111,15 +1142,26 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
         once(ownerLines, "line").then(([line]) => String(line)),
         ownerExit.then(([code, signal]) => {
           throw new Error(
-            "Owner process exited before drain result (code=" + code + ", signal=" + signal + "): " + ownerStderr.join(""),
+            "Owner process exited before drain result (code=" +
+              code +
+              ", signal=" +
+              signal +
+              "): " +
+              ownerStderr.join(""),
           );
         }),
-      ]).then((line) =>
-        JSON.parse(line) as {
-          event: string;
-          disposition: string;
-          status: { mode: string; epoch: number; freezeOwnerPid: number; activeLeaseCount: number };
-        },
+      ]).then(
+        (line) =>
+          JSON.parse(line) as {
+            event: string;
+            disposition: string;
+            status: {
+              mode: string;
+              epoch: number;
+              freezeOwnerPid: number;
+              activeLeaseCount: number;
+            };
+          },
       );
       expect(drained).toMatchObject({
         event: "drained",
