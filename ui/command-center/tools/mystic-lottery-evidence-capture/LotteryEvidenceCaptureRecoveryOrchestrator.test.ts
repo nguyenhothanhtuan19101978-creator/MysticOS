@@ -708,6 +708,71 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     }
     expect(coordinator.getStatus().activeLeaseCount).toBe(0);
   });
+  it("fails startup closed when the live pointer changes during target resolution", async () => {
+    const harness = await makeHarness();
+    const activation = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-pointer-change-during-resolution-001",
+    });
+    if (!isSuccessful(activation)) {
+      throw new Error(
+        "Synthetic source pair was not activated for the pointer-change test",
+      );
+    }
+    rememberClosable(activation.targetPair);
+    activation.targetPair.close();
+
+    const competingPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer = {
+      ...activation.pointer,
+      generation: activation.pointer.generation + 1,
+      activationId: "e2e-competing-pointer-generation-001",
+    };
+    let readCount = 0;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() {
+        readCount += 1;
+        return readCount === 1 ? activation.pointer : competingPointer;
+      },
+      async compareAndSwap() {
+        return false;
+      },
+    };
+
+    let resolvedPairCloseCalls = 0;
+    const targetPairResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract =
+      {
+        register(pair, snapshot) {
+          harness.resolver.register(pair, snapshot);
+        },
+        async resolve(pointer) {
+          const resolvedPair = await harness.resolver.resolve(pointer);
+          return Object.freeze({
+            ...resolvedPair,
+            close() {
+              resolvedPairCloseCalls += 1;
+              resolvedPair.close();
+            },
+          });
+        },
+      };
+
+    const resolution = await harness
+      .createOrchestrator({ activationStore, targetPairResolver })
+      .resolveCurrent();
+
+    expect(readCount).toBe(2);
+    expect(resolution).toMatchObject({
+      disposition: "recovery-required",
+      reason: "active-target-pair-unresolvable-or-untrusted",
+    });
+    if (resolution.disposition !== "recovery-required") {
+      throw new Error("A changed live pointer was exposed as active");
+    }
+    expect(resolution.error).toMatch(
+      /Live-state pointer changed during target resolution/i,
+    );
+    expect(resolvedPairCloseCalls).toBe(1);
+  });
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
     const harness = await makeHarness();
     const activation = await harness.createOrchestrator().recover({
