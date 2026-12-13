@@ -315,7 +315,7 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
             },
             {
               name: "lottery_evidence_capture_audit_checkpoint_outbox",
-              required: true,
+              required: false,
               columns: {
                 checkpoint_sequence: "INTEGER", checkpoint_json: "TEXT",
                 state: "TEXT", archive_entry_json: "TEXT",
