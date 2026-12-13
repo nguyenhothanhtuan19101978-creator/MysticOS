@@ -498,6 +498,55 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(harness.dependency.coordinator.getStatus().activeLeaseCount).toBe(0);
   });
 
+  it("keeps runtime fail-closed when refresh admission is rejected during FREEZING", async () => {
+    const pointer = makePointer(1, "refresh-freezing");
+    const pair = makePair(pointer);
+    const capture = vi.fn(async () => resultOne);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      createWorker: () => ({ capture }),
+    });
+
+    await harness.runtime.start();
+    const coordinator = harness.dependency.coordinator;
+    const freezeAttempt = coordinator.beginFreeze();
+    try {
+      await expect(harness.runtime.refresh()).resolves.toMatchObject({
+        disposition: "recovery-required",
+        reason: "refresh-operation-failed",
+        error: expect.stringContaining(
+          "Quiescence coordinator rejects new operations while mode is FREEZING",
+        ),
+      });
+
+      expect(harness.runtime.state).toBe("recovery-required");
+      expect(harness.runtime.activeGeneration).toBe(1);
+      expect(pair.close).not.toHaveBeenCalled();
+      expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledOnce();
+      expect(harness.createWorker).toHaveBeenCalledOnce();
+      expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+      await expect(
+        harness.runtime.capture(runtimeRequest, "attempt-refresh-freezing"),
+      ).rejects.toThrow(/rejects new operations while mode is FREEZING/);
+      expect(capture).not.toHaveBeenCalled();
+    } finally {
+      coordinator.abortFreezeBeforeDiagnostic(
+        freezeAttempt,
+        "test_runtime_refresh_freezing",
+      );
+    }
+
+    await expect(harness.runtime.refresh()).resolves.toEqual({
+      disposition: "unchanged",
+      generation: 1,
+    });
+    expect(harness.runtime.state).toBe("active");
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-refresh-after-abort"),
+    ).resolves.toBe(resultOne);
+    expect(pair.close).not.toHaveBeenCalled();
+  });
   it("rejects runtime capture during FREEZING before generation admission or Worker effects", async () => {
     const pointer = makePointer(1, "freezing");
     const pair = makePair(pointer);
