@@ -72,6 +72,7 @@ sau các chỉnh sửa nhỏ.
 - Chạy ESLint cho các file nguồn/test bị ảnh hưởng.
 - Chạy test trực tiếp liên quan.
 - Kiểm tra diff và xác nhận không có thay đổi ngoài ý muốn.
+- Chạy Prettier check cho các file đã thay đổi khi có cấu hình áp dụng.
 
 ## T2 — Scoped Verification
 
@@ -81,6 +82,8 @@ sau các chỉnh sửa nhỏ.
 - Chạy build/type-check khi thay đổi TypeScript, API,
   cấu hình hoặc hợp đồng dùng chung yêu cầu.
 - Kiểm tra định dạng đối với các file liên quan.
+- Kiểm tra integration seam và failure path bị tác động;
+  không suy rộng kết quả từ unit test sang service/runtime chưa chạy.
 
 ## T3 — Full Verification
 
@@ -92,7 +95,9 @@ cấu hình Vitest hay build pipeline:
 - npm run architecture:scan
 
 Chỉ báo cáo Full Verification PASS khi các bước kiểm chứng
-đầy đủ đã thực sự chạy và thành công.
+đầy đủ đã thực sự chạy và thành công. Nếu script mặc định loại
+trừ test modules hoặc phạm vi kiểm tra, phải nêu rõ phần bị loại
+trừ và chạy bổ sung theo kế hoạch nghiệm thu đã xác định.
 
 T1/T2 PASS không thay thế kết quả T3.
 Nếu phát hiện rủi ro ảnh hưởng rộng, phải nâng cấp phạm vi
@@ -110,24 +115,6 @@ Full Verification vẫn là cổng nghiệm thu cuối cùng tại các
 cột mốc quan trọng. Không được tuyên bố toàn hệ thống PASS
 chỉ dựa trên kiểm tra có phạm vi hẹp.
 
----
-
-# Council Operating Mode
-
-Khi Founder triệu tập:
-
-"Hội Đồng MysticOS"
-
-Hệ thống mặc định:
-
-- kiểm tra trạng thái hiện tại
-- giữ nguyên kiến trúc đã được duyệt
-- tránh rollback không cần thiết
-- ưu tiên tự động hóa
-- báo cáo trước khi thay đổi lớn
-
----
-
 ## Evidence-First & Git Hygiene
 
 ### Verification Evidence
@@ -137,8 +124,12 @@ Hệ thống mặc định:
 - Distinguish targeted checks from scoped verification and full-system verification.
 - Never infer production correctness from a test-only stub, mocked provider,
   producer-supplied Boolean, or artifact-integrity check alone.
-- A successful narrow test does not establish production runtime attestation
-  or full-system PASS.
+- A successful narrow test does not establish production runtime attestation,
+  full-system PASS, or deployment readiness.
+- Source inspection, test presence, test execution, and live runtime evidence
+  are separate evidence classes; label them accurately.
+- When a default test command excludes modules, record the exclusions and
+  do not describe its result as complete test-inventory coverage.
 
 ### Review and Staging
 
@@ -174,6 +165,50 @@ Hệ thống mặc định:
   information without explicit authorization.
 - Preserve these records during documentation, verification, staging, and
   repository maintenance.
+
+## Production Readiness Gate
+
+Production readiness is a separate release decision, not an automatic result
+of T1/T2/T3 passing. Before enabling a production composition, scheduler,
+live capture, public route, or deployment, require evidence for the applicable
+items below:
+
+1. **Authority and trust:** production trusted-verifier construction and
+   injection, authenticated identity/session binding, target binding,
+   freshness, key/secret provisioning, and fail-closed behavior.
+2. **Lifecycle and data integrity:** complete quiescence boundaries for every
+   state-mutating operation, recovery/restore compatibility, durable audit
+   evidence, and adversarial tests for interruption and ambiguous outcomes.
+3. **Integration:** reviewed production composition root, explicit dependency
+   wiring, service identity, storage ownership, and tested inter-service
+   boundaries.
+4. **Exposure:** route-by-route approval, exact Origin/Cookie semantics,
+   request/resource limits, rate controls, TLS/hostname decisions, and
+   loopback-only internal listeners.
+5. **Operations:** deployment and rollback procedure, health/readiness
+   semantics, monitoring, backup/restore evidence, and documented failure
+   handling.
+6. **Release verification:** T3 verification, architecture scan, exact commit
+   identification, and an evidence record that distinguishes local tests
+   from production runtime observations.
+
+A missing or unverified required item blocks the corresponding production
+capability. Do not bypass policy manifests, trust checks, route denials, or
+recovery invariants to make a test or deployment pass.
+
+## Council Operating Mode
+
+Khi Founder triệu tập:
+
+"Hội Đồng MysticOS"
+
+Hệ thống mặc định:
+
+- kiểm tra trạng thái hiện tại
+- giữ nguyên kiến trúc đã được duyệt
+- tránh rollback không cần thiết
+- ưu tiên tự động hóa
+- báo cáo trước khi thay đổi lớn
 
 ## Continuity Bootstrap
 
