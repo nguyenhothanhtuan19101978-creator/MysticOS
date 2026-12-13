@@ -773,6 +773,71 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     );
     expect(resolvedPairCloseCalls).toBe(1);
   });
+  it("fails startup closed when the pointer confirmation read fails after target resolution", async () => {
+    const harness = await makeHarness();
+    const activation = await harness.createOrchestrator().recover({
+      snapshot: harness.snapshot,
+      activationId: "e2e-pointer-confirmation-read-failure-001",
+    });
+    if (!isSuccessful(activation)) {
+      throw new Error(
+        "Synthetic source pair was not activated for the pointer-read failure test",
+      );
+    }
+    rememberClosable(activation.targetPair);
+    activation.targetPair.close();
+
+    let readCount = 0;
+    const activationStore: LotteryEvidenceCaptureRecoveryActivationStore = {
+      async readCurrent() {
+        readCount += 1;
+        if (readCount === 1) return activation.pointer;
+        throw new Error(
+          "Injected activation pointer confirmation read failure",
+        );
+      },
+      async compareAndSwap() {
+        return false;
+      },
+    };
+
+    let resolvedPairCloseCalls = 0;
+    const targetPairResolver: LotteryEvidenceCaptureRecoveryTargetPairResolverContract =
+      {
+        register(pair, snapshot) {
+          harness.resolver.register(pair, snapshot);
+        },
+        async resolve(pointer) {
+          const resolvedPair = await harness.resolver.resolve(pointer);
+          return Object.freeze({
+            ...resolvedPair,
+            close() {
+              resolvedPairCloseCalls += 1;
+              resolvedPair.close();
+            },
+          });
+        },
+      };
+
+    const resolution = await harness
+      .createOrchestrator({ activationStore, targetPairResolver })
+      .resolveCurrent();
+
+    expect(readCount).toBe(2);
+    expect(resolution).toMatchObject({
+      disposition: "recovery-required",
+      reason: "active-target-pair-unresolvable-or-untrusted",
+    });
+    if (resolution.disposition !== "recovery-required") {
+      throw new Error(
+        "A target pair was exposed after pointer confirmation read failure",
+      );
+    }
+    expect(resolution.error).toMatch(
+      /Injected activation pointer confirmation read failure/,
+    );
+    expect(resolvedPairCloseCalls).toBe(1);
+  });
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
     const harness = await makeHarness();
     const activation = await harness.createOrchestrator().recover({
