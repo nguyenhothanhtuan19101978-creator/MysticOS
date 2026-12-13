@@ -620,6 +620,94 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     ).toBe(0);
   });
 
+  it("holds the parent recovery lease through nested SQLite restore participants", async () => {
+    const harness = await makeHarness();
+    const coordinator = harness.quiescenceHost.dependency.coordinator;
+    let parentLeaseId: string | null = null;
+    const observations: Array<{
+      participantId: "audit.restore" | "archive.restore";
+      leaseId: string;
+      participantIds: readonly string[];
+    }> = [];
+
+    const targetPairFactory = {
+      async create() {
+        const pair = await harness.baseFactory.create();
+        rememberClosable(pair);
+
+        const originalAuditRestore =
+          pair.auditStore.restoreRecoverySnapshotParts.bind(pair.auditStore);
+        Object.defineProperty(pair.auditStore, "restoreRecoverySnapshotParts", {
+          value: async (
+            parts: Parameters<
+              typeof pair.auditStore.restoreRecoverySnapshotParts
+            >[0],
+          ) => {
+            const operation = coordinator.getCurrentOperationSnapshot();
+            expect(operation?.operationKind).toBe("recovery.orchestrator");
+            if (!operation)
+              throw new Error("Missing parent recovery operation");
+            parentLeaseId ??= operation.leaseId;
+            observations.push({
+              participantId: "audit.restore",
+              leaseId: operation.leaseId,
+              participantIds: operation.participantIds,
+            });
+            return originalAuditRestore(parts);
+          },
+        });
+
+        const originalArchiveRestore =
+          pair.archiveStore.restoreCanonicalEntries.bind(pair.archiveStore);
+        Object.defineProperty(pair.archiveStore, "restoreCanonicalEntries", {
+          value: async (
+            entries: Parameters<
+              typeof pair.archiveStore.restoreCanonicalEntries
+            >[0],
+          ) => {
+            const operation = coordinator.getCurrentOperationSnapshot();
+            expect(operation?.operationKind).toBe("recovery.orchestrator");
+            if (!operation)
+              throw new Error("Missing parent recovery operation");
+            parentLeaseId ??= operation.leaseId;
+            observations.push({
+              participantId: "archive.restore",
+              leaseId: operation.leaseId,
+              participantIds: operation.participantIds,
+            });
+            return originalArchiveRestore(entries);
+          },
+        });
+
+        return pair;
+      },
+    };
+
+    const result = await harness
+      .createOrchestrator({ targetPairFactory })
+      .recover({
+        snapshot: harness.snapshot,
+        activationId: "e2e-recovery-restore-parent-lease-001",
+      });
+
+    expect(isSuccessful(result)).toBe(true);
+    if (!isSuccessful(result)) {
+      throw new Error("Nested SQLite restore did not complete successfully");
+    }
+    rememberClosable(result.targetPair);
+
+    expect(parentLeaseId).not.toBeNull();
+    expect(observations.map(({ participantId }) => participantId)).toEqual([
+      "audit.restore",
+      "archive.restore",
+    ]);
+    for (const observation of observations) {
+      expect(observation.leaseId).toBe(parentLeaseId);
+      expect(observation.participantIds).toContain("recovery.restore");
+      expect(observation.participantIds).toContain(observation.participantId);
+    }
+    expect(coordinator.getStatus().activeLeaseCount).toBe(0);
+  });
   it("fails startup closed when the live SQLite audit chain is broken after activation", async () => {
     const harness = await makeHarness();
     const activation = await harness.createOrchestrator().recover({
