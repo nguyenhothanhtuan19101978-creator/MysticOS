@@ -1,5 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
-import { assertLotteryEvidenceCaptureSqliteFileHeader, assertLotteryEvidenceCaptureSqliteSchema } from "./LotteryEvidenceCaptureSqliteBootstrapGuard.js";
+import {
+  assertLotteryEvidenceCaptureSqliteFileHeader,
+  assertLotteryEvidenceCaptureSqliteSchema,
+} from "./LotteryEvidenceCaptureSqliteBootstrapGuard.js";
 import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
@@ -77,16 +80,21 @@ export class SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider
         assertLotteryEvidenceCaptureSqliteFileHeader(canonicalPath);
         const database = new DatabaseSync(canonicalPath);
         try {
-          assertLotteryEvidenceCaptureSqliteSchema(database, "Checkpoint archive", [
-            {
-              name: "lottery_evidence_capture_checkpoint_archive",
-              required: true,
-              columns: {
-                archive_sequence: "INTEGER", archive_record_id: "TEXT",
-                canonical_entry: "TEXT",
+          assertLotteryEvidenceCaptureSqliteSchema(
+            database,
+            "Checkpoint archive",
+            [
+              {
+                name: "lottery_evidence_capture_checkpoint_archive",
+                required: true,
+                columns: {
+                  archive_sequence: "INTEGER",
+                  archive_record_id: "TEXT",
+                  canonical_entry: "TEXT",
+                },
               },
-            }
-          ]);
+            ],
+          );
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");
           database.exec("PRAGMA busy_timeout = 5000");

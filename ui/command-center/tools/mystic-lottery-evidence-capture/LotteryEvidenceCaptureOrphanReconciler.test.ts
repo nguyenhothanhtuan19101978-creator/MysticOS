@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -142,7 +148,9 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
     }
   });
   it("keeps key-presence reconciliation separate from read-only byte-integrity findings", async () => {
-    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-corrupt-reference-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mystic-evidence-corrupt-reference-"),
+    );
     directories.push(directory);
     const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
     const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
@@ -155,7 +163,11 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
     );
     const originalBytes = new TextEncoder().encode("original immutable object");
     const address = contentAddress(originalBytes);
-    const objectPath = join(directory, "objects", ...address.storageKey.split("/"));
+    const objectPath = join(
+      directory,
+      "objects",
+      ...address.storageKey.split("/"),
+    );
     try {
       await store.putIfAbsent({
         key: address.storageKey,
@@ -205,7 +217,10 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
       const alteredBytes = Buffer.from("altered object bytes");
       chmodSync(objectPath, 0o600);
       writeFileSync(objectPath, alteredBytes);
-      const reconciler = new LotteryEvidenceCaptureOrphanReconciler(ledger, store);
+      const reconciler = new LotteryEvidenceCaptureOrphanReconciler(
+        ledger,
+        store,
+      );
       const report = await reconciler.reconcile();
       expect(report.missingReferencedObjects).toEqual([]);
       expect(report.referencedObjectCount).toBe(1);
@@ -225,5 +240,4 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
       host.close();
     }
   });
-
 });

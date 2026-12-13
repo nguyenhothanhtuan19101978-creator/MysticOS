@@ -1,7 +1,14 @@
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  linkSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -61,32 +68,51 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
   it("rejects pre-existing empty, invalid-header, and incompatible databases without rewriting them", () => {
     const f = fixture();
     try {
-      for (const bytes of [Buffer.alloc(0), Buffer.from("not a SQLite database")]) {
+      for (const bytes of [
+        Buffer.alloc(0),
+        Buffer.from("not a SQLite database"),
+      ]) {
         writeFileSync(f.databasePath, bytes);
         expect(
-          () => new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath, f.dependency),
+          () =>
+            new SqliteLotteryEvidenceCaptureAttemptLedger(
+              f.databasePath,
+              f.dependency,
+            ),
         ).toThrow("empty or has an invalid SQLite header");
         expect(readFileSync(f.databasePath)).toEqual(bytes);
         rmSync(f.databasePath);
       }
       const incompatible = new DatabaseSync(f.databasePath);
-      incompatible.exec("CREATE TABLE lottery_evidence_capture_attempts (wrong TEXT)");
+      incompatible.exec(
+        "CREATE TABLE lottery_evidence_capture_attempts (wrong TEXT)",
+      );
       incompatible.close();
       const before = readFileSync(f.databasePath);
       expect(
-        () => new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath, f.dependency),
+        () =>
+          new SqliteLotteryEvidenceCaptureAttemptLedger(
+            f.databasePath,
+            f.dependency,
+          ),
       ).toThrow(/incompatible existing SQLite schema/);
       expect(readFileSync(f.databasePath)).toEqual(before);
       const verify = new DatabaseSync(f.databasePath);
       try {
         expect(
-          verify.prepare(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'lottery_evidence_capture_attempts'",
-          ).get(),
+          verify
+            .prepare(
+              "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'lottery_evidence_capture_attempts'",
+            )
+            .get(),
         ).toBeTruthy();
         expect(
-          verify.prepare("PRAGMA table_info(lottery_evidence_capture_attempts)").all(),
-        ).toEqual(expect.arrayContaining([expect.objectContaining({ name: "wrong" })]));
+          verify
+            .prepare("PRAGMA table_info(lottery_evidence_capture_attempts)")
+            .all(),
+        ).toEqual(
+          expect.arrayContaining([expect.objectContaining({ name: "wrong" })]),
+        );
       } finally {
         verify.close();
       }

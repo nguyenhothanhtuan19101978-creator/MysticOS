@@ -4,7 +4,9 @@ import type { DatabaseSync } from "node:sqlite";
 export interface LotteryEvidenceCaptureSqliteTableContract {
   readonly name: string;
   readonly required: boolean;
-  readonly columns: Readonly<Record<string, "INTEGER" | "TEXT" | "BLOB" | "REAL">>;
+  readonly columns: Readonly<
+    Record<string, "INTEGER" | "TEXT" | "BLOB" | "REAL">
+  >;
 }
 
 /**
@@ -23,7 +25,8 @@ export function assertLotteryEvidenceCaptureSqliteFileHeader(
       error !== null &&
       "code" in error &&
       (error as NodeJS.ErrnoException).code === "ENOENT"
-    ) return;
+    )
+      return;
     throw error;
   }
   try {
@@ -63,7 +66,9 @@ export function assertLotteryEvidenceCaptureSqliteSchema(
     if (!existingNames.has(contract.name)) {
       if (contract.required) {
         throw new Error(
-          adapterName + " found an incompatible existing SQLite schema: missing table " + contract.name,
+          adapterName +
+            " found an incompatible existing SQLite schema: missing table " +
+            contract.name,
         );
       }
       continue;
@@ -77,8 +82,13 @@ export function assertLotteryEvidenceCaptureSqliteSchema(
     for (const [name, type] of Object.entries(contract.columns)) {
       if (actual.get(name) !== type) {
         throw new Error(
-          adapterName + " found an incompatible existing SQLite schema: " +
-            contract.name + "." + name + " must be " + type,
+          adapterName +
+            " found an incompatible existing SQLite schema: " +
+            contract.name +
+            "." +
+            name +
+            " must be " +
+            type,
         );
       }
     }

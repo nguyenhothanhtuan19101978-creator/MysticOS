@@ -1,6 +1,9 @@
 import { createHash, type KeyObject } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { assertLotteryEvidenceCaptureSqliteFileHeader, assertLotteryEvidenceCaptureSqliteSchema } from "./LotteryEvidenceCaptureSqliteBootstrapGuard.js";
+import {
+  assertLotteryEvidenceCaptureSqliteFileHeader,
+  assertLotteryEvidenceCaptureSqliteSchema,
+} from "./LotteryEvidenceCaptureSqliteBootstrapGuard.js";
 import {
   constructLotteryEvidenceCaptureProtectedAdapter,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
@@ -300,28 +303,36 @@ export class SqliteLotteryEvidenceCaptureAuditSink implements LotteryEvidenceCap
               name: "lottery_evidence_capture_audit_events",
               required: true,
               columns: {
-                idempotency_key: "TEXT", event_type: "TEXT",
-                event_json: "TEXT", appended_at: "TEXT",
+                idempotency_key: "TEXT",
+                event_type: "TEXT",
+                event_json: "TEXT",
+                appended_at: "TEXT",
               },
             },
             {
               name: "lottery_evidence_capture_audit_chain",
               required: false,
               columns: {
-                sequence: "INTEGER", idempotency_key: "TEXT",
-                event_hash: "TEXT", previous_chain_hash: "TEXT",
-                chain_hash: "TEXT", algorithm_version: "INTEGER",
+                sequence: "INTEGER",
+                idempotency_key: "TEXT",
+                event_hash: "TEXT",
+                previous_chain_hash: "TEXT",
+                chain_hash: "TEXT",
+                algorithm_version: "INTEGER",
               },
             },
             {
               name: "lottery_evidence_capture_audit_checkpoint_outbox",
               required: false,
               columns: {
-                checkpoint_sequence: "INTEGER", checkpoint_json: "TEXT",
-                state: "TEXT", archive_entry_json: "TEXT",
-                archive_record_id: "TEXT", created_at: "TEXT",
+                checkpoint_sequence: "INTEGER",
+                checkpoint_json: "TEXT",
+                state: "TEXT",
+                archive_entry_json: "TEXT",
+                archive_record_id: "TEXT",
+                created_at: "TEXT",
               },
-            }
+            },
           ]);
           database.exec("PRAGMA journal_mode = WAL");
           database.exec("PRAGMA synchronous = FULL");
