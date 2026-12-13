@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { openSync, readSync, closeSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 
 export interface LotteryEvidenceCaptureSqliteTableContract {
@@ -14,13 +14,29 @@ export interface LotteryEvidenceCaptureSqliteTableContract {
 export function assertLotteryEvidenceCaptureSqliteFileHeader(
   databasePath: string,
 ): void {
-  if (!existsSync(databasePath)) return;
-  const bytes = readFileSync(databasePath);
-  const header = Buffer.from("SQLite format 3\0", "binary");
-  if (bytes.byteLength < 100 || !bytes.subarray(0, 16).equals(header)) {
-    throw new Error(
-      "Existing evidence SQLite database is empty or has an invalid SQLite header",
-    );
+  let descriptor: number;
+  try {
+    descriptor = openSync(databasePath, "r");
+  } catch (error) {
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as NodeJS.ErrnoException).code === "ENOENT"
+    ) return;
+    throw error;
+  }
+  try {
+    const bytes = Buffer.alloc(16);
+    const read = readSync(descriptor, bytes, 0, bytes.byteLength, 0);
+    const header = Buffer.from("SQLite format 3\\0", "binary");
+    if (read !== 16 || !bytes.equals(header)) {
+      throw new Error(
+        "Existing evidence SQLite database is empty or has an invalid SQLite header",
+      );
+    }
+  } finally {
+    closeSync(descriptor);
   }
 }
 
