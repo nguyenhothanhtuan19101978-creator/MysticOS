@@ -7,6 +7,7 @@ import {
   LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
   LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS,
   type LotteryEvidenceCaptureQuiescenceParticipantId,
+  type LotteryEvidenceCaptureQuiescenceOperationKind,
 } from "./LotteryEvidenceCaptureQuiescenceParticipants.js";
 
 const projectRoot = process.cwd();
@@ -228,6 +229,17 @@ const expectedOperationParticipants = {
 } as const satisfies Record<
   keyof typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES,
   readonly LotteryEvidenceCaptureQuiescenceParticipantId[]
+>;
+
+const expectedNestedOperationPolicies = {
+  "lottery-worker.capture": ["checkpoint.recovery", "anchor.advance"],
+  "lottery-worker.runtime-capture": ["lottery-worker.capture"],
+  "recovery.orchestrator": ["recovery.factory", "recovery.restore"],
+} as const satisfies Partial<
+  Record<
+    LotteryEvidenceCaptureQuiescenceOperationKind,
+    readonly LotteryEvidenceCaptureQuiescenceOperationKind[]
+  >
 >;
 
 interface SourceReferences {
@@ -454,6 +466,30 @@ describe("LotteryEvidenceCaptureQuiescenceSourceCoverage", () => {
         ),
         `Undeclared participant in operation policy ${operation}`,
       ).toBe(true);
+    }
+  });
+
+  it("keeps nested operation policies within their parent participant scope", () => {
+    for (const [parentOperation, nestedOperations] of Object.entries(
+      expectedNestedOperationPolicies,
+    )) {
+      const parentParticipants = new Set(
+        LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES[
+          parentOperation as LotteryEvidenceCaptureQuiescenceOperationKind
+        ],
+      );
+
+      for (const nestedOperation of nestedOperations) {
+        const missingParticipants =
+          LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_OPERATION_POLICIES[
+            nestedOperation
+          ].filter((participant) => !parentParticipants.has(participant));
+
+        expect(
+          missingParticipants,
+          `Nested operation ${nestedOperation} exceeds parent ${parentOperation}`,
+        ).toEqual([]);
+      }
     }
   });
 
