@@ -945,6 +945,70 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).rejects.toThrow(/fail-closed/);
     expect(candidateCapture).not.toHaveBeenCalled();
   });
+  it("closes the refresh candidate when shutdown races a rejected pointer read-back", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    const pairTwo = makePair(pointerTwo);
+    let rejectReadBack!: (reason?: unknown) => void;
+    const pendingReadBack =
+      new Promise<LotteryEvidenceCaptureRecoveryLiveStatePointer | null>(
+        (_resolve, reject) => {
+          rejectReadBack = reject;
+        },
+      );
+    const candidateCapture = vi.fn(async () => resultTwo);
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+      createWorker: (pair) => ({
+        capture:
+          pair.pairIdentity === pairTwo.pairIdentity
+            ? candidateCapture
+            : vi.fn(async () => resultOne),
+      }),
+    });
+
+    await harness.runtime.start();
+    harness.setAuthoritativePointer(pointerTwo);
+    harness.setNextResolution(makeResolution(pointerTwo, pairTwo));
+    harness.activationStore.readCurrent
+      .mockResolvedValueOnce(pointerTwo)
+      .mockImplementationOnce(() => pendingReadBack);
+
+    const refreshing = harness.runtime.refresh();
+    await vi.waitFor(() => {
+      expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(3);
+    });
+
+    const stopping = harness.runtime.stop();
+    rejectReadBack(
+      new Error("Injected refresh pointer read-back failure during shutdown"),
+    );
+
+    await expect(refreshing).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "refreshed-worker-construction-failed",
+      error: "Injected refresh pointer read-back failure during shutdown",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(3);
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.createdWorkers).toHaveLength(2);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(pairTwo.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    expect(candidateCapture).not.toHaveBeenCalled();
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-refresh-read-back-reject-stop-race",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("fails closed when shutdown races a rejected refresh recovery resolution", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
