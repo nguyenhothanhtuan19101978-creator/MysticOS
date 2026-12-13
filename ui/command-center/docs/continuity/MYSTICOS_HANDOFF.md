@@ -849,3 +849,41 @@ The design identifies a real integration gap: activation pointer stores auditSto
 The design explicitly does NOT change LotteryEvidenceCaptureWorker wiring or enable production activation. Runtime dependency switching is a separate later increment requiring a safe in-flight handle lifecycle. No production data, production keys, cloud destination, external transfer, WORM claim, or measured RPO/RTO is authorized.
 
 Before implementation, review the new 27.3c.4 proposal with the user. If accepted, implement the orchestration contract and synthetic E2E/restart/failure tests on main, preserving the untracked Machine 2 backup.
+
+
+## Current continuity checkpoint — 2026-12-13 — Worker Runtime shutdown/read-back race coverage
+
+### Repository and exact source revision
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Branch: `main`; no feature branch or pull request was created.
+- Exact GitHub `main` HEAD before this documentation checkpoint: `011e3579a80ed9d0b86d5a8516bc38430012af78`.
+- Source commit: `011e3579` — `test: cover shutdown during rejected refresh read-back`.
+
+### Latest implementation and verification evidence
+
+- Scope: `ui/command-center/tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureWorkerRuntime.test.ts`.
+- Added adversarial coverage for shutdown racing a rejected authoritative pointer read-back during refresh.
+- The test verifies recovery-required classification, orderly stop completion, candidate/old-pair cleanup, closed runtime state, no active or pending retired generation, no candidate capture, and fail-closed behavior on subsequent capture.
+- Owner-reported local verification for the source commit: Prettier, TypeScript build check, targeted ESLint, targeted Vitest, and `git diff --check` completed successfully before commit.
+- Targeted Vitest result: **1 test file / 34 tests PASS**.
+- Commit and push were confirmed by owner-provided Git output: `5fbd9a6d..011e3579`, `main -> main`; final status: `## main...origin/main`.
+- This is targeted module evidence only. It is not a full feature-folder or repository T3 result, production runtime evidence, or deployment approval.
+
+### Current bounded quiescence/recovery constraints
+
+The 2026-12-11 source audit remains the latest detailed implementation audit until a newer source audit supersedes it:
+
+- Whole-operation coordinator wrappers were still missing at the audited SHA for Worker capture/direct checkpoint recovery, Worker Runtime capture, XOSOMB execution, SQLite recovery restore, and recovery drill.
+- The participant manifest remains schema v2 while coordinator storage schema is v3.
+- Recovery restore/archive replay has a policy incompatibility: `archive.restore` replays through `append()`, nesting `archive.append`, which the audited recovery policies do not authorize.
+- The proposed manifest v2→v3 migration remains a separate preservation-sensitive change. Do not change manifest digests, auto-migrate, bypass participant policy, or weaken recovery/freeze invariants without explicit approval and a reviewed migration implementation.
+- No production composition root, route, scheduler, or live capture was enabled or authorized by the latest test commit.
+
+### Next actions
+
+1. Continue bounded whole-operation quiescence work, starting with Worker capture only after inspecting all Worker constructors and fixtures that must receive the canonical coordinator dependency.
+2. Preserve participant policy and recovery manifest constraints; do not bypass the archive replay incompatibility.
+3. Proceed in documented order to runtime capture/generation pinning, XOSOMB execution, and recovery restore/drill boundaries.
+4. Keep production composition, public routes, scheduler activation, and live capture blocked until independent trust, lifecycle, integration, operations, and release gates are evidenced.
+5. At the next release/handoff milestone, run applicable T3 commands and architecture scan; do not infer T3 from this targeted 34-test result.
