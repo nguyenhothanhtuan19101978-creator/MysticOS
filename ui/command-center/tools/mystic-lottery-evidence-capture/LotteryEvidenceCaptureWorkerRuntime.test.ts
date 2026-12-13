@@ -441,6 +441,36 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     expect(runtime.state).toBe("closed");
   });
 
+  it("fails startup closed when the authoritative pointer read-back fails after Worker construction", async () => {
+    const pointer = makePointer(1, "read-back-failure");
+    const pair = makePair(pointer);
+    const capture = vi.fn(async () => resultOne);
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      createWorker: () => ({ capture }),
+    });
+
+    harness.activationStore.readCurrent.mockRejectedValueOnce(
+      new Error("Injected authoritative pointer read-back failure"),
+    );
+
+    await expect(harness.runtime.start()).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "startup-worker-construction-failed",
+      error: "Injected authoritative pointer read-back failure",
+    });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledOnce();
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(harness.runtime.state).toBe("recovery-required");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(pair.close).toHaveBeenCalledOnce();
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-read-back-failure"),
+    ).rejects.toThrow(/fail-closed/);
+    expect(capture).not.toHaveBeenCalled();
+  });
   it("fails closed at startup when the pointer cannot be resolved", async () => {
     const harness = createRuntimeHarness({
       initialPointer: null,
