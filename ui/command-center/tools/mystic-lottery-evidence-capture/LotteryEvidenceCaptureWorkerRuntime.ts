@@ -208,6 +208,7 @@ export type LotteryEvidenceCaptureWorkerRuntimeStopResult =
   | {
       readonly disposition: "drain-pending";
       readonly pendingGenerations: readonly number[];
+      readonly pendingPairIdentities?: readonly string[];
       readonly drainTimeoutMs: number;
     };
 
@@ -319,6 +320,8 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   private lastObservedPointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null =
     null;
   private readonly retired = new Set<RuntimeGeneration>();
+  private readonly uninstalledPairsPendingClose =
+    new Set<LotteryEvidenceCaptureResolvedRecoveryTargetPair>();
   private stateValue: LotteryEvidenceCaptureWorkerRuntimeState = "created";
   private admissionBlocked = true;
   private refreshInFlight: Promise<LotteryEvidenceCaptureWorkerRuntimeRefreshResult> | null =
@@ -809,7 +812,11 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   }
 
   private async performStop(): Promise<LotteryEvidenceCaptureWorkerRuntimeStopResult> {
-    if (this.stateValue === "closed" && this.retired.size === 0) {
+    if (
+      this.stateValue === "closed" &&
+      this.retired.size === 0 &&
+      this.uninstalledPairsPendingClose.size === 0
+    ) {
       return { disposition: "stopped" };
     }
     this.admissionBlocked = true;
@@ -827,15 +834,22 @@ export class LotteryEvidenceCaptureWorkerRuntime<
       if (outcomes[index]) this.closeRetiredGeneration(slots[index]);
     }
 
+    for (const pair of [...this.uninstalledPairsPendingClose]) {
+      this.closeUninstalledPair(pair, "shutdown cleanup retry");
+    }
+
     const pending = this.pendingRetiredGenerations;
-    if (pending.length > 0) {
+    const pendingPairIdentities = [...this.uninstalledPairsPendingClose]
+      .map((pair) => pair.pairIdentity)
+      .sort();
+    if (pending.length > 0 || pendingPairIdentities.length > 0) {
       this.warn(
-        "Recovery runtime stop reached its drain limit; busy or unclosed generations remain open: " +
-          pending.join(", "),
+        "Recovery runtime stop reached its cleanup limit; generations or uninstalled target pairs remain open",
       );
       return {
         disposition: "drain-pending",
         pendingGenerations: pending,
+        ...(pendingPairIdentities.length > 0 ? { pendingPairIdentities } : {}),
         drainTimeoutMs: this.drainTimeoutMs,
       };
     }
@@ -986,11 +1000,13 @@ export class LotteryEvidenceCaptureWorkerRuntime<
   ): void {
     try {
       pair.close();
+      this.uninstalledPairsPendingClose.delete(pair);
     } catch (error) {
+      this.uninstalledPairsPendingClose.add(pair);
       this.warn(
         "Recovery runtime could not close uninstalled target pair during " +
           context +
-          "; preserve its files and reconcile manually: " +
+          "; its reference is preserved for shutdown cleanup retry: " +
           errorMessage(error),
       );
     }

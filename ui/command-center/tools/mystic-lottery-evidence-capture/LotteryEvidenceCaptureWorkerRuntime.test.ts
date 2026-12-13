@@ -396,6 +396,56 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     }
   });
 
+  it("retains and retries an uninstalled startup pair when close fails during shutdown", async () => {
+    const pointer = makePointer(1, "startup-close-retry");
+    const pairBase = makePair(pointer);
+    const pair = {
+      ...pairBase,
+      close: vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic startup candidate close failure");
+        })
+        .mockImplementationOnce(() => {
+          throw new Error("synthetic shutdown candidate close retry failure");
+        })
+        .mockImplementation(() => undefined),
+    } satisfies LotteryEvidenceCaptureResolvedRecoveryTargetPair;
+    const pendingResolution =
+      deferred<LotteryEvidenceCaptureRecoveryStartupResolution>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+    });
+    harness.orchestrator.resolveCurrent.mockImplementationOnce(
+      () => pendingResolution.promise,
+    );
+
+    const starting = harness.runtime.start();
+    await vi.waitFor(() => {
+      expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledOnce();
+    });
+    const stopping = harness.runtime.stop();
+    pendingResolution.resolve(makeResolution(pointer, pair));
+
+    await expect(starting).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "runtime-stopped-during-startup",
+    });
+    await expect(stopping).resolves.toEqual({
+      disposition: "drain-pending",
+      pendingGenerations: [],
+      pendingPairIdentities: [pair.pairIdentity],
+      drainTimeoutMs: 5_000,
+    });
+    expect(pair.close).toHaveBeenCalledTimes(2);
+
+    await expect(harness.runtime.stop()).resolves.toEqual({
+      disposition: "stopped",
+    });
+    expect(pair.close).toHaveBeenCalledTimes(3);
+  });
+
   it("closes an unresolved startup pair when shutdown races startup", async () => {
     const pointer = makePointer(1, "one");
     const pair = makePair(pointer);
