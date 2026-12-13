@@ -78,10 +78,18 @@ describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
       ).toThrow(/incompatible existing SQLite schema/);
       expect(readFileSync(f.databasePath)).toEqual(before);
       const verify = new DatabaseSync(f.databasePath);
-      expect(
-        verify.prepare("SELECT name FROM sqlite_master WHERE name = 'wrong'").get(),
-      ).toBeTruthy();
-      verify.close();
+      try {
+        expect(
+          verify.prepare(
+            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'lottery_evidence_capture_attempts'",
+          ).get(),
+        ).toBeTruthy();
+        expect(
+          verify.prepare("PRAGMA table_info(lottery_evidence_capture_attempts)").all(),
+        ).toEqual(expect.arrayContaining([expect.objectContaining({ name: "wrong" })]));
+      } finally {
+        verify.close();
+      }
     } finally {
       f.cleanup();
     }
