@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, linkSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -58,6 +58,34 @@ function reservation(overrides: Record<string, unknown> = {}) {
 }
 
 describe("SqliteLotteryEvidenceCaptureAttemptLedger", () => {
+  it("rejects pre-existing empty, invalid-header, and incompatible databases without rewriting them", () => {
+    const f = fixture();
+    try {
+      for (const bytes of [Buffer.alloc(0), Buffer.from("not a SQLite database")]) {
+        writeFileSync(f.databasePath, bytes);
+        expect(
+          () => new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath, f.dependency),
+        ).toThrow("empty or has an invalid SQLite header");
+        expect(readFileSync(f.databasePath)).toEqual(bytes);
+        rmSync(f.databasePath);
+      }
+      const incompatible = new DatabaseSync(f.databasePath);
+      incompatible.exec("CREATE TABLE lottery_evidence_capture_attempts (wrong TEXT)");
+      incompatible.close();
+      const before = readFileSync(f.databasePath);
+      expect(
+        () => new SqliteLotteryEvidenceCaptureAttemptLedger(f.databasePath, f.dependency),
+      ).toThrow(/incompatible existing SQLite schema/);
+      expect(readFileSync(f.databasePath)).toEqual(before);
+      const verify = new DatabaseSync(f.databasePath);
+      expect(
+        verify.prepare("SELECT name FROM sqlite_master WHERE name = 'wrong'").get(),
+      ).toBeTruthy();
+      verify.close();
+    } finally {
+      f.cleanup();
+    }
+  });
   it("rejects missing, forged, and closed coordinator dependencies before opening the evidence database", () => {
     const f = fixture();
     const rejectedPath = join(f.databasePath, "must-not-be-created.sqlite");
