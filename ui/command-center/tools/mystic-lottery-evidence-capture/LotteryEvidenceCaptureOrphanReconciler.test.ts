@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -203,6 +203,7 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
       expect(stored.disposition).toBe("advanced");
 
       const alteredBytes = Buffer.from("altered object bytes");
+      chmodSync(objectPath, 0o600);
       writeFileSync(objectPath, alteredBytes);
       const reconciler = new LotteryEvidenceCaptureOrphanReconciler(ledger, store);
       const report = await reconciler.reconcile();
