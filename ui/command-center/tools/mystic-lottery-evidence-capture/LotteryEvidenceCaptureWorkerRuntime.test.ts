@@ -484,6 +484,44 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
       harness.runtime.capture(runtimeRequest, "attempt-after-startup-stop"),
     ).rejects.toThrow(/fail-closed/);
   });
+  it("closes the initial startup pair when shutdown races pointer read-back", async () => {
+    const pointer = makePointer(1, "startup-pointer-stop-race");
+    const pair = makePair(pointer);
+    const pendingPointer =
+      deferred<LotteryEvidenceCaptureRecoveryLiveStatePointer | null>();
+    const harness = createRuntimeHarness({
+      initialPointer: pointer,
+      initialResolution: makeResolution(pointer, pair),
+      createWorker: () => ({ capture: vi.fn(async () => resultOne) }),
+    });
+    harness.activationStore.readCurrent.mockImplementationOnce(
+      () => pendingPointer.promise,
+    );
+
+    const starting = harness.runtime.start();
+    await vi.waitFor(() => {
+      expect(harness.activationStore.readCurrent).toHaveBeenCalledOnce();
+    });
+
+    const stopping = harness.runtime.stop();
+    pendingPointer.resolve(pointer);
+
+    await expect(starting).resolves.toMatchObject({
+      disposition: "recovery-required",
+      reason: "startup-worker-construction-failed",
+      error: "Runtime stopped while the initial Worker was being constructed",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.createWorker).toHaveBeenCalledOnce();
+    expect(pair.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(runtimeRequest, "attempt-after-pointer-stop"),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("fails startup closed when the authoritative pointer read-back fails after Worker construction", async () => {
     const pointer = makePointer(1, "read-back-failure");
     const pair = makePair(pointer);
