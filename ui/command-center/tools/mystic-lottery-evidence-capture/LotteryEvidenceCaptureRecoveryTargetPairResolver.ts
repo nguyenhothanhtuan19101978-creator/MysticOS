@@ -141,6 +141,11 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
   private readonly archiveTrustedKeys: LotteryEvidenceCaptureAuditCheckpointTrustedKeyResolver;
   private readonly database: DatabaseSync;
   private readonly dependency: LotteryEvidenceCaptureQuiescenceCoordinatorDependency;
+  private readonly pendingClosePairs: Array<{
+    archiveStore:
+      SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
+    auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
+  }> = [];
   private closed = false;
 
   constructor(
@@ -460,7 +465,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       try {
         closeStores(archiveStore, auditStore);
       } catch {
-        // Preserve the original resolution error; both database files remain untouched.
+        this.pendingClosePairs.push({ archiveStore, auditStore });
       }
       throw new Error(
         "Recovery target pair could not be reopened; preserve both databases: " +
@@ -472,6 +477,25 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
 
   close(): void {
     if (this.closed) return;
+    const pending: typeof this.pendingClosePairs = [];
+    const errors: string[] = [];
+    for (const stores of this.pendingClosePairs) {
+      try {
+        closeStores(stores.archiveStore, stores.auditStore);
+      } catch (error) {
+        pending.push(stores);
+        errors.push(
+          error instanceof Error ? error.message : "unknown close error",
+        );
+      }
+    }
+    this.pendingClosePairs.splice(0, this.pendingClosePairs.length, ...pending);
+    if (errors.length > 0) {
+      throw new Error(
+        "Recovery target resolver could not close pending target stores: " +
+          errors.join("; "),
+      );
+    }
     this.database.close();
     this.closed = true;
   }

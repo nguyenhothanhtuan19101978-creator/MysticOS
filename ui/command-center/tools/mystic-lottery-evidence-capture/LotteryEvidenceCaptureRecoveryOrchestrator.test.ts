@@ -1472,6 +1472,46 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     );
   });
 
+  it("retains and retries target stores when resolver cleanup close fails", async () => {
+    const harness = await makeHarness();
+    const pair = await harness.baseFactory.create();
+    rememberClosable(pair);
+    harness.resolver.register(pair, {
+      snapshotCreatedAt: harness.snapshot.payload.createdAt,
+      payloadDigest: harness.snapshot.payloadDigest,
+    });
+
+    const verification = vi
+      .spyOn(SqliteLotteryEvidenceCaptureAuditSink.prototype, "verifyChain")
+      .mockRejectedValueOnce(
+        new Error("synthetic_resolver_verification_failure"),
+      );
+    const archiveClose = vi
+      .spyOn(
+        SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.prototype,
+        "close",
+      )
+      .mockImplementationOnce(() => {
+        throw new Error("synthetic_archive_close_failure");
+      });
+
+    await expect(
+      harness.resolver.resolve(
+        pointerFor(
+          pair,
+          harness.snapshot.payloadDigest,
+          "resolver-close-retry-001",
+        ),
+      ),
+    ).rejects.toThrow(
+      /could not be reopened.*synthetic_resolver_verification_failure/i,
+    );
+
+    expect(verification).toHaveBeenCalledTimes(1);
+    expect(archiveClose).toHaveBeenCalledTimes(1);
+    expect(() => harness.resolver.close()).not.toThrow();
+    expect(archiveClose).toHaveBeenCalledTimes(2);
+  });
   it("preserves a committed pair and reports committed-but-unresolvable when post-CAS resolution fails", async () => {
     const harness = await makeHarness();
     let allocatedPair: LotteryEvidenceCaptureRecoveryTargetPair | undefined;
