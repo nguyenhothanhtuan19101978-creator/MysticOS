@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -141,4 +141,88 @@ describe("LotteryEvidenceCaptureOrphanReconciler", () => {
       host.close();
     }
   });
+  it("keeps key-presence reconciliation separate from read-only byte-integrity findings", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mystic-evidence-corrupt-reference-"));
+    directories.push(directory);
+    const host = openLotteryEvidenceCaptureAttemptLedgerTestHost(directory);
+    const ledger = new SqliteLotteryEvidenceCaptureAttemptLedger(
+      join(directory, "attempts.sqlite"),
+      host.dependency,
+    );
+    const store = new FileSystemLotteryEvidenceCaptureImmutableStore(
+      join(directory, "objects"),
+      host.dependency,
+    );
+    const originalBytes = new TextEncoder().encode("original immutable object");
+    const address = contentAddress(originalBytes);
+    const objectPath = join(directory, "objects", ...address.storageKey.split("/"));
+    try {
+      await store.putIfAbsent({
+        key: address.storageKey,
+        bytes: originalBytes,
+        contentHash: address.contentHash,
+      });
+      await ledger.reserve({
+        captureAttemptId: "attempt-corrupt",
+        requestId: "request-corrupt",
+        requestFingerprint: "sha256:" + "d".repeat(64),
+        reservedAt: "2026-11-26T03:00:00.000Z",
+        leaseOwner: "worker-corrupt",
+        leaseToken: "lease-corrupt",
+        leaseExpiresAt: "2026-11-26T03:05:00.000Z",
+      });
+      const manifest: LotteryEvidenceCaptureManifest = {
+        schemaVersion: 1,
+        captureId: "attempt-corrupt",
+        requestId: "request-corrupt",
+        sourceId: "source-corrupt",
+        sourceRecordId: "sha256-" + address.digest,
+        publisherId: "publisher-corrupt",
+        declaredAuthority: "official_issuer",
+        requestedUrl: "https://lottery.example.vn/corrupt.pdf",
+        finalUrl: "https://lottery.example.vn/corrupt.pdf",
+        redirectChain: [],
+        capturedAt: "2026-11-26T03:00:00.000Z",
+        httpStatus: 200,
+        mediaType: "application/pdf",
+        contentLengthBytes: originalBytes.byteLength,
+        contentHash: address.contentHash,
+        captureWorkerVersion: "worker-1",
+        capturePolicyVersion: "policy-1",
+        reviewStatus: "pending_review",
+      };
+      const stored = await ledger.markStored({
+        captureAttemptId: "attempt-corrupt",
+        expectedRevision: 1,
+        leaseToken: "lease-corrupt",
+        contentHash: address.contentHash,
+        storageKey: address.storageKey,
+        manifest,
+        storedAt: "2026-11-26T03:00:10.000Z",
+      });
+      expect(stored.disposition).toBe("advanced");
+
+      const alteredBytes = Buffer.from("altered object bytes");
+      writeFileSync(objectPath, alteredBytes);
+      const reconciler = new LotteryEvidenceCaptureOrphanReconciler(ledger, store);
+      const report = await reconciler.reconcile();
+      expect(report.missingReferencedObjects).toEqual([]);
+      expect(report.referencedObjectCount).toBe(1);
+      expect(report.publishedObjectCount).toBe(1);
+
+      const integrity = await store.verifyObjectIntegrity();
+      expect(integrity.findings).toMatchObject([
+        { storageKey: address.storageKey, status: "corrupt" },
+      ]);
+      expect(readFileSync(objectPath)).toEqual(alteredBytes);
+      expect(await ledger.get("attempt-corrupt")).toMatchObject({
+        status: "stored",
+        storageKey: address.storageKey,
+      });
+    } finally {
+      ledger.close();
+      host.close();
+    }
+  });
+
 });
