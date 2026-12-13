@@ -6,6 +6,7 @@ import {
   type KeyObject,
 } from "node:crypto";
 import { once } from "node:events";
+import { createInterface } from "node:readline";
 import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -931,6 +932,189 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
       f.cleanup();
     }
   });
+  it("enforces freeze ownership across independent coordinator processes", async () => {
+    const f = fixture();
+    const coordinatorModuleUrl = new URL(
+      "./LotteryEvidenceCaptureQuiescenceCoordinator.js",
+      import.meta.url,
+    ).href;
+    const ownerScript = String.raw\`
+      import { createInterface } from "node:readline";
+      const { LotteryEvidenceCaptureQuiescenceCoordinator } = await import(process.argv[1]);
+      const instance = new LotteryEvidenceCaptureQuiescenceCoordinator({
+        databasePath: process.argv[2],
+        busyTimeoutMs: 2_000,
+      });
+      const attempt = instance.beginFreeze();
+      process.stdout.write(JSON.stringify({
+        event: "ready",
+        pid: process.pid,
+        attempt,
+        status: instance.getStatus(),
+      }) + "\\\\n");
+      for await (const line of createInterface({ input: process.stdin })) {
+        if (line === "drain") break;
+      }
+      const result = await instance.waitForDrain(attempt, 2_000, 5);
+      process.stdout.write(JSON.stringify({
+        event: "drained",
+        disposition: result.disposition,
+        status: instance.getStatus(),
+      }) + "\\\\n");
+      instance.close();
+    \`;
+    const contenderScript = String.raw\`
+      const { LotteryEvidenceCaptureQuiescenceCoordinator } = await import(process.argv[1]);
+      const instance = new LotteryEvidenceCaptureQuiescenceCoordinator({
+        databasePath: process.argv[2],
+        busyTimeoutMs: 2_000,
+      });
+      const before = instance.getStatus();
+      let operationError = "";
+      let freezeError = "";
+      await instance.runOperation("xosomb.capture", () => undefined).catch((error) => {
+        operationError = error.message;
+      });
+      try {
+        instance.beginFreeze();
+      } catch (error) {
+        freezeError = error.message;
+      }
+      const after = instance.getStatus();
+      process.stdout.write(JSON.stringify({
+        event: "contender",
+        pid: process.pid,
+        operationError,
+        freezeError,
+        before,
+        after,
+      }) + "\\\\n");
+      instance.close();
+    \`;
+    const owner = spawn(
+      process.execPath,
+      [
+        "--import",
+        "tsx",
+        "--input-type=module",
+        "-e",
+        ownerScript,
+        coordinatorModuleUrl,
+        f.databasePath,
+      ],
+      { stdio: ["pipe", "pipe", "pipe"] },
+    );
+    const ownerLines = createInterface({ input: owner.stdout });
+    const ownerExit = once(owner, "exit");
+    let ownerExited = false;
+    void ownerExit.then(() => {
+      ownerExited = true;
+    });
+    const ownerReadyPromise = once(ownerLines, "line").then(([line]) =>
+      JSON.parse(String(line)) as {
+        event: string;
+        pid: number;
+        attempt: { freezeId: string; epoch: number; ownerInstanceId: string; ownerPid: number };
+        status: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
+      },
+    );
+
+    try {
+      const ownerReady = await ownerReadyPromise;
+      expect(ownerReady.event).toBe("ready");
+      expect(ownerReady.attempt.ownerPid).toBe(ownerReady.pid);
+      expect(ownerReady.status).toMatchObject({
+        mode: "FREEZING",
+        freezeOwnerInstanceId: ownerReady.attempt.ownerInstanceId,
+        freezeOwnerPid: ownerReady.pid,
+      });
+
+      const contender = spawn(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "--input-type=module",
+          "-e",
+          contenderScript,
+          coordinatorModuleUrl,
+          f.databasePath,
+        ],
+        { stdio: ["ignore", "pipe", "pipe"] },
+      );
+      const contenderLines = createInterface({ input: contender.stdout });
+      const contenderResultPromise = once(contenderLines, "line").then(([line]) =>
+        JSON.parse(String(line)) as {
+          event: string;
+          pid: number;
+          operationError: string;
+          freezeError: string;
+          before: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
+          after: { mode: string; freezeOwnerInstanceId: string | null; freezeOwnerPid: number | null };
+        },
+      );
+      const contenderExit = once(contender, "exit");
+      const contenderResult = await contenderResultPromise;
+      const [contenderCode, contenderSignal] = (await contenderExit) as [
+        number | null,
+        NodeJS.Signals | null,
+      ];
+      expect(contenderCode).toBe(0);
+      expect(contenderSignal).toBeNull();
+      expect(contenderResult.event).toBe("contender");
+      expect(contenderResult.pid).not.toBe(ownerReady.pid);
+      expect(contenderResult.operationError).toContain(
+        "rejects new operations while mode is FREEZING",
+      );
+      expect(contenderResult.freezeError).toContain(
+        "Quiescence freeze requires OPEN mode; current mode is FREEZING",
+      );
+      expect(contenderResult.before).toMatchObject({
+        mode: "FREEZING",
+        freezeOwnerInstanceId: ownerReady.attempt.ownerInstanceId,
+        freezeOwnerPid: ownerReady.pid,
+      });
+      expect(contenderResult.after).toMatchObject({
+        mode: "FREEZING",
+        freezeOwnerInstanceId: ownerReady.attempt.ownerInstanceId,
+        freezeOwnerPid: ownerReady.pid,
+      });
+
+      owner.stdin.write("drain\\n");
+      owner.stdin.end();
+      const drained = await once(ownerLines, "line").then(([line]) =>
+        JSON.parse(String(line)) as {
+          event: string;
+          disposition: string;
+          status: { mode: string; epoch: number; freezeOwnerPid: number; activeLeaseCount: number };
+        },
+      );
+      expect(drained).toMatchObject({
+        event: "drained",
+        disposition: "frozen",
+        status: {
+          mode: "FROZEN",
+          epoch: ownerReady.attempt.epoch,
+          freezeOwnerPid: ownerReady.pid,
+          activeLeaseCount: 0,
+        },
+      });
+      const [ownerCode, ownerSignal] = (await ownerExit) as [
+        number | null,
+        NodeJS.Signals | null,
+      ];
+      expect(ownerCode).toBe(0);
+      expect(ownerSignal).toBeNull();
+    } finally {
+      ownerLines.close();
+      if (!ownerExited) {
+        owner.kill();
+        await ownerExit;
+      }
+      f.cleanup();
+    }
+  });
+
   it("does not auto-expire a persisted lease row after coordinator restart", async () => {
     const f = fixture();
     const initial = coordinator(f.databasePath);
