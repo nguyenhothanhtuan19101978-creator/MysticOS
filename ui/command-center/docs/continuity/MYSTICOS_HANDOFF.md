@@ -887,3 +887,50 @@ The 2026-12-11 source audit remains the latest detailed implementation audit unt
 3. Proceed in documented order to runtime capture/generation pinning, XOSOMB execution, and recovery restore/drill boundaries.
 4. Keep production composition, public routes, scheduler activation, and live capture blocked until independent trust, lifecycle, integration, operations, and release gates are evidenced.
 5. At the next release/handoff milestone, run applicable T3 commands and architecture scan; do not infer T3 from this targeted 34-test result.
+
+---
+
+## Current XOSOMB completion priority checkpoint — 2026-12-13
+
+### Repository evidence boundary
+
+- Repository: nguyenhothanhtuan19101978-creator/MysticOS.
+- The earlier 2026-12-11 checkpoint at 467df0d and the 2026-12-13 code checkpoint at 7a082b30 are historical checkpoints, not assumed current HEAD.
+- The prioritized roadmap was created at `ui/command-center/tools/mystic-lottery-evidence-capture/XOSOMB_COMPLETION_PRIORITY_ROADMAP.md` (commit `6b1921d586b5dff740cc5bb5ba6014031bf1dff3`).
+- The root `HANDOFF_MYSTICOS.md` was updated after the roadmap (commit `fd9ce197a9b3e355d226ad94ee928737e0888a47`).
+- The roadmap source review used baseline `53e8dc46ad8306e99934c0701364ec35e1a62fb8`. Re-fetch current main and record its actual HEAD before any implementation or test claims.
+
+### Updated implementation map
+
+Source at the reviewed baseline contains:
+- Worker direct capture operation and checkpoint-recovery operation boundaries;
+- runtime capture operation and generation/Worker lease lifetime protection;
+- XOSOMB execution operation boundary and nested adapter publication scope;
+- SQLite recovery restore and recovery-drill operation boundaries;
+- explicit participant-manifest v2→v3 compatibility migration;
+- read-only recovery diagnostic bound to canonical freeze capability;
+- source-coverage test harness for participant and operation-policy mapping.
+
+Historical local verification remains valid only for the exact source checkpoints and scopes recorded in the implementation records and roadmap. It is not a fresh full feature-suite or exact-current-HEAD acceptance result.
+
+### Priority order — do not revert to stale .37.1 instructions
+
+1. **P0 — Application-level acceptance:** safely synchronize the active machine; run focused Worker, runtime, XOSOMB adapter/worker, source-coverage, recovery restore/drill, archive-provider and orchestrator tests. Then run the complete evidence-capture feature suite and relevant TypeScript, targeted ESLint and Prettier checks. Resolve only observed failures or uncovered source callsites. Record exact SHA and actual test/gate output.
+2. **P1 — Windows process fencing:** implement the .36 supervisor design. It remains design-only; process-incarnation identity, controlled launch, Job Object containment, delegated-writer inventory, signed termination attestation and Windows integration tests are not implemented by the design document.
+3. **P2 — Offline E2E and durability:** verify the full synthetic capture-to-restore chain and adversarial fault cases. Treat NTFS directory-entry sync and host/power-loss durability as an explicit open risk; process-crash tests do not prove power-loss durability.
+4. **P3 — Production composition/operations:** only after P0 and required P1/P2 evidence; keep route, scheduler, service activation and live capture disabled.
+5. **P4 — Governance and deployment gates:** close B1 publisher permission, B2 production composition, B4 NTFS durability acceptance, B5 independent archive/key custody and B6 deployment operations. B3 process-crash recovery is verified only within its synthetic test boundary.
+
+### Safety and workflow constraints
+
+- No live publisher requests or research ingestion are authorized.
+- Do not create cloud accounts/resources, provision keys or incur costs without explicit approval.
+- Do not migrate or modify a real coordinator/evidence database during synthetic implementation.
+- Preserve all local edits, untracked files and backups before synchronization or modification.
+- Work directly on main; no branches or pull requests; do not run GitHub Actions CI.
+- DONE requires relevant local gates PASS and successful push to origin/main.
+
+### Immediate resume action
+
+Start at **P0.1**: inspect the actual development machine's branch, HEAD, origin/main, divergence and working tree before fetching/pulling. Preserve local state; fast-forward only if safe. Then run the focused P0 tests. The first code change must be justified by an observed failure or a concrete uncovered callsite, not by stale handoff instructions.
+
