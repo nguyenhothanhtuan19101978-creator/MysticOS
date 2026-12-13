@@ -1,4 +1,5 @@
 import { generateKeyPairSync } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
 import { existsSync, linkSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -94,7 +95,7 @@ describe("SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider", () => {
         expect(readFileSync(f.databasePath)).toEqual(bytes);
         rmSync(f.databasePath);
       }
-      const incompatible = new (require("node:sqlite").DatabaseSync)(f.databasePath);
+      const incompatible = new DatabaseSync(f.databasePath);
       incompatible.exec("CREATE TABLE lottery_evidence_capture_checkpoint_archive (wrong TEXT)");
       incompatible.close();
       const before = readFileSync(f.databasePath);
