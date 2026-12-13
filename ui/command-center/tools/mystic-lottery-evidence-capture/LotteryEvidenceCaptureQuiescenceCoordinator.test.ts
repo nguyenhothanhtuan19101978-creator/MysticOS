@@ -935,7 +935,7 @@ describe("LotteryEvidenceCaptureQuiescenceCoordinator", () => {
   it("enforces freeze ownership across independent coordinator processes", async () => {
     const f = fixture();
     const coordinatorModuleUrl = new URL(
-      "./LotteryEvidenceCaptureQuiescenceCoordinator.js",
+      "./LotteryEvidenceCaptureQuiescenceCoordinator.ts",
       import.meta.url,
     ).href;
     const ownerScript = String.raw\`
