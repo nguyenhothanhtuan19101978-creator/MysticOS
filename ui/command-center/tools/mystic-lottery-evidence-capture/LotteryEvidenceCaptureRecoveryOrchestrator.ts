@@ -669,6 +669,46 @@ export class LotteryEvidenceCaptureRecoveryOrchestrator {
    * rather than comparing the current snapshot digest to the original seed.
    */
   async resolveCurrent(): Promise<LotteryEvidenceCaptureRecoveryStartupResolution> {
+    let operationStarted = false;
+    let operationResult:
+      LotteryEvidenceCaptureRecoveryStartupResolution | undefined;
+    try {
+      return await this.dependency.coordinator.runOperation(
+        "recovery.orchestrator",
+        async () => {
+          operationStarted = true;
+          operationResult = await this.resolveCurrentWithinOperation();
+          return operationResult;
+        },
+      );
+    } catch (error) {
+      if (
+        operationStarted &&
+        operationResult?.disposition === "active-and-verified"
+      ) {
+        try {
+          operationResult.targetPair.close();
+        } catch (closeError) {
+          return {
+            disposition: "recovery-required",
+            reason: "startup-pair-close-failed-after-quiescence-error",
+            error:
+              errorMessage(error) +
+              "; target pair close failed: " +
+              errorMessage(closeError),
+          };
+        }
+      }
+      return {
+        disposition: "recovery-required",
+        reason: operationStarted
+          ? "startup-resolution-operation-failed"
+          : "quiescence-admission",
+        error: errorMessage(error),
+      };
+    }
+  }
+  private async resolveCurrentWithinOperation(): Promise<LotteryEvidenceCaptureRecoveryStartupResolution> {
     let pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer | null;
     try {
       pointer = await this.activationStore.readCurrent();

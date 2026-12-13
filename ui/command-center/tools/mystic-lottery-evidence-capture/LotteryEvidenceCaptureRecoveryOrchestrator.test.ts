@@ -1685,6 +1685,109 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     expect(pointer?.activationId).toBe("e2e-committed-unresolvable-001");
   });
 
+  it("rejects startup resolution during FREEZING before reading the live pointer", async () => {
+    const harness = await makeHarness();
+    const coordinator = harness.quiescenceHost.dependency.coordinator;
+    const readCurrent = vi.spyOn(harness.activationStore, "readCurrent");
+    const resolve = vi.spyOn(harness.resolver, "resolve");
+    const attempt = coordinator.beginFreeze();
+
+    try {
+      const result = await harness.createOrchestrator().resolveCurrent();
+      expect(result).toMatchObject({
+        disposition: "recovery-required",
+        reason: "quiescence-admission",
+      });
+      expect(readCurrent).not.toHaveBeenCalled();
+      expect(resolve).not.toHaveBeenCalled();
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "FREEZING",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      coordinator.abortFreezeBeforeDiagnostic(
+        attempt,
+        "startup_resolution_admission_test",
+      );
+    }
+  });
+
+  it("holds a quiescence lease through asynchronous startup target verification", async () => {
+    const harness = await makeHarness();
+    const orchestrator = harness.createOrchestrator();
+    const coordinator = harness.quiescenceHost.dependency.coordinator;
+    const activation = await orchestrator.recover({
+      snapshot: harness.snapshot,
+      activationId: "startup-resolution-lease-001",
+    });
+    if (!isSuccessful(activation))
+      throw new Error("Expected an active pair before startup resolution");
+    rememberClosable(activation.targetPair);
+    activation.targetPair.close();
+
+    let releaseVerification!: () => void;
+    let signalVerificationStarted!: () => void;
+    const verificationGate = new Promise<void>((resolveGate) => {
+      releaseVerification = resolveGate;
+    });
+    const verificationStarted = new Promise<void>((resolveStarted) => {
+      signalVerificationStarted = resolveStarted;
+    });
+    const originalVerifyChain =
+      SqliteLotteryEvidenceCaptureAuditSink.prototype.verifyChain;
+    const verifySpy = vi
+      .spyOn(SqliteLotteryEvidenceCaptureAuditSink.prototype, "verifyChain")
+      .mockImplementation(async function (
+        this: SqliteLotteryEvidenceCaptureAuditSink,
+      ) {
+        signalVerificationStarted();
+        await verificationGate;
+        return originalVerifyChain.call(this);
+      });
+
+    let attempt: ReturnType<typeof coordinator.beginFreeze> | undefined;
+    try {
+      const resolutionPromise = orchestrator.resolveCurrent();
+      await verificationStarted;
+
+      attempt = coordinator.beginFreeze();
+      const pending = await coordinator.waitForDrain(attempt, 25, 2);
+      expect(pending).toMatchObject({
+        disposition: "drain-pending",
+        activeLeaseCount: 1,
+      });
+
+      releaseVerification();
+      const resolution = await resolutionPromise;
+      if (resolution.disposition !== "active-and-verified")
+        throw new Error(
+          "Expected startup resolution to verify the active pair",
+        );
+      rememberClosable(resolution.targetPair);
+      resolution.targetPair.close();
+
+      const drained = await coordinator.waitForDrain(attempt, 1_000, 1);
+      expect(drained.disposition).toBe("frozen");
+      if (drained.disposition !== "frozen")
+        throw new Error("Expected startup resolution lease to drain");
+      attempt = undefined;
+      coordinator.completeFreeze(drained.capability, "a".repeat(64));
+      expect(coordinator.getStatus()).toMatchObject({
+        mode: "OPEN",
+        activeLeaseCount: 0,
+      });
+    } finally {
+      releaseVerification();
+      verifySpy.mockRestore();
+      if (attempt) {
+        coordinator.abortFreezeBeforeDiagnostic(
+          attempt,
+          "startup_resolution_test_cleanup",
+        );
+      }
+    }
+  });
+
   it("fails the startup gate closed for missing, unknown, digest-mismatched and untrusted pointers", async () => {
     const harness = await makeHarness();
 
