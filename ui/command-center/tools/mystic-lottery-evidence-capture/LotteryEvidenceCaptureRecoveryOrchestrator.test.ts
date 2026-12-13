@@ -1474,6 +1474,76 @@ describe("LotteryEvidenceCaptureRecoveryOrchestrator", () => {
     );
   });
 
+  it("refuses resolver close while a target pair resolution is active", async () => {
+    const harness = await makeHarness();
+    const pair = await harness.baseFactory.create();
+    rememberClosable(pair);
+
+    await restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+      dependency: harness.quiescenceHost.dependency,
+      snapshot: harness.snapshot,
+      auditTarget: pair.auditStore,
+      archiveTarget: pair.archiveStore,
+      trust: harness.trust,
+    });
+    harness.resolver.register(pair, {
+      snapshotCreatedAt: harness.snapshot.payload.createdAt,
+      payloadDigest: harness.snapshot.payloadDigest,
+    });
+    pair.close();
+
+    let releaseVerification!: () => void;
+    let signalVerificationStarted!: () => void;
+    const verificationStarted = new Promise<void>((resolve) => {
+      signalVerificationStarted = resolve;
+    });
+    const verificationGate = new Promise<void>((resolve) => {
+      releaseVerification = resolve;
+    });
+    const originalVerifyChain =
+      SqliteLotteryEvidenceCaptureAuditSink.prototype.verifyChain;
+    const verification = vi
+      .spyOn(SqliteLotteryEvidenceCaptureAuditSink.prototype, "verifyChain")
+      .mockImplementation(async function (
+        this: SqliteLotteryEvidenceCaptureAuditSink,
+      ) {
+        signalVerificationStarted();
+        await verificationGate;
+        return originalVerifyChain.call(this);
+      });
+
+    let resolving: ReturnType<typeof harness.resolver.resolve> | undefined;
+    try {
+      resolving = harness.resolver.resolve(
+        pointerFor(
+          pair,
+          harness.snapshot.payloadDigest,
+          "resolver-close-during-resolution-001",
+        ),
+      );
+      await verificationStarted;
+
+      expect(() => harness.resolver.close()).toThrow(
+        /cannot close while target pair resolutions are active/i,
+      );
+
+      releaseVerification();
+      const resolved = await resolving;
+      expect(resolved.pairIdentity).toBe(pair.pairIdentity);
+      resolved.close();
+      expect(() => harness.resolver.close()).not.toThrow();
+    } finally {
+      releaseVerification();
+      if (resolving) {
+        const cleanupPair = await resolving
+          .then((value) => value)
+          .catch(() => undefined);
+        cleanupPair?.close();
+      }
+      verification.mockRestore();
+    }
+  });
+
   it("retains and retries resolved target stores when pair close fails", async () => {
     const harness = await makeHarness();
     const pair = await harness.baseFactory.create();

@@ -146,6 +146,7 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
       SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
     auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
   }> = [];
+  private activeResolutions = 0;
   private closed = false;
 
   constructor(
@@ -371,119 +372,129 @@ export class LotteryEvidenceCaptureRecoveryTargetPairResolver implements Lottery
     pointer: LotteryEvidenceCaptureRecoveryLiveStatePointer,
   ): Promise<LotteryEvidenceCaptureResolvedRecoveryTargetPair> {
     this.ensureOpen();
-    if (!isValidPointer(pointer)) {
-      throw new Error(
-        "Recovery target resolver refused a malformed live-state pointer",
-      );
-    }
-
-    const matches = this.database
-      .prepare(
-        "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
-          "snapshot_created_at, payload_digest " +
-          "FROM lottery_evidence_capture_recovery_target_pair_registry " +
-          "WHERE audit_store_id = ? OR archive_store_id = ?",
-      )
-      .all(
-        pointer.auditStoreId,
-        pointer.archiveStoreId,
-      ) as unknown as RegistryRow[];
-    if (matches.length !== 1) {
-      throw new Error(
-        "Recovery live pointer references an unknown or cross-paired target identity",
-      );
-    }
-    const row = matches[0];
-    if (
-      row.audit_store_id !== pointer.auditStoreId ||
-      row.archive_store_id !== pointer.archiveStoreId ||
-      row.payload_digest !== pointer.payloadDigest ||
-      !ID_PATTERN.test(row.pair_identity) ||
-      !DIRECTORY_PATTERN.test(row.directory_name) ||
-      !isCanonicalUtcTimestamp(row.snapshot_created_at)
-    ) {
-      throw new Error(
-        "Recovery live pointer does not match one registered target pair and snapshot identity",
-      );
-    }
-
-    const directoryPath = resolve(this.rootDirectory, row.directory_name);
-    const directoryInfo = lstatSync(directoryPath);
-    if (
-      dirname(directoryPath) !== this.rootDirectory ||
-      directoryInfo.isSymbolicLink() ||
-      !directoryInfo.isDirectory()
-    ) {
-      throw new Error(
-        "Registered recovery target directory is missing, redirected, or escaped its provider-owned root",
-      );
-    }
-    this.assertDatabaseFile(directoryPath, "audit.sqlite");
-    this.assertDatabaseFile(directoryPath, "archive.sqlite");
-
-    let auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
-    let archiveStore:
-      SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
+    this.activeResolutions += 1;
     try {
-      auditStore = new SqliteLotteryEvidenceCaptureAuditSink(
-        join(directoryPath, "audit.sqlite"),
-        this.dependency,
-      );
-      archiveStore =
-        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
-          join(directoryPath, "archive.sqlite"),
-          this.archiveTrustedKeys,
+      if (!isValidPointer(pointer)) {
+        throw new Error(
+          "Recovery target resolver refused a malformed live-state pointer",
+        );
+      }
+
+      const matches = this.database
+        .prepare(
+          "SELECT pair_identity, audit_store_id, archive_store_id, directory_name, " +
+            "snapshot_created_at, payload_digest " +
+            "FROM lottery_evidence_capture_recovery_target_pair_registry " +
+            "WHERE audit_store_id = ? OR archive_store_id = ?",
+        )
+        .all(
+          pointer.auditStoreId,
+          pointer.archiveStoreId,
+        ) as unknown as RegistryRow[];
+      if (matches.length !== 1) {
+        throw new Error(
+          "Recovery live pointer references an unknown or cross-paired target identity",
+        );
+      }
+      const row = matches[0];
+      if (
+        row.audit_store_id !== pointer.auditStoreId ||
+        row.archive_store_id !== pointer.archiveStoreId ||
+        row.payload_digest !== pointer.payloadDigest ||
+        !ID_PATTERN.test(row.pair_identity) ||
+        !DIRECTORY_PATTERN.test(row.directory_name) ||
+        !isCanonicalUtcTimestamp(row.snapshot_created_at)
+      ) {
+        throw new Error(
+          "Recovery live pointer does not match one registered target pair and snapshot identity",
+        );
+      }
+
+      const directoryPath = resolve(this.rootDirectory, row.directory_name);
+      const directoryInfo = lstatSync(directoryPath);
+      if (
+        dirname(directoryPath) !== this.rootDirectory ||
+        directoryInfo.isSymbolicLink() ||
+        !directoryInfo.isDirectory()
+      ) {
+        throw new Error(
+          "Registered recovery target directory is missing, redirected, or escaped its provider-owned root",
+        );
+      }
+      this.assertDatabaseFile(directoryPath, "audit.sqlite");
+      this.assertDatabaseFile(directoryPath, "archive.sqlite");
+
+      let auditStore: SqliteLotteryEvidenceCaptureAuditSink | undefined;
+      let archiveStore:
+        SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider | undefined;
+      try {
+        auditStore = new SqliteLotteryEvidenceCaptureAuditSink(
+          join(directoryPath, "audit.sqlite"),
           this.dependency,
         );
+        archiveStore =
+          new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+            join(directoryPath, "archive.sqlite"),
+            this.archiveTrustedKeys,
+            this.dependency,
+          );
 
-      const auditVerification = await auditStore.verifyChain();
-      if (!auditVerification.valid) {
+        const auditVerification = await auditStore.verifyChain();
+        if (!auditVerification.valid) {
+          throw new Error(
+            "Resolved audit target chain is invalid: " +
+              auditVerification.errors.join(", "),
+          );
+        }
+        await archiveStore.exportCanonicalEntries();
+
+        let closed = false;
+        let closePending = false;
+        return Object.freeze({
+          pairIdentity: row.pair_identity,
+          auditStoreId: row.audit_store_id,
+          archiveStoreId: row.archive_store_id,
+          directoryPath,
+          snapshotCreatedAt: row.snapshot_created_at,
+          payloadDigest: row.payload_digest,
+          auditStore,
+          archiveStore,
+          close: () => {
+            if (closed || closePending) return;
+            try {
+              closeStores(archiveStore, auditStore);
+              closed = true;
+            } catch (error) {
+              closePending = true;
+              this.pendingClosePairs.push({ archiveStore, auditStore });
+              throw error;
+            }
+          },
+        });
+      } catch (error) {
+        try {
+          closeStores(archiveStore, auditStore);
+        } catch {
+          this.pendingClosePairs.push({ archiveStore, auditStore });
+        }
         throw new Error(
-          "Resolved audit target chain is invalid: " +
-            auditVerification.errors.join(", "),
+          "Recovery target pair could not be reopened; preserve both databases: " +
+            (error instanceof Error ? error.message : "unknown resolver error"),
+          { cause: error },
         );
       }
-      await archiveStore.exportCanonicalEntries();
-
-      let closed = false;
-      let closePending = false;
-      return Object.freeze({
-        pairIdentity: row.pair_identity,
-        auditStoreId: row.audit_store_id,
-        archiveStoreId: row.archive_store_id,
-        directoryPath,
-        snapshotCreatedAt: row.snapshot_created_at,
-        payloadDigest: row.payload_digest,
-        auditStore,
-        archiveStore,
-        close: () => {
-          if (closed || closePending) return;
-          try {
-            closeStores(archiveStore, auditStore);
-            closed = true;
-          } catch (error) {
-            closePending = true;
-            this.pendingClosePairs.push({ archiveStore, auditStore });
-            throw error;
-          }
-        },
-      });
-    } catch (error) {
-      try {
-        closeStores(archiveStore, auditStore);
-      } catch {
-        this.pendingClosePairs.push({ archiveStore, auditStore });
-      }
-      throw new Error(
-        "Recovery target pair could not be reopened; preserve both databases: " +
-          (error instanceof Error ? error.message : "unknown resolver error"),
-        { cause: error },
-      );
+    } finally {
+      this.activeResolutions -= 1;
     }
   }
 
   close(): void {
     if (this.closed) return;
+    if (this.activeResolutions > 0) {
+      throw new Error(
+        "Recovery target resolver cannot close while target pair resolutions are active",
+      );
+    }
     const pending: typeof this.pendingClosePairs = [];
     const errors: string[] = [];
     for (const stores of this.pendingClosePairs) {
