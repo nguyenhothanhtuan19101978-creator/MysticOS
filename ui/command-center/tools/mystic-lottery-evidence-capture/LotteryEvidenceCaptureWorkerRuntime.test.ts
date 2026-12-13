@@ -883,6 +883,57 @@ describe("LotteryEvidenceCaptureWorkerRuntime", () => {
     ).rejects.toThrow(/fail-closed/);
     expect(candidateCapture).not.toHaveBeenCalled();
   });
+  it("fails closed when shutdown races a rejected refresh recovery resolution", async () => {
+    const pointerOne = makePointer(1, "one");
+    const pointerTwo = makePointer(2, "two");
+    const pairOne = makePair(pointerOne);
+    let rejectResolution!: (reason?: unknown) => void;
+    const pendingResolution =
+      new Promise<LotteryEvidenceCaptureRecoveryStartupResolution>(
+        (_resolve, reject) => {
+          rejectResolution = reject;
+        },
+      );
+    const harness = createRuntimeHarness({
+      initialPointer: pointerOne,
+      initialResolution: makeResolution(pointerOne, pairOne),
+    });
+
+    await harness.runtime.start();
+    harness.orchestrator.resolveCurrent.mockImplementationOnce(
+      () => pendingResolution,
+    );
+    harness.setAuthoritativePointer(pointerTwo);
+
+    const refreshing = harness.runtime.refresh();
+    await vi.waitFor(() => {
+      expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    });
+
+    const stopping = harness.runtime.stop();
+    rejectResolution(new Error("Injected refresh recovery resolution failure"));
+
+    await expect(refreshing).resolves.toEqual({
+      disposition: "recovery-required",
+      reason: "pointer-refresh-resolution-threw",
+      error: "Injected refresh recovery resolution failure",
+    });
+    await expect(stopping).resolves.toEqual({ disposition: "stopped" });
+
+    expect(harness.activationStore.readCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.orchestrator.resolveCurrent).toHaveBeenCalledTimes(2);
+    expect(harness.createdWorkers).toHaveLength(1);
+    expect(pairOne.close).toHaveBeenCalledOnce();
+    expect(harness.runtime.state).toBe("closed");
+    expect(harness.runtime.activeGeneration).toBeNull();
+    expect(harness.runtime.pendingRetiredGenerations).toEqual([]);
+    await expect(
+      harness.runtime.capture(
+        runtimeRequest,
+        "attempt-refresh-resolution-reject-stop-race",
+      ),
+    ).rejects.toThrow(/fail-closed/);
+  });
   it("closes a resolved refresh pair when shutdown races recovery resolution", async () => {
     const pointerOne = makePointer(1, "one");
     const pointerTwo = makePointer(2, "two");
