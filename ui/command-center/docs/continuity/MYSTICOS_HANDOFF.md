@@ -1627,3 +1627,49 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 ### Next bounded audit
 
 - Inspect ZaloAuthenticationHttpHandler client-facing logout behavior and its tests for founderRevoked=false handling; inspect Founder/Zalo integration tests for timeout, failed revoke, and subsequent session resolution. Then trace proxy/edge source map to ensure internal Founder routes remain unexposed. Keep source read-only and preserve all route DENY dispositions.
+
+## Current continuity checkpoint — 2026-12-15 — Zalo logout UI and reverse-proxy route boundary
+
+### Exact source reviewed
+
+- src/features/zalo-auth/ZaloLoginControl.tsx — blob 6145d5eb2b21e98f9f1f2d8767622701f821e668.
+- src/features/zalo-auth/ZaloLoginControl.test.tsx — blob bc56dd2d817dace93e77440d8d9410b02cfdc78b.
+- tools/zalo-auth-server/ZaloAuthenticationHttpHandler.test.ts — blob 3fae2497d23c97f75351c00ef13688e60fd226db.
+- scripts/validate-production-api-route-source-map.mjs — blob c2daaa002ed34b0067cfaceb07659b6ccbc17b9e.
+- scripts/validate-production-api-route-inventory.mjs — blob 33dddb97504ee3f1db26f20465de1883cacebf19.
+- scripts/audit-windows-caddy-edge.mjs — blob 2061b61314c30ddea8a0401441c6dad8f89cd9f2.
+- docs/PRODUCTION_API_ROUTE_INVENTORY.md — blob 8ec801657c2656c3be3019cd139fd780340fe780.
+- docs/integrations/ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md — blob 7299fc581515b8b7dc001160b266e2049a40928c.
+- config/windows-services.manifest.json — inspected in current main; Caddy service entry states activation blocked until artifact/config review, binary version/checksum/entry point/package script unresolved, health unsupported.
+- docs/WINDOWS_SERVICE_ADAPTER_AUDIT.md — supporting statement: Caddy edge audit does not inspect ignored local Caddyfile, binaries, certificates, private keys, credentials, runtime environments, processes or listeners.
+
+### Client logout and regression tests
+
+- ZaloLoginControl.signOut() immediately deactivates local Founder runtime/context and marks Founder session inactive, then attempts Founder logout and always proceeds to Zalo logout even if the Founder request fails.
+- The first Founder logout response status is not checked; its purpose is an initial revocation attempt. Zalo logout provides a second server-side attempt for the Founder cookie if it remains present.
+- On Zalo HTTP success, client parses founderRevoked. Explicit false is surfaced as a warning: Zalo signed out, Founder revocation not confirmed, local session locked. If the field is missing/invalid, UI currently uses the generic successful logout message; the endpoint contract normally emits a boolean, but malformed success response is not treated as unconfirmed. Record this as a narrow client robustness gap.
+- On Zalo HTTP failure, client refreshes authoritative Zalo session state and reports logout unconfirmed; it does not claim success.
+- ZaloLoginControl tests explicitly cover Founder endpoint failure followed by successful Zalo logout, founderRevoked=false warning, and Zalo logout failure followed by session refresh.
+- Zalo HTTP handler tests cover remote Founder revoke success, remote revoke failure returning founderRevoked=false while deleting Zalo session/clearing cookies, duplicate Founder cookies without claiming revoke, and account-switch revocation failure preserving old Founder cookie/returning 502.
+
+### Reverse proxy / route inventory — actual deployment is not established
+
+- Production API route inventory remains inventory-only and states no production route is approved. It requires deny-by-default for all `/__mysticos/*`, denies unknown paths/methods/encoded aliases/catch-all proxying, prohibits broad `/__mysticos/*` proxying, and requires Node listener ports remain unexposed. Every browser, internal and Vite-only route table row is DENY or DO NOT ROUTE.
+- Route-source-map script checks 20 fixed route declarations in nine explicitly mapped source files. It verifies those literals exist; it is not exhaustive repository-wide route discovery and does not validate an edge config or live proxy.
+- Route-inventory validator structurally checks documentation tables and DENY dispositions; it does not inspect live edge configuration or traffic.
+- Caddy edge audit reads tracked manifest, local setup script, package metadata, design document and route inventory. It explicitly does not inspect ignored local Caddy config, binaries, certificates, credentials, runtime, processes or listeners. It cannot prove what is currently deployed.
+- Caddy manifest entry remains blocked: artifact version/checksum, executable entry point and package script unresolved; Caddy health unsupported. Caddy readiness tests explicitly identify unresolved source identity and loopback endpoint.
+- The only tracked Caddyfile source located is the local-development profile `https://localhost:5173` bound to `127.0.0.1` and reverse-proxying Vite at `127.0.0.1:5174`; it is guarded against production and is not a production auth edge.
+- Zalo Founder step-up operations runbook contains Nginx and IIS/ARR reference templates, not deployed configuration. The Nginx sample uses broad `location ^~ /__mysticos/zalo/` proxying to port 5179, whereas the production route inventory requires unknown paths denied and all current API routes DENY. Treat this sample as non-authoritative until revised to exact approved paths and a separate route approval; do not deploy it as a production allowlist.
+- The same runbook explicitly returns 404 for internal Founder `/zalo-step-up` and `/zalo-login`, exposes only exact Founder browser login/session/logout locations, and prohibits a generic Founder location. This is design guidance, not proof of live proxy enforcement.
+- Search found no tracked production Caddyfile or deployed Nginx/IIS config. Local ignored config and actual machine state were intentionally not inspected. Therefore current public ingress exposure remains UNKNOWN, not proven secure or insecure. Existing documented release disposition remains DENY / BLOCKED.
+
+### Corrective observations / residual gaps
+
+- Client should treat a successful Zalo response with missing/non-boolean `founderRevoked` as unconfirmed rather than showing the generic success message. This is a client-side robustness gap; current server handler is expected to emit a boolean.
+- The runbook's broad Zalo prefix proxy sample conflicts with the stricter exact-route/unknown-path deny policy. Before any future deployment, replace it with individually enumerated approved route locations, after each route receives approval. No route approval is granted by this finding.
+- No endpoint was invoked, no service or proxy started, no ignored config inspected, and no source/config changed.
+
+### Next bounded audit
+
+- Inspect the remaining Zalo session endpoint behavior when Founder remote revocation fails (including whether stale Founder cookie can be retried on later requests), and compare with browser revalidation/timer lifecycle. Keep read-only; update this handoff on main. Do not inspect or alter local ignored proxy config without explicit authorization.
