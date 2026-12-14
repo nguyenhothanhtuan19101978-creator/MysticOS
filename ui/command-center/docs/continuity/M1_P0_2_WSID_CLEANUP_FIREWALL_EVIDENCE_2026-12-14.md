@@ -47,3 +47,26 @@ Because WSID was removed, no current WSID listener remains to test. No remote re
 The XOSOMB roadmap defines **B5** as independent archive/key custody. The WSID firewall/service investigation is not B5 evidence and must not be used to close or reopen that gate. Likewise, removing a third-party service does not establish MysticOS process fencing (P1), delegated-writer completeness, termination attestation, or production readiness.
 
 Production remains **BLOCKED** under the existing deployment gates. Preserve the original event and command output as the evidence source; do not infer facts beyond the observations recorded here.
+
+
+## Final closure — WSID and TCP/20271 firewall review
+
+Final operator-supplied ActiveStore query on 2026-12-14:
+
+- Enabled inbound Allow rules: **188**.
+- Exact/containing TCP/20271 inbound Allow rules: **0**.
+- Broad inbound Allow rules with `LocalPort=Any`: **50**.
+
+The exact-port query did not find an enabled inbound Allow rule whose protocol filter matched TCP/20271 and whose local-port filter contained `20271`. The 50 `LocalPort=Any` rules are recorded separately; they are not dedicated TCP/20271 rules and do not independently establish application reachability or external exposure.
+
+Closure decision:
+
+- WSID service: operator-confirmed removed; no matching service registration or process in the latest inventory.
+- TCP/20271: no current listener/connection observed and no dedicated/containing inbound Allow rule found in ActiveStore.
+- **WSID / Firewall investigation: CLOSED for this P0.2 evidence thread.**
+- Historical external reachability remains unproven; this closure is not a claim that the earlier listener was or was not remotely reachable.
+- No firewall, service, GPO, MysticOS source, or runtime configuration was changed by this investigation.
+
+## Next P0.2 evidence item
+
+Continue the previously defined read-only sequence with Windows System and Application event history for service installation/deletion and Wondershare/WSID installer events. Preserve event IDs, provider names, timestamps, and message text. Do not modify services, firewall rules, GPO, or MysticOS runtime. This is the next evidence item; it does not reopen the closed WSID/firewall finding.
