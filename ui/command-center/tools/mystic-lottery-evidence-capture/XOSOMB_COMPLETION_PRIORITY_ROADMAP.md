@@ -171,3 +171,18 @@ Machine 1 is not currently accessible to the operator. Its host identity, volume
 
 ### P1 disposition
 P1 remains **BLOCKED**. The M2 directory/ACL preparation is not Windows process fencing. Remaining evidence includes M1 inventory, complete writer/broker/handle inventory on both hosts, an approved service identity and launch boundary, supervisor-owned Job Object with breakaway prohibited, process-incarnation proof, signed termination/fencing evidence, and Windows integration tests. Production remains **BLOCKED**; no task, service, scheduler, route, or live capture was activated.
+
+
+## 7. M2 storage durability evidence checkpoint — 2026-12-14
+
+Read-only operator evidence for Machine 2:
+
+- Host is a desktop PC with no internal battery; operator confirms no external UPS is used. Battery report was generated, but no battery device was enumerated. This is consistent with the operator's desktop/no-battery statement.
+- Volume T: is NTFS 3.1, 4 KiB allocation units, HealthStatus Healthy, and was reported NOT Dirty. The underlying disk is KIOXIA KXG60ZNV256G NVMe, firmware AGHA4101, Microsoft stornvme driver 10.0.26100.9818; disk and physical-disk status were Healthy/Online.
+- Windows Storage Advanced Property for the exact PhysicalDisk reported IsDeviceCacheEnabled=True and IsPowerProtected=False.
+- Storage reliability counters reported temperature 29°C and wear 0; power-on hours and read/write error counters were unavailable. These values do not establish power-loss protection.
+- No nvme.exe or smartctl.exe was installed during discovery. No NVMe Identify Controller data, firmware-specific PLP declaration, VWC/Flush capability evidence, or witnessed power-loss test was obtained.
+- SQLite source review records WAL with synchronous=FULL for the reviewed stores. This is application/VFS-level commit protection, not proof that the device honors flushes through sudden power loss.
+- The immutable filesystem store syncs file content and publishes with a same-directory hard link; directory-entry sync is not provided and host/power-loss durability remains not proven. Process-crash tests do not close this gap.
+
+**Disposition:** M2 power-loss durability is OPEN / NOT VERIFIED. This checkpoint records evidence only; it is not owner risk acceptance, does not waive B4, and does not authorize production use. Do not initialize production SQLite stores, enable capture/scheduler/service/routes, alter device cache policy, or perform power interruption tests under this checkpoint. Revisit only with an explicit owner decision and deployment-specific evidence. Production remains BLOCKED.
