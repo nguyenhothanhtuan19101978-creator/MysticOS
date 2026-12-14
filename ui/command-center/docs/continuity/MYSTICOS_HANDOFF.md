@@ -2333,3 +2333,57 @@ Read-only review on `main`. No PowerShell, Windows ACL mutation, service start/s
 ### Recommended next scoped audit
 
 Inspect Zalo service bootstrap/process-supervision integration and the exact Windows launch environment for service identity, environment/secret injection, working directory, restart/stop behavior, and whether the documented operational sequence is enforced or only advisory. Read-only only; do not start or stop services or inspect secret values.
+
+
+## 2026-12-15 — Zalo bootstrap and process-supervision audit
+
+Read-only review of tracked source/docs on `main`; no bootstrap, service, process, SCM, task, or network endpoint was executed.
+
+### Evidence reviewed
+
+- `tools/zalo-auth-server/start.ts` — blob `44ba4c9289370903695a520c9fe61da22a7a2c7f`.
+- `tools/environment-bootstrap/bootstrap.mjs` — blob `05f3ff3e0c7ae25ed51ea283daa073362037f85a`.
+- `package.json` — blob `0ed325bafd628e3783327f2100bcb6fec73da83e`.
+- `docs/WINDOWS_SERVICE_ADAPTER_AUDIT.md` — blob `1151e92cedb433c7725a3978567f979ae1aa2615`.
+- `docs/WINDOWS_SERVICE_HEALTH_CONTRACT.md` — blob `ca48bf475c511f0583b3404feb150003f17ea78b`.
+- `tools/zalo-auth-server/health.integration.test.ts` — blob `76f787b52305e6c10b48deac4636ec39ef603044`.
+- Current handoff before append — blob `80ffbe728087f72eb14857349cdcc99be57bcd81`.
+
+### Startup and configuration facts
+
+- Package script `zalo:auth-server` runs `tsx tools/zalo-auth-server/start.ts` directly. There is no dedicated Zalo Windows service wrapper script in the reviewed package scripts.
+- The development bootstrap supports `start`, `check`, and `preview`. `check` validates local configuration and Founder preflight without starting services or changing files.
+- When Zalo config is present, bootstrap requires complete Founder Auth config and the Founder step-up issuer URL; it refuses Zalo-only login startup. In start/preview modes it starts Founder Auth first, waits for its TCP port, then starts Zalo Auth and waits for its TCP port.
+- Bootstrap's Zalo configuration inventory does not include `MYSTICOS_ZALO_AUTH_DB_PATH` or `MYSTICOS_ZALO_AUTH_PORT` in its required variable list; it validates those when supplied and otherwise uses the service defaults.
+- Zalo entry point reads secrets/config from `process.env`, validates local formats, fixes the bind host to loopback, and defaults the DB path to `resolve(process.cwd(), "data", "zalo-auth", "auth.sqlite")`. A supervisor must therefore set a deliberate working directory or supply a persistent absolute DB path.
+- Bootstrap starts child Node processes with `cwd: root`, `env: process.env`, and inherited stdio. The complete parent environment is inherited; no dedicated secret-manager fetch, per-service environment allow-list, or environment scrubbing layer is implemented in this bootstrap.
+- The service itself logs only listener host, port, callback origin, and allowed-origin count in its startup message. This source-level observation does not establish what an external supervisor or host logging system records.
+
+### Process lifecycle and supervision facts
+
+- Bootstrap tracks child processes in memory. An unexpected child `exit` sets the parent exit code and invokes `stopChildren()` for remaining children.
+- `stopChildren()` iterates children in reverse start order and calls `child.kill()`; SIGINT/SIGTERM handlers invoke the same function.
+- Bootstrap has no explicit child-exit wait/timeout/escalation protocol in `stopChildren()`, no Windows Job Object assignment, no detached process-group policy, no SCM integration, and no restart/backoff loop in the reviewed source.
+- Bootstrap waits for a TCP connection to the configured port (up to 10 seconds) before proceeding. That is a listener check, not the Zalo HTTP readiness contract and not process identity verification.
+- Zalo entry point registers SIGINT/SIGTERM handlers. Shutdown waits for `server.close` callback, then calls `store.close()` and `identities?.close()`; there is no per-resource exception isolation or forced-shutdown deadline in this callback.
+- `docs/WINDOWS_SERVICE_ADAPTER_AUDIT.md` explicitly records WinSW/Caddy versions/checksums, service identities, NTFS ACLs, startup dependencies, restart policy, log rotation, and rollback as unimplemented. No service installer or SCM activation is authorized.
+- Health contract defines local live/ready probes; the health contract and staging manifest do not themselves install or supervise services. The foreground monitor is explicitly not a Windows service or boot-time scheduled task.
+
+### Test and deployment evidence boundaries
+
+- Zalo health integration test spawns the real entry point with synthetic config, temporary SQLite path, inherited environment plus test overrides, and a dynamically reserved loopback port. It checks fixed live/ready responses and an unknown route, then sends SIGTERM during cleanup.
+- This test establishes a synthetic child-process startup/HTTP path only. It does not establish SCM installation, service SID behavior, service account isolation, environment secrecy, restart policy, Job Object behavior, forced parent termination, production secret injection, or deployed DB working directory.
+- The operations audit's staging inventory and readiness reports are source/config metadata checks. They do not prove actual runtime process identity, actual SCM registration, environment parity, or production readiness.
+- No evidence reviewed establishes an installed Zalo Windows service, its service account, a scheduled task, a production supervisor, an actual persistent DB path, or a runtime restart/stop policy.
+
+### Risks and constraints
+
+- Running `npm run mysticos:bootstrap` with complete Founder/Zalo configuration is an active start operation; it was not invoked. Do not use it as a read-only diagnostic.
+- Inheriting the full bootstrap environment broadens the set of variables visible to every child process. Production supervision should use a deliberately scoped service environment and protected secret delivery, not the developer bootstrap environment.
+- TCP-port availability/wait checks do not prove application readiness or ownership of the responding listener. Existing manifest health checks separately document endpoint-identity limitations.
+- The bootstrap's parent/child shutdown logic is development orchestration, not a proven Windows process-tree containment mechanism. No Job Object or SCM recovery behavior is established.
+- No source changes authorized; no services, tasks, processes, SCM entries, secrets, or machine configuration were inspected or modified.
+
+### Recommended next scoped audit
+
+Review the Windows Operations Manager installer/adapter design and staging manifest against the actual Zalo entry point: exact executable/arguments, service identity, working directory, environment variable allow-list, dependencies, stop timeout, process-tree containment, restart policy, logs, and rollback. Confirm whether an installer exists or the design is still documentation-only. Keep the audit read-only; do not install or start anything.
