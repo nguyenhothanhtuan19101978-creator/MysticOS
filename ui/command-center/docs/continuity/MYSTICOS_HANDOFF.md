@@ -1921,3 +1921,55 @@ Read-only source audit of current `main`; no scripts, provisioning, services, or
 - Preflight cleanup on close failure: not isolated; possible short-circuit before remaining closes/key zeroization.
 - No observed inconsistency in step-up activation semantics between preflight and runtime for key-pair enablement. The nonce-path-only case is deliberately FAIL in preflight and ignored as an enabling signal by runtime.
 - No preflight command, setup script, service, provisioning action, or live filesystem inspection was performed. Findings are source-level only; no source changes authorized.
+
+
+## 2026-12-15 — Founder Auth credential lifecycle / rotation audit
+
+Read-only source audit of current `main`; no credential provisioning, replacement, service, or live filesystem operation was performed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/FileFounderCredentialStore.ts` — blob `f3225eefdb8febaf8f865346c7fd52b5391d5566`.
+- `tools/founder-auth-server/FileFounderCredentialStore.test.ts` — blob `71e75987105f4bb93df47be1fe292362a1381907`.
+- `tools/founder-auth-server/FounderProvisioningPolicy.ts` — blob `fde7b136a36fe2eb87923b505ac3e443237f8fe7`.
+- `tools/founder-auth-server/FounderCredentialAuthenticator.ts` — blob `3a4af1ff5a84b3b1e7a2a9d789f972dc594f8123`.
+- `tools/founder-auth-server/FounderCredentialAuthenticator.test.ts` — blob `d698435d655506e92429edbf1ad8895044467483`.
+- `tools/founder-auth-server/FounderSecretVerifier.ts` — blob `4ad0ff098d4a7a180b9fc23dcb56419805abb1cb`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.test.ts` — blob `3c8f75bc04ac9c47ed82a24d72935c65882a18e8`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+
+### Provisioning and persistence
+
+- Credential provisioning is explicitly create-once. `provision()` rejects an existing credential; no replacement/rotation method exists in the inspected store.
+- Provisioning snapshots the caller record before awaiting, validates an exact versioned schema, creates a private directory where possible, acquires an exclusive `.lock` file, writes a random temporary file, syncs it, and publishes via hard link. The hard-link publication fails rather than overwriting an existing destination. POSIX additionally syncs the parent directory.
+- Lock recovery is intentionally manual: no stale-lock auto-recovery. A crash can leave a lock requiring operator inspection.
+- Temporary file and lock cleanup is best-effort in `finally`; cleanup errors are swallowed. No injected-failure test verifies recovery after write/sync/link/close/unlink failures.
+- On POSIX, directory/file group/world permission bits are rejected. On Windows, the store deliberately skips POSIX mode checks; it does not inspect or enforce NTFS ACLs. ACL correctness therefore depends on the separate local setup/deployment process, not the credential store itself.
+- `load()` opens with `O_NOFOLLOW` where supported, checks regular-file type, permissions, size limit, parses JSON, and enforces exact schema/verifier format. It returns a defensive copy. Plaintext secret is not persisted.
+- The verifier uses scrypt with fixed supported parameters, random salt, timing-safe comparison, and best-effort clearing of application-owned temporary buffers.
+
+### Authentication and session invalidation
+
+- Authenticator returns the exact credential snapshot whose verifier matched. Session login re-reads and compares that snapshot, validates active verified Founder identity, then re-reads after the asynchronous identity lookup before issuing a session.
+- Every session stores a SHA-256 binding over the canonical tuple of schema version, Founder ID, verifier, device fingerprint, and creation timestamp; it does not store the verifier itself.
+- Every session resolution reloads credential and compares binding. A changed, missing, or unreadable credential causes `clearSessions()`; this clears the configured durable session store when present. Identity registry is also revalidated on every resolution.
+- Thus old sessions are invalidated by credential snapshot replacement/removal at resolution time, even without a separate per-token rotation revoke operation. This is source-level behavior; no live rotation was performed.
+- `start.ts` metadata readiness calls `isProvisioned()`, which checks path/file metadata but does not parse or validate credential contents. Actual credential validation occurs when authentication loads the record. A malformed but metadata-valid file can therefore leave the HTTP server started while authentication fails closed later.
+
+### Test coverage and gaps
+
+- Store tests cover create-once, concurrent competing writers (exactly one wins), existing lock, malformed JSON, unknown schema fields, legacy verifier rejection, symlink rejection on non-Windows, private POSIX directory mode, and absolute-path requirement.
+- Authenticator tests cover valid/invalid secret, rate limiting under concurrent attempts, defensive credential snapshot, absent credential, and invalid source key.
+- Session tests cover credential/identity validation and shared SQLite sessions/revocation. The inspected test excerpts do not establish a test that replaces the credential snapshot after a durable session is issued and then asserts the durable session store is cleared.
+- No explicit credential rotation workflow, atomic replacement/rollback contract, stale-lock recovery procedure automation, or end-to-end rotation test was found in the inspected files.
+
+### Disposition
+
+- Create-only provisioning and non-overwriting atomic publication: implemented.
+- Plaintext secret storage: not present; scrypt verifier only.
+- POSIX private-mode enforcement: implemented; Windows NTFS ACL enforcement is external to Node store.
+- Credential replacement invalidates old sessions on subsequent resolution: implemented through credential binding and durable `clearSessions()`.
+- Credential rotation lifecycle: not implemented in the inspected store; operational replacement remains an external procedure and is not covered by an application-level rotation contract.
+- Provisioning cleanup failure and durable-session invalidation after replacement: targeted test gaps.
+- No source change authorized; no credentials, ACLs, local files, or running services were accessed.
