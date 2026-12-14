@@ -52,7 +52,7 @@ describe("SqliteFounderIdentityReadOnlyResolver", () => {
     )).toThrow();
     readOnlyConnection.close();
 
-    const missing = join(tmpdir(), "mysticos-missing-founder-registry.sqlite");
+    const missing = join(directories[0], "missing.sqlite");
     expect(() => new SqliteFounderIdentityReadOnlyResolver(missing)).toThrow();
   });
 
