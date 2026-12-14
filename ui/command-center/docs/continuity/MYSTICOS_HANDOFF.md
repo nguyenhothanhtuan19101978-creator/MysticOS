@@ -2029,3 +2029,57 @@ Read-only audit of current `main`; no authentication requests, services, or runt
 - Shared proxy bucket: potential collateral lockout when multiple users share one trusted proxy peer.
 - Limiter clock/dependency exception handling: not isolated at HTTP boundary.
 - No source change authorized; no service, endpoint, or live traffic was exercised.
+
+
+## 2026-12-15 — Founder Auth session capacity and concurrency audit
+
+Read-only source/test audit on current `main`. No service, endpoint, local database, or live session was accessed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.test.ts` — blob `3c8f75bc04ac9c47ed82a24d72935c65882a18e8`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` — blob `1c6c6d1a28b92de20e04f6f43f9f3d9d2a68c0ef`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.test.ts` — blob `d03289b5c097257aae960a86e37b647a3549be92`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+
+### Capacity and persistence
+
+- Production composition root constructs `SqliteFounderAuthenticationSessionStore` and passes it to the session service. The service default capacity is 128 active sessions; production does not override it.
+- SQLite `create()` uses `BEGIN IMMEDIATE`, prunes expired rows, counts rows, checks the supplied capacity, inserts and commits within one transaction. This serializes competing writers and makes capacity enforcement atomic across independent connections/processes sharing the same database.
+- Store tests cover capacity enforcement across two independent store instances; service tests cover concurrent login issuance with a reduced capacity (2) and confirm exactly two of four attempts issue sessions.
+- The in-memory fallback also enforces capacity synchronously, but is not the production composition and is not durable/shared.
+- The session DB is persistent and stores only token digests plus identity/session metadata and a credential-binding digest; raw bearer tokens are not stored.
+
+### Expiry and pruning
+
+- Default idle timeout is 15 minutes; absolute lifetime is 8 hours. Expiry is checked at the exact boundary and also rejects clock rollback relative to session timestamps.
+- Login calls service-level pruning before persistence. SQLite `create()` independently prunes again inside its capacity transaction, so expired rows cannot consume capacity during a successful create even if another writer races.
+- Resolve checks expiry and deletes the presented expired row. There is no background cleanup timer or startup-wide prune in the inspected service/store. Expired dormant rows can remain on disk until a later login/create or that session's resolve; they are removed before capacity is granted to a new login.
+- Tests cover idle expiry, absolute lifetime, exact expiry boundaries, pruning both expiry classes, and capacity reuse after expiry.
+
+### Concurrency and revocation
+
+- SQLite `touch()` updates only the matching token digest + session ID and only when stored `last_active_at_ms <= now`; a stale or deleted row cannot be recreated by touch.
+- Resolve re-reads the session after asynchronous credential and identity checks, verifies the same session ID, checks expiry, then touches it. Logout/revoke during the asynchronous credential revalidation is explicitly tested: resolve returns null and does not resurrect the deleted session.
+- Independent store instances share session visibility and revocation; tests prove a revoke through one instance is observed by the other.
+- Identity revocation/unavailability and credential removal/unreadability clear all sessions; tests cover those fail-closed paths.
+- Session creation's transaction and resolve/revoke's conditional row operations provide database-level coordination. A concurrent resolve may legitimately complete if its successful touch linearizes before a later revoke; the inspected code does not show a resurrection path after a completed deletion.
+
+### Failure handling and residual gaps
+
+- Service persistence catches SQLite create failures and returns null; read/get, touch, delete, count, and clear operations are guarded by service-level catches or safe fallback results. A store failure therefore denies the affected session operation rather than issuing a token.
+- SQLite `create()` begins `BEGIN IMMEDIATE` before entering its transaction try/catch; the service's persistence wrapper catches a begin failure. Within the transaction catch, a failing `ROLLBACK` could replace the original exception, but the service still catches the resulting failure and returns null.
+- SQLite `close()` sets `closed = true` before calling `database.close()`; if close throws, subsequent close calls return early and cannot retry. This is a shutdown cleanup limitation already identified in the prior shutdown audit.
+- No injected SQLite busy/locked, disk-full, commit failure, rollback failure, process-crash-during-transaction, or close-failure tests were found in the inspected session-store tests.
+- The service's `activeSessionCount` reports the physical row count and does not itself prune; it can include expired dormant rows until a prune/resolve occurs. Capacity creation still prunes transactionally before counting.
+- No evidence of an active-session capacity bypass was found in the inspected production SQLite path. No source changes authorized.
+
+### Disposition
+
+- Default capacity 128 and atomic cross-connection enforcement: implemented.
+- Idle/absolute expiry and capacity reclamation: implemented; cleanup is demand-driven, not background.
+- Login/revoke/resolve concurrency: guarded by transaction and conditional re-read/update; logout-during-resolve regression test exists.
+- Durable multi-instance session sharing and revocation: implemented and tested.
+- SQLite failure-injection/crash/close retry coverage: incomplete.
+- No live session state or production database was accessed.
