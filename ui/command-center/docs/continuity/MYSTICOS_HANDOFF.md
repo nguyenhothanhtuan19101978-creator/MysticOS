@@ -2287,3 +2287,49 @@ Read-only source/test audit on `main`; no source changes, service starts, live D
 ### Recommended next scoped audit
 
 Inspect the Zalo startup/shutdown and filesystem-permission implementation plus existing operational documentation for database path ownership, ACL inheritance, WAL sidecar handling, backup/restore, and key-rotation procedures. Keep the work read-only; do not create or copy production database files.
+
+
+## 2026-12-15 — Zalo startup/shutdown, ACL and operational recovery audit
+
+Read-only review on `main`. No PowerShell, Windows ACL mutation, service start/stop, production filesystem access, backup, or restore was performed.
+
+### Evidence reviewed
+
+- `tools/zalo-auth-server/SqliteStoragePermissions.ts` — blob `1959d4534fed39234149ddcf3ddb5dd4fb3ef943`.
+- `tools/zalo-auth-server/SqliteStoragePermissions.test.ts` — blob `3ade18f244b4c7e09d41a12a84a8ff86c8484e26`.
+- `tools/zalo-auth-server/start.ts` — blob `44ba4c9289370903695a520c9fe61da22a7a2c7f`.
+- `docs/integrations/ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md` — blob `7299fc581515b8b7dc001160b266e2049a40928c`.
+- `docs/integrations/ZALO_SOCIAL_LOGIN.md` — blob `607acbb2e3386c3d1dc9603204f566c58dfefa22`.
+- Current handoff before append — blob `bcfda244ca3fcaec94935bbf3d7f48e7693378d8`.
+
+### ACL and filesystem behavior established by source
+
+- On Windows, `restrictWindowsSqliteAcl` obtains the current process SID with `whoami.exe`; it then invokes `icacls /reset`, `/inheritance:r`, and `/grant:r`. Directory grants use `(OI)(CI)F`; file grants use `F`. The explicit allow-list is service SID, SYSTEM, and local Administrators.
+- The helper fails closed when the target does not exist or the service SID cannot be parsed. `execFileSync` command failures propagate. On non-Windows platforms the helper is a no-op.
+- Unit tests mock the command runner and assert argument sequences. They do not run `icacls`, verify resulting NTFS ACLs, test inheritance on a real volume, or exercise a restricted service account.
+- Zalo startup creates the immediate DB parent directory if absent, chmods it to 0700, and invokes Windows directory ACL restriction before opening the Zalo store. It opens the store, chmods the main DB to 0600, then restricts the main DB file ACL. It applies file ACL restriction to `-wal` and `-shm` only if they already exist at that point.
+- Directory inheritance is intended to protect future sidecars. Actual inherited ACLs and sidecar creation behavior were not verified on Windows.
+- For a custom DB path, startup restricts the immediate parent directory, not every ancestor or the containing volume. The source does not validate the complete ancestor chain or explicitly reject reparse points/symlinked paths in the Zalo startup path.
+- POSIX chmod semantics do not establish Windows ACL state. On Windows, the actual access boundary depends on successful `icacls` operations and the filesystem's behavior.
+
+### Startup/shutdown and documentation findings
+
+- The SQLite store is opened before optional Founder identity registry initialization and before main DB file/sidecar ACL hardening completes. There is no encompassing startup rollback/finally that closes already-opened handles if a later initialization or ACL operation throws. Startup failure after store open can therefore leave handles until process termination.
+- Shutdown waits for `server.close` callback, then calls `store.close()` followed by `identities?.close()`. The calls are not individually guarded; if store close throws, identity registry close is skipped. No injected close-failure test was found for this Zalo shutdown path.
+- Runbook states Windows ACLs must be explicitly configured and says the application does not replace Windows ACL administration, while source actively resets and applies ACLs with `icacls` for the Zalo DB directory, main file, and existing sidecars. This is a documentation mismatch: operator responsibility remains for ancestors/volume, service identity setup, policy validation, and real ACL verification, but the source does attempt ACL mutation itself.
+- Runbook and Social Login guide do document local-filesystem-only deployment, no SMB/NFS or multi-host sharing, persistent path, WAL/SHM protection, backup with clean stop or SQLite-consistent online backup, matching App Secret Key preservation, schema backup before upgrade, no automated backup/restore, and key rotation consequences.
+- Changing the Zalo App Secret Key changes the HKDF-derived PKCE encryption key; pre-rotation pending OAuth verifier ciphertext cannot be decrypted. Existing Zalo sessions are keyed by token digest and are not encrypted with this key. The docs state users can retry pending OAuth login after rotation.
+- Founder runbook requires coordinated rotation of the distinct Founder step-up signing and service keys, updating both services in a controlled maintenance window and verifying a new exchange. This is operational guidance, not an executed/verified procedure.
+- The runbook says cleanly stop services before offline DB maintenance and wait for process exit. No automated backup/restore or key-rotation workflow is present in the inspected Zalo source.
+
+### Residual risks / boundaries
+
+- ACL unit tests establish intended command arguments only, not effective permissions. Windows ACL inheritance, service SID identity, admin/SYSTEM access, and WAL/SHM protection remain runtime/deployment UNKNOWN.
+- If ACL hardening fails after the SQLite store is opened, the startup process has no local cleanup path for that handle. No service listener is reached in that failure path, but resource cleanup is not guaranteed before process exit.
+- A custom path beneath a broadly accessible ancestor may retain exposure through ancestor traversal or alternate access paths; immediate-parent ACL hardening alone does not prove whole-volume isolation.
+- No evidence in this audit establishes a production data root, deployed service identity, actual ACLs, backup schedule, restore test, key escrow, or key rotation execution.
+- No source changes authorized; no live service or filesystem state was changed.
+
+### Recommended next scoped audit
+
+Inspect Zalo service bootstrap/process-supervision integration and the exact Windows launch environment for service identity, environment/secret injection, working directory, restart/stop behavior, and whether the documented operational sequence is enforced or only advisory. Read-only only; do not start or stop services or inspect secret values.
