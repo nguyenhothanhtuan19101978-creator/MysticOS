@@ -2731,5 +2731,4 @@ Authorized implementation checkpoint. Changes were committed directly to `main`;
 
 ### Commit
 
-- Final checkpoint commit: to be filled from the GitHub update result.
-- Handoff blob: to be filled from the GitHub update result.
+- Implementation checkpoint commit: `0f983bdb745185e3ddd78289fe08f79401136e3c`.
