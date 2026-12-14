@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, isAbsolute } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { FounderStepUpIdentityResolver } from "../auth-contracts/FounderStepUpProof.js";
 
@@ -69,7 +69,7 @@ export class SqliteFounderIdentityReadOnlyResolver implements FounderStepUpIdent
   constructor(databasePath: string) {
     if (
       typeof databasePath !== "string" ||
-      databasePath.length === 0 ||
+      !isAbsolute(databasePath) ||
       databasePath === ":memory:"
     ) {
       throw new Error("Founder identity resolver requires an existing absolute SQLite path");
