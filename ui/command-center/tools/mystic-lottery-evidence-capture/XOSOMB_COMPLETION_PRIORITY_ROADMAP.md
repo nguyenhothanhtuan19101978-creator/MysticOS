@@ -502,3 +502,17 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
 - The FileCoAuth parent process identity is known only to the `svchost.exe` process level. The hosting service and its relationship to OneDrive/Office coauthoring remain unverified.
 - No sync root, protected Data Root access, open-handle inventory or delegated-write capability is established by this process tree.
 - No process or service was stopped or reconfigured. No registry, storage, ACL, task or application state was changed. P1 and production remain **BLOCKED**.
+
+
+## 15. Machine 1 FileCoAuth service-host and signature verification — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
+
+- PID 884 (`svchost.exe -k DcomLaunch -p`) hosts five running services: `BrokerInfrastructure`, `DcomLaunch`, `PlugPlay`, `Power` and `SystemEventsBroker`. All five report `LocalSystem`; four are configured Automatic and `PlugPlay` Manual.
+- PID 660 is `services.exe`, parent PID 588, created 2026-12-14 16:02:45. Its CIM `ExecutablePath` and `CommandLine` fields were blank.
+- The local `FileCoAuth.exe` Authenticode signature reports `Valid`, with signer `CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`.
+
+**Disposition and scope**
+- The evidence identifies the parent as a shared Windows DCOM-launch service host, not a OneDrive-specific service host. The five hosted services are not individually attributable as the creator/owner of `FileCoAuth.exe` from this snapshot.
+- The valid Microsoft signature supports binary publisher authenticity; it does not establish the process's current activity, sync scope, Data Root access, open handles or delegated-write capability.
+- No process or service was stopped or reconfigured. No registry, storage, ACL, task or application state was changed. P1 and production remain **BLOCKED**.
