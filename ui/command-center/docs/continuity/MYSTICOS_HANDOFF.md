@@ -1167,3 +1167,40 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 3. Trace the origin and validation of `responsePlan.approved` and governance decision approval to determine whether any trusted reviewer identity or durable approval record exists at the enforcement boundary.
 4. Reconcile the UI component variants and stale/unmounted legacy Founder surfaces; do not modify source until the user authorizes a repair scope.
 5. Continue read-only on `main`; no branches/PRs, no CI, no service start, no provisioning or configuration/ACL changes.
+
+
+## Runtime command catalog and Founder packet validation audit — 2026-12-15
+
+### Registered command catalog
+- The active `registerCommands()` module side-effect imports `RuntimeHealingCommandHandlers` and `RuntimeCommandHandlers`, then registers the generic RuntimeCommandService bus observer.
+- Exact IDs registered by the reviewed handlers:
+  - Generic: `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, `ACTIVATE_COMPANION`.
+  - Runtime Healing: `RUNTIME_HEALING_STATUS`, `RUNTIME_HEALING_ANALYZE`, `RUNTIME_HEALING_EXECUTE`.
+- `RuntimeCommandRegistry.register(id, handler)` accepts any string key. `execute(id, payload)` performs a Map lookup and invokes the matching handler; it has no allowlist, caller identity, session, capability, domain, source or payload-schema validation. Unknown IDs return false.
+- The registry handler type is declared `(payload?: unknown) => void`. The two async Runtime Healing handlers are registered despite this void contract; `execute()` does not await or return their Promise. `RuntimeCommandBus.dispatch()` ignores the registry boolean and then invokes every bus-level observer. A successful dispatch return is not evidence that the registry handler completed successfully.
+- The three Runtime Healing handlers currently ignore their payload and resolve `Kernel.getInstance().get("runtime-healing")`. The ordinary Kernel bootstrap does not register that service, so the handlers fail at service resolution in the reviewed default boot composition. This does not make the registry boundary safe: it is a missing dependency, not an authorization control.
+
+### Runtime command and Founder packet schemas
+- `RuntimeCommand.type` is an unrestricted `string`; `source` is also a string. No discriminated union or compile-time allowlist constrains command IDs at the bus boundary.
+- `FounderRuntimeCommandPacket.command` is an unrestricted `string`; its `domain` is limited to CONSTITUTION, RUNTIME, EMERGENCY or COMMAND_CENTER. `source: "FOUNDER"` and `authority: "FOUNDER"` are literal data fields, not authenticated identity evidence.
+- `FounderRuntimeCommandBusBridge.dispatch(packet)` copies `packet.command` directly to `RuntimeCommand.type`, then dispatches it. There is no runtime validation of the packet's command/domain/source/authority or caller session at this bridge.
+- Therefore, if a caller can reach the bridge with a packet, the packet schema does not constrain command to the seven registered IDs. An arbitrary string with no registry handler becomes a no-op at the registry layer, but any matching registered ID is dispatched without an authorization check at this boundary.
+
+### Founder kernel decision construction
+- `FounderSovereigntyCommandKernel.execute(request)` sets `accepted = request.founderAuthorized`. The boolean is supplied by the caller; the kernel does not resolve Founder Auth server session, principal, step-up proof, capability or token.
+- `FounderRuntimeIntentTranslator.translate(decision)` checks only `decision.accepted`; it copies the command/domain and assigns authority labels. `FounderCommandExecutionRouter.execute(intent)` returns `executed: true` without dispatching to a policy/authorization engine or checking the command against an allowlist.
+- `FounderSovereigntyAuthorityValidationEngine.validate()` likewise accepts caller-supplied booleans `founderIdentityConfirmed` and `sovereigntyTokenValid`. It does not verify those assertions against Founder Auth. Search found its concrete use in the full lifecycle test, not in the reviewed production Founder command integration chain.
+- The Founder bridge chain therefore trusts caller-constructed decision state and packet fields. This is a source-level trust-boundary defect if/when the chain is wired to a production caller. It is not evidence that the active Founder UI currently exposes a reachable exploit path; the prior composition trace found no production decision producer/caller and the boot-created binding is discarded.
+
+### Security disposition
+- Confirmed design gap: generic RuntimeCommandBus/Registry does not enforce principal/session/capability authorization, command allowlisting or async completion semantics.
+- Confirmed Founder bridge design gap: command ID is an unrestricted string and authority/source fields are self-asserted; the kernel's acceptance boolean is caller-controlled.
+- Runtime Healing commands are registered in the command module but currently cannot resolve their service in the ordinary Kernel bootstrap. Do not infer live healing execution from registration alone.
+- No evidence in this trace establishes a reachable active UI-to-Founder-bridge path or a remotely accessible command endpoint. Keep reachability and exploitability conclusions separate from the confirmed source-level boundary weaknesses.
+- No source, test, configuration, credential, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace active imports and start calls for `RuntimeSecurityEventListener`, `SecurityRuntimeEventBridge`, `SecurityRuntimeCoordinatorListener` and `ActionExecutor`; establish which event-driven dispatch sources actually subscribe or load during normal application boot.
+2. Trace the provenance of `responsePlan.approved`, `SecurityGovernanceDecisionService.approveDecision()` and any approval UI/caller; determine whether approval is bound to an authenticated reviewer and durable audit evidence.
+3. Verify the exact set of callers that can construct Founder packets and whether any production boundary validates them before `FounderRuntimeCommandBusBridge.dispatch()`.
+4. Keep source repair out of scope until explicitly authorized; continue read-only on `main`, no branches/PRs, no CI, no service start or environment changes.
