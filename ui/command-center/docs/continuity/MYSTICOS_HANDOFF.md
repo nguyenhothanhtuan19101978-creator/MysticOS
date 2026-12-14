@@ -1874,3 +1874,50 @@ Read-only audit of current `main`; no source, configuration, runtime, or machine
 - Startup failure-injection tests for partial initialization and handle cleanup: not located in the inspected source/test scope.
 - No startup command, service, live database, or signal was executed. No source changes authorized.
 - Recommended future bounded remediation, only if authorized: validate all pure configuration and key material before opening stores; then acquire resources under a single guarded initialization scope that closes already-opened resources in reverse order on failure, preserving the original startup error while reporting cleanup failures separately. Add targeted failure-injection tests for each acquisition boundary.
+
+
+## 2026-12-15 — Founder Auth preflight / provisioning consistency audit
+
+Read-only source audit of current `main`; no scripts, provisioning, services, or machine state were executed or changed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/preflight.ts` — blob `7788c4a23a68bd228f2804c2e54e9f2ae7f74e5e`.
+- `tools/founder-auth-server/preflight.test.ts` — blob `3363c71f3427641bd159284d3b20c057cc217b6e`.
+- `tools/founder-auth-server/FounderProvisioningPolicy.ts` — source inspected on current `main`.
+- `tools/founder-auth-server/FounderAuthenticationHostPolicy.ts` — blob `f62ec629a888eb3da8f63d51ac419e46ad00479d`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` — blob `1c6c6d1a28b92de20e04f6f43f9f3d9d2a68c0ef`.
+- `tools/founder-auth-server/SqliteFounderIdentityRegistry.ts` — blob `717553e3964b33cecb5b69393a316c29165b9407`.
+- `tools/founder-auth-server/SqliteFounderStepUpServiceNonceStore.ts` — blob `2428f1883a21a8f2c28c6120a777d7cee276535b`.
+- `scripts/mysticos-auth-local-session.ps1` — blob `ce017500079bb2672c6171e83d9f719acae0b8e8`.
+- `docs/integrations/ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md` — blob `7299fc581515b8b7dc001160b266e2049a40928c`.
+
+### Preflight behavior
+
+- Preflight documents and implements a read-only check: SQLite connections use `readOnly: true`; it runs `PRAGMA quick_check`, verifies expected schema versions and required table columns, validates the identity audit hash chain, and checks credential-to-identity binding.
+- It does not create directories, create SQLite schemas, provision identities, or start listeners.
+- Registry DB must already exist and pass path/integrity/schema checks. Session and nonce DB files may be absent when their parent directory is valid; preflight reports WARN because runtime initializes those databases on first startup.
+- Windows path inspection deliberately reports WARN for NTFS ACL verification rather than claiming ACL correctness. Credential-file ACL is also a WARN on Windows.
+- Preflight closes read-only SQLite handles and zeroizes temporary key buffers in a `finally` block. However, close calls and buffer zeroization are sequential in that same block without independent guards. If an earlier `close()` throws, later closes and key-buffer zeroization may be skipped; this is consistent with the broader cleanup-error-path finding.
+- Preflight tests cover valid provisioned credential/identity, valid step-up configuration, missing nonce DB as WARN without creating it, and identical keys failing without disclosing key values. The inspected test file does not inject close failures or test cleanup continuation.
+
+### Runtime and local setup consistency
+
+- Runtime requires absolute credential, identity-registry, and session DB paths. The identity registry must be provisioned beforehand; the session DB may be created by its SQLite store during startup.
+- Runtime treats step-up as configured when either signing or service key is present; then it requires both canonical base64url keys (minimum 32 decoded bytes), distinct key values, trusted proxy loopback `127.0.0.1`, and an absolute nonce DB path. A nonce DB path alone does not enable runtime step-up.
+- Preflight similarly treats either key as enabling step-up and rejects incomplete key configuration; nonce path without keys is a FAIL. When neither keys nor nonce path are configured, it reports WARN that step-up is not configured.
+- SQLite constructors enforce real, non-symlink parent directories and on non-Windows platforms private directory/file modes; they create the DB and initialize schema as needed. Windows ACL correctness is not enforced by these Node constructors in the inspected code.
+- The local PowerShell setup script separately checks ACLs for local Auth data directories, config, credential, registry and existing session/nonce DB files. It requires FullControl for the current user and SYSTEM and blocks unexpected principals/deny rules. It then runs read-only preflight in the same process. This script is local-development orchestration and was not executed during this audit.
+- The operations runbook requires private pre-existing parent directories for identity, session, and nonce stores and explicitly assigns Windows NTFS ACL administration to deployment operations. It is guidance, not evidence of deployed ACL state.
+- `FounderProvisioningPolicy.resolveFounderCredentialFilePath` enforces an absolute credential path; it does not itself prove file ACL, directory ACL, or existence.
+
+### Disposition
+
+- Read-only preflight and SQLite integrity/schema checks: implemented.
+- Credential ↔ active verified identity binding: checked.
+- Missing session/nonce DB first-start behavior: explicit WARN; runtime initializes them.
+- Windows ACL verification: external local setup/operations responsibility; preflight does not assert PASS.
+- Preflight cleanup on close failure: not isolated; possible short-circuit before remaining closes/key zeroization.
+- No observed inconsistency in step-up activation semantics between preflight and runtime for key-pair enablement. The nonce-path-only case is deliberately FAIL in preflight and ignored as an enabling signal by runtime.
+- No preflight command, setup script, service, provisioning action, or live filesystem inspection was performed. Findings are source-level only; no source changes authorized.
