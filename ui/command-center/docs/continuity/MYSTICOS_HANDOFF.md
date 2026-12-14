@@ -2606,3 +2606,57 @@ Read-only source/docs/manifest inspection. No live service, Windows account/SID,
 Before implementation, explicitly define three principals: (1) one controlled migration/provisioning operator identity, (2) Founder Auth runtime, and (3) Zalo Auth runtime. Prefer a dedicated migration/provisioning path and a resolver-only Zalo connection that does not run schema migrations or require registry write permission. Then specify and validate the NTFS directory/main DB/WAL/SHM ACLs for the actual SIDs, including how SQLite creates and accesses sidecars. Retain local NTFS only; no SMB/NFS or multi-host use. Add tests for the selected read-only connection contract and a Windows integration validation under the actual service identities before production approval.
 
 No source/configuration changes, tests, provisioning/revocation, service installation, ACL changes, DB access, or runtime verification were performed.
+
+
+## 2026-12-15 — Zalo read-only Founder registry resolver feasibility audit
+
+Read-only review of current main, exact Node.js 24.18.0 API documentation, and SQLite WAL documentation. No source changes, tests, runtime, live DB, service identity, ACL, or sidecar inspection performed.
+
+### Evidence reviewed
+
+- tools/auth-contracts/FounderStepUpProof.ts — blob 6b20fa439bfdf0fe14bd714c16533b17be53ab44.
+- tools/founder-auth-server/SqliteFounderIdentityRegistry.ts — blob 717553e3964b33cecb5b69393a316c29165b9407.
+- tools/founder-auth-server/SqliteFounderIdentityRegistry.test.ts — blob a525fbcd278df1bb857cd64d52e1b5c94f3e76bc.
+- tools/zalo-auth-server/start.ts — blob 44ba4c9289370903695a520c9fe61da22a7a2c7f.
+- tools/zalo-auth-server/FounderStepUpProofAdapter.ts — blob aba71d7f7d55254c6500cf26283d88da59dc1988.
+- tools/zalo-auth-server/FounderZaloStepUp.process.integration.test.ts — blob 81d2e04522fe64d75e50d0f22ee666c59c3c3958.
+- package.json — blob 0ed325bafd628e3783327f2100bcb6fec73da83e.
+- Handoff before this append — blob 199961241c69a7bb03b2dd75abcd7823c68a4282.
+- Node.js v24.18.0 SQLite API documentation: https://nodejs.org/download/release/v24.18.0/docs/api/sqlite.html (DatabaseSync readOnly option).
+- SQLite WAL documentation: https://www.sqlite.org/wal.html (read-only WAL requirements and same-host limitation).
+
+### Resolver contract and dependency seam
+
+- FounderStepUpIdentityResolver requires only resolve(identityId), returning identity ID/type/verified/active or null. It contains no write, migration, close, or SQLite-specific methods.
+- FounderStepUpProofAdapter receives that interface by dependency injection and uses only resolve() after consuming the proof nonce. Therefore a distinct read-only resolver class can satisfy the existing contract without changing the proof adapter's API.
+- Zalo startup currently imports and constructs SqliteFounderIdentityRegistry directly when step-up config is enabled, stores it only as the resolver dependency, and closes it during shutdown. The Zalo step-up path does not call provisionFounder or revokeFounder. Replacing this concrete dependency with a dedicated resolver is a narrow seam.
+- Founder Auth and the operator CLI still need the existing writable registry implementation for credential checks and authorized provisioning/revocation.
+
+### Node.js 24.18.0 capability
+
+- The repository pins Node 24.18.x. The official v24.18.0 docs expose new DatabaseSync(path, { readOnly: true }); opening a missing DB fails and the default is read-write. This API is available in the pinned runtime; no Node upgrade is required for a genuine SQLite read-only connection.
+- A read-only resolver should open an already-provisioned existing DB with readOnly true and a bounded busy timeout. It must not execute PRAGMA journal_mode=WAL, PRAGMA synchronous, BEGIN IMMEDIATE, CREATE TABLE/TRIGGER, or set user_version. It should validate the existing schema version and required schema objects using read-only queries, then expose only resolve() and close().
+- Reuse the existing audit-chain verification semantics: resolver currently validates the full audit chain before trusting an identity. A new implementation must not weaken this integrity check. The full-chain scan on each resolve has potential cost, but optimizing it is a separate performance/security decision, not part of this scope.
+- A closed or unreadable resolver must continue to fail closed through the adapter's existing catch behavior. The adapter consumes a one-time nonce before identity resolution, so transient resolver unavailability makes that proof unusable; callers must initiate a fresh proof rather than replaying it.
+
+### WAL and Windows ACL constraint
+
+- The registry DB is persisted in WAL mode by the writable constructor. SQLite documents read-only WAL access when both -wal and -shm already exist and are readable, or when the containing directory permits creating them, or when immutable mode is used.
+- Immutable mode is not appropriate for this live authoritative registry because revocation/provisioning changes must be visible; an immutable reader would violate the live-state requirement.
+- A strict least-privilege Zalo reader cannot rely on directory write permission to create missing sidecars. Its ACL design therefore needs read/traverse access to the main DB and existing WAL/SHM sidecars, plus a lifecycle guarantee that the writable Founder registry owner is active and has established/maintains the WAL sidecars whenever Zalo opens/reopens. SQLite normally removes WAL/SHM after the last connection closes cleanly; a read-only client may also leave sidecars behind on shutdown. Do not assume sidecars persist across service stop/start.
+- The actual Windows SQLite VFS behavior, ACL inheritance, read-only shared-memory locking, startup/restart order, and service identity access have not been validated in this repository. A Windows integration test using the actual service identities and realistic clean/unclean shutdown cycles remains mandatory before production use.
+- SQLite WAL is same-host only; this proposal does not permit SMB/NFS or multi-host use.
+
+### Documentation mismatch and test gap
+
+- ZALO_ACCOUNT_LINKING_DESIGN.md says Zalo opens the registry read-only, but current Zalo startup constructs the writable SqliteFounderIdentityRegistry. The prose describes intended usage, not current connection-level enforcement.
+- Existing registry unit tests cover CRUD, audit integrity, persistence, schema refusal, POSIX permissions, and close behavior. They do not test a dedicated read-only resolver, write denial, missing DB/schema behavior, WAL sidecar absence/presence, or separate Windows service identities.
+- Existing separate-process integration test proves Founder and Zalo workers independently open the same local registry under the test environment. It does not test read-only mode or distinct Windows service identities.
+
+### Conclusion and bounded implementation plan
+
+- A dedicated Zalo read-only resolver is technically feasible with the pinned Node 24.18.0 API and the existing interface. This is the preferred least-privilege direction; the current shared writable class should not remain the Zalo production dependency.
+- This is not yet production-ready: WAL sidecar availability/ACL and service lifecycle coupling are unresolved. Keep shared-registry deployment BLOCKED until tested on Windows under the actual service identities.
+- If implementation is separately authorized, keep scope to: add a read-only resolver with no schema mutation; switch only Zalo startup to it; add tests proving writes/migrations are impossible and identity revocation is observed; update the inaccurate design/runbook statements; then perform Windows integration validation. Do not change Founder Auth's writable registry or the schema in that change.
+
+No source/config changes, tests, service operations, live DB/sidecar access, ACL inspection, or runtime verification were performed.
