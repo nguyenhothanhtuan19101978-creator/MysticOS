@@ -1090,3 +1090,37 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Inspect command catalog/registry definitions for `RUNTIME_HEALING_EXECUTE` and command IDs accepted from Founder packets; determine whether arbitrary command strings can reach registry handlers or generic command execution.
 3. Trace Founder authentication state into the UI/command boundary and identify whether any trusted server-derived principal exists there. Do not treat `founderAuthorized: boolean`, `actorId: "FOUNDER-001"`, `authority: "FOUNDER"`, or client-held `SecurityContext` as proof of authenticated authority.
 4. Continue read-only on `main`; no branches/PRs, no CI, no service start, no provisioning or configuration/ACL changes.
+
+
+## Application composition and actual Runtime Healing activation trace — 2026-12-15
+
+### Composition root confirmed
+- `src/main.tsx` invokes `MysticOSApplicationBootstrap()`; this is the active application entry path identified by repository search.
+- `src/composition/MysticOSApplicationBootstrap.ts` calls `startFounderCommandBinding()` and `registerCommands()` during application initialization, before the core Kernel bootstrap. It later assigns `applicationKernel = Kernel.getInstance()` and calls `await bootstrap()`, then `GenesisActivation()`.
+- `startFounderCommandBinding()` creates and returns a new `FounderExperienceCommandBinding`, but the composition root discards the return value. Repository search found no production caller of `FounderExperienceCommandBinding.bind()` or `FounderRuntimeCommandIntegration.process()`; only the class itself and tests were found. Thus construction is wired, but no production command-decision dispatch from this binding was established.
+
+### Runtime Healing service registration — correction to prior checkpoint
+- `core/kernel/Bootstrap.ts` registers exactly the WorldService, NavigationService and RuntimeService in the reviewed bootstrap path, then boots the Kernel. It does not import, construct, or register `RuntimeHealingKernelService` or call `createRuntimeHealingKernelService()`.
+- Search for `new RuntimeHealingKernelService` and `createRuntimeHealingKernelService()` found the factory plus architecture tests; no production composition-root call or `kernel.register(createRuntimeHealingKernelService())` was found.
+- `RuntimeHealingCommandHandlers.ts` is imported as a side effect by `commands/registerCommands.ts`, so the three command IDs are registered globally. However, each handler resolves `Kernel.getInstance().get("runtime-healing")`. In the active application bootstrap path reviewed, that service is not registered. If one of these handlers is dispatched in this state, service resolution throws instead of executing the healing operation.
+- `RuntimeHealingBootSequenceTest.ts` asserts that the service exists after calling the ordinary `bootstrap()`, but that assertion conflicts with the current `Bootstrap.ts` implementation: no runtime-healing registration is present. The test file is an architecture script, not evidence of a passing production boot path. `RuntimeHealingKernelIntegrationTest.ts` directly creates the service via the factory and exercises it independently; it does not register it in the application Kernel.
+
+### Revised reachability classification
+- **Confirmed active application bootstrap:** command handler module registration occurs; the RuntimeCommandBus/Registry is available in application code.
+- **Not established:** production caller of Founder binding `bind()`; active application registration of RuntimeHealingKernelService; functioning production path from UI/Founder Auth to a live Runtime Healing execution.
+- **Conditional internal risk:** if a caller dispatches `RUNTIME_HEALING_STATUS/ANALYZE/EXECUTE` before the missing service is registered, handler service lookup fails. The async handler's failure is not awaited/propagated by `RuntimeCommandRegistry.execute()`, so the caller may receive only the registry's immediate boolean and miss the rejected handler promise.
+- This narrows the previous checkpoint: the command route is registered in-process, but Runtime Healing execution is not proven operational in the active Kernel composition. Do not describe it as a confirmed active recovery path or as a remotely exploitable route.
+- Founder command kernel's caller-controlled `founderAuthorized` boolean, hardcoded `FOUNDER-001` actor in RuntimeCommandBus, and absence of server-session binding remain independent authorization design defects in those code paths, even though a live production dispatch caller was not found.
+
+### Updated disposition
+- Runtime Healing production activation: **NOT WIRED / BLOCKED** in the active application Kernel composition reviewed.
+- Founder command binding: **CONSTRUCTED BUT NOT CONNECTED** to a production `bind()` caller in the scoped repository search.
+- Runtime healing command handlers: **REGISTERED BUT DEPENDENCY MISSING** in the ordinary Kernel bootstrap; handler dispatch cannot be considered successful recovery.
+- Previous claim that the entire Founder-to-RuntimeHealing execution chain was wired must be narrowed to the individual source-level bridges and handler registrations. The composition evidence does not support an end-to-end production execution claim.
+- No source, config, credentials, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace all call sites of `runtimeCommandBus.dispatch()`, `RuntimeCommandBus.dispatch()`, `runtimeCommandRegistry.execute()`, and the UI event/command sources to determine whether command IDs are reachable from user interaction or only library code/tests.
+2. Inspect `GenesisActivation`, UI Founder experience event flow and command request construction to establish whether any real application path constructs `FounderCommandDecision` and dispatches it.
+3. Reconcile `RuntimeHealingBootSequenceTest.ts` with the ordinary Kernel bootstrap contract; do not modify source until the user authorizes a repair scope.
+4. Continue read-only on `main`; no branches/PRs, no CI, no services, no provisioning or configuration/ACL changes.
