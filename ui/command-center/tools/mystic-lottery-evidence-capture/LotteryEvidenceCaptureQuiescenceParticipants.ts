@@ -36,11 +36,12 @@ const quiescenceParticipants = [
   "object.publish",
 ] as const;
 
-export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS =
-  Object.freeze(quiescenceParticipants);
+export const LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS = Object.freeze(
+  quiescenceParticipants,
+);
 
 export type LotteryEvidenceCaptureQuiescenceParticipantId =
-  typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS[number];
+  (typeof LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS)[number];
 
 /**
  * Each operation kind maps to every participant it may invoke while its one

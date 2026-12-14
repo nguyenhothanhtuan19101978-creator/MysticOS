@@ -118,7 +118,9 @@ function nullableSafeInteger(
     return null;
   }
   if (typeof value !== "number" || !Number.isSafeInteger(value)) {
-    fail("SQLite row contains an invalid nullable safe-integer column: " + column);
+    fail(
+      "SQLite row contains an invalid nullable safe-integer column: " + column,
+    );
   }
   return value;
 }
@@ -188,7 +190,9 @@ function canonicalDatabasePath(databasePath: string): string {
       "code" in error &&
       (error as { code?: unknown }).code === "ENOENT"
     ) {
-      return fail("database file does not exist; no file or directory was created");
+      return fail(
+        "database file does not exist; no file or directory was created",
+      );
     }
     throw error;
   }
@@ -262,12 +266,13 @@ function canonicalUtcTimestamp(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString() === value;
 }
 
-function validateBaseSchema(
-  database: DatabaseSync,
-): { databaseUuid: string; state: CoordinatorStateRow } {
-  const integrity = database
-    .prepare("PRAGMA integrity_check")
-    .all() as Array<{ integrity_check: string }>;
+function validateBaseSchema(database: DatabaseSync): {
+  databaseUuid: string;
+  state: CoordinatorStateRow;
+} {
+  const integrity = database.prepare("PRAGMA integrity_check").all() as Array<{
+    integrity_check: string;
+  }>;
   if (integrity.length !== 1 || integrity[0]?.integrity_check !== "ok") {
     fail("SQLite integrity_check must return exactly ok");
   }
@@ -371,10 +376,10 @@ function validateBaseSchema(
         " ORDER BY singleton_id",
     )
     .all() as Array<{
-      singleton_id: number;
-      database_uuid: string;
-      takeover_generation: number;
-    }>;
+    singleton_id: number;
+    database_uuid: string;
+    takeover_generation: number;
+  }>;
   if (
     metadataRows.length !== 1 ||
     metadataRows[0]?.singleton_id !== 1 ||
@@ -382,7 +387,9 @@ function validateBaseSchema(
     !Number.isSafeInteger(metadataRows[0]?.takeover_generation) ||
     metadataRows[0]!.takeover_generation < 0
   ) {
-    fail("the .35 metadata singleton/database UUID/takeover generation is invalid");
+    fail(
+      "the .35 metadata singleton/database UUID/takeover generation is invalid",
+    );
   }
 
   return { databaseUuid: metadataRows[0]!.database_uuid, state };
@@ -391,8 +398,8 @@ function validateBaseSchema(
 function migrationReceiptObjectsExist(database: DatabaseSync): boolean {
   return Boolean(
     objectSql(database, "table", MIGRATION_TABLE) ||
-      objectSql(database, "trigger", MIGRATION_UPDATE_TRIGGER) ||
-      objectSql(database, "trigger", MIGRATION_DELETE_TRIGGER),
+    objectSql(database, "trigger", MIGRATION_UPDATE_TRIGGER) ||
+    objectSql(database, "trigger", MIGRATION_DELETE_TRIGGER),
   );
 }
 
@@ -442,7 +449,9 @@ function validateMigrationReceiptSchema(database: DatabaseSync): void {
     "observed_epoch",
     "migrated_at",
   ]);
-  const tableSql = normalizedSql(objectSql(database, "table", MIGRATION_TABLE) ?? "");
+  const tableSql = normalizedSql(
+    objectSql(database, "table", MIGRATION_TABLE) ?? "",
+  );
   if (!tableSql.includes("UNIQUE (DATABASE_UUID, MIGRATION_ID)")) {
     fail("migration receipt uniqueness contract is malformed");
   }
@@ -565,7 +574,9 @@ export function migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3(
       fail("migration requires every active freeze identity field to be NULL");
     }
     if (migrationReceiptObjectsExist(database)) {
-      fail("v2 state already contains migration receipt objects; partial state is ambiguous");
+      fail(
+        "v2 state already contains migration receipt objects; partial state is ambiguous",
+      );
     }
 
     const timestamp = now();
@@ -613,7 +624,9 @@ export function migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3(
         HISTORICAL_LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_MANIFEST_V2_DIGEST,
       );
     if (Number(update.changes) !== 1) {
-      fail("manifest digest compare-and-swap did not update exactly one state row");
+      fail(
+        "manifest digest compare-and-swap did not update exactly one state row",
+      );
     }
 
     database.exec("COMMIT");

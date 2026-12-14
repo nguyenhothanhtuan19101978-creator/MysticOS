@@ -57,9 +57,7 @@ function readState(databasePath: string): Record<string, unknown> {
 }
 
 function fileHash(databasePath: string): string {
-  return createHash("sha256")
-    .update(readFileSync(databasePath))
-    .digest("hex");
+  return createHash("sha256").update(readFileSync(databasePath)).digest("hex");
 }
 
 const CANONICAL_PARTICIPANTS = [
@@ -157,11 +155,7 @@ const HISTORICAL_MANIFEST_V2_OPERATIONS = {
     "registry.bootstrap",
     "registry.register",
   ],
-  "recovery.restore": [
-    "archive.restore",
-    "audit.restore",
-    "recovery.restore",
-  ],
+  "recovery.restore": ["archive.restore", "audit.restore", "recovery.restore"],
   "xosomb.capture": [
     "attempt.mark-audited",
     "attempt.mark-stored",
@@ -383,21 +377,21 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
       TARGET_MANIFEST_V3_CANONICAL_BYTES,
     );
     expect(LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS).toHaveLength(29);
-    expect([...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort()).toEqual(
-      [...CANONICAL_PARTICIPANTS].sort(),
-    );
     expect(
-      HISTORICAL_MANIFEST_V2_OPERATIONS["recovery.restore"],
-    ).not.toContain("archive.append");
+      [...LOTTERY_EVIDENCE_CAPTURE_QUIESCENCE_PARTICIPANTS].sort(),
+    ).toEqual([...CANONICAL_PARTICIPANTS].sort());
+    expect(HISTORICAL_MANIFEST_V2_OPERATIONS["recovery.restore"]).not.toContain(
+      "archive.append",
+    );
     expect(
       HISTORICAL_MANIFEST_V2_OPERATIONS["recovery.orchestrator"],
     ).not.toContain("archive.append");
-    expect(
-      TARGET_MANIFEST_V3_OPERATIONS["recovery.restore"],
-    ).toContain("archive.append");
-    expect(
-      TARGET_MANIFEST_V3_OPERATIONS["recovery.orchestrator"],
-    ).toContain("archive.append");
+    expect(TARGET_MANIFEST_V3_OPERATIONS["recovery.restore"]).toContain(
+      "archive.append",
+    );
+    expect(TARGET_MANIFEST_V3_OPERATIONS["recovery.orchestrator"]).toContain(
+      "archive.append",
+    );
   });
 
   it("migrates once, changes only the manifest digest and writes one immutable database-bound receipt", () => {
@@ -673,9 +667,7 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
     const f = fixture();
     try {
       const database = new DatabaseSync(f.databasePath);
-      database.exec(
-        "DROP TABLE lottery_evidence_capture_quiescence_metadata",
-      );
+      database.exec("DROP TABLE lottery_evidence_capture_quiescence_metadata");
       database.close();
       const beforeHash = fileHash(f.databasePath);
       expect(() =>
@@ -704,7 +696,9 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
         migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({
           databasePath: f.databasePath,
         }),
-      ).toThrow("metadata singleton/database UUID/takeover generation is invalid");
+      ).toThrow(
+        "metadata singleton/database UUID/takeover generation is invalid",
+      );
       expect(fileHash(f.databasePath)).toBe(beforeHash);
     } finally {
       f.cleanup();
@@ -757,7 +751,7 @@ describe("LotteryEvidenceCaptureQuiescenceManifestMigration", () => {
         ),
       ).href;
       const source = [
-        'import { migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3 } from ' +
+        "import { migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3 } from " +
           JSON.stringify(moduleUrl) +
           ";",
         "const result = migrateLotteryEvidenceCaptureQuiescenceManifestV2ToV3({ databasePath: process.argv.at(-1), busyTimeoutMs: 5000 });",
