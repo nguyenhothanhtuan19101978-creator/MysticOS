@@ -41,7 +41,7 @@ The following coordinator integration is present in the source fetched from main
 - Worker runtime refresh during quiescence freeze: 42/42 tests; Prettier, targeted ESLint and TypeScript PASS, followed by push of code commit 7a082b3004402420aef86148acb41f41e496747d.
 - Offline transport-to-adapter E2E: 6 files / 48 tests, and XOSOMB process-crash recovery: 10/10 tests, recorded as Machine 1 evidence in the production readiness review.
 
-**Important:** these are results from their recorded checkpoints. They do not establish that the complete feature-folder suite has passed on the current main baseline after all later changes. The current exact-SHA acceptance run remains a P0 task.
+**P0 disposition update (2026-12-14):** P0 application-level acceptance is closed at exact main SHA `5547718e8aa152cb7115581045b618da387aa817`. Recorded evidence: focused suite 9/9 files and 161/161 tests; feature suite 41/41 files and 477/477 tests; `tsc --project tsconfig.lottery-worker.json --noEmit`, targeted ESLint, targeted Prettier and `git diff --check` PASS. The source and local gates were unchanged at that checkpoint. Do not rerun P0 unless source changes. These results do not close P1/P2 or authorize production.
 
 ## 3. Priority order
 
@@ -147,6 +147,27 @@ Do not use "complete", "production-ready" or "live" interchangeably. A passing u
 
 ## 5. Immediate next action
 
-Start with **P0.1 — verify the active development machine against current main without overwriting local state**, then execute the focused tests in P0.2. The first implementation change after that verification must be driven by an observed failing test or an uncovered source callsite from the source-coverage audit.
+P0 is closed at the recorded exact SHA. Resume with **P1 Machine 1 read-only inventory** when the operator is physically at M1; reconcile both hosts before any further deployment mutation. Keep production blocked.
 
 No new feature expansion is prioritized ahead of these completion gates.
+
+
+## 6. P1 dual-host evidence checkpoint — 2026-12-14
+
+Repository review baseline: `5547718e8aa152cb7115581045b618da387aa817`.
+
+### Machine 2 — partial deployment preparation only
+- Operator-approved target Run-As: `BUSADMIN\\pc`. This is the current interactive identity, not a dedicated service identity. Manual writes by the same account cannot be distinguished from scheduled-task writes by NTFS ACL; treat this as a documented isolation deviation.
+- Volume `T:` is NTFS, label `MysticOS`, health `Healthy`.
+- Operator-approved Data Root: `T:\\MysticOS\\Data\\LotteryEvidenceCapture`.
+- Directories created: `coordinator`, `ledger`, `audit`, `archive`, `recovery`, `objects`.
+- All six directories verified with protected DACL: SYSTEM FullControl, BUILTIN\\Administrators FullControl, BUSADMIN\\pc Modify,Synchronize; no inherited ACEs. Owner remains BUSADMIN\\pc.
+- All six directories verified empty. No SQLite DB, WAL, SHM, journal, or object artifacts were created.
+- Task `MysticOs-Xosomb-Capture-M2` not found; scoped matching process inventory returned none. This is not proof that all delegated writers are absent.
+- P1-B DACL setup for these six directories: **PASS**. M2 task principal, runtime, writer inventory, and OS-level fencing: **NOT VERIFIED**.
+
+### Machine 1 — PENDING
+Machine 1 is not currently accessible to the operator. Its host identity, volume, Data Root, task state/Run-As, ACL, and process/delegated-writer inventory must be collected directly on M1. Do not create or enable the M1 task based on assumptions.
+
+### P1 disposition
+P1 remains **BLOCKED**. The M2 directory/ACL preparation is not Windows process fencing. Remaining evidence includes M1 inventory, complete writer/broker/handle inventory on both hosts, an approved service identity and launch boundary, supervisor-owned Job Object with breakaway prohibited, process-incarnation proof, signed termination/fencing evidence, and Windows integration tests. Production remains **BLOCKED**; no task, service, scheduler, route, or live capture was activated.
