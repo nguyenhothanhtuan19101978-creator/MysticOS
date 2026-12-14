@@ -188,6 +188,59 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
     expect(response.destroy).toHaveBeenCalledOnce();
   });
 
+  it("rejects an oversized declared Content-Length before reading the response body", async () => {
+    const req = new EventEmitter() as EventEmitter & { end: () => void };
+    const response = new EventEmitter() as EventEmitter & {
+      statusCode: number;
+      headers: Record<string, string>;
+      socket: { remoteAddress?: string };
+      destroy: () => void;
+    };
+    response.statusCode = 200;
+    response.headers = { "content-length": "5" };
+    response.destroy = vi.fn();
+    response.socket = { remoteAddress: "127.0.0.1" };
+    const requestMock = vi.fn(
+      (_options: unknown, callback: (value: typeof response) => void) => {
+        req.end = () => callback(response);
+        return req;
+      },
+    );
+
+    await expect(
+      requestLotteryEvidenceCapturePinnedHttpsHop(
+        new URL("https://issuer-one.example.vn/declared-large"),
+        localTlsDestination("issuer-one.example.vn"),
+        { maxResponseBytes: 4, maxRedirects: 0, timeoutMs: 1000 },
+        requestMock as never,
+      ),
+    ).rejects.toThrow(/streaming byte limit/i);
+    expect(response.destroy).toHaveBeenCalledOnce();
+  });
+
+  it("aborts a stalled HTTPS socket when the request timeout expires", async () =>
+    withLocalTlsServer(async (_port, trustedRequest) => {
+      let observedRequest: ReturnType<typeof httpsRequest> | undefined;
+      const observingRequest = ((
+        options: RequestOptions,
+        callback: (response: IncomingMessage) => void,
+      ) => {
+        observedRequest = trustedRequest(options, callback);
+        return observedRequest;
+      }) as typeof httpsRequest;
+
+      await expect(
+        requestLotteryEvidenceCapturePinnedHttpsHop(
+          new URL("https://issuer-one.example.vn/stalled"),
+          localTlsDestination("issuer-one.example.vn"),
+          { maxResponseBytes: 1024, maxRedirects: 0, timeoutMs: 100 },
+          observingRequest,
+        ),
+      ).rejects.toMatchObject({ name: "AbortError", code: "ABORT_ERR" });
+
+      expect(observedRequest?.destroyed).toBe(true);
+    }, false));
+
   it("aborts oversized streamed responses", async () => {
     const req = new EventEmitter() as EventEmitter & { end: () => void };
     const response = new EventEmitter() as EventEmitter & {
@@ -233,6 +286,7 @@ describe("requestLotteryEvidenceCapturePinnedHttpsHop", () => {
 
 async function withLocalTlsServer<T>(
   run: (port: number, trustedRequest: typeof httpsRequest) => Promise<T>,
+  respond = true,
 ): Promise<T> {
   let server: ReturnType<typeof createServer> | undefined;
 
@@ -243,6 +297,7 @@ async function withLocalTlsServer<T>(
         cert: TEST_TLS_CERTIFICATE,
       },
       (_request, response) => {
+        if (!respond) return;
         response.writeHead(200, {
           "content-type": "application/pdf",
           "content-length": "3",
