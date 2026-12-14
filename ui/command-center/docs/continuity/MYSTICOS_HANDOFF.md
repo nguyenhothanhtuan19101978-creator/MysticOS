@@ -2083,3 +2083,54 @@ Read-only source/test audit on current `main`. No service, endpoint, local datab
 - Durable multi-instance session sharing and revocation: implemented and tested.
 - SQLite failure-injection/crash/close retry coverage: incomplete.
 - No live session state or production database was accessed.
+
+
+## 2026-12-15 — Founder Auth HTTP boundary audit
+
+Read-only source and test review on current `main`; no server was started and no HTTP request was sent.
+
+### Sources inspected
+
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.ts` — blob `806d429dd6d072abe728eb9c6f951e5297223f64`.
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.test.ts` — blob `f7abaa72f44d6e8b5d5d0eba4c8571f352f61507`.
+- `tools/founder-auth-server/FounderAuthenticationHostPolicy.ts` — blob `f62ec629a888eb3da8f63d51ac419e46ad00479d`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/FounderStepUpProofIssuer.ts` — blob `11f48f0f667b4ceedda5aca3d867f741e8138a1c`.
+- `tools/service-health/LocalServiceHealth.ts` — blob `fb6fe8f1fa0f4fb1447dea0a609f4df6884246a7`.
+
+### Request boundary controls
+
+- Server binds to `127.0.0.1`. Every Founder auth and service route (except the separate local health handler) requires exact normalized `req.socket.remoteAddress` membership in the configured trusted-proxy set. Forwarded headers are ignored; a test proves `X-Forwarded-For` cannot alter the source key.
+- Browser login/session/logout require an exact configured Origin. If `Sec-Fetch-Site` is present, it must equal `same-origin`; absence is accepted. Tests cover disallowed Origin and cross-site Fetch Metadata, but not the absent-header compatibility branch or malformed Origin variants.
+- Origin parser requires exact HTTPS origins with no path/query/fragment/userinfo. The request handler independently requires the Origin string to equal its parsed origin and be in the allowlist.
+- Only POST is accepted for auth and signed service routes; wrong methods return 405 with `Allow: POST`. Unknown routes return 404. Request targets reject absolute-form, double-slash, and backslash forms before route matching.
+- Login, Zalo linked login, and step-up require JSON content type. Login body schema is exact (one `secret` property); secret UTF-8 size is 12–1,024 bytes. Service route bodies also enforce exact schemas and field bounds.
+- Shared body reader caps retained request data at 2 KiB, validates declared Content-Length, and drains oversized chunked bodies without retaining them. Tests cover declared oversize and oversized chunked login body.
+- Session lookup and logout reject transfer-encoded or non-zero-length bodies. The session endpoint requires POST and exactly one syntactically valid 64-character lowercase-hex host cookie for resolution.
+- Session cookie is `__Host-` prefixed, Path=/, HttpOnly, Secure, SameSite=Strict, and has no Domain attribute. Login issues a fresh token rather than adopting a pre-authentication cookie. Responses carry no-store and relevant hardening headers.
+- Local health routes are handled before the trusted-proxy allowlist, but the health helper independently restricts them to GET from loopback peers and returns only fixed redacted status bodies; it does not expose Founder identity/session data.
+
+### Server resource limits
+
+- `start.ts` configures `headersTimeout=10,000 ms`, `requestTimeout=15,000 ms`, `keepAliveTimeout=5,000 ms`, `maxHeadersCount=64`, and `maxConnections=64`.
+- These are source configuration values only; this audit did not establish effective runtime settings or deployed proxy limits.
+- No dedicated handler-level deadline, explicit socket inactivity timeout, per-route concurrency semaphore, or dedicated HTTP timeout/slow-client regression test was found in the inspected files. Node's configured request/header timeouts remain the primary server-side request bounds in this code.
+- The 2 KiB body cap bounds buffered body memory per request, while the 64-connection cap bounds concurrent sockets at the Node server boundary. Upstream proxy connection/request limits were not audited here.
+
+### Route-specific error and CSRF behavior
+
+- Browser routes use strict Origin validation as the mandatory CSRF boundary; Fetch Metadata is defense-in-depth when supplied. No synchronizer token or double-submit CSRF token is used. Cookie SameSite=Strict adds a browser cookie policy layer.
+- Zalo server-to-server routes intentionally bypass browser Origin checks and instead require HMAC-authenticated request metadata, timestamp skew validation, and one-time nonce consumption. Replay-store errors return 503; replay/invalid signatures return 401.
+- Zalo linked-login wraps the session issuance call and returns 503 on unexpected failure. Step-up proof issuer internally catches failures and returns null; the handler maps null to 401.
+- Browser login directly awaits `sessions.login()`, and session lookup directly awaits `sessions.resolve()` without route-local exception conversion. The session service catches many store/identity/resolve failures, but the initial credential reload in password login is outside a local try/catch. A credential-store exception at that point can escape the async request listener rather than becoming a defined JSON error response.
+- Logout catches revoke/verification exceptions and returns 503 without clearing the cookie. It clears the cookie only after confirming the same token no longer resolves. Tests cover successful logout, failed revoke, unavailable post-revoke verification, concurrent idempotent logout, and replay rejection.
+- No explicit HTTP-handler tests inject a throwing login dependency, initial credential reload failure, or resolve dependency failure on the browser session route.
+
+### Disposition
+
+- Origin, trusted-proxy peer, method, target, body-size/schema, cookie and cache controls: implemented with focused tests for major branches.
+- CSRF model: exact Origin required; Fetch Metadata optional but restrictive when present; no separate CSRF token.
+- Server-level request/header/socket bounds: configured in source; no live runtime validation.
+- Residual coverage: timeout/slow-client tests, absent Fetch Metadata branch, malformed Origin matrix, and browser login/session exception-to-response behavior.
+- No source changes authorized; no service, proxy, endpoint, or live traffic was exercised.
