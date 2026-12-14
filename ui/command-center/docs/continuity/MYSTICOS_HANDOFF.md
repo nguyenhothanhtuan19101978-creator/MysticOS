@@ -965,3 +965,12 @@ Start at **P0.1**: inspect the actual development machine's branch, HEAD, origin
 - P1 remains BLOCKED pending M1 evidence, complete cross-host writer inventory, approved service/process identity decision, supervisor/Job Object implementation, termination attestation, and Windows integration evidence.
 - Production remains BLOCKED. No database was initialized; no capture, service, task, scheduler, route, or live network activity was started.
 - Resume with a read-only M1 inventory when the operator is physically at that host. Then reconcile M1/M2 identities, local storage roots, ACLs, task state, and delegated writers before any further deployment mutation.
+
+
+## M2 storage durability checkpoint — 2026-12-14
+
+Operator confirmed M2 is a desktop PC without an internal battery and does not use an external UPS. Read-only evidence: KIOXIA KXG60ZNV256G NVMe firmware AGHA4101, Microsoft stornvme 10.0.26100.9818; T: NTFS 3.1, Healthy, NOT Dirty; exact PhysicalDisk advanced properties report device cache enabled and IsPowerProtected=False. Temperature 29°C, wear 0; power-on hours and read/write error counters unavailable. No NVMe Identify Controller or firmware-specific PLP evidence was collected.
+
+Reviewed SQLite stores configure WAL/synchronous=FULL, but hardware flush persistence is unverified. Immutable object publication syncs file content and uses same-directory hard links; directory-entry sync is not provided. Process-crash coverage is not power-loss evidence.
+
+B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual risk. No UPS, power-loss test, cache/driver change, SQLite database initialization, service/task/scheduler/route activation, or live capture occurred. Production remains BLOCKED.
