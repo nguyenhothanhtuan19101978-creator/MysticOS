@@ -390,3 +390,14 @@ Read-only operator evidence for Machine 2:
 - The immutable filesystem store syncs file content and publishes with a same-directory hard link; directory-entry sync is not provided and host/power-loss durability remains not proven. Process-crash tests do not close this gap.
 
 **Disposition:** M2 power-loss durability is OPEN / NOT VERIFIED. This checkpoint records evidence only; it is not owner risk acceptance, does not waive B4, and does not authorize production use. Do not initialize production SQLite stores, enable capture/scheduler/service/routes, alter device cache policy, or perform power interruption tests under this checkpoint. Revisit only with an explicit owner decision and deployment-specific evidence. Production remains BLOCKED.
+
+## 8. Machine 1 host identity confirmation — 2026-12-14
+
+Operator confirmed that the current workstation is Machine 1. Read-only PowerShell host-identity output:
+
+- Computer name: `ADMIN`.
+- Interactive identity: `ADMIN\\Admin`.
+- Domain/workgroup: `WORKGROUP`.
+- Manufacturer/model: Hewlett-Packard / HP EliteBook 8470p.
+
+**Scope and disposition:** this confirms the operator's M1 designation and records host identity only. No M1 volume, Data Root, directory contents, DACL/owner, scheduled-task state/Run-As, service/process, open-handle, SMB, remote-session or delegated-writer evidence has yet been collected. Those items remain **PENDING / NOT VERIFIED**. This host-identity check made no system changes and does not establish process fencing or writer exclusion. P1 remains **BLOCKED** and production remains **BLOCKED**; do not create/enable a task, service, database, scheduler, route or live capture.
