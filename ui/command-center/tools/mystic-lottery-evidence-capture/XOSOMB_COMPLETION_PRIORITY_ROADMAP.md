@@ -487,3 +487,18 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
 - OneDrive has at least the observed sync-service and FileCoAuth processes in this snapshot. The ancestry of PID 10376 and PID 2536 is incomplete; PID 10984 and PID 884 were not resolved to process identities.
 - This does not identify OneDrive sync roots, establish access to the intended evidence path, or prove that these processes can or cannot write to a future Data Root. Handle and delegated-write scope remain unverified.
 - No process was terminated and no sync, registry, storage, ACL, task or service configuration was changed. P1 and production remain **BLOCKED**.
+
+
+## 14. Machine 1 FileCoAuth parent-process identification — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
+
+- Current PID 884 was identified as `svchost.exe`, parent PID 660, creation time 2026-12-14 16:02:45. ExecutablePath and CommandLine were blank in the returned CIM record.
+- `FileCoAuth.exe` PID 2536, parent PID 884, creation time 2026-12-14 16:56:14, is therefore a child of the observed `svchost.exe` process. The process snapshot does not identify which Windows service(s) are hosted by PID 884.
+- `OneDrive.exe` PID 10908 remains parented by `explorer.exe` PID 7896.
+- `OneDrive.Sync.Service.exe` PID 10376 retains recorded parent PID 10984, which was absent from the preceding current-process query; its ancestry remains unresolved.
+
+**Disposition and scope**
+- The FileCoAuth parent process identity is known only to the `svchost.exe` process level. The hosting service and its relationship to OneDrive/Office coauthoring remain unverified.
+- No sync root, protected Data Root access, open-handle inventory or delegated-write capability is established by this process tree.
+- No process or service was stopped or reconfigured. No registry, storage, ACL, task or application state was changed. P1 and production remain **BLOCKED**.
