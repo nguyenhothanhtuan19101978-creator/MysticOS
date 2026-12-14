@@ -146,7 +146,7 @@ async function startZalo(): Promise<void> {
   });
   closeResources = () => {
     store.close();
-    registry.close();
+    registry?.close();
   };
 }
 
