@@ -2186,3 +2186,58 @@ Read-only review of current `main` source and tests. No service, endpoint, local
 - No end-to-end tests were found for ambiguous remote linked-login response loss, durable retry/reconciliation of failed Founder revocation, or unlink/reassignment lifecycle because those workflows are absent.
 - The inspected design/runbook describes the SQLite stores as single-host/local-filesystem components; this source audit does not establish actual deployment topology or prove the configured runtime uses the documented paths.
 - No source changes authorized. No live services or production state were touched.
+
+
+## 2026-12-15 — Zalo OAuth callback, session lifecycle and QR pairing audit
+
+Read-only review of current `main` source and tests. No live Zalo request, service startup, local configuration, or production state was touched.
+
+### Sources inspected
+
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts` — blob `bc6367fb94484f5592c8c571433cb66b1cb2acce`.
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.test.ts` — blob `3fae2497d23c97f75351c00ef13688e60fd226db`.
+- `tools/zalo-auth-server/ZaloAuthenticationStore.ts` — blob `f84ec0501ffda13619d9e8bec6d2c9da4ed1ab09`.
+- `tools/zalo-auth-server/ZaloAuthenticationStore.test.ts` — blob `bb1b26a1e5ed3df63d76c16ceb48af558fa582fd`.
+- `tools/zalo-auth-server/ZaloOAuthService.ts` — blob `554b876acfce72753118a766bb1eff2d0d8705c7`.
+- `tools/zalo-auth-server/ZaloPkce.ts` — blob `a7a6efdea6f981794968dd9ce658ebff175d543e`.
+- `tools/zalo-auth-server/ZaloPkce.test.ts` — blob `8addd2ee04ad0af658511dfd5185ce7b0e505104`.
+- `tools/zalo-auth-server/ZaloAuthenticationHostPolicy.ts` — blob `2bcc25beae705045d712a50f46a3151dd4f0b134`.
+- `tools/zalo-auth-server/start.ts` — blob `44ba4c9289370903695a520c9fe61da22a7a2c7f`.
+- `docs/integrations/ZALO_SOCIAL_LOGIN.md` — blob `607acbb2e3386c3d1dc9603204f566c58dfefa22`.
+
+### OAuth state and PKCE
+
+- OAuth state is 32 random bytes rendered as 64 lowercase hex characters. PKCE verifier is 43 uniformly selected alphanumeric characters; challenge is Base64URL(SHA-256(verifier)) without padding.
+- Login stores state, encrypted verifier (AES-256-GCM), challenge, creation/expiry timestamps and optional QR pairing digest in persistent SQLite before redirecting. Verifier encryption key is derived from the Zalo App Secret Key via HKDF-SHA256. Pending state TTL is 10 minutes; pending row capacity is 1,000.
+- OAuth state is bound to a host-prefixed HttpOnly/Secure/SameSite=Lax cookie. Callback requires exactly one state query parameter and exactly one matching OAuth cookie. Duplicate query/cookie values are rejected by unique-value parsing. Callback clears the OAuth cookie before validation and atomically consumes the pending state before exchanging the code; concurrent/replayed callback cannot reuse it.
+- The callback accepts the standard provider response without an echoed PKCE challenge; it uses the verifier retained server-side. Authorization code is limited to 4,096 characters. Provider error query or missing/invalid code is rejected after state consumption.
+- Exact HTTPS callback URL is configured and allowlisted; redirect URI parser rejects path/query/fragment deviations. Provider requests are fixed HTTPS endpoints, reject redirects, use no-store, and each have a 10-second abort timeout.
+- Token response must be JSON and is capped at 16 KiB; profile response must be JSON and capped at 64 KiB. Streaming reads enforce limits even when Content-Length is absent. Access token is bounded to 16–8,192 characters, used only for the profile request, and not persisted or returned to browser. Profile ID and name are validated; name is truncated to 256 characters; only limited public profile fields are persisted.
+- Tests cover random state/verifier format, callback state mismatch, one-time replay rejection, provider token-exchange failure without session issuance, cookie flags, expiry, restart persistence, encrypted-verifier wrong-key failure, and concurrent store consumption.
+
+### Session issuance and account switching
+
+- Successful callback creates a random 32-byte base64url browser token and persists only its SHA-256 digest plus limited profile and 12-hour expiry. Cookie is host-prefixed, HttpOnly, Secure, SameSite=Lax. Session retrieval checks expiry and deletes expired or malformed rows. Logout deletes the digest-backed row.
+- When callback sees an existing Founder cookie, it validates the exact 64-character lowercase-hex form and requires configured Founder revocation; it awaits revocation before clearing old Founder cookie and creating the new Zalo session. Failure returns 502 and does not issue a new Zalo session. Tests verify revocation occurs before account-switch completion and failure blocks the switch.
+- Callback wraps provider exchange, Founder revocation, and Zalo session persistence in a catch that returns 502. Provider exchange failure test confirms no Zalo session cookie is issued.
+- Store persists pending OAuth state and sessions across process restarts and supports visibility/revocation across store instances. Provider tokens are deliberately discarded, so this slice provides sign-in/profile only and cannot call later Zalo APIs using a stored refresh token.
+
+### QR pairing lifecycle
+
+- Desktop creates a random pairing code and separate random desktop secret; only SHA-256 digests are stored. Pairing TTL is three minutes; capacity is 1,000 active rows. Pairing code is placed in the phone URL; desktop secret is held in an HttpOnly/Secure/SameSite=Strict cookie.
+- Phone start validates the pairing code against an active pairing row, then creates its own one-time OAuth state/PKCE transaction bound to the pairing digest. Callback exchanges OAuth code and atomically changes that pairing from pending to paired with the limited profile; phone callback does not receive a Zalo session cookie.
+- Desktop poll is bound to its secret digest. It checks status, revokes any prior Founder session before consuming a completed pairing, then atomically deletes the pairing row and returns its profile exactly once while issuing a new Zalo session. Tests cover wrong desktop secret, expiry, duplicate completion, one-time consume and concurrent poll race.
+- If prior Founder revocation fails, desktop pairing remains paired and retryable. This differs from ordinary OAuth callback's failure behavior: the pending/paired QR state is retained for retry.
+- QR pairing status endpoint has no handler-level rate-limit counter in the inspected route logic. Login and callback/start routes have service-wide fixed-window counters; QR status polling is not included in those counters. No focused test or documented edge-rate-limit rule for QR status polling was found.
+- After successful pairing consume, handler creates the Zalo session. If session persistence fails after the pairing row was consumed, the QR pairing has already been deleted and cannot be consumed again; the outer handler returns 503, but no compensating pairing restoration exists. No injected test covers this failure ordering.
+- Ordinary OAuth callback similarly consumes state before provider exchange and before session persistence. This is intentional one-time callback/replay protection; if provider exchange or later account/session work fails, the user must start a new OAuth flow. No retry of the consumed authorization code is supported.
+
+### Residual risks / evidence limits
+
+- Session persistence is a separate SQLite insert after callback's external provider exchange and (when applicable) remote Founder revocation. These operations cannot be atomic across provider, Founder service and local SQLite. Failure after Founder revocation but before Zalo session insert leaves the old Founder session revoked without a new Zalo session.
+- QR desktop consume deletes the pairing row before session insertion; a persistence failure can strand the desktop flow and require a fresh pairing.
+- QR status polling has no in-process rate limit in the inspected handler; any mitigation would need an explicitly reviewed edge limit or handler control. This audit does not establish deployed proxy policy.
+- Callback/state and session store tests cover normal concurrency, replay, expiry and restart. No injected SQLite disk-full/commit failure tests were found for callback session insert or QR consume→session-create ordering.
+- Provider fetch behavior is bounded by per-request 10-second abort signals and bounded response bodies. No tests were found for timeout, slow streaming body, oversized chunked provider response, malformed Content-Length, or provider redirect rejection.
+- The OAuth verifier's persisted encryption depends on the same App Secret Key-derived HKDF key; rotation invalidates pending attempts, as documented. Existing sessions use token digests and are not encrypted with that key.
+- No source changes authorized; no live services, external provider, proxy, or deployment configuration was exercised.
