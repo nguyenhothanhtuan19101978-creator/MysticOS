@@ -2449,3 +2449,61 @@ No source or configuration change was authorized. No services were installed, st
 ### Recommended next scoped audit
 
 Review the source-backed Zalo manifest and environment contract for completeness and least-privilege separation: compare every Zalo/Founder variable consumed by the entry point with manifest declarations, identify shared Founder secrets/data paths Zalo actually needs, and determine whether the manifest's source-scanning validator accurately captures conditional configuration and production path requirements. Keep it read-only; do not read secret values or runtime environments.
+
+
+## 2026-12-15 — Zalo environment contract and manifest-validator completeness audit
+
+Read-only review of source and tracked configuration on `main`. No runtime environment, secret value, credential file, database, local machine, or service was inspected.
+
+### Evidence reviewed
+
+- `tools/zalo-auth-server/start.ts` — blob `44ba4c9289370903695a520c9fe61da22a7a2c7f`.
+- `tools/zalo-auth-server/ZaloAuthenticationHostPolicy.ts` — blob `2bcc25beae705045d712a50f46a3151dd4f0b134`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+- `tools/environment-bootstrap/bootstrap.mjs` — blob `05f3ff3e0c7ae25ed51ea283daa073362037f85a`.
+- `config/windows-services.manifest.json` — blob `262607d33452045f53626d8cac70703f8b5380ab`.
+- `scripts/validate-windows-service-manifest.mjs` — blob `0a666d9a07ea87b48d395ca427d2dca12631a287`.
+- `tools/ops/windows-service-manifest.test.ts` — blob `9b105cdf0a98f7ecdd7af79ac73564f45c29bfef`.
+- `scripts/report-windows-service-readiness.mjs` — blob `ef131fb97d58d286aa27bcdbdbe1c2afb75a6da1`.
+- `tools/ops/windows-service-readiness.test.ts` — blob `5b909f8a7f0322b5649e60c72a2c300d8f2b2eeb`.
+- Current handoff before append — blob `568359cd7a2bce8be1df06103aecaa42c7133935`.
+
+### Zalo entry-point environment contract
+
+The Zalo entry point directly consumes these 11 variables, and the manifest declares the same 11 names for the audited Zalo source perimeter:
+
+- Provider/runtime: `MYSTICOS_ZALO_APP_ID`, `MYSTICOS_ZALO_APP_SECRET_KEY`, `MYSTICOS_ZALO_REDIRECT_URI`, `MYSTICOS_ZALO_AUTH_ALLOWED_ORIGINS`, `MYSTICOS_ZALO_AUTH_TRUSTED_PROXY_ADDRESSES`, `MYSTICOS_ZALO_AUTH_PORT`, `MYSTICOS_ZALO_AUTH_DB_PATH`.
+- Conditional Founder integration: `MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH`, `MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY`, `MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY`, `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL`.
+
+No direct Zalo entry-point read of Founder credential file, Founder session DB, Founder step-up nonce DB, Founder Auth allowed origins, Founder Auth trusted proxy list, or Founder Auth port was found. Those are Founder Auth service configuration, not Zalo process inputs. Zalo's own durable nonce implementation is backed by the Zalo store; Founder Auth's separate service nonce DB is used by Founder Auth.
+
+### Conditional Founder integration and shared resources
+
+- Zalo enables its step-up integration if any one of signing key, service key, or issuer URL is truthy. Once enabled, it requires an absolute Founder identity registry DB path, both canonical base64url keys (at least 32 decoded bytes, distinct), and an exact allowed issuer URL. This is all-or-nothing fail-closed initialization.
+- The Founder identity registry SQLite is the actual shared data resource: Zalo opens it directly for identity lookup and Founder Auth opens the same configured registry for its own identity operations. The two services therefore require a consistent path and compatible filesystem permissions/locking.
+- Zalo needs the Founder step-up signing key to verify proofs and the Founder service key to authenticate requests to Founder Auth. Founder Auth consumes the same corresponding key material for proof signing and authenticated service-request verification. These are shared trust secrets and must be delivered to both processes without exposing them in command lines or broad inherited environments.
+- Zalo does not need Founder credential/session DB paths or Founder nonce DB path. Founder Auth itself needs the credential file, identity registry DB, session DB, both step-up keys and nonce DB when step-up is enabled.
+- The development bootstrap requires complete Founder Auth configuration whenever Zalo config is present and additionally requires `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL`. The standalone Zalo package script does not enforce that bootstrap coupling; Zalo's own entry point can run without the optional step-up integration if none of its three step-up settings is supplied. These are distinct launch paths and should not be conflated in a production service contract.
+- Bootstrap's Founder variable list omits `MYSTICOS_FOUNDER_AUTH_PORT` (it defaults to 5176) and does not include `MYSTICOS_FOUNDER_STEP_UP_ISSUER_URL` in the main Founder list; the latter is checked separately when Zalo is configured. The manifest's Founder source scan does include the port variable because it is referenced by the audited source.
+
+### Manifest-validator coverage and concrete gaps
+
+- The validator scans only each service's explicitly listed `sourceFiles`, extracts every token matching `MYSTICOS_[A-Z0-9_]+`, and requires exact set equality with `environmentVariableNames`. This catches omitted or extra literal variable-name tokens in those files, but it is lexical token scanning, not data-flow analysis and not transitive import/call-graph discovery.
+- The validator checks that each declared data-root path variable is in the service's environment-name set. It does not validate `productionAbsolutePathRequired`, `defaultIsRelativeToProcessWorkingDirectory`, `conditional`, path type, path normalization, or whether the source enforces the declared path policy.
+- Concrete mismatch: Zalo manifest marks `MYSTICOS_ZALO_AUTH_DB_PATH` with `productionAbsolutePathRequired: true`, but `start.ts` accepts any non-empty trimmed value and passes it to SQLite without checking `isAbsolute`. Only the fallback path built with `resolve(process.cwd(), ...)` is guaranteed absolute. Therefore the manifest's production absolute-path requirement is descriptive, not enforced by the entry point or validator.
+- The validator does not inspect semantic conditions around environment reads. It cannot establish that the three Zalo step-up variables form one atomic configuration group, that Founder Auth's two keys/nonce DB form another group, or that Zalo's conditional dependency on Founder Auth matches the launch mode.
+- Dependency validation checks only that referenced service IDs exist and are not self-references. It does not verify that a conditional dependency's `when` expression corresponds to actual source conditions or bootstrap behavior.
+- Existing manifest tests cover literal undeclared/missing variable names, port drift, source-file declaration, malformed data-root shape, and staging authorization. They do not test conditional environment groups, semantic dependency matching, or absolute-path policy enforcement.
+- Readiness evaluator deliberately keeps secure runtime provisioning BLOCKED, but it does not add these missing semantic validations. A manifest PASS must not be interpreted as proof of production path policy or complete runtime environment isolation.
+
+### Conclusion / boundary
+
+The Zalo variable-name inventory is accurate for the reviewed entry point/source files. Founder credential/session/nonce paths are correctly absent from the Zalo process contract; the shared Founder identity registry and two cross-service step-up keys are the essential shared resources when linked authentication is enabled.
+
+The material discrepancy is the Zalo DB path: the manifest declares production absolute-path necessity, but the service accepts a relative override. The validator currently checks names and metadata shape, not that requirement. Conditional dependency and key-group semantics are also documentary rather than machine-validated.
+
+No source/config changes authorized. No secrets or runtime values were read; no service, database, process, or machine state was touched.
+
+### Recommended next scoped audit
+
+Inspect the Founder identity registry sharing contract and SQLite concurrency/permission assumptions across the Founder and Zalo processes: constructor/open modes, migration/version ownership, WAL/SHM sidecars, close behavior, and tests using two independent registry instances against one DB. Determine whether both services can safely share the same production registry file under separate service identities. Read-only source/tests/docs only; do not open any live DB or change ACLs.
