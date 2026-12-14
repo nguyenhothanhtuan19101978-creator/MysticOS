@@ -1574,3 +1574,56 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 - The Zalo source obtains its assertion from same-origin server session endpoints; this is stronger provenance than a client-created context. However, the consultation handlers consume the derived SecurityContext object and do not independently re-resolve the HttpOnly Founder session for each request. Freshness therefore depends on successful activation/revalidation and context lifecycle, rather than an independent server check at each consultation dispatch.
 - The 30-second/focus revalidation is conditional on the Zalo control's local founderSessionActive state. Page reload resets that React state; login flow explicitly attempts to reactivate an existing server session. Do not assume a timer is active before successful UI activation.
 - Next bounded audit: trace the actual same-origin endpoint handlers for /__mysticos/founder-auth/session, /__mysticos/zalo/session, /__mysticos/zalo/founder-login, and logout; confirm cookie/session lookup, CSRF/origin protections, and server-side revocation semantics. Read only; do not call live endpoints or start services.
+
+## Current continuity checkpoint — 2026-12-15 — Founder/Zalo session endpoint implementation and revocation semantics
+
+### Exact source reviewed
+
+- tools/founder-auth-server/FounderAuthenticationHttpHandler.ts — blob 806d429dd6d072abe728eb9c6f951e5297223f64.
+- tools/founder-auth-server/FounderAuthenticationSessionService.ts — blob 2d82735bf60b132804cb278a4595fbb87926953f.
+- tools/founder-auth-server/start.ts — blob 12ac2b372360f3de34c68ffb6e0ac4f3bd88834d.
+- tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts — blob bc6367fb94484f5592c8c571433cb66b1cb2acce.
+- tools/zalo-auth-server/ZaloAuthenticationStore.ts — blob f84ec0501ffda13619d9e8bec6d2c9da4ed1ab09.
+- tools/zalo-auth-server/ZaloAuthenticationHostPolicy.ts — blob 2bcc25beae705045d712a50f46a3151dd4f0b134.
+- tools/zalo-auth-server/start.ts — blob 44ba4c9289370903695a520c9fe61da22a7a2c7f.
+- docs/PRODUCTION_API_ROUTE_INVENTORY.md — blob 8ec801657c2656c3be3019cd139fd780340fe780.
+
+### Founder session endpoint
+
+- POST /__mysticos/founder-auth/session is protected by exact allowlisted Origin, optional Sec-Fetch-Site must equal same-origin, and the socket peer must exactly match the configured trusted proxy address. Forwarded headers are not used for peer trust.
+- Request body is forbidden. Cookie parser requires exactly one __Host-mysticos_founder_session cookie with 64 lowercase hex characters. Handler calls sessions.resolve(token); no valid session returns 401, valid session returns founderId/authenticatedAt/lastActiveAt with no-store response headers.
+- Cookie is issued Secure, HttpOnly, Path=/, SameSite=Strict and cleared with Max-Age=0. Founder session route uses POST, not GET.
+- FounderAuthenticationSessionService.resolve() hashes the bearer token to a digest, re-reads credential record, revalidates credential binding and active verified Founder identity registry on every resolution, re-reads credential/session after async registry work to avoid resurrection races, enforces idle/absolute expiry, and touches the session. Registry/credential failure clears active sessions fail-closed.
+- start.ts requires persistent absolute-path SQLite session DB and authoritative identity registry; it wires SqliteFounderAuthenticationSessionStore. The service class can also default to process-memory storage if instantiated without sessionStore, so durable behavior is guaranteed by this server composition, not by the class in isolation.
+
+### Founder logout endpoint
+
+- POST /__mysticos/founder-auth/logout uses the same trusted proxy, exact Origin, optional same-origin Fetch Metadata and body-forbidden checks.
+- It rejects ambiguous/malformed Founder cookie. With a valid token it calls revoke(), then independently resolves the same token and only reports revoked=true if resolution returns null. If revoke/verification fails, responds 503 and does not claim successful revocation.
+- Successful logout clears the Strict Founder cookie and responds authenticated=false/revoked=true. This endpoint is a stronger revocation confirmation than merely clearing browser state.
+
+### Zalo session and linked Founder login
+
+- GET /__mysticos/zalo/session reads exactly one Zalo session cookie, hashes it and resolves it from SQLite with expiry. It derives founderLinked from the durable Zalo↔Founder mapping, not browser input.
+- If Zalo session is absent/expired, handler attempts remote Founder session revocation when a Founder cookie exists, clears the Founder cookie, and returns unauthenticated. If a Zalo account is no longer linked, it similarly attempts revocation then clears the Founder cookie. In these branches the code does not verify remote revocation result before clearing the cookie; this is a local cookie cleanup, not proof that Founder server-side session was revoked.
+- POST /__mysticos/zalo/founder-login requires exact allowed Origin, optional Sec-Fetch-Site same-origin, no request body, one live Zalo session, durable linked Founder identity, and configured service-to-Founder session exchange. It rechecks Zalo session and mapping after the remote exchange; on race it attempts to revoke the newly minted Founder session and returns 401. On success it issues the Founder cookie as Secure, HttpOnly, SameSite=Strict with an eight-hour Max-Age.
+- Zalo-to-Founder service exchange is HMAC-authenticated with timestamp, nonce and signature; request uses internal Founder route, bounded response parsing and 5-second timeout. Founder service route also checks trusted loopback proxy peer and consumes nonce to prevent replay. The raw session token crosses only server-to-server and is set as HttpOnly cookie by Zalo; browser receives only authenticated/linked booleans.
+
+### Zalo logout semantics — bounded residual risk
+
+- POST /__mysticos/zalo/logout requires exact allowed Origin and reads Zalo/Founder cookies. Unlike Zalo founder-login, this handler does not check Sec-Fetch-Site; exact Origin is still mandatory. It revokes Founder first when possible, then deletes the Zalo session digest and clears both cookies.
+- If Founder revocation cannot be confirmed, Zalo logout still deletes the Zalo session and clears both browser cookies, returning HTTP 200 with founderRevoked=false. Thus logout is fail-closed for Zalo session termination but not atomic across the two services: the Founder server-side session may remain live even though the browser cookie has been cleared. Client must not interpret HTTP 200 alone as proof that both sessions were revoked.
+- The Founder revocation callback itself requires remote Founder logout response authenticated=false and revoked=true; timeout/error/invalid response is surfaced as failure to the Zalo handler.
+- Zalo store is SQLite-backed, stores SHA-256 session token digests and deletes the digest on logout. Zalo session cookie is Secure, HttpOnly, Path=/, SameSite=Lax; Founder cookie remains Strict. Both are host-prefixed __Host- cookies.
+
+### Deployment boundary and assessment
+
+- Production API route inventory explicitly says status inventory-only and DENY for all browser API routes, including Founder session/logout and Zalo session/logout/founder-login. This source audit does not authorize exposing them.
+- Zalo service only constructs the linked-Founder service exchange when the required step-up keys and issuer URL are configured. Founder server only enables the corresponding proof/login internal routes when step-up configuration is present. Missing optional wiring leaves linked Founder login unavailable/fail-closed.
+- Confirmed positive: every Founder session resolution revalidates credential and authoritative identity registry, and explicit Founder logout verifies revocation independently.
+- Confirmed residual: Zalo logout can return 200 while Founder revocation is unconfirmed; browser cookie clearing is not equivalent to server-side revocation. Zalo session endpoint also clears an orphaned Founder cookie even if remote revoke fails. This needs operational handling/retry or a fail-closed logout contract before production approval.
+- No endpoint was invoked, no service started, and no live state was inspected. No source code changed.
+
+### Next bounded audit
+
+- Inspect ZaloAuthenticationHttpHandler client-facing logout behavior and its tests for founderRevoked=false handling; inspect Founder/Zalo integration tests for timeout, failed revoke, and subsequent session resolution. Then trace proxy/edge source map to ensure internal Founder routes remain unexposed. Keep source read-only and preserve all route DENY dispositions.
