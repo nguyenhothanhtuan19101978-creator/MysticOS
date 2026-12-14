@@ -420,3 +420,18 @@ Operator-supplied read-only PowerShell output collected on the confirmed Machine
 - M1 does not currently expose the expected T: data volume in this inventory, and the expected Data Root is absent. Do not create the volume/path, substitute C: or D:, initialize storage, or change mount points under this evidence checkpoint.
 - M1 ACL/owner, directory contents, task/Run-As, process/service, open-handle, SMB, remote-session and delegated-writer inventories remain NOT VERIFIED. This result is limited to the volume inventory and expected Data Root existence check.
 - P1 remains BLOCKED. No M1 writer storage readiness or process fencing is established. Production remains BLOCKED; no task, service, database, scheduler, route or live capture is authorized.
+
+## 10. Machine 1 physical disk and partition inventory — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1:
+
+- `Get-Disk` reported one disk: Disk 0, `Reeinno XL120GB M1S3`, BusType SATA, OperationalStatus Online, IsOffline False, IsReadOnly False, MBR, size 120,034,123,776 bytes.
+- `Get-Partition` reported two partitions on Disk 0: partition 1 assigned `C:` (59,631,468,544 bytes) and partition 2 assigned `D:` (60,399,026,176 bytes). Their access paths were respectively `C:\\` and `D:\\` plus volume GUID paths.
+- No partition in the returned inventory has drive letter `T:` or access path `T:\\`.
+- `Test-Path` returned `T_DRIVE_EXISTS=False` and `EXPECTED_ROOT_EXISTS=False` for `T:\\MysticOS\\Data\\LotteryEvidenceCapture`.
+
+**Disposition and scope**
+- This confirms that the inspected M1 disk/partition inventory exposes only the C: and D: partitions; the expected T: data volume/mount point is not present in this inventory. It does not establish whether another physical disk could be attached later or whether any external storage exists outside the inspected snapshot.
+- Do not initialize, repartition, format, assign drive letters, create mount points, or substitute D: for T: under this checkpoint. The intended M1 storage target and any approved provisioning procedure must be explicitly resolved before mutation.
+- M1 ACL/owner, Data Root contents, scheduled-task principal/state, service/process, open-handle, SMB, remote-session and delegated-writer inventories remain NOT VERIFIED. No process fencing is established.
+- P1 remains BLOCKED. Production remains BLOCKED; no task, service, database, scheduler, route or live capture is authorized.
