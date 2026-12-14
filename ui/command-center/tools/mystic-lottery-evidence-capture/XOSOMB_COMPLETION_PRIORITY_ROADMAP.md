@@ -435,3 +435,23 @@ Operator-supplied read-only PowerShell output from Machine 1:
 - Do not initialize, repartition, format, assign drive letters, create mount points, or substitute D: for T: under this checkpoint. The intended M1 storage target and any approved provisioning procedure must be explicitly resolved before mutation.
 - M1 ACL/owner, Data Root contents, scheduled-task principal/state, service/process, open-handle, SMB, remote-session and delegated-writer inventories remain NOT VERIFIED. No process fencing is established.
 - P1 remains BLOCKED. Production remains BLOCKED; no task, service, database, scheduler, route or live capture is authorized.
+
+## 11. Machine 1 Google Drive mount and OneDrive process evidence — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
+
+**G: logical disk and physical-disk association**
+- `Win32_LogicalDisk` reports G: as DriveType 3, volume label `Google Drive`, FAT32, capacity 16,106,127,360 bytes and free space 1,871,413,248 bytes.
+- `Win32_DiskDrive` reports only Disk 0, model `Reeinno XL120GB M1S3`, interface IDE, size 120,031,511,040 bytes. No second physical disk was returned.
+- G: is accessible and contains `Other computers`, `My Drive`, `.shortcut-targets-by-id`, `$RECYCLE.BIN` and `.Encrypted`. Its label and directory structure, together with the observed GoogleDriveFS process, are consistent with a Google Drive mounted filesystem; the inventory does not identify a separate physical partition backing G:.
+- This is not an approved NTFS evidence volume or Data Root. Do not write to G:, use it as the evidence root, or infer local durability/isolation from its reported capacity.
+
+**OneDrive process snapshot**
+- `OneDrive.exe`: PID 10908, parent PID 7896, created 2026-12-14 16:03:26, executable `C:\\Users\\Admin\\AppData\\Local\\Microsoft\\OneDrive\\OneDrive.exe`.
+- `OneDrive.Sync.Service.exe`: PID 10376, parent PID 10984, created 2026-12-14 16:06:20, executable `C:\\Users\\Admin\\AppData\\Local\\Microsoft\\OneDrive\\26.218.1108.0006\\OneDrive.Sync.Service.exe`.
+- Both processes are present in the supplied process snapshot. The parent process for PID 10376 (PID 10984) was not identified by this output. Their actual access to any future protected Data Root, sync scope, open handles and delegated-write capability remain unverified.
+
+**Disposition and scope**
+- G: is not a candidate replacement for the missing T: volume. D: remains unapproved as Data Root pending an explicit storage architecture decision and separate ACL isolation evidence.
+- Google DriveFS and OneDrive are delegated-writer candidates requiring scoped sync-root, process ancestry, access and handle investigation; their presence alone does not prove access to the protected evidence path.
+- This checkpoint is read-only and does not establish complete writer exclusion, process fencing, or storage readiness. P1 remains **BLOCKED**; production remains **BLOCKED**. No process was terminated, no sync client was stopped, and no volume, directory, ACL, task, service, database, scheduler, route or live capture was changed or authorized.
