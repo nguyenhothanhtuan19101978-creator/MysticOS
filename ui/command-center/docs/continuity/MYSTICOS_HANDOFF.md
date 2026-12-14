@@ -1331,3 +1331,51 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Trace caller-controlled SecurityContext creation/provenance at active QueryBus and Council consultation boundaries; distinguish the context object from Founder Auth server session validation.
 3. Reconcile the current active `bootCommunication()` evidence-read path with the UI mount chain and its request construction; do not infer privileged runtime command authority from evidence-read authorization.
 4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
+
+
+## Execution command composition and SecurityContext provenance audit — 2026-12-15
+
+### Agent execution command factories/adapters
+- `ExecutionRuntimeCommandFactory.create()` constructs a handler and provider. Its only discovered production reference is from `ExecutionRuntimeCommandIntegration`; that integration class itself has no discovered production construction/call site.
+- `ExecutionRuntimeCommandRuntimeBridgeAdapter` constructs a provider/handler by default, but repository search found only its own definition/export and security tests; no production construction or `.execute()` caller.
+- `ExecutionCommandSurfaceAdapter` constructs `ExecutionCommandHandler`, but no production construction or `.dispatch()` caller was found. Its export from the agent execution barrel does not establish runtime reachability.
+- Therefore these command abstractions remain unproven in the active application composition. Provider-level enforcement is implementation evidence, not proof of an active command surface.
+
+### RuntimeService correction and healing reachability
+- Correction to the prior checkpoint: `core/kernel/Bootstrap.ts` explicitly constructs `RuntimeService`, calls `setRuntimeService()`, registers it with Kernel, and then boots Kernel. `core/BootSequence.ts` imports the separate module singleton `runtimeService` and calls `runtimeService.initialize()` during `GenesisBoot()`; this is initialization, not healing.
+- `RuntimeService.heal()` calls its internal `RuntimeSelfHealingEngine.heal()`; `autoHeal()` returns early unless active, then delegates to `heal()`. No production caller of `runtimeService.heal()`, `runtimeService.autoHeal()`, or a retrieved RuntimeService instance's healing methods was found.
+- Search results for `.heal()` outside those definitions were test/architecture adapters, RuntimeHealingManager/AutonomousLoop and RuntimeHealingIntelligence paths; they do not establish a call to the Kernel-registered RuntimeService instance.
+- `RuntimeSelfHealingEngine` checks `MACHINE_INTERVENTION` only for `RESTART`, obtains context from `SecurityContextManager`, and calls `SecurityEnforcementChain`. The method is reachable from the RuntimeService implementation, but no production invocation of RuntimeService healing was established.
+- RuntimeService registration must not be conflated with Runtime Healing Kernel service registration: the former is active; the separate `runtime-healing` service expected by Runtime Healing command handlers remains absent from normal Kernel bootstrap per the earlier checkpoint.
+
+### SecurityContext creation and validation provenance
+- `FounderIdentityBootstrap.bootstrap()` reads the client-side `IdentityService` singleton and unconditionally returns an identity with type FOUNDER and `verified: true`. `IdentityService` initializes a mutable in-memory Founder record with default ID `FOUNDER-001`; `updateIdentity()` mutates it in process.
+- `bootstrapFounderSecurityContext()` wraps that identity in a new SecurityContext and immediately stores it in `SecurityContextManager`. This bootstrap operation itself is not server authentication.
+- `SecurityContextValidator` and `SecurityContextIntegrityGate` validate structure, lifecycle flags, timestamps, identity presence, authenticated status and active session fields. They do not independently query Founder Auth, validate a server session cookie/token, cryptographically authenticate the context, or bind its fields to a server-issued session.
+- `SecurityEnforcementChain` consumes the supplied context, then applies capability and (for MACHINE_INTERVENTION) in-memory governance-decision checks. Its integrity stage therefore establishes internal object consistency, not server-side principal provenance.
+- The request-scoped QueryBus handlers in `bootCommunication()` (e.g. GET_CONTENT/GET_RUNTIME) receive `securityContext` as part of the request payload and pass that object to enforcement. The exposed browser consultation bridge is narrower: it reads the context from `SecurityContextManager` itself and rejects if absent, rather than accepting a context argument from the browser.
+- The active Council UI surface reads `SecurityContextManager.getContext()` and forwards that context through the consultation gateway. That establishes in-process context propagation, not an independent server-side validation at each evidence-read boundary.
+
+### Application bootstrap ordering and environment split
+- `main.tsx` dynamically imports App and the application bootstrap module, invokes and awaits `MysticOSApplicationBootstrap()`, and only after successful completion renders `<App />`.
+- `MysticOSApplicationBootstrap()` activates local Founder authentication only when `import.meta.env.DEV` is true, using `LocalFounderAuthenticationSource`. That source derives its assertion from the same client-side `FounderIdentityBootstrap` and returns provider SECONDARY; it is not the Founder Auth server source.
+- In the non-DEV path, this bootstrap function does not activate Founder authentication before it calls `GenesisActivation()`.
+- `GenesisActivation()` requires a non-null SecurityContext with VALID status, AUTHENTICATED authentication, ACTIVE session and EVIDENCE_READ capability; it throws before completing bootstrap if those conditions are not met.
+- The Zalo login control is rendered by App only after `MysticOSApplicationBootstrap()` resolves. Its `loginFounder()` action is the production UI path that constructs `FounderAuthenticationRuntime(new ZaloLinkedFounderSessionSource())` and activates a server-validated linked Founder session. Because App rendering occurs after bootstrap, this UI action cannot supply the context needed by the earlier GenesisActivation call in the same cold-start sequence.
+- No other production `securityContextManager.setContext()` caller was found beyond the DEV local-auth branch / FounderAuthenticationRuntime flow; remaining discovered direct setters were tests or tools. The default FounderAuthenticationRuntime source is deny-by-default, and ProductionFounderAuthenticationSource returns null unless an authority is explicitly injected; no production injection path was established here.
+- This is a production cold-start ordering gap in the inspected source graph: production bootstrap requires an authenticated context before rendering the UI that can establish the linked Founder session. Do not infer whether a deployment has an external preload/injection not represented in this repository; none was found in the inspected application entrypoint/composition.
+
+### Reachability and risk disposition
+- Agent execution command factories/adapters: NO production invocation established.
+- Kernel RuntimeService: registered and initialized; RuntimeService healing invocation: NO production caller established.
+- DEV Founder context: locally bootstrapped identity + local source, not server-authoritative Founder Auth.
+- Production Founder context: intended Zalo-linked server session source is implemented and wired to the rendered UI, but current cold-start ordering calls GenesisActivation before that UI is rendered. The inspected application bootstrap has no earlier production context activation path.
+- Integrity validation: validates object consistency and lifecycle fields, not server session provenance.
+- Active Council consultation: obtains current in-memory context from SecurityContextManager; this does not independently upgrade the context to server-authenticated.
+- No source, test, config, credential, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace all non-test writes to `SecurityContextManager` and determine whether any module side effect or external bootstrap can populate production context before GenesisActivation; confirm the complete set of setter callers and entrypoint imports.
+2. Inspect Zalo/Founder HTTP route mounting and production server startup wiring to determine whether the browser UI's linked-session flow is actually served by the active deployment composition; do not start services.
+3. Trace `RuntimeHealingManager` and `RuntimeHealingAutonomousLoop` production construction/start paths separately from Kernel RuntimeService; classify whether any active loop can call `heal()` without the registered RuntimeService.
+4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
