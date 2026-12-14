@@ -455,3 +455,19 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
 - G: is not a candidate replacement for the missing T: volume. D: remains unapproved as Data Root pending an explicit storage architecture decision and separate ACL isolation evidence.
 - Google DriveFS and OneDrive are delegated-writer candidates requiring scoped sync-root, process ancestry, access and handle investigation; their presence alone does not prove access to the protected evidence path.
 - This checkpoint is read-only and does not establish complete writer exclusion, process fencing, or storage readiness. P1 remains **BLOCKED**; production remains **BLOCKED**. No process was terminated, no sync client was stopped, and no volume, directory, ACL, task, service, database, scheduler, route or live capture was changed or authorized.
+
+
+## 12. Machine 1 sync-process ancestry and OneDrive account-key inspection — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
+
+- `OneDrive.exe` PID 10908, parent PID 7896 (`explorer.exe`), created 2026-12-14 16:03:26, launched with `/background`.
+- `OneDrive.Sync.Service.exe` PID 10376, parent PID 10984. PID 10984 was not present in the contemporaneous process snapshot, so its identity and the service process ancestry remain unresolved. The executable is under the per-user OneDrive versioned installation directory and was launched with `/silentConfig`.
+- Google DriveFS main process PID 11236, parent PID 7896 (`explorer.exe`), created 2026-12-14 16:03:31, launched with `--startup_mode`. Child process PID 11436, parent PID 11236, created 16:03:33, is the GoogleDriveFS crash-handler process.
+- Registry account keys `Business1`, `FileCoAuth` and `Personal` exist under `HKCU:\\Software\\Microsoft\\OneDrive\\Accounts`; the queried `UserFolder`, `DisplayName` and `TenantId` values were blank for all three keys. This query therefore did not identify a OneDrive sync root.
+
+**Disposition and scope**
+- The observed OneDrive and Google Drive processes are sync/delegation candidates, but their actual configured sync roots, protected-path access, open handles and ability to write into any future evidence Data Root are not established.
+- The OneDrive sync-service parent PID remains unidentified. Blank queried account values do not prove OneDrive has no sync roots or no delegated activity.
+- No sync process was stopped, no registry/configuration value was changed, and no volume, directory, ACL, task, service or application state was modified.
+- P1 remains **BLOCKED**; writer exclusion and OS-level process fencing are not established. Production remains **BLOCKED**.
