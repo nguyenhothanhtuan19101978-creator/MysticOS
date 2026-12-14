@@ -1673,3 +1673,44 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 ### Next bounded audit
 
 - Inspect the remaining Zalo session endpoint behavior when Founder remote revocation fails (including whether stale Founder cookie can be retried on later requests), and compare with browser revalidation/timer lifecycle. Keep read-only; update this handoff on main. Do not inspect or alter local ignored proxy config without explicit authorization.
+
+## 2026-12-15 — Zalo session expiry/orphan revocation retry boundary
+
+Read-only audit on current `main`; no source, config, runtime, or machine state changed.
+
+### Sources inspected
+
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts` — blob `bc6367fb94484f5592c8c571433cb66b1cb2acce`.
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.test.ts` — blob `3fae2497d23c97f75351c00ef13688e60fd226db`.
+- `src/core/security/authentication/ZaloLinkedFounderSessionSource.ts` — blob `ecd5418b21066779149fed19d860277e10b30923`.
+- `src/features/zalo-auth/ZaloLoginControl.tsx` — blob `6145d5eb2b21e98f9f1f2d8767622701f821e668`.
+- `src/features/zalo-auth/ZaloLoginControl.test.tsx` — blob `bc56dd2d817dace93e77440d8d9410b02cfdc78b`.
+
+### Zalo session endpoint behavior
+
+- `GET /__mysticos/zalo/session` resolves the Zalo cookie against the store. If no live Zalo record exists (missing, expired, or invalid stored session), it attempts remote Founder revocation when exactly one Founder cookie is present, then clears the Founder cookie and returns unauthenticated.
+- If the Zalo record is live but the durable Zalo→Founder mapping is absent, it performs the same orphaned-Founder revocation attempt and clears the Founder cookie, while still returning the live Zalo session with `founderLinked: false`.
+- The helper catches remote revocation errors and clears the browser cookie regardless. It does not return a revocation outcome, persist a retry token/job, or defer cookie clearing until confirmed. If the optional revocation adapter is absent, the cookie is still cleared without a remote attempt.
+- Consequently, if remote Founder revocation fails during Zalo expiry or unlink detection, the Founder server-side session may remain valid, but the browser loses the bearer cookie needed to retry that particular revocation. This does not prove the session will remain valid until its full expiry; it establishes that this endpoint has no durable retry mechanism. Any independent server-side expiry/revocation remains separate.
+- The Zalo session store prunes expired Zalo sessions; that cleanup does not itself revoke a Founder session.
+
+### Browser revalidation lifecycle
+
+- `ZaloLinkedFounderSessionSource.authenticate()` makes the Founder session POST and Zalo session GET concurrently, same-origin with no-store and redirect:error. It accepts an assertion only when both responses are successful, Zalo reports authenticated + founderLinked, and Founder returns a structurally valid authenticated session.
+- `ZaloLoginControl` installs revalidation only while local `founderSessionActive` is true: every 30 seconds and on window focus. Concurrent checks are suppressed. A failed revalidation clears local active state and stops the effect's interval/listener.
+- When Zalo session endpoint clears the Founder cookie after a failed remote revoke, the combined source still rejects Founder access because Zalo is unauthenticated or no longer linked. Local runtime is therefore deactivated; the 30-second revalidation loop stops. No later browser retry of the old Founder bearer token is available.
+- A page reload runs the initial Zalo session fetch. A user-initiated Founder login can attempt to reactivate an existing cookie first, but cannot recover the cleared old token. If Zalo remains live but is unlinked, the UI exposes the link flow rather than the old Founder session.
+
+### Test coverage and gap
+
+- Existing handler test `expires a previously issued session and revokes its orphaned Founder session` covers the successful remote-revoke case and confirms the Founder cookie is cleared.
+- Existing handler test `reports Founder logout as unconfirmed when the remote Founder service is unavailable` covers failure during explicit Zalo logout, where response reports `founderRevoked: false`; this is a different path from the GET session cleanup helper.
+- Existing UI tests cover explicit logout with `founderRevoked: false` and the local lock behavior. They do not exercise the 30-second timer/focus revalidation lifecycle.
+- No inspected handler test covers remote Founder revoke failure specifically during expired/unlinked `GET /__mysticos/zalo/session`, including the cookie-clearing consequence. This is a test-coverage gap, not proof that a production incident has occurred.
+
+### Security disposition / next action boundary
+
+- Local Founder runtime is fail-closed when the Zalo-linked session check fails. However, remote Founder session revocation is not guaranteed by browser-cookie clearing.
+- The expired/unlinked GET cleanup path can orphan a still-live remote Founder session without a browser-held retry credential. Record as a bounded lifecycle/revocation reliability gap; do not infer exploitability or live deployment exposure from source alone.
+- No source fix is authorized by this audit. A future scoped change would need an explicit server-side retry/reconciliation design that does not retain raw bearer tokens in browser state or logs, plus tests for revoke failure, retry persistence, and eventual confirmation. Do not silently keep the browser cookie as a retry strategy.
+- No endpoint was invoked against a live service; no service/proxy started; no ignored local config inspected; no CI run.
