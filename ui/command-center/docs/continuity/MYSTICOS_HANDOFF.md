@@ -1001,3 +1001,50 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 - No Founder Auth listener, Caddy, Vite, scheduler, task, production route, or live capture was started or enabled.
 - No production-readiness or deployment approval is implied. Production activation remains BLOCKED pending its separate process identity/fencing, lifecycle, proxy, operational, and governance gates.
 - Preserve all existing local Founder data and keys. Do not run provisioning/repair or change ACLs as part of this completed checkpoint.
+
+
+## Founder Auth privilege and runtime-recovery authorization audit checkpoint — 2026-12-15
+
+### Repository evidence boundary
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`; audit read from branch `main` at the current fetched source revision during this checkpoint. This is a documentation-only update; source/runtime/configuration was not changed.
+- This checkpoint continues the Founder Auth M2 read-only verification checkpoint above and the subsequent Zalo-link, privilege-boundary, governance-approval and runtime-healing source reviews.
+- Do not treat prior audit claims as deployment approval. Founder Auth production activation remains BLOCKED.
+
+### Founder authentication and capability boundary
+- `src/core/security/authentication/FounderAuthenticationActivation.ts` is the activation path reviewed earlier: successful Founder activation grants only `EVIDENCE_READ`; it does not grant `MACHINE_INTERVENTION`, `COMMAND_EXECUTE`, or recovery authority.
+- `src/core/security/context/SecurityContextManager.ts` is an in-memory holder. Its public `setContext(context)` accepts a supplied context without independently validating a server-side Founder session. Its own subscription comment says callers must independently validate security fields.
+- `src/core/security/authentication/FounderAuthenticationRuntime.ts` revalidates through its configured authentication source and updates/clears the in-memory context, but that does not make arbitrary consumers of `SecurityContextManager.getContext()` equivalent to server-side session verification.
+- Search of `setContext(` found the production Founder bootstrap/runtime writes plus Council/test call sites. Test helpers and direct test assignments must not be interpreted as production capability grants.
+
+### Governance approval service — confirmed service-layer gap
+- `src/core/security/governance/SecurityGovernanceDecisionService.ts` exposes `approveDecision(requestId)` and `rejectDecision(requestId)`; neither accepts nor validates an authenticated principal, Founder session, step-up proof, or reviewer identity.
+- Decisions are stored in a process-local Map. Approval changes a DEFERRED record to APPROVED and sets a descriptive rationale; this is not an authenticated or durable approval record.
+- Production `SecurityThreatPipeline.ts` creates a review request and a deferred decision. Search results did not identify a production caller of `approveDecision(`; observed direct callers were tests. `SecurityEnforcementChain.ts` reads the decision but does not approve it.
+- Therefore the confirmed defect is missing authorization/audit identity at the service boundary. No remote HTTP/API exploit path was established in this audit; do not claim one without finding an exposed route/composition path.
+
+### Runtime recovery surface and authorization findings
+- `src/core/runtime/RuntimeSelfHealingEngine.ts` checks `MACHINE_INTERVENTION` through `SecurityEnforcementChain` before a RESTART action, using the current in-memory `SecurityContextManager` context. It returns SKIPPED when enforcement denies the action.
+- `src/core/runtime/RuntimeService.ts` exposes in-process `heal()` and `autoHeal()`; the latter calls `heal()` only while the service is active. The methods do not accept a caller principal/session and do not themselves perform a Founder Auth server-session check.
+- `src/core/runtime/createRuntimeHealingKernelService.ts` composes the autonomous loop, governance gate, manager, command service and kernel service. The factory source is present, but repository search returned only the factory and an architecture integration test as direct references; no production composition root or HTTP route invoking this factory was identified in the scoped search.
+- `RuntimeHealingCommandService.analyze()/execute()` call the autonomous loop; `RuntimeHealingKernelService.executeCycle()` also calls it. These are in-process method surfaces, not demonstrated external routes.
+- `RuntimeHealingAutonomousLoop.run()` evaluates a `RuntimeHealingGovernanceGate`; if any decision is ALLOW it invokes `healingManager.heal()`. The manager then invokes `RuntimeSelfHealingEngine.heal()` without passing a governance decision ID. For RESTART, the engine separately requires `MACHINE_INTERVENTION` and the `SecurityGovernanceDecisionService` approval path. The autonomous governance ALLOW is therefore not equivalent to the enforcement-chain approval.
+- The loop sets `executed = true` after awaiting `healingManager.heal()` without inspecting returned reports. The manager's protocol also transitions through AUTHORIZED/APPROVED/EXECUTING/COMPLETED/OBSERVED regardless of whether individual healing reports were SKIPPED. These status values can overstate actual recovery execution; inspect/report actual per-action enforcement outcomes before treating them as proof of execution.
+- `RuntimeHealingManager.autoHeal()` delegates unconditionally to `heal()`; unlike `RuntimeService.autoHeal()`, it has no active-state check. No production caller was identified in the scoped search.
+
+### Test-evidence limitations
+- `RuntimeSelfHealingEngine.security.test.ts` directly adds `MACHINE_INTERVENTION` to the activation result's context before testing restart. This is test fixture mutation, not evidence Founder activation grants that capability.
+- `SecurityEnforcementIntegration.test.ts` constructs a valid-looking Founder context and assigns `COMMAND_EXECUTE` / `MACHINE_INTERVENTION` directly; it also reaches the private decision Map through a type cast and approves a request without reviewer authentication. These tests prove enforcement behavior for fabricated contexts, not secure capability issuance or authenticated governance approval.
+- The architecture/runtime tests that instantiate `RuntimeHealingManager` or the kernel factory are not proof that a production UI/API route is wired to them.
+
+### Disposition
+- Founder login least-privilege boundary remains as previously verified: `EVIDENCE_READ` only.
+- Governance approval authorization is **BLOCKED**: no reviewer identity/session/step-up check and no durable approval audit were found in the decision service.
+- Runtime recovery is **NOT APPROVED FOR ACTIVATION**: current context is in-memory and caller-supplied at the manager boundary; the autonomous governance gate and enforcement-chain approval are separate mechanisms; status reporting may mark a cycle executed/approved when individual recovery actions were skipped.
+- Scoped search did not establish a remotely reachable production endpoint for these in-process healing methods or for `approveDecision`. This is an unresolved composition/route question, not proof of absence across every possible dynamic import or indirect call.
+- No source code, credentials, identity data, SQLite databases, ACLs, Windows services, tasks, scheduler, routes, Caddy, Vite, or live capture were changed or started.
+
+### Next audit sequence
+1. Trace all production composition roots, dynamic imports, UI command bindings, IPC/message handlers and HTTP routes that can reach `RuntimeHealingKernelService.executeCycle`, `RuntimeHealingCommandService.execute`, `RuntimeService.heal/autoHeal`, or `SecurityGovernanceDecisionService.approveDecision/rejectDecision`. Separate reachable production wiring from tests, scripts and unused factories.
+2. Inspect `GovernanceRuleEngine` policies and `RuntimeProtocolService` transition invariants to determine whether ALLOW/APPROVED labels can be emitted without authenticated reviewer authority or successful enforcement.
+3. Keep activation, machine intervention and production route exposure blocked until server-side principal/session authorization, durable reviewer audit, capability issuance controls, and truthful execution-result reporting are evidenced.
+4. Continue direct on `main`; no branches/PRs; no GitHub Actions CI. Preserve existing M2 auth material. Do not provision, repair, change ACL/config, start services/tasks/schedulers/routes, or run live capture during this read-only audit.
