@@ -2660,3 +2660,46 @@ Read-only review of current main, exact Node.js 24.18.0 API documentation, and S
 - If implementation is separately authorized, keep scope to: add a read-only resolver with no schema mutation; switch only Zalo startup to it; add tests proving writes/migrations are impossible and identity revocation is observed; update the inaccurate design/runbook statements; then perform Windows integration validation. Do not change Founder Auth's writable registry or the schema in that change.
 
 No source/config changes, tests, service operations, live DB/sidecar access, ACL inspection, or runtime verification were performed.
+
+
+## 2026-12-15 — Read-only resolver implementation boundary and verification matrix
+
+Follow-up read-only source review after the feasibility checkpoint. No code changes, tests, runtime, DB, ACL, or sidecar access.
+
+### Exact resolver SQL and integrity dependency
+
+- SqliteFounderIdentityRegistry.resolve() validates the requested identity ID, calls assertAuditChain(), then executes one parameterized SELECT against founder_identity_registry by identity_id, projecting identity_id, identity_type, status, verified. It returns only an ACTIVE, verified FOUNDER; all validation/SQLite/integrity errors return null.
+- assertAuditChain() executes one SELECT over all founder_identity_audit rows ordered by sequence ASC and recomputes every event hash from event_id, identity_id, event_type, actor_id, reason, occurred_at_ms, and previous_hash. It requires each previous_hash to equal the preceding event_hash, starting with the zero genesis hash.
+- Thus the minimum resolver query set is read-only PRAGMA user_version / sqlite_schema validation (if used), full audit-chain SELECT, and parameterized identity SELECT. No write statement is needed for resolve().
+- The writable constructor, however, calls process.umask(), opens default read-write DatabaseSync, sets journal_mode=WAL and synchronous=FULL, sets busy_timeout and foreign_keys, starts BEGIN IMMEDIATE, reads user_version, and creates tables/index/triggers plus sets user_version when zero. It is not reusable as a read-only constructor without refactoring these side effects out.
+- The resolver interface itself is already independent of SQLite and has only resolve(identityId). FounderStepUpProofAdapter is injected with this interface. Production Zalo startup and its shutdown currently type/store/close the concrete writable registry. The narrow production change point is Zalo startup dependency construction and concrete field typing, not the proof adapter or shared interface.
+- Important test worker detail: FounderZaloStepUp.process-worker.ts currently creates one writable SqliteFounderIdentityRegistry before branching into founder/zalo modes. In Zalo mode it passes that writable instance to the verifier; in Founder mode it passes the same writable implementation to the issuer. The process integration test therefore currently proves two writable connections, not a read-only Zalo connection. The worker must be changed to construct the writable registry only for Founder mode and the read-only resolver only for Zalo mode when read-only behavior is tested.
+
+### Bounded implementation and test matrix (not executed)
+
+1. New resolver unit tests:
+   - opens only an existing provisioned DB; missing DB must fail rather than create an empty database.
+   - rejects schema version 0/uninitialized, unsupported future version, missing required table/index/schema objects, and malformed registry state without attempting migration.
+   - active verified FOUNDER resolves; unknown, revoked, inactive, unverified, wrong type, malformed ID all fail closed.
+   - valid full audit chain resolves; altered event fields/hash/order/previous_hash fail closed.
+   - closed resolver returns null; close is idempotent; constructor failures close partial DB handles.
+   - direct attempted write through an independently opened read-only DatabaseSync using the same path is denied by SQLite. This demonstrates the actual open flag rather than relying only on the resolver exposing no write methods.
+2. Cross-connection integration tests:
+   - provision using writable registry, close/reopen read-only resolver, resolve active identity.
+   - revoke using writable Founder registry while read-only resolver remains open; subsequent resolve must return null without reopening, proving current state is observed under WAL.
+   - repeat after clean close/reopen and after process restart; test expected behavior when WAL/SHM sidecars are absent or present.
+   - Zalo process worker must use the read-only implementation; Founder worker remains writable. Verify separate OS processes and assert the read-only worker cannot write.
+3. Windows deployment validation, separate from ordinary unit tests:
+   - execute under actual Founder and Zalo service identities and configured NTFS ACLs.
+   - cover missing sidecars, pre-existing sidecars, Founder startup/shutdown ordering, clean and unclean Founder termination, Zalo restart, and WAL read-only locking.
+   - verify Zalo has no directory/DB/WAL/SHM write permission and still sees a newly committed revocation.
+   - Until this passes, do not mark shared-registry production deployment ready.
+
+### Scope guard and decision
+
+- No schema change or new migration is required by the resolver itself.
+- Do not move/rename registry data, modify ACLs, create a new service identity, alter Founder registry write behavior, change proof nonce ordering, or optimize audit-chain scanning in the resolver task.
+- The current process integration worker must be refactored carefully: only its mode-specific registry construction should change; keep Founder issuer and nonce behavior unchanged.
+- Recommended next authorized implementation is one narrow source change set: add dedicated read-only resolver; wire only production Zalo startup and Zalo test worker to it; add the tests above; correct the design document's read-only statement only after implementation. Windows service-identity/ACL validation remains a separate deployment gate and is not satisfied by unit tests.
+
+No source/config changes, tests, service operations, production DB/sidecar access, ACL inspection, or runtime verification were performed.
