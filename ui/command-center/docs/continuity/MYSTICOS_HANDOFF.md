@@ -1531,3 +1531,46 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 - Verify whether CouncilConsultationSurface is mounted in the active UI tree, and trace ConsultationRuntime.ask() to QueryBus registration with exact route conditions.
 - Inspect the complete application bootstrap authentication block and exact environment guard; confirm whether production builds can select LocalFounderAuthenticationSource.
 - Enumerate remaining non-test setContext writers by source path and classify tool/script vs application runtime. No source changes or runtime execution.
+
+## Current continuity checkpoint — 2026-12-15 — Council surface mount and production Zalo Founder session source
+
+### Exact source reviewed
+
+- src/App.tsx — blob 7d1414bcef1e2d270efec32201ff9236f5cc5bd4.
+- src/main.tsx — blob c287ea5ffdb548a9c14ab957c28a786cd719e9ae.
+- src/ui/mystic-space/layout/MysticOSSpatialCompositionRoot.tsx — blob 7774cd2a09569ffbee7724449a7228d740977437.
+- src/ui/mystic-space/layout/MysticOSWorldComposition.tsx — blob 306fe2e70b84bd2c9a9b5408420f13e95f26e30b.
+- src/ui/mystic-space/layout/SpatialTempleShellSurface.tsx — blob 1da5f21d595c40ec48abafcfa647e2b39c6010b9.
+- src/ui/mystic-space/consultation/CouncilConsultationSurface.tsx — blob 58730f4bbc546eca0995ad9cc6c051c25efe1562.
+- src/core/bicanh/consultation/surface/CouncilConsultationSurface.ts — blob 2d3f12fd8785a11846a5b9ab707b397d063be7b1.
+- src/core/bicanh/consultation/channel/CouncilConsultationChannelRuntime.ts — blob baf7b34a75898907e20c9476d914b557fe76c3d1.
+- src/core/kernel/boot/bootCommunication.ts — blob 3e6557e00eede14f67beee515245bb012679f6c9.
+- src/features/zalo-auth/ZaloLoginControl.tsx — blob 6145d5eb2b21e98f9f1f2d8767622701f821e668.
+- src/core/security/authentication/ZaloLinkedFounderSessionSource.ts — blob ecd5418b21066779149fed19d860277e10b30923.
+- src/core/security/authentication/ProductionFounderAuthenticationSource.ts — blob a1cb38df1fedde9f98e16d8c34838415ae0b8f1b.
+- src/composition/MysticOSApplicationBootstrap.ts — blob fb16638569b10a342f0175f754b54b762f65bb59.
+
+### UI mount and caller reachability — confirmed with visibility condition
+
+- src/main.tsx imports App and MysticOSApplicationBootstrap, awaits successful bootstrap, then renders App.
+- App renders MysticOSSpatialCompositionRoot and ZaloLoginControl as siblings.
+- MysticOSSpatialCompositionRoot lazy-loads SpatialTempleShellSurface when createSpatialComposition() contains a visible placement with zone temple. MysticOSWorldComposition passes the children through the temple region.
+- SpatialTempleShellSurface directly renders CouncilConsultationSurface. Therefore the consultation surface is in the active UI composition whenever the temple placement is visible; this is not merely an unreferenced component.
+- Council UI ask() reads the global SecurityContext and passes it to the core consultation surface; core surface calls councilConsultationChannelRuntime.current().ask(). The runtime's channel is started/registered by bootCommunication() during app bootstrap.
+- bootCommunication() registers QueryBus handlers, including GET_DASHBOARD_SNAPSHOT and GET_EVIDENCE_BUNDLE, and installs the browser-global consultation bridge. Gateway routes dashboard/evidence/status requests to those handlers. QueryBus handlers require request SecurityContext and run enforcement checks; those checks are not themselves a Founder Auth server-session lookup.
+
+### Authentication source correction — production Zalo session adapter exists
+
+- Prior checkpoint wording that no production server-backed Founder authentication source was established was too broad. The repository has ZaloLinkedFounderSessionSource, a browser-side adapter that calls same-origin POST /__mysticos/founder-auth/session and GET /__mysticos/zalo/session with same-origin credentials and no-store; it accepts only server responses asserting authenticated Founder session and live linked Zalo session, then returns provider ZALO assertion.
+- App renders ZaloLoginControl unconditionally. On Founder login it first tries FounderAuthenticationRuntime with ZaloLinkedFounderSessionSource; if no existing trusted session is available, it POSTs /__mysticos/zalo/founder-login and activates the runtime again. Successful activation writes the authenticated context through FounderAuthenticationRuntime into SecurityContextManager.
+- While founderSessionActive is true, ZaloLoginControl revalidates via the same source every 30 seconds and on window focus. Sign-out deactivates the local context and calls Founder/Zalo logout endpoints.
+- This establishes a production browser authentication path that can populate the same global SecurityContext used by Council consultation. It is not the same as the earlier LocalFounderAuthenticationSource path.
+- MysticOSApplicationBootstrap only auto-activates LocalFounderAuthenticationSource under import.meta.env.DEV. In production that local auto-activation branch is skipped; normal bootCommunication() runs unless the separate Reality Proof bridge feature flags are enabled. Thus local development bootstrap must not be represented as production Founder authentication.
+- ProductionFounderAuthenticationSource is a generic injected-authority adapter and defaults to null when no authority/secret/device fingerprint is supplied; no application composition using it was found. The active Zalo path is ZaloLinkedFounderSessionSource.
+
+### Security boundary and remaining verification
+
+- Council consultation is reachable in the active UI when the temple placement is visible, and a user can invoke it without using the global browser bridge. The UI request takes a snapshot of process/browser-global context; it does not attach a per-request opaque session credential for the consultation server to resolve.
+- The Zalo source obtains its assertion from same-origin server session endpoints; this is stronger provenance than a client-created context. However, the consultation handlers consume the derived SecurityContext object and do not independently re-resolve the HttpOnly Founder session for each request. Freshness therefore depends on successful activation/revalidation and context lifecycle, rather than an independent server check at each consultation dispatch.
+- The 30-second/focus revalidation is conditional on the Zalo control's local founderSessionActive state. Page reload resets that React state; login flow explicitly attempts to reactivate an existing server session. Do not assume a timer is active before successful UI activation.
+- Next bounded audit: trace the actual same-origin endpoint handlers for /__mysticos/founder-auth/session, /__mysticos/zalo/session, /__mysticos/zalo/founder-login, and logout; confirm cookie/session lookup, CSRF/origin protections, and server-side revocation semantics. Read only; do not call live endpoints or start services.
