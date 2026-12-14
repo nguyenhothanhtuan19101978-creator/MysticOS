@@ -303,3 +303,14 @@ The module reads activation, registry, audit and archive evidence from temporary
 The tests currently cover refusal without the quiescence attestation, empty-pointer handling, missing registry pair handling, and preservation of source DB bytes/directory entries. **These tests are authored but have not yet been executed on Machine 2 in this update.** The focused test, full 35+ file feature suite and `tsconfig.lottery-worker.json` check remain required before G5 operational-use readiness can be accepted.
 
 G5 policy is owner-confirmed; G5 diagnostic validation remains pending. G6 independent anchor authority, G7 independent archive custody/WORM, G8 measured RPO/RTO, and G9 production operations remain open. No production activation, live capture, scheduler, endpoint, cloud resource, external transfer, billing or key-custody change is authorized. Production readiness remains **BLOCKED**.
+
+
+## P1 dual-host Machine 2 preparation checkpoint — 2026-12-14
+
+Repository baseline reviewed: `5547718e8aa152cb7115581045b618da387aa817`.
+
+The operator supplied read-only Machine 2 inventory showing interactive identity `BUSADMIN\\pc`, NTFS volume `T:` (label `MysticOS`, health `Healthy`), and no existing `MysticOs-Xosomb-Capture-M2` task or scoped matching process. The operator explicitly approved retaining `BUSADMIN\\pc` as the intended M2 Run-As identity and approved creating `T:\\MysticOS\\Data\\LotteryEvidenceCapture` plus its six directories: `coordinator`, `ledger`, `audit`, `archive`, `recovery`, and `objects`.
+
+All six directories were verified with protected DACLs containing exactly SYSTEM FullControl, BUILTIN\\Administrators FullControl, and BUSADMIN\\pc Modify,Synchronize; inheritance is disabled and owner remains BUSADMIN\\pc. A subsequent read-only tree check confirmed all six directories empty, with no SQLite/WAL/SHM/journal or object artifacts. P1-B directory DACL configuration is therefore verified for this M2 root.
+
+Limitations: BUSADMIN\\pc is also the interactive account, so ACLs do not separate manual writes from task writes. The scoped task/process search is not a complete delegated-writer inventory. No M2 scheduled task, service, database, capture, or production runtime was created or activated. Machine 1 inventory is pending the operator's return to that host. P1 and production readiness remain **BLOCKED** pending M1/M2 reconciliation, complete writer/process inventory, supervisor fencing and Windows integration evidence.
