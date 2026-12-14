@@ -2555,3 +2555,54 @@ No source/configuration changes, tests, service operations, live DB access, ACL 
 ### Recommended next scoped audit
 
 Review the registry provisioning/migration ownership and Windows service storage ACL contract against the actual service identities and installer design, once those identities and deployment artifacts are defined. Until then, keep shared-registry production readiness blocked; do not modify the DB ACL or migrate the registry.
+
+
+## 2026-12-15 — Founder registry provisioning ownership and Windows service identity audit
+
+Read-only source/docs/manifest inspection. No live service, Windows account/SID, ACL, filesystem, DB, secret, or process state was inspected. No provisioning or revocation command was executed.
+
+### Evidence reviewed
+
+- tools/founder-auth-server/FounderIdentityRegistryOperator.ts — blob 7d0606109dfb422bdaf7d355ed0b202d95e7df62.
+- tools/founder-auth-server/provision-founder-identity.ts — blob 5b09628b578f54c649500e896ab8af50affecdc7.
+- tools/founder-auth-server/revoke-founder-identity.ts — blob 0a1749a97823abcb06e914aeba91dbd46fea3268.
+- tools/founder-auth-server/SqliteFounderIdentityRegistry.ts — blob 717553e3964b33cecb5b69393a316c29165b9407.
+- tools/founder-auth-server/start.ts — blob 12ac2b372360f3de34c68ffb6e0ac4f3bd88834d.
+- tools/zalo-auth-server/start.ts — blob 44ba4c9289370903695a520c9fe61da22a7a2c7f.
+- tools/zalo-auth-server/SqliteStoragePermissions.ts — blob 1959d4534fed39234149ddcf3ddb5dd4fb3ef943.
+- config/windows-services.manifest.json — blob 262607d33452045f53626d8cac70703f8b5380ab.
+- docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md — blob 6fde26b07980efb720948c597e21457bbd755077.
+- docs/WINDOWS_SERVICE_ADAPTER_AUDIT.md — blob 1151e92cedb433c7725a3978567f979ae1aa2615.
+- tools/founder-auth-server/AUTH_SETUP_LOCAL.md — blob 9454fe8a4b7f9d21de8a555f9ac9d100d6cf5587.
+- package.json — blob 0ed325bafd628e3783327f2100bcb6fec73da83e.
+- Handoff before this append — blob e2feb7411b43692491a44fdee2313bc5c0c17f4a.
+
+### Provisioning and revocation ownership
+
+- Package scripts expose separate founder:identity:provision and founder:identity:revoke commands. Both reject command-line arguments and require local interactive TTY input, an identity ID, a reason/approval reference, and exact typed confirmation.
+- The operator ID is derived from the current OS username via userInfo(). This records a username, not a verified Windows SID or an independently enforced operator role. Authorization to change the registry therefore depends on host/account access controls outside these scripts.
+- Both commands call openOperatorIdentityRegistry(), which validates an absolute path and immediate parent directory, then constructs the same SqliteFounderIdentityRegistry used by Founder Auth and Zalo. It does not open a read-only connection. It closes the handle in a finally block after the operation.
+- The registry constructor owns schema initialization/version enforcement as a side effect of every open. It executes WAL and synchronous pragmas and BEGIN IMMEDIATE even when invoked by an operator command or Zalo resolver. No separate migration-only command, migration identity, or deployment migration gate is present.
+- Provision/revoke API transactions are atomic and append immutable hash-chained audit records. The API does not itself establish which Windows account is authorized; local TTY and current username are audit/operator metadata, while OS ACLs remain the actual access boundary.
+- The documented local Auth setup wizard restricts its local development paths to the current user and SYSTEM. It is explicitly local-only and does not establish ACLs for two distinct production service identities.
+
+### Windows service identity and ACL contract
+
+- The staging service manifest identifies Founder Auth and optional Zalo Auth data roots, including the shared registry path, but contains no service account name, SID, service logon identity, ACL principal list, or shared-resource permission matrix.
+- The Windows Operations Manager design says to use dedicated least-privilege service identities, not the interactive logged-in user, and to keep data roots separately ACL-controlled. It is a target design; the service adapter audit says service identities, NTFS ACLs, wrapper and installer remain unimplemented.
+- The Zalo SQLite ACL helper resets ACLs, disables inheritance, and grants Full Control to the current process SID, SYSTEM, and local Administrators. It is applied to Zalo's own DB directory/main DB/existing sidecars, not the shared Founder registry. It has no parameter for an additional service SID or a shared ACL allow-list.
+- Founder Auth startup does not call that ACL helper for the registry. Registry constructor's private mode/chmod checks apply only on POSIX; on Windows it does not configure or attest NTFS ACLs.
+- Consequently, the code does not establish a Windows ACL that grants the Founder service, Zalo service, and separately authorized operator the minimum access they each require to the registry directory, main DB, WAL, and SHM. The actual service identities are not selected in the manifest or adapter artifacts.
+
+### Ownership conclusion
+
+- Current code effectively gives all three actors (Founder runtime, Zalo runtime, operator CLI) the same read-write SQLite class and schema-initialization behavior. The Zalo application path is resolver-only by convention, not read-only by connection or OS access.
+- No single designated migration owner is enforced. Any of the three open paths can run schema initialization when version is zero; the operator CLI is also capable of causing that side effect.
+- No safe production ACL matrix can be derived without the actual service identities/SIDs, installer/service wrapper configuration, and chosen data directory. Do not infer those identities from the interactive account or from a local development setup.
+- Production shared-registry deployment remains BLOCKED. Do not create service accounts, alter ACLs, move the DB, or run provisioning/revocation as part of this audit.
+
+### Recommended design boundary (not implemented or approved)
+
+Before implementation, explicitly define three principals: (1) one controlled migration/provisioning operator identity, (2) Founder Auth runtime, and (3) Zalo Auth runtime. Prefer a dedicated migration/provisioning path and a resolver-only Zalo connection that does not run schema migrations or require registry write permission. Then specify and validate the NTFS directory/main DB/WAL/SHM ACLs for the actual SIDs, including how SQLite creates and accesses sidecars. Retain local NTFS only; no SMB/NFS or multi-host use. Add tests for the selected read-only connection contract and a Windows integration validation under the actual service identities before production approval.
+
+No source/configuration changes, tests, provisioning/revocation, service installation, ACL changes, DB access, or runtime verification were performed.
