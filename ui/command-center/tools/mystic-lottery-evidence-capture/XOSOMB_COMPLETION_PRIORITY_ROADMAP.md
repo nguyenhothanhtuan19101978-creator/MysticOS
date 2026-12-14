@@ -572,3 +572,27 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN), collected 
 - Registry account-root values remain unresolved; blank values do not prove absence of other sync configuration or delegated activity. The 409-handle count is aggregate metadata, not a per-handle inventory.
 - The preceding retry of the path-check loop initially failed with a PowerShell parser error; the corrected loop subsequently completed and produced the observations above.
 - No process or service was stopped, no handle was closed, no tool was installed, and no registry, storage, ACL, task or application configuration was changed. M1 Data Root remains absent/unapproved. P1 and production remain **BLOCKED**.
+
+## 20. Machine 1 OneDrive scope closure and command-center deployment doctor — 2026-12-14
+
+**OneDrive scope decision (operator-directed):**
+- The operator ended the OneDrive investigation and waived the proposed recursive inspection step. No further OneDrive registry, directory, handle, process, sync or reparse-point checks are authorized or required for the current command-center setup task.
+- The operator identifies `C:\\Users\\Admin\\OneDrive` as an empty default Windows directory dating from 2025, with no configured account, and declares it unrelated to the selected M1 workspace/Data Root. This is recorded as the operator's scope determination; the waived inspection was not performed and no new independent filesystem verification is claimed.
+- Earlier OneDrive process/registry observations in Sections 11–19 remain historical observations only. They are not treated as evidence that OneDrive has access to the selected workspace/Data Root, nor as a blocker for the command-center local development setup.
+- No OneDrive process, account, registry value, directory, reparse point or sync configuration was changed.
+
+**M1 workspace and local deployment doctor (operator-supplied PowerShell output):**
+- Selected checkout: `D:\\MysticOs-Máy 1\\ui\\command-center`.
+- The operator identifies `D:\\MysticOs-Máy 1` as the M1 Data Root/workspace location. The command-center checkout is nested beneath it. This record does not assert that the LotteryEvidenceCapture subdirectory layout, ACL isolation or P1 writer fencing has been validated.
+- Runtime: Node.js `v24.18.0`; npm `11.16.0`. Both match the package's declared engine ranges and `packageManager: npm@11.16.0`.
+- `node_modules` is present.
+- `npm run mysticos:doctor` completed with **5 PASS, 5 WARN, 0 FAIL**. The doctor is read-only.
+- Warnings: local Caddyfile absent; `caddy.exe` not found on PATH; no listener on TCP ports 5173, 5174 or 5176. These are setup/readiness warnings, not test failures.
+- No application listener was started, no Caddyfile or environment file was created, and no service, firewall, ACL, task, process or production configuration was changed.
+
+**Disposition:**
+- M1 command-center toolchain and installed dependency directory satisfy the doctor's checked prerequisites.
+- Local HTTPS reverse-proxy setup is incomplete; service ports are currently idle. The doctor result does not establish that the application has been started or that a full build/test gate has passed.
+- Continue with targeted local development configuration using the existing repository scripts. Avoid repeating already completed toolchain/doctor checks unless relevant files or environment change.
+- P1 process/delegated-writer fencing and production authorization remain **BLOCKED**; this local development checkpoint does not change either status.
+
