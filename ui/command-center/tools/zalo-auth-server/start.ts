@@ -17,7 +17,8 @@ import { ZaloOAuthService } from "./ZaloOAuthService.js";
 import { restrictWindowsSqliteAcl } from "./SqliteStoragePermissions.js";
 import { FounderStepUpProofAdapter } from "./FounderStepUpProofAdapter.js";
 import { FOUNDER_AUTH_LOGOUT_PATH, FOUNDER_AUTH_ZALO_LOGIN_PATH } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
-import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
+import { SqliteFounderIdentityReadOnlyResolver } from "../founder-auth-server/SqliteFounderIdentityReadOnlyResolver.js";
+import type { FounderStepUpIdentityResolver } from "../auth-contracts/FounderStepUpProof.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
   FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER,
@@ -56,7 +57,7 @@ chmodSync(databaseDirectory, 0o700);
 restrictWindowsSqliteAcl(databaseDirectory, "directory");
 const storageKey = Buffer.from(hkdfSync("sha256", appSecretKey, "MysticOS Zalo Auth Store v1", "PKCE verifier encryption", 32));
 const store = new SqliteZaloAuthenticationStore(databasePath, storageKey);
-let identities: SqliteFounderIdentityRegistry | undefined;
+let identities: (FounderStepUpIdentityResolver & { close(): void }) | undefined;
 let stepUp: {
   adapter: FounderStepUpProofAdapter;
   requestProof: (secret: string, zaloSessionDigest: string) => Promise<string | null>;
@@ -74,7 +75,7 @@ if (hasStepUpConfig) {
   if (typeof identityRegistryPath !== "string" || !isAbsolute(identityRegistryPath)) {
     throw new Error("MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH must be an absolute path to the provisioned Founder identity registry");
   }
-  identities = new SqliteFounderIdentityRegistry(identityRegistryPath);
+  identities = new SqliteFounderIdentityReadOnlyResolver(identityRegistryPath);
 
   function requireStepUpKey(name: string): Buffer {
     const encoded = process.env[name];
