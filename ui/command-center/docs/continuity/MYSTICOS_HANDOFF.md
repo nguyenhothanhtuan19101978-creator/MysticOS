@@ -1973,3 +1973,59 @@ Read-only source audit of current `main`; no credential provisioning, replacemen
 - Credential rotation lifecycle: not implemented in the inspected store; operational replacement remains an external procedure and is not covered by an application-level rotation contract.
 - Provisioning cleanup failure and durable-session invalidation after replacement: targeted test gaps.
 - No source change authorized; no credentials, ACLs, local files, or running services were accessed.
+
+
+## 2026-12-15 — Founder Auth rate-limiter scope and failure-mode audit
+
+Read-only audit of current `main`; no authentication requests, services, or runtime processes were started.
+
+### Sources inspected
+
+- `tools/founder-auth-server/FounderAuthenticationRateLimiter.ts` — blob `90114c1965be2b6455950eefea4ef088e173776d`.
+- `tools/founder-auth-server/FounderAuthenticationRateLimiter.test.ts` — blob `8ab90f07987e2f8da9f3af9b16a6bdb89c00168a`.
+- `tools/founder-auth-server/FounderCredentialAuthenticator.ts` — blob `3a4af1ff5a84b3b1e7a2a9d789f972dc594f8123`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.ts` — blob `806d429dd6d072abe728eb9c6f951e5297223f64`.
+- `tools/founder-auth-server/FounderAuthenticationHostPolicy.ts` — blob `f62ec629a888eb3da8f63d51ac419e46ad00479d`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+
+### Limiter mechanics
+
+- Defaults: 5 reserved attempts per 15-minute window; after the budget is exhausted, the source key is blocked for 15 minutes.
+- The bucket map is bounded to 1,024 tracked source keys. Expired buckets are pruned; when capacity remains full, a new key is denied rather than evicting an existing bucket.
+- Attempt capacity is reserved synchronously before credential-store loading and asynchronous scrypt verification, preventing concurrent check-then-record bypass.
+- A successful password verification deletes the bucket for that key. Failed attempts consume the reserved budget.
+- Keys are validated as non-empty, trimmed, control-character-free strings no longer than 128 characters.
+- Limiter state is process-local and is reset on process restart. It is neither durable nor shared across multiple workers/processes.
+
+### Actual source-key derivation and proxy scope
+
+- HTTP handler normalizes `req.socket.remoteAddress`, requires it to exactly match the configured trusted-proxy allowlist, and passes that peer address directly to `sessions.login(secret, peer)`.
+- Forwarding headers such as `X-Forwarded-For` are not read by the Founder handler.
+- Therefore, when all browser traffic reaches Founder Auth through one reverse proxy address, every user behind that proxy shares the same rate-limit bucket. This is a source-level consequence of the actual handler, not a claim about current deployed topology.
+- The design avoids trusting caller-supplied source identifiers or arbitrary forwarding headers, but does not currently derive an end-user address from authenticated proxy metadata. An attacker able to consume the shared budget could cause collateral login denial for other users behind the same proxy.
+- The limiter tests prove isolation for distinct keys, but do not test the HTTP handler's shared-proxy behavior or a trusted-proxy-attested client-address contract.
+
+### Failure and bypass boundaries
+
+- Different trusted source keys receive independent budgets. If an attacker can originate requests through multiple independently trusted peer addresses, each key has a separate budget; the per-key limiter is not a global credential-level budget.
+- Success resets only the successful source key's bucket. Other keys' buckets remain.
+- Restart resets all limiter state. The implementation explicitly documents this behavior; it is not a durable lockout control.
+- Table saturation fails closed for previously unseen keys. This preserves existing buckets but can deny legitimate new sources while the table remains full.
+- `consumeAttempt()` invokes the injected clock directly and assumes it returns a usable finite timestamp; it does not catch clock exceptions or validate non-finite/backward values. The production default is `Date.now`; no test injects a throwing or invalid clock. If limiter invocation throws, the handler's login route does not wrap `sessions.login()` in a local try/catch. This is a defensive robustness gap under clock/runtime failure, not evidence of a naturally occurring production failure.
+- Authenticator store-load or scrypt errors are also not locally converted into a controlled login response in the inspected handler path; no failure-injection test was found for these dependencies.
+
+### Test coverage
+
+- Five focused limiter tests cover attempt threshold/window reset, independent keys, success reset, bounded-table fail-closed behavior, and malformed keys.
+- Authenticator tests cover concurrent attempts reserving budget before scrypt.
+- No focused tests cover restart reset (documented by design), multiple processes, shared reverse-proxy source key, trusted proxy client-IP metadata, invalid/throwing clock, or handler response when limiter/store/scrypt throws.
+
+### Disposition
+
+- Concurrent reservation and bounded-memory behavior: implemented and unit-tested.
+- Per-source rate limiting: implemented, but current HTTP source key is the reverse-proxy socket peer, not the browser client.
+- Multiple source keys / process restarts: can bypass cumulative per-key limits or reset them by design; not a global/durable abuse-control guarantee.
+- Shared proxy bucket: potential collateral lockout when multiple users share one trusted proxy peer.
+- Limiter clock/dependency exception handling: not isolated at HTTP boundary.
+- No source change authorized; no service, endpoint, or live traffic was exercised.
