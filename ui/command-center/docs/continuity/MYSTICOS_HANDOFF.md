@@ -1759,3 +1759,39 @@ Read-only audit of current `main`; no source, configuration, runtime, or machine
 - Immediate remote revocation on Zalo expiry/unlink: not guaranteed when remote revoke fails.
 - Physical deletion of all expired rows: lazy, not periodic.
 - No source fix authorized. A future improvement would require a server-side reconciliation design or an indexed revocation relationship that does not store raw bearer tokens, plus close/reopen persistence and cleanup-failure tests. No live endpoint was called; no service/proxy started; no local ignored configuration inspected; no CI run.
+
+
+## 2026-12-15 — Founder session SQLite close/reopen durability test boundary
+
+Read-only audit of current `main`; no source, configuration, runtime, or machine state changed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.test.ts` — blob `3c8f75bc04ac9c47ed82a24d72935c65882a18e8`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` — blob `1c6c6d1a28b92de20e04f6f43f9f3d9d2a68c0ef`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.test.ts` — blob `d03289b5c097257aae960a86e37b647a3549be92`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+
+### Durability implementation
+
+- Production startup requires an absolute `MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH`, constructs `SqliteFounderAuthenticationSessionStore`, and injects it into `FounderAuthenticationSessionService`; the production composition therefore does not use the service's process-memory fallback.
+- SQLite configures WAL journal mode, `synchronous = FULL`, and a 5-second busy timeout. The schema stores SHA-256 token digests and non-secret session metadata, not raw bearer tokens.
+- Store shutdown is wired through `sessions.close()` in the server-close callback. The service delegates `close()` to its configured session store.
+- Store creation uses an immediate transaction, prunes expired rows, checks capacity, and inserts the session atomically. Reads, touches, deletes, and count operations use the shared SQLite database.
+
+### Test evidence and exact limitation
+
+- `SqliteFounderAuthenticationSessionStore.test.ts` covers two simultaneously open store instances sharing reads/touches/deletes, atomic capacity across instances, and pruning idle/absolute-expired rows.
+- `FounderAuthenticationSessionService.test.ts` covers service resolution and revocation across two simultaneously open store instances.
+- The inspected tests close stores during cleanup, but do not construct a new store after closing the last existing handle and then resolve the previously issued token. Repository code search found no close-then-reopen test for this session store.
+- Consequently, the implementation is configured for persistent SQLite storage, but the inspected automated evidence does not directly prove Founder session survival across a clean process/store restart. Do not describe the two-instance test as restart persistence.
+- No live restart or database manipulation was performed; no production service was started.
+
+### Disposition / next boundary
+
+- Production persistence wiring: present in source.
+- SQLite durability settings: present in source.
+- Shared visibility across concurrently open instances: covered by tests.
+- Close-last-handle/reopen/resolve lifecycle: not covered by inspected tests.
+- This is a test-coverage gap, not evidence of a production persistence defect. No source fix authorized. A future scoped test should issue a session, close the only store, instantiate a new store against the same temporary database, and resolve/revoke the original token through a service using that reopened store; it should also clean up database sidecars safely.
