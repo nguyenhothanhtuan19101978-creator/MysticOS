@@ -1242,3 +1242,40 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Verify whether any other application bootstrap or dynamically loaded route starts the security listeners or imports the UI-temple execution barrel; keep archive, backup and test references excluded from production reachability.
 3. Trace actual event producers for `runtimeEventStream` and `runtimeEventBus` and determine whether a single source can be consumed by multiple started subscribers.
 4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
+
+
+## Runtime security dispatch and governance approval provenance audit — 2026-12-15
+
+### Exact provenance of `responsePlan.approved`
+- `SecurityRuntimeCoordinator.process(event)` records an event and threat signal, creates a `ThreatGovernanceReviewRequest` through `ThreatGovernanceBridgeService`, then constructs a local decision object directly:
+  - `status: "DEFERRED"`
+  - `rationale: "Awaiting governance decision"`
+  - `scope: reviewRequest.scope`
+- This coordinator does **not** call `SecurityGovernanceDecisionService.createDecision()`, `getDecision()`, or any approval workflow.
+- `SecurityResponsePlanner.createPlan(decision)` derives `approved` strictly as `decision.status === "APPROVED"`. For the decision constructed by the coordinator, `approved` is therefore always false.
+- Coordinator then derives enforcement status as `BLOCKED` when `responsePlan.approved` is false. It calls `RuntimeEnforcementBridge.dispatchAction()` only when enforcement status is `AUTHORIZED`. Thus this coordinator path cannot dispatch an action from its current locally-created DEFERRED decision.
+- `RuntimeEnforcementBridge.dispatchAction()` independently fails closed unless both enforcement request status is `AUTHORIZED` and `responsePlan.approved` is true. If allowed, it maps the response action to a RuntimeCommand and dispatches through `runtimeCommandBus`.
+- `SecurityRuntimeCoordinator.test.ts` explicitly tests the DEFERRED → approved false → BLOCKED → no dispatch path.
+
+### Governance decision service and reviewer identity
+- `SecurityGovernanceDecisionService` stores decisions in a process-local `Map<string, SecurityGovernanceDecision>`.
+- `approveDecision(requestId)` and `rejectDecision(requestId)` accept only a request ID. Neither accepts nor resolves reviewer principal, Founder Auth session, step-up proof, capability, approval scope from an authenticated context, or evidence reference.
+- The service writes generic rationales (`Approved by Founder governance` / `Rejected by Founder governance`) and timestamps only. No reviewer identity or durable audit event is recorded.
+- `listPendingDecisions()` is only a Map filter. Repository search found no production caller or approval UI using it.
+- Repository search for `approveDecision(` and `rejectDecision(` found the service definitions and test callers; no production caller of either method was established. The test callers are not an operational approval workflow.
+- `SecurityThreatPipeline.process(event)` is the only discovered source caller of `securityGovernanceDecisionService.createDecision(reviewRequest)`; repository search found no production caller of `securityThreatPipeline.process()`. This separate pipeline's decisions are not consumed by `SecurityRuntimeCoordinator.process()`.
+- `SecurityEnforcementChain` uses the same decision service for `MACHINE_INTERVENTION`: absent a supplied decision ID, it creates a deferred decision and denies; if an ID is supplied, it reads the in-memory decision and checks status and capability/resource scope. It does not validate who approved the decision or how it was approved.
+- Therefore, even if a caller can invoke `approveDecision(requestId)`, the service itself has no reviewer authentication or authorization boundary. No evidence establishes a production UI/caller that does so.
+
+### Audit evidence and dispatch implications
+- `SecurityAuditTimelineRegistry` is an in-memory array with `record/list/latest`; it does not persist reviewer identity or governance approval records durably.
+- The coordinator records SECURITY_EVENT, THREAT_SIGNAL, GOVERNANCE_REVIEW, RESPONSE_PLAN and RUNTIME_ACTION timeline entries, but these are process-memory records, not durable approval evidence.
+- The threat review request scope defaults to capability `MACHINE_INTERVENTION` and resource equal to the source event ID. This is request metadata, not reviewer approval.
+- Current security coordinator's normal event path remains fail-closed at dispatch because its local decision is always DEFERRED. Separately, the generic governance service has an unsafe approval API contract (request ID only, process-local state, no reviewer identity/audit); these are distinct findings and should not be conflated.
+- No source, test, config, credential, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace producers and subscribers for `runtimeEventStream` and `runtimeEventBus`; establish whether any source actually starts the listeners and whether one event can be processed by multiple subscribers.
+2. Trace the remaining production call sites of `SecurityEnforcementChain.enforce()` and `RuntimeEnforcementBridge.dispatchAction()`, distinguishing direct enforcement from the currently blocked coordinator path.
+3. Revisit Founder packet dispatch caller provenance only if new production call sites appear; current Founder bridge caller remains the integration process path with no discovered active decision producer.
+4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
