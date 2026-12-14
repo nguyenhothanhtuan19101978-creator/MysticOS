@@ -596,3 +596,30 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN), collected 
 - Continue with targeted local development configuration using the existing repository scripts. Avoid repeating already completed toolchain/doctor checks unless relevant files or environment change.
 - P1 process/delegated-writer fencing and production authorization remain **BLOCKED**; this local development checkpoint does not change either status.
 
+
+## 21. Machine 1 Founder Auth handoff — resume on Machine 2 — 2026-12-14
+
+**Operator-confirmed machine and continuity decision:**
+- The operator clarified that the active workstation for this conversation is **Machine 1 (M1)**. The previously suggested `T:\MysticOs Máy 2\...` PowerShell inspection command was therefore not run as an M2 inspection and must not be treated as M2 evidence.
+- The operator states that Founder was previously set up on **Machine 2 (M2)** and explicitly directs: save/update the documentation and continue the work on M2.
+- The next continuation point is M2's existing checkout, previously recorded in the continuity handoff as `T:\MysticOs Máy 2\ui\command-center`. This is a historical operator-reported path; current M2 checkout state, branch/HEAD, working tree, and local Auth data paths must be verified on M2 before any operation.
+- Do not create a new Founder credential or identity, rerun either provisioning wizard, copy credentials/keys to M1, or overwrite/repair existing Auth files as part of this handoff.
+
+**M1 observations retained as M1-only evidence:**
+- In `D:\MysticOs-Máy 1\ui\command-center`, the operator's local path check reported `.env.mysticos-auth.ps1` present; Founder credential file `data\auth-local\founder-credential\founder.json` absent; identity registry `data\auth-local\founder-registry\identity.sqlite` absent; the Founder credential, registry, sessions and nonces directories present; and `data\auth-local\caddy\Caddyfile` present.
+- The M1 Caddyfile was checked using the same normalization semantics as the Auth orchestrator: trim each line, discard blank lines, then compare the exact six-line HTTPS loopback profile. Result: `AUTH_CADDY_PROFILE_MATCH=True`.
+- `caddy.exe validate --config .\data\auth-local\caddy\Caddyfile --adapter caddyfile` returned `Valid configuration` and exit code 0. Caddy emitted a formatting warning only; no `caddy fmt --overwrite` was run.
+- Caddy was not started. No application listener was started. The M1 Auth credential and identity registry remain absent at the checked default paths; this does not establish whether the existing Founder records are present on M2.
+- Do not repeat M1 Doctor, Node/npm version checks, or the completed M1 Caddy validation absent a relevant change.
+
+**M2 continuation procedure and safety boundary:**
+1. On M2, first verify the actual checkout, branch, HEAD/origin divergence and working tree. Preserve all modified, untracked and backup files; do not reset, clean, stash or overwrite local work.
+2. Inspect only the established M2 local Auth configuration and the metadata/existence of its Founder credential and identity registry. Do not print credential JSON, verifier, signing keys, step-up keys, session tokens or other secret values.
+3. If the expected M2 records exist, run only the documented read-only validation path after verifying its exact prerequisites and local config. Do not provision replacements.
+4. Determine any M1/M2 continuity or data-copy requirement only after the M2 source records, integrity, ACLs and key dependencies are verified. No transfer is authorized by this handoff.
+5. Do not start Caddy, Founder Auth, Vite or other services merely to inspect the existing records. Do not change ACLs, firewall, scheduled tasks or production configuration.
+
+**Disposition:**
+- Resume on M2 to recover and validate the already-established Founder Auth state.
+- M1 local development configuration remains separate and incomplete for Founder Auth because its checked credential and registry files are absent.
+- P1 process/delegated-writer fencing and production authorization remain **BLOCKED**. This documentation handoff does not alter those gates.
