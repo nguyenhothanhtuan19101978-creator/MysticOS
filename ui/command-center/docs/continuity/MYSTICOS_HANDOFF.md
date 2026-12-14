@@ -1834,3 +1834,43 @@ Read-only audit of current `main`; no source, configuration, runtime, or machine
 - Retry of SQLite close after a thrown close call: not supported by the current closed flag ordering.
 - Automated shutdown/error-path coverage: not found in inspected tests.
 - These are bounded cleanup robustness and test-coverage gaps. They do not establish that SQLite close currently fails or that persisted session data is corrupted. No source fix authorized; no signal sent, service started, or live database touched.
+
+
+## 2026-12-15 — Founder Auth startup partial-initialization failure audit
+
+Read-only audit of current `main`; no source, configuration, runtime, or machine state changed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` — blob `1c6c6d1a28b92de20e04f6f43f9f3d9d2a68c0ef`.
+- `tools/founder-auth-server/SqliteFounderIdentityRegistry.ts` — blob `717553e3964b33cecb5b69393a316c29165b9407`.
+- `tools/founder-auth-server/SqliteFounderStepUpServiceNonceStore.ts` — blob `2428f1883a21a8f2c28c6120a777d7cee276535b`.
+
+### Startup construction order
+
+1. Parse host/port/origin/proxy configuration and construct the credential-store wrapper.
+2. Validate identity-registry path, then open `SqliteFounderIdentityRegistry`.
+3. Validate session database path, then open `SqliteFounderAuthenticationSessionStore` and construct the session service.
+4. If any step-up setting is present, validate trusted proxy and both step-up keys, then validate nonce database path and open `SqliteFounderStepUpServiceNonceStore`.
+5. Run credential-store metadata readiness check, construct HTTP server, configure limits, and call `listen()`.
+6. Only after listen setup does the module register SIGINT/SIGTERM shutdown handlers.
+
+### Failure-path findings
+
+- If session database path validation or session-store construction fails after the identity registry has opened, the module has no enclosing startup rollback/finally that closes the identity registry.
+- If step-up key validation or nonce path validation fails after identity and session stores have opened, those earlier handles are not closed by a shared rollback path.
+- If nonce-store construction succeeds but a later operation before server startup fails, there is likewise no shared startup cleanup for the opened stores.
+- The SQLite store constructors themselves retain a local `opened` handle and attempt `opened.close()` when their own initialization fails, then restore the previous process umask in `finally`. This protects the constructor's own partial initialization only; it does not close other stores successfully constructed earlier.
+- The signal handlers are registered after the stores and server are initialized. A synchronous configuration/constructor exception before registration does not pass through the normal `shutdown()` handler.
+- Credential readiness errors are intentionally caught and converted to `credentialStoreReady = false`; that specific error path continues into server construction rather than aborting startup.
+- No evidence from this source inspection establishes that these startup failures have occurred on a live machine. The finding is a resource-cleanup gap on exceptional startup paths.
+
+### Disposition / next boundary
+
+- Per-constructor cleanup for its own failed SQLite initialization: present.
+- Cross-resource rollback when a later startup stage fails: not present in inspected `start.ts`.
+- Signal-based cleanup available before all resources are opened: not present; signal handlers are registered near the end of initialization.
+- Startup failure-injection tests for partial initialization and handle cleanup: not located in the inspected source/test scope.
+- No startup command, service, live database, or signal was executed. No source changes authorized.
+- Recommended future bounded remediation, only if authorized: validate all pure configuration and key material before opening stores; then acquire resources under a single guarded initialization scope that closes already-opened resources in reverse order on failure, preserving the original startup error while reporting cleanup failures separately. Add targeted failure-injection tests for each acquisition boundary.
