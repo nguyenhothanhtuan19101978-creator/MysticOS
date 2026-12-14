@@ -1204,3 +1204,41 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Trace the provenance of `responsePlan.approved`, `SecurityGovernanceDecisionService.approveDecision()` and any approval UI/caller; determine whether approval is bound to an authenticated reviewer and durable audit evidence.
 3. Verify the exact set of callers that can construct Founder packets and whether any production boundary validates them before `FounderRuntimeCommandBusBridge.dispatch()`.
 4. Keep source repair out of scope until explicitly authorized; continue read-only on `main`, no branches/PRs, no CI, no service start or environment changes.
+
+
+## Security event listener activation and ActionExecutor import-graph audit — 2026-12-15
+
+### Security listener activation
+- Reviewed implementations:
+  - `RuntimeSecurityEventListener.start()` subscribes to `runtimeEventStream`, maps events, records security evidence, then calls `securityRuntimeCoordinator.process()`.
+  - `SecurityRuntimeCoordinatorListener.start()` independently subscribes to the same `runtimeEventStream`, maps events and calls the same coordinator.
+  - `SecurityRuntimeEventBridge.start()` subscribes to a different source, `runtimeEventBus`, filters event types, maps them and calls the same coordinator.
+- The first two listeners have local `started` guards; the EventBridge does not show an equivalent guard. If multiple bridges are started, duplicate coordinator processing is possible for events emitted through overlapping sources. No evidence here establishes that the event streams themselves overlap in production.
+- Search for production calls to the exported singleton `.start()` methods found no callers. The reviewed active `core/BootSequence.ts` does not import or start any of these three listeners. It starts Council autonomous work, Strategic Awareness Demand Producer and Production Council Objective Activation only.
+- The active `MysticOSApplicationBootstrap.ts` imports and invokes `GenesisActivation()` after Kernel bootstrap. The actual `GenesisActivation()` implementation does not import or start these security listeners.
+- `core/security/index.ts` exports identity/access/session/audit/context services, but does not export any of the three bridge/listener singletons. Test mocks in `GenesisActivationCouncilLifecycle.test.ts` for RuntimeSecurityEventListener and securityRuntimeCoordinatorListener are not production activation evidence; the real GenesisActivation implementation does not call them.
+- Disposition: the three security event-to-coordinator paths exist in source but **no production boot activation was established**. Do not describe them as active runtime enforcement pipelines without further evidence of an explicit external start path.
+
+### ActionExecutor and default execution module
+- `core/autonomy/ActionExecutor.ts` dispatches generated commands through `runtimeCommandBus` and immediately returns `success: true`; it does not observe dispatch/handler completion.
+- `core/autonomy/index.ts` re-exports the ActionExecutor singleton. The only discovered non-test import of this barrel is `core/learning/FeedbackProcessor.ts`, which imports `ExecutionResult` using `import type`; this import is erased at runtime and does not load the ActionExecutor module.
+- `ui/temple/execution/defaultExecution.ts` constructs a separate UI-temple ActionExecutor and calls `executionEngine.createPlan("IMPROVE INTELLIGENCE")`, then `actionExecutor.execute("ANALYZE")`, at module evaluation time. This would be an eager side effect if loaded.
+- `ui/temple/execution/index.ts` re-exports `defaultExecution`, but repository search found no production import of this barrel or direct import of `defaultExecution.ts`. No active application boot import path to this module was established.
+- The UI-temple ActionExecutor is a separate class from `core/autonomy/ActionExecutor`; do not conflate them.
+- Disposition: neither the core autonomy ActionExecutor path nor the UI-temple eager defaultExecution side effect is established as active from the reviewed application boot/import graph. Their source-level ability to dispatch remains a code-boundary concern, not evidence of live production execution.
+
+### Genesis activation correction
+- The preceding checkpoint described the Genesis gate correctly as a Council activation boundary, but test mocks may have suggested the security listeners are part of it. This checkpoint explicitly corrects that inference: the actual GenesisActivation implementation contains no security listener start calls.
+- GenesisActivation validates the in-memory SecurityContext (VALID, AUTHENTICATED, ACTIVE, EVIDENCE_READ), initializes durable Council intent/checkpoint storage, starts Council work runtime, then starts demand/objective producers. It does not establish per-command Founder Auth validation or start the reviewed security event bridges.
+
+### Revised reachability conclusion
+- Security event listener classes are not proven started in normal application boot.
+- The ActionExecutor modules can dispatch in isolation, but their eager/default execution module is not proven imported by active application boot; the core autonomy barrel's only discovered non-test import is type-only.
+- RuntimeCommandBus/Registry source-level authorization and async completion defects remain confirmed independently of whether these producers are active.
+- No source, test, config, credential, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace the origin and validation of `responsePlan.approved`, including the coordinator's governance decision service, approval persistence and any production caller of approve/reject.
+2. Verify whether any other application bootstrap or dynamically loaded route starts the security listeners or imports the UI-temple execution barrel; keep archive, backup and test references excluded from production reachability.
+3. Trace actual event producers for `runtimeEventStream` and `runtimeEventBus` and determine whether a single source can be consumed by multiple started subscribers.
+4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
