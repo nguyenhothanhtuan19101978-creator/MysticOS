@@ -516,3 +516,17 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
 - The evidence identifies the parent as a shared Windows DCOM-launch service host, not a OneDrive-specific service host. The five hosted services are not individually attributable as the creator/owner of `FileCoAuth.exe` from this snapshot.
 - The valid Microsoft signature supports binary publisher authenticity; it does not establish the process's current activity, sync scope, Data Root access, open handles or delegated-write capability.
 - No process or service was stopped or reconfigured. No registry, storage, ACL, task or application state was changed. P1 and production remain **BLOCKED**.
+
+
+## 16. Machine 1 FileCoAuth process-owner inspection — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
+
+- PID 2536 is `FileCoAuth.exe`, parent PID 884, created 2026-12-14 16:56:14, at `C:\Users\Admin\AppData\Local\Microsoft\OneDrive\26.218.1108.0006\FileCoAuth.exe`.
+- `Win32_Process.GetOwner` returned success (`ReturnValue=0`) and owner `ADMIN\Admin`.
+- `Get-Process -IncludeUserName` did not return process metadata because the PowerShell session was not elevated. No handle count was obtained from that command.
+- The supplied output contains no result from the Handle utility availability/inventory section and no final process-presence result; Handle availability and open-handle inventory therefore remain unknown.
+
+**Disposition and scope**
+- Process owner is identified as the interactive local account `ADMIN\Admin`; this does not establish the full effective token, privileges, integrity level, file handles or access to any prospective evidence Data Root.
+- No handle was closed, and no process or service was stopped or reconfigured. P1 and production remain **BLOCKED**.
