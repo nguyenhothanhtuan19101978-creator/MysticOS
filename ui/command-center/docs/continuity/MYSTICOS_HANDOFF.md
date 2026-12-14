@@ -2507,3 +2507,51 @@ No source/config changes authorized. No secrets or runtime values were read; no 
 ### Recommended next scoped audit
 
 Inspect the Founder identity registry sharing contract and SQLite concurrency/permission assumptions across the Founder and Zalo processes: constructor/open modes, migration/version ownership, WAL/SHM sidecars, close behavior, and tests using two independent registry instances against one DB. Determine whether both services can safely share the same production registry file under separate service identities. Read-only source/tests/docs only; do not open any live DB or change ACLs.
+
+
+## 2026-12-15 — Founder identity registry cross-service SQLite sharing audit
+
+Read-only review of current main source, tests, and integration documentation. No live database, Windows ACL, service account, process, or host state was inspected. No secrets were read.
+
+### Evidence reviewed
+
+- tools/founder-auth-server/SqliteFounderIdentityRegistry.ts — blob 717553e3964b33cecb5b69393a316c29165b9407.
+- tools/founder-auth-server/SqliteFounderIdentityRegistry.test.ts — blob a525fbcd278df1bb857cd64d52e1b5c94f3e76bc.
+- tools/founder-auth-server/start.ts — blob 12ac2b372360f3de34c68ffb6e0ac4f3bd88834d.
+- tools/zalo-auth-server/start.ts — blob 44ba4c9289370903695a520c9fe61da22a7a2c7f.
+- tools/zalo-auth-server/SqliteStoragePermissions.ts — blob 1959d4534fed39234149ddcf3ddb5dd4fb3ef943.
+- tools/zalo-auth-server/FounderZaloStepUp.process.integration.test.ts — blob 81d2e04522fe64d75e50d0f22ee666c59c3c3958.
+- tools/zalo-auth-server/FounderZaloStepUp.process-worker.ts — blob 82a4a7b890cabee2ab74711d9a4fe3f4347b1815.
+- tools/founder-auth-server/FounderIdentityRegistryOperator.ts — blob 7d0606109dfb422bdaf7d355ed0b202d95e7df62.
+- docs/integrations/ZALO_ACCOUNT_LINKING_DESIGN.md — blob d69b18356fe53f1371dfba7df18ef5a9d8a6f8cd.
+- Handoff before this append — blob cacb2dc783f24efbd0a3c21a68bc54c2aa118c6c.
+
+### SQLite open mode, schema ownership, and transaction behavior
+
+- Both production entry points construct the same SqliteFounderIdentityRegistry(databasePath). The constructor uses new DatabaseSync(databasePath) without a read-only option. The design document's statement that Zalo opens the registry "read-only" describes its intended resolver usage, not the actual SQLite connection mode.
+- Every constructor sets journal_mode=WAL, synchronous=FULL, busy_timeout=5000, and foreign_keys=ON, then enters BEGIN IMMEDIATE to read PRAGMA user_version and initialize schema version 1 if version is 0. It rejects versions newer than 1. The migration is therefore run by whichever service/operator first opens an uninitialized DB; there is no separate migration executable or single designated migration owner in this class.
+- Provision and revoke are explicit BEGIN IMMEDIATE transactions. Identity and audit rows are updated atomically; triggers enforce append-only audit and one-way revocation. Resolver reads verify the audit hash chain and fail closed on error.
+- WAL and FULL synchronous mode are explicit. Busy timeout is 5 seconds. No explicit WAL checkpoint policy or backup coordination is defined in this registry implementation.
+- The constructor validates an absolute persistent path and a real non-symlink immediate parent directory. On POSIX it requires a private directory/file and applies mode 0600 to the main DB and existing -wal/-shm files. On Windows these POSIX checks/chmods are skipped; this class does not apply Windows ACLs to the registry directory, main file, or sidecars.
+- The Zalo startup's restrictWindowsSqliteAcl calls secure the Zalo authentication database directory/main DB/existing sidecars. They are not applied to the shared Founder identity registry. Founder Auth startup likewise constructs the registry without a Windows ACL-hardening call. The Zalo ACL helper grants full control to the current process SID, SYSTEM, and Administrators; it does not discover or grant a second service SID for a shared registry.
+- Because both services open the registry read-write and set WAL mode, a deployment using distinct service identities needs a deliberate shared directory/file/sidecar ACL model. Granting only one service identity would not support both open paths; granting broad access would violate least privilege. The code reviewed does not implement or verify that shared ACL model.
+
+### Independent-instance and process test coverage
+
+- The registry unit test covers create/provision/revoke, immutable audit triggers, restart persistence, tamper detection, future schema rejection, POSIX directory permissions, and idempotent close. It does not construct two independent registry instances concurrently against the same DB, test concurrent provision/revoke races, or inject busy/close failures.
+- The separate-process integration test starts Founder and Zalo test workers as distinct OS processes. Both independently construct SqliteFounderIdentityRegistry against the same temporary local SQLite path; Founder is started first and Zalo second, then the step-up exchange is exercised. This is useful evidence that independent processes can open and use the same local DB in the test environment.
+- That test does not run under distinct Windows service identities, does not validate Windows DACLs, does not deliberately overlap migration or registry writes, and does not simulate WAL/SHM access denial, lock timeout, process crash, or close failure. It is not proof of the intended production Windows service topology.
+- The test worker's Founder and Zalo modes each close their registry handle after server shutdown. Production Founder and Zalo shutdown paths also close their respective registry handles after the HTTP server closes, but cleanup is sequential and not protected by per-resource finally/error isolation; an earlier close throwing can prevent later resources from closing.
+
+### Conclusion and correction to the documented boundary
+
+- SQLite's transaction locking and the separate-process test support same-host local-file use by multiple processes under the test's common OS identity. They do not establish safe operation under two distinct Windows service identities.
+- The design document's "Zalo opens ... read-only" wording is not accurate for the current implementation's SQLite open mode or constructor side effects. Zalo's application path uses the resolver interface, but the shared class opens read-write, applies WAL pragmas, and may initialize schema. Its API also exposes provision/revoke methods, even though the Zalo step-up path does not call them.
+- Production sharing under separate service identities remains NOT VERIFIED / BLOCKED until the deployment defines and validates directory, main DB, WAL, and SHM ACLs for both service identities and a controlled migration/provisioning owner. No ACL or source change is authorized by this audit.
+- The registry is explicitly documented in source as single-host. Do not place it on SMB/NFS or infer multi-host safety.
+
+No source/configuration changes, tests, service operations, live DB access, ACL inspection, or runtime verification were performed.
+
+### Recommended next scoped audit
+
+Review the registry provisioning/migration ownership and Windows service storage ACL contract against the actual service identities and installer design, once those identities and deployment artifacts are defined. Until then, keep shared-registry production readiness blocked; do not modify the DB ACL or migrate the registry.
