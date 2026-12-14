@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LotteryEvidenceCaptureRequest } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureContracts.js";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
@@ -327,9 +327,9 @@ describe("Lottery evidence coordinated recovery integration", () => {
         databasePath: join(targetHostRoot, "quiescence.sqlite"),
       });
       hosts.push(targetHost);
-      const targetDirectory = join(
+      let targetDirectory = join(
         restoredDirectory,
-        "verified-sqlite-targets",
+        "failed-sqlite-targets",
       );
       mkdirSync(targetDirectory);
 
@@ -337,6 +337,45 @@ describe("Lottery evidence coordinated recovery integration", () => {
         join(restoredDirectory, "attempts.sqlite"),
         targetHost.dependency,
       );
+      targetAudit = new SqliteLotteryEvidenceCaptureAuditSink(
+        join(targetDirectory, "audit.sqlite"),
+        targetHost.dependency,
+      );
+      targetArchive =
+        new SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider(
+          join(targetDirectory, "archive.sqlite"),
+          archiveTrustedKeys,
+          targetHost.dependency,
+        );
+
+      vi.spyOn(targetArchive, "restoreCanonicalEntries").mockRejectedValue(
+        new Error("synthetic_coordinated_archive_restore_interruption"),
+      );
+      await expect(
+        restoreLotteryEvidenceCaptureSqliteRecoverySnapshot({
+          dependency: targetHost.dependency,
+          snapshot: restoredSnapshot,
+          auditTarget: targetAudit,
+          archiveTarget: targetArchive,
+          trust: restoredTrust,
+        }),
+      ).rejects.toThrow(
+        "SQLite recovery restore failed; discard BOTH target databases",
+      );
+      expect(
+        targetAudit.exportRecoverySnapshotParts(createdAt).auditEvents,
+      ).toHaveLength(1);
+      expect(await targetArchive.list()).toEqual([]);
+
+      // A failed cross-database restore invalidates both targets. Close and
+      // abandon them; the successful retry must use a completely fresh pair.
+      targetArchive.close();
+      targetAudit.close();
+      targetDirectory = join(
+        restoredDirectory,
+        "verified-sqlite-targets-retry",
+      );
+      mkdirSync(targetDirectory);
       targetAudit = new SqliteLotteryEvidenceCaptureAuditSink(
         join(targetDirectory, "audit.sqlite"),
         targetHost.dependency,
