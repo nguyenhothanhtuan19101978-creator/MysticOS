@@ -471,3 +471,19 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
 - The OneDrive sync-service parent PID remains unidentified. Blank queried account values do not prove OneDrive has no sync roots or no delegated activity.
 - No sync process was stopped, no registry/configuration value was changed, and no volume, directory, ACL, task, service or application state was modified.
 - P1 remains **BLOCKED**; writer exclusion and OS-level process fencing are not established. Production remains **BLOCKED**.
+
+
+## 13. Machine 1 OneDrive parent-PID follow-up — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
+
+- A direct query for current PID 10984 returned no process record.
+- The OneDrive snapshot still listed `OneDrive.Sync.Service.exe` PID 10376 with recorded parent PID 10984 and creation time 2026-12-14 16:06:20. PID 10984 was absent from the current process snapshot; its former identity and exit time are not established by this query. The child record's stored parent PID does not establish that the parent is still running.
+- `OneDrive.exe` PID 10908 remained present, parent PID 7896.
+- `FileCoAuth.exe` PID 2536 was present, parent PID 884, created 2026-12-14 16:56:14, under the OneDrive versioned installation directory. Parent PID 884 was not identified in this output.
+- The PID 10984 child-process query returned only PID 10376 (`OneDrive.Sync.Service.exe`).
+
+**Disposition and scope**
+- OneDrive has at least the observed sync-service and FileCoAuth processes in this snapshot. The ancestry of PID 10376 and PID 2536 is incomplete; PID 10984 and PID 884 were not resolved to process identities.
+- This does not identify OneDrive sync roots, establish access to the intended evidence path, or prove that these processes can or cannot write to a future Data Root. Handle and delegated-write scope remain unverified.
+- No process was terminated and no sync, registry, storage, ACL, task or service configuration was changed. P1 and production remain **BLOCKED**.
