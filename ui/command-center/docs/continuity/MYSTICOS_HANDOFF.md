@@ -2703,3 +2703,33 @@ Follow-up read-only source review after the feasibility checkpoint. No code chan
 - Recommended next authorized implementation is one narrow source change set: add dedicated read-only resolver; wire only production Zalo startup and Zalo test worker to it; add the tests above; correct the design document's read-only statement only after implementation. Windows service-identity/ACL validation remains a separate deployment gate and is not satisfied by unit tests.
 
 No source/config changes, tests, service operations, production DB/sidecar access, ACL inspection, or runtime verification were performed.
+
+
+## 2026-12-15 — Dedicated read-only Founder identity resolver implemented
+
+Authorized implementation checkpoint. Changes were committed directly to `main`; no branch or PR was created.
+
+### Source changes
+
+- Added `tools/founder-auth-server/SqliteFounderIdentityReadOnlyResolver.ts` — blob `432437c40b2567efe29167eb1c06c0cc23981e35`.
+  - Opens an existing absolute database path with `new DatabaseSync(path, { readOnly: true })`.
+  - Sets connection-local `busy_timeout` and `query_only`; does not set journal mode/synchronous, begin a write transaction, create schema, or change `user_version`.
+  - Requires schema version 1 and the expected tables, audit index, and immutability/revocation triggers.
+  - Recomputes the complete audit hash chain on every resolve, then performs the parameterized identity SELECT. Invalid/missing/revoked/non-Founder/unverified identities and read/integrity failures resolve to null.
+  - Exposes only `resolve()` and `close()`; no provision/revoke API.
+- Updated `tools/zalo-auth-server/start.ts` — blob `790225c122dd1569c29d592e45349473552ad483`: optional Zalo step-up now constructs the read-only resolver. Founder Auth and operator CLI continue using the existing writable registry.
+- Updated `tools/zalo-auth-server/FounderZaloStepUp.process-worker.ts` — blob `02a02b3610f26f236f8cf1964ae083f374e1c511`: mode-specific construction; Founder process remains writable and Zalo process uses the read-only resolver.
+- Added `tools/founder-auth-server/SqliteFounderIdentityReadOnlyResolver.test.ts` — blob `840943a041781d628e9f6602fa02400f69d2e7a5`. Tests cover existing initialized DB, direct write denial, live revocation while reader stays open, audit tampering, uninitialized schema and future schema rejection.
+- Updated `docs/integrations/ZALO_ACCOUNT_LINKING_DESIGN.md` — blob `2be52c5be0765a1899c2692b68ee9fa2df0aacb3` with the implemented resolver boundary and remaining deployment constraint.
+
+### Scope preserved
+
+- No schema/data migration; no change to Founder writable registry, identity/audit model, proof contract, nonce behavior, keys, service configuration, ACLs, service identities, or production database.
+- No service was started. No production DB/WAL/SHM or Windows ACL was accessed.
+- Tests, Prettier, ESLint, TypeScript, and build gates have **not** been run in this GitHub-only edit session. Do not report PASS.
+- Windows production deployment remains BLOCKED pending validation of read-only WAL/SHM availability and permissions under the actual Founder/Zalo service identities, including clean/unclean stop and restart ordering. Zalo must not receive directory write access merely to create sidecars.
+
+### Commit
+
+- Final checkpoint commit: to be filled from the GitHub update result.
+- Handoff blob: to be filled from the GitHub update result.
