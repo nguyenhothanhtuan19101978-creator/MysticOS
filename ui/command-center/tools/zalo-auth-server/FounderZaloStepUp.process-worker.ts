@@ -6,6 +6,7 @@ import { FounderStepUpProofIssuer } from "../founder-auth-server/FounderStepUpPr
 import { FounderAuthenticationRateLimiter } from "../founder-auth-server/FounderAuthenticationRateLimiter.js";
 import { hashFounderSecret } from "../founder-auth-server/FounderSecretVerifier.js";
 import { SqliteFounderIdentityRegistry } from "../founder-auth-server/SqliteFounderIdentityRegistry.js";
+import { SqliteFounderIdentityReadOnlyResolver } from "../founder-auth-server/SqliteFounderIdentityReadOnlyResolver.js";
 import { SqliteFounderStepUpServiceNonceStore } from "../founder-auth-server/SqliteFounderStepUpServiceNonceStore.js";
 import {
   FOUNDER_STEP_UP_SERVICE_PATH,
@@ -33,7 +34,7 @@ const secret = required("MYSTICOS_TEST_FOUNDER_SECRET");
 const founderId = required("MYSTICOS_TEST_FOUNDER_ID");
 const serviceKey = Buffer.from(required("MYSTICOS_TEST_SERVICE_KEY"), "base64url");
 const signingKey = Buffer.from(required("MYSTICOS_TEST_SIGNING_KEY"), "base64url");
-const registry = new SqliteFounderIdentityRegistry(registryPath);
+let registry: SqliteFounderIdentityRegistry | SqliteFounderIdentityReadOnlyResolver | undefined;
 
 const profile: ZaloUserProfile = {
   id: "zalo-process-integration-user",
@@ -47,6 +48,7 @@ let server: ReturnType<typeof createFounderAuthenticationHttpServer> |
 let closeResources: () => void = () => {};
 
 async function startFounder(): Promise<void> {
+  registry = new SqliteFounderIdentityRegistry(registryPath);
   const verifier = await hashFounderSecret(secret);
   const credential: FounderCredentialRecord = {
     schemaVersion: 1,
@@ -82,11 +84,12 @@ async function startFounder(): Promise<void> {
   });
   closeResources = () => {
     nonces.close();
-    registry.close();
+    registry?.close();
   };
 }
 
 async function startZalo(): Promise<void> {
+  registry = new SqliteFounderIdentityReadOnlyResolver(registryPath);
   const sessionToken = required("MYSTICOS_TEST_ZALO_SESSION_TOKEN");
   const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
   const store = new SqliteZaloAuthenticationStore(
@@ -188,6 +191,6 @@ async function main(): Promise<void> {
 
 main().catch(error => {
   process.stderr.write((error instanceof Error ? error.stack : String(error)) + "\n");
-  try { registry.close(); } catch { /* best-effort test cleanup */ }
+  try { registry?.close(); } catch { /* best-effort test cleanup */ }
   process.exit(1);
 });
