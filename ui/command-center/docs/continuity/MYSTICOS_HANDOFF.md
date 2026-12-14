@@ -1437,3 +1437,53 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 - Confirmed trust-boundary gap: channel requests supply a SecurityContext that is checked for internal consistency/capabilities but is not independently bound to a server-verified Founder Auth session in the reviewed path. Do not infer a remote exploit path without proving who can call the QueryBus/browser bridge and what context construction/transport controls apply.
 - Execution Runtime Command integration/bridge and separate RuntimeService healing remain unproven reachable from production composition.
 - Next: trace every production caller of the Council browser consultation bridge and the exact context creation/transport path; inspect the default-deny and production Founder authentication source contracts; then finish the remaining direct `SecurityEnforcementChain.enforce()` call-site inventory. Keep source unchanged, preserve the fail-closed boundary, and do not start services or live routes.
+
+
+## Current continuity checkpoint — 2026-12-15 — Council browser bridge caller and request-context provenance
+
+### Source evidence reviewed on main
+
+- `src/core/kernel/boot/bootCommunication.ts` — blob `3e6557e00eede14f67beee515245bb012679f6c9`.
+- `src/core/bicanh/consultation/channel/CouncilConsultationChannelRuntime.ts` — blob `baf7b34a75898907e20c9476d914b557fe76c3d1`.
+- `evidence/invoke-live-council-bridge.cjs` — blob `286bd4bf5f5027fe3d3669a71c60818eaf636a5d`.
+- `src/test/browser/bootstrapCouncilCommunication.ts` — blob `14ac1c34d776eedbe72f8582c89aea2a75588c66`.
+- `src/core/security/authentication/FounderAuthenticationGateway.ts` — blob `2867ac7021edcb674d98fb0cae318d1b6c3448eb`.
+- `src/core/security/authentication/DefaultDenyFounderAuthenticationSource.ts` — blob `8fce9c7695ab23becba054f191dbb9a1ec4c8502`.
+- Also searched all repository references for `__MYSTICOS_COUNCIL_CONSULT__`, `window.__MYSTICOS_COUNCIL_CONSULT__`, `MYSTICOS_COUNCIL_CONSULT`, and `councilConsultationChannelRuntime`.
+
+### Browser bridge exact behavior
+
+- `bootCommunication()` assigns `window.__MYSTICOS_COUNCIL_CONSULT__ = async (question: string) => ...`.
+- The bridge reads `securityContextManager.getContext()` from global process/browser memory. It accepts only a question string; caller cannot supply a request-scoped context, server session proof, or authenticated principal assertion.
+- If global context is absent, it throws. Otherwise it extracts an optional evidence resource from question text and calls `BicanhConsultationGateway.consult()` with requester COUNCIL, kind EVIDENCE, question/resource, and the global context.
+- The bridge does not itself call Founder Auth or independently revalidate the context against a server session before forwarding it.
+- The channel path then enforces capability/integrity against the passed context. As established in the previous checkpoint, these checks do not independently bind the context to a Founder Auth server session.
+
+### Caller inventory and reachability distinction
+
+- Repository search found the bridge assignment in `bootCommunication.ts`, a direct Playwright invocation in `evidence/invoke-live-council-bridge.cjs`, browser test bootstrap assertion in `src/test/browser/bootstrapCouncilCommunication.ts`, and test references/types.
+- The Playwright script navigates to localhost:5173 and calls the global function from `page.evaluate`. It is an automation/evidence script, not a production UI caller.
+- `bootstrapCouncilCommunication.ts` calls `bootCommunication()` and asserts the global exists; it is test-only bootstrap.
+- No ordinary production UI component caller of the global function was established by the repository-wide symbol search. This does not mean the bridge is unreachable: once `bootCommunication()` runs in a browser, the function is globally exposed to same-page scripts and browser automation.
+- The bridge is therefore a browser-global callable surface, but this audit has not established an external-origin caller, an HTTP endpoint, or a cross-origin transport into the function. Do not label it remotely exploitable based solely on global exposure.
+
+### Authentication source implications
+
+- `FounderAuthenticationGateway.authenticate()` delegates to its injected `FounderAuthenticationSource`, checks the returned assertion fields and identity match, then calls local activation.
+- `DefaultDenyFounderAuthenticationSource.authenticate()` always returns null. This is fail-closed when used as default.
+- The previously reviewed development-only `LocalFounderAuthenticationSource` returns a local assertion from client-side FounderIdentityBootstrap; it is not proof of a production Founder Auth server session.
+- This browser bridge does not invoke the gateway at call time; it trusts the currently stored SecurityContext. A previously activated context is not equivalent to fresh server-side session validation at each bridge request.
+
+### Security assessment
+
+- Confirmed design weakness: the public browser bridge API accepts no per-request principal/session proof and sources authorization context from mutable global in-memory state. This undermines request-scoped provenance and creates a confused-deputy/stale-context risk if that state can be populated or retained outside a server-verified authentication flow.
+- Confirmed limitation: no production UI caller was found, and no external-origin or network ingress path into this browser global was established. Same-page script access is the proven invocation boundary; external exploitability remains unproven.
+- Do not treat a successful capability check against a structurally valid SecurityContext as evidence that Founder Auth server authentication was performed.
+- No source changes, service starts, browser runs, or live routes were performed.
+
+### Next bounded audit
+
+- Trace all imports and invocations of `BicanhConsultationGateway.consult()` and the concrete QueryBus registration/dispatch path, including any production browser messaging or plugin bridge that can call it.
+- Inventory the production authentication source selected by application composition (not test mocks or development-only source) and determine whether it verifies Founder Auth session state.
+- Check whether `securityContextManager.setContext()` has any production writers other than the FounderAuthenticationRuntime activation/revalidation paths and bootstrap/tests. Determine whether any browser-facing caller can set/replace the context.
+- Continue read-only. Do not repair source, alter config, or start runtime services without explicit authorization.
