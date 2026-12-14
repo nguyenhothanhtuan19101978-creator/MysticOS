@@ -1379,3 +1379,61 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Inspect Zalo/Founder HTTP route mounting and production server startup wiring to determine whether the browser UI's linked-session flow is actually served by the active deployment composition; do not start services.
 3. Trace `RuntimeHealingManager` and `RuntimeHealingAutonomousLoop` production construction/start paths separately from Kernel RuntimeService; classify whether any active loop can call `heal()` without the registered RuntimeService.
 4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
+
+
+## Current continuity checkpoint — 2026-12-15 — Execution dispatch and SecurityContext provenance audit
+
+### Exact source reviewed from GitHub main
+
+- `src/core/agent/execution/command/ExecutionRuntimeCommandProvider.ts` — blob `422a3a2add70cafe2416094f8969ef7a19b6a115`.
+- `src/core/agent/execution/command/ExecutionRuntimeCommandFactory.ts` — blob `e71d44db998f67bca9c2819a6c59c82f6c75bdb6`.
+- `src/core/agent/execution/command/ExecutionRuntimeCommandIntegration.ts` — blob `d002b9da0e6262ca571159e0b23c5440d6bc8a9e`.
+- `src/core/agent/execution/command/ExecutionRuntimeCommandRuntimeBridgeAdapter.ts` — blob `27c13b7f98b8c7d4d7793c52e9a7630728c9f0cf`.
+- `src/core/agent/execution/command/ExecutionCommandSurfaceAdapter.ts` — blob `4b02f7127fc114366345fa23f8580aeeb363cca3`.
+- `src/core/security/context/SecurityContextBootstrap.ts` — blob `7352e47159f3694016c23a0894de49c25fac70ea`.
+- `src/core/security/context/SecurityContextManager.ts` — blob `d695109e31d7b0999ab9ba236f2f263c0e6c6753`.
+- `src/core/security/context/SecurityContextIntegrityGate.ts` — blob `9d5ebaa0b1a7630f2d076a208441cc0fac85c004`.
+- `src/core/security/context/SecurityContextValidator.ts` — blob `16a4b4c986fc9175127cd3d8658fba47217263bb`.
+- `src/core/security/identity/FounderIdentityBootstrap.ts` — blob `1d6f27369777d7ed6594d4fa6aa598e9d1ff94dc`.
+- `src/core/security/IdentityService.ts` — blob `e6228795552351b919d0decb8ddaf3dddefe9f75`.
+- `src/core/security/authentication/FounderAuthenticationRuntime.ts` — blob `e7382589637e5fff8a6643c5ee128df143851ef1`.
+- `src/core/security/authentication/LocalFounderAuthenticationSource.ts` — blob `c2a29f1d9804b21ba78aebaca60d3b97fd4690b2`.
+- `src/core/security/enforcement/SecurityEnforcementChain.ts` — blob `8dda189f3f2369e3b03c575637ca6ce3607d52f0`.
+- `src/core/security/capability/CapabilityGate.ts` — blob `7942ce117c037ee8a2e238126bd95abd82017766`.
+- `src/core/bicanh/consultation/channel/CouncilConsultationChannel.ts` — blob `8aa39417b6acdd9b3ef58de05f5f8ffcd0db7093`.
+- `src/core/bicanh/consultation/channel/CouncilConsultationChannelRuntime.ts` — blob `baf7b34a75898907e20c9476d914b557fe76c3d1`.
+- `src/core/kernel/boot/bootCommunication.ts` — blob `3e6557e00eede14f67beee515245bb012679f6c9`.
+- `src/composition/MysticOSApplicationBootstrap.ts` — read from main; it invokes `bootCommunication()` in the active bootstrap path.
+- `src/core/runtime/RuntimeService.ts` — blob `eadc55056522be684a3067b9e8dd5cb252b65554`.
+- `src/core/runtime/RuntimeSelfHealingEngine.ts` — blob `0661bd482c07366a0204bf5e0bf2e23f1d8d9612`.
+
+### Execution command dispatch reachability
+
+- `ExecutionRuntimeCommandProvider.execute()` obtains its context from the process-local `securityContextManager.getContext()`; it does not accept a caller-supplied context. It enforces capability/resource and optional governance decision before invoking its handler.
+- Factory and Integration construct/delegate to the provider. RuntimeBridgeAdapter also constructs/delegates to the provider by default.
+- Repository code search found definitions, barrel exports, and focused tests for the factory/integration/runtime bridge, but no production construction/call site for `ExecutionRuntimeCommandIntegration`, `ExecutionRuntimeCommandRuntimeBridgeAdapter`, or `ExecutionCommandSurfaceAdapter`. Treat this dispatch route as implemented but production reachability **not established**; this is not proof of exploitability.
+- `ExecutionCommandSurfaceAdapter` defaults to a plain `ExecutionCommandHandler`; it is not the security-bound `ExecutionRuntimeCommandProvider` path. No production constructor caller was found in the searched source.
+
+### SecurityContext provenance — concrete trust-boundary gap
+
+- `SecurityContextManager` is a process-local mutable singleton. Its own contract says listeners receive context only in memory and callers must independently validate security fields.
+- `SecurityContextIntegrityGate` / `SecurityContextValidator` validate context structure and caller-visible state: identity present, authentication status AUTHENTICATED, active session fields, context status VALID, and timestamp/field consistency. They do not call Founder Auth, resolve a server session, verify a signed session assertion, or compare the supplied session ID against a server-side session store.
+- `CouncilConsultationChannel` is **production-boot reachable**: `MysticOSApplicationBootstrap` calls `bootCommunication()`, which starts `councilConsultationChannelRuntime`, whose `start()` registers the QueryBus handlers. The channel's consultation and autonomous evidence methods pass request.securityContext directly into `SecurityEnforcementChain.enforce()`. The request boundary therefore supplies the context that the local integrity/capability gates inspect.
+- `bootCommunication()` contains additional QueryBus handlers that accept request-scoped SecurityContext objects and, in several routes, only require presence or run the same local integrity/enforcement checks. Presence/type/shape checks are not server-session authentication.
+- `SecurityContextBootstrap.bootstrapFounderSecurityContext()` calls `FounderIdentityBootstrap.bootstrap()`, creates a context initially marked UNAUTHENTICATED / INACTIVE / INVALID, stores it in the manager, and returns `success: true` with reason “Founder security context bootstrapped”. That return value means context construction, not successful authentication.
+- `FounderIdentityBootstrap.bootstrap()` derives identity from client-side `IdentityService` (default in-memory FOUNDER-001) and unconditionally sets type FOUNDER, source system-founder-bootstrap, verified true. This is not independent server-side identity verification.
+- `FounderAuthenticationRuntime.activate()` subsequently calls its configured authentication source and installs the returned context. Its default source is default-deny; the active application bootstrap shown in source only creates `LocalFounderAuthenticationSource` under `import.meta.env.DEV`. That local source relies on the same self-asserted bootstrap identity and returns a local development assertion. Do not treat it as production Founder Auth.
+- `SecurityEnforcementChain` enforces local integrity, capability and (for MACHINE_INTERVENTION) process-local governance state. It does not itself bind the context to the separate Founder Auth server session.
+
+### RuntimeService self-healing
+
+- `RuntimeService.heal()` delegates to its own `RuntimeSelfHealingEngine`; `autoHeal()` checks only its local active flag before calling `heal()`.
+- The engine checks the current in-memory SecurityContext through `SecurityEnforcementChain` only when the recovery plan action is RESTART, and uses MACHINE_INTERVENTION plus a governance decision ID. Other plan actions do not take this enforcement path.
+- Search did not establish production call sites for `runtimeService.heal()` or `runtimeService.autoHeal()`, nor an active composition that registers/starts this separate RuntimeService instance. Therefore the implementation has a local gate on RESTART, but live production reachability is **not established**.
+
+### Audit conclusion and next bounded work
+
+- Confirmed active route: application bootstrap → `bootCommunication()` → QueryBus registration → Council consultation channel. This corrects any prior assumption that the channel itself was not started.
+- Confirmed trust-boundary gap: channel requests supply a SecurityContext that is checked for internal consistency/capabilities but is not independently bound to a server-verified Founder Auth session in the reviewed path. Do not infer a remote exploit path without proving who can call the QueryBus/browser bridge and what context construction/transport controls apply.
+- Execution Runtime Command integration/bridge and separate RuntimeService healing remain unproven reachable from production composition.
+- Next: trace every production caller of the Council browser consultation bridge and the exact context creation/transport path; inspect the default-deny and production Founder authentication source contracts; then finish the remaining direct `SecurityEnforcementChain.enforce()` call-site inventory. Keep source unchanged, preserve the fail-closed boundary, and do not start services or live routes.
