@@ -1795,3 +1795,42 @@ Read-only audit of current `main`; no source, configuration, runtime, or machine
 - Shared visibility across concurrently open instances: covered by tests.
 - Close-last-handle/reopen/resolve lifecycle: not covered by inspected tests.
 - This is a test-coverage gap, not evidence of a production persistence defect. No source fix authorized. A future scoped test should issue a session, close the only store, instantiate a new store against the same temporary database, and resolve/revoke the original token through a service using that reopened store; it should also clean up database sidecars safely.
+
+
+## 2026-12-15 — Founder Auth shutdown and SQLite close error-path audit
+
+Read-only audit of current `main`; no source, configuration, runtime, or machine state changed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.ts` — blob `806d429dd6d072abe728eb9c6f951e5297223f64`.
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.test.ts` — blob `f7abaa72f44d6e8b5d5d0eba4c8571f352f61507`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` — blob `1c6c6d1a28b92de20e04f6f43f9f3d9d2a68c0ef`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.test.ts` — blob `d03289b5c097257aae960a86e37b647a3549be92`.
+
+### Shutdown behavior
+
+- `start.ts` registers one-shot SIGINT and SIGTERM handlers and guards shutdown with `shuttingDown`.
+- Shutdown calls `server.close(callback)`; the callback then calls `sessions.close()`, `identities.close()`, and optional `stepUpNonces.close()` in sequence. If the server close callback receives an error, it sets `process.exitCode = 1` only after those close calls.
+- A 5-second unreferenced timer calls `server.closeAllConnections()` to terminate remaining connections. This is a bounded forced-connection-close fallback, not a separate timeout around database close.
+- The inspected shutdown code does not isolate each resource close with independent try/finally handling. If `sessions.close()` throws, subsequent identity-registry and nonce-store close calls in that callback are skipped. If a later close throws, later resources are likewise skipped. No source evidence establishes that these close calls normally throw; this is an error-path weakness, not an observed runtime failure.
+- `FounderAuthenticationSessionService.close()` directly delegates to the configured session store's `close()`.
+
+### SQLite close semantics
+
+- `SqliteFounderAuthenticationSessionStore.close()` returns when `closed` is already true; otherwise it sets `closed = true` before calling `database.close()`.
+- If `database.close()` throws, the object remains marked closed. A subsequent call returns without retrying the underlying close. The implementation does not catch or classify the SQLite close error.
+- Store tests close handles in `finally`, but do not inject a close failure or verify cleanup continuation after a failure.
+- HTTP handler tests cover logout/revocation response failures and route behavior; they do not exercise process signal handling or server shutdown resource cleanup.
+- Repository searches for the shutdown sequence and session-store close path found no dedicated signal/shutdown failure test.
+
+### Disposition / next boundary
+
+- Normal shutdown wiring: present.
+- Forced connection-close fallback: present at 5 seconds.
+- Guaranteed cleanup of later resources after an earlier close throws: not established; source sequence can short-circuit.
+- Retry of SQLite close after a thrown close call: not supported by the current closed flag ordering.
+- Automated shutdown/error-path coverage: not found in inspected tests.
+- These are bounded cleanup robustness and test-coverage gaps. They do not establish that SQLite close currently fails or that persisted session data is corrupted. No source fix authorized; no signal sent, service started, or live database touched.
