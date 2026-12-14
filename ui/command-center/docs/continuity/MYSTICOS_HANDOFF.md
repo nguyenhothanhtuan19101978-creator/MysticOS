@@ -1714,3 +1714,48 @@ Read-only audit on current `main`; no source, config, runtime, or machine state 
 - The expired/unlinked GET cleanup path can orphan a still-live remote Founder session without a browser-held retry credential. Record as a bounded lifecycle/revocation reliability gap; do not infer exploitability or live deployment exposure from source alone.
 - No source fix is authorized by this audit. A future scoped change would need an explicit server-side retry/reconciliation design that does not retain raw bearer tokens in browser state or logs, plus tests for revoke failure, retry persistence, and eventual confirmation. Do not silently keep the browser cookie as a retry strategy.
 - No endpoint was invoked against a live service; no service/proxy started; no ignored local config inspected; no CI run.
+
+
+## 2026-12-15 — Founder Auth independent session expiry and orphan-row lifecycle
+
+Read-only audit of current `main`; no source, configuration, runtime, or machine state changed.
+
+### Sources inspected
+
+- `tools/founder-auth-server/FounderAuthenticationSessionService.ts` — blob `2d82735bf60b132804cb278a4595fbb87926953f`.
+- `tools/founder-auth-server/FounderAuthenticationSessionService.test.ts` — blob `3c8f75bc04ac9c47ed82a24d72935c65882a18e8`.
+- `tools/founder-auth-server/SqliteFounderAuthenticationSessionStore.ts` — blob `1c6c6d1a28b92de20e04f6f43f9f3d9d2a68c0ef`.
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.ts` — blob `806d429dd6d072abe728eb9c6f951e5297223f64`.
+- `tools/founder-auth-server/start.ts` — blob `12ac2b372360f3de34c68ffb6e0ac4f3bd88834d`.
+
+### Independent server-side expiry and validation
+
+- Default Founder session limits are 15 minutes idle and 8 hours absolute lifetime. Both are configurable through service options; the constructor rejects non-finite/non-positive idle limits and absolute lifetime shorter than idle timeout.
+- `resolve(token)` rejects malformed tokens, loads the stored digest-keyed session, revalidates the credential binding, resolves the authoritative identity and requires the exact Founder identity to remain verified and active, re-reads the credential after asynchronous identity lookup, and re-reads the session ID to prevent logout/credential-change races.
+- At the end of that sequence, `isExpired` rejects clock rollback, idle age greater than or equal to the idle limit, and total age greater than or equal to absolute lifetime. An expired presented token is deleted and returns null. Thus a retained Founder cookie cannot authenticate past those limits even if Zalo revocation previously failed.
+- Credential read failure, credential replacement/removal, identity revocation, or identity-registry unavailability clears all sessions and fails closed. These invalidation paths are independent of Zalo.
+- `FounderAuthenticationHttpHandler` session POST delegates to `sessions.resolve(token)`; null yields HTTP 401. It does not rely on Zalo state. The separate Founder logout route revokes the token and independently resolves it before confirming revocation.
+- Production `start.ts` requires an absolute persistent SQLite session database and wires `SqliteFounderAuthenticationSessionStore`; it does not instantiate the in-memory default store in this composition.
+
+### Durable storage and cleanup timing
+
+- SQLite stores SHA-256 token digests and session metadata, not raw bearer tokens. The table has no token-expiry timestamp/job; expiry is calculated from `authenticated_at_ms` and `last_active_at_ms` using service limits.
+- There is no scheduled timer/background cleanup in the inspected service, store, or server composition.
+- `resolve(token)` deletes the individual presented session when it is expired. `login` / linked-login session creation invokes `pruneExpired(now)`, which removes all expired rows before inserting a new session. SQLite store `create` also prunes transactionally before enforcing the maximum-session count.
+- Therefore an expired session is unusable as soon as a request attempts to resolve it, but an expired row whose bearer cookie was already cleared by Zalo cleanup can remain physically stored until a later login/session-creation prune or other cleanup. This is a storage-retention issue, not a path to re-authenticate with the expired token.
+- Existing test coverage verifies idle expiry, absolute lifetime despite activity, exact expiry boundaries, cleanup on subsequent login when capacity is reached, and cross-service-instance resolution/revocation against the same SQLite file. The cross-instance test keeps both SQLite handles open; it does not specifically close and reopen the database to prove process-restart persistence in that test.
+- Startup composition selects the persistent file-backed store, but the reviewed test evidence is shared concurrent instances, not a close/reopen lifecycle test. Do not overstate the test as a process-restart test.
+
+### Reconciliation with Zalo orphan revocation finding
+
+- The earlier Zalo GET cleanup gap remains real as a revocation-confirmation/retry gap: when remote revoke fails and the browser cookie is cleared, Founder may remain server-side authenticated until its independent idle/absolute expiry or another invalidation event.
+- Founder Auth independently bounds the maximum validity window to 8 hours from issuance, with a stricter 15-minute idle limit by default. Any successful Founder session resolution refreshes idle activity but cannot extend absolute lifetime.
+- If the browser no longer holds the token, Founder Auth cannot identify and revoke that particular session through the lost token; expiry prevents future authorization but does not guarantee immediate row deletion. No global revoke-all-on-Zalo-expiry link or reconciliation worker was found in the inspected files.
+- This narrows the risk: no indefinite authorization from the stale token is supported by this implementation, but there can be a still-live orphaned Founder session until idle/absolute expiry, and stale metadata can remain in SQLite after expiry.
+
+### Disposition / next boundary
+
+- Authorization expiry: bounded by server-side checks; independent of Zalo.
+- Immediate remote revocation on Zalo expiry/unlink: not guaranteed when remote revoke fails.
+- Physical deletion of all expired rows: lazy, not periodic.
+- No source fix authorized. A future improvement would require a server-side reconciliation design or an indexed revocation relationship that does not store raw bearer tokens, plus close/reopen persistence and cleanup-failure tests. No live endpoint was called; no service/proxy started; no local ignored configuration inspected; no CI run.
