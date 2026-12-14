@@ -543,3 +543,18 @@ Operator-supplied PowerShell output from an elevated session on Machine 1 (ADMIN
 **Disposition and scope**
 - Elevated process metadata confirms the process identity and current reported handle count only. The 409 handles are not mapped to files, directories, sections or other kernel objects; no conclusion about access to the prospective evidence Data Root is possible.
 - No tool was installed, no handle was closed, and no process or service was stopped or reconfigured. P1 and production remain **BLOCKED**.
+
+
+## 18. Machine 1 OneDrive FileCoAuth registry configuration — 2026-12-14
+
+Operator-supplied read-only registry inspection from Machine 1 (ADMIN):
+
+- `HKCU:\Software\Microsoft\OneDrive` exists and reports client version `26.218.1108.0006`, its current version path, `ClientEverSignedIn=1`, `AutoStartEnabled=1`, and `FileCoAuthRunMarker=1`.
+- The same key contains FileCoAuth-related feature/telemetry ramp values and Office/ODC integration identifiers. These are configuration/telemetry indicators, not proof of active file synchronization or access to a particular path.
+- `HKCU:\Software\Microsoft\OneDrive\Accounts` exists. Its subkeys are `Business1`, `FileCoAuth` and `Personal`. The operator output does not provide account subkey values, account root paths, or a mapping from the FileCoAuth process to a synchronized directory.
+- `HKCU:\Software\Microsoft\OneDrive\FileCoAuth` and `HKLM:\SOFTWARE\Microsoft\OneDrive` were not found at the queried locations.
+
+**Disposition and scope**
+- Registry evidence confirms OneDrive client integration and a FileCoAuth-related account subkey, but does not establish a configured sync root, active delegated write path, file handle targets, or access to the prospective evidence Data Root.
+- Identifier-like registry values and account metadata are intentionally not reproduced in this audit record.
+- No registry value was changed. No process or service was stopped or reconfigured. P1 and production remain **BLOCKED**.
