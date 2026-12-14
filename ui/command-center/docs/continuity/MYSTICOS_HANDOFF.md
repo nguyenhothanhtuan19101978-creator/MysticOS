@@ -1124,3 +1124,46 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Inspect `GenesisActivation`, UI Founder experience event flow and command request construction to establish whether any real application path constructs `FounderCommandDecision` and dispatches it.
 3. Reconcile `RuntimeHealingBootSequenceTest.ts` with the ordinary Kernel bootstrap contract; do not modify source until the user authorizes a repair scope.
 4. Continue read-only on `main`; no branches/PRs, no CI, no services, no provisioning or configuration/ACL changes.
+
+
+## Runtime command dispatch and UI reachability trace — 2026-12-15
+
+### RuntimeCommandBus dispatch callers
+- Search of the current `main` source found non-test `runtimeCommandBus.dispatch()` call sites in:
+  - `src/core/autonomy/ActionExecutor.ts`: generates a command from a `PlannedAction`, dispatches it, then returns `success: true` without observing registry/handler completion.
+  - `src/founder/FounderCommandPanel.tsx`: legacy component buttons directly dispatch `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, and `ACTIVATE_COMPANION`.
+  - `src/core/security/response/RuntimeEnforcementBridge.ts`: dispatches a mapped security command only when enforcement status is `AUTHORIZED` and `responsePlan.approved` is true.
+  - `src/core/founder/integration/FounderRuntimeCommandBusBridge.ts`: converts a Founder packet to a RuntimeCommand and dispatches it; this bridge is called by `FounderRuntimeCommandIntegration.process()`.
+  - Tests also dispatch directly; test call sites are not production reachability evidence.
+- `RuntimeCommandBus.dispatch()` invokes `runtimeCommandRegistry.execute(command.type, command.payload)` and then invokes its registered handlers. The registry invocation is not awaited; the bus has no principal/session argument. The constructor's default handler supplies fixed actor ID `FOUNDER-001`.
+
+### Founder UI composition and actual event path
+- The active reality composition path found is `CommandCenterLiveSurfaceMount` -> `MysticCommandCenterReality` -> `ui/command-center/reality/surfaces/FounderCommandSurface` -> `experience/founder-command-surface/FounderCommandSurface`.
+- That rendered Experience Surface receives a model from `createFounderCommandModel()` and renders mission, asset, decision and continuity panels. It does not render the newer `components/founder-command/FounderCommandPanel`, nor does this surface construct a `FounderCommandDecision` or call `FounderExperienceCommandBinding.bind()`.
+- The newer `components/founder-command/FounderCommandPanel` exposes an `onCommandPrepared` callback. Its sibling `components/founder-command/FounderCommandSurface` renders `<FounderCommandPanel />` without supplying that callback. Therefore its `REVIEW COMMAND` button creates an intent but has no downstream consumer in that composition; it is not evidence of dispatch.
+- The legacy `src/founder/FounderCommandPanel.tsx` does dispatch directly from button clicks, but repository search found no import/mount caller for its parent `FounderChamber`. Do not treat its source-level buttons as reachable from the active app surface.
+- `startFounderCommandBinding()` returns a new binding instance; the active composition root discards that return value. Search found no production caller of `FounderExperienceCommandBinding.bind()` or `FounderRuntimeCommandIntegration.process()`. The Founder decision-to-bus chain remains a source-level bridge without an established production decision producer/caller.
+
+### Other internal command producers
+- `defaultExecution.ts` creates an `ActionExecutor` and invokes `actionExecutor.execute("ANALYZE")` at module evaluation time. This is a module-level side effect if the module is imported, not a UI button flow. The reviewed active composition root does not directly import this module; whether another active import path loads it remains unproven.
+- `GovernanceExecutionEngine` constructs an `ActionExecutor` and exposes `run(task)`; no production caller of `GovernanceExecutionEngine.run()` was established in this search. Its existence alone does not establish a live dispatch path.
+- Security event pipelines have multiple source-level coordinator callers: `RuntimeSecurityEventListener`, `SecurityRuntimeEventBridge`, and `SecurityRuntimeCoordinatorListener` call `SecurityRuntimeCoordinator.process()`. The coordinator may dispatch through `RuntimeEnforcementBridge` only when the generated response plan is approved. This review did not establish which of these listeners/bridges are started by the active application composition root; do not infer active security dispatch solely from their singleton declarations.
+
+### Genesis activation boundary
+- `GenesisActivation()` requires a non-null `SecurityContext` with VALID status, AUTHENTICATED authentication, ACTIVE session and `EVIDENCE_READ` capability before starting the Council autonomous runtime.
+- This gate protects the Genesis/Council activation entry point. No evidence was found that it injects a server-verified Founder principal/session into each RuntimeCommandBus dispatch or registry handler.
+- The ordinary `core/kernel/Bootstrap.ts` implementation still registers only WorldService, NavigationService and RuntimeService; no RuntimeHealingKernelService registration was found. The earlier NOT WIRED / BLOCKED conclusion remains unchanged.
+
+### Revised reachability disposition
+- RuntimeCommandBus dispatch has several source-level callers, but the Founder command route is **not established as reachable from the active Founder UI**: the active surface does not construct/submit a FounderCommandDecision, the newer review callback is unbound, the legacy dispatching component has no discovered mount, and the boot-created binding instance is discarded.
+- Runtime security enforcement has internal event-to-coordinator-to-bridge code paths, but listener activation in the actual composition root remains unproven. The bridge has an approval/status guard; that is not a substitute for authenticated reviewer identity or per-command server-session validation.
+- `ActionExecutor` can dispatch internally and reports success immediately after calling the bus; the module-level execution caller found is not proven to be loaded by the active app.
+- Do not claim that a live Founder UI can currently execute Runtime Healing. The Kernel service dependency remains absent, and the exact active UI-to-command caller remains unestablished.
+- No source, config, credentials, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace the exact registry catalog and handlers for all Runtime Healing command IDs and generic command IDs accepted by Founder packets; verify whether arbitrary strings can invoke privileged handlers.
+2. Trace active application imports/start calls for the security event listeners and `ActionExecutor` module; distinguish instantiated singleton exports from listeners actually subscribed during boot.
+3. Trace the origin and validation of `responsePlan.approved` and governance decision approval to determine whether any trusted reviewer identity or durable approval record exists at the enforcement boundary.
+4. Reconcile the UI component variants and stale/unmounted legacy Founder surfaces; do not modify source until the user authorizes a repair scope.
+5. Continue read-only on `main`; no branches/PRs, no CI, no service start, no provisioning or configuration/ACL changes.
