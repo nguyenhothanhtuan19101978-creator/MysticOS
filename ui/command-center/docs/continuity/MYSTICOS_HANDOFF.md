@@ -934,3 +934,34 @@ Historical local verification remains valid only for the exact source checkpoint
 
 Start at **P0.1**: inspect the actual development machine's branch, HEAD, origin/main, divergence and working tree before fetching/pulling. Preserve local state; fast-forward only if safe. Then run the focused P0 tests. The first code change must be justified by an observed failure or a concrete uncovered callsite, not by stale handoff instructions.
 
+
+
+---
+
+## P1 dual-host deployment evidence checkpoint — 2026-12-14
+
+### Repository baseline
+- Current `main` HEAD at review time: `5547718e8aa152cb7115581045b618da387aa817` (`Harden lottery evidence SQLite bootstrap`).
+- No repository source, runtime configuration, scheduled task, service, or production composition was changed by this checkpoint.
+
+### Machine 2 — operator-supplied read-only evidence and approved local setup
+- Interactive identity: `BUSADMIN\\pc`.
+- Operator explicitly approved retaining `BUSADMIN\\pc` as the intended M2 task Run-As identity. This is the current interactive account, not a dedicated least-privilege service identity; NTFS ACLs cannot distinguish manual writes by this account from task writes. Record this as a known isolation deviation, not as full process fencing.
+- Volume `T:`: NTFS, label `MysticOS`, health `Healthy`, capacity 33,230,417,920 bytes, free 13,457,633,280 bytes at inventory time.
+- Data root: `T:\\MysticOS\\Data\\LotteryEvidenceCapture`. It was created only after explicit operator approval.
+- Created directories: `coordinator`, `ledger`, `audit`, `archive`, `recovery`, `objects`.
+- Each directory has a protected DACL with exactly three direct allow entries: SYSTEM FullControl; BUILTIN\\Administrators FullControl; BUSADMIN\\pc Modify,Synchronize. Inheritance is disabled. Owner remains BUSADMIN\\pc; no ownership change was attempted.
+- Read-only verification confirmed all six directories empty, with no database, WAL, SHM, or journal artifacts. The five proposed database paths checked at the time were absent; the full six-directory empty-tree check also passed.
+- Scheduled task `MysticOs-Xosomb-Capture-M2` was not found. Matching MysticOS/LotteryEvidence/Xosomb processes were not found in the scoped inventory.
+- These scoped name/path searches do not prove absence of differently named processes, external brokers, direct file handles, or delegated writers.
+- P1-B DACL configuration for the six created directories is verified. It does not establish process fencing, task identity, writer completeness, or production readiness.
+
+### Machine 1
+- Pending operator return to Machine 1. Host identity, volume, Data Root, M1 scheduled-task principal/state, ACLs, and process/delegated-writer inventory have not yet been confirmed.
+- Do not infer M1 configuration from M2 or create/enable the M1 task before its own inventory and approval.
+
+### Current disposition and next action
+- P0 application-level acceptance was recorded PASS at the exact baseline SHA above; do not rerun unless source changes.
+- P1 remains BLOCKED pending M1 evidence, complete cross-host writer inventory, approved service/process identity decision, supervisor/Job Object implementation, termination attestation, and Windows integration evidence.
+- Production remains BLOCKED. No database was initialized; no capture, service, task, scheduler, route, or live network activity was started.
+- Resume with a read-only M1 inventory when the operator is physically at that host. Then reconcile M1/M2 identities, local storage roots, ACLs, task state, and delegated writers before any further deployment mutation.
