@@ -530,3 +530,16 @@ Operator-supplied read-only PowerShell output from Machine 1 (ADMIN):
 **Disposition and scope**
 - Process owner is identified as the interactive local account `ADMIN\Admin`; this does not establish the full effective token, privileges, integrity level, file handles or access to any prospective evidence Data Root.
 - No handle was closed, and no process or service was stopped or reconfigured. P1 and production remain **BLOCKED**.
+
+
+## 17. Machine 1 elevated FileCoAuth process metadata — 2026-12-14
+
+Operator-supplied PowerShell output from an elevated session on Machine 1 (ADMIN):
+
+- PID 2536 (`FileCoAuth.exe`) reports user `ADMIN\Admin`, handle count 409, and start time 2026-12-14 16:56:14.
+- A subsequent process-presence query still found PID 2536 with handle count 409.
+- `handle.exe` was not found in the command search path (`HANDLE_EXE_NOT_FOUND`); no per-handle enumeration was performed.
+
+**Disposition and scope**
+- Elevated process metadata confirms the process identity and current reported handle count only. The 409 handles are not mapped to files, directories, sections or other kernel objects; no conclusion about access to the prospective evidence Data Root is possible.
+- No tool was installed, no handle was closed, and no process or service was stopped or reconfigured. P1 and production remain **BLOCKED**.
