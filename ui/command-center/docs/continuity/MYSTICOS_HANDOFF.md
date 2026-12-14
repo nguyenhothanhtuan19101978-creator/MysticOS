@@ -1279,3 +1279,55 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Trace the remaining production call sites of `SecurityEnforcementChain.enforce()` and `RuntimeEnforcementBridge.dispatchAction()`, distinguishing direct enforcement from the currently blocked coordinator path.
 3. Revisit Founder packet dispatch caller provenance only if new production call sites appear; current Founder bridge caller remains the integration process path with no discovered active decision producer.
 4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
+
+
+## Runtime event producer/subscriber and enforcement call-site audit — 2026-12-15
+
+### Event stream: `runtimeEventStream`
+- The stream is a synchronous in-memory publisher/subscriber list with no persistence, source authentication, event schema allowlist, replay cursor or backpressure. `publish()` appends to its in-memory history then invokes every current listener.
+- Confirmed production publisher paths:
+  - `RuntimeAutonomousCivilizationDirector.direct()` publishes `STRATEGIC_OBJECTIVE_UPDATED`.
+  - `RuntimeActivity.ts` publishes activity records. The active `RuntimeCommandService` imports `logRuntimeActivity` from the `core/events` barrel, which resolves to `RuntimeActivity.ts`; command registration therefore publishes `COMMAND` activity to this stream.
+  - `LegacyRuntimeEventAdapter` can translate MysticEventBus events into the stream, but repository search found no production caller of `ActivateLegacyRuntimeEventAdapter()`. Calls visible in old BootSequence files are archive backups; exclude them from reachability.
+- `ProductionCouncilObjectiveActivation.start()` calls `RuntimeAutonomousCivilizationDirector.direct()`; active `MysticOSApplicationBootstrap()` invokes `GenesisActivation()`, which starts that objective activation. Thus at least the strategic-objective stream event has an active boot producer.
+- Other stream readers/subscribers found:
+  - `RuntimeTimeline`, `IntelligenceFeedPanel`, `RuntimeEventProbe`, `RuntimeIntelligenceEngine`, `AutonomousLoop`, and the two security listeners.
+  - The UI readers use `latest()/count()`, not subscriptions.
+  - No production call to `RuntimeIntelligenceEngine.start()` or `AutonomousLoop.start()` was found.
+  - No production call to `RuntimeSecurityEventListener.start()` or `SecurityRuntimeCoordinatorListener.start()` was found.
+- Result: a live stream publisher is present, but the security subscribers are not proven started. The stream's current active producer does not establish security coordinator reachability.
+
+### Event bus: `runtimeEventBus`
+- This is a separate synchronous in-memory bus. `publish()` fans out to listeners; `subscribe()` returns no unsubscribe handle and there is no duplicate-start guard in the security bridge.
+- `RuntimeActivityLog.ts` can publish activity events to this bus, but no production caller of that module's logger was established. Do not conflate it with `RuntimeActivity.ts`, which is the logger exported by `core/events/index.ts` and writes to `runtimeEventStream`.
+- `ConstitutionEventBridge.start(audit)` subscribes to a ConstitutionAudit and publishes `constitution.decision` to `runtimeEventBus`; repository search found no production construction/start call for this bridge.
+- `SecurityRuntimeEventBridge.start()` is the only discovered subscriber of `runtimeEventBus`; repository search found no production call to `.start()`.
+- Its security filter accepts event type strings containing SECURITY, THREAT, AUTH or ACCESS. No started subscriber was established to consume bus events. The currently discovered `COMMAND` and `constitution.decision` publisher types do not satisfy that filter.
+- Result: no active event-bus-to-security-coordinator path established.
+
+### Security enforcement chain: production call-site classification
+- `MysticOSApplicationBootstrap()` calls `bootCommunication()` before Kernel bootstrap and Genesis activation. `bootCommunication()` registers QueryBus handlers and starts `councilConsultationChannelRuntime`; this is an active production composition path.
+- The active communication handlers use `SecurityEnforcementChain.enforce()` for evidence-read operations (`GET_CONTENT`, `GET_DASHBOARD_SNAPSHOT`, `GET_RUNTIME`, file evidence retrieval and Council consultation/evidence channels). They pass request-scoped `SecurityContext` or explicitly deny if absent. These are evidence-read gates, not MACHINE_INTERVENTION dispatch paths.
+- `CouncilConsultationSurface.ask()` resolves the already-started consultation channel runtime and calls `channel.ask()`. The UI component is mounted under `SpatialTempleShellSurface`; the app composition includes the spatial temple surface. This confirms a user-facing Council consultation path through EVIDENCE_READ enforcement, not privileged runtime healing.
+- `ExecutionRuntimeCommandProvider.execute()` obtains context from `SecurityContextManager`, resolves a command policy, and calls the chain before the handler. The provider is constructible through `ExecutionRuntimeCommandFactory` and `ExecutionRuntimeCommandRuntimeBridgeAdapter`; repository search did not establish a production application composition caller for those factory/adapter paths. Treat as implementation-level execution boundary, not confirmed active dispatch.
+- `ExecutionCommandHandler.execute()` also calls the chain for `COMMAND_EXECUTE`, but no production caller of its `ExecutionCommandSurfaceAdapter` was established in this pass.
+- `RuntimeSelfHealingEngine.recover()` calls the chain only for `RESTART`, requiring `MACHINE_INTERVENTION` and a governance decision reference. It obtains context from `SecurityContextManager`. The engine is constructed by `RuntimeService` (registered by Kernel bootstrap) and by the separate Runtime Healing factory/service. Prior composition audit established that the Runtime Healing Kernel service used by command handlers is not registered in ordinary Kernel bootstrap. RuntimeService exposes heal/autoHeal methods without principal/session arguments; no independent production caller of those methods was established in this pass.
+- Additional enforcement call sites exist in Council knowledge graph, reality inspection and evidence retrieval components; these are EVIDENCE_READ-style request boundaries. Their exact individual UI invocation paths were not all established here.
+- `RuntimeEnforcementBridge.dispatchAction()` has only the coordinator call site found in this audit. That coordinator always constructs a DEFERRED decision, so the request is BLOCKED and the bridge dispatch call is skipped.
+- No additional production call site of `runtimeEnforcementBridge.dispatchAction()` was found.
+
+### Dispatch/reachability disposition
+- Active event production: YES, at least `STRATEGIC_OBJECTIVE_UPDATED` and command activity publish into `runtimeEventStream`.
+- Active security listener subscription: NOT ESTABLISHED; no production start call for the three security listeners.
+- Event bus security dispatch: NOT ESTABLISHED; no production start call for `SecurityRuntimeEventBridge`.
+- Active Council evidence-read path: ESTABLISHED through `bootCommunication()` and consultation channel activation; it is not a MACHINE_INTERVENTION path.
+- Runtime Healing privileged dispatch: NOT ESTABLISHED from current application boot; runtime command Kernel dependency remains unregistered, and no production caller for RuntimeService heal/autoHeal was found.
+- Current coordinator action dispatch: BLOCKED by its locally-created DEFERRED decision.
+- Keep separate: the governance approval API still lacks reviewer identity/authentication and durable approval audit; that API flaw is not proof that an active dispatch path can reach it.
+- No source, test, config, credential, identity data, database, ACL, service, task, scheduler, route, Caddy, Vite or live capture was changed or started.
+
+### Next audit sequence
+1. Trace whether `ExecutionRuntimeCommandFactory`, `ExecutionRuntimeCommandRuntimeBridgeAdapter`, `ExecutionCommandSurfaceAdapter`, and RuntimeService heal/autoHeal have production construction and invocation paths beyond the already reviewed boot graph.
+2. Trace caller-controlled SecurityContext creation/provenance at active QueryBus and Council consultation boundaries; distinguish the context object from Founder Auth server session validation.
+3. Reconcile the current active `bootCommunication()` evidence-read path with the UI mount chain and its request construction; do not infer privileged runtime command authority from evidence-read authorization.
+4. Continue read-only on `main`; no branches/PRs, no CI, no source repair or environment activation.
