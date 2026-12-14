@@ -2134,3 +2134,55 @@ Read-only source and test review on current `main`; no server was started and no
 - Server-level request/header/socket bounds: configured in source; no live runtime validation.
 - Residual coverage: timeout/slow-client tests, absent Fetch Metadata branch, malformed Origin matrix, and browser login/session exception-to-response behavior.
 - No source changes authorized; no service, proxy, endpoint, or live traffic was exercised.
+
+
+## 2026-12-15 — Zalo ↔ Founder Auth trust-boundary audit
+
+Read-only review of current `main` source and tests. No service, endpoint, local config, or live traffic was exercised.
+
+### Sources inspected
+
+- `tools/auth-contracts/FounderStepUpProof.ts` — blob `6b20fa439bfdf0fe14bd714c16533b17be53ab44`.
+- `tools/auth-contracts/FounderStepUpServiceRequest.ts` — blob `762bd0b55d3df271058f5c57ae08b45b2f7cb798`.
+- `tools/founder-auth-server/FounderStepUpProofIssuer.ts` — blob `11f48f0f667b4ceedda5aca3d867f741e8138a1c`.
+- `tools/founder-auth-server/FounderAuthenticationHttpHandler.ts` — blob `806d429dd6d072abe728eb9c6f951e5297223f64`.
+- `tools/zalo-auth-server/FounderStepUpProofAdapter.ts` — blob `aba71d7f7d55254c6500cf26283d88da59dc1988`.
+- `tools/zalo-auth-server/FounderStepUpProofAdapter.test.ts` — blob `06fc3b1425dde0dc5e391b6d0e561160f07f06cf`.
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts` — blob `bc6367fb94484f5592c8c571433cb66b1cb2acce`.
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.test.ts` — blob `3fae2497d23c97f75351c00ef13688e60fd226db`.
+- `tools/zalo-auth-server/ZaloAuthenticationStore.ts` — blob `f84ec0501ffda13619d9e8bec6d2c9da4ed1ab09`.
+- `tools/zalo-auth-server/ZaloAuthenticationStore.test.ts` — blob `bb1b26a1e5ed3df63d76c16ceb48af558fa582fd`.
+- `tools/zalo-auth-server/start.ts` — blob `44ba4c9289370903695a520c9fe61da22a7a2c7f`.
+
+### Service-to-service authentication and replay controls
+
+- Founder service requests sign a canonical message containing method, fixed path, timestamp, 256-bit lowercase-hex nonce, and SHA-256 digest of the canonical JSON body. HMAC-SHA256 signatures are base64url and compared with `timingSafeEqual`; timestamp skew is limited to 60 seconds.
+- Founder Auth validates exact body schemas and canonicalizes the accepted fields before signature verification. Step-up and linked-login requests each consume their service nonce in Founder Auth's durable nonce store before issuing proof/session.
+- Founder and Zalo service keys are required to be distinct from the proof-signing key. Zalo startup requires all step-up configuration together, validates canonical base64url key material, and uses a loopback issuer URL policy.
+- Zalo-to-Founder calls use a 5-second abort timeout, reject redirects, and bound response reads. Founder session revocation additionally validates the exact JSON result `{authenticated:false, revoked:true}`; a 2xx response alone is not accepted as proof of revocation.
+- The Founder-issued proof has fixed issuer, audience, purpose `ZALO_ACCOUNT_LINK`, exact verified Founder identity, Zalo session SHA-256 digest, issue/expiry timestamps, and random 256-bit nonce. Lifetime is at most five minutes; verifier permits at most 60 seconds future clock skew.
+- Zalo verifier checks canonical base64url encoding, exact payload keys, HMAC, issuer/audience/purpose, identity fields, expected Zalo session digest, time bounds, and nonce format. It atomically consumes the proof nonce before asynchronous identity lookup; registry failure therefore does not make the same proof reusable.
+- SQLite nonce consumption uses `BEGIN IMMEDIATE`, deletes expired rows, then `INSERT OR IGNORE`; concurrent consumers across instances/processes sharing the same local DB can accept only one. Tests cover concurrent consumption, persistence across restart, expiry, malformed nonce, replay, and fail-closed store/identity errors.
+
+### Identity binding and linked login
+
+- Step-up issuer authenticates a fresh Founder secret, reloads credential before and after async identity lookup, and requires the authoritative registry to return the exact active, verified `FOUNDER`. It does not accept caller-selected identity ID or purpose.
+- Zalo step-up requires a live Zalo session cookie, hashes the raw cookie token, and sends only that digest with the secret to Founder Auth. Zalo rechecks the session after issuer exchange and again after proof verification before persisting the mapping.
+- Mapping persistence is transactional and enforces one-to-one uniqueness in both directions. Repeating the same pair returns `already-linked`; either side already bound differently returns `conflict`. Tests cover persistence across restart and both reassignment conflicts.
+- Linked login requires a live Zalo session and an existing mapping. Zalo sends both Zalo user ID and Founder identity ID in the signed service request. Founder Auth's service handler authenticates the signed caller and asks its session service to issue only for an eligible Founder identity. The Zalo user-to-Founder mapping check is performed in Zalo before this request; Founder Auth relies on the authenticated Zalo service as the authority for that association.
+- After remote session issuance, Zalo rechecks both live Zalo session and unchanged mapping before setting the Founder cookie. If either changed, it attempts to revoke the newly minted Founder session and does not expose the token to the browser.
+- Account switching revokes the prior Founder session before issuing the new Zalo session; failure aborts the switch and preserves the old Founder cookie. QR pairing completion applies the same prior-Founder-revocation requirement.
+- Zalo logout attempts Founder revocation, always deletes the Zalo session and clears both browser cookies, and reports `founderRevoked:false` when remote revocation cannot be confirmed. This is fail-closed for the local Zalo session, but the browser no longer retains the Founder bearer cookie for retry; the remote Founder session may remain valid until its own expiry or another revocation path. This matches the previously recorded logout/revoke limitation.
+- Session GET also attempts to revoke an orphaned Founder session when Zalo session is absent or the mapping no longer exists, but it clears the Founder cookie even if remote revocation fails. The local browser bridge still requires a live linked Zalo session; however, remote Founder revocation remains unconfirmed and the browser loses the token needed to retry.
+- Durable mapping has no unlink, revoke-link, or reassignment operation in the inspected store/HTTP contract. Logout removes Zalo session state, not the persistent identity mapping. Account unlink/recovery therefore has no supported lifecycle in this code surface.
+
+### Residual risks and test coverage
+
+- Most cryptographic/replay invariants have direct unit/integration coverage, including wrong signature/issuer/audience/purpose, wrong session digest, expired/overlong/future proof, identity mismatch/revocation, nonce replay, concurrent nonce race, issuer/verification session-revocation races, linked-login handoff race, account-switch revoke failure, duplicate Founder cookies, and remote logout failure.
+- Zalo logout intentionally returns HTTP 200 with explicit `founderRevoked:false` when Founder Auth is unavailable, while still clearing the Founder cookie and deleting the Zalo session. This is not proof that the Founder session was revoked.
+- Orphan cleanup on GET swallows remote revoke errors and clears the cookie unconditionally. There is no durable retry queue or operator-visible revocation reconciliation path in the inspected handler/store.
+- If remote linked-login creates a Founder session but the response is lost or the client times out before receiving the token, Zalo cannot revoke that unknown token. The five-second request timeout bounds waiting but cannot make the cross-service operation atomic; the resulting session remains bounded by Founder session lifetime/idle policy unless independently revoked.
+- The immutable one-to-one mapping has no unlink/reassignment path. This is a product/operations lifecycle gap, not evidence of a bypass of the current uniqueness constraint.
+- No end-to-end tests were found for ambiguous remote linked-login response loss, durable retry/reconciliation of failed Founder revocation, or unlink/reassignment lifecycle because those workflows are absent.
+- The inspected design/runbook describes the SQLite stores as single-host/local-filesystem components; this source audit does not establish actual deployment topology or prove the configured runtime uses the documented paths.
+- No source changes authorized. No live services or production state were touched.
