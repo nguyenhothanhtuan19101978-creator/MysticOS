@@ -1487,3 +1487,47 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 - Inventory the production authentication source selected by application composition (not test mocks or development-only source) and determine whether it verifies Founder Auth session state.
 - Check whether `securityContextManager.setContext()` has any production writers other than the FounderAuthenticationRuntime activation/revalidation paths and bootstrap/tests. Determine whether any browser-facing caller can set/replace the context.
 - Continue read-only. Do not repair source, alter config, or start runtime services without explicit authorization.
+
+
+## Current continuity checkpoint — 2026-12-15 — Production Council UI caller and SecurityContext writers
+
+### Exact source reviewed
+
+- src/ui/mystic-space/consultation/CouncilConsultationSurface.tsx — blob 58730f4bbc546eca0995ad9cc6c051c25efe1562.
+- src/composition/MysticOSApplicationBootstrap.ts — blob fb16638569b10a342f0175f754b54b762f65bb59.
+- src/core/security/context/SecurityContextBootstrap.ts — blob 7352e47159f3694016c23a0894de49c25fac70ea.
+- src/core/bicanh/consultation/BicanhConsultationGateway.ts — blob 6cc02e326848a5f609650b5bf6f1c5ba3999ceb0.
+- src/core/bicanh/consultation/reality/CouncilRealityInspectionRecoverySessionAuthorizer.ts — blob 2671f70e50f508ad460377bb08b3d5e04674529d.
+
+### Important correction: production UI caller exists
+
+- CouncilConsultationSurface.tsx is a React UI surface. Its Ask handler reads securityContextManager.getContext() and passes it into ConsultationRuntime.ask({ requester, question, kind, securityContext }).
+- This is a production UI caller of the consultation path; the previous checkpoint's no-ordinary-UI-caller finding applied only to the global browser function, not the consultation API.
+- Component construction/import is confirmed. Whether the component is mounted in the active route composition remains unverified; do not overstate mount reachability.
+- window.__MYSTICOS_COUNCIL_CONSULT__ remains a browser-global bridge and also reads the singleton context. The Playwright script is an automation caller, not the only consultation caller.
+
+### Application authentication composition
+
+- MysticOSApplicationBootstrap.ts imports FounderAuthenticationRuntime and LocalFounderAuthenticationSource; repository search confirms it constructs the local source in a development branch. The default exported runtime instead uses DefaultDenyFounderAuthenticationSource.
+- LocalFounderAuthenticationSource is a development compatibility path based on local bootstrap identity; it is not the Founder Auth server session issuer. No production server-backed FounderAuthenticationSource selection was established in this application composition.
+- FounderAuthenticationRuntime.activate() bootstraps a context, calls the configured source through FounderAuthenticationGateway, then stores the returned context. revalidate() calls the same configured source and compares assertion identity/provider/authenticatedAt with the in-memory context. A server-backed source could validate an assertion, but the currently discovered app source is local-development-only and the default source denies.
+
+### SecurityContext writer inventory
+
+- Non-test source writer SecurityContextBootstrap.bootstrapFounderSecurityContext() stores a newly created, initially unauthenticated context.
+- FounderAuthenticationRuntime.activate() stores the failed/bootstrap or authenticated result context; revalidate() stores an updated context after source assertion and local SessionManager checks; deactivate() clears it.
+- tools/council/recommendation.ts also calls securityContextManager.setContext(createCouncilSecurityContext()) before activation. This is a tool/script entrypoint, not established as an active app route; it remains a direct non-test writer.
+- Remaining search results for setContext() are test fixtures/tests (Council autonomous activation, evidence bundle, execution provider, runtime healing, browser bootstrap, vault integration) and are not production app writers.
+- No browser UI direct call to setContext() was found. The production Council surface and browser bridge only read the singleton.
+
+### Consultation and authorization conclusion
+
+- The production UI component passes the global in-memory SecurityContext to the consultation runtime. The path reaches BicanhConsultationGateway and QueryBus evidence handlers when the question routes to dashboard/evidence/status. Downstream handlers perform capability/integrity checks, but the general Council consultation boundary does not resolve a trusted server session credential.
+- A separate server-side CouncilRealityInspectionRecoverySessionAuthorizer uses an injected trusted server-side session resolver and explicitly avoids SecurityContextManager. It is narrowly scoped to recovery review and is not wired into general consultation in the reviewed code.
+- Global context provenance depends on the selected FounderAuthenticationSource and bootstrap path, not on the UI request. A valid-looking context is not proof of a Founder Auth server session.
+
+### Next bounded work
+
+- Verify whether CouncilConsultationSurface is mounted in the active UI tree, and trace ConsultationRuntime.ask() to QueryBus registration with exact route conditions.
+- Inspect the complete application bootstrap authentication block and exact environment guard; confirm whether production builds can select LocalFounderAuthenticationSource.
+- Enumerate remaining non-test setContext writers by source path and classify tool/script vs application runtime. No source changes or runtime execution.
