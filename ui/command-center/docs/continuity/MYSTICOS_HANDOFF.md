@@ -974,3 +974,30 @@ Operator confirmed M2 is a desktop PC without an internal battery and does not u
 Reviewed SQLite stores configure WAL/synchronous=FULL, but hardware flush persistence is unverified. Immutable object publication syncs file content and uses same-directory hard links; directory-entry sync is not provided. Process-crash coverage is not power-loss evidence.
 
 B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual risk. No UPS, power-loss test, cache/driver change, SQLite database initialization, service/task/scheduler/route activation, or live capture occurred. Production remains BLOCKED.
+
+## Founder Auth M2 read-only verification checkpoint — 2026-12-15
+
+### Repository baseline
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Branch: `main`; baseline HEAD before this documentation update: `6ff85a5432997f665b184db5a9882153029e611f` (`docs: record M1 Founder Auth handoff to M2`).
+- M2 operator-reported working tree was clean and local `main` matched `origin/main` at that baseline.
+- This checkpoint changes documentation only; it does not modify Founder Auth source, local configuration, credentials, identity records, SQLite databases, ACLs, services, tasks, or production composition.
+
+### Machine 2 — read-only evidence
+- Existing Founder credential and identity registry were preserved; no provisioning, repair, credential rotation, or identity mutation was performed.
+- `npm run founder:auth:check` completed with **15 PASS / 4 WARN / 0 FAIL**.
+- PASS evidence: exact HTTPS allowed-origin policy; normalized trusted-proxy addresses; listen port; credential schema/verifier format; registry SQLite integrity and expected schema; one append-only audit event with verified chain; credential Founder ID resolves to an active verified local Founder identity; session SQLite integrity/schema and required durable session table; canonical base64url signing/service key formats and minimum lengths; distinct step-up keys; explicitly trusted loopback caller; nonce SQLite integrity/schema and required nonce table.
+- The four preflight WARN results concern the application's inability to attest Windows NTFS ACLs for the credential, registry, session, and nonce paths. They are not treated as ACL PASS based on application output alone.
+
+### Independent Windows NTFS ACL evidence
+- Read-only `Get-Acl` inspection covered **10 targets**: auth-local root; credential, registry, session, and nonce directories; local PowerShell config; credential file; identity registry database; session database; and nonce database.
+- All 10 targets had exactly two Allow ACEs: SYSTEM and the current interactive Windows account, each with FullControl. No unexpected principals, unresolved identities, or Deny ACEs were reported.
+- Inheritance/protection state differs by object; the verified criterion was the effective reported two-principal ACL, not a requirement that every DACL be protected.
+- This independently addresses the four Windows ACL limitations reported by the Node preflight for the credential, registry, session, and nonce paths.
+
+### Disposition and boundaries
+- **M2 Founder Auth P0.2 application-level read-only validation: PASS.**
+- **M2 independent NTFS ACL inspection: PASS (10/10 targets).**
+- No Founder Auth listener, Caddy, Vite, scheduler, task, production route, or live capture was started or enabled.
+- No production-readiness or deployment approval is implied. Production activation remains BLOCKED pending its separate process identity/fencing, lifecycle, proxy, operational, and governance gates.
+- Preserve all existing local Founder data and keys. Do not run provisioning/repair or change ACLs as part of this completed checkpoint.
