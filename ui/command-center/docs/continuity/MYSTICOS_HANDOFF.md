@@ -2387,3 +2387,65 @@ Read-only review of tracked source/docs on `main`; no bootstrap, service, proces
 ### Recommended next scoped audit
 
 Review the Windows Operations Manager installer/adapter design and staging manifest against the actual Zalo entry point: exact executable/arguments, service identity, working directory, environment variable allow-list, dependencies, stop timeout, process-tree containment, restart policy, logs, and rollback. Confirm whether an installer exists or the design is still documentation-only. Keep the audit read-only; do not install or start anything.
+
+
+## 2026-12-15 — Windows Operations Manager / Zalo service-adapter implementation audit
+
+Read-only source and documentation review on `main`. No PowerShell entry point, readiness report, inventory, service, installer, SCM operation, process, or host configuration was executed or inspected.
+
+### Evidence reviewed
+
+- `docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md` — blob `6fde26b07980efb720948c597e21457bbd755077`.
+- `docs/WINDOWS_SERVICE_ADAPTER_AUDIT.md` — blob `1151e92cedb433c7725a3978567f979ae1aa2615`.
+- `config/windows-services.manifest.json` — blob `262607d33452045f53626d8cac70703f8b5380ab`.
+- `scripts/mysticos-ops.ps1` — blob `874bf787dc0efef60f73cafe8136ed51a7157a97`.
+- `scripts/validate-windows-service-manifest.mjs` — source-aware validator reviewed; its current blob is recorded in repository history, not used as deployment evidence.
+- `scripts/report-windows-service-readiness.mjs` — readiness evaluator reviewed; its current blob is recorded in repository history, not used as deployment evidence.
+- `tools/ops/windows-service-manifest.test.ts` — blob `9b105cdf0a98f7ecdd7af79ac73564f45c29bfef`.
+- `tools/ops/windows-service-readiness.test.ts` — blob `5b909f8a7f0322b5649e60c72a2c300d8f2b2eeb`.
+- `package.json` — blob `0ed325bafd628e3783327f2100bcb6fec73da83e`.
+- Current handoff before append — blob `03fedaec995212ab08a4f8a20ee781768be224c5`.
+
+### Implementation status
+
+- Operations Manager design explicitly labels itself target architecture / implementation plan, not production enablement approval. It proposes SCM-managed services and a reviewed WinSW wrapper for Node entry points.
+- The design's `mysticos:ops:install/start/stop/restart/update/recover` commands are target contracts, not existing commands. It explicitly states they must not be interpreted as implemented.
+- The staging manifest is explicitly `staging-inventory-not-installable`; `installAuthorized=false` and `productionActivationAuthorized=false`. It reserves seven service IDs, including `MysticOS-ZaloAuth`, but does not contain executable wrapper definitions, service account names/SIDs, install arguments, recovery actions, stop timeouts, log paths/rotation policy, or rollback actions.
+- Zalo manifest metadata records Node entry point `tools/zalo-auth-server/start.ts`, package script `zalo:auth-server`, loopback default `127.0.0.1:5179`, declared environment-variable NAMES only, data-root references, conditional Founder Auth dependency, and fixed health contract. It does not supply runtime values or an environment allow-list for a service wrapper.
+- The only package script for Zalo startup is the direct `tsx` entry point. The reviewed package scripts expose read-only operations checks/inventory/health/monitor/readiness/manifest validation, not an installer or SCM lifecycle implementation.
+- `scripts/mysticos-ops.ps1` ValidateSet contains only Check, Status, Health, Inventory, NodeInventory, ProbeLoopbackHealth and Monitor. The source comments and implementations state these are read-only; no install/start/stop/restart/update/recovery action exists.
+- The operations script's status/inventory functions read SCM metadata and process/listener metadata; they do not configure SCM or adopt standalone Node processes. Monitor only repeats read-only health probes and never restarts or signals services.
+- Manifest validator cross-checks source entry points, package scripts, environment-variable names, listener defaults, dependencies, data roots and health response schemas. It is a source/manifest consistency validator, not a service-adapter validator or deployment engine.
+- Readiness evaluator and tests keep all seven services BLOCKED while staging authorization is false. A source-level PASS for entry point/listener/health metadata does not pass secure runtime provisioning or authorize service activation.
+
+### Zalo adapter field-by-field result
+
+| Requested field | Evidence status |
+|---|---|
+| Executable / arguments | Node runtime + TS entry point + npm script are identified. Exact production wrapper executable/arguments are not implemented. |
+| Service identity | Dedicated non-interactive least-privilege identity is a design requirement only; no actual account/SID is selected. |
+| Working directory | Zalo DB default is relative to process working directory; production absolute path is required in manifest. No production service working directory is implemented. |
+| Environment allow-list | Manifest records variable names, not an enforced per-service allow-list. No environment filtering or secret-manager adapter exists in reviewed manager code. |
+| Dependencies | Zalo's Founder Auth dependency is conditional in manifest/source; no SCM dependency registration/start-order adapter is implemented. |
+| Stop timeout / escalation | No service wrapper stop timeout, graceful-stop deadline, or escalation policy is implemented. Application shutdown has its own server-close path, but manager-level timeout is absent. |
+| Process-tree containment | No WinSW wrapper configuration, Windows Job Object integration, or SCM-hosted process-tree behavior is implemented in the reviewed code. |
+| Restart policy | Automatic/delayed start and bounded recovery actions are target design only; no SCM failure actions/backoff are configured. |
+| Logging | Bounded, rotated, redacted service logs are a target requirement; no service wrapper stdout/stderr/log rotation configuration is implemented. |
+| Rollback | Release/service rollback is target design only; no installer/update transaction or rollback adapter exists. |
+
+### Test coverage and limits
+
+- Manifest tests verify seven reserved service IDs, staging-only policy, source/manifest consistency, loopback binding, names-only environment metadata, and unset supervisor timing fields.
+- Readiness tests verify all seven services remain BLOCKED, reject authorization-policy mutation, and distinguish source-level gates from secure runtime provisioning.
+- These tests validate metadata and policy logic. They do not execute WinSW, install/remove services, validate service accounts/ACLs, test real environment injection, prove SCM dependency ordering, simulate stop timeout/process-tree termination, test restart actions, rotate logs, or execute rollback.
+- The design explicitly calls for future installer idempotency, startup order, crash recovery, port conflict, stop timeout, missing/partial secret and unknown-route tests. Those are not evidence that such adapters currently exist.
+
+### Conclusion / release boundary
+
+The installer/adapter is **documentation-only / not implemented**. The current code is a read-only Operations Manager foundation (host preflight, SCM status/inventory, process/listener observation, loopback health monitoring, manifest validation, and activation readiness reporting). It is not capable of installing or supervising Zalo Auth as a Windows service.
+
+No source or configuration change was authorized. No services were installed, started, stopped, reconfigured, or contacted; no secrets, local process state, SCM registration, ACLs, or host environment were inspected.
+
+### Recommended next scoped audit
+
+Review the source-backed Zalo manifest and environment contract for completeness and least-privilege separation: compare every Zalo/Founder variable consumed by the entry point with manifest declarations, identify shared Founder secrets/data paths Zalo actually needs, and determine whether the manifest's source-scanning validator accurately captures conditional configuration and production path requirements. Keep it read-only; do not read secret values or runtime environments.
