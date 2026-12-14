@@ -1048,3 +1048,45 @@ B4 remains OPEN / NOT VERIFIED. This record is not owner acceptance of residual 
 2. Inspect `GovernanceRuleEngine` policies and `RuntimeProtocolService` transition invariants to determine whether ALLOW/APPROVED labels can be emitted without authenticated reviewer authority or successful enforcement.
 3. Keep activation, machine intervention and production route exposure blocked until server-side principal/session authorization, durable reviewer audit, capability issuance controls, and truthful execution-result reporting are evidenced.
 4. Continue direct on `main`; no branches/PRs; no GitHub Actions CI. Preserve existing M2 auth material. Do not provision, repair, change ACL/config, start services/tasks/schedulers/routes, or run live capture during this read-only audit.
+
+
+## Runtime recovery command reachability and Founder command-boundary audit — 2026-12-15
+
+### Scope and evidence
+- Read source directly from the current `main` branch. This is a read-only source audit and documentation-only handoff update.
+- Files reviewed: `src/core/commands/handlers/RuntimeHealingCommandHandlers.ts`, `commands/registerCommands.ts`, `commands/RuntimeCommandRegistry.ts`, `commands/RuntimeCommandBus.ts`, `commands/CommandExecutor.ts`, `founder/kernel/FounderSovereigntyCommandKernel.ts`, `founder/runtime/FounderSovereignRuntimeBridge.ts`, `founder/runtime/FounderRuntimeIntentTranslator.ts`, `founder/runtime/FounderCommandExecutionRouter.ts`, `founder/integration/FounderRuntimeCommandIntegration.ts`, `FounderRuntimeCommandBusBridge.ts`, `founder/experience/runtime/FounderExperienceCommandBinding.ts`, `runtime/createRuntimeHealingKernelService.ts`, `runtime/RuntimeHealingCommandService.ts`, `runtime/RuntimeHealingAutonomousLoop.ts`, `runtime/RuntimeHealingManager.ts`, `governance/GovernanceRuleEngine.ts`, `governance/GovernanceBootstrap.ts`, and `runtime/protocol/RuntimeProtocolService.ts`.
+
+### Newly established command reachability
+- `commands/registerCommands.ts` side-effect imports `handlers/RuntimeHealingCommandHandlers.ts`; calling `registerCommands()` registers the runtime command service. The handler module registers `RUNTIME_HEALING_STATUS`, `RUNTIME_HEALING_ANALYZE`, and `RUNTIME_HEALING_EXECUTE` in `runtimeCommandRegistry`.
+- `RuntimeCommandRegistry.execute(id, payload)` invokes the registered handler with no authentication, principal, capability, or session argument/check.
+- `RuntimeCommandBus.dispatch(command)` calls `runtimeCommandRegistry.execute(command.type, command.payload)` and then runs its registered handlers. Its constructor also invokes `commandExecutor.execute({commandId: command.id, actorId: "FOUNDER-001"})`, hardcoding the actor identity rather than deriving it from an authenticated server session.
+- The Founder integration path is wired in source: `FounderExperienceCommandBinding.bind(decision)` -> `FounderRuntimeCommandIntegration.process(decision)` -> `FounderSovereignRuntimeBridge.dispatch` -> `FounderRuntimeIntentTranslator.translate` -> `FounderCommandExecutionRouter.execute` -> adapter -> `FounderRuntimeCommandBusBridge.dispatch` -> `runtimeCommandBus.dispatch`.
+- `FounderSovereigntyCommandKernel.execute()` trusts the caller-supplied boolean `request.founderAuthorized`. No Founder Auth session resolver, authenticated principal, or capability check is present in this kernel. `FounderRuntimeIntentTranslator` checks only `decision.accepted`; `FounderCommandExecutionRouter.execute()` returns `executed: true` for any supplied intent. The packet's `authority: "FOUNDER"` is a TypeScript data label, not cryptographic/server-side identity proof.
+- The integration test constructs a decision with `founderAuthorized: true` directly and then dispatches it. This is a unit/integration fixture, not proof that a live Founder Auth session authorized the action.
+
+### Runtime healing command surface
+- The command handlers resolve `RuntimeHealingKernelService` from `Kernel.getInstance().get("runtime-healing")`, then invoke `service.command.analyze()` or `service.command.execute()`. The execute handler does not check Founder Auth session or capability before calling the command service.
+- `RuntimeHealingCommandService.execute()` calls the autonomous loop. `RuntimeHealingAutonomousLoop.run()` executes `healingManager.heal()` if any governance evaluation returns ALLOW.
+- `GovernanceRuleEngine.evaluate()` returns ALLOW with rule ID `DEFAULT_ALLOW` when no registered rule blocks the request. The engine evaluates governance policy context (action/severity/component/recoverability/source), not an authenticated reviewer or Founder session.
+- This command surface is registered and reachable through the in-process RuntimeCommandBus path. The audit did not establish an externally reachable HTTP endpoint or browser IPC binding for these command IDs. Therefore classify this as a production-code in-process command boundary with missing principal/session checks, not as a proven remote exploit.
+
+### Runtime protocol state integrity
+- `RuntimeProtocolService.transition(current, next, request, context)` validates request/context and a constitution guard, then delegates to the state machine. It does not validate an authorization principal, governance approval record, or result from the healing engine.
+- `RuntimeHealingManager.heal()` calls the self-healing engine and only afterwards unconditionally transitions through AUTHORIZED, APPROVED, EXECUTING, VERIFYING, COMPLETED and OBSERVED. These labels therefore represent protocol progression, not proof that a privileged recovery action was authorized or succeeded.
+- `RuntimeHealingAutonomousLoop.run()` sets `executed = true` after `healingManager.heal()` returns, without evaluating each report's execution status. This can report a cycle as executed when recovery actions were skipped by the separate enforcement chain.
+- `RuntimeCommandRegistry.execute()` does not await handler promises; the healing execute handler is async. The registry returns true immediately after invoking the handler, so command dispatch success is not completion evidence and asynchronous handler rejection may not be represented by the registry result.
+
+### Revised disposition
+- **Confirmed high-priority authorization design gap:** the Founder command kernel accepts a caller-provided boolean as authority; the translator/router/packet path does not independently bind the command to a verified Founder Auth server session.
+- **Confirmed high-priority command boundary gap:** registered runtime healing command handlers can invoke analyze/execute through a registry/bus that carries no authenticated principal or capability.
+- **Confirmed governance limitation:** DEFAULT_ALLOW is a policy fallback, not a human approval; it must not be represented as authenticated reviewer approval.
+- **Confirmed audit/result integrity gap:** protocol state labels and `executed` flags can overstate actual authorized/successful execution; command registry does not await async handler completion.
+- **Remote exposure remains unproven:** no HTTP route, browser IPC, or external transport path to these command IDs was established in this scoped review. The in-process path itself is wired and should not be described as unused/unreachable.
+- Keep Runtime Healing command execution, machine intervention, and Founder command integration blocked from production activation until authenticated principal/session propagation, capability checks at the command boundary, explicit governance approval semantics, awaited execution results, and accurate per-action audit evidence are implemented and tested.
+- No source code, configuration, credentials, identity data, SQLite data, ACLs, services, tasks, scheduler, routes, Caddy, Vite, or live capture were changed or started.
+
+### Next audit sequence
+1. Trace who calls `registerCommands()`, who registers `runtime-healing` in the Kernel, and all production callers of `FounderExperienceCommandBinding.bind()` / `FounderRuntimeCommandIntegration.process()`. Determine whether these code paths are bootstrapped in the actual app and whether UI/browser/IPC can dispatch the relevant command IDs.
+2. Inspect command catalog/registry definitions for `RUNTIME_HEALING_EXECUTE` and command IDs accepted from Founder packets; determine whether arbitrary command strings can reach registry handlers or generic command execution.
+3. Trace Founder authentication state into the UI/command boundary and identify whether any trusted server-derived principal exists there. Do not treat `founderAuthorized: boolean`, `actorId: "FOUNDER-001"`, `authority: "FOUNDER"`, or client-held `SecurityContext` as proof of authenticated authority.
+4. Continue read-only on `main`; no branches/PRs, no CI, no service start, no provisioning or configuration/ACL changes.
