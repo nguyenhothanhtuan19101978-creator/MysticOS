@@ -314,3 +314,12 @@ The operator supplied read-only Machine 2 inventory showing interactive identity
 All six directories were verified with protected DACLs containing exactly SYSTEM FullControl, BUILTIN\\Administrators FullControl, and BUSADMIN\\pc Modify,Synchronize; inheritance is disabled and owner remains BUSADMIN\\pc. A subsequent read-only tree check confirmed all six directories empty, with no SQLite/WAL/SHM/journal or object artifacts. P1-B directory DACL configuration is therefore verified for this M2 root.
 
 Limitations: BUSADMIN\\pc is also the interactive account, so ACLs do not separate manual writes from task writes. The scoped task/process search is not a complete delegated-writer inventory. No M2 scheduled task, service, database, capture, or production runtime was created or activated. Machine 1 inventory is pending the operator's return to that host. P1 and production readiness remain **BLOCKED** pending M1/M2 reconciliation, complete writer/process inventory, supervisor fencing and Windows integration evidence.
+
+
+## P1/P2 — Machine 2 storage power-loss assessment (2026-12-14)
+
+Operator-confirmed environment: M2 is a desktop PC, has no internal battery, and does not use an external UPS. Read-only Windows evidence identifies KIOXIA KXG60ZNV256G NVMe (firmware AGHA4101) on Microsoft stornvme 10.0.26100.9818; T: is NTFS 3.1, Healthy, and NOT Dirty. The exact PhysicalDisk advanced-property query returned IsDeviceCacheEnabled=True and IsPowerProtected=False. Temperature was 29°C and wear 0; power-on hours and read/write error counters were unavailable. NVMe Identify Controller and firmware-specific PLP evidence were not collected.
+
+The application stores reviewed use WAL and synchronous=FULL; this does not prove hardware flush persistence during sudden power loss. The immutable object store provides file-content sync and same-directory hard-link publication but does not provide directory-entry sync. The repository's existing process-crash tests therefore do not prove host power-loss durability.
+
+**B4 disposition: OPEN / NOT VERIFIED.** This is an evidence record, not an owner acceptance of residual risk. No UPS, battery, PLP, or power-loss test is present to close the gap. No cache/driver/power-policy change, database initialization, production runtime, capture, scheduler, route, external resource, or billing action was performed. Production readiness remains BLOCKED.
