@@ -69,4 +69,10 @@ Closure decision:
 
 ## Next P0.2 evidence item
 
-Continue the previously defined read-only sequence with Windows System and Application event history for service installation/deletion and Wondershare/WSID installer events. Preserve event IDs, provider names, timestamps, and message text. Do not modify services, firewall rules, GPO, or MysticOS runtime. This is the next evidence item; it does not reopen the closed WSID/firewall finding.
+The next agreed read-only checkpoint is to preserve the service lifecycle evidence, not to reopen the closed firewall finding:
+
+- System log: Service Control Manager event IDs **7040, 7045, 7036, 7034, 7000, 7009**, filtered for `WsidService`, `WSID`, or `Wondershare`.
+- Application log: **MsiInstaller** events filtered for `WSID` or `Wondershare`.
+- Retain event ID, provider, timestamp, and full message text. Event 7040 alone proves only a startup-type change; do not infer actor identity, deletion time, or installer outcome from it.
+
+Do not modify services, firewall rules, GPO, or MysticOS runtime. This evidence checkpoint does not reopen the closed WSID/firewall finding.
