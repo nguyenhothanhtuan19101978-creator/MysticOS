@@ -558,3 +558,17 @@ Operator-supplied read-only registry inspection from Machine 1 (ADMIN):
 - Registry evidence confirms OneDrive client integration and a FileCoAuth-related account subkey, but does not establish a configured sync root, active delegated write path, file handle targets, or access to the prospective evidence Data Root.
 - Identifier-like registry values and account metadata are intentionally not reproduced in this audit record.
 - No registry value was changed. No process or service was stopped or reconfigured. P1 and production remain **BLOCKED**.
+
+## 19. Machine 1 OneDrive sync-root follow-up — 2026-12-14
+
+Operator-supplied read-only PowerShell output from Machine 1 (ADMIN), collected in an elevated session:
+
+- The OneDrive account subkeys `Business1`, `FileCoAuth` and `Personal` were present under `HKCU:\\Software\\Microsoft\\OneDrive\\Accounts`, but each returned blank `UserFolder`, `DisplayName` and `ServiceEndpointUri` values. No account sync root was identified from these queried registry fields.
+- The directory `C:\\Users\\Admin\\OneDrive` exists. The checked sibling paths `OneDrive - Personal` and `OneDrive - Business` do not exist. Directory existence alone does not prove that OneDrive is actively syncing the directory.
+- `FileCoAuth.exe` PID 2536 remained present with reported handle count 409 at the final process-presence query.
+
+**Disposition and scope**
+- The default OneDrive directory is a candidate path for further read-only sync-status inspection, not a confirmed active sync root. No mapping from FileCoAuth to that directory, no file/directory handle targets, and no access to the prospective evidence Data Root have been established.
+- Registry account-root values remain unresolved; blank values do not prove absence of other sync configuration or delegated activity. The 409-handle count is aggregate metadata, not a per-handle inventory.
+- The preceding retry of the path-check loop initially failed with a PowerShell parser error; the corrected loop subsequently completed and produced the observations above.
+- No process or service was stopped, no handle was closed, no tool was installed, and no registry, storage, ACL, task or application configuration was changed. M1 Data Root remains absent/unapproved. P1 and production remain **BLOCKED**.
