@@ -445,3 +445,16 @@ The earlier process-local session notes above describe the pre-durable implement
 - Tests cover independent store instances, cross-instance revocation, atomic session-cap enforcement, and expiry cleanup.
 
 This change does not provision Founder credentials or identities, create Zalo links, grant new capabilities, configure secrets, or enable production traffic. The environment must be configured and the local tests/preflight rerun before the service is started.
+
+
+## 19. Read-only Founder registry resolver (2026-12-15)
+
+Zalo now uses `SqliteFounderIdentityReadOnlyResolver` rather than the writable `SqliteFounderIdentityRegistry` when optional Founder step-up integration is enabled.
+
+- The resolver opens only an existing absolute database path with Node SQLite `readOnly: true` and `PRAGMA query_only = ON`. It does not create a database, initialize/migrate schema, change journal mode, or expose provision/revoke methods.
+- Startup requires schema version 1 and the registry's two tables, audit index, and immutable/one-way-revocation triggers to be present. Unsupported, uninitialized, or incomplete schemas fail startup.
+- Each identity resolution verifies the complete hash-chained audit history before reading the requested identity. Invalid IDs, revoked/inactive/unverified/non-Founder identities, tampered audit rows, and SQLite errors fail closed.
+- Founder Auth and the operator CLI retain the writable registry implementation. The separate-process test worker now creates a writable registry only in Founder mode and a read-only resolver only in Zalo mode.
+- Focused resolver tests cover existing initialized DB requirements, direct SQLite write denial, live revocation visibility while the resolver remains open, audit tampering, and schema-version refusal.
+
+**WAL deployment constraint remains:** SQLite read-only WAL access requires readable WAL/SHM sidecars to be present, or a directory where they can be created. Production Zalo must not receive directory write permission merely to create sidecars. Founder/Zalo startup ordering, sidecar availability across clean/unclean shutdown, actual Windows VFS behavior, and separate service-identity ACLs remain unverified. Shared-registry production deployment stays BLOCKED until those conditions are tested under the actual Windows service identities. No schema/data migration or service operation is part of this change.
