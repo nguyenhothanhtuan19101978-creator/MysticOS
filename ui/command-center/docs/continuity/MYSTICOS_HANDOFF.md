@@ -2241,3 +2241,49 @@ Read-only review of current `main` source and tests. No live Zalo request, servi
 - Provider fetch behavior is bounded by per-request 10-second abort signals and bounded response bodies. No tests were found for timeout, slow streaming body, oversized chunked provider response, malformed Content-Length, or provider redirect rejection.
 - The OAuth verifier's persisted encryption depends on the same App Secret Key-derived HKDF key; rotation invalidates pending attempts, as documented. Existing sessions use token digests and are not encrypted with that key.
 - No source changes authorized; no live services, external provider, proxy, or deployment configuration was exercised.
+
+
+## 2026-12-15 — Zalo SQLite durability and recovery audit
+
+Read-only source/test audit on `main`; no source changes, service starts, live DB access, backup operations, or deployment changes.
+
+### Evidence reviewed
+
+- `tools/zalo-auth-server/ZaloAuthenticationStore.ts` — blob `f84ec0501ffda13619d9e8bec6d2c9da4ed1ab09`.
+- `tools/zalo-auth-server/ZaloAuthenticationStore.test.ts` — blob `bb1b26a1e5ed3df63d76c16ceb48af558fa582fd`.
+- `tools/zalo-auth-server/start.ts` — blob `44ba4c9289370903695a520c9fe61da22a7a2c7f`.
+- `tools/zalo-auth-server/ZaloOAuthService.ts` — blob `554b876acfce72753118a766bb1eff2d0d8705c7`.
+- `tools/zalo-auth-server/ZaloAuthenticationHttpHandler.ts` — previously reviewed blob `bc6367fb94484f5592c8c571433cb66b1cb2acce`; no change observed during this audit.
+- Current handoff before append — blob `5547c1fde6523a2329950d7182262f0cd22d3961`.
+
+### SQLite durability controls established by source
+
+- `SqliteZaloAuthenticationStore` rejects blank and `:memory:` paths and requires a 32-byte encryption key.
+- Constructor enables `journal_mode=WAL`, `busy_timeout=5000`, and `foreign_keys=ON`.
+- Schema migrations are serialized by `BEGIN IMMEDIATE`, set `user_version` sequentially through v6, commit as one transaction, and attempt rollback on migration error. Databases newer than v6 are rejected.
+- Durable tables cover pending OAuth authorizations, Zalo sessions, Founder step-up nonces, Founder-Zalo identity links, step-up failures/reservations, and QR pairings.
+- Critical state transitions use explicit transactions: OAuth pending consumption, QR create/complete/consume, nonce consumption, identity linking, and step-up reservation/completion/failure recording.
+- Session insertion and session deletion are single SQLite statements (autocommit), not part of a larger transaction.
+- WAL/SHM files may be created beside the database. Startup creates/chmods the parent directory to 0700 and applies Windows ACL restriction; it applies file restriction to the main DB and any sidecars already present at startup.
+- The App Secret Key is used as HKDF input to derive the PKCE verifier encryption key. AES-256-GCM encrypts only the persisted PKCE verifier. Session/profile JSON, pairing profile JSON, and identity-link metadata are not application-level encrypted by this store.
+- Provider access tokens are discarded by the OAuth client and are not persisted.
+
+### Test coverage established
+
+- Tests cover two store instances sharing one DB, one-time OAuth state/nonce consumption, session/link persistence across close/reopen, schema initialization from an unversioned DB and migration from v1 to v6, newer-schema rejection, wrong PKCE encryption key fail-closed behavior, QR expiry/one-time consumption, and step-up rate-limit persistence/concurrency.
+- Tests use temporary local SQLite files and normal close/reopen. They do not simulate power loss, process termination during commit, disk-full, I/O errors, lock contention timeout, failed rollback, corrupted WAL/SHM, filesystem failure, or backup restore.
+
+### Findings and residual risks
+
+- No explicit `PRAGMA synchronous` policy or explicit WAL checkpoint policy was found in the reviewed store. The source therefore does not establish an application-managed checkpoint/backup/restore procedure or the deployed durability mode beyond SQLite's configured WAL behavior.
+- No backup, online-backup, integrity-check, restore, or encryption-key rotation workflow is implemented in this store. The audit did not inspect or establish external operational backup procedures.
+- Profile and session metadata plus Founder-Zalo mapping data remain plaintext at the SQLite application layer; filesystem ACLs are the only reviewed at-rest access control for those records. PKCE verifier encryption is key-dependent; changing the App Secret Key-derived HKDF key makes existing pending verifier ciphertext unreadable. Existing sessions use token digests and are not encrypted with that key.
+- `consumeQrPairingForDesktop()` deletes the paired row and commits before parsing and validating `profile_json`. A malformed persisted profile can therefore be irreversibly consumed and return null; there is no compensating restoration path.
+- Most transaction catch blocks call `ROLLBACK` directly; a rollback failure can escape and mask the original operation error. `consumeQrPairingForDesktop()` instead catches and returns null, but still has no recovery if deletion committed before profile validation.
+- Startup restricts sidecar ACLs only when those sidecar files already exist. Parent-directory restrictions are also applied to protect subsequently created sidecars. Actual Windows ACL inheritance and runtime filesystem behavior were not tested.
+- Shutdown calls `store.close()` before `identities?.close()` in one callback without per-resource error isolation; a store close exception can prevent identity registry close.
+- No source changes authorized; no live service, production database, filesystem fault, backup, or restore was exercised.
+
+### Recommended next scoped audit
+
+Inspect the Zalo startup/shutdown and filesystem-permission implementation plus existing operational documentation for database path ownership, ACL inheritance, WAL sidecar handling, backup/restore, and key-rotation procedures. Keep the work read-only; do not create or copy production database files.
