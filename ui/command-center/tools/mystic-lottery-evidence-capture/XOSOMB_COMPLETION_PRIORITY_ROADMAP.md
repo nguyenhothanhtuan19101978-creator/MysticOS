@@ -401,3 +401,22 @@ Operator confirmed that the current workstation is Machine 1. Read-only PowerShe
 - Manufacturer/model: Hewlett-Packard / HP EliteBook 8470p.
 
 **Scope and disposition:** this confirms the operator's M1 designation and records host identity only. No M1 volume, Data Root, directory contents, DACL/owner, scheduled-task state/Run-As, service/process, open-handle, SMB, remote-session or delegated-writer evidence has yet been collected. Those items remain **PENDING / NOT VERIFIED**. This host-identity check made no system changes and does not establish process fencing or writer exclusion. P1 remains **BLOCKED** and production remains **BLOCKED**; do not create/enable a task, service, database, scheduler, route or live capture.
+
+## 9. Machine 1 volume and Data Root inventory — 2026-12-14
+
+Operator-supplied read-only PowerShell output collected on the confirmed Machine 1 host (ADMIN, HP EliteBook 8470p):
+
+**Volume inventory**
+- C: — NTFS; HealthStatus Healthy; OperationalStatus OK; size 59,631,464,448 bytes; remaining 1,907,912,704 bytes.
+- D: (label New Volume) — NTFS; HealthStatus Healthy; OperationalStatus OK; size 60,399,022,080 bytes; remaining 24,047,824,896 bytes.
+- F: — no filesystem or label reported; HealthStatus Healthy; OperationalStatus Unknown; size and remaining capacity both 0 bytes. This output does not establish a usable data volume.
+- No T: volume appears in the Get-Volume output.
+
+**Data Root**
+- Expected path: T:\\MysticOS\\Data\\LotteryEvidenceCapture.
+- Test-Path -PathType Container returned False (ROOT_EXISTS=False). No directory metadata or child listing was available because the path does not exist.
+
+**Disposition and scope**
+- M1 does not currently expose the expected T: data volume in this inventory, and the expected Data Root is absent. Do not create the volume/path, substitute C: or D:, initialize storage, or change mount points under this evidence checkpoint.
+- M1 ACL/owner, directory contents, task/Run-As, process/service, open-handle, SMB, remote-session and delegated-writer inventories remain NOT VERIFIED. This result is limited to the volume inventory and expected Data Root existence check.
+- P1 remains BLOCKED. No M1 writer storage readiness or process fencing is established. Production remains BLOCKED; no task, service, database, scheduler, route or live capture is authorized.
