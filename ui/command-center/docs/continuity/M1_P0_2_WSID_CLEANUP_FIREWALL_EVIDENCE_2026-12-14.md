@@ -76,3 +76,28 @@ The next agreed read-only checkpoint is to preserve the service lifecycle eviden
 - Retain event ID, provider, timestamp, and full message text. Event 7040 alone proves only a startup-type change; do not infer actor identity, deletion time, or installer outcome from it.
 
 Do not modify services, firewall rules, GPO, or MysticOS runtime. This evidence checkpoint does not reopen the closed WSID/firewall finding.
+
+
+## Service lifecycle event-log checkpoint — 2026-12-14
+
+Operator supplied read-only event query results (System and Application logs, filtered to the preceding four hours):
+
+### System / Service Control Manager
+
+Two matching events were returned:
+
+- **7040 — 2026-12-14 18:09:53:** “The start type of the Wondershare WSID help service was changed from auto start to disabled.”
+- **7000 — 2026-12-14 16:02:48:** Wondershare InstallAssist failed to start because Windows could not find the file specified.
+
+No additional matching SCM events were returned by this query for the selected event IDs 7045, 7036, 7034 and 7009.
+
+### Application / MsiInstaller
+
+- Matching events: **0** in the queried time window.
+
+### Interpretation
+
+- Event 7040 confirms only the WSID startup-type change; it does not identify the actor, prove service deletion, or establish the process exit/removal time.
+- Event 7000 concerns Wondershare InstallAssist, not MysticOS. It establishes a service-start failure caused by a missing file; it does not establish the WSID removal mechanism.
+- No matching MsiInstaller event was found in the queried time window. This is not proof that no installer activity occurred outside that window or was recorded under another provider/message.
+- No new evidence changes the closed WSID/Firewall disposition. MysticOS source and runtime remain unchanged.
