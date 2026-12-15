@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { CloseResources } from "../auth-contracts/CloseResources.js";
 import { createFounderAuthenticationHttpServer } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { FounderCredentialAuthenticator } from "../founder-auth-server/FounderCredentialAuthenticator.js";
 import type { FounderCredentialRecord } from "../founder-auth-server/FileFounderCredentialStore.js";
@@ -56,10 +57,11 @@ let server:
   | ReturnType<typeof createFounderAuthenticationHttpServer>
   | ReturnType<typeof createZaloAuthenticationHttpHandler>
   | null = null;
-let closeResources: () => void = () => {};
+const resources = new CloseResources();
 
 async function startFounder(): Promise<void> {
   registry = new SqliteFounderIdentityRegistry(registryPath);
+  resources.add(() => registry?.close());
   const verifier = await hashFounderSecret(secret);
   const credential: FounderCredentialRecord = {
     schemaVersion: 1,
@@ -80,6 +82,7 @@ async function startFounder(): Promise<void> {
     signingKey,
   });
   const nonces = new SqliteFounderStepUpServiceNonceStore(serviceNoncePath);
+  resources.add(() => nonces.close());
   server = createFounderAuthenticationHttpServer({
     sessions: {
       login: async () => null,
@@ -93,20 +96,18 @@ async function startFounder(): Promise<void> {
     stepUpServiceKey: serviceKey,
     stepUpNonces: nonces,
   });
-  closeResources = () => {
-    nonces.close();
-    registry?.close();
-  };
 }
 
 async function startZalo(): Promise<void> {
   registry = new SqliteFounderIdentityReadOnlyResolver(registryPath);
+  resources.add(() => registry?.close());
   const sessionToken = required("MYSTICOS_TEST_ZALO_SESSION_TOKEN");
   const sessionDigest = createHash("sha256").update(sessionToken).digest("hex");
   const store = new SqliteZaloAuthenticationStore(
     required("MYSTICOS_TEST_ZALO_STORE_PATH"),
     randomBytes(32),
   );
+  resources.add(() => store.close());
   store.createSession(sessionDigest, profile, Date.now() + 5 * 60_000);
   const adapter = new FounderStepUpProofAdapter({
     signingKey,
@@ -158,10 +159,6 @@ async function startZalo(): Promise<void> {
       },
     },
   });
-  closeResources = () => {
-    store.close();
-    registry?.close();
-  };
 }
 
 async function main(): Promise<void> {
@@ -192,8 +189,14 @@ async function main(): Promise<void> {
     if (closing) return;
     closing = true;
     activeServer.close(() => {
-      closeResources();
-      process.exit(0);
+      let cleanupFailed = false;
+      try {
+        resources.close();
+      } catch {
+        cleanupFailed = true;
+        process.stderr.write("Worker resource cleanup failed\\n");
+      }
+      process.exit(cleanupFailed ? 1 : 0);
     });
     activeServer.closeAllConnections();
   };
@@ -210,9 +213,9 @@ main().catch((error) => {
     (error instanceof Error ? error.stack : String(error)) + "\n",
   );
   try {
-    registry?.close();
+    resources.close();
   } catch {
-    /* best-effort test cleanup */
+    process.stderr.write("Worker resource cleanup failed\\n");
   }
   process.exit(1);
 });
