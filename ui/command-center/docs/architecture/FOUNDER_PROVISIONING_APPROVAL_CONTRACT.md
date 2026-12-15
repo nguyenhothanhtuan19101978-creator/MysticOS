@@ -257,3 +257,83 @@ Do not fall back to local OS identity, Council approval, a free-form ticket, a l
 This update is documentation-only. It does not generate, import, pin, or rotate keys; create tokens or approval artifacts; change source/runtime/configuration; add or migrate database tables; write credentials or identity records; alter ACLs; start services; or modify existing user data.
 
 Before implementation, require a separate review to select the cryptographic/canonicalization profile and custody medium, prove independent anchor delivery, design crash-safe one-time consumption and independent audit export, define revocation availability/fail-closed behavior, and add adversarial tests. Only then may a separately scoped implementation decision authorize code changes.
+
+
+## 17. Technical design review: cryptography, canonicalization, Windows custody, and crash recovery
+
+This section records a read-only review of current-main implementation patterns. It narrows the design but does not authorize implementation or claim that the required independent custody infrastructure exists.
+
+### 17.1 Cryptographic profile
+
+**Candidate profile: Ed25519**, subject to a separate implementation review and compatibility tests on the supported Node.js runtime.
+
+The repository already uses Node's built-in `node:crypto` Ed25519 APIs in the release-provenance tooling, including `createPrivateKey`, `sign(null, message, privateKey)`, public-key verification, and explicit `asymmetricKeyType` checks. This is evidence that the algorithm is technically available in the repository's Node environment; it is not authority to reuse the release-signing key, key ID, keyring, custody process, or trust domain.
+
+Founder provisioning must have its own keypair, anchor identifier, fingerprint, custody record, and lifecycle. The Founder verifier must pin the permitted algorithm in policy and reject caller-selected or artifact-selected algorithms. Do not reuse Shared Notes material or the HMAC key/purpose of Founder Step-up.
+
+### 17.2 Canonical envelope and signature input
+
+Before implementation, freeze a versioned wire format with these minimum requirements:
+
+- Canonical JSON serialization using RFC 8785 JSON Canonicalization Scheme (JCS), encoded as UTF-8 without a byte-order mark.
+- Strict schema validation, exact supported version, bounded strings/numbers, and rejection of unknown fields.
+- Duplicate JSON object member names must be rejected before ordinary object materialization; `JSON.parse()` alone is not sufficient to establish this property.
+- The signature input must include a fixed, versioned Founder-provisioning domain-separation prefix followed by the canonical envelope bytes. The prefix must be distinct from release provenance, Shared Notes, Founder Step-up, and every other signing purpose.
+- The algorithm is fixed by verifier policy. A signed artifact cannot negotiate or downgrade its own algorithm.
+- Signature encoding must be fixed and strictly validated; malformed, non-canonical, or ambiguous encodings are rejected.
+- The signed claims must bind the exact schema version, approval ID, decision, approver principal, Founder ID, device fingerprint where required, one permitted operation, validity interval, anchor ID, evidence digest, and nonce.
+
+For avoidance of ambiguity, the Section 15.3 single-operation rule is normative: one envelope authorizes exactly one operation. The earlier generic `permittedOperations` wording in Section 3 is superseded and must not be implemented as a multi-operation grant.
+
+### 17.3 Windows trust-anchor custody and local protection
+
+The inspected credential and registry implementations use POSIX mode-bit checks only when the platform is not Windows. Those checks do not prove Windows ACL security. No current-main evidence reviewed for this design establishes a Founder-specific Windows trust-anchor import/pinning mechanism or a designated Windows PKI/TPM/HSM authority.
+
+Before implementation, specify and test:
+
+- An independently authenticated delivery route for the public anchor, separate from MysticOS runtime and from the approval-artifact transfer route.
+- Out-of-band verification of the complete public-key fingerprint and exact target host/environment binding.
+- A pinned anchor record protected against unauthorized write, replacement, rollback, and deletion.
+- Windows ACL validation for the anchor and any local consumption state, including owner, explicit and inherited ACEs, inheritance behavior, and the principals permitted to modify them.
+- A recovery procedure that does not derive trust from the target runtime, credential store, identity registry, or the same host's untrusted state.
+
+Do not assume that the Windows certificate store, TPM, a hardware security module, or an enterprise PKI is available or approved. Select a custody medium only after confirming its actual availability, ownership, threat model, recovery behavior, and independent administration. The private key remains outside the target runtime.
+
+### 17.4 One-time consumption and cross-store crash consistency
+
+Current persistence has two independent commit domains: the credential store uses a create-once filesystem operation and lock, while the identity registry uses SQLite transactions and triggers. There is no shared transaction manager or atomic commit spanning these stores. Consequently, neither a single SQLite transaction nor the existing credential-store lock can make credential provisioning, identity provisioning, external approval consumption, and independent audit export one atomic operation.
+
+A future design must choose and prove a crash-safe state machine for each single-operation approval. At minimum, it must distinguish:
+
+- `UNSEEN`: no consumption record exists;
+- `RESERVED`: the approval is durably claimed by one operation attempt;
+- `COMMITTED`: the exact intended provisioning result has been read back and reconciled;
+- `ABORTED_NO_MUTATION`: evidence proves the attempt stopped before any protected mutation;
+- `IN_DOUBT`: crash or I/O failure prevents proving whether mutation occurred.
+
+The design must define concurrency exclusion, durable write ordering, fsync/flush guarantees for the selected platform and storage medium, idempotent reconciliation, and authenticated recovery transitions. A consumed or in-doubt approval must never silently return to `UNSEEN`. Reuse is prohibited unless independent evidence proves that no protected mutation occurred and an explicitly authorized recovery procedure permits a new approval.
+
+The reservation/consumption journal must be durable and protected independently of the mutable credential/identity records. If the journal is placed in a third local file, it still requires independent protection and backup/recovery controls; simply moving the record to another file on the same writable host does not make it an independent authority or tamper-proof evidence source.
+
+Because credential storage, SQLite identity storage, and independent custody evidence cannot commit atomically, the implementation must explicitly handle every partial outcome. In particular:
+- A crash after reservation but before provisioning leaves the approval reserved/in-doubt until reconciled.
+- A crash after credential creation but before read-back/audit completion must not trigger a second credential creation attempt; inspect and reconcile the existing create-once record.
+- A crash during identity registration must be reconciled against the SQLite identity and audit state without bypassing its triggers or immutable audit rules.
+- Failure to export independent evidence must be represented as incomplete evidence, not reported as a completed ceremony.
+- No automatic deletion, overwrite, rollback, stale-lock removal, or approval un-consumption is permitted as generic crash recovery.
+
+The state machine and recovery protocol require adversarial tests for process termination at every durable-write boundary, concurrent replay, partial filesystem writes, SQLite busy/crash behavior, unavailable revocation state, and failed evidence export. Do not claim atomicity or exactly-once execution without those proofs.
+
+### 17.5 Independent audit destination and trust-state availability
+
+The independent custody/audit destination must be controlled outside the ordinary MysticOS runtime and must not be the same SQLite database, credential directory, or merely another path writable by the same runtime principal. Its actual medium, access controls, retention, backup, and operator recovery must be selected and verified before implementation.
+
+The verifier must fail closed if the authoritative anchor version or revocation state cannot be obtained and validated. Define monotonic versioning and rollback detection for anchor transitions and revocation records. A cached state may be used only under an explicitly bounded freshness policy that cannot accept a revoked anchor after the allowed freshness interval. If no trustworthy freshness proof is available, provisioning stops.
+
+### 17.6 Implementation gate after this review
+
+The design direction is now narrowed to: Founder-only Ed25519 candidate; JCS canonical envelope; fixed domain separation; exactly one operation per approval; independently delivered and pinned public anchor; Windows ACL-specific protection; crash-safe reservation/reconciliation across independent persistence domains; and external audit/revocation evidence.
+
+These are design requirements, not proof that a suitable Windows custody medium, independent audit destination, or revocation service already exists. Before code changes, separately approve the exact wire schema, signature bytes, duplicate-key parser strategy, custody medium and delivery procedure, Windows ACL policy, consumption state machine, external journal/evidence destination, anchor transition format, revocation freshness/rollback rules, and recovery authority.
+
+**Current authorization remains unchanged:** documentation/design only. No keys or tokens were generated, no approval artifact was created, no trust anchor was imported or pinned, no runtime or provisioning code was modified, and no credential, identity, database, configuration, ACL, service, or existing user data was changed.
