@@ -2732,3 +2732,47 @@ Authorized implementation checkpoint. Changes were committed directly to `main`;
 ### Commit
 
 - Implementation checkpoint commit: `0f983bdb745185e3ddd78289fe08f79401136e3c`.
+
+
+## 2026-12-15 — Founder provisioning authorization audit checkpoint and pause
+
+Read-only audit checkpoint covering stages 17.8.25.13–17.8.25.17 against GitHub `main`. This entry records source-level findings and the pause decision. It does not authorize provisioning, service activation, or implementation.
+
+### Audit scope and evidence
+
+- Founder approval contract — `docs/architecture/FOUNDER_PROVISIONING_APPROVAL_CONTRACT.md`, blob `592f973611cd8bbe75964429672ddfcfd0a86453`.
+- Founder credential CLI — `tools/founder-auth-server/provision-founder.ts`, blob `e07e8867b4b6d46887efc1f02e700c7322aa1516`.
+- Founder identity CLI — `tools/founder-auth-server/provision-founder-identity.ts`, blob `5b09628b578f54c649500e896ab8af50affecdc7`.
+- Credential persistence — `tools/founder-auth-server/FileFounderCredentialStore.ts`, blob `f3225eefdb8febaf8f865346c7fd52b5391d5566`.
+- Identity registry — `tools/founder-auth-server/SqliteFounderIdentityRegistry.ts`, blob `717553e3964b33cecb5b69393a316c29165b9407`.
+- Founder command receipt — `src/core/founder/command/FounderCommandExecutionReceipt.ts`, blob `b1cce6dc9375965aea4c07758c89adc39ae6d3f1`.
+- Founder command audit evidence — `src/core/founder/command/FounderCommandAuditEvidenceLayer.ts`, blob `710f83cfaad042100eb40f6d849cb79caed3f04f`.
+- Existing credential store tests — `tools/founder-auth-server/FileFounderCredentialStore.test.ts`, blob `71e75987105f4bb93df47be1fe292362a1381907`.
+- Existing identity registry tests — `tools/founder-auth-server/SqliteFounderIdentityRegistry.test.ts`, blob `a525fbcd278df1bb857cd64d52e1b5c94f3e76bc`.
+- Provisioning policy tests — `tools/founder-auth-server/FounderProvisioningPolicy.test.ts`, blob `eb27adc29e76a49abc1626adc361ef918319d0d2`.
+- Windows service manifest — `config/windows-services.manifest.json`, blob `262607d33452045f53626d8cac70703f8b5380ab`.
+- Shared Notes strict JSON precedent — `cloud/shared-notes-sync/src/security/strictJson.ts`, blob `c3022edae86a53f341d61986d2069068fd385f0b`; JCS precedent — `cloud/shared-notes-sync/src/sync/pushPersistence.ts`, blob `1ca19de48950162c7b4246f8ee91ac472eba10a2`. These are a separate trust domain and are not Founder authorization components.
+
+### Findings by stage
+
+1. **17.8.25.13 — Trust anchor, custody, rotation and revocation:** The contract specifies an owner-controlled single-owner authority model and a future Founder-only asymmetric key ceremony. No Founder keypair, independently delivered/pinned public anchor, verified custody medium, authoritative revocation service, monotonic anchor-transition state, or lost-custody recovery authority was established by the repository evidence reviewed. The absence of a second approver is intentional under the recorded single-owner decision and is not treated as a defect.
+2. **17.8.25.14 — Cryptographic profile and canonicalization:** The contract describes Ed25519/JCS as a candidate profile, not a frozen implemented protocol. Shared Notes has strict JSON and JCS code/tests, but its parser, canonicalization prefix, signing keys, and trust state are separate and must not be reused as Founder trust. No Founder envelope schema, byte-level verifier, domain-separation prefix, signature encoding contract, or Founder test vectors were found in the reviewed paths/searches.
+3. **17.8.25.15 — Verification ordering and mutation boundary:** The credential CLI can call credential persistence after interactive input and local validation; the identity CLI can call the SQLite registry after local operator/ticket/confirmation input. The reviewed paths do not verify a signed Founder approval, trust anchor, revocation state, or durable one-time consumption before mutation. The credential file and identity registry remain separate mutation domains without a common authorization coordinator.
+4. **17.8.25.16 — Adversarial test coverage:** Existing tests cover persistence properties such as create-once, concurrency, lock handling, SQLite audit integrity, and one-way identity revocation. They do not establish rejection of missing/invalid/replayed/expired/revoked approval, wrong subject/device/operation, or prove no filesystem/SQLite mutation occurs on authorization failure. No direct CLI tests were found at the conventional `provision-founder.test.ts` and `provision-founder-identity.test.ts` paths searched.
+5. **17.8.25.17 — Security gate and release criteria:** The release criteria remain unsatisfied across authority binding, trust anchor, envelope/verifier, revocation freshness, durable consumption, mutation-boundary enforcement, cross-store recovery, independent outcome evidence, and production operations. The Windows service manifest remains `staging-inventory-not-installable`, with `installAuthorized: false` and `productionActivationAuthorized: false`.
+
+### Consolidated disposition
+
+**FOUNDER PROVISIONING: NOT AUTHORIZED. PRODUCTION ACTIVATION: NOT AUTHORIZED.**
+
+- Keep both existing provisioning commands and all production activation paths unused pending a separately authorized remediation and review.
+- Do not generate/import/rotate Founder keys, alter ACLs, service identities, credentials, identity rows, SQLite databases, backups, or runtime configuration as part of this audit checkpoint.
+- Do not interpret local operator confirmation, ticket/reason text, preflight/readiness, persistence tests, Shared Notes cryptography, or release-provenance signing as Founder approval.
+- Preserve existing credential and identity data. Any uncertain partial state remains `IN_DOUBT`; do not delete lock/temp/database artifacts or re-provision to force a clean state.
+- Owner-selected single-owner governance remains the recorded decision; owner-to-key binding and custody are still unproven.
+
+### Pause record
+
+Work is paused at the end of stage 17.8.25.17. Stage 17.8.25.18 (production composition, service identity, and runtime activation boundary audit) is only the proposed next stage; it has not been performed. Resume only on an explicit instruction.
+
+This checkpoint was a GitHub-source review and documentation update only. No application source/configuration changes, tests, Prettier, ESLint, TypeScript/build gates, provisioning/revocation commands, service operations, production DB access, ACL inspection, or runtime verification were performed. No CI workflow was triggered or checked.
