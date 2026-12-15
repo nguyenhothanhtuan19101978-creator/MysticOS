@@ -2845,3 +2845,67 @@ Read-only source-audit disposition:
 "Continue MysticOS from the 2026-12-15 Machine-transfer checkpoint in MYSTICOS_HANDOFF.md. First inspect and preserve the new machine's complete local working tree and branch state before synchronization. Stages 17.8.25.96–.97 are documented; resume read-only at 17.8.25.98, verifying Windows service identity and per-path ACL evidence. Do not provision, install services, activate production, or change ACLs/databases/secrets."
 
 No source/configuration changes, local gate runs, tests, service operations, provisioning, database access, ACL inspection, or CI actions were performed for this handoff update.
+
+
+## 2026-12-16 — Windows service identity and ACL audit checkpoint
+
+Read-only continuity checkpoint for stages **17.8.25.98** and the next planned stage **17.8.25.99**. This records repository-source findings and owner-provided Machine 2 observations. It does not authorize provisioning, service installation, production activation, ACL changes, database operations, or implementation.
+
+### Repository state
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Work remains directly on GitHub `main`; no branch or pull request was created.
+- Latest `main` commit inspected before this documentation update: `02e94f630e6777665cddb228179f4401fe2041bc`.
+- Handoff file blob before this update: `427aaa795b6e864b87d38749398555771e482af0`.
+- This is a documentation-only update. No local checkout or local working tree was inspected; do not infer either machine's synchronization or cleanliness from this GitHub update.
+
+### Stage 17.8.25.98 — Windows service identity isolation and ACL contract
+
+#### Source-level findings reviewed on GitHub main
+
+- `config/windows-services.manifest.json` (blob `262607d33452045f53626d8cac70703f8b5380ab`) remains `staging-inventory-not-installable`. It declares `installAuthorized: false` and `productionActivationAuthorized: false`; service identity/account/SID and per-service ACL declarations are absent.
+- `scripts/mysticos-ops.ps1` (blob `874bf787dc0efef60f73cafe8136ed51a7157a97`) inspects service state, CIM state, PID and listeners, but does not inspect `Win32_Service.StartName` or verify the runtime service SID/account. Endpoint identity remains unverified.
+- `scripts/validate-windows-service-manifest.mjs` (blob `0a666d9a07ea87b48d395ca427d2dca12631a287`) validates the staging manifest and its non-authorized policy, but does not validate service identity, service SID or NTFS ACLs.
+- `scripts/mysticos-auth-setup.ps1` is a local-only setup path. It applies FullControl to the current interactive Windows user SID and SYSTEM on the Auth data directories (inherited by children); it does not provision a dedicated Founder or Zalo service identity or separate their ACLs.
+- `docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md` describes dedicated non-interactive least-privilege service identities and secret separation as target architecture, not implemented or authorized deployment behavior. It is explicitly not production enablement approval.
+- The readiness report marks secure runtime provisioning BLOCKED and explicitly does not inspect runtime values, secret files, data contents or ACLs; a separate secure provisioning review is required.
+
+#### Owner-provided Machine 2 observations
+
+- `MysticOS-FounderAuth`: `NOT_INSTALLED`.
+- `MysticOS-ZaloAuth`: `NOT_INSTALLED`.
+- Observed owners for `data\auth-local` and the inspected child directories are `BUSADMIN\PC`.
+- The observed directory ACLs grant `NT AUTHORITY\SYSTEM` and `BUSADMIN\PC` FullControl, explicit/non-inherited at the directory roots.
+- The inspected Founder nonce, identity registry and session SQLite database files, plus their existing `-wal` and `-shm` sidecars, inherit FullControl for SYSTEM and `BUSADMIN\PC`.
+- No service account/SID ACE was observed. Since both services are not installed, runtime access under dedicated service identities cannot be tested or claimed.
+- These are owner-supplied local observations, not independently re-read from the machine in this documentation update.
+
+#### Consolidated disposition
+
+**Stage 17.8.25.98: READ-ONLY AUDIT COMPLETE. PRODUCTION: BLOCKED.**
+
+- Dedicated service identities/service SIDs are not established.
+- Manifest identity declarations and identity/ACL validation are absent.
+- Current local ACL evidence demonstrates interactive-user + SYSTEM access, not service isolation.
+- SQLite DB/WAL/SHM ACLs do not establish a least-privilege Founder-writer/Zalo-reader deployment.
+- Ops Manager and manifest validator do not verify actual runtime service identity.
+- No service was installed or started; no ACL, database, secret or runtime configuration was changed.
+- Do not infer Zalo read-only OS-level access from the application-level read-only resolver alone.
+
+### Next stage — 17.8.25.99: service lifecycle and installation mechanism audit
+
+Resume with a read-only source audit to distinguish implemented lifecycle commands from target architecture. Inspect the current `main` versions of:
+
+1. `scripts/report-windows-service-readiness.mjs` — readiness gates and secure runtime provisioning status.
+2. `package.json` — actual exposed `mysticos:ops:*` scripts; do not assume design-document command names exist.
+3. `scripts/mysticos-ops.ps1` — actual command dispatch and whether install/start/stop operations exist or are intentionally absent.
+4. Repository-wide references to `WinSW`, `New-Service`, `sc.exe create`, `StartName`, `SERVICE_SID_TYPE`, and `NT SERVICE\\` — classify evidence by implementation, tests, docs and target-only plans.
+5. The remaining rollout sections of `docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md`.
+
+Record exactly what is implemented, what is only proposed, and the prerequisites before a separate service-identity design can be considered. Do not install services, invoke SCM mutations, change ACLs, inspect/open production databases, expose secrets, or enable production. Do not treat documentation target commands as executable commands without source evidence.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Windows service identity and ACL audit checkpoint in MYSTICOS_HANDOFF.md. Stage 17.8.25.98 is complete as a read-only audit; both Founder Auth and Zalo Auth are NOT_INSTALLED, and observed local Auth ACLs grant FullControl to BUSADMIN\\PC and SYSTEM. Production remains BLOCKED. Resume at 17.8.25.99 by auditing the actual readiness report, package scripts, operations command dispatch and service installation references on GitHub main. Do not install services or modify ACLs, databases, secrets or runtime configuration."
+
+This checkpoint records audit findings only. No application source/configuration changes, tests, Prettier, ESLint, TypeScript/build gates, service operations, provisioning, database access or CI actions were performed for this update.
