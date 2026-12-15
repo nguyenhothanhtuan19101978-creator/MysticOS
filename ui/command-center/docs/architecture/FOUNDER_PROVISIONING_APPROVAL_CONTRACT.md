@@ -337,3 +337,28 @@ The design direction is now narrowed to: Founder-only Ed25519 candidate; JCS can
 These are design requirements, not proof that a suitable Windows custody medium, independent audit destination, or revocation service already exists. Before code changes, separately approve the exact wire schema, signature bytes, duplicate-key parser strategy, custody medium and delivery procedure, Windows ACL policy, consumption state machine, external journal/evidence destination, anchor transition format, revocation freshness/rollback rules, and recovery authority.
 
 **Current authorization remains unchanged:** documentation/design only. No keys or tokens were generated, no approval artifact was created, no trust anchor was imported or pinned, no runtime or provisioning code was modified, and no credential, identity, database, configuration, ACL, service, or existing user data was changed.
+
+
+### 17.7 Existing strict-parser and JCS implementation precedent
+
+A targeted current-main inspection found concrete Shared Notes implementation/test precedents:
+
+- `cloud/shared-notes-sync/src/security/strictJson.ts` (`c3022edae86a53f341d61986d2069068fd385f0b`) implements recursive duplicate-key rejection, including escaped-equivalent names, rejects malformed/trailing JSON, unpaired surrogates, non-finite numbers, and bounds nesting depth to 16 and node count to 512. It creates parsed objects with a null prototype.
+- `cloud/shared-notes-sync/src/security/strictJson.test.ts` (`a163879c32318ede44ad9fb1d8b0309b5e775c9b`) contains unit vectors for top-level/nested/escaped-equivalent duplicate keys, malformed syntax, nesting/node limits, and prototype-like keys.
+- `cloud/shared-notes-sync/src/sync/pushPersistence.ts` (`1ca19de48950162c7b4246f8ee91ac472eba10a2`) contains `canonicalizeJsonForJcs`, which orders object keys, uses ECMAScript JSON primitive serialization, rejects non-finite numbers and lone surrogates, and prefixes the semantic Push digest input with a Shared Notes-specific versioned domain string.
+- `cloud/shared-notes-sync/src/sync/pushPersistence.test.ts` (`3f9d0d08aab0b8763ef8d1c97bef10b41fd15ba6`) contains JCS-oriented vectors for UTF-16 key ordering, escaping, number serialization (including RFC 8785 Appendix B IEEE-754 cases), array order, Unicode, and invalid values.
+
+These sources improve confidence that strict parsing and JCS-compatible canonicalization are technically achievable in the repository's Node/TypeScript ecosystem. They do **not** authorize importing the Shared Notes protocol, prefix, keys, principals, storage, or trust policy into Founder Auth.
+
+Specific constraints for a future Founder implementation:
+
+1. The strict parser's documented caller contract requires a byte limit and fatal UTF-8 decoding before parsing. The parser itself accepts a JavaScript string and does not enforce the original byte limit or perform byte decoding.
+2. The parser's existing depth/node limits are Shared Notes implementation choices, not yet approved Founder limits. Founder schema bounds must be explicitly selected and tested against the maximum legitimate envelope.
+3. The JCS helper is embedded in the Shared Notes Push persistence module. Do not create a cross-domain runtime dependency on that module merely to reuse a helper. If an independently owned Founder utility is approved, it must have Founder-specific fixtures and exact byte-level expected outputs.
+4. The Shared Notes prefix `MYSTICOS-SHARED-NOTES-PUSH-OPERATION-CANONICAL-V1\n` is forbidden for Founder approval. Founder requires its own fixed domain-separation string and signed-envelope profile.
+5. The current strict parser and canonicalizer are source precedents, not independent conformance certification. Founder-specific tests must include raw UTF-8 decoding failures, duplicate keys (including escaped-equivalent names at nested depths), trailing content, depth/node/byte limits, numeric edge cases, Unicode scalar validation, exact canonical bytes, and signature verification over those exact bytes.
+6. Approval parsing must operate on the exact received artifact bytes. Do not parse with native `JSON.parse` first and then attempt duplicate-key detection on the materialized object; the duplicate information would already be lost.
+
+The Shared Notes package is configured for Node 24.18.x and Vitest, but its Cloudflare Worker/D1 environment and package boundary differ from `ui/command-center`. Package-level compatibility does not establish that its source module can or should be imported into Founder Auth. A separate dependency review is required.
+
+**Disposition:** existing strict-parser/JCS code and tests may inform an independently scoped Founder implementation after authorization. No Shared Notes code, dependency, prefix, key, token, anchor, principal, or runtime behavior is adopted by this contract.
