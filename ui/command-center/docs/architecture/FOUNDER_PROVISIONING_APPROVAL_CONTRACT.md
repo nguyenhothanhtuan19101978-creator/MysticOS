@@ -380,7 +380,7 @@ Use a two-member top-level object so the signed claims are distinct from the det
     "decision": "APPROVED",
     "approverPrincipal": "OWNER_PRINCIPAL_ID",
     "subjectFounderId": "FOUNDER_ID",
-    "deviceFingerprint": "sha256:LOWERCASE_HEX_FINGERPRINT",
+    "deviceFingerprint": "EXACT_EXISTING_DEVICE_FINGERPRINT",
     "operation": "CREDENTIAL_PROVISION",
     "targetEnvironment": "MYSTICOS_LOCAL",
     "approvedAt": "2026-12-15T09:00:00Z",
@@ -405,10 +405,10 @@ All identifiers and cryptographic-looking values above are illustrative placehol
 | `approvalId` | Lowercase canonical UUID string; globally unique within the Founder approval domain |
 | `decision` | Exactly `APPROVED`; no implicit or default decision |
 | `approverPrincipal` | Stable owner principal identifier resolved through the independently established owner-to-anchor binding; never derived from OS username |
-| `subjectFounderId` | Exact canonical Founder ID; no case folding or whitespace normalization during comparison |
-| `deviceFingerprint` | Required for `CREDENTIAL_PROVISION`; canonical `sha256:` plus 64 lowercase hex characters; for `IDENTITY_PROVISION`, include only if the approved identity record is explicitly device-bound |
+| `subjectFounderId` | 1–128 printable characters, no surrounding whitespace or control characters, matching the existing Founder provisioning policy; compare byte-for-byte/code-unit-for-code-unit with no case folding or normalization |
+| `deviceFingerprint` | Required for `CREDENTIAL_PROVISION`; preserve the exact existing value accepted by `validateFounderProvisioningMetadata`: 1–256 printable characters, no surrounding whitespace or control characters. Do not impose a SHA-256 format or rewrite existing values. For `IDENTITY_PROVISION`, include only if the approved identity record is explicitly device-bound |
 | `operation` | Exactly one of `CREDENTIAL_PROVISION` or `IDENTITY_PROVISION` |
-| `targetEnvironment` | Exact allow-listed environment identifier; no wildcard or caller override |
+| `targetEnvironment` | Exact allow-listed environment identifier; no wildcard or caller override. `MYSTICOS_LOCAL` in the illustrative JSON is not evidence of an existing canonical environment ID and must not be treated as approved until the deployment environment contract is identified |
 | `approvedAt`, `expiresAt` | UTC RFC 3339 timestamp with seconds and `Z`; reject offsets, fractional seconds, leap-second ambiguity, invalid dates, and non-canonical forms |
 | `anchorId` | Exact identifier of the pinned Founder-only anchor |
 | `anchorVersion` | Positive safe integer; must match an authenticated, non-rolled-back anchor state |
@@ -416,7 +416,7 @@ All identifiers and cryptographic-looking values above are illustrative placehol
 | `nonce` | Exactly 32 bytes encoded as unpadded canonical base64url; unique per approval |
 | `signature` | Exactly 64 bytes encoded as unpadded canonical base64url; Ed25519 only under the pinned verifier policy |
 
-The table intentionally does not invent numeric limits for Founder ID, principal ID, environment ID, or evidence-package size. Those bounds must be derived from the existing domain contracts and selected explicitly before implementation. Reject values outside the approved bounds rather than truncating or normalizing them.
+The Founder ID bound is grounded in `FounderProvisioningPolicy.ts` and `FileFounderCredentialStore.ts` (1–128 printable characters, no surrounding whitespace; the policy also rejects control characters); the identity registry independently caps `identityId` at 128. The device fingerprint bound/character policy is grounded in `FounderProvisioningPolicy.ts` (1–256 printable characters, no surrounding whitespace/control characters) and the credential record's 256-character limit. The candidate therefore preserves those existing accepted values exactly; it does not mandate a SHA-256 fingerprint format. No numeric limit is established here for owner principal ID, environment ID, or evidence-package size. Those bounds must be selected explicitly before implementation. Reject values outside approved bounds rather than truncating or normalizing them.
 
 #### 17.8.3 Candidate signing and verification framing
 
@@ -463,6 +463,19 @@ Every negative vector must assert rejection before protected mutation. Replay/cr
 
 #### 17.8.6 Decisions still required before this schema can become normative
 
-The owner/security review must explicitly accept or change: transport member names; canonical UUID profile; Founder ID and principal bounds; device-fingerprint canonical form and whether identity approval binds it; exact environment identifiers; timestamp precision and clock-skew allowance; five-minute maximum lifetime; anchor ID/version semantics; evidence-digest preimage and evidence package format; nonce generation/encoding; domain-separation bytes; signature encoding; byte/depth/node limits; and the independent revocation/time-state freshness contract.
+The owner/security review must explicitly accept or change: transport member names; canonical UUID profile; owner principal binding and bounds; exact environment identifiers; timestamp precision and clock-skew allowance; five-minute maximum lifetime; anchor ID/version semantics; evidence-digest preimage and evidence package format; nonce generation/encoding; domain-separation bytes; signature encoding; byte/depth/node limits; whether identity approval binds a device fingerprint; and the independent revocation/time-state freshness contract. The existing Founder ID and device-fingerprint length/printability constraints are compatibility baselines, not new enrollment policy.
 
 Until those decisions are recorded, Section 17.8 is a review proposal only. No parser, canonicalizer, signer, verifier, trust-anchor store, consumption journal, command-line option, runtime path, or provisioning behavior may be implemented on the assumption that this candidate is already approved.
+
+
+#### 17.8.7 Compatibility correction from current-main source
+
+The candidate values were checked against the current Founder provisioning implementation on `main`:
+
+- `FounderProvisioningPolicy.ts` accepts Founder IDs of 1–128 printable characters and device fingerprints of 1–256 printable characters, rejecting surrounding whitespace and control characters.
+- `FileFounderCredentialStore.ts` persists Founder IDs up to 128 characters and device fingerprints up to 256 characters; it does not require either field to be a SHA-256 digest.
+- `SqliteFounderIdentityRegistry.ts` caps identity IDs at 128 characters and applies bounded printable-text validation.
+
+Accordingly, the illustrative SHA-256 device-fingerprint value and the SHA-256-only candidate constraint above are withdrawn. The candidate now requires the exact existing device-fingerprint value and preserves its current accepted character/length contract. This is a compatibility correction only; it does not validate the provenance or security strength of an existing fingerprint.
+
+The repository code inspected does not establish a canonical `targetEnvironment` identifier or an authoritative owner-principal identifier. The sample `MYSTICOS_LOCAL` and `OWNER_PRINCIPAL_ID` remain placeholders, not accepted production values. These bindings require an independent deployment/owner identity contract before the envelope can become normative.
