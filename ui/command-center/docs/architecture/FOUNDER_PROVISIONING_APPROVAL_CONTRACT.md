@@ -667,3 +667,34 @@ The owner deliberately selected single-owner approval, not a two-person quorum. 
 The current repository evidence supports the conclusion that the proposed ceremony is not yet an enforced security boundary. Highest-priority blockers are (1) mandatory verifier integration across both provisioning entry points with no bypass, (2) independent owner signing and anchor custody plus emergency recovery, (3) target-host/verifier integrity and independently verified device binding, (4) independent replay/revocation/time freshness, and (5) acknowledged external audit evidence. These are design gates, not implementation instructions or proof that a particular machine is compromised.
 
 This section is documentation-only. It does not generate/import keys, create approval artifacts, alter verifier/runtime code, change configuration or ACLs, access or mutate databases/credentials, provision an identity, or activate a service. Owner authority remains decided; ceremony remains designed; implementation and provisioning remain unauthorized.
+
+#### 17.8.13 Direct provisioning mutation call-graph audit
+
+This targeted source audit checks whether the planned approval ceremony is enforced at the persistence boundary or only described as a future CLI integration requirement.
+
+**Current-main evidence**
+
+- `package.json` exposes two direct operator commands: `founder:provision` runs `tools/founder-auth-server/provision-founder.ts`, and `founder:identity:provision` runs `tools/founder-auth-server/provision-founder-identity.ts`.
+- `provision-founder.ts` directly constructs `FileFounderCredentialStore` and calls its public `provision()` method after collecting the Founder ID, device fingerprint, and secret. The command does not verify or consume the candidate approval envelope.
+- `FileFounderCredentialStore.ts` explicitly assigns trusted provisioning authorization to its caller. The store enforces create-once persistence, but it is not itself an approval-verification boundary.
+- `provision-founder-identity.ts` directly calls `SqliteFounderIdentityRegistry.provisionFounder() after collecting an OS username, free-form reason/ticket, and confirmation phrase. It does not verify or consume a signed approval.
+- `SqliteFounderIdentityRegistry.provisionFounder() enforces its local data and audit invariants, not owner approval authenticity. The direct CLI call therefore remains a path around the future ceremony.
+- Targeted repository code-search results found the above two production CLI mutation call sites. Other direct calls found in the search results are test fixtures and integration tests that construct temporary stores/registries. This is bounded search evidence, not a proof that no dynamically loaded, generated, or otherwise unindexed caller exists.
+
+**Security consequence**
+
+The current approval ceremony is not an enforced boundary. Anyone able to execute the existing provisioning commands with access to their configured storage can attempt credential creation or identity registration without presenting owner-signed approval evidence. The interactive TTY, OS username, free-form ticket, confirmation phrase, and create-once/SQLite invariants do not close this authorization gap.
+
+The persistence APIs also remain callable directly by other code in the same process/package. A future CLI-only check would be insufficient if another production caller can invoke the mutation methods without passing the same mandatory authorization boundary. Tests and explicitly isolated fixtures may retain a controlled way to construct synthetic state, but that test capability must not become a production bypass.
+
+**Required implementation gate**
+
+1. Route both production mutation paths through one Founder-specific authorization service, with exact operation-specific approval consumption and the already-decided subject/device/environment bindings.
+2. Enforce authorization at the narrowest practical mutation boundary, or make unauthenticated mutation primitives inaccessible to production callers. Do not assume a wrapper CLI alone prevents direct method invocation.
+3. Inventory every production import/call path for credential and identity mutation, including package scripts, programmatic entry points, maintenance/recovery tools, and dynamically loaded modules. Classify test-only fixtures separately.
+4. Add negative tests proving each production entry point and each exposed mutation boundary rejects missing, invalid, wrong-operation, wrong-subject, expired, replayed, revoked, or stale approvals before protected mutation.
+5. Preserve a non-production test seam that cannot be selected or activated by production configuration. Do not add a local override, environment bypass, emergency backdoor, or implicit legacy mode.
+6. Until both mutation paths are enforced and independently tested, treat all current provisioning commands as unauthenticated administrative mutation tools and keep real Founder provisioning unauthorized.
+
+This is a source-level call-graph finding, not evidence that an unauthorized provisioning attempt has occurred. This documentation update changes no source code, package scripts, runtime, persistence API, database, credential, identity, key, trust anchor, ACL, service, or existing data.
+
