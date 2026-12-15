@@ -9,10 +9,10 @@ describe("shutdownHttpServer", () => {
 
   it("force-closes remaining connections after the grace period", () => {
     vi.useFakeTimers();
-    let finishClose: ((error?: Error) => void) | undefined;
+    const callbacks: { finishClose?: (error?: Error) => void } = {};
     const server = {
       close: vi.fn((callback: (error?: Error) => void) => {
-        finishClose = callback;
+        callbacks.finishClose = callback;
       }),
       closeAllConnections: vi.fn(),
     };
@@ -30,17 +30,17 @@ describe("shutdownHttpServer", () => {
     expect(server.closeAllConnections).toHaveBeenCalledOnce();
     expect(closeResource).not.toHaveBeenCalled();
 
-    finishClose?.();
+    callbacks.finishClose?.();
     expect(closeResource).toHaveBeenCalledOnce();
     expect(onFailure).not.toHaveBeenCalled();
   });
 
   it("cancels forced close after graceful shutdown and reports cleanup failures", () => {
     vi.useFakeTimers();
-    let finishClose: ((error?: Error) => void) | undefined;
+    const callbacks: { finishClose?: (error?: Error) => void } = {};
     const server = {
       close: vi.fn((callback: (error?: Error) => void) => {
-        finishClose = callback;
+        callbacks.finishClose = callback;
       }),
       closeAllConnections: vi.fn(),
     };
@@ -51,7 +51,7 @@ describe("shutdownHttpServer", () => {
     const onFailure = vi.fn();
 
     shutdownHttpServer(server as never, resources, onFailure);
-    finishClose?.(new Error("server close failed"));
+    callbacks.finishClose?.(new Error("server close failed"));
 
     expect(onFailure.mock.calls).toEqual([
       ["resource-cleanup"],
