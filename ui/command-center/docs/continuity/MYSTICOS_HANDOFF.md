@@ -4550,3 +4550,193 @@ Perform a bounded **evidence-store governance closure-gap and candidate-selectio
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.117 is complete: AT-01–AT-10 dependencies are mapped to shared G0–G8 prerequisites, synthetic fixtures, distinct principals, independent trust/time and audit observers, safe result storage, recovery/hold infrastructure and exact D16 authorization. Recommended order is AT-03/AT-07 baseline, AT-01/AT-02 scope and provenance, AT-04/AT-05 operation safety, AT-06 redaction, AT-09 then AT-08 hold/recovery, and AT-10 disposition last. All AT tests remain BLOCKED_NOT_AUTHORIZED; no store, D16 approval, harness, test or evidence was created. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.118 using GitHub main only."
+
+## Stage 17.8.25.118 — Evidence-store governance closure-gap and candidate-selection readiness audit
+
+**Scope:** convert G0/G1 into a decision/evidence checklist, distinguish governance decisions that must precede vendor evaluation from candidate-specific capability claims, and define a vendor-neutral comparison/acceptance rubric. This is a repository-only readiness audit. It does not search for, name, rank or select products/providers; contact vendors; create accounts/resources; collect operational evidence; configure a store; or authorize D16.
+
+### 1. G0 versus G1: non-interchangeable gates
+
+- **G0 — Governance baseline:** accountable authorities define what an evidence store is permitted to do, what it must never hold, which obligations apply, who owns and controls it, and which minimum security/operational controls are mandatory. G0 establishes evaluation constraints. It does not approve a product or prove a product can meet them.
+- **G1 — Candidate and operational acceptance:** only after the G0 baseline is authenticated and sufficiently complete may candidates be evaluated against it. Candidate claims are verified for the exact service/tier/configuration/contract scope. Selection, provisioning, configuration and operational acceptance are separate recorded decisions/activities; passing a paper comparison does not establish a running secure store.
+
+A candidate cannot be evaluated fairly against unspecified classification, jurisdiction, identity, retention, key custody, audit independence or recovery requirements. Conversely, vendor capabilities must not be used to choose the governance policy by default. If a candidate cannot meet an approved mandatory requirement, reject it or return the requirement to its accountable authority for an explicit policy reconsideration; do not silently weaken the requirement.
+
+### 2. G0 — governance closure checklist
+
+Each row requires (a) an authenticated decision or policy record from the appropriate authority boundary, (b) technical constraints that can be tested against a candidate, (c) scope/effective date/review trigger, and (d) fail-closed treatment. The decision record must identify the role mandate and evidence considered; no person or authority is inferred here.
+
+| G0 ID | Governance decision that must be made before vendor evaluation | Minimum decision/evidence content required | Candidate-evaluation constraint if unresolved |
+|---|---|---|---|
+| **G0-01 Purpose, authority and scope** | Define the store's role: authoritative evidence repository, controlled copy, or metadata/index only; identify permitted EP/evidence classes and decision purposes. | Purpose statement; data-flow boundary; covered services/packages/environments; owner role; explicit non-purpose list (not a secret manager, general production log sink, database/workbook store, or approval engine unless separately approved); authority and review trigger. | No candidate scoring until intended role, covered scope and prohibited secondary uses are explicit. |
+| **G0-02 Prohibited data and minimization** | Approve prohibited payloads and allowed metadata/derivative rules. | Explicit prohibition or separately governed exception for passwords, API tokens, cookies, private/signing keys, raw secret files, unredacted environment dumps, live DB/workbook contents and unrelated personal data; rules for screenshots, paths, host identifiers, query strings and exports; original/derivative policy. | Candidate must demonstrate rejection/quarantine/minimization. A product's general secure-storage claim cannot waive prohibited-data rules. |
+| **G0-03 Classification and handling** | Approve classification levels and field/object handling rules for host/SCM/ACL, network/DNS, provider metadata, configuration, logs, test output, backup metadata and authority records. | Classification definitions; permitted readers/processors; encryption/access/export requirements per class; aggregation/re-identification considerations; redaction/minimum metadata rules; class-to-package mapping. | Unknown class or handling rule means the associated evidence class is excluded from evaluation and ingestion. |
+| **G0-04 Jurisdiction, residency and legal scope** | Establish applicable legal/contractual jurisdictions, residency/transfer restrictions, controller/processor responsibilities, subcontractor constraints and legal-hold authority boundaries. | Legal/privacy review record; permitted and prohibited processing regions/transfers; subprocessors and support access constraints; breach-notification/retention obligations; conflict/escalation owner. No legal conclusion is assumed by this audit. | No region, hosting model or candidate is shortlisted until constraints and review authority are recorded. |
+| **G0-05 Ownership and accountability** | Assign accountable role boundaries for evidence ownership, operational custody, access approval, package review, security/privacy, retention/hold, decision authority and independent audit. | Role/mandate matrix; delegation and revocation; separation-of-duties rules; combined-role exception process and compensating controls; escalation and succession. | No candidate may be treated as governed where administrator, reviewer and decision authority boundaries are unassigned or self-approved. |
+| **G0-06 Access and privileged operations** | Approve human/service access, package/object/class scope, read/write/export/delete/admin privileges, emergency access and periodic review. | Object-level access matrix; service-vs-human boundary; identity lifecycle; privileged elevation; approval/revocation; break-glass process and independent review; cross-package/environment deny requirement. | Candidate must be evaluated against explicit deny-by-default object-level requirements; generic RBAC support alone is insufficient. |
+| **G0-07 Integrity, provenance and versioning** | Approve immutable/versioned object semantics, correction/supersession, provenance envelope and independent verification model. | Stable IDs/version rules; source/collector/time/scope binding; permitted digest/attestation policy subject to security approval; tamper-evident manifests; restore/export verification; independent trust-anchor boundary. | A checksum, object lock or version history alone cannot satisfy provenance or independent authenticity. Unknown administrative control over payload plus manifest is a blocker. |
+| **G0-08 Audit and independent review** | Approve mandatory event classes, audit owner, observer/checkpoint independence, timestamp quality, retention and alert/response. | Upload/read/export/search/access-denied/admin/permission/hold/retention/deletion/key/restore events; append-only/tamper-evident requirements; independently controlled checkpoint/export; trusted time requirements; review cadence/incident route. | Candidate audit claims are not sufficient without event coverage, protected administration and evidence that truncation/suppression is detectable. |
+| **G0-09 Encryption and key custody** | Approve transport/at-rest cryptographic baseline and independent key ownership, access, rotation, recovery, compromise and destruction processes. | Encryption scope covers primary objects, metadata, replicas, exports and backups; key/administrator separation; key recovery test criteria; rotation/revocation response; data readability and deletion implications. | No candidate can pass on an encryption badge alone. Unassigned key owner, shared unrestricted admin/decryption control or untestable recovery blocks G0. |
+| **G0-10 Retention, legal hold and disposition** | Approve class/purpose-specific retention rules, triggers, holds, archive, deletion, exception and verification authority. | Effective date/trigger; duration/rule per class (not selected here); hold precedence and frozen scope; derivatives/exports/replicas/backups coverage; disposition method; backup expiry/residual disclosure; partial deletion semantics; deletion verification. | No retention value is inferred. Without approved rules and hold authority, candidate retention/deletion features cannot be scored as compliant and no disposition is permitted. |
+| **G0-11 Backup, recovery and key continuity** | Assign backup owner and approve consistency set, independent copy, retention, recovery objectives and restore/rollback acceptance. | Objects plus metadata, provenance, versions, grants, mandates, decisions, holds, audit/checkpoints and keys/recovery dependencies; independent backup administration; approved RPO/RTO and recovery/access policy; restore/fork/rollback tests. | Backup available is not compliance. Missing owner, consistency set, independent checkpoint or tested recovery requirement blocks G0. |
+| **G0-12 Redaction, quarantine and safe ingestion** | Approve allowed representations, content safety, quarantine, parser boundaries, size/depth/resource limits, redaction and reviewer release. | Allowed/blocked file classes; actual-format validation; non-execution; parser identity/isolation; malware/content handling; field-level redaction; derivative lineage; screenshot/error/export/index rules; human review. | Candidate ingestion/parser features are not assumed. Unknown parser or export behavior requires payload exclusion or fail-closed quarantine. |
+| **G0-13 Incident and compromise response** | Approve reporting, severity, containment, preservation, notification, access/key revocation and revalidation responsibilities. | Scenarios for exposure, tampering, compromised administrator/source/key, accidental ingestion, retention bypass and loss of evidence; response role boundaries; forensic copy and recovery; decision impact window. | No candidate accepted without an actionable, contractually/operationally supportable incident path and exportable incident evidence. |
+| **G0-14 Portability, exit and deletion proof** | Approve exit rights and independent verification of export, migration, hold continuity, key transition and provider termination/deletion. | Complete export scope/formats; metadata/provenance/audit/hold preservation; digest verification; re-encryption/key handoff; deletion of active/replica/export data and backup expiry evidence; transition assistance and exit triggers. | Candidate fails if essential evidence/metadata/holds cannot be exported or independent exit/deletion cannot be demonstrated. |
+
+**G0 closure rule:** every applicable G0-01–G0-14 decision must be recorded, authenticated, in force and internally consistent. Conditional exclusions must identify the excluded data class/function and keep it out of scope. A missing decision is not an implicit default; it is OPEN/BLOCKED. G0 closure authorizes evaluation only, not candidate selection, account creation, data upload or test execution.
+
+### 3. Governance decisions that precede candidate evaluation
+
+The minimum sequence is:
+
+1. **Purpose and boundary:** close G0-01 and G0-02 before any candidate discussion; otherwise the candidate is being asked to define the system's purpose or accept data that may be prohibited.
+2. **Legal and data constraints:** close G0-03 and G0-04 before evaluating regions, service tiers, support access or subprocessors.
+3. **Accountability and authorization:** close G0-05 and G0-06 before assessing identity integration, administration, sharing, privileged access or object-level scope.
+4. **Trust and audit:** close G0-07, G0-08 and G0-09 before comparing immutability, verification, audit or encryption claims.
+5. **Lifecycle and recovery:** close G0-10 and G0-11 before comparing retention, hold, deletion, backup and restore capabilities.
+6. **Safe processing and incident:** close G0-12 and G0-13 before evaluating upload, parsing, scanning, redaction, support and breach-response claims.
+7. **Exit boundary:** close G0-14 before a candidate can be recommended; portability and deletion are procurement/design constraints, not an afterthought.
+
+The G0 decisions may be prepared in parallel by their accountable authorities, but all applicable requirements must be resolved before candidate comparison is treated as valid. The sequence is a dependency model, not evidence that any decision has been made.
+
+### 4. G1 — candidate evidence dossier and independent verification requirements
+
+For each candidate, require one controlled dossier with a versioned claim-to-requirement matrix. Each claimed capability must state:
+
+- Exact product/service name, SKU/tier, edition, deployment model, region, configuration and feature dependencies (these values remain blank until an authorized evaluation).
+- Claim identifier and exact G0 requirement(s) it purports to satisfy.
+- Vendor source/document/contract identifier, document version/date, relevant section, scope and exclusions.
+- Whether the evidence is marketing, technical documentation, contractual commitment, independent assurance, observed demonstration or controlled test.
+- Date collected/reviewed, reviewer role, source authenticity, expiration/review trigger and known limitations.
+- Independent verification method, result and linked evidence references.
+- Any shared administrative plane, subprocessor, support access, key custody, audit dependency or recovery limitation that creates common-mode risk.
+
+Minimum source classes, in increasing assurance strength (not automatic acceptance):
+1. **Marketing or sales assertion:** discovery input only; not proof.
+2. **Vendor technical documentation/configuration guide:** defines intended behavior and configuration options; self-published and not independent proof.
+3. **Contractual/service commitments and data-processing terms:** evidence of obligations and remedies; not proof that controls operate correctly.
+4. **Independent assurance material:** current third-party audit/certification/attestation with scope, criteria, exceptions, period, subservice organizations and bridge/update coverage reviewed. A certificate/logo or executive summary alone is insufficient.
+5. **Independent technical validation:** scoped penetration/control report or equivalent with methodology, tested edition/configuration, date and unresolved findings; must be relevant to the actual service boundary.
+6. **Controlled candidate-specific verification:** witnessed or independently observed test of the exact intended configuration and required controls, using synthetic data and approved scope. This is required for claims whose behavior depends on configuration, tenant settings, identity, retention, audit, export, backup, restore or deletion.
+7. **Operational evidence after separate acceptance:** measured operation, audit/recovery/incident evidence from the approved configured candidate. This is post-selection operational acceptance, not preselection marketing proof.
+
+A stronger source class does not automatically prove every claim. Evidence must match the exact product tier, configuration, geography, feature set, subprocessor and date. Independent reports may exclude critical services or have stale observation periods. Vendor-supplied screenshots or demo accounts remain vendor-controlled evidence unless an independent observer verifies the behavior and configuration.
+
+### 5. Candidate capability claims requiring independent proof
+
+| Capability claim | Minimum independent verification required | Failure / unknown treatment |
+|---|---|---|
+| **Object-level authorization and isolation** | Test read/write/export/delete across synthetic packages, objects, classes and environments with distinct principals; verify both allowed and denied operations, including administrative and support paths. | Any cross-scope access or unverifiable effective target disqualifies the candidate for the affected class/scope. |
+| **Immutability/versioning and provenance** | Attempt unauthorized overwrite/delete/version substitution; independently verify exact bytes, metadata lineage, retention lock semantics, privileged override path and source-to-object binding. | If a privileged administrator can silently rewrite payload and all verification evidence, integrity independence is NOT DEMONSTRATED. |
+| **Audit completeness and independence** | Enumerate required events; test failed access, export, permission change, admin action, hold, retention, deletion, restore and logging outage; verify export/checkpoint outside store-admin control. | Missing events, self-controlled checkpoints or unalerted audit failure means fail. |
+| **Encryption/key separation** | Verify covered data surfaces (metadata, objects, replicas, exports, backups), key ownership and administrator/decryption separation; test rotation/recovery/revocation under synthetic fixtures. | Marketing statement or encryption-at-rest toggle is insufficient. Shared unrestricted key/admin authority blocks acceptance. |
+| **Retention/legal hold/deletion** | Validate policy evaluation, hold freeze/propagation through versions/derivatives/exports/replicas/backups, authorized release, partial deletion and independent verification. | If holds can be bypassed or deletion scope/residual copies cannot be established, fail. |
+| **Backup/restore and rollback resistance** | Restore synthetic consistency set; reconcile versions, decisions, revocations, holds, audit and independent watermark; exercise stale/forked snapshot. | Successful backup job or vendor SLA alone is not restore evidence. Stale state reopening writes/disposition is fail. |
+| **Quarantine/parser and redaction** | Verify actual format, content isolation, resource limits, non-execution, field-level redaction and leakage tests across all output/export/index surfaces. | Unknown parser behavior, execution, leakage or missing surface inventory blocks payload acceptance. |
+| **Incident and support access** | Review contractual notification/response path; independently inspect support/administrator access controls, event traceability, containment and customer exportability. | Undocumented support access or inability to revoke/contain is an unresolved critical gap. |
+| **Portability and exit** | Export synthetic objects plus versions, metadata, provenance, audit, policies and holds; verify digests and relationships in an independent reader; exercise key transition and deletion/backup-expiry evidence. | Incomplete export, unverifiable metadata/hold continuity or unverifiable deletion prevents acceptance. |
+| **Availability, service continuity and recovery objectives** | Verify contract scope and independently test the relevant recovery behavior under an approved candidate test plan; inspect exclusions and dependencies. | An SLA percentage alone does not establish recoverability, data integrity or the project's actual RPO/RTO. |
+
+### 6. Vendor-neutral candidate comparison and acceptance rubric
+
+The comparison uses **mandatory gates first, comparative scoring second**. High feature scores cannot compensate for a failed mandatory control, prohibited jurisdiction, absent audit independence, unsafe deletion or inability to export evidence.
+
+#### 6.1 Mandatory pass/fail gates
+
+A candidate is INELIGIBLE if any applicable gate is failed, unsupported, contractually excluded or remains unknown:
+
+- Permitted purpose, data classes and jurisdictions.
+- Object-level and package/environment access controls, including privileged/support access.
+- Integrity/versioning and independent provenance/verification.
+- Complete auditable event coverage and independent audit export/checkpoint.
+- Approved encryption coverage and separate key custody/recovery.
+- Class-specific retention, legal hold and complete disposition semantics.
+- Backup/restore of data plus metadata, grants, holds, decisions and audit continuity.
+- Quarantine/safe-ingestion/redaction requirements for any permitted payload.
+- Incident notification, containment, preservation and access/key revocation.
+- Full portability/exit and independently verifiable deletion/backup expiry.
+- Contractual terms and subprocessors consistent with approved jurisdiction, support and data-processing boundaries.
+
+Allowed gate outcomes: PASS_EVIDENCED, FAIL, NOT_DEMONSTRATED, NOT_APPLICABLE_WITH_AUTHORITY_BASIS. UNKNOWN or NOT_DEMONSTRATED is not a pass. NOT_APPLICABLE requires an authenticated scope decision and proof that the capability/data class is truly excluded.
+
+#### 6.2 Comparative dimensions after mandatory gates
+
+Only eligible candidates are compared across the following dimensions:
+
+| Dimension | Comparison questions | Evidence quality expected |
+|---|---|---|
+| Functional fit | Does the candidate support the approved object classes, package mapping, metadata, versioning, search and controlled export without changing the project's purpose? | Exact-tier technical documentation plus independently observed configuration behavior. |
+| Security and isolation | How narrowly can data/object permissions, admin roles, service identities and support access be scoped? | Permission matrix, admin/support boundary records and negative access tests. |
+| Integrity and traceability | Can source provenance, version lineage, immutable events and independent verification be preserved end-to-end? | Data model/export proof, mutation/override tests and external checkpoint evidence. |
+| Audit and operations | Are event coverage, failure alerting, review/export and administrative separation adequate? | Event catalogue, independent audit report and tested export/checkpoint. |
+| Key and cryptographic operations | Can customer-approved custody, rotation, recovery, revocation and migration be enforced? | Configuration and key ceremony evidence, independent test and contract boundary. |
+| Retention and recovery | Are class policies, hold propagation, restore consistency, rollback resistance and partial deletion observable? | Policy behavior tests, synthetic restore/hold/disposition evidence and recovery terms. |
+| Safe ingestion and disclosure | Can the permitted formats be quarantined, parsed safely and redacted across output surfaces? | Parser boundary evidence, test results, redaction surface matrix and reviewer procedure. |
+| Incident and resilience | Are escalation, support access, outage handling, recovery and evidence preservation adequate? | Contract/SLA details, incident runbook, scoped independent assessment and controlled exercise. |
+| Portability and exit | Can all evidence relationships and governance controls move without vendor lock-in; can exit deletion be verified? | Complete export/import validation, hold/audit continuity test, transition terms and deletion evidence. |
+| Operational and economic fit | Are administration effort, integration complexity, service limits, support, cost and exit costs acceptable within approved constraints? | Exact-tier limits, binding quote/terms and independently reviewed workload/operational assumptions. |
+
+No numerical weights or ranking are assigned. Before comparative scoring, the accountable evaluation authority must approve dimension weights, criticality and tie-break rules. Criteria and weights must be frozen for all candidates in the same evaluation round. Changing a weight requires a new recorded evaluation revision, not retrospective adjustment to favor a candidate.
+
+#### 6.3 Scoring and evidence confidence
+
+For every dimension record separately:
+- Capability fit: FULL, PARTIAL, GAP, UNKNOWN, or NOT_APPLICABLE_WITH_AUTHORITY_BASIS.
+- Evidence confidence: E0 unsupported assertion; E1 self-published description; E2 contractual/technical artifacts; E3 current scoped independent assurance; E4 independently witnessed candidate-specific verification.
+- Configuration dependency: required feature/tier/setting/region/subprocessor/support path.
+- Residual risk: exact limitation, owner role boundary, compensating control and review/expiry trigger if formally accepted.
+- Reviewer result: verified, contested, rejected or not demonstrated.
+
+Evidence levels are descriptive, not additive points. E4 for one configuration does not prove another tier/region; E3 report scope exclusions remain exclusions. Mandatory gates require the evidence threshold specified by the approved requirement; marketing/E0 and self-published/E1 material cannot independently satisfy a high-impact control. Comparative scores can be calculated only for candidates that pass every mandatory gate and only after weights are approved.
+
+### 7. G1 candidate lifecycle and acceptance decision sequence
+
+1. **Evaluation authorization:** governance confirms G0 closure and authorizes a bounded candidate-evaluation process; the authority, permitted reviewers, sources, confidentiality boundary and evaluation record destination are explicit.
+2. **Candidate claim dossier:** each candidate supplies exact-tier/service/region/configuration claims and contractual/subprocessor/support details; each claim maps to G0 requirements and known exclusions.
+3. **Independent documentary review:** assess report authenticity, scope, period, exceptions, subservice organizations, bridge coverage, contract binding force and source freshness. Record gaps rather than infer.
+4. **Mandatory gate screening:** fail or mark NOT_DEMONSTRATED for every unmet/unknown applicable gate. Do not score ineligible candidates as viable.
+5. **Comparative evaluation:** only eligible candidates receive dimension-by-dimension comparison under pre-approved frozen weights and constraints. No candidate is chosen by the rubric itself.
+6. **Candidate-specific verification plan:** identify configurations, synthetic fixtures, observers, independence boundaries, test cases and evidence sink. Do not create trial accounts or upload data before separate authorization.
+7. **Separate proof-of-capability authorization:** authorize only the named candidate, exact tier/configuration, region, synthetic data, test scope, participants, destination and validity window. This is distinct from D16 staging authorization for the MysticOS services.
+8. **Operational acceptance:** after selection and separate provisioning authorization, configure the candidate under approved identities and run G1 control tests. Verify access, audit, integrity, keys, retention/holds, backup/restore, redaction, incident and exit.
+9. **Selection decision:** an accountable authority records selected candidate, exact service/tier/configuration, restrictions, evidence set, residual risks, review date, exit trigger and conditions. This audit does not make that selection.
+10. **Reassessment:** material tier, region, subprocessor, key, retention, audit, support, contract or control change invalidates affected evidence and reopens the relevant G0/G1 assessment.
+
+D16 remains a separate MysticOS isolated-staging authorization. Candidate evaluation or candidate-specific proof does not authorize service tests or production activation.
+
+### 8. Unresolved decisions and current disposition
+
+Still unresolved and explicitly not assigned:
+- Evidence purpose, authority, owner and accountable operational custodian.
+- Legal/privacy jurisdiction, permitted residency/transfer, controller/processor roles and subprocessors.
+- Classification, prohibited data and package/evidence-class scope.
+- Human/service identities, role grants, privileged access and audit separation.
+- Integrity/immutability policy, provenance trust anchor and independent verification boundary.
+- Audit event ownership, independent checkpoint/time source and retention.
+- Encryption baseline, key custodian, recovery/rotation/revocation/destruction.
+- Per-class retention periods/triggers, legal-hold authority/scope, archive and deletion/backup-expiry rules.
+- Backup owner, consistency set, off-host protection, RPO/RTO, key recovery and restore acceptance.
+- Quarantine/parser/redaction policy and incident notification/response.
+- Portability, export/import fidelity, contract exit and independently verified deletion.
+- Candidate products/vendors, service tiers, hosting model, regions, costs, evaluation weights, candidate-evaluation authority and evaluation-store destination.
+
+**Stage 17.8.25.118 disposition**
+
+- G0-01–G0-14 are expressed as governance decision/evidence checklist items with explicit fail-closed candidate-evaluation constraints.
+- Established which G0 decisions precede vendor evaluation; Stage 111 governance requirements remain mandatory baseline, not approval.
+- Defined a candidate dossier and independent proof requirements for object access, integrity, audit, keys, retention/hold/deletion, restore, ingestion/redaction, incidents, portability and availability.
+- Defined a vendor-neutral rubric with non-compensatory mandatory gates, comparative dimensions, evidence confidence levels and pre-approved weighting requirement. No product was searched, named, ranked or selected; no numerical weights assigned.
+- G1 lifecycle is separated into evaluation authorization, claim dossier, independent review, mandatory screening, comparative evaluation, separately authorized candidate proof, operational acceptance and formal selection decision.
+- No G0 decision is asserted closed by this audit; no G1 candidate is evaluated or accepted. No store, account, resource, trial, vendor contact, collection or D16 authorization was created.
+- AT-01–AT-10 remain NOT_RUN and BLOCKED_NOT_AUTHORIZED. EP-01–EP-09 remain OPEN; D01–D16 retain prior statuses. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, provider/vendor query, external system access, approval creation, deployment-value selection, source/config/manifest change, test/gate execution, store creation, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.118: G0/G1 GOVERNANCE AND CANDIDATE-READINESS RUBRIC RECORDED. NO VENDOR SEARCHED OR SELECTED. NO STORE/ACCOUNT CREATED. NO EVIDENCE COLLECTED. D16 NOT GRANTED. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.119
+
+Perform a bounded **G0 governance decision-consistency and unresolved-authority map audit**: check whether G0-01–G0-14, EP-01–EP-09 and D01–D16 contain conflicting scopes, duplicate/ambiguous authority boundaries, circular prerequisites or unowned approval dependencies. Produce a decision-to-role matrix and identify which decisions can be made independently versus which must be resolved together. Do not infer role holders, jurisdiction, classification, retention values or policy decisions; do not contact vendors, search products, create a store, authorize candidate evaluation or grant D16. Read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.118 is complete: G0-01–G0-14 are a governance closure checklist, and vendor-neutral G1 candidate evaluation is gated by authenticated purpose/scope, prohibited data, classification, jurisdiction, ownership, access, integrity, audit, keys, retention/holds/deletion, backup/restore, safe ingestion, incident and portability decisions. Independent candidate proof requirements and mandatory non-compensatory gates are defined; comparative weights require prior approval. No product/vendor was searched, named or selected; no store/account/resource was created; no evidence was collected; D16 was not granted. G0 remains unclosed, G1 has no evaluated candidate, AT-01–AT-10 remain NOT_RUN/BLOCKED_NOT_AUTHORIZED, EP-01–EP-09 remain open, installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.119 using GitHub main only."
