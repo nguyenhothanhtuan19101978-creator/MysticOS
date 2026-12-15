@@ -1,5 +1,6 @@
 import { isAbsolute } from "node:path";
 import { CloseResources } from "../auth-contracts/CloseResources.js";
+import { shutdownHttpServer } from "../auth-contracts/shutdownHttpServer.js";
 import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
 import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
 import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
@@ -164,21 +165,14 @@ let shuttingDown = false;
 function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
-  server.close((error) => {
-    try {
-      resources.close();
-    } catch {
+  shutdownHttpServer(server, resources, (failure) => {
+    if (failure === "resource-cleanup") {
       console.error("Founder authentication service resource cleanup failed");
-      process.exitCode = 1;
-    }
-    if (error) {
+    } else {
       console.error("Founder authentication service shutdown failed");
-      process.exitCode = 1;
     }
+    process.exitCode = 1;
   });
-  setTimeout(() => {
-    server.closeAllConnections();
-  }, 5_000).unref();
 }
 process.once("SIGINT", shutdown);
 process.once("SIGTERM", shutdown);
