@@ -30,8 +30,12 @@ const store = new FileFounderCredentialStore({
     process.env.MYSTICOS_FOUNDER_CREDENTIAL_FILE,
   ),
 });
-const identityRegistryPath = process.env.MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH;
-if (typeof identityRegistryPath !== "string" || !isAbsolute(identityRegistryPath)) {
+const identityRegistryPath =
+  process.env.MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH;
+if (
+  typeof identityRegistryPath !== "string" ||
+  !isAbsolute(identityRegistryPath)
+) {
   throw new Error(
     "MYSTICOS_FOUNDER_IDENTITY_REGISTRY_DB_PATH must be an absolute path to the provisioned Founder identity registry",
   );
@@ -51,12 +55,17 @@ const authenticator = new FounderCredentialAuthenticator({
   rateLimiter: new FounderAuthenticationRateLimiter(),
 });
 const sessionDatabasePath = process.env.MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH;
-if (typeof sessionDatabasePath !== "string" || !isAbsolute(sessionDatabasePath)) {
+if (
+  typeof sessionDatabasePath !== "string" ||
+  !isAbsolute(sessionDatabasePath)
+) {
   throw new Error(
     "MYSTICOS_FOUNDER_AUTH_SESSION_DB_PATH must be an absolute path to a private persistent SQLite file",
   );
 }
-const durableSessions = new SqliteFounderAuthenticationSessionStore(sessionDatabasePath);
+const durableSessions = new SqliteFounderAuthenticationSessionStore(
+  sessionDatabasePath,
+);
 const sessions = new FounderAuthenticationSessionService({
   authenticator,
   store,
@@ -67,11 +76,15 @@ resources.add(() => sessions.close());
 function requireStepUpKey(name: string): Buffer {
   const encoded = process.env[name];
   if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
-    throw new Error(`${name} must be configured as base64url-encoded key material`);
+    throw new Error(
+      `${name} must be configured as base64url-encoded key material`,
+    );
   }
   const key = Buffer.from(encoded, "base64url");
   if (key.byteLength < 32 || key.toString("base64url") !== encoded) {
-    throw new Error(`${name} must decode to at least 32 bytes of canonical base64url key material`);
+    throw new Error(
+      `${name} must decode to at least 32 bytes of canonical base64url key material`,
+    );
   }
   return key;
 }
@@ -84,16 +97,24 @@ let stepUpServiceKey: Buffer | undefined;
 let stepUpNonces: SqliteFounderStepUpServiceNonceStore | undefined;
 if (hasStepUpConfig) {
   if (!trustedProxyAddresses.has("127.0.0.1")) {
-    throw new Error("Founder auth trusted proxy addresses must include 127.0.0.1 for the local Zalo service caller");
+    throw new Error(
+      "Founder auth trusted proxy addresses must include 127.0.0.1 for the local Zalo service caller",
+    );
   }
-  const stepUpSigningKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY");
+  const stepUpSigningKey = requireStepUpKey(
+    "MYSTICOS_FOUNDER_STEP_UP_SIGNING_KEY",
+  );
   stepUpServiceKey = requireStepUpKey("MYSTICOS_FOUNDER_STEP_UP_SERVICE_KEY");
   if (stepUpSigningKey.equals(stepUpServiceKey)) {
-    throw new Error("Founder step-up signing and service keys must be different secrets");
+    throw new Error(
+      "Founder step-up signing and service keys must be different secrets",
+    );
   }
   const nonceDatabasePath = process.env.MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH;
   if (!nonceDatabasePath || !isAbsolute(nonceDatabasePath)) {
-    throw new Error("MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH must be an absolute path to a private persistent SQLite file");
+    throw new Error(
+      "MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH must be an absolute path to a private persistent SQLite file",
+    );
   }
   stepUpNonces = new SqliteFounderStepUpServiceNonceStore(nonceDatabasePath);
   resources.add(() => stepUpNonces?.close());
@@ -117,7 +138,9 @@ const server = createFounderAuthenticationHttpServer({
   allowedOrigins,
   trustedProxyAddresses,
   isReady: () => credentialStoreReady,
-  ...(stepUpIssuer && stepUpServiceKey && stepUpNonces ? { stepUpIssuer, stepUpServiceKey, stepUpNonces } : {}),
+  ...(stepUpIssuer && stepUpServiceKey && stepUpNonces
+    ? { stepUpIssuer, stepUpServiceKey, stepUpNonces }
+    : {}),
 });
 
 // The service is reachable only through the configured loopback proxy.
