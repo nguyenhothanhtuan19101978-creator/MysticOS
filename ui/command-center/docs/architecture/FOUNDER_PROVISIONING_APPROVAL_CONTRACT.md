@@ -1817,3 +1817,139 @@ Its registration module includes AUTONOMOUS_OPERATION and COUNCIL_WORK. The insp
 
 Documentation-only change. No QueryBus handler, Council decision, memory store, Knowledge Graph, command executor, runtime, test, session, credential, key, token, database, service, configuration, or existing data was changed. No query or command handler was executed and no test/build/gate or GitHub Actions workflow was run or inspected.
 
+## 17.8.34. Founder identity bootstrap, authentication assertion provenance, and SecurityContext activation audit
+
+**Scope:** bounded read-only review of current-main Founder identity construction, pre-authentication SecurityContext initialization, local development authentication, the active Zalo-linked browser authentication source, Founder Auth server session issuance/resolution, activation/revalidation, and the security enforcement path. No service or runtime was started, no authentication request was made, and no live cookie, secret, key, session, or host state was inspected.
+
+### 17.8.34.1. Founder identity bootstrap is a local identity projection, not identity proof
+
+The current source chain is:
+
+`IdentityService.getIdentity()` → `FounderIdentityBootstrap.bootstrap()` → `SecurityContextBootstrap.bootstrapFounderSecurityContext()`.
+
+- `core/security/IdentityService.ts` initializes an in-memory Founder identity with ID `FOUNDER-001`, name `Founder`, role `System Founder`, level `Root`, and status `active`. Its public `updateIdentity(Partial<FounderIdentity>)` replaces fields in that in-memory object without consulting the authoritative Founder identity registry.
+- `FounderIdentityBootstrap.bootstrap()` reads that object, hardcodes type `FOUNDER`, source `system-founder-bootstrap`, and `verified: true`. It does not query the server, credential store, SQLite Founder identity registry, Zalo link, device authority, or authentication source. It also does not check the source identity's `status`; an in-memory identity marked inactive would still be projected as `verified: true`.
+- Therefore `IdentityContext.verified` from this bootstrap is a local assertion/compatibility field. It is not independent proof that the person is Founder, that the registry record is active, or that the current browser session is authenticated.
+
+The server's authoritative Founder registry is a separate source of truth. The current client bootstrap does not itself read that registry. The production Zalo-linked authentication path later receives a server assertion and requires the asserted identity ID to match the local projected identity ID; that equality check binds two IDs but does not make the bootstrap's local `verified` flag independently authoritative.
+
+### 17.8.34.2. Pre-authentication SecurityContext creation does not itself grant access
+
+`createSecurityContext(identity)` initializes these states:
+
+- authentication: `UNAUTHENTICATED`;
+- session: `INACTIVE`, with no session ID;
+- capabilities: empty;
+- context status: `INVALID`.
+
+`bootstrapFounderSecurityContext()` installs that context in `SecurityContextManager` and returns `success: true` with reason `Founder security context bootstrapped`. The success field means that the context object was created and installed; it is not an authentication-success result.
+
+The current `SecurityContextBootstrap.test.ts` explicitly expects the identity projection to exist while authentication remains `UNAUTHENTICATED`, session remains `INACTIVE`, capabilities remain empty, and overall context remains `INVALID`. Thus **context creation precedes authentication by design, but the inspected bootstrap does not mark the context VALID or authenticated**.
+
+### 17.8.34.3. Local development authentication can activate a valid context without secret or device proof
+
+`LocalFounderAuthenticationSource.authenticate()` calls `FounderIdentityBootstrap.bootstrap()`, checks only `identity.verified`, then returns an assertion with:
+
+- `authenticated: true`;
+- provider `SECONDARY`;
+- the locally projected identity ID;
+- a client-generated `Date.now()` timestamp.
+
+It does not require a Founder secret, device fingerprint, server cookie, server session, or lookup against the authoritative identity registry. Because the identity bootstrap unconditionally supplies `verified: true`, this source can produce a successful assertion from the default local identity without proving possession of a Founder credential.
+
+The current `MysticOSApplicationBootstrap.ts` constructs this source only inside `if (import.meta.env.DEV)`. That branch is a development convenience and can set the SecurityContext to `VALID` with `EVIDENCE_READ`; it is not a production authentication authority and must not be reused or treated as Founder identity proof. The bounded current-source search found no other production construction of `LocalFounderAuthenticationSource`.
+
+### 17.8.34.4. Active application production path uses the server-backed Zalo-linked session source
+
+`App.tsx` mounts `ZaloLoginControl`. Its Founder login and revalidation flows instantiate `FounderAuthenticationRuntime(new ZaloLinkedFounderSessionSource())`. The current production browser path is therefore not the generic `ProductionFounderAuthenticationSource` class.
+
+The Zalo-linked source calls two same-origin endpoints and fails closed unless both succeed:
+
+1. `POST /__mysticos/founder-auth/session` resolves the HttpOnly Founder session cookie on the Founder Auth server.
+2. `GET /__mysticos/zalo/session` resolves the Zalo session cookie and confirms the account remains linked to a Founder identity.
+
+It checks both authenticated flags, the Zalo `founderLinked` flag, a bounded Founder ID, and positive safe-integer authentication/activity timestamps. It does not accept a Founder ID supplied by the browser. It maps the server-returned Founder ID to a `ZALO` authentication assertion.
+
+The inspected server flow has meaningful source-level checks:
+
+- `FounderAuthenticationSessionService.login(secret, trustedSourceKey)` verifies the secret through `FounderCredentialAuthenticator`, re-reads the provisioned credential to bind the session to the exact verified credential record, checks the authoritative identity resolver for the same active, verified `FOUNDER`, then re-reads the credential after the asynchronous registry lookup.
+- `loginWithLinkedIdentity(founderId)` is not an unauthenticated browser shortcut. It is called by the Founder Auth HTTP handler only after the Zalo service-to-service route verifies the signed request, timestamp/nonce, exact body and one-time nonce consumption. The session service independently checks that the provisioned credential belongs to the same Founder ID, resolves the active verified Founder identity, and re-reads the credential before issuing the session.
+- `resolve(token)` checks the opaque cookie token, persisted session, credential binding, current active verified identity, credential binding again after the registry lookup, expiration, and successful session touch. `start.ts` composes the Founder Auth service with the configured credential file, SQLite identity registry, and durable SQLite session store.
+- The Zalo linked-login handler requires a current Zalo session and durable Zalo-to-Founder mapping, calls the authenticated server-to-server Founder login exchange, then rechecks that the Zalo session and mapping still exist before setting the HttpOnly Founder cookie.
+- The Zalo link-establishment route requires the Founder step-up exchange and verifies the resulting proof before storing the durable Zalo-to-Founder mapping. This remains the fixed Zalo account-linking purpose; it is not a general first-Founder provisioning approval mechanism.
+
+These source checks support a server-backed production authentication design. They do not establish that production services, proxy, secret custody, database ACLs, or deployment configuration are currently running or correctly configured; no live deployment was inspected.
+
+### 17.8.34.5. Generic ProductionFounderAuthenticationSource is not wired into the active application composition
+
+`ProductionFounderAuthenticationSource` accepts an injected `FounderAuthenticationAuthority` and returns null when the authority, secret, or device fingerprint is absent. It accepts a positive-looking assertion after checking `authenticated`, non-empty `identityId`, and a truthy `authenticatedAt`.
+
+The bounded current-main code search found construction of this generic source in `FounderAuthenticationProductionIntegration.test.ts` only, not in the application composition. Its authority implementation and deployment wiring are not established by this source review. It must not be described as the live production provider; the mounted Zalo control uses `ZaloLinkedFounderSessionSource`.
+
+There is also a validation-strength distinction: the Zalo-linked source checks that server timestamps are safe positive integers, but the generic source, `FounderAuthenticationGateway`, and `FounderAuthenticationActivation` primarily check timestamp truthiness on initial activation. Initial activation should apply the same strict runtime schema validation regardless of which source is injected; TypeScript interface types alone do not validate untrusted runtime values.
+
+### 17.8.34.6. Activation marks the context VALID only after an accepted assertion, but the assertion boundary is structurally callable
+
+The normal runtime path is:
+
+`FounderAuthenticationRuntime.activate()` → `FounderAuthenticationGateway.authenticate()` → `FounderAuthenticationActivation.activateFromAuthentication()` → authentication bridge → local session binding → capability assignment → context status `VALID`.
+
+The gateway checks that an assertion exists, is authenticated, has an identity ID and timestamp, and exactly matches the bootstrapped Founder identity ID. The activation step checks the identity type and local `verified` flag, matches the assertion ID, applies authenticated state, binds a local `SessionManager` session, and only then sets `status: VALID` and `EVIDENCE_READ`.
+
+The following boundaries remain structural rather than unforgeable:
+
+- `FounderAuthenticationAssertion` is a TypeScript interface, not a runtime-verified signature or opaque unforgeable object.
+- `FounderAuthenticationActivation.activateFromAuthentication()` is a public method accepting a caller-constructed `AuthenticationResult`. A caller able to invoke that method directly can supply `authenticated: true`, a matching ID, and a truthy timestamp without going through the configured source or gateway.
+- `SecurityContextManager.setContext()` is public and assigns the supplied object without authenticating or validating it.
+- `src/test/browser/bootstrapFounderSecurityContext.ts` explicitly constructs a successful `SECONDARY` assertion from the local bootstrap identity and calls `activateFromAuthentication()`. This file is a test helper; no active production import was identified in the bounded search. It demonstrates why direct activation must not be treated as proof of a production authentication flow.
+- The legacy `FounderAuthenticationActivation.activate(context, mfa, founderId, secret, deviceFingerprint)` path remains public for historical compatibility. Its direct caller found in this review was a test, not the active application production path.
+
+These are in-process callable surfaces and trust assumptions. The bounded search did not establish that an unauthenticated remote HTTP caller can directly invoke these TypeScript methods.
+
+### 17.8.34.7. Server revocation is not checked centrally at each authorization/enforcement operation
+
+`FounderAuthenticationRuntime.revalidate()` calls the configured source again and rejects a missing assertion, identity mismatch, provider mismatch, changed authentication timestamp, or invalid local session. `ZaloLoginControl` starts this revalidation while the Founder session is active, on a 30-second interval and when the browser tab regains focus. A failed revalidation deactivates the local session and clears the SecurityContext.
+
+However, the current enforcement path does not invoke that revalidation:
+
+- `SecurityContextIntegrityGate.check()` checks fields on the supplied context object: context status, authentication status/provider/timestamp, session status/ID/timestamps, identity presence, and basic timestamp ordering.
+- It does not call `FounderAuthenticationRuntime.revalidate()`, contact the Founder Auth server, resolve the HttpOnly cookie, check a server revocation generation, or even look up the local `SessionManager` session.
+- `SecurityEnforcementChain.enforce()` delegates to that integrity gate and then capability policy. It does not independently resolve the current server session.
+- Other callers can pass a request-scoped SecurityContext directly; its structural validity is not proof that the server session is still live at the moment of the protected operation.
+
+Therefore a server-side Founder/Zalo revocation can leave an already VALID in-memory context accepted by local integrity/capability checks until the UI's next successful revalidation or another explicit deactivation. The 30-second UI interval is a refresh mechanism, not an enforcement-time revocation guarantee. Suspended tabs, direct in-process callers, and operations that do not pass through the mounted UI revalidation lifecycle are not bounded by that timer.
+
+The browser source also does not expose a stable non-bearer server-session incarnation or revocation version in the assertion. The runtime's same-session comparison uses Founder ID, provider, and `authenticatedAt`; those fields are not a dedicated session-generation binding. The current server endpoint deliberately does not expose the bearer token or internal session ID. Any stronger continuity check should use a separately designed non-bearer session reference or monotonic revocation generation, not disclose the cookie/token.
+
+### 17.8.34.8. Synchronous legacy provider remains fail-closed
+
+The separate synchronous `AuthenticationService` returns unauthenticated when no provider is registered. The current `ZaloAuthenticationProvider.authenticate()` returns `authenticated: false` even when a credential string is present; its reason explicitly identifies a boundary that is ready but not an active authenticator.
+
+No successful authentication bypass was established through that synchronous legacy provider path. It must not be confused with the active asynchronous Zalo-linked Founder session source.
+
+### 17.8.34.9. Required controls before further implementation
+
+1. Separate local identity display/bootstrap data from authoritative identity verification. The local bootstrap must not assign an authoritative `verified: true` value or imply registry status; the server assertion must bind to an independently resolved active Founder identity.
+2. Keep pre-authentication context explicitly invalid, unauthenticated, inactive, and capability-free. Rename or document the bootstrap `success` field so it cannot be interpreted as authentication success.
+3. Keep `LocalFounderAuthenticationSource` isolated to explicitly local development and prevent its assertion from being accepted by any production composition or deployment mode.
+4. Give each authentication source a strict runtime assertion schema: allowed provider, exact canonical Founder ID, positive safe-integer timestamp, issuer/source identity, and current session/revocation binding. Do not rely on TypeScript structural types or truthy timestamps.
+5. Make authenticated activation non-public to arbitrary in-process callers, or require an unforgeable verifier-issued authorization object that the store/enforcement boundary can validate. Do not let caller-supplied `AuthenticationResult` or direct `setContext()` establish production trust.
+6. Revalidate authoritative server session/revocation state at the protected operation boundary, or use a short-lived authenticated lease with a monotonic server revocation generation and fail-closed freshness rules. UI polling alone is insufficient.
+7. Bind revalidation to the same server-session incarnation or a non-bearer monotonic session generation. Preserve the rule that bearer cookies and token material never enter the client assertion or audit output.
+8. Add adversarial tests for an inactive local IdentityService record, arbitrary `updateIdentity()`, LocalFounderAuthenticationSource outside DEV, forged source assertions, malformed timestamps/providers, direct activation, direct `setContext()`, revocation immediately before a protected operation, revocation between UI polls, tab suspension, cookie replacement, and same-timestamp session replacement.
+9. Keep the Zalo account-linking purpose and its service keys isolated from first-Founder Owner bootstrap approval, Founder-specific trust-anchor custody, Shared Notes, and release-provenance signing.
+
+### 17.8.34.10. Disposition
+
+**Pre-authentication SecurityContext creation:** PRESENT, but remains `INVALID / UNAUTHENTICATED / INACTIVE` with no capabilities.  
+**Local Founder identity `verified: true` provenance:** NOT AUTHORITATIVE; generated from mutable in-memory identity data.  
+**Development LocalFounderAuthenticationSource:** CAN activate a VALID `EVIDENCE_READ` context without Founder secret/device proof; gated by `import.meta.env.DEV` in the inspected application bootstrap.  
+**Active production browser authentication source:** ZALO-LINKED SERVER SESSION SOURCE; source code validates both Founder and Zalo sessions and the Founder server independently revalidates credential/registry state.  
+**Generic ProductionFounderAuthenticationSource wiring:** NOT ESTABLISHED; bounded search found test construction only.  
+**Public structural activation/context mutation APIs:** PRESENT; direct production call path not established, but in-process trust boundary is not unforgeable.  
+**Enforcement-time server revocation check:** NOT PRESENT in SecurityContextIntegrityGate/SecurityEnforcementChain.  
+**Same-server-session incarnation binding:** NOT ESTABLISHED by the client assertion contract.  
+**Live production deployment/secret/proxy/ACL correctness:** NOT VERIFIED by this source audit.
+
+Documentation-only change. No source code, runtime, package, configuration, test, session, credential, key, token, database, host, service, ACL, or existing data was changed. No authentication request, service, handler, test, build, gate, or GitHub Actions workflow was executed or started. Founder provisioning and authentication architecture implementation remain outside the authorization of this documentation audit.
+
