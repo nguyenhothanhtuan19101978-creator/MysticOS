@@ -177,12 +177,14 @@ Run-Check 'Config ACL failure removes generated config' {
     Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for config ACL failure. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.ConfigExists) 'Generated config remained after cleanup path.'
     Assert-Condition ($r.Output -match 'Could not protect generated key file') 'Expected config ACL diagnostic.'
+    Assert-Condition ($r.Output -match 'The generated file was removed') 'Expected confirmed cleanup-success diagnostic.'
 }
-Run-Check 'Cleanup failure reproduces known misleading diagnostic' {
+Run-Check 'Cleanup failure is reported without claiming file removal' {
     $r = Invoke-SetupScenario -Name 'cleanup-failure' -FailAclAt 6 -NoCleanup
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 for config ACL failure. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for config ACL failure. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition ($r.ConfigExists) 'Expected simulated cleanup failure to leave config present.'
-    Assert-Condition ($r.Output -match 'The file was removed') 'Expected current misleading cleanup diagnostic.'
+    Assert-Condition ($r.Output -match 'Cleanup failed; the generated key file remains at:') 'Expected explicit cleanup-failure diagnostic.'
+    Assert-Condition ($r.Output -notmatch 'The generated file was removed') 'Cleanup failure must not claim the file was removed.'
 }
 
 $script:Results | Format-Table -AutoSize
