@@ -217,6 +217,22 @@ main().catch((error) => {
   process.stderr.write(
     (error instanceof Error ? error.stack : String(error)) + "\n",
   );
+  if (server) {
+    shutdownHttpServer(
+      server,
+      resources,
+      (failure) => {
+        process.stderr.write(
+          failure === "resource-cleanup"
+            ? "Worker resource cleanup failed\n"
+            : "Worker HTTP server shutdown failed\n",
+        );
+      },
+      0,
+      () => process.exit(1),
+    );
+    return;
+  }
   try {
     resources.close();
   } catch {
