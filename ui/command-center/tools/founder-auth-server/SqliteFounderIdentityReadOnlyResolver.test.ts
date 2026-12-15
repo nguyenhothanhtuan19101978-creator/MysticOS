@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { chmodSync, mkdtempSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -37,8 +37,10 @@ describe("SqliteFounderIdentityReadOnlyResolver", () => {
     return { path, writer };
   }
 
-  it("opens only an existing initialized database and rejects writes", async () => {
+  it("opens an initialized database with live WAL sidecars and rejects writes", async () => {
     const { path } = createRegistry();
+    expect(existsSync(`${path}-wal`)).toBe(true);
+    expect(existsSync(`${path}-shm`)).toBe(true);
     const reader = new SqliteFounderIdentityReadOnlyResolver(path);
     readers.push(reader);
 
