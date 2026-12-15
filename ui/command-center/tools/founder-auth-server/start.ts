@@ -57,13 +57,13 @@ if (typeof sessionDatabasePath !== "string" || !isAbsolute(sessionDatabasePath))
   );
 }
 const durableSessions = new SqliteFounderAuthenticationSessionStore(sessionDatabasePath);
-resources.add(() => durableSessions.close());
 const sessions = new FounderAuthenticationSessionService({
   authenticator,
   store,
   identities,
   sessionStore: durableSessions,
 });
+resources.add(() => sessions.close());
 function requireStepUpKey(name: string): Buffer {
   const encoded = process.env[name];
   if (!encoded || !/^[A-Za-z0-9_-]+$/.test(encoded)) {
