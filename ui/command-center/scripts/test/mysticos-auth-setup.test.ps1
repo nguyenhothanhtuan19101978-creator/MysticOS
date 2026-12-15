@@ -46,6 +46,8 @@ if ($NoCleanup) {
     }
 }
 if ($Cancel) { & $SetupPath } else { & $SetupPath -ConfirmLocal }
+$SetupExitCode = $LASTEXITCODE
+exit $SetupExitCode
 '@
 
 function Assert-Condition {
