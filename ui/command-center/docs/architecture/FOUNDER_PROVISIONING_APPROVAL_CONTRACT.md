@@ -733,3 +733,40 @@ Until these gates are implemented and verified, treat current provisioning comma
 
 This section records source and GitHub metadata observations only. No workflow was triggered or inspected; no source/runtime/package script/dependency/build artifact, branch rule, signature, key, trust anchor, credential, identity, ACL, service, or existing data was changed.
 
+#### 17.8.15 Windows execution identity and filesystem authorization audit
+
+This targeted source/configuration audit evaluates the intended Windows execution boundary for Founder provisioning and Founder Auth. It does not inspect the current workstation's effective ACLs, process tokens, service configuration, or installed binaries.
+
+**Current-main evidence**
+
+- The Windows service manifest remains status staging-inventory-not-installable. For MysticOS-FounderAuth it records Node plus tools/founder-auth-server/start.ts and package script founder:auth-server, but global policy keeps installAuthorized=false and productionActivationAuthorized=false. The manifest does not select a Windows service account/SID or immutable executable directory.
+- The Windows Operations Manager audit says the service wrapper/account, service identities, NTFS ACLs, startup dependencies, restart policy, log rotation, and rollback remain unimplemented. Its safe implementation sequence defers SCM installation to a separately approved future phase.
+- The Founder Auth operations runbook recommends a dedicated non-interactive service identity and restricted filesystem access, but this is operational guidance, not evidence of an installed service or an effective Windows access-control boundary.
+- The local Auth setup script applies ACLs to data/auth-local under the repository root. It grants Full Control to the current interactive user's SID and SYSTEM for the data directories and generated local config. It does not establish ACLs for the repository source tree, package scripts, node_modules, tsx loader, Node executable, package-manager cache, lockfile, or provisioning verifier.
+- The local Auth preflight reads back ACLs for selected data/config targets and restricts accepted principals to the current interactive user's SID and SYSTEM. It does not inspect source/toolchain ACLs, resolve a production service SID, or prove that a non-interactive service identity is the only principal able to modify executable code.
+- package.json invokes founder:provision and founder:identity:provision directly through tsx source entry points. The commands therefore depend on the effective integrity of the working tree, package resolution and Node/tsx execution environment at invocation time; the inspected package scripts do not select a separately pinned immutable provisioning artifact.
+- The package also invokes several PowerShell scripts with ExecutionPolicy Bypass. This is an execution-policy invocation choice, not a filesystem authorization control and not proof that scripts or their parent directories are protected from modification.
+- The source-level ACL setup/test evidence is not live host evidence. No current DACL, owner, inherited ACE, effective-access result, reparse-point state, service logon SID, process token, executable path, or running process was queried in this audit.
+
+**Security consequence**
+
+The repository currently documents data-at-rest ACL checks for local Auth storage, but it does not establish who can modify the code and toolchain that read or mutate that data. A principal that can replace a provisioning TypeScript file, package script, tsx loader, dependency, Node executable, or verifier may alter the behavior before any data-directory ACL check or approval verification executes.
+
+Likewise, a future service running under a restricted SID would not be protected if that SID can load code from a developer-writable checkout or dependency directory. Conversely, protecting only the executable directory would not protect credentials, registry/WAL/SHM, approval consumption state, or independent audit destinations. These are separate access-control domains and require explicit, independently reviewed ACL policies.
+
+The existing local setup and preflight cannot be represented as a production execution boundary. No evidence in the inspected sources establishes that a Windows service has been installed or that the interactive user, service identity, recovery operator, and administrators have the intended separation of duties.
+
+**Required Windows implementation and evidence gate**
+
+1. Select an explicit deployment layout outside the developer checkout: immutable/versioned release directory for source or compiled provisioning artifact, separately protected toolchain/runtime directory, and separately protected data/credential/registry/journal directories. Do not relocate or mutate existing data as part of this design review.
+2. Resolve the exact service logon identity and SID from the approved deployment design. Define distinct rights for the provisioning operator, runtime service identity, recovery operator, SYSTEM, and administrators. Do not infer identity from the interactive user's SID or OS username.
+3. Apply and read back DACLs for every executable ancestor and target: repository/release directory, source files, package scripts, Node executable, tsx/loader, dependencies, lockfile, verifier, configuration, and relevant parent directories. Review explicit and inherited Allow/Deny ACEs, ownership, inheritance, reparse points, and effective access. The runtime service must not be able to modify the code or verifier it executes; ordinary operators must not be able to replace dependencies or runtime binaries through writable parent directories.
+4. Pin absolute Node and launcher paths and the exact artifact digest. Do not rely on an ambient PATH, mutable developer checkout, globally resolved tsx, or an operator-controlled current working directory. Verify the signed/anchored build provenance before loading mutation code; fail closed if artifact, verifier, ACL, or trust state cannot be established.
+5. Keep provisioning execution separate from the long-running Founder Auth service identity. The service process must not inherit provisioning-only authority, approval signing capability, or write access to independent owner custody/revocation evidence. Define narrowly scoped read/write rights for each persistence operation.
+6. Test as each relevant Windows principal, not only as the interactive developer: prove intended read/execute and data access; prove denied write/delete/replace of source, verifier, Node, tsx, dependencies and parent directories; prove the runtime service cannot provision or modify its own executable boundary; and prove recovery access is controlled and audited.
+7. Capture redacted, independently retained evidence of the effective SID/token, executable and working-directory paths, artifact digest, ACL/DACL snapshots, parent-directory ACLs, effective-access results, service configuration, and test outcomes. Do not include secrets, private keys, or credential contents in evidence.
+
+Until these requirements are implemented and verified on the actual Windows deployment, the host execution-integrity gate remains NOT ESTABLISHED and Founder provisioning remains unauthorized. The current local Auth setup/preflight must not be treated as satisfying this gate.
+
+This is documentation-only source/configuration analysis. No host ACL, service account, SCM entry, executable, Node installation, dependency, source file, configuration, credential, identity, database, trust anchor, or existing data was inspected or changed on a live machine.
+
