@@ -2909,3 +2909,71 @@ Record exactly what is implemented, what is only proposed, and the prerequisites
 "Continue MysticOS from the 2026-12-16 Windows service identity and ACL audit checkpoint in MYSTICOS_HANDOFF.md. Stage 17.8.25.98 is complete as a read-only audit; both Founder Auth and Zalo Auth are NOT_INSTALLED, and observed local Auth ACLs grant FullControl to BUSADMIN\\PC and SYSTEM. Production remains BLOCKED. Resume at 17.8.25.99 by auditing the actual readiness report, package scripts, operations command dispatch and service installation references on GitHub main. Do not install services or modify ACLs, databases, secrets or runtime configuration."
 
 This checkpoint records audit findings only. No application source/configuration changes, tests, Prettier, ESLint, TypeScript/build gates, service operations, provisioning, database access or CI actions were performed for this update.
+
+
+## 2026-12-16 — Service lifecycle and installation mechanism audit checkpoint
+
+Read-only source audit for stage **17.8.25.99**, continuing the Windows service identity/ACL review. This is not installer approval and does not authorize SCM mutation, service installation, production activation, ACL changes, database operations or secret provisioning.
+
+### Repository evidence reviewed on GitHub main
+
+- `scripts/report-windows-service-readiness.mjs` — blob `ef131fb97d58d286aa27bcdbdbe1c2afb75a6da1`.
+  - Readiness is metadata/source-only and explicitly reports `secureRuntimeProvisioning: BLOCKED`.
+  - That gate intentionally does not inspect runtime values, secret files, data contents or ACLs; a separate secure provisioning review is required.
+  - Every service remains blocked because activation authorization and secure runtime provisioning do not pass.
+  - CLI output explicitly says no service is installed, started, stopped, signaled, contacted or reconfigured.
+- `package.json` — blob `0ed325bafd628e3783327f2100bcb6fec73da83e`.
+  - Implemented Operations Manager scripts include `mysticos:ops:check`, `:status`, `:health`, `:inventory`, `:monitor`, `:readiness`, `:manifest:check`, and read-only Caddy/route/static-release audits.
+  - No `mysticos:ops:install`, `:start`, `:stop`, `:restart`, `:update`, or `:recover` package scripts exist.
+- `scripts/mysticos-ops.ps1` — blob `874bf787dc0efef60f73cafe8136ed51a7157a97`.
+  - `ValidateSet` exposes only `Check`, `Status`, `Health`, `Inventory`, `NodeInventory`, `ProbeLoopbackHealth`, and `Monitor`.
+  - Implemented functions perform host preflight, SCM/process/listener inventory, explicit loopback health probes, manifest-driven health checks and foreground monitoring.
+  - The monitor explicitly never starts, stops, restarts, signals or reconfigures services. It is not an installed Windows service or boot-time task.
+  - SCM inspection reads service state/start mode but does not verify the configured service account/SID.
+- `docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md` — blob `6fde26b07980efb720948c597e21457bbd755077`.
+  - Install/start/stop/restart/status/health/logs/update/recover are documented as target command contracts, explicitly not claims that these commands exist.
+  - It proposes SCM plus a pinned/reviewed wrapper such as WinSW, dedicated non-interactive least-privilege identities, exact ACLs, dependency ordering, bounded recovery and rollback. These remain target architecture.
+- `docs/WINDOWS_SERVICE_ADAPTER_AUDIT.md` — blob `1151e92cedb433c7725a3978567f979ae1aa2615`.
+  - Explicitly records WinSW/Caddy versions and checksums, service identities, NTFS ACLs, startup dependencies, restart policy, log rotation and rollback as unimplemented.
+  - It permits only a future, separately approved elevated installer design with dry-run/plan output and rollback; do not invoke an installer during preflight.
+
+### Repository search observations
+
+- `WinSW` references are in the target design and service-adapter audit, not an implemented wrapper integration.
+- `sc.exe` appears in target documentation describing possible Windows service operation.
+- Searches for `New-Service`, `StartName`, and `SERVICE_SID_TYPE` returned no implementation matches in the repository search results.
+- No evidence was found for a service account creation/configuration path, service SID configuration, or SCM installation/removal implementation.
+- Search absence is supporting evidence only; the direct package script inventory and PowerShell action allowlist establish the implemented Operations Manager boundary.
+
+### Consolidated disposition
+
+**Stage 17.8.25.99: READ-ONLY AUDIT COMPLETE. SERVICE INSTALLATION MECHANISM: NOT IMPLEMENTED. PRODUCTION: BLOCKED.**
+
+Implemented today:
+- Host/runtime toolchain preflight.
+- Reserved service ID SCM status and inventory.
+- Process/listener observations.
+- Explicit loopback health probes and manifest-driven health scans.
+- Foreground read-only monitor.
+- Source/manifest readiness report that remains blocked.
+
+Not implemented:
+- WinSW/Caddy artifact pinning and signature/checksum verification.
+- SCM installer/uninstaller or lifecycle commands.
+- Dedicated service account/service SID declaration and configuration.
+- Per-service NTFS ACL application and verification.
+- Service dependency/start ordering, recovery/restart policy, bounded stop/drain and rollback.
+- Protected service-specific secret delivery.
+- Installed background monitor/service and boot-time supervision.
+
+No service lifecycle operation, installer, account, ACL or runtime change was performed. No local tests or gates were run in this source-audit stage; no CI workflow was triggered or checked.
+
+### Next stage — 17.8.25.100: pre-installer dependency and evidence matrix
+
+Before any installer design, map each of the seven reserved service IDs to: executable artifact and version/hash, entry point, fixed loopback bind/port, required and conditional dependencies, service-specific account/SID, data/secret paths and exact access modes, health/readiness contract, startup/shutdown order, recovery policy, logs, backup/restore and rollback evidence. Mark each item IMPLEMENTED, SOURCE-DECLARED, TARGET-ONLY, NOT IMPLEMENTED or NOT VERIFIED. Reconcile this matrix with the staging manifest and the existing adapter audit without inventing service identities or ACL grants.
+
+This next stage remains read-only. Do not design or implement an installer, create service accounts, apply ACLs, invoke SCM mutations, install wrappers, provision secrets, start services, or enable production until the owner separately authorizes the corresponding work.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 service lifecycle audit checkpoint in MYSTICOS_HANDOFF.md. Stage 17.8.25.99 is complete: Operations Manager has read-only preflight/status/inventory/health/monitor/readiness commands only; install/start/stop/restart/update/recover and WinSW/SCM installation are not implemented. Production remains BLOCKED. Resume read-only at 17.8.25.100 to build the seven-service pre-installer dependency and evidence matrix. Do not install services or modify SCM, identities, ACLs, databases, secrets or runtime configuration."
