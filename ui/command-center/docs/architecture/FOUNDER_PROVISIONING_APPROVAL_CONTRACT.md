@@ -1596,3 +1596,74 @@ Founder session authority propagation, consumer-wide revocation enforcement, in-
 
 This is a bounded current-main source and call-site audit, documentation-only. No test, build, application bootstrap, browser session, server endpoint, service, command, or runtime was executed. No credential, identity, session, database, WAL/SHM file, backup, secret, key, token, proof, nonce, or receipt was created, read from a live host, or changed. No local filesystem, Windows ACL, process, service, or environment variable was inspected. No workflow or CI run was triggered or inspected. No runtime, source, package, schema, configuration, ACL, or existing data was changed.
 
+## 17.8.32. Runtime command dispatch, handler registration, and authorization-boundary audit
+
+**Audit scope:** current `main` source for the RuntimeCommandBus / RuntimeCommandRegistry execution path, registration modules, representative handlers, ActionExecutor, and CommandExecutor. This is a bounded source audit; it does not claim every command producer or every dynamically registered handler in the repository has been enumerated.
+
+### 17.8.32.1. Sources inspected
+
+- `src/core/commands/RuntimeCommandBus.ts`
+- `src/core/commands/RuntimeCommandRegistry.ts`
+- `src/core/commands/registerCommands.ts`
+- `src/core/commands/handlers/RuntimeCommandHandlers.ts`
+- `src/core/commands/handlers/RuntimeHealingCommandHandlers.ts`
+- `src/core/commands/RuntimeCommandService.ts`
+- `src/core/commands/CommandExecutor.ts`
+- `src/core/commands/RuntimeCommand.ts`
+- `src/core/commands/index.ts`
+- `src/core/autonomy/ActionExecutor.ts`
+- `package.json` command-center scripts
+
+### 17.8.32.2. Direct dispatch findings
+
+1. `RuntimeCommandBus.dispatch(command)` invokes `runtimeCommandRegistry.execute(command.type, command.payload)` before iterating registered bus handlers. The dispatch boundary does not receive an authenticated Founder principal, server-session proof, authorization decision, capability grant, or revocation generation.
+2. `RuntimeCommandRegistry.execute(id, payload)` resolves a handler from an in-memory `Map`, invokes it directly, and returns a boolean indicating whether a handler existed. It has no authorization callback, identity/session resolver, policy evaluation, or audit receipt requirement.
+3. `RuntimeCommandRegistry.register()` is a public method on the exported singleton. The inspected implementation does not bind a registration to a verified principal, signed manifest, capability, or policy scope.
+4. `RuntimeCommandBus` constructor registers a handler that calls `commandExecutor.execute()` with the hard-coded `actorId: "FOUNDER-001"`. That constant is not authenticated caller identity and cannot prove that the actual dispatcher is the Founder.
+5. `CommandExecutor.execute()` looks up a command in a separate `commandRegistry`. If it exists, it records `access_granted` and returns success; the inspected method does not evaluate Founder authorization or execute the registered command handler. Its audit label therefore represents lookup/acceptance in this code path, not proof of authorized side-effect completion.
+6. `RuntimeCommandService` adds an activity log after bus dispatch. Activity logging is not an authorization control or independent security receipt.
+7. `ActionExecutor.execute()` generates a runtime command and dispatches it through the same bus. It returns `success: true` after dispatch without receiving a structured authorization or handler-completion result from the bus.
+
+### 17.8.32.3. Registered handler impact
+
+- `RuntimeCommandHandlers.ts` registers `REFRESH_RUNTIME`, `CLEAR_EVENTS`, `INITIALIZE_SPATIAL`, and `ACTIVATE_COMPANION`; the handlers emit runtime activity events.
+- `RuntimeHealingCommandHandlers.ts` registers status, analyze, and execute handlers. The execute handler obtains the runtime-healing service from the Kernel and calls `service.command.execute()`; no Founder session or capability check appears at this registry boundary.
+- `registerCommands.ts` imports handler modules for registration and calls `registerRuntimeCommandService()`. The registration guard prevents repeated initialization; it does not authorize dispatch.
+- The separate `src/core/command/registerCommands.ts` registers another command set, including `AUTONOMOUS_OPERATION` and `COUNCIL_WORK`. Its existence demonstrates a second command abstraction; this section does not conflate that registry with `RuntimeCommandRegistry` or claim their handlers share the same authorization semantics.
+
+### 17.8.32.4. Async execution and result semantics
+
+The runtime handler type is declared as returning `void`, while an inspected healing handler is `async`. Registry execution calls the handler without awaiting or propagating a completion result. The bus then runs its own handlers and does not return a structured outcome. Consequently, dispatch completion is not evidence that an asynchronous side effect completed, failed, or was durably recorded. A caller such as `ActionExecutor` can report success even though the bus does not establish handler completion.
+
+### 17.8.32.5. Security consequences
+
+- A caller able to reach the exported runtime bus/registry can invoke registered handlers without the inspected path proving a current Founder session.
+- A stale or fabricated UI SecurityContext is not needed to exploit a registry path that accepts only command type and payload; the registry itself has no identity parameter.
+- Hard-coded `FOUNDER-001` attribution can make activity appear Founder-originated without authenticating the actual caller.
+- `access_granted` in `CommandExecutor` must not be interpreted as a policy decision or proof of successful execution.
+- Async side effects can outlive the dispatch call; a later revocation cannot retroactively stop a handler already invoked. No cancellation, generation check, or in-flight drain protocol is present in the inspected path.
+- This audit does not prove that every registered handler is destructive or that every exported path is reachable from an untrusted remote caller. It establishes that the inspected central registry/bus boundary itself does not enforce Founder authorization.
+
+### 17.8.32.6. Required design before implementation
+
+1. Inventory every command producer, registry registration, handler, dynamic import, and direct handler invocation; classify read-only, state-mutating, external side-effect, and privileged operations.
+2. Establish one mandatory authorization boundary at or below the handler invocation point. It must resolve the current server-authenticated Founder identity and current revocation state; caller-supplied context, actor strings, command payload claims, and UI state are not authority.
+3. Bind each command to an explicit operation/capability policy and exact resource scope. Unknown commands and unclassified handlers fail closed.
+4. Replace hard-coded actor attribution with a verified principal plus separately recorded initiating component/operator; reject missing or mismatched identity rather than assigning a default Founder.
+5. Make dispatch result semantics explicit: await asynchronous handlers, propagate failure, and distinguish accepted, authorized, started, completed, failed, and indeterminate outcomes.
+6. Define in-flight revocation behavior: authorization generation/lease, cancellation where safe, checks immediately before irreversible side effects, and bounded drain/abort semantics. Do not claim that revocation can undo an already committed external effect.
+7. Produce audit evidence that binds principal, session/revocation generation, command ID/type, payload digest, policy decision, handler identity/version, side-effect target, start/end state, and independent receipt where required. Do not treat local activity logs as independent evidence.
+8. Add adversarial tests for direct registry invocation, direct bus dispatch, forged actor IDs, stale context, revoke-before-dispatch, revoke-after-authorization/before-side-effect, async rejection, handler timeout, duplicate dispatch, unknown command, and partial side-effect failure.
+9. Keep this authorization domain separate from Founder first-enrollment approval, Zalo Step-up HMAC, Shared Notes keys, and release-provenance signing.
+
+### 17.8.32.7. Disposition
+
+**Runtime command registry authorization: NOT ENFORCED at the inspected dispatch boundary.**  
+**Hard-coded Founder actor attribution: PRESENT.**  
+**Async completion/result integrity: NOT ESTABLISHED.**  
+**In-flight revocation/cancellation: NOT ESTABLISHED.**  
+**Universal command inventory: INCOMPLETE; bounded source audit only.**  
+**Founder provisioning and runtime authorization implementation: NOT AUTHORIZED by this documentation audit.**
+
+Documentation-only change. No runtime handler, registry, bus, command, security context, session, credential, key, token, database, service, configuration, or existing data was changed. No command handler was executed, no provisioning/revocation operation was run, and no GitHub Actions workflow or CI run was triggered or inspected.
+
