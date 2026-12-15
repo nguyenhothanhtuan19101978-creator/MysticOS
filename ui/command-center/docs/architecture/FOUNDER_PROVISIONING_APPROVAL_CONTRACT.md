@@ -572,3 +572,44 @@ Read-only inspection of current `main` covered `scripts/mysticos-auth-setup.ps1`
 5. Keep implementation, provisioning, key generation/import, ACL changes, and service activation unauthorized by this documentation review.
 
 This section records source-level and historical-evidence boundaries only. No local ACL was read or changed, no key or trust anchor was created/imported/pinned, no credential/identity was provisioned, and no existing data or runtime configuration was modified.
+
+
+#### 17.8.11 Backup/restore, rollback, and trust-state recovery audit
+
+Read-only review of the Founder credential store, Founder identity registry, Founder session store, Founder Step-up service nonce store, their focused tests, the Zalo Founder Step-up operations runbook (section 7), and the Windows 11 operations design identified the following current behavior and gaps.
+
+**Existing backup guidance**
+
+- The Zalo Founder Step-up runbook requires a SQLite-consistent online backup or clean shutdown of both services before offline copies; it explicitly warns against copying only a live main SQLite file while WAL mode is active.
+- It recommends a coordinated recovery set containing the Founder identity registry, Founder service nonce DB, Zalo auth DB, and Founder credential file; encrypted backups; access controls independent from the production host; and isolated restore rehearsal.
+- It warns that restoring an older Founder nonce DB or Zalo proof-nonce/session DB can omit consumed replay nonces. Its prescribed response for that Zalo Step-up domain is to rotate both Founder Step-up keys, update both services, validate the identity registry/audit chain, and verify old-key rejection before reopening step-up traffic.
+- The runbook is operational guidance, not evidence that an automated backup pipeline, immutable backup retention, restore orchestration, or independent rollback checkpoint is implemented. No such Founder-specific backup/restore implementation was established by this source review.
+
+**Identity rollback risk**
+
+- The identity registry stores ACTIVE/REVOKED state and its audit chain in the same SQLite database. Its triggers enforce one-way revocation and immutable audit rows within that database state.
+- Restoring an earlier, internally consistent database snapshot can restore an identity to its earlier ACTIVE state and remove later revocation/audit events. The local hash chain can still validate because the restored snapshot is a valid historical chain. The inspected design has no independent monotonic revocation checkpoint or external witness that proves the restored database is current.
+- Therefore, successful schema checks or `verifyAuditIntegrity()` alone cannot establish freshness or anti-rollback. After a suspected rollback, Founder identity resolution must remain unavailable until the restored state is reconciled against independently retained revocation/audit evidence.
+
+**Replay-state rollback risk**
+
+- The current Founder Step-up service nonce store persists consumed request nonces in SQLite and uses a transaction for one-time consumption. Its tests cover one-time use and persistence across close/reopen, but do not establish safety after restoring an older database snapshot.
+- The existing runbook's dual-key rotation response applies only to the existing Zalo Step-up protocol. It must not be copied into Founder Provisioning Approval as a substitute for a Founder-specific anchor/revocation protocol, and no Step-up key, purpose, issuer, or audience may be reused.
+- The proposed Founder approval ID/nonce consumption journal does not yet exist. Restoring an old journal in a future implementation could make previously consumed approvals appear unused unless an independent anti-rollback mechanism prevents acceptance.
+
+**Recovery-set consistency and session effects**
+
+- The runbook's coordinated recovery-set recommendation does not itself prove that separate files and SQLite databases were captured at one atomic instant. A future backup process must define a consistency barrier, service quiescence or SQLite-aware snapshots, manifest binding, and exact inventory of credential, identity registry, sessions, nonce stores, journal, audit evidence, and trust/revocation state.
+- Restoring an older Founder session database can resurrect sessions that were created before the backup point and may omit later logout/session deletion events. Session restoration must therefore be treated as authentication-sensitive; the recovery policy should invalidate all pre-restore sessions or otherwise prove their freshness before any service accepts them.
+- Credential and identity state must be reconciled as a pair. A credential file alone does not establish an active identity; an active identity row alone does not establish possession of the matching credential. Mismatch, partial restore, or uncertain restore point must block Founder authentication and provisioning.
+
+**Founder-specific anti-rollback requirements before implementation**
+
+1. Maintain an independently protected, monotonic trust-state record covering anchor ID/version, revoked anchors, approval consumption checkpoint, and the latest accepted evidence sequence. The record must not be restorable from the same backup domain as the local journal or identity registry.
+2. Bind every backup manifest to a unique backup ID, creation time, exact environment, inventory of included stores, per-artifact digest, schema/version metadata, and the independently observed trust-state checkpoint. Authenticate the manifest using a separately controlled mechanism; do not place signing authority in the ordinary Founder runtime.
+3. Reject restore if the backup checkpoint is older than the independent trust-state checkpoint, if any anchor is revoked/rolled back, if approval consumption freshness cannot be established, or if the evidence destination is unavailable. Do not reset the independent checkpoint to match a restored local database.
+4. Treat any uncertain or partial restore as `IN_DOUBT`; keep Founder authentication/provisioning blocked pending independent reconciliation. Never auto-replay a credential/identity mutation or automatically re-enable an identity from backup.
+5. Define session invalidation after restore, credential/identity pair reconciliation, revocation evidence replay, and a witnessed isolated restore drill before production authorization.
+6. Keep Zalo Step-up key rotation confined to its existing purpose. Define separate Founder provisioning anchor rotation/revocation and recovery semantics; if custody or monotonic freshness cannot be proven, stop and require a new independently authorized trust establishment.
+
+This audit records source-level behavior and design requirements only. It does not implement backups, restore tooling, journals, monotonic checkpoints, trust anchors, key rotation, revocation, provisioning, or any data mutation. Founder provisioning remains unauthorized.
