@@ -2776,3 +2776,72 @@ Read-only audit checkpoint covering stages 17.8.25.13–17.8.25.17 against GitHu
 Work is paused at the end of stage 17.8.25.17. Stage 17.8.25.18 (production composition, service identity, and runtime activation boundary audit) is only the proposed next stage; it has not been performed. Resume only on an explicit instruction.
 
 This checkpoint was a GitHub-source review and documentation update only. No application source/configuration changes, tests, Prettier, ESLint, TypeScript/build gates, provisioning/revocation commands, service operations, production DB access, ACL inspection, or runtime verification were performed. No CI workflow was triggered or checked.
+
+
+
+## 2026-12-15 — Machine-transfer checkpoint: Windows service data roots and shared SQLite registry
+
+This checkpoint records the completed read-only audit discussion through stages 17.8.25.96–17.8.25.97 and pauses work for a machine change. It is a source/documentation checkpoint only; it does not authorize provisioning, service installation, production activation, ACL changes, database operations, or implementation.
+
+### Repository state at documentation update
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Target branch: `main`; no branch or pull request created.
+- GitHub `main` immediately before this handoff update: `f57da38ddce260b40bc3ab98d7d3dcb3162beb4e`.
+- The handoff file was fetched from `main` at blob `9cfb88fd61c83925260db65979673d2e367445d7`; this update is committed directly to `main`. Record the resulting commit SHA from the GitHub update response.
+- No local checkout was inspected in this session. Do not assume either machine's working tree is clean, synchronized, or free of untracked files/backups.
+
+### Stage 17.8.25.96 — Service data roots, secret delivery and NTFS ACL boundary
+
+Read-only audit disposition:
+
+- The Windows service manifest is an inventory, not an installable deployment contract. Service entries remain blocked; install and production activation authorization remain false.
+- Local Founder Auth setup ACLs cover the interactive operator SID and SYSTEM. This is not per-service identity isolation.
+- Zalo's SQLite ACL helper applies restrictive ACLs to its own database directory/database and existing sidecars, granting the current process SID, SYSTEM and local Administrators. It does not establish the required access contract for the shared Founder identity registry.
+- Founder credential/SQLite persistence checks do not establish equivalent Windows NTFS ACL enforcement under a dedicated Founder service identity.
+- Production secrets are named through environment-variable contracts; a protected, service-specific secret-delivery mechanism was not established by the reviewed evidence. Do not record or expose secret values in this handoff.
+- SQLite WAL/SHM, backup, log and restore-file permissions under actual service identities remain unverified.
+- Zalo's configured database path has a contract gap: the manifest expects an absolute production path, but the reviewed startup path trims and passes the override without independently enforcing absolute-path semantics. The fallback is resolved from `process.cwd()`; do not assume the runtime path is the manifest's intended data root.
+- No Windows ACL was inspected or changed, and no service/process was started.
+
+**Disposition:** data-root inventory and some application-level permission helpers exist; service-SID isolation, shared-registry ACL, WAL/SHM and backup/log ACLs, protected secret delivery, and actual production path resolution remain NOT VERIFIED or NOT IMPLEMENTED. Deployment remains BLOCKED.
+
+### Stage 17.8.25.97 — SQLite ownership, migration and shared-registry lifecycle
+
+Read-only source-audit disposition:
+
+- Founder Auth remains the writable owner of the Founder identity registry. Its writable registry implementation owns schema initialization/migration behavior.
+- Zalo step-up now uses the dedicated `SqliteFounderIdentityReadOnlyResolver` recorded in the preceding implementation checkpoint. It opens an existing database read-only, validates schema objects/version, verifies the audit chain and resolves only active, verified Founder identities. It has no provision/revoke API.
+- Founder Auth and the operator CLI retain the writable registry implementation for their respective authorized mutation paths. Therefore there is one schema implementation/owner boundary, but not a single writer process: Founder Auth and the operator CLI are both intended writer entry points.
+- Zalo's resolver must not create or migrate the registry. Do not grant Zalo directory write access solely to create WAL/SHM sidecars.
+- Read-only WAL access depends on sidecar availability and SQLite/Windows VFS behavior. The source-level resolver and tests do not prove that a restricted Windows service SID can read a live WAL database through clean/unclean Founder shutdown and Zalo restart cycles.
+- The bootstrap source orders Founder Auth before Zalo when the optional linked step-up configuration is enabled. This is not evidence of a Windows SCM dependency or of actual installed-service startup ordering.
+- The runbook describes coordinated SQLite-aware backup or clean-shutdown copying and key rotation after nonce rollback. No automated backup, restore drill, or production ACL evidence was established.
+- Source-level tests cover read-only write denial/live revocation and process-separated step-up behavior; no tests were executed as part of this handoff update. Do not report fresh PASS from this audit.
+
+**Disposition:** connection-level read-only separation is implemented in source; Windows service-identity/WAL/SHM behavior, SCM ordering, coordinated backup/restore, and production concurrent-revocation behavior remain NOT VERIFIED. Shared-registry production deployment remains BLOCKED.
+
+### Consolidated security and deployment boundary
+
+- Founder provisioning: **NOT AUTHORIZED**.
+- Production activation / Windows service installation: **NOT AUTHORIZED**.
+- Shared Founder registry deployment under separate Windows service identities: **BLOCKED**.
+- Do not generate/import/rotate Founder keys; provision/revoke identities; alter credentials, databases, backups, ACLs, service identities, secrets, ports, proxy topology, or runtime configuration.
+- Preserve all existing local modifications, untracked files, backups, lock/temp files and databases. Never use destructive synchronization or blanket staging.
+- Do not infer local machine state from GitHub state or from the other machine.
+
+### First actions after moving to the next machine
+
+1. Locate the actual MysticOS checkout; do not assume a drive letter or path.
+2. Before fetching, pulling, switching, or editing, inspect the local branch, HEAD, remote-tracking SHA and full working tree. Preserve every modified/untracked/ignored artifact and backup. Do not use reset, clean, stash, restore, or force operations.
+3. Read this handoff and the current `docs/MYSTICOS_DEVELOPMENT_PROTOCOL.md` from GitHub `main`; compare them with the local checkout without overwriting local work.
+4. Fetch only after local state has been recorded. Reconcile divergence deliberately; fast-forward only when safe. Keep all work on `main`.
+5. Resume with **17.8.25.98 — Windows service identity isolation and ACL contract**, read-only first. Verify service manifest IDs, actual service account/SID configuration evidence, and exact per-path ACL declarations. Distinguish source/script intent from actual Windows ACL evidence. Do not install services or change ACLs.
+6. Only after that source audit, define the required Windows integration evidence for Founder writer + Zalo read-only reader: main DB and WAL/SHM permissions, sidecar present/missing, clean/unclean shutdown, restart ordering, live revocation visibility, and proof that Zalo cannot write. Actual validation requires explicit authorization and the target Windows service identities.
+7. Keep provisioning, service installation, production activation, and all live database/secret operations blocked unless separately authorized.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-15 Machine-transfer checkpoint in MYSTICOS_HANDOFF.md. First inspect and preserve the new machine's complete local working tree and branch state before synchronization. Stages 17.8.25.96–.97 are documented; resume read-only at 17.8.25.98, verifying Windows service identity and per-path ACL evidence. Do not provision, install services, activate production, or change ACLs/databases/secrets."
+
+No source/configuration changes, local gate runs, tests, service operations, provisioning, database access, ACL inspection, or CI actions were performed for this handoff update.
