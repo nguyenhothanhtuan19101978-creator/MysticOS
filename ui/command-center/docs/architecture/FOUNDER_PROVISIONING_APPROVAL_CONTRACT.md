@@ -677,8 +677,8 @@ This targeted source audit checks whether the planned approval ceremony is enfor
 - `package.json` exposes two direct operator commands: `founder:provision` runs `tools/founder-auth-server/provision-founder.ts`, and `founder:identity:provision` runs `tools/founder-auth-server/provision-founder-identity.ts`.
 - `provision-founder.ts` directly constructs `FileFounderCredentialStore` and calls its public `provision()` method after collecting the Founder ID, device fingerprint, and secret. The command does not verify or consume the candidate approval envelope.
 - `FileFounderCredentialStore.ts` explicitly assigns trusted provisioning authorization to its caller. The store enforces create-once persistence, but it is not itself an approval-verification boundary.
-- `provision-founder-identity.ts` directly calls `SqliteFounderIdentityRegistry.provisionFounder() after collecting an OS username, free-form reason/ticket, and confirmation phrase. It does not verify or consume a signed approval.
-- `SqliteFounderIdentityRegistry.provisionFounder() enforces its local data and audit invariants, not owner approval authenticity. The direct CLI call therefore remains a path around the future ceremony.
+- `provision-founder-identity.ts` directly calls the registry's `provisionFounder()` method after collecting an OS username, free-form reason/ticket, and confirmation phrase. It does not verify or consume a signed approval.
+- The registry's `provisionFounder()` method enforces its local data and audit invariants, not owner approval authenticity. The direct CLI call therefore remains a path around the future ceremony.
 - Targeted repository code-search results found the above two production CLI mutation call sites. Other direct calls found in the search results are test fixtures and integration tests that construct temporary stores/registries. This is bounded search evidence, not a proof that no dynamically loaded, generated, or otherwise unindexed caller exists.
 
 **Security consequence**
