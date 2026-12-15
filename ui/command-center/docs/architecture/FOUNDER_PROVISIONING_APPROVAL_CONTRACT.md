@@ -534,3 +534,41 @@ The current implementation and tests were inspected on `main`:
 6. Before any implementation authorization, add deterministic fault-injection tests for every durable-write boundary, concurrent duplicate approval attempts, crash/restart in every state, partial credential creation, SQLite rollback/reopen, unavailable independent evidence, and unavailable/stale/revoked anchor state. Every ambiguous outcome must fail closed without retrying protected mutation.
 
 This is a source-and-test coverage assessment, not a claim that the current stores are defective for their existing scoped responsibilities. It does not add replay protection or change any persistence behavior. The Founder approval coordinator remains unimplemented and provisioning remains unauthorized.
+
+
+#### 17.8.10 Windows ACL and Founder trust-anchor custody source audit
+
+Read-only inspection of current `main` covered `scripts/mysticos-auth-setup.ps1`, its isolated PowerShell harness, the Founder Auth operations runbook, `FileFounderCredentialStore.ts`, `SqliteFounderIdentityRegistry.ts`, and the recorded Windows ACL checkpoint in `docs/continuity/MYSTICOS_HANDOFF.md`.
+
+**What the local setup script actually enforces**
+
+- The local setup script derives the current interactive Windows user's SID and applies `icacls.exe /inheritance:r /grant:r` to five directories, granting Full Control to that SID and SYSTEM; it applies the same two-principal pattern to the generated local configuration file.
+- The script checks the `icacls.exe` exit code. It does not read back the resulting DACL with `Get-Acl`, enumerate every ACE, validate effective access, or prove that no unexpected explicit ACE remains.
+- The isolated setup harness replaces `icacls.exe` with a stub that returns success/failure. Its tests establish control-flow behavior when that command reports success or failure; they do not validate Windows ACL semantics or the resulting DACL.
+- The script's `DataRoot` is `data\\auth-local` beneath the repository root. The Founder Auth operations runbook separately requires a dedicated data root outside the repository and outside web-served directories. The local setup layout and the operations runbook therefore describe different placement profiles; local setup success must not be treated as production storage compliance.
+- The setup ACL grants the interactive user's SID and SYSTEM, not a separately identified non-interactive Founder Auth service SID or a designated recovery operator. It is a local-development setup, not the production least-privilege ACL model.
+- `FileFounderCredentialStore` and `SqliteFounderIdentityRegistry` skip POSIX mode enforcement on Windows. The inspected Founder store constructors do not independently apply or verify NTFS ACLs. The operations runbook assigns this responsibility to deployment operations and requires protecting SQLite sidecars and backups as well as primary files.
+
+**Recorded ACL evidence versus present deployment state**
+
+- The continuity handoff records a prior read-only `Get-Acl` inspection of ten local Auth targets, reporting exactly two Allow ACEs (SYSTEM and the then-current interactive account), each with Full Control.
+- That repository note is a historical inspection result, not a live query of the current machine. The raw ACL capture, target SID values, timestamps, and current deployment identity mapping were not available in the inspected source. It cannot establish that ACLs remain unchanged or that the production service identity/recovery operator is correctly represented now.
+- Consequently, the prior local ACL checkpoint does not close the production ACL gate, and no ACL modification or current-host ACL inspection was performed in this audit.
+
+**Founder trust-anchor custody finding**
+
+- The inspected Founder provisioning/runtime sources and operational runbook do not define an implemented Founder-specific trust-anchor import/pin store, independently authenticated owner-to-anchor binding, second-channel fingerprint verification record, anchor version/rollback state, emergency revocation channel, or independent custody evidence ledger.
+- The approval contract's proposed Ed25519/JCS envelope remains a design candidate. It does not itself create a trust anchor, authenticate the owner-to-key binding, or make an approval verifiable.
+- Existing Founder Step-up HMAC keys are operational service credentials for the fixed Zalo step-up purpose. They are not a Founder provisioning trust anchor and must remain separate.
+- Release-provenance signing/keyring mechanisms and Shared Notes trust mechanisms remain separate trust domains; no key, keyring, principal, storage location, or rotation/revocation procedure is authorized for reuse here.
+- No certificate store, TPM, HSM, removable medium, secret manager, Windows service identity, or other custody technology is selected by this audit. Selecting one requires a separate owner/security decision and evidence of independent delivery, pinning, rotation, revocation, backup, and recovery behavior.
+
+**Disposition and required follow-up**
+
+1. Treat the local setup ACL script as a local-development convenience only. Do not infer production ACL compliance from its success output or its stubbed harness.
+2. Before production use, define the exact out-of-repository data root, service SID, recovery-operator SID, SYSTEM/administrator policy, inherited and explicit ACE policy, and access model for SQLite database/WAL/SHM, credential, journal, backups, and containing volume. Verify the final DACL by read-back and effective-access review.
+3. Reconcile the setup-script path with the operations runbook in a separately authorized change; do not relocate existing Auth data as part of this design audit.
+4. Establish the Founder owner-to-anchor binding and independent trust-anchor delivery/pinning/revocation mechanism before any approval artifact can be accepted.
+5. Keep implementation, provisioning, key generation/import, ACL changes, and service activation unauthorized by this documentation review.
+
+This section records source-level and historical-evidence boundaries only. No local ACL was read or changed, no key or trust anchor was created/imported/pinned, no credential/identity was provisioned, and no existing data or runtime configuration was modified.
