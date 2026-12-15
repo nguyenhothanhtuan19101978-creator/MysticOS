@@ -9,6 +9,7 @@ export function shutdownHttpServer(
   resources: CloseResources,
   onFailure: (failure: HttpServerShutdownFailure) => void,
   gracePeriodMs = 5_000,
+  onComplete?: () => void,
 ): void {
   const forceCloseTimer = setTimeout(
     () => server.closeAllConnections(),
@@ -24,5 +25,6 @@ export function shutdownHttpServer(
       onFailure("resource-cleanup");
     }
     if (error) onFailure("server-shutdown");
+    onComplete?.();
   });
 }
