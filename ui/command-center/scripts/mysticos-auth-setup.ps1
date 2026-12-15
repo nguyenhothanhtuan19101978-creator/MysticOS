@@ -100,8 +100,18 @@ $Config = $Config.Replace('__SERVICE_KEY__', (Quote-PowerShellLiteral $ServiceKe
 [System.IO.File]::WriteAllText($ConfigPath, $Config, (New-Object System.Text.UTF8Encoding($false)))
 & icacls.exe $ConfigPath /inheritance:r /grant:r ('*' + $UserSid + ':F') '*S-1-5-18:F' | Out-Null
 if ($LASTEXITCODE -ne 0) {
-    Remove-Item -LiteralPath $ConfigPath -Force -ErrorAction SilentlyContinue
-    Stop-Setup 'Could not protect generated key file. The file was removed.'
+    try {
+        Remove-Item -LiteralPath $ConfigPath -Force -ErrorAction Stop
+    }
+    catch {
+        # Verify the generated key file's state below; never assume removal succeeded.
+    }
+
+    if (Test-Path -LiteralPath $ConfigPath -PathType Leaf) {
+        Stop-Setup ('Could not protect generated key file. Cleanup failed; the generated key file remains at: ' + $ConfigPath + '. Remove or secure it manually before continuing.')
+    }
+
+    Stop-Setup 'Could not protect generated key file. The generated file was removed.'
 }
 
 Write-Host ''
