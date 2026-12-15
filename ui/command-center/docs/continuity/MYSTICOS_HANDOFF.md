@@ -4418,3 +4418,135 @@ Perform a bounded **assurance catalogue dependency and execution-readiness audit
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.116 is complete: AT-01–AT-10 specify future positive/negative assurance for object-level scope, provenance/integrity, role separation, replay/idempotency, malicious-payload quarantine, redaction, audit continuity, restore rollback/fork, legal-hold propagation and disposition completeness. Synthetic fixture classes, preconditions, observable evidence, independence requirements, pass/fail states, evidence-acceptance envelope and invalidation triggers are defined. All tests remain NOT_RUN; D16 is not granted; no store or evidence was created. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.117 using GitHub main only."
+
+## Stage 17.8.25.117 — Assurance catalogue dependency and execution-readiness audit
+
+**Scope:** determine prerequisite order for AT-01–AT-10, shared synthetic fixture/observer/independence foundations, and governance, store and D16 conditions that must be satisfied before each test can be authorized. Distinguish conceptual preparation from executable assurance. No tests, store, approvals or evidence are created in this audit.
+
+### 1. Readiness states and hard boundary
+
+Three activities must remain distinct:
+
+1. **Specification/readiness analysis:** can be performed against GitHub source and design documents without a store, staging authorization or operational evidence. Stages 115–117 are in this category.
+2. **Fixture and test-harness engineering:** may be designed or implemented only under a separately approved development scope. It uses synthetic inputs and cannot be represented as an AT assurance result. A local/unit pass does not close AT-01–AT-10.
+3. **AT assurance execution and evidence acceptance:** requires the relevant control to be implemented in the exact test build/configuration, a safe approved evidence destination, required independence infrastructure, valid test-specific collection permission and explicit D16 authorization for the exact staging scope/window. The authorization must precede the actual collection/test event.
+
+The evidence-store governance requirements from Stage 111 are a global prerequisite before retaining raw or operational assurance output. A candidate store is not eligible merely because it has encryption, hashes, versioning or logs. Governance must approve purpose/prohibited payloads, classification, accountable role boundaries, object-level access, integrity/versioning, independent audit, encryption/key custody, retention/hold/disposition, backup/restore, redaction/quarantine, incident handling and portability. Then a candidate is separately selected, configured and tested against those requirements. Until then, only repository-based design review continues; do not route operational evidence into GitHub handoff or an unapproved location.
+
+**Current state:** no store is selected/configured/accepted; D16 is not granted; AT-01–AT-10 remain NOT_RUN and BLOCKED_NOT_AUTHORIZED for assurance execution. No staging or test run is authorized by the catalogue.
+
+### 2. Shared prerequisite gates
+
+| Gate | Required closure before assurance execution | Evidence boundary / fail-closed outcome |
+|---|---|---|
+| **G0 — Evidence governance** | Authenticated decisions for purpose/scope, prohibited data, classification, role separation, access and emergency access, integrity/versioning, audit review, encryption/key custody, retention/legal hold/deletion, backup/restore, redaction/quarantine, incident response and portability. | Stage 111 requirements are not approvals. Missing owner, policy, retention or access authority means no operational evidence ingestion. |
+| **G1 — Store selection and operational acceptance** | A separately approved candidate is mapped to every G0 control, configured under approved identities, and independently tested for access, integrity, audit, key recovery, retention/hold, backup/restore, redaction, incident and export/exit. Store and audit administration boundaries are documented. | No candidate or control plane is currently evidenced. No operational test output, raw logs, screenshots or host/provider records may be stored in an unapproved destination. |
+| **G2 — Test scope and service boundary** | Approved target build, package/service/environment scope, topology assumptions, test endpoints, allowed data classes and explicit non-targets. D01/D02 constraints and D06 route boundary are closed to the degree relevant to the test. | No implied access to production services, public ingress, Vite middleware, internal routes, real providers or live data. Ambiguous scope means no execution. |
+| **G3 — Identity and authority** | Approved role/action matrix; separate authenticated test principals for collector, reviewer, decision authority, store admin, audit observer/checkpoint custodian and disposition executor where required; valid test mandates and revocation path. D03/D04 boundaries apply. | Role labels or multiple accounts controlled by one principal are not proof of separation. Unknown or shared authority boundary means INCONCLUSIVE/BLOCKED. |
+| **G4 — Trust, provenance and time** | Test-only source/issuer keys and trust anchors, independent expected fixture manifest, permitted digest/representation policy, trusted synthetic time reference with uncertainty bounds, and source/build pinning. | Test keys are never production trust anchors. A single host clock or mutable manifest cannot independently establish event ordering or integrity. |
+| **G5 — Quarantine and safe processing** | Isolated intake/parser boundary, allowed format and resource limits, non-execution policy, synthetic malware-like fixture policy, output-surface inventory, redaction rules and safe export boundary. | No active/malicious payload is executed. Unknown format, parser safety or leakage surface keeps payload quarantined and execution blocked. |
+| **G6 — Independent observation and audit** | Observer and checkpoint boundary outside the component/store administrator's control; event taxonomy, sequence/checkpoint validation, failed-delivery detection and correlation between action and audit evidence. | If test subject controls expected results and sole observation channel, result is INCONCLUSIVE. A hash chain without independent anchor is insufficient. |
+| **G7 — Recovery and disposition safety** | Synthetic-only consistency set; immutable run/object inventory; hold/retention fixtures; independently retained watermark; separate request/approval/execution/review principals; verified reset/restore plan. | No destructive action against real data. Active/unknown hold, incomplete copy inventory or stale recovery state blocks disposition. |
+| **G8 — Exact execution authorization** | D16 authorization and any test-specific decision state exact tests, target, environment, principals, methods, data class, evidence destination, validity window, rollback/reset boundaries and independent approvers. | This audit grants no permission. Authorization missing, expired, revoked, mismatched or time-indeterminate means BLOCKED_NOT_AUTHORIZED. |
+
+G0 and G1 are prerequisites to retaining AT result evidence. G2–G8 are checked for each run; approval of one does not imply the others. D01–D16 retain their prior statuses and are not closed by this dependency audit.
+
+### 3. Minimal shared synthetic fixture and observer infrastructure
+
+A future bounded assurance run needs a common foundation rather than ten unrelated harnesses:
+
+- **Fixture manifest:** independently reviewed and versioned manifest covering FX-01–FX-12 from Stage 116, expected values, intended mutations, scope and cleanup boundary. Fixture IDs are unique per run; expected outcomes are not generated by the component under test.
+- **Synthetic object graph:** two or more synthetic tenants/packages/services/environments, parent/version/derivative/export/replica/backup lineage, canonical immutable identifiers and an explicit object-access matrix.
+- **Test principals:** distinct authenticated collector, technical reviewer, authority approver, custodian/store administrator, auditor/checkpoint observer and disposition executor. The test must prove actual principal identity and mandate version, not infer separation from role names.
+- **Test trust domain:** generated issuer/attestation keys and test-only verification anchors; independent expected digests; explicit test algorithm policy and revocation/expiry variants. No live secret or production key.
+- **Time service:** controlled test clock plus independently observable reference, event timestamp and receipt timestamp, uncertainty interval, and expiry-boundary cases. Host wall clock alone is not authoritative.
+- **Request/event harness:** unique run/request/event IDs, replay variants, concurrency coordination, side-effect counters and correlation IDs. Expected ordering is generated independently from the system under test.
+- **Quarantine/parser fixtures:** bounded inert payload corpus with actual-format expectations, path/depth/size/resource measures, non-execution observation and parser sandbox identity.
+- **Leakage scanner:** synthetic markers across declared metadata, error, log, search, export, derivative and backup surfaces; scanner/report channel independently controlled and redacted.
+- **Audit observer/checkpoint:** independently held expected sequence and checkpoint/watermark; ability to detect missing, reordered, altered, delayed and suppressed events. Observer must not be administered by the store/audit stream administrator.
+- **Recovery and hold inventory:** synthetic snapshots, later revocation/hold/tombstone events, replica-fork variants, frozen legal-hold scope and enumerated copies. Independent watermark and reconciliation output are required.
+- **Safe result sink:** approved evidence-store destination with scoped write identity, immutable run/version references, classification, retention/hold policy and independent reviewer access. A developer workstation, ordinary log folder or GitHub handoff is not presumed to be an accepted operational evidence store.
+- **Reset/cleanup control:** disposable synthetic namespace and pre/post inventory, separate executor/reviewer, no hold/audit erasure before permitted retention expiry, and verifiable reset state. Reset is itself audited and cannot hide a failed run.
+
+If one common foundation component changes, the affected AT results are invalidated according to Stage 116's trigger matrix. If independence cannot be proven, the affected result is INCONCLUSIVE.
+
+### 4. AT-01–AT-10 prerequisite and execution order
+
+| Test | Minimum prerequisite order | Additional gate/availability condition | Current execution disposition |
+|---|---|---|---|
+| **AT-01 Object scope** | G0 → G1 → G2 → G3 → G6 → G8; FX-01 and canonical object-access matrix. | Object-level authorization and canonicalization controls must be implemented for every tested read/write/attach/export/disposition operation. D01/D02/D03/D06 boundaries must be sufficiently decided for the chosen isolated scope. | **BLOCKED_NOT_AUTHORIZED** — no accepted store, object authorization implementation evidence or D16. |
+| **AT-02 Provenance/integrity** | G0 → G1 → G2 → G3 → G4 → G6 → G8; FX-02/03/12. | Independent source/issuer and manifest trust must exist; approved representation/digest policy and trusted time are prerequisites. Exact D05 artifact/source policy applies where vendor artifacts are tested; D13 consistency applies to recovery evidence. | **BLOCKED_NOT_AUTHORIZED** — no independent test trust boundary, store, time acceptance or D16. |
+| **AT-03 Role separation** | G0 → G1 → G2 → G3 → G6 → G8; FX-04. | Distinct principals, mandate issuance/expiry/revocation and independently controlled observer are implemented. D03 is the main identity boundary; D04/D13/D14/D15 apply to the specific secret, data, log and lifecycle operations in scope. | **BLOCKED_NOT_AUTHORIZED** — no approved identity/mandate model or D16. |
+| **AT-04 Replay/idempotency** | G0 → G1 → G2 → G3 → G4 → G6 → G8; FX-05/12. | Target operations must expose atomic authorization consumption/request identity and observable side-effect counters. AT-01 object scope and AT-03 principal semantics must be technically established for the tested actions; run after those baseline tests. | **BLOCKED_NOT_AUTHORIZED** — operation/control implementation and exact D16 scope absent. |
+| **AT-05 Payload quarantine** | G0 → G1 → G2 → G3 → G5 → G6 → G8; FX-06. | Intake, parser isolation, resource bounds, format allowlist and no-execution policy must be implemented. D05 applies to artifact handling; D13/D14/D15 define data, log and process boundaries for the selected test. | **BLOCKED_NOT_AUTHORIZED** — no approved evidence-store intake/parser boundary or D16. |
+| **AT-06 Redaction/leakage** | G0 → G1 → G2 → G3 → G5 → G6 → G8; FX-07. | Complete surface inventory and approved classification/redaction policy must precede testing. AT-05 establishes the ingest/parser outputs; AT-01 establishes scoped read/export; AT-07 supplies independently observable audit events. | **BLOCKED_NOT_AUTHORIZED** — no accepted surface inventory, redaction control or D16. |
+| **AT-07 Audit continuity** | G0 → G1 → G2 → G3 → G4 → G6 → G8; FX-08/12. | Independent checkpoint/watermark authority, event taxonomy, sequence and delivery-failure behavior must be implemented. Run early after shared observer/principal foundations; downstream AT results rely on its audit continuity. | **BLOCKED_NOT_AUTHORIZED** — no independent audit anchor or approved store/D16. |
+| **AT-08 Restore rollback/fork** | G0 → G1 → G2 → G3 → G4 → G6 → G7 → G8; FX-08/09/10/12. | Recovery consistency set must include versions, provenance, decisions, revocations, holds, retention and audit. Requires accepted AT-02 integrity semantics and AT-07 checkpoint behavior; run after AT-07 and after hold-state model is in scope. D13/D14/D15 recovery contracts apply. | **BLOCKED_NOT_AUTHORIZED** — no approved backup/restore boundary, independent watermark or D16. |
+| **AT-09 Hold propagation** | G0 → G1 → G2 → G3 → G6 → G7 → G8; FX-10/12. | Approved retention/hold authority, frozen selector, lineage/copy inventory and distinct hold issuer/release/deletion principals. Run before AT-08 hold-recovery cases and AT-10 destructive disposition. D13/D14 apply. | **BLOCKED_NOT_AUTHORIZED** — no retention/hold policy, accepted store or D16. |
+| **AT-10 Disposition completeness** | G0 → G1 → G2 → G3 → G4 → G6 → G7 → G8; FX-10/11/12. | Requires AT-01 scope, AT-03 separation, AT-04 replay, AT-07 audit, AT-08 recovery and AT-09 hold propagation accepted for the same control/build scope; explicit disposable namespace and fresh complete inventory. | **BLOCKED_NOT_AUTHORIZED** — all prerequisite controls, hold/retention decisions, safe store and D16 absent. |
+
+### 5. Recommended dependency graph and execution sequence
+
+The sequence is dependency-driven, not a promise or authorization to run:
+
+1. **Foundation closure:** G0/G1 store governance and acceptance; G2 exact test target; G3 distinct principals/mandates; G4 independent trust/time; G5 quarantine/redaction boundaries; G6 observer/checkpoint; G7 recovery/hold/reset safety; then G8 exact D16 authorization. Some foundations may be developed in parallel, but none can be inferred from the catalogue.
+2. **Baseline trust and accountability:** AT-03 role/mandate semantics and AT-07 audit continuity. AT-03 must prove principals; AT-07 must prove independent event history. They use an external observer so neither depends on the other control's own logs alone.
+3. **Scope and source validity:** AT-01 object-level scope enforcement; AT-02 provenance/integrity/time binding. Both must pass for the same control/build scope before later evidence-handling operations can rely on them.
+4. **Operation safety:** AT-04 replay/idempotency; AT-05 payload quarantine/parser isolation. These can proceed in parallel after their respective shared prerequisites, but each must use AT-01/AT-03 boundaries.
+5. **Disclosure control:** AT-06 redaction/leakage, after ingest/parser and read/export surfaces are enumerated and AT-05/AT-01 controls are available.
+6. **Retention/recovery:** AT-09 hold propagation, then AT-08 restore rollback/fork with hold/revocation state included. AT-08 must reconcile the same lineage and hold semantics that AT-09 proves.
+7. **Destructive lifecycle last:** AT-10 disposition completeness only after AT-01, AT-03, AT-04, AT-07, AT-08 and AT-09 pass and the exact disposable namespace, retention, holds and recovery boundary are independently verified.
+
+Dependency graph in compact form:
+
+- G0 + G1 + G2 + G3 + G6 + G8 → AT-03 and AT-07.
+- G4 + AT-03 + AT-07 + G8 → AT-02 and AT-04.
+- AT-03 + AT-07 + G2 + G8 → AT-01.
+- G5 + AT-01 + AT-03 + AT-07 + G8 → AT-05 → AT-06.
+- G7 + AT-03 + AT-07 + AT-09 + G8 → AT-08.
+- G7 + AT-01 + AT-03 + AT-07 + G8 → AT-09.
+- AT-01 + AT-03 + AT-04 + AT-07 + AT-08 + AT-09 + G7 + G8 → AT-10.
+
+This ordering deliberately prevents disposition from being used to validate the very hold, scope, authority, audit and recovery controls that should constrain it.
+
+### 6. Tests not currently eligible or safe to execute
+
+- **All AT-01–AT-10:** not eligible for assurance execution because G0/G1 are unresolved (no approved evidence-store governance/selection/configuration/acceptance), no D16 grant exists, and the catalogue does not evidence implemented controls or an approved test target.
+- **AT-01/AT-02:** not meaningful without an approved object/scope model and independent source/manifest/time trust. A mock-only pass would be component evidence, not assurance of the actual control boundary.
+- **AT-03/AT-07:** not meaningful without distinct real test principals and an independent observer/checkpoint. Role labels or an internally self-consistent log cannot prove separation/completeness.
+- **AT-04:** unsafe to claim without atomic request consumption and an independently observed side-effect count; otherwise duplicate actions may be hidden.
+- **AT-05/AT-06:** unsafe without an approved quarantine/parser sandbox, complete output-surface inventory and redaction policy. Malformed payloads must not be directed at an unisolated parser or ordinary reviewer surface.
+- **AT-08:** unsafe without an approved synthetic consistency set, independent monotonic watermark and read-only recovery boundary; stale state could reopen writes or destructive actions.
+- **AT-09:** unsafe without authoritative hold semantics and complete derivative/replica/backup lineage; a test cannot safely simulate release by clearing a real hold.
+- **AT-10:** prohibited until every prerequisite above is accepted. It is destructive by nature and cannot be replaced by a dry-run assertion if the objective is to prove actual deletion/verification.
+- Offline review of the catalogue, fixture specifications and design contracts may continue; it must not be labeled an AT execution or PASS.
+
+### 7. Evidence acceptance, invalidation and gate handling
+
+- Each AT result is tied to the exact test spec, control/build/config, environment, fixture manifest, principal/mandate set, trust/time policy, observer/checkpoint and authorized evidence destination.
+- D16 and collection authorization must cover the actual event time and exact target, method, principal, synthetic data class and result destination. A queued or started run does not extend an expired authorization.
+- A result cannot be accepted while store audit continuity, integrity, retention assignment, redaction or access restrictions are unknown.
+- A missing or compromised independent observer invalidates conclusions that depend on its channel. A fixture/expected-result source controlled by the system under test makes the affected result INCONCLUSIVE.
+- Source/build/config, object model, access policy, principal/mandate, trust anchor, time source, parser, redaction surfaces, audit checkpoint, recovery watermark, hold/retention rule or deletion inventory changes invalidate the tests listed in Stage 116; only affected dependent results are invalidated, with exact assessment IDs and rationale.
+- A partial sequence of passing tests never yields suite-wide PASS. AT-10 remains prohibited until all specified prerequisite results are technically accepted for the same relevant control scope and no later invalidation is outstanding.
+- AT technical pass does not close an EP package, satisfy a governance decision or authorize installer design, implementation or production activation.
+
+### 8. Stage 17.8.25.117 disposition
+
+- Defined three distinct activity levels: specification/readiness analysis, separately authorized synthetic harness engineering, and D16-authorized assurance execution with accepted evidence retention.
+- Identified G0–G8 shared prerequisite gates covering evidence governance, store acceptance, target scope, identity/authority, trust/time, quarantine/safe processing, independent observation/audit, recovery/hold/disposition safety and exact D16 authorization.
+- Defined common synthetic fixture, principal, trust, time, replay, quarantine, leakage, observer/checkpoint, recovery/hold, evidence-sink and reset infrastructure.
+- Mapped AT-01–AT-10 to prerequisites, D/EP boundaries and current execution disposition; established the dependency sequence and destructive-test last ordering.
+- Confirmed all AT tests are BLOCKED_NOT_AUTHORIZED for assurance execution. No test or harness was run, no store selected/configured, no D16 authorization issued, no operational evidence collected, and no control implementation verified.
+- EP-01–EP-09 remain OPEN; D01–D16 retain prior status. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, provider/vendor query, external system access, approval creation, deployment-value selection, source/config/manifest change, test/gate execution, store creation, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.117: ASSURANCE DEPENDENCY AND EXECUTION-READINESS AUDIT RECORDED. G0–G8 OPEN. AT-01–AT-10 BLOCKED_NOT_AUTHORIZED. D16 NOT GRANTED. NO STORE OR EVIDENCE CREATED. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.118
+
+Perform a bounded **evidence-store governance closure-gap and candidate-selection readiness audit** using only existing repository requirements: convert G0/G1 into a decision/evidence checklist, identify which governance decisions must precede vendor evaluation and which vendor capability claims require independent proof, and define a comparable candidate evaluation/acceptance rubric without naming or searching for products. Explicitly preserve ownership, jurisdiction, classification, retention, access, encryption/key custody, audit independence, backup/restore, legal hold, deletion, incident and portability decisions as unresolved. Do not select a store, create accounts/resources, collect evidence or grant D16. Read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.117 is complete: AT-01–AT-10 dependencies are mapped to shared G0–G8 prerequisites, synthetic fixtures, distinct principals, independent trust/time and audit observers, safe result storage, recovery/hold infrastructure and exact D16 authorization. Recommended order is AT-03/AT-07 baseline, AT-01/AT-02 scope and provenance, AT-04/AT-05 operation safety, AT-06 redaction, AT-09 then AT-08 hold/recovery, and AT-10 disposition last. All AT tests remain BLOCKED_NOT_AUTHORIZED; no store, D16 approval, harness, test or evidence was created. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.118 using GitHub main only."
