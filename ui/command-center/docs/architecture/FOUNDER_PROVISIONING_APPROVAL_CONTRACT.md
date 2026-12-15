@@ -152,3 +152,21 @@ Therefore, do not adapt this HMAC key or assertion for provisioning approval, an
 The repository contains a mature *post-enrollment* step-up pattern but still lacks a defined first-enrollment authority. Before implementation, the owner/governance decision must identify both (a) the accountable authority approving the first Founder enrollment and (b) the independently authenticated channel and custody process that delivers the trust anchor to the target host. The two must not be conflated with the operator who runs the provisioning command or the service secret manager that stores runtime keys.
 
 Until that decision exists, no approval issuer, verifier, key generation, token generation, or provisioning integration should be implemented.
+
+
+## 13. Cross-domain trust-governance precedent review
+
+A targeted repository search found two Shared Notes design documents with more explicit trust-anchor governance requirements:
+
+- `SHARED_NOTES_EDGE_PRIVACY_OPERATOR_TRUST_PREFLIGHT_40_18_4.md` requires key administration to be separate from signer invocation; key create/activate/disable/rotate/revoke must use an audited operator workflow and two-person operational approval. It also requires independent trust-anchor delivery, pinned key metadata, documented custodian/resource/version/access policy, rotation and revocation contacts, recovery constraints, and independent test-signature verification.
+- `SIGNER_BROKER_BOUNDARY_DESIGN_40_17_23.md` separates runtime signing permission from key administration, pins the exact key and algorithm, rejects caller-selected key/algorithm, and requires explicit owner approval before disposable non-production proof.
+
+These are useful governance patterns, not an existing Founder Auth authority. They belong to the Shared Notes/Hub signing boundary, refer to different principals and resources, and do not establish that the same custodians, approval policy, KMS/HSM, certificate authority, or independently authenticated release channel exist for Founder provisioning. Do not reuse their keys, principals, bootstrap capabilities, endpoints, or trust anchors.
+
+The targeted repository searches in this continuation did not identify a documented MysticOS-wide PKI/certificate authority, cloud secret-manager deployment, enterprise identity-provider integration, or Windows device-management channel that is designated as the Founder first-enrollment authority. Search results are not an exhaustive proof that no such external organizational control exists.
+
+### Decision-ready disposition
+
+The repository provides a *governance pattern* (separation of duties, two-person key administration, independently delivered pinned trust anchor, auditable custody and tested rotation/revocation), but not the organizational authority or deployment channel needed to apply it to Founder Auth.
+
+No further repository-only source change can resolve that missing external decision. The next actionable input must come from the owner/governance authority: either designate an existing independently authenticated organizational mechanism and its accountable custodians, or explicitly commission a new Founder-specific bootstrap ceremony. Until then, retain the current BLOCKED state and make no implementation or provisioning changes.
