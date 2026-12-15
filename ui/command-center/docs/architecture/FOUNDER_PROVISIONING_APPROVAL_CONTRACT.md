@@ -362,3 +362,107 @@ Specific constraints for a future Founder implementation:
 The Shared Notes package is configured for Node 24.18.x and Vitest, but its Cloudflare Worker/D1 environment and package boundary differ from `ui/command-center`. Package-level compatibility does not establish that its source module can or should be imported into Founder Auth. A separate dependency review is required.
 
 **Disposition:** existing strict-parser/JCS code and tests may inform an independently scoped Founder implementation after authorization. No Shared Notes code, dependency, prefix, key, token, anchor, principal, or runtime behavior is adopted by this contract.
+
+
+### 17.8 Founder Approval Envelope v1 — candidate wire schema (not yet normative)
+
+This is a concrete review candidate to make the next security review testable. It is **not** a frozen contract, does not authorize parser/verifier implementation, and does not authorize any real approval. The owner must separately approve the exact field names, bounds, time policy, evidence-digest preimage, and signature framing before implementation.
+
+#### 17.8.1 Proposed transport shape
+
+Use a two-member top-level object so the signed claims are distinct from the detached signature:
+
+```json
+{
+  "payload": {
+    "schemaVersion": 1,
+    "approvalId": "00000000-0000-4000-8000-000000000001",
+    "decision": "APPROVED",
+    "approverPrincipal": "OWNER_PRINCIPAL_ID",
+    "subjectFounderId": "FOUNDER_ID",
+    "deviceFingerprint": "sha256:LOWERCASE_HEX_FINGERPRINT",
+    "operation": "CREDENTIAL_PROVISION",
+    "targetEnvironment": "MYSTICOS_LOCAL",
+    "approvedAt": "2026-12-15T09:00:00Z",
+    "expiresAt": "2026-12-15T09:05:00Z",
+    "anchorId": "FOUNDER_BOOTSTRAP_ANCHOR_1",
+    "anchorVersion": 1,
+    "evidenceDigest": "sha256:LOWERCASE_HEX_DIGEST",
+    "nonce": "BASE64URL_32_RANDOM_BYTES"
+  },
+  "signature": "BASE64URL_ED25519_SIGNATURE"
+}
+```
+
+All identifiers and cryptographic-looking values above are illustrative placeholders only; this is not a usable approval artifact or a generated signature. The example deliberately contains no private key, real Founder identity, device fingerprint, or approval evidence.
+
+#### 17.8.2 Candidate field constraints
+
+| Field | Candidate constraint |
+|---|---|
+| Top-level members | Exactly `payload` and `signature`; reject missing, duplicate, or unknown members |
+| `schemaVersion` | Integer exactly `1`; reject all other versions |
+| `approvalId` | Lowercase canonical UUID string; globally unique within the Founder approval domain |
+| `decision` | Exactly `APPROVED`; no implicit or default decision |
+| `approverPrincipal` | Stable owner principal identifier resolved through the independently established owner-to-anchor binding; never derived from OS username |
+| `subjectFounderId` | Exact canonical Founder ID; no case folding or whitespace normalization during comparison |
+| `deviceFingerprint` | Required for `CREDENTIAL_PROVISION`; canonical `sha256:` plus 64 lowercase hex characters; for `IDENTITY_PROVISION`, include only if the approved identity record is explicitly device-bound |
+| `operation` | Exactly one of `CREDENTIAL_PROVISION` or `IDENTITY_PROVISION` |
+| `targetEnvironment` | Exact allow-listed environment identifier; no wildcard or caller override |
+| `approvedAt`, `expiresAt` | UTC RFC 3339 timestamp with seconds and `Z`; reject offsets, fractional seconds, leap-second ambiguity, invalid dates, and non-canonical forms |
+| `anchorId` | Exact identifier of the pinned Founder-only anchor |
+| `anchorVersion` | Positive safe integer; must match an authenticated, non-rolled-back anchor state |
+| `evidenceDigest` | SHA-256 digest of a separately specified canonical owner-reviewed evidence package; exact preimage format remains an approval gate |
+| `nonce` | Exactly 32 bytes encoded as unpadded canonical base64url; unique per approval |
+| `signature` | Exactly 64 bytes encoded as unpadded canonical base64url; Ed25519 only under the pinned verifier policy |
+
+The table intentionally does not invent numeric limits for Founder ID, principal ID, environment ID, or evidence-package size. Those bounds must be derived from the existing domain contracts and selected explicitly before implementation. Reject values outside the approved bounds rather than truncating or normalizing them.
+
+#### 17.8.3 Candidate signing and verification framing
+
+Candidate signing input:
+
+1. Parse the original artifact bytes with a strict UTF-8 decoder; reject BOM, malformed UTF-8, duplicate JSON keys, trailing content, and byte-limit violations.
+2. Validate the exact transport and payload schemas before signature verification; reject unknown members.
+3. Canonicalize only the `payload` object using RFC 8785 JCS.
+4. Encode the canonical payload as UTF-8.
+5. Prefix it with a Founder-only, versioned domain-separation byte string. Candidate label: `MYSTICOS-FOUNDER-PROVISIONING-APPROVAL-V1\n`. This literal is a proposal, not an activated protocol constant.
+6. Verify Ed25519 over those exact bytes using the public key selected by the independently pinned `anchorId` and authenticated `anchorVersion`. Never accept an algorithm or public key supplied by the artifact.
+
+The detached `signature` is not part of the canonical payload and is not recursively signed. The transport object must still be strictly parsed so duplicate or extra top-level members cannot create alternate interpretations.
+
+#### 17.8.4 Candidate time and replay policy
+
+- Require `approvedAt <= now < expiresAt`; equality at expiry is invalid.
+- Candidate maximum approval lifetime: five minutes. This is a proposed bootstrap-artifact freshness bound, not copied from or connected to the Zalo Step-up token.
+- Require a separately approved maximum clock-skew allowance and a trustworthy local time source; if time confidence is unavailable or the clock is outside the permitted skew, reject.
+- `approvalId` and `nonce` are both one-time identifiers. Durable consumption must reject either identifier if previously reserved, committed, or in doubt.
+- Credential and identity provisioning require different approval artifacts, different IDs/nonces, and the same exact Founder ID. A successful credential approval cannot authorize identity registration, and vice versa.
+- The environment, Founder ID, device fingerprint, operation, anchor ID/version, and evidence digest are all signature-bound. No field may be overridden by command-line arguments or environment variables after verification.
+
+#### 17.8.5 Required independent test-vector package
+
+Before implementation, publish Founder-owned deterministic fixtures with expected raw bytes, canonical payload bytes (hex), domain-separated signing bytes (hex), public-key fingerprint, signature bytes (hex), and expected verifier outcome. Fixtures must use explicitly synthetic test-only keys and identifiers and must never be accepted by a production trust-anchor configuration.
+
+Minimum positive vectors:
+- One valid `CREDENTIAL_PROVISION` approval with exact Founder/device/environment binding.
+- One valid `IDENTITY_PROVISION` approval with a separate approval ID and nonce but the same Founder ID.
+- One vector proving object-property order and insignificant JSON whitespace do not change canonical payload bytes after strict parsing.
+- One RFC 8785 numeric/Unicode edge-vector set, including UTF-16 property ordering and IEEE-754 boundary serialization.
+- One valid signature verified against the exact pinned test public key and rejected against a different public key.
+
+Minimum negative vectors:
+- Duplicate top-level and nested keys, including escaped-equivalent key names.
+- Invalid UTF-8, BOM, trailing content, malformed JSON, unpaired surrogates, non-finite/out-of-profile numbers, and oversized/deep/complex artifacts.
+- Unknown/missing fields, wrong types, unknown schema version, non-canonical UUID/base64url/timestamp, and unexpected algorithm-like fields.
+- Altered payload byte, altered signature, wrong anchor ID/version, wrong Founder ID, wrong device fingerprint, wrong environment, wrong operation, and wrong evidence digest.
+- Not-yet-valid, expired, overlong lifetime, clock skew, revoked anchor, stale/rolled-back anchor version, unavailable revocation state, duplicate approval ID, duplicate nonce, and replay after crash in every consumption state.
+- Valid credential approval presented to identity provisioning and vice versa.
+
+Every negative vector must assert rejection before protected mutation. Replay/crash vectors must assert that uncertain approvals remain reserved or in-doubt and are never silently reusable. Test outputs must not print private test keys or sensitive approval payloads.
+
+#### 17.8.6 Decisions still required before this schema can become normative
+
+The owner/security review must explicitly accept or change: transport member names; canonical UUID profile; Founder ID and principal bounds; device-fingerprint canonical form and whether identity approval binds it; exact environment identifiers; timestamp precision and clock-skew allowance; five-minute maximum lifetime; anchor ID/version semantics; evidence-digest preimage and evidence package format; nonce generation/encoding; domain-separation bytes; signature encoding; byte/depth/node limits; and the independent revocation/time-state freshness contract.
+
+Until those decisions are recorded, Section 17.8 is a review proposal only. No parser, canonicalizer, signer, verifier, trust-anchor store, consumption journal, command-line option, runtime path, or provisioning behavior may be implemented on the assumption that this candidate is already approved.
