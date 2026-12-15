@@ -3421,3 +3421,82 @@ Perform a bounded **decision-dependency and critical-path audit** using the 16-i
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.106 is complete: the 16-item decision register was traced against the manifest, target design, route inventory, adapter/health contracts and Founder/Zalo runbooks. D06 is evidenced only as a deny baseline; D01–D04, D07, D09–D15 are partially evidenced; D05, D08 and D16 are not evidenced. No production decision is closed by repository documentation alone. Installer-design entry and production activation remain BLOCKED. Resume read-only at Stage 17.8.25.107 using GitHub main only."
+
+
+## 2026-12-16 — Decision-dependency and critical-path audit
+
+Stage **17.8.25.107** — bounded dependency audit of the 16-item decision register and Stage 17.8.25.106 traceability matrix. This classifies prerequisites by gate; it does not close a decision, approve a service, select deployment values, or authorize implementation.
+
+### Gate model
+
+Keep three distinct milestones:
+
+1. **Installer-design entry:** enough architecture and operational constraints are decided to design an installer without guessing its trust boundary, deployment topology, service scope, privilege model, artifact policy, edge boundary, or lifecycle contract. This is permission to design only; it is not permission to implement or install.
+2. **Service/capability readiness:** each included service has its own approved authority, trust, provider, consumer, data, route, and secret prerequisites. An excluded/optional service remains absent and its routes remain denied.
+3. **Production activation:** implementation is complete and verified under the selected deployment, with service-specific approvals, operational controls, Windows integration evidence and authorized isolated staging acceptance.
+
+### Classification of the 16 decisions
+
+| ID | Decision | Dependency class | Required closure level and gate |
+|---|---|---|---|
+| D01 | Topology, FQDN/DNS, ingress, TLS and host | **Installer-design entry prerequisite** | Select a bounded deployment topology and establish the hostname, ingress ownership/control boundary, host/network assumptions and TLS responsibility. Actual DNS records, router/firewall changes and certificate deployment remain later implementation/activation evidence. |
+| D02 | First-release service scope and dependency DAG | **Installer-design entry prerequisite** | Approve the included/excluded service set and startup/stop dependency graph, including whether any Vite-only capability is required. Conditional services must have an explicit absent-by-default behavior. The installer must not infer inclusion from reserved manifest rows. |
+| D03 | Service identities/SIDs and NTFS ACL model | **Installer-design entry prerequisite** | Decide the privilege-separation model, per-service boundary and path classes/permissions sufficiently to design provisioning. Exact Windows account/SID creation, path-specific ACL application and access tests are implementation/staging evidence before activation. |
+| D04 | Secret custody and delivery | **Installer-design entry prerequisite** | Select the approved secret-custody category, delivery interface, ownership boundary and prohibition on frontend/CLI/log exposure. Actual secret values, production provisioning, rotation and revocation tests remain service-specific activation evidence. |
+| D05 | Caddy and wrapper artifact provenance/pinning | **Installer-design entry prerequisite** | Establish acceptable source, signature/checksum verification, pinning, immutable storage and upgrade/rollback policy before designing artifact installation. Exact approved versions and verified artifact records must exist before their installation/activation; no artifact is selected by this audit. |
+| D06 | Edge routes, proxy trust and default-deny | **Installer-design entry prerequisite** | Preserve the existing deny baseline and decide the edge's configuration model, trusted-proxy boundary and route-allowlist mechanism. Individual route approvals, production Caddy config and deployed positive/negative tests are activation gates. D06 being repository-evidenced as DENY-only does not satisfy route approval. |
+| D07 | Founder Auth authority and credential/registry | **Founder-specific readiness / activation prerequisite** | Required only if Founder Auth or a dependent capability is included. Approve credential/registry provenance and independent Founder authority; provision and test it before activation. Installer design must support isolated protected data/secret inputs but must not provision or invent authority. |
+| D08 | Reality trust anchor, baseline, target allowlist and consumer need | **Reality Verifier-specific readiness / activation prerequisite** | Required only if Reality Verifier is included. Establish independent trust-anchor/fingerprint/baseline provenance, target allowlist, key custody and actual consumer need; complete trust-negative staging before activation. Health/readiness cannot substitute for this approval. |
+| D09 | Zalo provider and callback | **Zalo-specific readiness / activation prerequisite** | Required only if Zalo is included. Genuine provider application, registered exact HTTPS callback, allowed origins/proxy policy and provider verification must be approved. If Founder step-up is enabled, D07 is an upstream dependency. Otherwise keep Zalo absent. |
+| D10 | Council Bridge consumer, identity and verifier dependency | **Bridge-specific readiness / activation prerequisite** | Required only if Bridge is included. Approve its production consumer, caller identity/authorization, trust-material provenance and whether/which verifier dependency is required. If it consumes Reality verification, D08 is upstream. |
+| D11 | Excel Encryption route, token and resource controls | **Excel Encryption-specific readiness / activation prerequisite** | Required only if this capability is included. Approve production route/port, server-side token delivery, proxy trust and resource/rate limits, then verify them in staging. The source default port is not a production decision. |
+| D12 | Excel CSDL workbook, classification, ACL, backup and logging | **Excel CSDL-specific readiness / activation prerequisite** | Required only if this capability is included. Approve workbook owner/classification/source/path, read-only access and backup responsibility; resolve the raw error-log disclosure concern and add regression evidence before activation. |
+| D13 | Data ownership, backup, RPO/RTO, restore and rollback | **Split: design-interface prerequisite + activation evidence** | Before design entry, identify data-bearing service classes, ownership/backup responsibility boundaries and required installer/operations interfaces (paths, quiesce/stop hooks, backup exclusion/coordination, restore/rollback hooks). Exact data inventory, approved RPO/RTO/retention, off-host destination, integrity checks and completed restore/nonce/key/application rollback drills are production-activation gates. |
+| D14 | Managed logs, redaction, rotation, retention and alerting | **Split: design-interface prerequisite + activation evidence** | Before design entry, decide the logging architecture/interface, service identity write boundary, secret-redaction policy and lifecycle/rotation ownership sufficiently to avoid installer redesign. Selected sink, retention/alert/access policy, comprehensive redaction tests, log backup/restore and CSDL regression closure are activation evidence. |
+| D15 | Windows SCM lifecycle and wrapper contract | **Installer-design entry prerequisite** | Decide the required lifecycle contract: install/update/remove, service identity binding, dependencies, bounded stop/process-tree behavior, failure policy, reboot behavior, port-conflict refusal and rollback semantics. Actual wrapper/SCM definitions and Windows integration/recovery tests are implementation and activation evidence. |
+| D16 | Authorized isolated staging and independent sign-offs | **Production-activation prerequisite** | Staging authorization, isolated environment, real service identities with synthetic secrets, full applicable test evidence and independent acceptance are required before production activation. D16 is not required to begin architecture design; it is not waived by historical Machine 2 unit/integration test results. |
+
+### Dependency graph and critical path
+
+**Installer-design entry critical path**
+
+- **Architecture and scope:** D01 → D02 → D06. Topology constrains the edge; approved scope determines the dependency graph and which routes/capabilities are even candidates.
+- **Privilege and artifact foundations:** D03 + D04 + D05. These can be decided in parallel, but the installer design must consume their approved interfaces and fail closed when inputs are absent or invalid.
+- **Lifecycle contract:** D15 depends on the selected service scope and identity model (D02/D03), and must align with the artifact and data interfaces (D05/D13).
+- **Durability and observability interfaces:** D13 + D14 must reach the design-interface closure level described above. Full operational drills and deployed log controls are not prerequisites to drawing the architecture, but cannot be deferred past production activation.
+- **Entry decision:** D01–D06 and D15 must be sufficiently resolved, and D13/D14 owners and interfaces defined. This is an architecture-entry threshold only; it does not authorize source changes, installer implementation, provisioning or installation.
+
+**Service-specific critical paths (only for selected services)**
+
+- Founder Auth: D03/D04 → D07 → its data/recovery and route approvals (D13/D06) → staging.
+- Reality Verifier: D03/D04 → D08 → any dependent Council Bridge decision (D10) → nonce/key recovery controls (D13) → staging.
+- Zalo Auth: D03/D04 → D09; if linked Founder step-up is enabled, D07 must also close → SQLite/key recovery controls (D13) and route approval (D06) → staging.
+- Council Bridge: D03/D04 → D10; if a verifier dependency is selected, D08 must close → route approval (D06) → staging.
+- Excel Encryption: D03/D04 → D11 → approved edge route/proxy and resource controls (D06) → staging.
+- Excel CSDL: D03/D04 → D12 → approved edge route (D06), data/backup controls (D13) and log disclosure closure (D14) → staging.
+- Caddy: D01/D05/D06/D15 plus a separately evidenced health/monitoring contract; current manifest still records health as unsupported.
+
+These are dependency relationships, not claims that the relevant decisions have been made. The optional service branches may remain out of scope; their absence must not be silently converted into a partially configured service.
+
+**Production activation convergence**
+
+For every selected service, activation converges on: approved service-specific decisions (D07–D12 as applicable), completed implementation of D03–D06/D13–D15 controls, Windows SCM and recovery evidence under D15, and authorized isolated staging with the applicable independent approvals under D16. A passing health endpoint, source validator, historical test report, or design document is not a substitute for any of these gates.
+
+### Blockers and fail-closed consequences
+
+- Current evidence does not close the installer-design entry prerequisites: D01–D05 and D15 remain partial or absent; D06 is evidenced only as a deny baseline; D13/D14 lack the design-level owner/interface decisions.
+- D07–D12 remain unapproved service-specific gates. No service is authorized merely because its source entry point or manifest row exists.
+- D16 remains not evidenced. No production activation can be inferred from prior Machine 2 tests.
+- Do not choose topology, service inclusion, identities, secret store, artifact versions, routes, trust anchors, workbook paths, retention, RPO/RTO or approver names in this stage.
+- Keep manifest `installAuthorized=false`, `productionActivationAuthorized=false`; keep browser API routes DENY, internal routes non-public, and `/_ops/*` loopback-only.
+- No installer design/implementation, source edits, local Machine 2 inspection, tests/gates, SCM/service operations, provisioning, network changes, secrets/identity/ACL/database changes, backup/restore or CI actions were performed.
+
+**Stage 17.8.25.107: DEPENDENCY / CRITICAL-PATH AUDIT COMPLETE. INSTALLER-DESIGN ENTRY: BLOCKED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.108
+
+Perform a bounded **installer-design entry evidence-gap and decision-closure planning audit**. Translate only the remaining entry prerequisites (D01–D06, D15 and the design-level D13/D14 interfaces) into evidence packages and acceptance criteria, separating authority/approval evidence from technical evidence. Identify dependencies and fail-closed outcomes without assigning approver names or deployment values. Do not start installer design or implementation; read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.107 is complete: D01–D06 and D15 are installer-design entry prerequisites; D13/D14 have split design-interface and activation evidence gates; D07–D12 are service-specific readiness/activation prerequisites; D16 is production-activation staging. Critical paths and fail-closed consequences are recorded. Installer-design entry and production activation remain BLOCKED. Resume read-only at Stage 17.8.25.108 using GitHub main only."
