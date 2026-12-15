@@ -1,8 +1,8 @@
 # Founder Provisioning Approval Contract
 
-**Status: PROPOSED — NON-NORMATIVE — NOT AN AUTHORIZATION SOURCE**
+**Status: OWNER-APPROVED DESIGN DECISION — DESIGN ONLY — NOT IMPLEMENTED — NOT A PROVISIONING COMMAND**
 
-This document records a bounded design proposal for Founder credential and identity provisioning. It does not authorize provisioning, establish a new Founder, grant operator authority, or activate any service. Existing provisioning behavior remains unchanged until a separate implementation decision is approved.
+This document records the owner's explicit single-owner approval model for the first Founder enrollment and defines a Founder-specific bootstrap ceremony. It authorizes this design direction only; it does not itself approve a concrete Founder ID/device enrollment, create a trust anchor, provision credentials or identity, grant capabilities, or activate any service. Existing provisioning behavior remains unchanged.
 
 ## 1. Repository findings
 
@@ -68,15 +68,7 @@ The two provisioning commands must not be able to use different Founder IDs. The
 
 The initial Founder credential cannot be authorized by a Founder credential that does not yet exist. This is a bootstrap trust problem, not something that should be bypassed with a default operator, OS username, Council vote, or self-signed local file.
 
-Before implementation, the owner must explicitly define:
-
-- Who or what is the out-of-band authority for the first Founder enrollment.
-- How that authority is authenticated independently of the machine being provisioned.
-- Where the trusted public-key anchor comes from and how its integrity is verified on the target machine.
-- How emergency revocation and key rotation work.
-- Whether later Founder provisioning uses the same approver key or a verified, already-active Founder session with a separately reviewed step-up ceremony.
-
-Until these decisions are made, the approval verifier has no trustworthy root and must not be implemented as if a locally supplied artifact were authoritative.
+**Superseded by the owner decision in Section 14.** The owner has selected a single-owner authority model for the first Founder enrollment and has confirmed direct custody of a Founder-specific trust anchor through a channel/process independent of ordinary runtime. The concrete custody medium, cryptographic profile, target-host import procedure, recovery custodian, and later-enrollment policy remain implementation-time decisions and must be documented before code is written. Until a trust anchor is actually established and independently verified on the target host, no approval artifact can be treated as authentic.
 
 ## 6. Operator authorization
 
@@ -119,11 +111,9 @@ The following current-main sources were inspected after the initial proposal:
 
 These findings narrow the bootstrap decision: neither the default Founder authentication runtime, the injected production-authentication adapter, the development local bootstrap, nor the Shared Notes bootstrap capability supplies the missing first-Founder approval root. The repository documents the need for approved Founder provisioning evidence but the inspected sources do not define its authoritative issuer, delivery channel, or trust-anchor custody.
 
-## 10. Decision required before implementation
+## 10. Historical decision checkpoint
 
-The remaining blocker is an owner/governance decision, not a missing TypeScript interface. The owner must nominate and approve the out-of-band first-Founder authority and its independent trust-anchor custody. The decision must specify the accountable approver, the authenticated delivery/verification ceremony, key custody and recovery, and how the approval is bound to the exact Founder ID, device fingerprint, and permitted provisioning operations.
-
-Until that decision is recorded, stop at this design boundary. Do not generate bootstrap tokens, keys, approval artifacts, or synthetic authority records; do not wire provisioning commands; do not change production authentication composition.
+The earlier owner/governance decision blocker was resolved at the design level by the explicit owner decision recorded in Section 14. The design remains non-implemented: no authority key or approval artifact has been created, no trust anchor has been delivered or pinned, and neither provisioning command consumes approval evidence.
 
 
 ## 11. Follow-up audit: existing Founder step-up signing mechanism
@@ -149,9 +139,9 @@ Therefore, do not adapt this HMAC key or assertion for provisioning approval, an
 
 ## 12. Updated implementation gate
 
-The repository contains a mature *post-enrollment* step-up pattern but still lacks a defined first-enrollment authority. Before implementation, the owner/governance decision must identify both (a) the accountable authority approving the first Founder enrollment and (b) the independently authenticated channel and custody process that delivers the trust anchor to the target host. The two must not be conflated with the operator who runs the provisioning command or the service secret manager that stores runtime keys.
+The accountable authority model is now owner-selected and single-owner. Implementation remains gated on a separate technical/security review of the Founder-specific asymmetric approval envelope, trust-anchor delivery and pinning, durable one-time consumption, audit evidence export, key rotation, emergency revocation, recovery, and exact integration failure ordering. The approval authority, operator attribution, and runtime secret custody must remain distinct concepts.
 
-Until that decision exists, no approval issuer, verifier, key generation, token generation, or provisioning integration should be implemented.
+No key generation, token generation, verifier implementation, provisioning integration, or persistence change is authorized by this design-only decision.
 
 
 ## 13. Cross-domain trust-governance precedent review
@@ -167,6 +157,103 @@ The targeted repository searches in this continuation did not identify a documen
 
 ### Decision-ready disposition
 
-The repository provides a *governance pattern* (separation of duties, two-person key administration, independently delivered pinned trust anchor, auditable custody and tested rotation/revocation), but not the organizational authority or deployment channel needed to apply it to Founder Auth.
+The owner has now explicitly selected a Founder-specific single-owner authority model. Shared Notes' two-person approval model remains a separate domain precedent and is not imported into Founder Auth. The Founder ceremony below defines the design direction; it does not claim an existing external channel, key, custodian service, or trust anchor has already been provisioned.
 
-No further repository-only source change can resolve that missing external decision. The next actionable input must come from the owner/governance authority: either designate an existing independently authenticated organizational mechanism and its accountable custodians, or explicitly commission a new Founder-specific bootstrap ceremony. Until then, retain the current BLOCKED state and make no implementation or provisioning changes.
+
+## 14. Owner decision: single-owner first-Founder authority
+
+**Decision recorded from explicit owner instruction in this conversation (2026-12-15):**
+
+1. The owner self-approves the first Founder enrollment under a **single-owner approval** model.
+2. The owner is the accountable approval authority and directly retains custody of the Founder-specific trust anchor.
+3. Trust-anchor custody and approval signing must use a channel/process independent of ordinary MysticOS runtime.
+4. Do not reuse Shared Notes tokens, keys, principals, endpoints, trust anchors, or its two-person governance policy.
+5. Do not reuse or broaden `FounderStepUpProofIssuer.ts`, its HMAC signing key, issuer/audience, or fixed `ZALO_ACCOUNT_LINK` purpose.
+6. The design must provide durable audit evidence, controlled rotation, and emergency revocation.
+
+This records the owner's governance choice, not proof of the owner's civil identity or possession of any cryptographic key. The owner's identity-to-key binding must be established by the independent ceremony before any signed approval is trusted. Single-owner approval deliberately does not require a second approver; it must instead preserve strong separation between the approval authority channel and the runtime being bootstrapped.
+
+## 15. Founder-specific first-enrollment bootstrap ceremony
+
+### 15.1 Trust architecture
+
+Use a **Founder-only asymmetric signing authority**:
+
+- The owner-controlled private signing key is held outside the target MysticOS runtime, preferably in an offline or hardware-protected custody boundary selected during implementation review.
+- The target host receives only the corresponding public trust anchor through an independently authenticated delivery channel. The target host must not obtain its initial trust anchor from the Founder Auth runtime, the provisioning command, a local database, a downloaded approval document, or a key supplied by the same untrusted host.
+- The approval artifact is signed by the owner-controlled private key and verified locally against the already-pinned Founder public key.
+- The verification profile is purpose-specific and limited to first-Founder provisioning. It is not a general signing service and is not a runtime login/session assertion.
+- Cryptographic algorithm, canonical serialization, key encoding, key identifier format, hardware/custody medium, and trust-anchor file/container format remain to be selected and reviewed before implementation. No private/public keypair is generated by this document.
+
+### 15.2 Independent trust-anchor establishment
+
+1. On a separately controlled trusted device or offline ceremony environment, the owner establishes or selects the Founder-only signing key under the approved custody medium. This is a future operation, not performed by this documentation change.
+2. Export or display only the public-key trust-anchor material and a canonical fingerprint. Never export the private key to the target host, repository, ordinary environment variables, command line, chat, or runtime configuration.
+3. Transfer the public anchor to the target host using a separately authenticated physical or organizational channel. The transfer channel must not depend on the MysticOS process or credentials being initialized.
+4. Verify the full fingerprint through a second independent channel before pinning. A fingerprint displayed by the same transfer medium alone is not independent verification.
+5. Record the anchor ID, algorithm/profile, fingerprint, owner/custody statement, establishment time, target environment/device scope, and verification evidence in the external ceremony record. The target host's pinned public key must match that record exactly.
+6. If the independent channel, fingerprint, custody, or target binding cannot be verified, abort. No local fallback, self-signed trust-on-first-use, OS username, or runtime-provided key is accepted.
+
+### 15.3 Approval envelope and scope
+
+For each provisioning operation, the owner signs a distinct immutable approval envelope. Minimum logical claims:
+
+| Claim | Required semantics |
+|---|---|
+| `schemaVersion` | Exact supported version; unknown versions fail closed |
+| `approvalId` | Unique unpredictable identifier |
+| `decision` | Exactly `APPROVED` |
+| `approverPrincipal` | Stable owner authority identifier bound to the pinned Founder trust anchor |
+| `subjectFounderId` | Exact Founder ID; no wildcard or inferred identity |
+| `deviceFingerprint` | Exact target device fingerprint |
+| `permittedOperation` | Exactly one of `CREDENTIAL_PROVISION` or `IDENTITY_PROVISION` per envelope |
+| `approvedAt` / `expiresAt` | Bounded validity interval; reject expired, future-dated, or excessive lifetime |
+| `anchorId` | Exact pinned trust-anchor identifier |
+| `evidenceDigest` | Digest over the canonical subject, device, operation, and approval claims |
+| `nonce` | Unique anti-replay value |
+| `signature` | Asymmetric signature over the canonical envelope, verified only against the pinned Founder public key |
+
+The credential and identity operations require separate approvals and separate consumption records. Both must bind to the same exact Founder ID; credential approval also binds to the exact device fingerprint. A free-form ticket/reason and the operator confirmation phrase remain descriptive/interactive evidence only and never replace the signed envelope.
+
+### 15.4 Ceremony execution sequence
+
+1. **Prepare without mutation:** identify the exact Founder ID, target device fingerprint, intended single operation, credential/identity destination, and bounded approval window. Read and record relevant existing-state identifiers without modifying them.
+2. **Owner review:** on the independent authority device, review the exact canonical claims and approve or reject. The owner must see the Founder ID, device fingerprint, operation, target environment, and expiry before signing.
+3. **Sign outside runtime:** produce the signed approval artifact using the Founder-only private key. The private key never enters the target host or MysticOS process.
+4. **Transfer artifact:** deliver the signed artifact to the target host through a controlled channel. Treat the artifact as public-but-sensitive authorization evidence; do not place it in source control, logs, shell history, or browser-accessible paths.
+5. **Verify before any mutation:** a future verifier checks schema/canonical form, signature, pinned anchor ID, exact subject/device/operation, time bounds, nonce, revocation status, and unused approval state. Any mismatch or unavailable dependency aborts before credential or registry mutation.
+6. **Consume once:** future implementation must durably reserve/consume the approval atomically with the relevant provisioning transaction or use a crash-safe reservation/finalization protocol. Concurrent replay, duplicate use, partial completion, and ambiguous crash recovery must fail closed. Do not claim this property until a persistence design and adversarial tests prove it.
+7. **Execute the separately authorized operation:** credential provisioning and identity provisioning remain separate explicit operator actions. Do not automatically invoke one from the other or from Operations Manager.
+8. **Read back and reconcile:** verify the exact resulting Founder ID and device binding without exposing credential material. Record whether the operation succeeded, failed before mutation, or entered an ambiguous state requiring manual reconciliation.
+9. **Close ceremony:** export the signed approval, anchor ID/fingerprint, verification result, consumption receipt, operator attribution, result, timestamps, and any failure/recovery record to an independently controlled audit destination.
+
+### 15.5 Audit and evidence requirements
+
+Maintain two complementary evidence records:
+
+- **Local operational audit:** approval ID, envelope digest, anchor ID, exact operation, Founder ID, device fingerprint where applicable, operator OS identity as attribution only, verification result, consumption result, timestamps, and provisioning outcome. Never record Founder secrets, credential verifier contents, private keys, raw secret input, or full sensitive authentication payloads.
+- **Independent custody/audit record:** owner approval record, signed envelope, public anchor fingerprint and version, independent fingerprint verification evidence, key custody events, delivery/receipt evidence, consumption receipt, and export/retention location under a separately controlled account/device/system.
+
+A hash chain in the same SQLite database is not an independent audit record. If independent evidence export is unavailable, the ceremony must not claim independently durable audit completion; provisioning remains blocked unless the owner explicitly accepts a documented alternative evidence destination before implementation.
+
+### 15.6 Rotation, revocation, and recovery
+
+- **Planned rotation:** establish a new Founder-only key and public anchor through the same independent ceremony; verify its fingerprint independently; publish an authenticated anchor transition containing old/new anchor IDs, sequence, activation time, and overlap policy; then retire the old key only after verification and pending-approval handling are complete.
+- **No silent replacement:** never replace a pinned public key merely because a new key appears locally. Unknown, rolled-back, expired, or unlinked anchor versions fail closed.
+- **Emergency revocation:** the owner can declare an anchor compromised or unavailable through the independent authority channel. Mark that anchor revoked in the authoritative revocation record, reject all approvals signed by it, invalidate outstanding unconsumed approvals under it, and block provisioning until a replacement anchor is independently established and verified.
+- **Lost custody / recovery:** do not recover or recreate the private key from Founder runtime, credential database, identity registry, Shared Notes keys, or Zalo Step-up material. Recovery requires a separately documented owner-controlled recovery ceremony and re-establishment of the public trust anchor. If owner custody cannot be proven, stop; do not synthesize a replacement authority.
+- **Audit:** record rotation/revocation reason, old/new anchor IDs and fingerprints, authority action, timestamps, affected pending approvals, verification evidence, and recovery outcome without exposing private material.
+
+### 15.7 Failure and abort conditions
+
+Abort before any filesystem/database mutation when any of the following holds: missing or unverified trust anchor; fingerprint mismatch; invalid signature/canonical encoding; unknown schema/algorithm/key ID; wrong Founder ID/device/operation/environment; expired or future-dated approval; replay or already-consumed approval; revoked/rolled-back anchor; unavailable revocation/consumption state; conflicting existing credential/identity; or inability to write the required audit evidence.
+
+Do not fall back to local OS identity, Council approval, a free-form ticket, a local hash chain, a self-signed key, Shared Notes bootstrap, or Zalo Step-up HMAC.
+
+## 16. Implementation boundary and current disposition
+
+**Owner authority model: DECIDED. Founder-specific ceremony: DESIGNED. Implementation/provisioning: NOT AUTHORIZED BY THIS CHANGE.**
+
+This update is documentation-only. It does not generate, import, pin, or rotate keys; create tokens or approval artifacts; change source/runtime/configuration; add or migrate database tables; write credentials or identity records; alter ACLs; start services; or modify existing user data.
+
+Before implementation, require a separate review to select the cryptographic/canonicalization profile and custody medium, prove independent anchor delivery, design crash-safe one-time consumption and independent audit export, define revocation availability/fail-closed behavior, and add adversarial tests. Only then may a separately scoped implementation decision authorize code changes.
