@@ -4891,3 +4891,121 @@ Perform a bounded **governance decision-record envelope and approval-workflow se
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.119 is complete: G0-01–G0-14 were reconciled with EP-01–EP-09 and D01–D16. The audit separated evidence-store controls from MysticOS service logging, service secrets, Windows ACLs, network ingress and application-data recovery; defined a role-based authority matrix; identified 12 unresolved authority/ownership dependencies; and found one genuine bootstrap blocker: G0-05 cannot self-authorize, so a pre-existing authenticated constituting mandate is required. G0 closure bundles and parallel work are mapped; no person, jurisdiction, policy value or authority was assigned. No approval or store was created, no evidence collected, D16 remains ungranted, AT-01–AT-10 remain NOT_RUN/BLOCKED_NOT_AUTHORIZED, EP-01–EP-09 remain open, installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.120 using GitHub main only."
+
+
+## Stage 17.8.25.120 — Governance decision-record envelope and approval-workflow semantics audit
+
+**Scope:** Read-only governance-model audit based on the current `main` handoff and the G0-01–G0-14 / EP-01–EP-09 / D01–D16 authority boundaries already recorded. This stage defines decision-record semantics; it does not create, sign, approve or revoke any real decision.
+
+### 1. Minimum authenticated decision-record envelope
+
+A decision record must be immutable by version and contain, at minimum:
+
+- **Identity:** globally unique decision ID; record version; decision type; stable subject/scope identifier; parent or related decision IDs; creation and last-amended timestamps.
+- **Issuer and mandate:** authenticated issuer principal; issuer role; mandate ID and immutable mandate version; delegation chain where applicable; proof that the mandate was valid for this decision type, scope and effective period.
+- **Decision semantics:** explicit disposition (APPROVE, REJECT, DEFER, REVOKE, or SUPERSEDE); exact decision statement; in-scope and excluded subjects; conditions; exceptions and their bounded scope; rationale.
+- **Evidence basis:** exact evidence-item IDs and immutable versions; package and assessment IDs/versions; source revision/hash; assessment status and freshness at decision time; explicit treatment of contested, superseded, missing or stale evidence.
+- **Time validity:** issued-at time, effective-from and effective-until (or explicitly non-expiring with mandate basis), trusted-time provenance, and recorded revocation/supersession time where applicable. Unknown or unverifiable time cannot be treated as valid.
+- **Review and concurrence:** required reviewers and their mandate basis; authenticated review outcomes; concurrence, dissent, abstention and unresolved objections; separation-of-duty checks.
+- **Integrity and audit:** canonical serialization/version; cryptographic integrity/authentication reference; independent audit-event/checkpoint references; linkage to prior versions without overwriting them.
+- **Lifecycle:** PROPOSED, UNDER_REVIEW, VALID, REJECTED, DEFERRED, EXPIRED, REVOKED, SUPERSEDED, or CONTESTED; each transition is a separately attributable, time-stamped event.
+
+A missing mandatory field, invalid signature, untrusted issuer, invalid mandate, ambiguous scope, unresolved mandatory objection, stale evidence, or unverifiable effective period makes the decision **NOT VALID FOR GATE EVALUATION**.
+
+### 2. Mandate and delegation validation
+
+Validation must establish all of the following, not merely that a signature is cryptographically valid:
+
+1. The mandate's issuer had authority to constitute or delegate the role.
+2. The mandate itself is authentic, integrity-protected, current and not revoked or superseded.
+3. The subject role is authorized for the decision type and exact scope.
+4. Every delegation link is explicit, bounded, non-expired and permits the delegated act; no delegation may grant broader authority than its parent.
+5. The issuer principal is bound to the role through independently verified identity evidence.
+6. The decision time falls within the mandate's validity interval using an accepted trusted-time basis.
+7. Required independence and conflict-of-interest constraints are satisfied.
+8. The decision's evidence references resolve to exact immutable versions available to the reviewer.
+
+Repository ownership, GitHub write access, commit authorship, branch protection, job title, possession of a signing key, or a technical PASS result are not, alone or together, proof of organizational decision authority.
+
+### 3. G0-05 constituting-authority bootstrap
+
+G0-05 must not authenticate itself. Its prerequisite is a **pre-existing constituting instrument** whose authority is independently verifiable and whose scope explicitly permits establishing the governance charter and initial role mandates.
+
+Minimum bootstrap evidence:
+- Exact instrument identifier, version and immutable content digest.
+- Issuer identity and independently verifiable issuer mandate/source.
+- Explicit power to establish the governance function and appoint/delegate initial roles.
+- Applicable scope, jurisdiction or organizational boundary, effective period and revocation status.
+- Authenticated acceptance/issuance evidence and independent verification record.
+- Explicit limits: the instrument does not automatically approve G0-01–G0-14 policy content, select a vendor, authorize evidence collection, grant D16, or authorize MysticOS deployment.
+
+If no such instrument can be produced and independently validated, G0-05 remains OPEN and all dependent governance approvals remain BLOCKED. Do not infer a constituting authority from the repository, current participants or assumed organizational hierarchy.
+
+### 4. Scope, conditions, exceptions and concurrence
+
+- Scope must identify exact decision subjects and boundaries; wildcard or inherited scope is prohibited unless the mandate explicitly allows it and the expansion is enumerated.
+- Conditions must be objectively testable, assigned to an accountable role boundary, and state the evidence required and deadline/validity rule.
+- An exception must identify the exact requirement waived, permitted scope, rationale, compensating control, authority permitting the exception, expiry and review trigger. A mandatory legal/security prohibition cannot be waived by a lower-level decision.
+- Concurrence is recorded per required reviewer and their own mandate. Silence is not concurrence.
+- Dissent and abstention remain first-class immutable records. A required unresolved dissent blocks validity unless the governing mandate explicitly defines a resolution path and the path is completed.
+- A technical reviewer may report evidence quality or test results but cannot convert that assessment into policy approval or deployment authorization.
+
+### 5. Conflict, supersession, expiry and revocation
+
+- Conflicting valid-looking decisions are both retained and marked CONTESTED until a separately authorized conflict resolver issues a scoped resolution. No last-write-wins rule.
+- Supersession creates a directed link from the new decision to each predecessor, records the exact replaced scope and effective boundary, and preserves predecessor history.
+- Partial supersession must split scope explicitly; unaffected predecessor scope remains valid only if its mandate, evidence and time validity remain current.
+- Expiry is deterministic from the signed effective interval; absent/untrusted time produces INDETERMINATE, not an assumed-valid result.
+- Revocation is a distinct authenticated event referencing the target decision, revoker mandate, scope, reason and effective time. Revocation must propagate to dependent decisions and gate evaluations.
+- Any change to referenced evidence, mandate, source revision, policy baseline or trust anchor triggers a dependency re-evaluation. Dependent decisions become STALE/INDETERMINATE until revalidated; they are not silently grandfathered.
+- A revoked or superseded decision remains auditable and must never be physically overwritten to conceal its prior effect.
+
+### 6. Independent review and gate evaluation
+
+Decision validity and gate readiness are separate predicates:
+
+- **Decision validity:** authenticated issuer + valid mandate/delegation + unambiguous scope + current time validity + required concurrence + intact audit linkage.
+- **Evidence sufficiency:** exact evidence versions satisfy the relevant acceptance criteria and freshness rules.
+- **Gate eligibility:** all required decisions and evidence are valid, current, non-contested and applicable to the exact gate.
+- **Gate authorization:** a distinct, explicit decision from the authority empowered for that gate.
+
+No combination of technical evidence, reviewer concurrence or repository commits can substitute for the explicit gate authorization. G0/G1 decisions do not imply D16; D16 does not imply installer-design entry, implementation/install or production activation.
+
+### 7. G0-05/G0-01–G0-14 workflow and fail-closed outcomes
+
+1. Obtain and independently validate the pre-existing constituting instrument.
+2. Establish the role charter and bounded mandate/delegation graph under that instrument.
+3. Verify role identity, separation of duties and conflicts of interest.
+4. Prepare G0 decisions with exact evidence versions, conditions and reviewer requirements.
+5. Resolve mandatory dissent/conflicts through the explicitly authorized resolver.
+6. Independently review decision authenticity, mandate, scope, time and evidence references.
+7. Record each decision outcome and audit event as immutable, versioned records.
+8. Re-evaluate dependent decisions and gates whenever evidence, mandate, policy or trust changes.
+
+Fail closed as follows:
+- No valid constituting instrument: G0-05 OPEN; G0 approvals cannot be accepted.
+- Mandate or delegation absent/expired/revoked: decision INVALID.
+- Scope ambiguity or overbroad delegation: decision INVALID for the affected scope.
+- Required reviewer missing or unresolved mandatory dissent: UNDER_REVIEW/CONTESTED; no gate pass.
+- Conflicting decisions without authorized resolution: CONTESTED; no gate pass.
+- Evidence stale, contested, unavailable or superseded: decision/gate INDETERMINATE pending reassessment.
+- Revocation or supersession: invalidate dependent gate conclusions within the affected scope and re-evaluate.
+- Audit/integrity/time verification failure: decision NOT VALID FOR GATE EVALUATION.
+
+### 8. Stage 17.8.25.120 disposition
+
+- Defined a minimum immutable, authenticated decision-record envelope and independent mandate/delegation validation requirements.
+- Specified the G0-05 bootstrap requirement: a pre-existing, independently authenticated constituting instrument; repository access and technical contribution are not authority.
+- Defined scope, conditions, exceptions, concurrence, dissent, conflict resolution, supersession, expiry, revocation and independent review semantics.
+- Separated decision validity, evidence sufficiency, gate eligibility and explicit gate authorization.
+- No issuer, approver, role holder, mandate, jurisdiction, policy value or exception was identified or created. No decision was signed, approved, revoked or superseded.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; G0-05 bootstrap remains BLOCKED pending external authenticated mandate evidence.
+- AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; EP-01–EP-09 remain OPEN; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No vendor search/contact, store creation, evidence collection, Machine 2 inspection, source/config/manifest change, test/gate execution, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.120: DECISION-RECORD AND APPROVAL-WORKFLOW SEMANTICS RECORDED. G0-05 REQUIRES A PRE-EXISTING INDEPENDENTLY AUTHENTICATED CONSTITUTING INSTRUMENT. NO APPROVAL OR AUTHORITY WAS CREATED. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.121
+
+Perform a bounded **decision-to-gate evaluation and revocation-propagation audit**. Define the dependency graph and invalidation behavior from G0-01–G0-14 and G1 through EP-01–EP-09, D01–D16, AT-01–AT-10, installer-design entry, implementation/install and production activation. Include partial-scope decisions, evidence-version drift, mandate revocation, conflicting authorities, stale technical assessments and re-authorization requirements. Do not create decision records, assign authorities, grant D16, run tests or implement automation. Read GitHub main only.
