@@ -4740,3 +4740,154 @@ Perform a bounded **G0 governance decision-consistency and unresolved-authority 
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.118 is complete: G0-01–G0-14 are a governance closure checklist, and vendor-neutral G1 candidate evaluation is gated by authenticated purpose/scope, prohibited data, classification, jurisdiction, ownership, access, integrity, audit, keys, retention/holds/deletion, backup/restore, safe ingestion, incident and portability decisions. Independent candidate proof requirements and mandatory non-compensatory gates are defined; comparative weights require prior approval. No product/vendor was searched, named or selected; no store/account/resource was created; no evidence was collected; D16 was not granted. G0 remains unclosed, G1 has no evaluated candidate, AT-01–AT-10 remain NOT_RUN/BLOCKED_NOT_AUTHORIZED, EP-01–EP-09 remain open, installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.119 using GitHub main only."
+
+## Stage 17.8.25.119 — G0 governance decision-consistency and unresolved-authority map audit
+
+**Scope:** reconcile G0-01–G0-14 with EP-01–EP-09 and D01–D16; identify scope overlaps, duplicated or ambiguous authority boundaries, circular prerequisites and unowned role functions. Define a decision-to-role matrix and separate work that can proceed in parallel from decisions that must close as a bundle. This is a repository-only governance analysis. No role holder, approver, jurisdiction, classification, retention value or policy decision is inferred or assigned.
+
+### 1. Reconciliation method and limits
+
+- G0-01–G0-14 are evidence-store governance requirements. EP-01–EP-09 are the nine deployment/evidence packages. D01–D16 are the seven-service decision register and activation/staging decisions.
+- A G0 role applies to governance and operation of the evidence repository. A similarly named D/EP role applies to MysticOS service deployment or application data. The role functions may be performed by the same organization only if the authority mandates, resource scope and separation controls explicitly allow it; similarity of labels does not establish authority.
+- A G0 control mapping to an EP or D is a dependency/cross-reference, not proof that the EP/D decision is closed. A technical source artifact, runbook or role title is not an authenticated authority decision.
+- This audit uses role boundaries only. It does not identify people, organizations, legal regimes, service owners or current approvers.
+
+### 2. G0-to-EP/D consistency matrix
+
+| G0 decision | Related EP packages | Related D decisions | Consistency finding and boundary |
+|---|---|---|---|
+| **G0-01 Purpose, authority and scope** | EP-01 topology; EP-02 service scope; EP-06 ingress/route boundary; cross-cutting evidence-store scope. | D01, D02, D06; candidate-evaluation authorization under G1. | Compatible but distinct scopes: G0 defines what evidence repository is for; D01/D02/D06 define MysticOS deployment topology, enabled services and ingress. Do not let the repository become a production log sink, secret manager or service data store by implication. |
+| **G0-02 Prohibited data and minimization** | EP-03 identity metadata; EP-04 secret handling; EP-06 route outputs; EP-08 data/backup metadata; EP-09 logs. | D03, D04, D06, D07–D14. | Shared minimization requirement, but prohibited payload decisions belong to evidence-store governance. D04 secret delivery and D14 application log redaction do not authorize those values to be stored as evidence. |
+| **G0-03 Classification and handling** | EP-01 network/provider records; EP-03 host/ACL identity; EP-04 secret metadata; EP-08 data/backup; EP-09 logs/test output. | D01, D03, D04, D07–D14. | Cross-cutting classification baseline. Application data classification under D07/D12/D13 is input to evidence classification, not a substitute for it. Classification must precede access, export, encryption, retention and redaction rules. |
+| **G0-04 Jurisdiction, residency and legal scope** | EP-01 provider/network ownership evidence; EP-04 provider/secret records; EP-08/09 retention and incident records; all packages whose evidence is stored externally. | D01, D04, D07–D12, D13, D14, D16. | No conflict, but a distinct legal/privacy authority dependency is missing from some service decision boundaries. Infrastructure/network ownership under D01 cannot decide data-processing jurisdiction or legal retention on its own. |
+| **G0-05 Ownership and accountability** | All EP packages; evidence-store custodian/reviewer/authority/auditor roles. | D01–D16, especially D03/D04/D13/D14/D15 and D16. | Foundational role-charter decision. It is a bootstrap dependency: G0-05 cannot be self-approved by a role whose authority is only being defined. A pre-existing authorized governance mandate must authorize the initial role charter and its independent review. |
+| **G0-06 Access and privileged operations** | EP-03 identity/ACL; EP-04 secret access; EP-06 route/object scope; EP-07 lifecycle; EP-08 data; EP-09 logs. | D03, D04, D06–D15. | Three different authorization planes must remain separate: evidence-store object access, Windows service/resource ACLs and application/network ingress authorization. Passing one plane does not satisfy another. |
+| **G0-07 Integrity, provenance and versioning** | EP-01 source provenance; EP-03 collector identity; EP-05 artifacts; EP-06 deployed configuration; EP-08 backups; EP-09 audit lineage. | D01, D03, D05, D06, D13–D16. | Shared assurance semantics, but evidence-store integrity is not the same as vendor artifact verification or application backup integrity. The verification anchor must be independent from the administrator able to alter evidence payload and manifest. |
+| **G0-08 Audit and independent review** | EP-07 lifecycle audit; EP-08 recovery history; EP-09 logging/observability; cross-cutting store audit. | D13, D14, D15, D16 and service-specific decisions requiring traceability. | Important boundary clarification: G0-08 is the evidence repository's own audit trail and independent checkpoint; D14 is MysticOS service/application logging. D14 logs may be evidence inputs but cannot be the sole audit of evidence-store administration. |
+| **G0-09 Encryption and key custody** | EP-04 secret boundary; EP-05 artifact trust; EP-08 backup; EP-09 logging. | D04, D05, D07–D14, D16. | Distinguish encryption/key custody for the evidence repository from application secret delivery (D04), service signing/trust keys (D08/D10) and encryption used by source services. A shared key/admin plane is a common-mode risk requiring explicit review. |
+| **G0-10 Retention, legal hold and disposition** | EP-08 data lifecycle; EP-09 logs/audit retention; cross-cutting evidence versions/exports/replicas. | D13, D14, D15, D16. | Evidence-store retention/hold rules are not MysticOS application-data RPO/RTO or log-retention choices. G0 governs stored evidence copies; D13/D14 govern service-owned records and operational logs. Cross-references are required where the same object appears in both domains. |
+| **G0-11 Backup, recovery and key continuity** | EP-07 lifecycle/recovery; EP-08 data durability; EP-09 audit continuity. | D13, D14, D15, D16. | Two recovery domains exist: evidence-store recovery (G0-11) and MysticOS service/data recovery (D13). Neither can be assumed to cover the other. Evidence-store recovery must include mandates, decisions, holds, audit/checkpoints and key dependencies, not only object bytes. |
+| **G0-12 Redaction, quarantine and safe ingestion** | EP-04 secrets; EP-05 artifact handling; EP-06 route/error boundaries; EP-08 data; EP-09 logs. | D04–D06, D12–D14, D16. | Evidence intake/parser safety is separate from service API input validation. D12 CSDL raw error logging is a source-side issue; G0-12 governs whether resulting logs/evidence are safely ingested and redacted. Neither control substitutes for the other. |
+| **G0-13 Incident and compromise response** | All EP packages, especially EP-03/04/05/08/09. | D03–D16, with D16 staging and production-activation impact. | Need two linked incident domains: evidence-store compromise and MysticOS service/host/provider compromise. Define notification and cross-domain evidence preservation without giving the store custodian unilateral incident/authority powers. |
+| **G0-14 Portability, exit and deletion proof** | EP-05 artifact evidence; EP-07 lifecycle; EP-08 data/backup; EP-09 logs/audit; all packages relying on retained evidence. | D05, D13, D14, D15, D16. | Evidence repository exit must preserve evidence identity, versions, provenance, audit and hold lineage. It is not equivalent to application rollback or deleting service data. Exit proof must include third-party and backup copies, under approved legal/hold rules. |
+
+### 3. Decision-to-role matrix
+
+Role labels below describe accountable functions, not assigned people. "Decision authority" means the authority explicitly holding the relevant mandate; it is not automatically the package owner, system administrator, repository author or technical reviewer.
+
+| Decision group | Primary decision role boundary | Required concurrence / evidence contributors | Independent review / separation | Unresolved authority risk |
+|---|---|---|---|---|
+| **G0-01 / purpose and scope** | Evidence-governance decision authority. | Evidence owner; package/service scope owners; security/privacy reviewer. | Independent governance reviewer confirms permitted purpose, exclusions and mandate. | No constituting authority/mandate for the initial governance decision is evidenced. |
+| **G0-02 / prohibited data** | Data-classification or information-governance authority. | Data owners; security/privacy; records/retention function. | Package reviewer validates that field-level exclusions and derivative rules are testable. | No owner is identified to resolve a conflict between evidence value and data minimization. |
+| **G0-03 / classification** | Classification authority under the applicable information-governance mandate. | Each source/data owner; security/privacy; legal/privacy where personal or regulated data may exist. | Independent reviewer checks aggregation/re-identification and cross-package effects. | No classification scheme or authorized classification owner is evidenced. |
+| **G0-04 / jurisdiction and legal scope** | Legal/privacy or equivalent compliance authority. | Contract/vendor owner; data controller/processor boundary; service/data owners; security/privacy. | Independent legal/privacy review where the governing process requires it. | General security or infrastructure authority cannot substitute for jurisdiction/legal authority; no jurisdiction is established. |
+| **G0-05 / ownership and role charter** | Pre-existing governance authority with mandate to constitute the evidence-governance role model. | Proposed evidence owner/custodian, decision authority, security/privacy, retention authority and auditor role functions. | Independent reviewer outside the proposed role-holder chain validates separation and delegation. | Circular bootstrap risk: the roles being defined cannot be the sole authority proving their own appointment. |
+| **G0-06 / access and privilege** | Access-control authority / resource owner for each evidence class and object scope. | Identity authority; evidence custodian; security/privacy; service identity owner where machine access is required. | Independent access reviewer verifies negative access and emergency access controls. | Store administrator may be able to grant themselves access unless privileged grant/review separation is explicit. |
+| **G0-07 / integrity and provenance** | Evidence-integrity/security authority. | Source owner; collector; custodian; key/trust-anchor custodian; technical reviewer. | Independent verifier must not be able to alter the payload and sole manifest/trust anchor being verified. | No independent trust-anchor owner or source-corroboration authority is evidenced. |
+| **G0-08 / audit and review** | Audit-policy authority / accountable audit owner. | Evidence custodian; event producers; trusted-time function; incident response owner. | Independent auditor/checkpoint custodian separate from evidence-store and audit-stream administration. | No independent checkpoint owner, trusted time authority or review/alert owner is assigned. |
+| **G0-09 / encryption and keys** | Cryptographic/key-governance authority. | Key custodian; evidence-store security owner; backup/recovery owner; privacy/legal authority for recovery/retention implications. | Independent key-access and recovery reviewer; store administrator must not implicitly control unrestricted decryption. | No key owner, recovery authority or compromise/revocation decision path is evidenced. |
+| **G0-10 / retention and holds** | Records-retention/legal-hold authority under applicable jurisdiction. | Data/evidence owners; legal/privacy; custodian; incident response owner. | Independent hold-scope/release review; deletion executor separate from hold issuer/release authority. | Legal hold and ordinary retention authority may be different mandates; their precedence and conflict resolution are not established. |
+| **G0-11 / backup and recovery** | Evidence-store recovery/backup owner. | Custodian; key custodian; retention authority; audit/checkpoint owner; evidence owner. | Independent restore assessor verifies completeness and watermark reconciliation. | Backup operator cannot be sole attester of restore freshness; no backup owner or independent recovery reviewer is evidenced. |
+| **G0-12 / ingestion and redaction** | Evidence-ingestion/security authority. | Data owner; privacy reviewer; parser/processing operator; package reviewer. | Independent redaction/content reviewer confirms both no disclosure and preservation of evidentiary meaning. | No approved format policy, parser owner or final release authority is evidenced. |
+| **G0-13 / incidents** | Evidence-store incident-response authority. | Security/privacy; custodian; legal/notification authority; key/access owner; affected data owner. | Independent incident review and evidence-preservation oversight. | No incident commander/escalation mandate or cross-boundary notification owner is evidenced. |
+| **G0-14 / portability and exit** | Evidence-governance/contract exit authority. | Evidence owner; custodian; legal/privacy; key custodian; provider/contract owner; retention authority. | Independent export/import and deletion reviewer. | No owner is assigned for proving subprocessor, replica and backup deletion or preserving holds during exit. |
+| **G1 / candidate evaluation and selection** | Separately mandated candidate-evaluation/selection authority. | Procurement/contract owner; security/privacy; legal; evidence owner; technical reviewers. | Independent reviewers verify claims; the evaluator cannot self-authorize trial accounts or data ingestion. | G0 closure permits evaluation only; no G1 evaluation authority or evaluation destination is evidenced. |
+| **D16 / MysticOS staging** | Staging-environment authority and each applicable service-specific independent authority. | Test owner; service/data owners; security; identity/secret owners; evidence custodian. | Independent staging approvers and evidence reviewer; no implied production approval. | D16 is a distinct authorization and cannot be inferred from G0 closure or G1 candidate evaluation. |
+
+### 4. Unowned and ambiguous authority dependencies
+
+The register defines role boundaries but does not establish that the functions are staffed, mandated or independently controlled. The following are explicit governance gaps, not assumptions about the organization:
+
+1. **Constituting authority:** no authenticated top-level mandate is evidenced to authorize G0-01 and establish the initial role charter in G0-05. The role charter must not bootstrap itself.
+2. **Evidence owner versus service/data owner:** the evidence owner decides purpose and custody of evidence; service/data owners control source meaning and source-side data. One role cannot silently assume the other's authority.
+3. **Decision authority versus technical reviewer:** package acceptance, policy approval, candidate selection, D16 staging authorization and production activation are separate powers. A technical reviewer cannot grant them by marking evidence ACCEPTED.
+4. **Custodian versus access approver:** the custodian may apply approved grants and operate the store but must not be the sole authority to grant/review its own privileged access, erase evidence or alter audit history.
+5. **Retention versus legal hold:** ordinary records retention, incident preservation and legal/regulatory hold may arise from different mandates. Precedence, scope, release authority and conflicts must be defined before disposition.
+6. **Key custodian versus store administrator:** encryption at rest is not independent if one administrative principal can both alter protected data and obtain unrestricted keys. Key access, recovery and compromise decisions need separate mandate boundaries.
+7. **Audit owner versus auditor/checkpoint custodian:** the event producer/store admin cannot be the only verifier of its own audit completeness. Trusted time, checkpoint administration, audit review and alert response are not yet assigned.
+8. **Backup owner versus restore assessor:** the operator creating a backup cannot alone certify restore completeness, latest revocations/holds or watermark freshness.
+9. **Incident authority versus evidence custodian:** containment and evidence preservation may conflict; a custodian should not unilaterally release holds, notify external parties or redefine the incident impact window.
+10. **Portability/exit owner:** deletion and export must cover provider-controlled copies, support/subprocessor paths and immutable backup expiry, requiring a contract/legal boundary as well as a technical operator.
+11. **Candidate evaluator versus provisioning authority:** G0 closure may permit a bounded evaluation process but does not authorize trial accounts, integrations, uploads or operational configuration. Those require separate authorization.
+12. **G0 versus D16 authority:** evidence-store governance decisions do not authorize MysticOS staging. D16 remains a separate staging/environment and service-approval decision.
+
+### 5. Dependency consistency and apparent cycles
+
+#### 5.1 Governance decision dependencies
+
+| Dependency group | Required order | Reason and cycle treatment |
+|---|---|---|
+| **Purpose and prohibited content** | G0-01 + G0-02 as a joint scope baseline. | Purpose determines evidence classes; prohibited data constrains purpose and derivatives. They may be drafted in parallel but neither alone closes the store's permitted scope. |
+| **Classification and jurisdiction** | G0-03 + G0-04, with both closed before region/provider comparison or evidence ingestion. | Classification informs legal handling; jurisdiction constrains classification, transfer, retention and notification. Neither can be safely inferred from a candidate's hosting option. |
+| **Constituting authority and roles** | Pre-existing mandate → G0-05 role charter → G0-06 access/privilege assignments. | Breaks the G0-05 bootstrap cycle. Roles cannot authenticate their own creation; access cannot be granted safely until the mandate/role matrix exists. |
+| **Trust plane** | G0-07, G0-08 and G0-09 may be designed in parallel after G0-03/G0-05; close them as a consistent bundle before candidate acceptance. | Integrity, audit and key custody are mutually dependent in implementation but have separable policy requirements. Avoid circularity by defining independent boundaries first, then testing candidate capability against them. |
+| **Retention and recovery** | G0-10 policy/hold rules → G0-11 backup/restore consistency and key-recovery contract; G0-08 audit/hold event coverage must be included. | A backup cannot define what must be preserved or for how long. Recovery must preserve the already-defined policy/hold/audit state. Restore proof occurs after candidate configuration, not as a precondition to writing the G0 rule. |
+| **Ingestion and incident response** | G0-02/G0-03/G0-05/G0-06 establish allowed data and reviewers → G0-12 ingestion/redaction; G0-13 incident response consumes the resulting event/hold/containment interfaces. | Incident response is designed with G0-08/09/10/11 because it may require audit preservation, key revocation, legal hold and restore. Do not require a real incident to close a policy design. |
+| **Portability and exit** | G0-14 consumes G0-07/08/09/10/11/13 requirements. | Exit must preserve provenance, audit, keys, holds, backups and incident/legal restrictions. It can be specified early but cannot be accepted until those interfaces are defined. |
+
+#### 5.2 Apparent circular prerequisites and resolution
+
+- **G0-05 role charter ↔ authority to approve G0-05:** genuine bootstrap risk. Resolve only through an already valid, independently authenticated constituting mandate or governance instrument. If none exists, stop; do not infer authority from repo ownership, contributor identity or job title.
+- **G0-07 integrity ↔ G0-09 key custody:** not a policy cycle if G0-07 defines the need for an independent trust anchor and G0-09 defines who controls keys. Candidate tests later prove the chosen control can implement both without a shared failure domain.
+- **G0-08 audit ↔ G0-05 auditor appointment:** G0-05 authorizes the auditor role boundary; G0-08 specifies the evidence/audit independence needed. Draft requirements in parallel, but the role mandate must exist before the audit is accepted.
+- **G0-10 retention ↔ G0-11 backup:** policy defines what/when to retain; backup defines recoverability of that required set. Avoid requiring an operational restore before retention rules exist.
+- **G0-11 backup ↔ G0-09 key recovery:** define key-recovery obligations before candidate backup testing; then validate recoverability with separate authority. Backup must not become the authority that controls key recovery.
+- **G0-13 incident response ↔ G0-08 audit/G0-10 hold:** specify notification and containment authority without relying on a live audit system; later candidate tests must prove events and holds are preserved during incident simulation.
+- **G0-14 portability ↔ candidate selection:** exit requirements are constraints before selection; exact export/deletion behavior is independently verified after a candidate configuration is separately authorized. Do not use the selected vendor's default export features to define the exit obligation.
+
+There is no unavoidable logical cycle among G0-01–G0-14 if policy decisions, role mandates, candidate capability verification and operational acceptance are kept as separate phases. The G0-05 constituting-authority gap is a hard blocker until independently resolved.
+
+### 6. Decisions that may proceed independently versus decisions that must close together
+
+**May be prepared in parallel, with no implied approval:**
+- G0-03 classification analysis and G0-04 legal/jurisdiction analysis, provided each records its assumptions and feeds conflicts back to the other.
+- Drafts of G0-07 integrity, G0-08 audit and G0-09 key-custody requirements, provided they converge on independent trust boundaries.
+- Source/service-specific EP/D technical inventories, while authority decisions remain open.
+- Candidate-neutral test requirement and evidence-envelope refinement; no candidate search or operational collection is implied.
+
+**Must be resolved as coherent bundles before their downstream gate:**
+- G0-01 + G0-02: purpose/scope and prohibited-data baseline.
+- Pre-existing constituting mandate + G0-05 + G0-06: role authority, accountability and access.
+- G0-03 + G0-04: classification and legal/jurisdiction scope.
+- G0-07 + G0-08 + G0-09: integrity, audit and key trust boundaries.
+- G0-10 + G0-11: retention/hold/disposition and backup/recovery.
+- G0-12 + G0-13, informed by G0-02/03/05/06/08/09/10: safe ingestion/redaction and incident response.
+- G0-14 with G0-07/08/09/10/11/13: portability and exit.
+- All applicable G0-01–G0-14 before G1 candidate comparison; all G0/G1 plus separate exact scope/implementation gates before any operational assurance result is retained.
+
+**Separate and never inferred from G0/G1:**
+- D07–D12 service-specific authority and capability decisions.
+- D16 MysticOS isolated staging authorization.
+- Installer-design entry, implementation/install authorization and production activation.
+- Candidate-specific account creation, proof-of-capability trial and store provisioning.
+
+### 7. Scope overlap requiring explicit boundary statements
+
+1. **G0-08 vs D14:** G0-08 governs evidence-store audit events, audit checkpoint and independent review. D14 governs MysticOS service logs. D14 cannot stand in for evidence-store audit.
+2. **G0-09 vs D04/D08/D10:** G0-09 governs evidence-store encryption keys. D04 governs service secret delivery; D08/D10 govern service trust/signing material. Do not merge key owners or imply one store administrator should have application secret access.
+3. **G0-10/G0-11 vs D13/D14:** G0 governs evidence objects, their replicas and evidence-store backups. D13 governs service data/workbook recovery; D14 governs application logs. Shared copies require cross-reference and compatible holds/retention, not one blended policy.
+4. **G0-06 vs D03/D06:** G0 governs access to evidence objects and store administration; D03 governs Windows service/resource ACLs; D06 governs browser/public network ingress and routes. All three boundaries must be independently assessed.
+5. **G0-12 vs service input controls:** G0 governs evidence ingestion and parsing. Source service request validation and D12 CSDL error remediation are separate source-side controls.
+6. **G1 candidate evaluation vs D16 staging:** G1 evaluates a potential repository candidate under its own bounded authorization. D16 authorizes MysticOS service staging. Neither authorizes the other.
+
+### 8. Stage 17.8.25.119 disposition
+
+- Reconciled G0-01–G0-14 with EP-01–EP-09 and D01–D16, retaining distinct evidence-store, service-data, service-logging, service-secret, Windows ACL and network-ingress boundaries.
+- Defined a role-based decision matrix for G0-01–G0-14, G1 candidate evaluation and D16 staging without assigning people or inferring authority.
+- Identified 12 unresolved/ambiguous role-authority dependencies, including the G0-05 constituting-authority bootstrap, separate legal/privacy authority, access grant/review separation, key custody, independent audit/time/checkpoint ownership, retention/hold release, backup/restore assessment, incident command and portability/exit.
+- Determined there is no unavoidable G0 dependency cycle if policy definition, role mandate, candidate verification and operational acceptance remain distinct. G0-05 has a genuine bootstrap blocker until a pre-existing authenticated constituting mandate is evidenced.
+- Classified G0 decisions into parallelizable work and coherent closure bundles; separated G1, D07–D12, D16, installer-design entry, implementation and production activation.
+- No authority, owner, role holder, jurisdiction, classification, retention duration, key system, candidate or deployment value was selected. No policy/approval record was created or marked approved.
+- No G0 decision is closed by this audit; G1 remains unevaluated. AT-01–AT-10 remain NOT_RUN and BLOCKED_NOT_AUTHORIZED. EP-01–EP-09 remain OPEN; D01–D16 retain prior statuses.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No vendor/product search or contact, Machine 2 inspection, external system access, approval creation, deployment-value selection, source/config/manifest change, test/gate execution, store/account/resource creation, evidence collection, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.119: G0/EP/D AUTHORITY-CONSISTENCY MAP RECORDED. ROLE BOUNDARIES AND DEPENDENCIES CLARIFIED. G0-05 CONSTITUTING-AUTHORITY BOOTSTRAP REMAINS OPEN. NO APPROVAL OR POLICY DECISION CREATED. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.120
+
+Perform a bounded **governance decision-record envelope and approval-workflow semantics audit** for G0-01–G0-14. Define the minimum structure for an authenticated decision record, mandate/ delegation proof, scope and effective period, evidence references, conditions/exceptions, concurrence/dissent, conflict resolution, supersession/revocation and independent review. Specify how the G0-05 bootstrap mandate must be evidenced without inventing an issuer or treating repository access as authority. Do not create or sign decision records, appoint people, select policy values, evaluate vendors, create a store or grant D16. Read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.119 is complete: G0-01–G0-14 were reconciled with EP-01–EP-09 and D01–D16. The audit separated evidence-store controls from MysticOS service logging, service secrets, Windows ACLs, network ingress and application-data recovery; defined a role-based authority matrix; identified 12 unresolved authority/ownership dependencies; and found one genuine bootstrap blocker: G0-05 cannot self-authorize, so a pre-existing authenticated constituting mandate is required. G0 closure bundles and parallel work are mapped; no person, jurisdiction, policy value or authority was assigned. No approval or store was created, no evidence collected, D16 remains ungranted, AT-01–AT-10 remain NOT_RUN/BLOCKED_NOT_AUTHORIZED, EP-01–EP-09 remain open, installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.120 using GitHub main only."
