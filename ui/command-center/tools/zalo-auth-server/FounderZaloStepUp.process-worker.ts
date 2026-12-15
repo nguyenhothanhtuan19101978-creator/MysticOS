@@ -194,7 +194,7 @@ async function main(): Promise<void> {
         resources.close();
       } catch {
         cleanupFailed = true;
-        process.stderr.write("Worker resource cleanup failed\\n");
+        process.stderr.write("Worker resource cleanup failed\n");
       }
       process.exit(cleanupFailed ? 1 : 0);
     });
@@ -215,7 +215,7 @@ main().catch((error) => {
   try {
     resources.close();
   } catch {
-    process.stderr.write("Worker resource cleanup failed\\n");
+    process.stderr.write("Worker resource cleanup failed\n");
   }
   process.exit(1);
 });
