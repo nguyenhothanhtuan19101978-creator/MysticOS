@@ -3106,3 +3106,82 @@ Read-only review the remaining operational contracts that can be evidenced from 
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.101 is complete: source-aware validator scope/limits, Node/npm engine ranges, root lockfile versions, all six entry-point blob SHAs, SQLite/workbook access modes, console-only logging and manual-only backup guidance are recorded in MYSTICOS_HANDOFF.md. Validator does not establish service identities/ACLs, runtime state, artifacts, logging retention, backup/restore or SCM recovery. Production remains BLOCKED. Resume read-only at 17.8.25.102 on GitHub main; do not inspect local Machine 2 runtime or perform provisioning/service operations."
+
+
+## 2026-12-16 — Health, shutdown, logging and recovery-contract audit
+
+Read-only source/documentation audit for stage **17.8.25.102**, continuing on Machine 2. Evidence was fetched from GitHub main only. No local checkout, process, SCM, database, ACL, service or external provider was inspected or contacted.
+
+### Evidence baseline
+
+- tools/service-health/LocalServiceHealth.ts — blob fb6fe8f1fa0f4fb1447dea0a609f4df6884246a7.
+- tools/auth-contracts/shutdownHttpServer.ts — blob dffd3410b39dadd43f46b814c3796f5956c906b6.
+- tools/auth-contracts/shutdownHttpServer.test.ts — blob 303ed1a10419d84c64657110f2d07bcc3277e522.
+- tools/service-health/LocalServiceHealth.test.ts — blob 3044994e0289f5665a6d16bdd8a3577f5c7574e7.
+- tools/excel-csdl-server/CsdlHttpServer.ts — blob 7cdf1f5a6324d26fdc223076dcb1ee5e5b39f7c2.
+- tools/reality-proof-council-bridge/handler.ts — blob d3697118f7bdc4ccefbeccd8a5a65fa9889f719d.
+- tools/founder-auth-server/FileFounderCredentialStore.ts — blob f3225eefdb8febaf8f865346c7fd52b5391d5566.
+- Existing operational evidence: docs/integrations/ZALO_SOCIAL_LOGIN.md (blob 607acbb2e3386c3d1dc9603204f566c58dfefa22) and docs/integrations/ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md (blob 7299fc581515b8b7dc001160b266e2049a40928c).
+
+### Health/readiness semantics
+
+The shared local health helper:
+- Exposes exact GET paths /_ops/live and /_ops/ready only to loopback peers (including IPv4-mapped loopback); non-loopback peers and non-GET methods receive 404.
+- Uses no-store and fixed redacted JSON bodies. Liveness does not invoke the readiness predicate.
+- Returns 200 for live; readiness returns 200 or 503 based only on the caller-supplied synchronous boolean predicate.
+
+Service-specific behavior:
+- **Founder Auth:** readiness is a startup-time metadata check of whether the credential file is provisioned, a regular file, and within size/private-mode checks. It deliberately does not read/parse the credential. The result is captured once in credentialStoreReady; readiness does not recheck it dynamically. Registry, session DB and optional nonce DB must have initialized successfully before listen, but later DB health is not continuously probed.
+- **Zalo Auth:** readiness is hardcoded true after local configuration, SQLite store/schema, OAuth service and any all-or-nothing optional step-up components initialize. The source comment explicitly says this does not remotely verify provider credentials or activate Zalo governance. Runtime DB degradation is not reflected by the readiness predicate; request handlers can still return controlled 503 responses.
+- **Reality Verifier:** readiness is hardcoded true after synchronous construction of its nonce store, producer and attestation service. It does not exercise the target URL/browser producer or verify downstream target availability.
+- **Council Bridge:** readiness is hardcoded true. The actual verification dependency is exercised only on business requests; the optional remote verifier exchange is not checked by the health endpoint.
+- **Excel Encryption:** readiness is hardcoded true after static environment validation and server construction. It does not run a workbook operation or validate future request-specific payloads.
+- **Excel CSDL:** readiness is hardcoded true after the configured workbook and worksheet have been initialized before listen. It does not dynamically detect later file replacement, access loss or source corruption; lookup errors are surfaced separately.
+- **Caddy:** no implemented health contract is established.
+
+The health endpoint therefore proves a local listener and a source-defined startup predicate, not end-to-end dependency health, remote-provider availability, operational authorization, or current data integrity. The manifest's fixed 200 ready contract is structurally consistent with the helper but does not encode the strength/limitations of each service's predicate.
+
+### Graceful shutdown and bounds
+
+- Founder Auth and Zalo Auth use shutdownHttpServer: stop accepting new connections via server.close, force-close remaining connections after a default 5,000 ms grace period, then close registered resources when the server close callback runs. Cleanup and server-close failures set process.exitCode=1. Unit tests cover forced close timing and cleanup/error reporting.
+- Excel Encryption and Excel CSDL call server.close and schedule closeAllConnections after 5,000 ms; they do not use the shared helper. Their timers are unref'ed. CSDL records shutdown errors and sets a non-zero exit code; Excel Encryption sets a non-zero exit code on close error.
+- Reality Verifier calls server.close, closes the nonce DB in the close callback and calls process.exit(0). No explicit forced-connection deadline or close-error handling is present in this entry point.
+- Council Bridge calls server.close and reports a close error, but has no explicit forced-connection deadline.
+- The runbook says a supervisor should stop reverse-proxy traffic first, wait for clean process exit, and use a supervisor stop timeout. It does not establish that such a supervisor or timeout is deployed.
+- No SCM stop timeout, service recovery action, process tree containment or abrupt-termination restore proof is established. The shared helper's 5-second connection grace is application behavior, not a configured Windows service control-manager policy.
+
+### Logging and redaction boundaries
+
+- Startup logs for the six Node entry points expose selected host/port/origin/count/target-host metadata, not environment dumps or key/token values.
+- Reality Verifier explicitly comments that target query strings, keys, tokens and nonce values must not be logged.
+- Most request handlers return fixed generic errors and avoid printing caught exceptions. A notable exception is CSDL lookup failure: CsdlHttpServer logs the raw error object with console.error while returning a generic error to the caller. This may disclose filesystem/library details into the process console; actual content and access controls of the downstream log sink are not established.
+- Process-console output is not a managed logging system. No common Windows Event Log/file destination, structured redaction enforcement, retention, rotation, access review, alert delivery or log backup is implemented by these service entry points.
+- The runbook's checklist requires logs to contain no secrets, cookies, OAuth codes, access tokens, proof tokens, raw nonces or full environment values. This is a requirement to verify, not evidence that production logging has been deployed or audited.
+
+### Backup, restore and nonce-replay safety
+
+- Zalo Social Login documentation explicitly states there is no automated backup/restore workflow. In WAL mode, copying only the main DB while active can omit committed WAL contents; stop cleanly or use SQLite-consistent online backup, and preserve the matching App Secret Key.
+- Founder/Zalo runbook requires coordinated recovery material: identity registry, Founder service nonce DB, Zalo auth DB, Founder credential file, Zalo App Secret Key and both Founder step-up keys. It requires encrypted/restricted backups and isolated restore testing.
+- Restoring an older nonce database may forget recently consumed replay nonces. The runbook therefore requires rotating both Founder step-up keys together after point-in-time restore of Founder nonce or Zalo proof-nonce/session data, validating the identity registry/audit chain, then testing that old signatures/proofs are rejected before reopening traffic.
+- These are explicit operational safeguards, but automation, backup scheduling, retention, integrity verification, tested restore drills and secret-manager recovery are not implemented/evidenced by the reviewed service sources.
+- No live backup, restore, key rotation or database operation was performed.
+
+### Findings and disposition
+
+1. Health/readiness is a loopback-only, fixed-response contract. Its readiness predicates are mostly startup predicates and do not constitute continuous dependency health checks.
+2. Founder readiness is metadata-only and captured once; Zalo, Reality Verifier, Council Bridge and Excel Encryption currently use constant-true readiness after startup. Excel CSDL readiness means workbook initialization succeeded before listen.
+3. Shutdown guarantees differ materially: Founder/Zalo have a tested shared bounded helper; Excel services have local 5-second force-close timers; Reality Verifier and Council Bridge do not define equivalent explicit force-close bounds in their entry points.
+4. CSDL logs raw caught lookup errors. The runbook redaction checklist is not an enforced logging pipeline.
+5. Backup/restore instructions are security-aware, especially around WAL consistency and replay nonce rollback, but remain manual/documented rather than automated and drilled.
+
+**Stage 17.8.25.102: READ-ONLY CONTRACT AUDIT COMPLETE. SERVICE INSTALLER PREREQUISITES REMAIN UNSATISFIED. PRODUCTION: BLOCKED.**
+
+No code/configuration changes outside this handoff, local Machine 2 inspection, tests/gates, service operations, SCM changes, provisioning, ACL/database/secret changes, external provider calls or CI actions were performed.
+
+### Next stage — 17.8.25.103
+
+Read-only reconcile operational evidence for all seven services: determine which claims in the staging manifest, adapter audit, operations design and runbooks have direct source/test evidence versus documented requirements only. Focus on health-probe verification provenance, startup/shutdown test coverage, logging redaction evidence, and backup/restore/rollback drill evidence. Do not run tests or inspect Machine 2 runtime; use tracked GitHub source, test files and docs only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.102 is complete: loopback health semantics, per-service readiness predicates, differing shutdown bounds, console-only logging (including raw CSDL caught-error logging), and manual WAL/nonce-aware backup/restore requirements are recorded in MYSTICOS_HANDOFF.md. Production remains BLOCKED. Resume read-only at 17.8.25.103 using GitHub main only; do not inspect local runtime or perform tests, service operations, provisioning or data changes."
