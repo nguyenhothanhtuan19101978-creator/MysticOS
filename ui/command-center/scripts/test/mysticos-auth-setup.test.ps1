@@ -39,6 +39,7 @@ function node {
 function Read-Host { return "CANCEL" }
 if ($NoCleanup) {
     function Remove-Item {
+        [CmdletBinding()]
         param([string]$LiteralPath, [switch]$Force)
         # Deliberately leave the generated file in place to simulate cleanup failure.
         return
