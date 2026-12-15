@@ -1705,3 +1705,115 @@ This qualification does not close the security defect. The exported bus/registry
 
 This addendum is documentation-only. No command, handler, Kernel service, UI component, coordinator, test, build, or runtime was executed. No source/runtime/package/schema/configuration/service/credential/session/database/ACL or existing data was changed. No workflow or CI was triggered or inspected.
 
+## 17.8.33. QueryBus, Council decision handoff, Council Work, and direct service execution audit
+
+**Scope:** bounded read-only audit of the current-main QueryBus implementation, all 23 query registrations in bootCommunication, the separately registered Council Knowledge Graph query bridge, Council decision authorization/handoff/consumption, Council Work persistence, and the singular core/command executor. This section distinguishes an in-process API from an externally exposed HTTP endpoint; no direct external HTTP exposure was established by this review.
+
+### 17.8.33.1. QueryBus is a routing mechanism, not a security boundary
+
+The current QueryBus singleton exports register, registerAsync, execute, and executeAsync. It stores handler functions in Maps and invokes the selected handler. It does not apply a common identity resolver, session validation, capability policy, payload schema, or authorization decision. register/registerAsync use Map.set, so a later registration under the same name replaces the existing handler; there is no duplicate-registration rejection, signed registration manifest, or trust policy in this class.
+
+The communication barrel exports QueryBus to other application modules. Therefore any in-process component with access to this module can invoke registered handlers directly. This source-level fact does not prove that arbitrary remote users can call QueryBus over HTTP; no such external exposure is asserted here.
+
+bootCommunication registers 23 named query routes. A separate CouncilKnowledgeGraphLiveBridge registers the bicanh.council.knowledge.query route when CouncilKnowledgeGraphRuntime starts. Route-level controls are inconsistent:
+
+| Query route | Current control observed at the route or delegated service |
+|---|---|
+| GET_CONTENT | SecurityEnforcementChain with EVIDENCE_READ |
+| GET_FOUNDER_COUNCIL_DECISION_CONTEXT | No request SecurityContext; direct read of FounderCouncilRuntime decision projection |
+| GET_DASHBOARD_SNAPSHOT | SecurityEnforcementChain with EVIDENCE_READ |
+| GET_RUNTIME | Requires SecurityContext and applies EVIDENCE_READ |
+| GET_FILE_EVIDENCE | Delegates to CouncilBicanhEvidenceRetrievalService, which applies EVIDENCE_READ |
+| GET_EVIDENCE_BUNDLE | Requires context presence; obtains content/runtime/file through the gated child paths |
+| GET_BICANH_REALITY_ASSESSMENT | No independent server-session check; supplied bundle is treated as external input and requires configured proof verification; acquisition path delegates to evidence bundle |
+| INSPECT_REALITY | Requires context; invocation applies EVIDENCE_READ |
+| GET_EVIDENCE_MANIFEST | Requires context; delegates to evidence bundle and its gated child paths |
+| GET_COUNCIL_WORKING_MEMORY | SecurityEnforcementChain with MEMORY_READ |
+| GET_BICANH_EVIDENCE_DECISION_CONTEXT | Requires non-null request; delegates to assessment and dashboard/evidence paths; no single outer authorization decision |
+| GET_BICANH_KNOWLEDGE_DECISION_CONTEXT | Requires context presence; delegates to Knowledge Graph bridge, which applies KNOWLEDGE_READ |
+| GET_BICANH_KNOWLEDGE_DECISION_CONTEXT_PROVENANCE | Requires context presence; recursively calls the knowledge decision context route |
+| GET_BICANH_EVIDENCE_DECISION_CONTEXT_PROVENANCE | Applies EVIDENCE_READ and then delegates to evidence decision context |
+| REQUEST_COUNCIL_DECISION | Forms a request from caller fields; no authorization gate in this formation-only route |
+| GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY | Requires context presence; performs nested evidence assessment and then durable working-memory writes without a separate MEMORY_WRITE check |
+| AUTHORIZE_COUNCIL_DECISION | Uses SecurityContextIntegrityGate and caller-supplied decision/evidence claims; does not resolve a current server-authenticated Founder session |
+| CONSUME_COUNCIL_DECISION_HANDOFF | Requires a handoff payload only; no SecurityContext or Founder authorization check at this route |
+| GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY_RECALL | SecurityEnforcementChain with MEMORY_READ |
+| GET_BICANH_AUTONOMOUS_EVIDENCE_WORK | No outer authorization gate; evidence acquisition delegates to the bundle and gated evidence-read children, then writes working-memory state |
+| GET_BICANH_DAILY_WORK | No outer authorization gate; delegates to autonomous evidence work and its working-memory path |
+| GET_BICANH_COUNCIL_WORK | Requires SecurityContextIntegrityGate to pass, but does not independently verify the current Founder server session or apply a separate MEMORY_WRITE capability before checkpoint/working-state writes |
+| GET_BICANH_AUTONOMOUS_EVIDENCE_WORK_PROVENANCE | No independent outer authorization gate; recursively invokes autonomous evidence work |
+
+This inventory describes where checks occur; a route that delegates to a gated child is not equivalent to a direct bypass of that child's resource read. Conversely, passing a local object-integrity check is not proof that the Founder server session remains valid or unrevoked.
+
+### 17.8.33.2. Critical handoff-consumption boundary
+
+The most direct authorization defect in this audit is CONSUME_COUNCIL_DECISION_HANDOFF:
+
+1. The query handler checks only that payload is non-null, then forwards request.handoff and request.answer to CouncilDecisionExecution. It does not require or resolve SecurityContext.
+2. CouncilDecisionHandoffConsumer.consume checks only that handoff.authorization.state is AUTHORIZED and handoff.authorization.authorized is true.
+3. CouncilDecisionProducer repeats those same two boolean checks and validates that requester, question, and answer are non-empty. It does not independently authenticate the issuer or validate provenance of decisionContext/evidenceAuthority.
+4. The handoff contract is a plain object containing decisionRequest, decisionContext, evidenceAuthority, authorization, and handedOffAt. It carries no cryptographic signature, issuer binding, nonce, one-time consumption record, trusted timestamp, or independent receipt.
+5. CouncilDecisionExecution then creates a DECIDED outcome, records it in CouncilDecisionMemoryStore, and refreshes CouncilKnowledgeGraphRuntime.
+
+The test source CONSUME_COUNCIL_DECISION_HANDOFF.test.ts explicitly constructs a handoff with empty placeholder decisionContext/evidenceAuthority objects, sets authorization to AUTHORIZED/true, and invokes the production QueryBus route without supplying SecurityContext. The test expects a DECIDED outcome and verifies its memory record. This test file was inspected, not executed during this audit.
+
+The decision memory store in the inspected composition is an in-memory array. CouncilKnowledgeGraphRuntime subscribes to that same store and rebuilds its graph from the records. The store is also supplied to FounderCouncilRuntime, whose GET_FOUNDER_COUNCIL_DECISION_CONTEXT projection has no request SecurityContext check in bootCommunication. Thus a fabricated handoff can poison the shared in-memory decision projection and be read through that unguarded Founder Council projection by other in-process callers. The graph query path itself does apply KNOWLEDGE_READ; that does not repair the missing authorization at decision consumption or the separate unguarded projection.
+
+**Disposition for this route: direct authorization bypass is PRESENT at the in-process QueryBus consumption boundary.** This conclusion is limited to code that can invoke the QueryBus in-process. It does not claim an unauthenticated public HTTP route exists.
+
+### 17.8.33.3. Authorization creation is also based on caller-provided claims
+
+AUTHORIZE_COUNCIL_DECISION passes the supplied SecurityContext to SecurityContextIntegrityGate, then checks local fields such as VALID, AUTHENTICATED, and ACTIVE. It also trusts caller-supplied decisionContext.decisionReady and evidenceAuthority state/authoritative/complete/available flags. No independent query to the Founder Auth server or verifier binds these claims to the currently authenticated Founder or to independently verified evidence at this authorization step.
+
+CouncilAuthorizedDecisionHandoffService checks that required objects are present and the authorization object says AUTHORIZED/true. These structural checks do not authenticate the authorizer. More importantly, the consume route does not require the handoff to have been created by AUTHORIZE_COUNCIL_DECISION; a caller can submit a hand-constructed object directly.
+
+### 17.8.33.4. Council Work and memory writes
+
+GET_BICANH_COUNCIL_WORK checks SecurityContextIntegrityGate, then calls CouncilWorkLoop.invoke. That gate validates the supplied object's local fields; it does not perform a live server session lookup, check a revocation generation, or prove that the object originated from FounderAuthenticationRuntime.
+
+The downstream evidence bundle still reaches EVIDENCE_READ-protected child operations, so this audit does not claim that Council Work can freely read protected evidence without a valid capability object. However:
+
+- CouncilWorkLoop writes a RUNNING checkpoint and continuity state before invoking Daily Work. In a browser composition its default checkpoint store uses localStorage. The checkpoint path uses saveFenced only when an intentClaim is supplied; otherwise it calls ordinary save.
+- assertExecutionLease and intentClaim are optional on CouncilWorkRequest. The QueryBus handler does not require either field.
+- Daily Work and Autonomous Evidence Work call the working-memory invocation, which calls rememberDurably and can call recordFindingDurably. These writes are not preceded by a distinct MEMORY_WRITE capability check in the invocation shown.
+- The working-memory invocation calls request.assertExecutionLease?.() around operations, but this callback is optional caller input, not a substitute for authenticated identity or a server authorization decision.
+- GET_BICANH_EVIDENCE_DECISION_CONTEXT_WORKING_MEMORY similarly writes durable decision-context metadata without a separate MEMORY_WRITE check at its route.
+
+Therefore the Council Work/evidence routes have meaningful downstream evidence-read checks, but their request-level Founder freshness and memory-write authorization are not established. The audit does not claim every persisted working-memory field is stored in plaintext; the persistence implementation separately documents an allowlisted/hashed metadata projection.
+
+### 17.8.33.5. Other no-gate read and formation paths
+
+GET_FOUNDER_COUNCIL_DECISION_CONTEXT accepts a payload or empty object and projects records from FounderCouncilRuntime without SecurityContext. It is a read path rather than a decision mutation, but it shares the decision store that CONSUME_COUNCIL_DECISION_HANDOFF can populate. The missing read gate therefore compounds the handoff-poisoning risk.
+
+REQUEST_COUNCIL_DECISION only forms a request object in the inspected handler; no persistent decision execution is performed there. It remains a request-formation endpoint, not proof of authorization or approval.
+
+### 17.8.33.6. Separate singular command executor remains a second, latent path
+
+The singular core/command subsystem has a different CommandRegistry and CommandExecutor from plural core/commands and RuntimeCommandRegistry. Its executor calls command.handler(payload) directly and has no authorization boundary. It catches synchronous exceptions but does not await Promise-returning handlers; it can record SUCCESS while an async handler is still pending or later rejects.
+
+Its registration module includes AUTONOMOUS_OPERATION and COUNCIL_WORK. The inspected application composition imports the plural core/commands/registerCommands module, not the singular core/command/registerCommands module. The singular registration module is therefore not established as part of the active application bootstrap by this audit. QuickCommandButton and CommandPalette directly call the singular executor, but active mounting/reachability was not established here. Treat these as latent callable surfaces, not confirmed active production entry points.
+
+### 17.8.33.7. Required controls before implementation
+
+1. Authenticate every QueryBus mutation at the handler boundary using the current server-authenticated Founder identity and current revocation state; a caller-supplied SecurityContext or boolean authorization object is not authority.
+2. Replace the handoff booleans with an authenticated, operation-scoped authorization record bound to exact decision request, evidence package/digest, Founder identity, policy version, expiry, nonce, and one-time consumption. Verify it again at CONSUME_COUNCIL_DECISION_HANDOFF, not only when a handoff is created.
+3. Enforce distinct capabilities for evidence reads, memory reads, memory writes, Council decision authorization, and decision consumption. Re-check immediately before state mutation and define in-flight revocation behavior.
+4. Make QueryBus registration immutable or explicitly allowlisted after bootstrap; reject unexpected duplicate names and prevent untrusted components from replacing security-bearing handlers.
+5. Require a durable queue claim/lease for Council Work mutations or explicitly classify non-queue invocations as a different authorized operation. Do not accept optional caller callbacks as proof of authorization.
+6. Bind audit records to authenticated principal, request/decision/handoff digest, route, policy decision, state mutation, and outcome; prevent duplicate or replayed decision consumption.
+7. Make async command execution await handler completion and propagate failure instead of reporting early SUCCESS.
+8. Test forged handoffs, absent/stale/revoked Founder sessions, caller-forged SecurityContext fields, direct QueryBus invocation, duplicate handoff consumption, duplicate query registration, memory-write denial, missing/stale execution lease, async rejection, and partial state mutation.
+
+### 17.8.33.8. Disposition
+
+**QueryBus central authorization: NOT PRESENT.**  
+**Route-level authorization: INCONSISTENT; several routes rely on local SecurityContext structure or delegated child gates.**  
+**Council handoff consumption: DIRECT AUTHORIZATION BYPASS PRESENT at the in-process handler boundary.**  
+**Handoff authenticity, provenance, freshness, replay protection: NOT ESTABLISHED.**  
+**Council Work request freshness and separate memory-write authorization: NOT ESTABLISHED.**  
+**Founder Council decision projection read gate: NOT PRESENT in the inspected route.**  
+**Singular core/command executor: UNAUTHENTICATED and async completion semantics unsafe; active production registration not established.**  
+**External HTTP exposure: NOT ESTABLISHED by this source audit.**
+
+Documentation-only change. No QueryBus handler, Council decision, memory store, Knowledge Graph, command executor, runtime, test, session, credential, key, token, database, service, configuration, or existing data was changed. No query or command handler was executed and no test/build/gate or GitHub Actions workflow was run or inspected.
+
