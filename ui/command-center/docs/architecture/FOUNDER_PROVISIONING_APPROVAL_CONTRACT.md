@@ -479,3 +479,22 @@ The candidate values were checked against the current Founder provisioning imple
 Accordingly, the illustrative SHA-256 device-fingerprint value and the SHA-256-only candidate constraint above are withdrawn. The candidate now requires the exact existing device-fingerprint value and preserves its current accepted character/length contract. This is a compatibility correction only; it does not validate the provenance or security strength of an existing fingerprint.
 
 The repository code inspected does not establish a canonical `targetEnvironment` identifier or an authoritative owner-principal identifier. The sample `MYSTICOS_LOCAL` and `OWNER_PRINCIPAL_ID` remain placeholders, not accepted production values. These bindings require an independent deployment/owner identity contract before the envelope can become normative.
+
+
+#### 17.8.8 Read-only source-of-truth audit: environment and owner principal
+
+A targeted read-only inspection of the current Founder Auth entry point and provisioning commands found:
+
+- `tools/founder-auth-server/start.ts` reads operational settings such as the Founder Auth port, allowed origins, trusted proxies, credential path, identity-registry path, session database path, Step-up signing/service keys, and nonce database path. The inspected entry point does not resolve a canonical deployment-environment identifier for an approval envelope.
+- `provision-founder.ts` reads the credential file path and prompts for Founder ID and device fingerprint. It does not obtain an authoritative deployment-environment ID or owner principal.
+- `provision-founder-identity.ts` obtains `operatorId` from `getLocalOperatorId()`; `FounderIdentityRegistryOperator.ts` implements that value as the local operating-system username. It is recorded as operator attribution, not authenticated owner authority and not a stable cryptographic principal.
+- The identity registry validates and audits that operator string, but its `LOCAL_OPERATOR_ATTESTATION` source is explicitly not third-party identity proof. The approval-ticket/reason prompt is free-form text and is not an authenticated approval record.
+
+**Disposition: unresolved; do not infer or synthesize either value.**
+
+1. `targetEnvironment` must remain an unapproved placeholder until a deployment-owned environment inventory or equivalent authoritative configuration defines immutable environment IDs and their mapping to the exact provisioning target. Do not substitute `NODE_ENV`, hostnames, file paths, port numbers, or operator-supplied CLI/environment strings without an explicit owner-approved mapping.
+2. `approverPrincipal` must remain unresolved until the owner-to-Founder-trust-anchor binding is independently established and recorded through the separate custody channel. Do not substitute the local OS username, GitHub login, Founder ID, credential file contents, Zalo identity, or a Shared Notes principal.
+3. The two bindings are independent: a valid environment identifier does not authenticate the approver, and a valid owner-to-key binding does not establish the target environment.
+4. Until both bindings can be verified fail-closed by the future verifier, no approval envelope may authorize either provisioning operation.
+
+This section records source findings only. It does not define new environment IDs, assign an owner principal, select a custody medium, create trust material, or authorize implementation/provisioning.
