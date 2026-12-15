@@ -3029,3 +3029,80 @@ Read-only reconcile the seven-service matrix against the source-aware manifest v
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.100 is complete: the seven-service pre-installer dependency/evidence matrix is recorded in MYSTICOS_HANDOFF.md. Six Node entry points are source-declared; Caddy artifact/configuration is unresolved. Service lifecycle, identities/SIDs, ACL enforcement, SCM ordering/recovery, managed logs, backup/restore and rollback remain unimplemented or unverified. Production remains BLOCKED. Resume read-only at 17.8.25.101 against GitHub main; do not assume local checkout state or perform service/runtime/provisioning changes."
+
+
+## 2026-12-16 — Service source/runtime and data-access reconciliation checkpoint
+
+Read-only source audit for stage **17.8.25.101**, continuing on the Machine 2 session. This checkpoint reconciles the stage 17.8.25.100 matrix with the committed source-aware manifest validator, root package metadata/lockfile, six Node entry points, SQLite/workbook implementations, and existing operational guidance. No local Machine 2 runtime or service state was inspected.
+
+### Evidence baseline
+
+- scripts/validate-windows-service-manifest.mjs — blob 0a666d9a07ea87b48d395ca427d2dca12631a287.
+- config/windows-services.manifest.json — blob 262607d33452045f53626d8cac70703f8b5380ab.
+- package.json — blob 0ed325bafd628e3783327f2100bcb6fec73da83e.
+- package-lock.json — blob a358482e7d73c21d17a90319809e88a88522042c.
+- Six entry-point source blobs:
+  - Founder Auth tools/founder-auth-server/start.ts: b26eb9e64eecb1727cc51b2946683aec286d2328.
+  - Zalo Auth tools/zalo-auth-server/start.ts: 943a1f2798c8cb3203982d87b2c846af9bd08e4d.
+  - Reality Verifier tools/reality-proof-verifier/start.ts: de10ad238a09740f110ebd8ca117da27bbc59ce0.
+  - Council Bridge tools/reality-proof-council-bridge/start.ts: 32980fb84a1841a6e6c9b03be9346f9499c3dde3.
+  - Excel Encryption tools/excel-encryption-server/start.mjs: dd0a8406ba98fc9e6d6dd4be50a86e1f212e8fe3.
+  - Excel CSDL tools/excel-csdl-server/start.ts: 846e1f2665eb27e9b86f8394a73d11ee6291cbe4.
+- Data implementation sources:
+  - tools/zalo-auth-server/ZaloAuthenticationStore.ts: f84ec0501ffda13619d9e8bec6d2c9da4ed1ab09.
+  - src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.ts: 6f213ea8e5056807885f6a0e02b07f63a7aa795f.
+  - tools/excel-csdl-server/CsdlWorkbookReader.ts: ee8d9020b833c0fbb15bf7d70e60b07c0140c7e0.
+
+### Validator scope and limits
+
+The source-aware validator:
+- Preserves the seven exact reserved service IDs and the non-installable staging policy (loopbackOnly, names-only environment metadata, install authorization false, production activation false).
+- Verifies entry-point repository paths exist, entry points appear in each service's audited sourceFiles, package script names exist, and environment-variable names match exactly between manifest declarations and the selected source text.
+- Cross-checks bind host/default port and their declared environment-variable names against source text; checks data-root entries reference declared environment-variable names; checks dependency IDs and fixed health response schemas.
+- Emits warnings for unsupported Caddy health and unset timeout/startup-grace/failure-threshold values, while a structurally valid manifest remains explicitly non-installable.
+
+It does **not** prove built artifact identity/hash/signature, installed service state, service account/SID, NTFS ACLs, actual file/DB access under a service identity, package/runtime presence on Machine 2, secret delivery, production trust, logging retention, backup/restore, SCM ordering or recovery. It is a source consistency validator, not an installer-readiness or runtime-security validator.
+
+### Runtime and package evidence
+
+- Root package.json declares Node 24.18.x and npm 11.16.x; these are supported engine ranges, not proof of the versions installed on the current Machine 2.
+- Root lockfile is lockfileVersion 3. Locked versions include tsx 4.23.1, exceljs 4.4.0, typescript 5.9.2, and vitest 4.1.10. The six service scripts run five TypeScript entry points through tsx and Excel Encryption through Node directly.
+- The six source files and package scripts are verified on GitHub main. Their Git blob SHAs identify source text only, not built executable artifacts or deployment release hashes.
+- No separately committed, service-specific lockfile/artifact bundle was established for Excel Encryption in the reviewed tracked paths. No Caddy or WinSW artifact pin/hash/signature is established.
+
+### Data and secret access reconciliation
+
+- **Founder Auth:** source constructs a file-backed credential store, a writable SQLite identity registry, a writable SQLite session store, and optional writable step-up nonce SQLite store. Registry/session/nonce paths are required to be absolute. This is application-level access behavior; service SID and NTFS grants remain NOT VERIFIED.
+- **Zalo Auth:** source opens its SQLite store read/write, configures WAL, 5-second busy timeout and foreign keys, and performs schema migrations/transactions. It creates/restricts the parent directory and applies the Windows SQLite ACL helper to directory, DB and existing WAL/SHM sidecars. The configured DB path is accepted as supplied; fallback is process-CWD-relative. The manifest's absolute production path expectation is therefore not independently enforced by this entry point. No explicit PRAGMA synchronous or service-managed WAL checkpoint/backup workflow is established by this store. The main DB, WAL/SHM, encryption key and App Secret operational relationship must be protected together.
+- **Reality Verifier:** source uses a persistent SQLite nonce store, configured WAL and 5-second busy timeout; it closes the store on shutdown. No service-specific identity/ACL, explicit synchronous/checkpoint policy or automated backup/restore path is established.
+- **Council Bridge:** source declares no local persistent data root. Its optional verifier URL creates a conditional remote application dependency, not an SCM dependency. Secrets/configuration are environment inputs; service-specific secret ACLs are NOT VERIFIED.
+- **Excel Encryption:** request workbook bytes are processed in memory under source limits; no persistent workbook/data root is declared. Service token and trusted-proxy values are environment inputs. No service-specific secret delivery/ACL is established.
+- **Excel CSDL:** source resolves an absolute workbook path and CsdlWorkbookReader loads it using ExcelJS workbook.xlsx.readFile, caches the workbook in process and reads worksheet data. No workbook write path is present in the reviewed reader. Application behavior is read-oriented, but Windows file/parent ACLs and runtime service access are NOT VERIFIED.
+- **Caddy:** remains NOT VERIFIED; no production artifact/configuration or exact certificate/static-root access boundary.
+
+### Logging, backup and recovery evidence
+
+- The six entry points use selected console.info / console.error startup or shutdown messages. Reality Verifier explicitly avoids logging target query strings, keys, tokens and nonce values. This is process-console output only; no service-specific Windows log destination, retention, rotation, centralized redaction guarantee or operational log access policy is implemented by these entry points.
+- Existing Zalo documentation describes manual SQLite-consistent backup/restore: stop cleanly or use SQLite-aware online backup; copying only the main DB during WAL operation can omit committed WAL data; protect the DB and matching App Secret Key together. It explicitly says no automated backup/restore workflow is included.
+- Existing Founder/Zalo step-up runbook calls for coordinated backup of registry, nonce DBs, Zalo DB and credential file, encrypted backups, and restricted access. This is an operational requirement, not proof of an implemented automation or a tested restore drill.
+- No service-specific automated backup/restore, integrity-check schedule, restore verification, retention policy, recovery point/objective, SCM recovery policy or release rollback implementation was found in the reviewed source evidence. The Operations Manager design's SQLite-aware backup and rollback statements remain TARGET-ONLY.
+
+### Reconciled disposition
+
+- **IMPLEMENTED:** source-aware structural/source consistency validation; six Node entry points and package scripts; local SQLite/workbook initialization and access behavior; selected console startup/shutdown messages; graceful SIGINT/SIGTERM cleanup in the reviewed entry points.
+- **SOURCE-DECLARED:** Node/npm engine ranges; lockfile-pinned root dependencies; application-level conditional links; service-specific environment variable names, default loopback ports and data-root references.
+- **TARGET-ONLY:** service identities/SIDs and ACL matrix, SCM install/lifecycle/order/recovery, protected secret delivery, Windows log collection/rotation, coordinated automated backup/restore, restore drills and release rollback.
+- **NOT IMPLEMENTED:** service installer/wrapper integration, per-service identity/ACL provisioning, service-managed logs/rotation, automated service backup/restore and SCM recovery/rollback.
+- **NOT VERIFIED:** current Machine 2 installed Node/npm versions and service state, built artifact hashes/signatures, actual runtime service identity and ACLs, effective access to DB/WAL/SHM/workbook/secrets under service identities, external logging/backup systems and production restore behavior.
+
+**Stage 17.8.25.101: READ-ONLY SOURCE RECONCILIATION COMPLETE. SERVICE INSTALLER PREREQUISITES REMAIN UNSATISFIED. PRODUCTION: BLOCKED.**
+
+No local machine inspection, tests/gates, service operations, SCM changes, provisioning, ACL/database/secret changes, source implementation or CI actions were performed.
+
+### Next stage — 17.8.25.102
+
+Read-only review the remaining operational contracts that can be evidenced from tracked source: health/readiness semantics versus actual dependency checks, graceful shutdown bounds, process output/redaction boundaries, and documented manual backup/restore prerequisites. Identify gaps between manifest claims, source behavior and operational docs; do not convert target-only requirements into implementation claims. No local Machine 2 runtime inspection or provisioning.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.101 is complete: source-aware validator scope/limits, Node/npm engine ranges, root lockfile versions, all six entry-point blob SHAs, SQLite/workbook access modes, console-only logging and manual-only backup guidance are recorded in MYSTICOS_HANDOFF.md. Validator does not establish service identities/ACLs, runtime state, artifacts, logging retention, backup/restore or SCM recovery. Production remains BLOCKED. Resume read-only at 17.8.25.102 on GitHub main; do not inspect local Machine 2 runtime or perform provisioning/service operations."
