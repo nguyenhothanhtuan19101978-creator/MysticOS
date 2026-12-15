@@ -3185,3 +3185,66 @@ Read-only reconcile operational evidence for all seven services: determine which
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.102 is complete: loopback health semantics, per-service readiness predicates, differing shutdown bounds, console-only logging (including raw CSDL caught-error logging), and manual WAL/nonce-aware backup/restore requirements are recorded in MYSTICOS_HANDOFF.md. Production remains BLOCKED. Resume read-only at 17.8.25.103 using GitHub main only; do not inspect local runtime or perform tests, service operations, provisioning or data changes."
+
+
+## 2026-12-16 — Seven-service verification provenance and operational evidence audit
+
+Read-only audit for stage **17.8.25.103**, continuing on Machine 2. Source, tests and operational documents were fetched from GitHub main. Historical Machine 2 pass statements below are recorded documentation claims, not tests rerun during this stage.
+
+### Direct test/source evidence
+
+- Shared loopback health helper: tools/service-health/LocalServiceHealth.ts (blob fb6fe8f1fa0f4fb1447dea0a609f4df6884246a7); unit tests tools/service-health/LocalServiceHealth.test.ts (blob 3044994e0289f5665a6d16bdd8a3577f5c7574e7). The helper's loopback-only path/method behavior, fixed response bodies, no-store handling and ready predicate behavior have unit-test coverage.
+- Founder Auth HTTP health integration: tools/founder-auth-server/health.integration.test.ts (blob e7cf64ea3ceea10ce6e85114ef86dca66f8ea292). Two child-process cases exercise synthetic temporary resources, ready when credential metadata exists, not_ready when absent, and non-disclosure of credential path. Historical docs record 2/2 passing on Machine 2.
+- Zalo Auth HTTP health integration: tools/zalo-auth-server/health.integration.test.ts (blob 76f787b52305e6c10b48deac4636ec39ef603044). Synthetic config and temporary SQLite; verifies live/ready fixed response, no synthetic secret/path in response and unknown route rejection. Historical docs record 1/1 passing.
+- Reality Proof Verifier integration: tools/reality-proof-verifier/health.integration.test.ts (blob 7cace34ece85ebe694480b6ebca66a9784231647). Child process with synthetic key/token and temporary nonce DB; checks fixed live/ready response, no token/path/private key in health body, protected route authentication and exact path behavior.
+- Council Bridge integration: tools/reality-proof-council-bridge/health.integration.test.ts (blob b6559007a5480fa8503d51c9b7af489a88389fae). Synthetic config; checks fixed live/ready response, no synthetic token/public key in response, protected route origin enforcement and exact path behavior.
+- Excel Encryption integration: tools/excel-encryption-server/health.integration.test.ts (blob 700cc00ad155f3a769cfc5befccd61b6f6d6fa99). Synthetic token; checks live/ready response and protected route bearer authentication.
+- Excel CSDL integration: tools/excel-csdl-server/health.integration.test.ts (blob 18cf03826c4e3ec5a330cc47428e65e7cd3318f0). Synthetic token and temporary workbook; verifies ready after workbook/CSDL worksheet initialization, response does not disclose token/workbook path, and protected route authentication.
+- Caddy: no health implementation or health integration test. The health contract and adapter audit explicitly record Caddy unsupported.
+- Shared Founder/Zalo shutdown helper: tools/auth-contracts/shutdownHttpServer.ts (blob dffd3410b39dadd43f46b814c3796f5956c906b6) and tools/auth-contracts/shutdownHttpServer.test.ts (blob 303ed1a10419d84c64657110f2d07bcc3277e522). Unit tests cover force-close after grace, delayed resource cleanup, cancellation and error reporting. These do not exercise Windows SCM stop behavior or every entry point's shutdown path.
+
+### Verification provenance and limits
+
+- The tracked health integration tests use synthetic credentials/keys, temporary files/databases/workbooks, child processes and dynamically reserved loopback ports. They establish reproducible local source behavior when executed; they do not validate real production secrets, service identities, NTFS ACLs, installed artifacts, Caddy, remote provider trust, public ingress or SCM lifecycle.
+- Historical WINDOWS_SERVICE_HEALTH_CONTRACT.md and WINDOWS_SERVICE_ADAPTER_AUDIT.md record Machine 2 pass results: Founder 2/2, Zalo 1/1, Excel Encryption 1/1, Excel CSDL 1/1, and Reality Proof suite 22 files/145 tests including Verifier and Council Bridge health integration. Those records are provenance in documentation; this stage did not independently rerun or attest the historical machine output.
+- package.json exposes focused health scripts for the two Reality Proof integration tests and for Founder, Zalo and Excel CSDL; Excel Encryption also has a focused health integration test file. Existing package scripts and docs are not a substitute for a fresh run on the current Machine 2.
+- The six Node services therefore have source-level HTTP health integration coverage. Caddy remains unsupported. There is no test establishing end-to-end health across all seven reserved services or the complete Windows service supervisor lifecycle.
+
+### Logging redaction and backup/restore evidence
+
+- Health tests assert that selected synthetic secrets, private/public key material, credential paths, workbook paths or temporary directories are absent from fixed health response bodies. This is bounded response-redaction evidence only; it does not prove all request/error/startup logs are secret-free.
+- No test was found that captures and asserts the CSDL console.error lookup-failure output against secret/path leakage. The raw error object remains a known log-boundary risk requiring separate review.
+- The runbook's logging checklist (no secrets, cookies, OAuth codes, access/proof tokens, raw nonces or full environment values) is a documented acceptance requirement. No common managed log sink, retention/rotation implementation, redaction enforcement test, or log restore evidence was established in this audit.
+- Zalo/Founder docs prescribe WAL-consistent backup, coordinated database/credential/key recovery, isolated restore testing, and two-key rotation after point-in-time nonce rollback. No tracked service-specific automated backup/restore implementation, backup integrity test, isolated restore-drill result, nonce rollback drill, key-rotation drill, or recovery/rollback test was found in the reviewed operational evidence.
+- Runbook explicitly states it does not provide automated backup/restore; it requires isolated restoration and coordinated key handling before relying on backups. This remains a documented procedure, not proof of a completed drill.
+
+### Seven-service evidence matrix
+
+| Reserved service | Health implementation/test evidence | Shutdown evidence | Logging/redaction | Backup/restore |
+|---|---|---|---|---|
+| Caddy | NOT IMPLEMENTED; no health endpoint/test | NOT VERIFIED | NOT VERIFIED | NOT VERIFIED |
+| Founder Auth | IMPLEMENTED; child-process HTTP integration, 2 cases historically documented passing | Shared helper unit-tested; entry-point integration not equivalent to SCM test | Health body/path bounded assertions; no full log pipeline test | Runbook only; no automated/drill evidence |
+| Zalo Auth | IMPLEMENTED; child-process HTTP integration, 1 case historically documented passing | Shared helper unit-tested; entry-point integration not equivalent to SCM test | Health body bounded assertions; no full log pipeline test | WAL/key-aware manual runbook; no automated/drill evidence |
+| Reality Verifier | IMPLEMENTED; child-process HTTP integration and historical Reality Proof suite pass record | Entry point closes DB after server close; no explicit force-close deadline in entry point | Health response assertions; startup comment forbids sensitive target metadata; no comprehensive log test | Persistent nonce DB, but no automated/drill evidence |
+| Council Bridge | IMPLEMENTED; child-process HTTP integration and historical Reality Proof suite pass record | server.close callback/error handling; no explicit force-close deadline | Health response assertions; no comprehensive log test | No local persistent data root identified; remote dependency recovery NOT VERIFIED |
+| Excel Encryption | IMPLEMENTED; child-process HTTP integration, historical 1/1 pass record | Local 5-second connection force-close timer; no SCM test | Health body assertion only; no managed log pipeline test | No persistent workbook store identified; configuration/secret recovery NOT VERIFIED |
+| Excel CSDL | IMPLEMENTED; synthetic workbook child-process HTTP integration, historical 1/1 pass record | Local 5-second connection force-close timer; no SCM test | Raw caught lookup error is written to console; no redaction regression test found | Workbook is source input; backup ownership/restore NOT VERIFIED |
+
+### Reconciled disposition
+
+- **IMPLEMENTED:** health helper and six Node service health routes; six service-specific child-process HTTP integration test files; shared bounded shutdown helper and unit tests for Founder/Zalo resource cleanup.
+- **DOCUMENTED HISTORICAL VERIFICATION:** Machine 2 pass results recorded in the health contract and adapter audit. Not rerun during this read-only stage.
+- **TARGET-ONLY / NOT IMPLEMENTED:** Caddy health endpoint; end-to-end seven-service probe; Windows SCM lifecycle/shutdown integration; managed log destination/rotation/retention; enforced comprehensive log redaction; automated backup/restore and verified recovery drills.
+- **NOT VERIFIED:** current Machine 2 runtime versions/service state, real service identities/ACLs, production artifacts and secrets, public ingress, Caddy binary/config, actual deployed logging sink, backup inventory, restore integrity and RPO/RTO.
+
+**Stage 17.8.25.103: READ-ONLY EVIDENCE-PROVENANCE AUDIT COMPLETE. PRODUCTION: BLOCKED.**
+
+No local Machine 2 inspection, tests/gates, service operations, SCM changes, provisioning, ACL/database/secret changes, backup/restore, external provider calls, source implementation or CI actions were performed.
+
+### Next stage — 17.8.25.104
+
+Read-only final pre-installer blocker reconciliation: compare all seven service rows against manifest policy, adapter audit, Operations Manager design, production route inventory and operational runbooks; identify the minimum evidence/approval set still missing before any separately authorized installer design can begin. Do not design or implement an installer, run tests, inspect local Machine 2 runtime, or change service/data/security state.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.103 is complete: six Node services have source-level child-process health integration tests; Caddy health is unsupported; historical Machine 2 test passes are documented but were not rerun in this stage. Shared Founder/Zalo shutdown helper has unit tests, while Windows SCM lifecycle is untested. Health-response redaction tests do not establish comprehensive log redaction; CSDL raw error logging remains a known risk. Backup/restore and nonce rollback remain manual runbook requirements without verified drills. Production remains BLOCKED. Resume read-only at 17.8.25.104 using GitHub main only."
