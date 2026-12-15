@@ -124,3 +124,31 @@ These findings narrow the bootstrap decision: neither the default Founder authen
 The remaining blocker is an owner/governance decision, not a missing TypeScript interface. The owner must nominate and approve the out-of-band first-Founder authority and its independent trust-anchor custody. The decision must specify the accountable approver, the authenticated delivery/verification ceremony, key custody and recovery, and how the approval is bound to the exact Founder ID, device fingerprint, and permitted provisioning operations.
 
 Until that decision is recorded, stop at this design boundary. Do not generate bootstrap tokens, keys, approval artifacts, or synthetic authority records; do not wire provisioning commands; do not change production authentication composition.
+
+
+## 11. Follow-up audit: existing Founder step-up signing mechanism
+
+Additional current-main sources were inspected:
+
+- `tools/auth-contracts/FounderStepUpProof.ts` defines a signed assertion with fixed issuer `mysticos-founder-auth`, audience `mysticos-zalo-auth`, and purpose `ZALO_ACCOUNT_LINK`. It binds an existing Founder identity, verified/active status, Zalo session digest, issue/expiry times, and a nonce. Its maximum lifetime is five minutes.
+- `tools/founder-auth-server/FounderStepUpProofIssuer.ts` uses HMAC-SHA256 with a server-only signing key of at least 32 bytes. It first verifies the already-provisioned Founder credential, re-reads the credential to detect replacement, resolves the credential's Founder ID against the active verified identity registry, re-reads the credential, then issues the short-lived assertion.
+- `docs/integrations/ZALO_FOUNDER_STEP_UP_OPERATIONS_RUNBOOK.md` requires separate high-entropy signing and service-request HMAC keys, provisioned out-of-band through a deployment secret manager or protected service environment. The keys must be distinct, shared only by the two trusted services, inaccessible to browser code, and rotated in a controlled maintenance window. The runbook describes operational key custody, not who authorizes the first Founder or who is the governance issuer of a provisioning approval.
+- `docs/integrations/ZALO_ACCOUNT_LINKING_DESIGN.md` explicitly states that the step-up proof issuer, production signing-key management, authenticated transport, authoritative resolver, audit persistence, and step-up endpoint are not wired into the running service composition. The linking flow remains not production-enabled.
+
+### Security disposition
+
+This is a useful existing pattern for *subsequent* purpose-bound proof after a Founder credential and active verified identity already exist. It is not reusable as the first-Founder approval mechanism:
+
+1. The issuer requires a working Founder credential before it can issue any assertion.
+2. Its purpose is fixed to `ZALO_ACCOUNT_LINK`; it cannot authorize `CREDENTIAL_PROVISION` or `IDENTITY_PROVISION`.
+3. HMAC is a shared-secret MAC, not a public-key signature. Every holder of the shared key can mint assertions; it does not by itself distinguish the Founder approver from the service operator.
+4. The deployment secret manager provides a custody mechanism for service secrets, but the inspected runbook does not identify the governance authority that approves initial enrollment or controls the initial secret injection.
+5. The runbook's out-of-band key provisioning is an operational instruction, not an independently authenticated Founder approval record.
+
+Therefore, do not adapt this HMAC key or assertion for provisioning approval, and do not broaden its fixed purpose. Its existing narrow scope and key separation must remain intact.
+
+## 12. Updated implementation gate
+
+The repository contains a mature *post-enrollment* step-up pattern but still lacks a defined first-enrollment authority. Before implementation, the owner/governance decision must identify both (a) the accountable authority approving the first Founder enrollment and (b) the independently authenticated channel and custody process that delivers the trust anchor to the target host. The two must not be conflated with the operator who runs the provisioning command or the service secret manager that stores runtime keys.
+
+Until that decision exists, no approval issuer, verifier, key generation, token generation, or provisioning integration should be implemented.
