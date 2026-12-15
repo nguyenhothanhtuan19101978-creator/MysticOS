@@ -86,9 +86,26 @@ function Invoke-SetupScenario {
         if ($Cancel) { $Arguments += '-Cancel' }
         if ($Production) { $Arguments += '-Production' }
         if ($NoCleanup) { $Arguments += '-NoCleanup' }
-        $Output = @(& $PowerShellExe @Arguments 2>&1)
-        $ExitCode = $LASTEXITCODE
-        $OutputText = @($Output | ForEach-Object { "$_" } | Select-Object -First 4) -join [Environment]::NewLine
+        $QuotedArguments = @($Arguments | ForEach-Object { '"' + ([string]$_).Replace('"', '\"') + '"' })
+        $ProcessInfo = New-Object System.Diagnostics.ProcessStartInfo
+        $ProcessInfo.FileName = $PowerShellExe
+        $ProcessInfo.Arguments = $QuotedArguments -join ' '
+        $ProcessInfo.WorkingDirectory = $ScenarioRoot
+        $ProcessInfo.UseShellExecute = $false
+        $ProcessInfo.CreateNoWindow = $true
+        $ProcessInfo.RedirectStandardOutput = $true
+        $ProcessInfo.RedirectStandardError = $true
+        $Process = New-Object System.Diagnostics.Process
+        $Process.StartInfo = $ProcessInfo
+        if (-not $Process.Start()) { throw 'Could not start isolated Windows PowerShell process.' }
+        $StdOutTask = $Process.StandardOutput.ReadToEndAsync()
+        $StdErrTask = $Process.StandardError.ReadToEndAsync()
+        $Process.WaitForExit()
+        $ExitCode = $Process.ExitCode
+        $Output = @($StdOutTask.Result, $StdErrTask.Result) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+        $OutputText = ($Output -join [Environment]::NewLine)
+        $Process.Dispose()
+        $DiagnosticOutput = @($OutputText -split '\r?\n' | Select-Object -First 4) -join [Environment]::NewLine
         $ConfigExists = Test-Path -LiteralPath $ConfigPath -PathType Leaf
         $ConfigContent = if ($ConfigExists) { [System.IO.File]::ReadAllText($ConfigPath) } else { $null }
         $DataRootExists = Test-Path -LiteralPath (Join-Path $ScenarioRoot 'data\auth-local')
@@ -98,7 +115,8 @@ function Invoke-SetupScenario {
             ConfigExists = $ConfigExists
             ConfigContent = $ConfigContent
             DataRootExists = $DataRootExists
-            Output = ($Output -join [Environment]::NewLine)
+            Output = $OutputText
+            OutputText = $DiagnosticOutput
         }
     }
     finally {
@@ -121,40 +139,40 @@ function Run-Check {
 
 Run-Check 'Existing config is not overwritten' {
     $r = Invoke-SetupScenario -Name 'existing-config' -CreateConfig
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 for existing config. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for existing config. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition ($r.ConfigContent -ceq 'sentinel-config') 'Existing config content changed.'
     Assert-Condition ($r.Output -match 'Refusing to overwrite') 'Expected no-overwrite diagnostic.'
 }
 Run-Check 'Production environment stops before filesystem changes' {
     $r = Invoke-SetupScenario -Name 'production' -Production
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 in production. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 in production. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.DataRootExists -and -not $r.ConfigExists) 'Production guard changed filesystem state.'
 }
 Run-Check 'Unsupported Node version stops before filesystem changes' {
     $r = Invoke-SetupScenario -Name 'unsupported-node' -NodeVersion 'v22.0.0'
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 for unsupported Node. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for unsupported Node. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.DataRootExists -and -not $r.ConfigExists) 'Node guard changed filesystem state.'
 }
 Run-Check 'Interactive cancellation stops before filesystem changes' {
     $r = Invoke-SetupScenario -Name 'cancel' -Cancel
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 after cancellation. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 after cancellation. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.DataRootExists -and -not $r.ConfigExists) 'Cancellation changed filesystem state.'
 }
 Run-Check 'Directory ACL failure blocks config generation' {
     $r = Invoke-SetupScenario -Name 'directory-acl-failure' -FailAclAt 1
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 for directory ACL failure. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for directory ACL failure. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.ConfigExists) 'Config was generated after directory ACL failure.'
     Assert-Condition ($r.Output -match 'Could not restrict NTFS permissions') 'Expected directory ACL diagnostic.'
 }
 Run-Check 'Missing template blocks config generation' {
     $r = Invoke-SetupScenario -Name 'missing-template' -RemoveTemplate
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 for missing template. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for missing template. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.ConfigExists) 'Config was generated without a template.'
     Assert-Condition ($r.Output -match 'template is missing') 'Expected missing-template diagnostic.'
 }
 Run-Check 'Config ACL failure removes generated config' {
     $r = Invoke-SetupScenario -Name 'config-acl-failure' -FailAclAt 6
-    Assert-Condition ($r.ExitCode -eq 1) 'Expected exit code 1 for config ACL failure. ' + ("ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for config ACL failure. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
     Assert-Condition (-not $r.ConfigExists) 'Generated config remained after cleanup path.'
     Assert-Condition ($r.Output -match 'Could not protect generated key file') 'Expected config ACL diagnostic.'
 }
