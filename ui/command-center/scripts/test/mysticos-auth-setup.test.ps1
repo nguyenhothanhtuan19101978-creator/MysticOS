@@ -192,4 +192,4 @@ if ($script:Failures.Count -gt 0) {
     $script:Failures | Format-Table -AutoSize
     throw ("Auth setup test harness failed: {0} check(s)." -f $script:Failures.Count)
 }
-Write-Host ("PASS: {0} isolated checks completed. Cleanup-failure diagnostic defect was reproduced." -f $script:Results.Count) -ForegroundColor Green
+Write-Host ("PASS: {0} isolated checks completed. Cleanup success and failure handling were verified." -f $script:Results.Count) -ForegroundColor Green
