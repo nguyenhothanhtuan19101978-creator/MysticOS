@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { CloseResources } from "../auth-contracts/CloseResources.js";
+import { shutdownHttpServer } from "../auth-contracts/shutdownHttpServer.js";
 import { createFounderAuthenticationHttpServer } from "../founder-auth-server/FounderAuthenticationHttpHandler.js";
 import { FounderCredentialAuthenticator } from "../founder-auth-server/FounderCredentialAuthenticator.js";
 import type { FounderCredentialRecord } from "../founder-auth-server/FileFounderCredentialStore.js";
@@ -188,17 +189,21 @@ async function main(): Promise<void> {
   const shutdown = () => {
     if (closing) return;
     closing = true;
-    activeServer.close(() => {
-      let cleanupFailed = false;
-      try {
-        resources.close();
-      } catch {
-        cleanupFailed = true;
-        process.stderr.write("Worker resource cleanup failed\n");
-      }
-      process.exit(cleanupFailed ? 1 : 0);
-    });
-    activeServer.closeAllConnections();
+    let shutdownFailed = false;
+    shutdownHttpServer(
+      activeServer,
+      resources,
+      (failure) => {
+        shutdownFailed = true;
+        process.stderr.write(
+          failure === "resource-cleanup"
+            ? "Worker resource cleanup failed\n"
+            : "Worker HTTP server shutdown failed\n",
+        );
+      },
+      5_000,
+      () => process.exit(shutdownFailed ? 1 : 0),
+    );
   };
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
