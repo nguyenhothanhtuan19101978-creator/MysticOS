@@ -3248,3 +3248,63 @@ Read-only final pre-installer blocker reconciliation: compare all seven service 
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.103 is complete: six Node services have source-level child-process health integration tests; Caddy health is unsupported; historical Machine 2 test passes are documented but were not rerun in this stage. Shared Founder/Zalo shutdown helper has unit tests, while Windows SCM lifecycle is untested. Health-response redaction tests do not establish comprehensive log redaction; CSDL raw error logging remains a known risk. Backup/restore and nonce rollback remain manual runbook requirements without verified drills. Production remains BLOCKED. Resume read-only at 17.8.25.104 using GitHub main only."
+
+
+## 2026-12-16 — Final pre-installer blocker reconciliation
+
+Stage **17.8.25.104** — read-only comparison of the seven-service staging manifest, adapter audit, Windows 11 Operations Manager design, production API route inventory, health contract, package scripts and PowerShell control plane. All evidence was read from GitHub main; no Machine 2 runtime inspection or tests were performed.
+
+### Authoritative current control state
+
+- Manifest config/windows-services.manifest.json (blob 262607d33452045f53626d8cac70703f8b5380ab): status=staging-inventory-not-installable, policy.installAuthorized=false, policy.productionActivationAuthorized=false.
+- scripts/mysticos-ops.ps1 (blob 874bf787dc0efef60f73cafe8136ed51a7157a97) has a ValidateSet limited to Check, Status, Health, Inventory, NodeInventory, ProbeLoopbackHealth and Monitor. Its source explicitly says the phase is read-only; it installs, starts, stops, reconfigures or exposes no service.
+- package.json contains only read-only Operations Manager commands (check/status/health/inventory/monitor/readiness/audits/validators) alongside individual development service start scripts. No production install/start/stop/restart/update/recover command is registered.
+- WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md (blob 6fde26b07980efb720948c597e21457bbd755077) remains target architecture / implementation plan, not production enablement approval.
+- PRODUCTION_API_ROUTE_INVENTORY.md is explicitly inventory-only. Every browser API remains DENY pending individual approval; internal routes remain denied at browser ingress; Vite-only handlers are DO NOT ROUTE; /_ops/* remains loopback-only.
+
+### Seven-service disposition
+
+| Service | Source-backed state | Blocking evidence before any service-adapter/installer design |
+|---|---|---|
+| Caddy | Required browser edge; no runtime, entry point, package script, pinned artifact, listener, production config or health contract in manifest | Select ingress topology and canonical FQDN; pin official Windows artifact and verify signature/checksum; define exact static-only routes, TLS/certificate/renewal, edge health and route-denial tests. Do not reuse development Caddy-to-Vite profile. |
+| Founder Auth | Node entry point and loopback source default 5176; health integration exists; sensitive credential, identity registry, session and optional nonce stores | Separately approved real Founder credential and identity registry; non-interactive least-privilege service identity and per-path ACL; protected secret delivery; production browser-route/cookie/origin/rate review; coordinated backup and isolated restore evidence. Health readiness is metadata-only and does not prove Founder authority. |
+| Zalo Auth | Optional Node entry point and loopback source default 5179; conditional Founder step-up dependency; health integration exists | Keep absent until genuine App ID/Secret, exact registered HTTPS callback, allowed origins/proxy peers and explicit activation approval exist; decide Founder dependency and cross-service startup/stop order; secret/DB ACLs and WAL-aware recovery. Local config validation is not remote provider verification. |
+| Reality Verifier | Conditional Node entry point, loopback default 5174; persistent nonce DB; health integration exists | Independently approve signing authority, trust anchor, expected fingerprint/baseline and target allowlist; define secret/key delivery, nonce DB ACL and recovery; decide whether production consumer requires it. Health does not approve trust or evidence. |
+| Council Bridge | Conditional Node entry point, loopback default 5175; optional verifier URL dependency; health integration exists | Approve actual production consumer need and identity/authorization boundary; approve fingerprint/public key/token and optional verifier dependency; define service dependency order and secret delivery. Origin checks and readiness are not production identity approval. |
+| Excel Encryption | Conditional Node entry point; 5178 is source default only, not production port; health integration exists | Approve fixed production port and exact edge route; protected service-token delivery (never frontend or command line); proxy peer trust, request/resource limits, rate controls, logging and rollback. |
+| Excel CSDL | Conditional Node entry point; 5177 is source default only, not production port; configured workbook/worksheet required; health integration exists | Classify and approve actual workbook source/path/data; establish read-only access ACL and backup/restore ownership; approve fixed port, proxy route and protected service token; resolve raw caught-error console logging risk and add a redaction regression contract. |
+
+### Cross-cutting minimum gates — all remain open
+
+1. **Deployment topology decisions:** canonical public FQDN and DNS owner; direct router ingress versus managed tunnel/protected edge; actual public IPv4/IPv6 and CGNAT status; internal split DNS or verified hairpin NAT; TLS certificate issuance/renewal; host dedication/availability window. These are explicit decisions in the Operations Manager design, not values to infer.
+2. **Service scope and dependencies:** approve which capabilities are required in first release. Confirm optional Zalo, Reality Verifier and Council Bridge inclusion; document exact startup/stop dependency graph. Resolve whether the two Vite configureServer middleware capabilities are needed in production; migrate only explicitly approved capabilities to independently tested production services. Static SPA cannot host those handlers.
+3. **Identity, secrets and NTFS:** define a dedicated non-interactive identity per service (or justified shared identity), exact executable/release/data/certificate/secret ACL matrix, secret provisioning/rotation/revocation, and service-specific access boundaries. No production secret values or real identity provisioning are authorized by the manifest or this audit.
+4. **Caddy and edge security:** pin and verify Caddy/WinSW artifacts; select production executable/config locations; establish static immutable release and read-only ACL; approve exact route allowlist, deny unknown/internal/health paths, TLS, proxy peer trust, cookies, Origin, request limits, rate/concurrency and failure policy. No route is currently approved.
+5. **Data durability and observability:** assign data ownership/classification and backup responsibility for Founder, Zalo, Reality nonce and CSDL workbook sources; implement SQLite-consistent backups and protected off-host retention; complete isolated restore, nonce rollback/key rotation and application rollback drills. Define managed structured logs, redaction enforcement, rotation/retention/access review and evidence of secret-free logs. Current runbooks are requirements, not drill evidence.
+6. **Supervisor lifecycle and tests:** define idempotent install/remove, service account and ACL provisioning, startup/dependency order, stop timeout and process-tree containment, crash recovery/restart policy, port-conflict behavior, host reboot, upgrade compatibility and rollback. Add tests for these contracts and Windows integration evidence. Existing health tests and shared shutdown-helper unit tests do not cover SCM lifecycle.
+7. **Staging proof and explicit authorization:** after implementation is separately scoped and approved, validate on isolated staging with real service identities but synthetic/non-production secrets, loopback-only listeners, ACLs, TLS/DNS/edge denial, service crash/reboot/stop behavior, logs, WAL backup/restore and rollback. Obtain independent approvals for Founder authority, Reality Proof trust, Zalo provider activation and public ingress before any activation.
+
+### What is complete versus what is not
+
+- **Implemented source foundation:** six Node health routes and child-process integration test files; shared Founder/Zalo shutdown helper; staging manifest and structural/source consistency validators; read-only Operations Manager inventory, health, monitor and readiness/reporting audits; route inventory and bounded source/method consistency checks.
+- **Documented design only:** SCM service wrapper, service identities and ACL provisioning, production Caddy, install/start/stop/restart/update/recovery lifecycle, immutable production release switch, automated backup/restore, log management and rollback.
+- **Explicitly unapproved:** all production API routes; public ingress; service installation and activation; real Founder provisioning; Reality Proof trust/baseline approval; Zalo activation; production secret delivery.
+- The source defaults 5177/5178 for Excel services are not production port decisions. The six Node health contracts do not constitute a seven-service health system because Caddy is unsupported. Health endpoint identity remains unverified by the read-only probe design.
+
+### Gate decision
+
+**PRE-INSTALLER DESIGN ENTRY: BLOCKED.** The repository has not yet completed the architecture and policy decisions needed to define a safe installer contract. Starting installer design now would require guessing the deployment topology, required service set, identity/ACL model, secret-delivery boundary, production routes, and recovery contract.
+
+The next permissible work is a bounded decision/evidence closure exercise for the missing inputs above, not installer implementation or service lifecycle code. Existing read-only audits may continue without inspecting or changing Machine 2.
+
+**Stage 17.8.25.104: READ-ONLY BLOCKER RECONCILIATION COMPLETE. PRODUCTION: BLOCKED. INSTALLER DESIGN: NOT AUTHORIZED / NOT READY.**
+
+No local Machine 2 runtime inspection, tests/gates, service operations, provisioning, DNS/router/firewall changes, source implementation, secrets, identity/ACL/database changes, backup/restore, or CI actions were performed.
+
+### Next stage — 17.8.25.105
+
+Prepare a decision register only: translate the seven cross-cutting gates into explicit decision items with evidence required, accountable approval boundary, dependent services, and fail-closed consequence. Do not assume values for hostname, ingress, service scope, service identities, secret store, route approvals, retention or RPO/RTO. Do not design or implement the installer, run tests, inspect local runtime, or change machine/service/data/security state.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.104 is complete: the seven-service manifest remains staging-inventory-not-installable; install and production activation authorization are false; current Operations Manager commands are read-only. Caddy artifact/health/edge decisions are unresolved; Founder/Zalo/Reality/Bridge/Excel each retain service-specific identity, secret, authority, route, data or recovery blockers. Production routes remain DENY/DO NOT ROUTE; no service lifecycle installer exists. Cross-cutting topology, service scope/dependencies, identity/ACL/secret delivery, Caddy/route approval, data/log recovery, SCM lifecycle tests and isolated staging evidence remain open. Production is BLOCKED and installer design is not ready. Resume read-only at 17.8.25.105 using GitHub main only."
