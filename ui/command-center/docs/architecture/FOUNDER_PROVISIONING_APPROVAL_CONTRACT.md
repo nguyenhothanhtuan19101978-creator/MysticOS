@@ -104,3 +104,23 @@ This proposal does not:
 Implementation may begin only after the bootstrap authority and trusted-anchor source in Section 5 are explicitly resolved. The first implementation slice should be limited to a pure approval-envelope parser/verifier contract and fail-closed unit tests using synthetic test keys. Wiring either provisioning entry point, consuming approvals durably, or changing persistence requires a separate review of replay/atomicity and failure ordering.
 
 No runtime source, configuration, database, credential, service, or ACL was changed as part of this proposal.
+
+
+## 9. Follow-up source audit: existing bootstrap/authentication mechanisms
+
+The following current-main sources were inspected after the initial proposal:
+
+- `src/core/security/authentication/DefaultDenyFounderAuthenticationSource.ts` returns `null` unconditionally. The exported `FounderAuthenticationRuntime` defaults to this source, so the default runtime does not supply a bootstrap authority.
+- `src/core/security/authentication/ProductionFounderAuthenticationSource.ts` is an adapter around an injected `FounderAuthenticationAuthority`. Its default authority is `null`; the adapter returns no assertion without an explicitly supplied authority, secret, and device fingerprint.
+- `docs/integrations/ZALO_ACCOUNT_LINKING_DESIGN.md` states that no production gateway/authority wiring was found and that the local `LocalFounderAuthenticationSource` / `FounderIdentityBootstrap` path is development compatibility only. It requires a configured production authority and an already-existing, verified Founder identity.
+- `FounderAuthenticationGateway` validates an assertion returned by its source and matches its identity ID to the active context. This is an authentication/activation boundary for an existing identity, not a first-enrollment approval issuer.
+- `docs/WINDOWS_11_OPERATIONS_MANAGER_DESIGN.md` explicitly requires credential provisioning and identity provisioning to remain separate, explicitly authorized steps with approved Founder ID and approval evidence. It also prohibits the Operations Manager from invoking either command automatically.
+- `docs/integrations/SHARED_NOTES_DEVICE_ENROLLMENT_PROTOCOL.md` specifies a one-time, 32-byte out-of-band bootstrap capability for the separate Shared Notes Pilot. That document explicitly excludes Founder Auth credentials and existing MysticOS login sessions from its enrollment credentials. Its bootstrap capability is therefore not reusable as Founder approval evidence.
+
+These findings narrow the bootstrap decision: neither the default Founder authentication runtime, the injected production-authentication adapter, the development local bootstrap, nor the Shared Notes bootstrap capability supplies the missing first-Founder approval root. The repository documents the need for approved Founder provisioning evidence but the inspected sources do not define its authoritative issuer, delivery channel, or trust-anchor custody.
+
+## 10. Decision required before implementation
+
+The remaining blocker is an owner/governance decision, not a missing TypeScript interface. The owner must nominate and approve the out-of-band first-Founder authority and its independent trust-anchor custody. The decision must specify the accountable approver, the authenticated delivery/verification ceremony, key custody and recovery, and how the approval is bound to the exact Founder ID, device fingerprint, and permitted provisioning operations.
+
+Until that decision is recorded, stop at this design boundary. Do not generate bootstrap tokens, keys, approval artifacts, or synthetic authority records; do not wire provisioning commands; do not change production authentication composition.
