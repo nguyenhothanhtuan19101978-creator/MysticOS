@@ -281,7 +281,6 @@ npm run build
 
 No service startup, identity provisioning, credential provisioning, or deployment is part of this implementation step.
 
-
 ## 15. Authenticated Founder step-up HTTP exchange (2026-11-18)
 
 The server-to-server proof exchange is now wired at the HTTP boundary. This is a fresh-authentication primitive only; it does not create a Zalo↔MysticOS mapping, link intent, or authorization grant.
@@ -310,7 +309,6 @@ Founder Auth also requires `MYSTICOS_FOUNDER_AUTH_TRUSTED_PROXY_ADDRESSES` to in
 
 Step-up is opt-in so existing profile-only Zalo sign-in is not broken by missing step-up secrets. If the Founder step-up signing key, service key, or issuer URL is configured for Zalo, all three plus the shared absolute registry path are required and startup fails closed when any is missing. Founder Auth exposes the internal issuance route only when both of its step-up keys are configured. Setting the registry path alone does not enable the Zalo step-up route.
 
-
 ### Security boundaries and remaining work
 
 - The Founder service request signature has a 60-second freshness window and a bounded process-local replay cache. The actual proof nonce is separately consumed atomically and durably in Zalo SQLite, so a proof cannot be reused after a Zalo process restart.
@@ -329,7 +327,6 @@ npm run build
 ```
 
 Do not start either authentication service, provision a real Founder identity/credential, or enable account linking as part of this verification.
-
 
 ## 16. Two-process HTTP integration test
 
@@ -351,7 +348,6 @@ npm run test:zalo-auth
 ```
 
 This is an in-process two-server HTTP integration test, not a test of separately launched operating-system processes, production reverse-proxy TLS termination, secret-manager delivery, or deployment configuration. Those remain deployment-environment verification tasks and must be performed separately before enabling the optional step-up configuration.
-
 
 ## 17. Durable Founder service-request replay protection
 
@@ -385,8 +381,6 @@ npm run test:zalo-auth
 
 This is a local two-process integration test using test-only credentials, keys, and temporary SQLite data. It does not validate production reverse-proxy TLS, secret-manager delivery, Windows service supervision, multi-host coordination, external audit retention, or production deployment. It does not enable Zalo account linking or grant capabilities.
 
-
-
 ## 14. Local Founder ↔ Zalo account linking implementation (2026-11-20)
 
 Implemented directly on `main`:
@@ -398,7 +392,6 @@ Implemented directly on `main`:
 - Tests cover durable mapping, one-to-one conflicts, restart persistence, migration version, and the HTTP link response.
 
 Boundary at this historical commit: account linking only. The subsequent 2026-11-20 session-handoff section extends this with an explicit linked Founder login. Runtime tests and local deployment configuration have not yet been executed/verified. Configure the existing Founder and Zalo service environment with the required persistent registry paths and distinct step-up signing/service keys before exercising the flow. Never paste credentials or keys into chat or commit them.
-
 
 ## 15. Persistent link status in Zalo session (2026-11-20)
 
@@ -413,8 +406,6 @@ The linked-account flow now includes a server-to-server Founder session handoff.
 The Founder session service independently checks that the provisioned Founder credential still belongs to the requested identity, rechecks the credential snapshot after identity resolution, and requires the authoritative registry to report an active, verified FOUNDER. The session token is returned only to the Zalo server and is delivered to the browser as the Secure, HttpOnly, host-only Founder cookie. Browser-supplied identity IDs are not accepted.
 
 This creates a login session only. The subsequent browser runtime bridge activates the existing `EVIDENCE_READ` capability after an exact verified-identity match; no broader `SecurityCapability`, recovery authority, or production access is granted. Founder sessions remain process-local and are subject to the existing idle and absolute lifetime limits. Runtime tests and deployment configuration still need verification before enabling the flow in a production environment.
-
-
 
 ## 16. MysticOS runtime activation from the linked Founder session (2026-11-21)
 
@@ -445,7 +436,6 @@ The earlier process-local session notes above describe the pre-durable implement
 - Tests cover independent store instances, cross-instance revocation, atomic session-cap enforcement, and expiry cleanup.
 
 This change does not provision Founder credentials or identities, create Zalo links, grant new capabilities, configure secrets, or enable production traffic. The environment must be configured and the local tests/preflight rerun before the service is started.
-
 
 ## 19. Read-only Founder registry resolver (2026-12-15)
 

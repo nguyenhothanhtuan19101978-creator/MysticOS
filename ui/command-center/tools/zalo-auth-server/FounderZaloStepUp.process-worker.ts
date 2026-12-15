@@ -32,9 +32,18 @@ const serviceNoncePath = required("MYSTICOS_TEST_SERVICE_NONCE_PATH");
 const origin = required("MYSTICOS_TEST_ORIGIN");
 const secret = required("MYSTICOS_TEST_FOUNDER_SECRET");
 const founderId = required("MYSTICOS_TEST_FOUNDER_ID");
-const serviceKey = Buffer.from(required("MYSTICOS_TEST_SERVICE_KEY"), "base64url");
-const signingKey = Buffer.from(required("MYSTICOS_TEST_SIGNING_KEY"), "base64url");
-let registry: SqliteFounderIdentityRegistry | SqliteFounderIdentityReadOnlyResolver | undefined;
+const serviceKey = Buffer.from(
+  required("MYSTICOS_TEST_SERVICE_KEY"),
+  "base64url",
+);
+const signingKey = Buffer.from(
+  required("MYSTICOS_TEST_SIGNING_KEY"),
+  "base64url",
+);
+let registry:
+  | SqliteFounderIdentityRegistry
+  | SqliteFounderIdentityReadOnlyResolver
+  | undefined;
 
 const profile: ZaloUserProfile = {
   id: "zalo-process-integration-user",
@@ -43,8 +52,10 @@ const profile: ZaloUserProfile = {
   isSensitive: false,
 };
 
-let server: ReturnType<typeof createFounderAuthenticationHttpServer> |
-  ReturnType<typeof createZaloAuthenticationHttpHandler> | null = null;
+let server:
+  | ReturnType<typeof createFounderAuthenticationHttpServer>
+  | ReturnType<typeof createZaloAuthenticationHttpHandler>
+  | null = null;
 let closeResources: () => void = () => {};
 
 async function startFounder(): Promise<void> {
@@ -127,19 +138,22 @@ async function startZalo(): Promise<void> {
           nonce,
           body,
         );
-        const response = await fetch(founderUrl + FOUNDER_STEP_UP_SERVICE_PATH, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            [FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER]: String(timestamp),
-            [FOUNDER_STEP_UP_SERVICE_NONCE_HEADER]: nonce,
-            [FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER]: signature,
+        const response = await fetch(
+          founderUrl + FOUNDER_STEP_UP_SERVICE_PATH,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              [FOUNDER_STEP_UP_SERVICE_TIMESTAMP_HEADER]: String(timestamp),
+              [FOUNDER_STEP_UP_SERVICE_NONCE_HEADER]: nonce,
+              [FOUNDER_STEP_UP_SERVICE_SIGNATURE_HEADER]: signature,
+            },
+            body,
+            signal: AbortSignal.timeout(5_000),
           },
-          body,
-          signal: AbortSignal.timeout(5_000),
-        });
+        );
         if (!response.ok) return null;
-        const payload = await response.json() as { proof?: unknown };
+        const payload = (await response.json()) as { proof?: unknown };
         return typeof payload.proof === "string" ? payload.proof : null;
       },
     },
@@ -166,7 +180,9 @@ async function main(): Promise<void> {
         reject(new Error("Worker server did not bind to a TCP address"));
         return;
       }
-      process.stdout.write(JSON.stringify({ type: "ready", port: address.port }) + "\n");
+      process.stdout.write(
+        JSON.stringify({ type: "ready", port: address.port }) + "\n",
+      );
       resolve();
     });
   });
@@ -189,8 +205,14 @@ async function main(): Promise<void> {
   });
 }
 
-main().catch(error => {
-  process.stderr.write((error instanceof Error ? error.stack : String(error)) + "\n");
-  try { registry?.close(); } catch { /* best-effort test cleanup */ }
+main().catch((error) => {
+  process.stderr.write(
+    (error instanceof Error ? error.stack : String(error)) + "\n",
+  );
+  try {
+    registry?.close();
+  } catch {
+    /* best-effort test cleanup */
+  }
   process.exit(1);
 });

@@ -12,9 +12,13 @@ describe("SqliteFounderIdentityReadOnlyResolver", () => {
   const readers: SqliteFounderIdentityReadOnlyResolver[] = [];
 
   afterEach(() => {
-    readers.splice(0).forEach(reader => reader.close());
-    writers.splice(0).forEach(writer => writer.close());
-    directories.splice(0).forEach(directory => rmSync(directory, { recursive: true, force: true }));
+    readers.splice(0).forEach((reader) => reader.close());
+    writers.splice(0).forEach((writer) => writer.close());
+    directories
+      .splice(0)
+      .forEach((directory) =>
+        rmSync(directory, { recursive: true, force: true }),
+      );
   });
 
   function createRegistry() {
@@ -47,9 +51,11 @@ describe("SqliteFounderIdentityReadOnlyResolver", () => {
     await expect(reader.resolve("UNKNOWN-FOUNDER")).resolves.toBeNull();
 
     const readOnlyConnection = new DatabaseSync(path, { readOnly: true });
-    expect(() => readOnlyConnection.exec(
-      "UPDATE founder_identity_registry SET status = 'REVOKED'",
-    )).toThrow();
+    expect(() =>
+      readOnlyConnection.exec(
+        "UPDATE founder_identity_registry SET status = 'REVOKED'",
+      ),
+    ).toThrow();
     readOnlyConnection.close();
 
     const missing = join(directories[0], "missing.sqlite");
@@ -61,29 +67,37 @@ describe("SqliteFounderIdentityReadOnlyResolver", () => {
     const reader = new SqliteFounderIdentityReadOnlyResolver(path);
     readers.push(reader);
 
-    await expect(reader.resolve("FOUNDER-READONLY-001")).resolves.toMatchObject({
-      active: true,
-      verified: true,
-    });
-    expect(writer.revokeFounder({
-      identityId: "FOUNDER-READONLY-001",
-      operatorId: "readonly-resolver-test",
-      reason: "Revoked during the read-only resolver integration test",
-      now: 1_800_000_001_000,
-    })).toBe(true);
+    await expect(reader.resolve("FOUNDER-READONLY-001")).resolves.toMatchObject(
+      {
+        active: true,
+        verified: true,
+      },
+    );
+    expect(
+      writer.revokeFounder({
+        identityId: "FOUNDER-READONLY-001",
+        operatorId: "readonly-resolver-test",
+        reason: "Revoked during the read-only resolver integration test",
+        now: 1_800_000_001_000,
+      }),
+    ).toBe(true);
     await expect(reader.resolve("FOUNDER-READONLY-001")).resolves.toBeNull();
 
     const tamper = new DatabaseSync(path);
     tamper.exec("DROP TRIGGER founder_identity_audit_no_update");
-    tamper.prepare(
-      "UPDATE founder_identity_audit SET reason = ? WHERE event_type = ?",
-    ).run("tampered while resolver remains open", "IDENTITY_REVOKED");
+    tamper
+      .prepare(
+        "UPDATE founder_identity_audit SET reason = ? WHERE event_type = ?",
+      )
+      .run("tampered while resolver remains open", "IDENTITY_REVOKED");
     tamper.close();
     await expect(reader.resolve("FOUNDER-READONLY-001")).resolves.toBeNull();
   });
 
   it("rejects an uninitialized or unsupported schema without creating it", () => {
-    const directory = mkdtempSync(join(tmpdir(), "mysticos-founder-readonly-schema-"));
+    const directory = mkdtempSync(
+      join(tmpdir(), "mysticos-founder-readonly-schema-"),
+    );
     directories.push(directory);
     const path = join(directory, "uninitialized.sqlite");
     const database = new DatabaseSync(path);
@@ -96,6 +110,8 @@ describe("SqliteFounderIdentityReadOnlyResolver", () => {
     future.exec("PRAGMA user_version = 99");
     future.close();
     if (process.platform !== "win32") chmodSync(futurePath, 0o600);
-    expect(() => new SqliteFounderIdentityReadOnlyResolver(futurePath)).toThrow();
+    expect(
+      () => new SqliteFounderIdentityReadOnlyResolver(futurePath),
+    ).toThrow();
   });
 });

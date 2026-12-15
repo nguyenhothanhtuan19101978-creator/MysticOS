@@ -34,12 +34,14 @@ function validateIdentityId(value: string): void {
     value.length < 1 ||
     value.length > 128 ||
     value.trim() !== value ||
-    Array.from(value).some(character => {
+    Array.from(value).some((character) => {
       const code = character.codePointAt(0) ?? 0;
       return code <= 0x1f || code === 0x7f;
     })
   ) {
-    throw new Error("Founder identity ID must be a bounded printable value without surrounding whitespace");
+    throw new Error(
+      "Founder identity ID must be a bounded printable value without surrounding whitespace",
+    );
   }
 }
 
@@ -72,24 +74,34 @@ export class SqliteFounderIdentityReadOnlyResolver implements FounderStepUpIdent
       !isAbsolute(databasePath) ||
       databasePath === ":memory:"
     ) {
-      throw new Error("Founder identity resolver requires an existing absolute SQLite path");
+      throw new Error(
+        "Founder identity resolver requires an existing absolute SQLite path",
+      );
     }
     const directoryInfo = lstatSync(dirname(databasePath));
     if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink()) {
-      throw new Error("Founder identity resolver directory must be a real directory");
+      throw new Error(
+        "Founder identity resolver directory must be a real directory",
+      );
     }
     if (process.platform !== "win32" && (directoryInfo.mode & 0o077) !== 0) {
-      throw new Error("Founder identity resolver directory permissions must be private");
+      throw new Error(
+        "Founder identity resolver directory permissions must be private",
+      );
     }
     if (!existsSync(databasePath)) {
       throw new Error("Founder identity resolver database must already exist");
     }
     const fileInfo = lstatSync(databasePath);
     if (!fileInfo.isFile() || fileInfo.isSymbolicLink()) {
-      throw new Error("Founder identity resolver database must be a regular file");
+      throw new Error(
+        "Founder identity resolver database must be a regular file",
+      );
     }
     if (process.platform !== "win32" && (fileInfo.mode & 0o077) !== 0) {
-      throw new Error("Founder identity resolver database permissions must be private");
+      throw new Error(
+        "Founder identity resolver database permissions must be private",
+      );
     }
 
     const database = new DatabaseSync(databasePath, { readOnly: true });
@@ -99,16 +111,22 @@ export class SqliteFounderIdentityReadOnlyResolver implements FounderStepUpIdent
       const versionRow = database.prepare("PRAGMA user_version").get() as
         { user_version: number } | undefined;
       if (Number(versionRow?.user_version ?? 0) !== SCHEMA_VERSION) {
-        throw new Error("Founder identity resolver requires the initialized supported registry schema");
+        throw new Error(
+          "Founder identity resolver requires the initialized supported registry schema",
+        );
       }
-      const rows = database.prepare(
-        "SELECT name FROM sqlite_schema WHERE name IN (" +
-          REQUIRED_SCHEMA_OBJECTS.map(() => "?").join(", ") +
-          ")",
-      ).all(...REQUIRED_SCHEMA_OBJECTS) as { name: string }[];
-      const names = new Set(rows.map(row => row.name));
-      if (REQUIRED_SCHEMA_OBJECTS.some(name => !names.has(name))) {
-        throw new Error("Founder identity resolver registry schema is incomplete");
+      const rows = database
+        .prepare(
+          "SELECT name FROM sqlite_schema WHERE name IN (" +
+            REQUIRED_SCHEMA_OBJECTS.map(() => "?").join(", ") +
+            ")",
+        )
+        .all(...REQUIRED_SCHEMA_OBJECTS) as { name: string }[];
+      const names = new Set(rows.map((row) => row.name));
+      if (REQUIRED_SCHEMA_OBJECTS.some((name) => !names.has(name))) {
+        throw new Error(
+          "Founder identity resolver registry schema is incomplete",
+        );
       }
     } catch (error) {
       database.close();
@@ -126,23 +144,35 @@ export class SqliteFounderIdentityReadOnlyResolver implements FounderStepUpIdent
     try {
       validateIdentityId(identityId);
       this.assertAuditChain();
-      const row = this.database.prepare(`
+      const row = this.database
+        .prepare(
+          `
         SELECT identity_id, identity_type, status, verified
         FROM founder_identity_registry
         WHERE identity_id = ?
-      `).get(identityId) as {
-        identity_id: string;
-        identity_type: string;
-        status: string;
-        verified: number;
-      } | undefined;
+      `,
+        )
+        .get(identityId) as
+        | {
+            identity_id: string;
+            identity_type: string;
+            status: string;
+            verified: number;
+          }
+        | undefined;
       if (
         !row ||
         row.identity_type !== "FOUNDER" ||
         row.status !== "ACTIVE" ||
         row.verified !== 1
-      ) return null;
-      return { id: row.identity_id, type: row.identity_type, verified: true, active: true };
+      )
+        return null;
+      return {
+        id: row.identity_id,
+        type: row.identity_type,
+        verified: true,
+        active: true,
+      };
     } catch {
       return null;
     }
@@ -155,12 +185,16 @@ export class SqliteFounderIdentityReadOnlyResolver implements FounderStepUpIdent
   }
 
   private assertAuditChain(): void {
-    const rows = this.database.prepare(`
+    const rows = this.database
+      .prepare(
+        `
       SELECT event_id, identity_id, event_type, actor_id, reason,
              occurred_at_ms, previous_hash, event_hash
       FROM founder_identity_audit
       ORDER BY sequence ASC
-    `).all() as unknown as AuditRow[];
+    `,
+      )
+      .all() as unknown as AuditRow[];
     let previousHash = GENESIS_HASH;
     for (const row of rows) {
       const event: Omit<AuditRow, "event_hash"> = {
@@ -172,7 +206,10 @@ export class SqliteFounderIdentityReadOnlyResolver implements FounderStepUpIdent
         occurred_at_ms: Number(row.occurred_at_ms),
         previous_hash: row.previous_hash,
       };
-      if (row.previous_hash !== previousHash || eventHash(event) !== row.event_hash) {
+      if (
+        row.previous_hash !== previousHash ||
+        eventHash(event) !== row.event_hash
+      ) {
         throw new Error("Founder identity audit integrity check failed");
       }
       previousHash = row.event_hash;
