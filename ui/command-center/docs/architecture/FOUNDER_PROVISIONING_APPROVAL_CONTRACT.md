@@ -498,3 +498,39 @@ A targeted read-only inspection of the current Founder Auth entry point and prov
 4. Until both bindings can be verified fail-closed by the future verifier, no approval envelope may authorize either provisioning operation.
 
 This section records source findings only. It does not define new environment IDs, assign an owner principal, select a custody medium, create trust material, or authorize implementation/provisioning.
+
+
+#### 17.8.9 Read-only crash/replay evidence review of current persistence
+
+The current implementation and tests were inspected on `main`:
+
+**Credential file store**
+
+- `FileFounderCredentialStore.provision()` uses an exclusive `wx` lock, writes a unique temporary file, calls file-handle `sync()`, closes it, and uses atomic `link()` to create the final path without replacing an existing credential.
+- It removes the temporary path and then calls `syncDirectory()`; on Windows, `syncDirectory()` deliberately returns without a directory-handle flush. The repository therefore does not establish a Windows power-loss durability guarantee for the directory entry.
+- The `finally` block closes and unlinks the lock even when an error occurs after the final hard link. In that case the credential may already exist although the caller received an error. A future approval coordinator must read back and reconcile the exact record before deciding any state; it must never retry as if no mutation occurred.
+- The existing tests cover create-once behavior, two concurrent writers, a pre-existing lock, malformed records, and path/permission checks. They do not inject process termination or I/O failure at write, file sync, close, link, temporary unlink, directory sync, or lock cleanup boundaries.
+
+**SQLite identity registry**
+
+- `SqliteFounderIdentityRegistry.provisionFounder()` and `revokeFounder()` use `BEGIN IMMEDIATE`, append the corresponding audit event, mutate the identity row, and commit or roll back within the same SQLite transaction.
+- The registry enables WAL, `synchronous=FULL`, a five-second busy timeout, and foreign keys. Its tests cover durable reopen, duplicate provisioning, immutable/one-way triggers, and detection of a single altered audit event.
+- The hash chain is stored in the same SQLite database as the identity data. It detects the tested inconsistency but is not independent tamper-proof evidence: an actor able to rewrite the database and recompute the chain is outside the protection demonstrated by these controls.
+- The current tests do not inject abrupt process termination or SQLite I/O/storage failures at transaction boundaries, nor do they prove external approval replay protection.
+
+**Cross-store and approval evidence**
+
+- No Founder approval reservation/consumption journal, approval-ID/nonce uniqueness store, crash-reconciliation coordinator, or independent audit-export transaction was found in the inspected provisioning stores and tests.
+- Credential creation and identity registration remain separate operations and separate durability domains. The existing local SQLite audit event does not prove the credential-file outcome, and the credential file does not prove that independent approval evidence was durably consumed.
+- No end-to-end test currently demonstrates the required crash/replay matrix across credential file, identity SQLite, approval consumption, revocation-state freshness, and independent evidence destination.
+
+**Required design consequence**
+
+1. A future coordinator must persist a reservation before any protected mutation and bind it to the exact approval ID, nonce, operation, Founder ID, device binding (when applicable), environment, anchor version, and attempt ID.
+2. Once a protected mutation may have started, any exception or process loss must leave the attempt `IN_DOUBT` until read-back and independent evidence reconcile it. In particular, an error returned after the credential hard link must not be treated as `ABORTED_NO_MUTATION`.
+3. Credential and identity operations must each have separate approval and consumption records. A credential approval must never authorize identity registration, or vice versa.
+4. The independent audit/custody record and revocation/anchor freshness state must be separately protected and verifiable. A local journal or the existing SQLite hash chain alone cannot satisfy that requirement.
+5. Windows durability claims require a platform-specific documented flush/ACL design and fault-injection evidence; POSIX directory-sync behavior must not be generalized to Windows.
+6. Before any implementation authorization, add deterministic fault-injection tests for every durable-write boundary, concurrent duplicate approval attempts, crash/restart in every state, partial credential creation, SQLite rollback/reopen, unavailable independent evidence, and unavailable/stale/revoked anchor state. Every ambiguous outcome must fail closed without retrying protected mutation.
+
+This is a source-and-test coverage assessment, not a claim that the current stores are defective for their existing scoped responsibilities. It does not add replay protection or change any persistence behavior. The Founder approval coordinator remains unimplemented and provisioning remains unauthorized.
