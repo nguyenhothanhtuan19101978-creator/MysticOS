@@ -1,5 +1,6 @@
 import { hkdfSync, randomBytes } from "node:crypto";
 import { CloseResources } from "../auth-contracts/CloseResources.js";
+import { shutdownHttpServer } from "../auth-contracts/shutdownHttpServer.js";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
@@ -388,17 +389,13 @@ let shuttingDown = false;
 function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
-  server.close((error) => {
-    try {
-      resources.close();
-    } catch {
+  shutdownHttpServer(server, resources, (failure) => {
+    if (failure === "resource-cleanup") {
       console.error("MysticOS Zalo auth resource cleanup failed");
-      process.exitCode = 1;
-    }
-    if (error) {
+    } else {
       console.error("MysticOS Zalo auth server shutdown failed");
-      process.exitCode = 1;
     }
+    process.exitCode = 1;
   });
 }
 process.once("SIGINT", shutdown);
