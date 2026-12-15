@@ -51,7 +51,13 @@ describe("shutdownHttpServer", () => {
     const onFailure = vi.fn();
     const onComplete = vi.fn();
 
-    shutdownHttpServer(server as never, resources, onFailure, 5_000, onComplete);
+    shutdownHttpServer(
+      server as never,
+      resources,
+      onFailure,
+      5_000,
+      onComplete,
+    );
     callbacks.finishClose?.(new Error("server close failed"));
 
     expect(onFailure.mock.calls).toEqual([
