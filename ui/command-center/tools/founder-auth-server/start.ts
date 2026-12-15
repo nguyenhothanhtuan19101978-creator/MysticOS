@@ -1,4 +1,5 @@
 import { isAbsolute } from "node:path";
+import { CloseResources } from "../auth-contracts/CloseResources.js";
 import { FileFounderCredentialStore } from "./FileFounderCredentialStore.js";
 import { SqliteFounderIdentityRegistry } from "./SqliteFounderIdentityRegistry.js";
 import { FounderAuthenticationRateLimiter } from "./FounderAuthenticationRateLimiter.js";
@@ -36,6 +37,15 @@ if (typeof identityRegistryPath !== "string" || !isAbsolute(identityRegistryPath
   );
 }
 const identities = new SqliteFounderIdentityRegistry(identityRegistryPath);
+const resources = new CloseResources();
+resources.add(() => identities.close());
+process.once("exit", () => {
+  try {
+    resources.close();
+  } catch {
+    // Shutdown reports close failures; exit cleanup is best-effort.
+  }
+});
 const authenticator = new FounderCredentialAuthenticator({
   store,
   rateLimiter: new FounderAuthenticationRateLimiter(),
@@ -47,6 +57,7 @@ if (typeof sessionDatabasePath !== "string" || !isAbsolute(sessionDatabasePath))
   );
 }
 const durableSessions = new SqliteFounderAuthenticationSessionStore(sessionDatabasePath);
+resources.add(() => durableSessions.close());
 const sessions = new FounderAuthenticationSessionService({
   authenticator,
   store,
@@ -85,6 +96,7 @@ if (hasStepUpConfig) {
     throw new Error("MYSTICOS_FOUNDER_STEP_UP_NONCE_DB_PATH must be an absolute path to a private persistent SQLite file");
   }
   stepUpNonces = new SqliteFounderStepUpServiceNonceStore(nonceDatabasePath);
+  resources.add(() => stepUpNonces?.close());
   stepUpIssuer = new FounderStepUpProofIssuer({
     authenticator,
     credentials: store,
@@ -130,9 +142,12 @@ function shutdown() {
   if (shuttingDown) return;
   shuttingDown = true;
   server.close((error) => {
-    sessions.close();
-    identities.close();
-    stepUpNonces?.close();
+    try {
+      resources.close();
+    } catch {
+      console.error("Founder authentication service resource cleanup failed");
+      process.exitCode = 1;
+    }
     if (error) {
       console.error("Founder authentication service shutdown failed");
       process.exitCode = 1;
