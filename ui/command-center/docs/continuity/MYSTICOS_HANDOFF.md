@@ -3672,3 +3672,140 @@ Perform a bounded **evidence-store governance and retention requirements audit**
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.110 is complete: EP-01–EP-09 now have collection classes, methods/source interfaces, owner-role boundaries, integrity checks, safe storage boundaries, readiness classifications and collection hazards. Repository source evidence is collectable; operational host/provider/staging evidence and authority decisions are not. No approved evidence-store location/owner/retention/access-audit contract exists, so raw collection remains blocked. No evidence was collected and no package was closed. Installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.111 using GitHub main only."
+
+
+## Stage 17.8.25.111 — Evidence-store governance and retention requirements audit
+
+**Scope:** define minimum governance controls that must exist before selecting or creating a controlled evidence repository for EP-01–EP-09. This is a requirements audit only. It does not select a product, provider, location, retention duration, encryption/key system, approver or evidence-store owner, and does not create a store or collect evidence.
+
+### 1. Governance boundary and mandatory decisions
+
+A repository for operational evidence is a separate security boundary from the source-code repository. The GitHub handoff may retain source references, evidence IDs, hashes and redacted conclusions; it is not approved for raw host exports, provider records, logs, backups, database files, secrets, private keys or unrestricted infrastructure details.
+
+Before store selection, the accountable governance process must record decisions for:
+
+1. **Purpose and scope:** which evidence classes and EP packages the store may hold; explicitly prohibited payloads; whether it is authoritative, a controlled copy, or an index. A store must not silently become a secret manager, production log sink, backup repository or approval system.
+2. **Data classification:** classification scheme and handling rules for host identity/ACL/SCM data, DNS/network topology, provider account metadata, service configuration, security logs, test output, backup metadata and approval records. Identify personal data, credentials, cryptographic material and sensitive infrastructure fields that must never be stored or must be separately protected.
+3. **Ownership and accountability:** accountable evidence owner, operational custodian, access approver, retention/disposition authority, security reviewer and independent audit/review boundary. Role separation and delegated authority must be explicit; no person or role is inferred from repository authorship.
+4. **Access model:** least-privilege read/write/export/delete roles; package/class-level scope; service identities versus human operator access; time-bounded elevation where justified; approval and periodic review of grants; break-glass controls; revocation and joiner/mover/leaver handling.
+5. **Integrity and versioning:** unique evidence IDs, immutable/versioned object semantics, append-only history or equivalent tamper-evident controls, hash manifests, provenance envelope, correction/supersession links and independent verification. A hash alone proves byte identity, not source authenticity or decision authority.
+6. **Auditability:** authenticated audit records for upload, read, export, metadata change, permission change, retention/legal-hold change, deletion, failed access and administrative action. Audit records need protected access, reliable timestamps, integrity protection, review ownership and a defined response path.
+7. **Encryption and key custody:** encryption in transit and at rest; approved cryptographic baseline; key ownership, generation, access separation, rotation, backup, recovery, compromise response and destruction semantics. Evidence-store administrators must not automatically gain unrestricted decryption rights. Never place keys or secret payloads in evidence metadata.
+8. **Retention and disposition:** approved retention schedule by evidence class and purpose; start event, minimum/maximum period, review trigger, legal/regulatory hold interaction, archival state, secure deletion method, deletion verification and exception authority. No common duration is assumed.
+9. **Backup and recovery:** defined backup owner, consistency requirements, encryption and key recovery dependency, independent protection, recovery-point objective/retention authority, integrity verification, restore test and recovery access. The evidence store must not be its own only backup.
+10. **Redaction and minimization:** approved field-level redaction rules, original-versus-redacted relationship, redaction tool/version, reviewer and validation. Preserve the protected original only when its classification and retention are approved; otherwise collect only the minimum safe derivative.
+11. **Incident and compromise handling:** detect/report unauthorized access, tampering, accidental secret or personal-data ingestion, key compromise, retention bypass and loss of evidence. Define containment, access revocation, preservation, notification, forensic copy and revalidation of affected evidence.
+12. **Portability and exit:** export format, metadata/provenance preservation, hash verification, encryption/key transition, legal-hold continuity, deletion confirmation and provider termination evidence. Avoid lock-in that prevents independent audit or recovery.
+
+### 2. Required access-role separation
+
+The following are role boundaries, not named people or assigned approvers:
+
+| Role boundary | Minimum permitted responsibility | Prohibited implicit authority |
+|---|---|---|
+| Evidence submitter / collector | Submit evidence within an approved package, source, scope and collection window; attach provenance and integrity metadata. | Cannot approve the decision supported by their own evidence solely by being its collector. |
+| Evidence custodian | Operate storage, versioning, backup and access controls; preserve records and report control failures. | Cannot change evidence meaning, approve deployment decisions, or silently remove records. |
+| Package reviewer | Validate scope, provenance, integrity, redaction and technical consistency; mark evidence technically accepted/rejected/contested. | Technical acceptance is not governance approval or production authorization. |
+| Decision authority | Approve/reject/defer the specific policy decision within documented mandate and scope. | Cannot make missing technical evidence true or waive unrelated independent gates by implication. |
+| Security / privacy reviewer | Review classification, access, encryption, disclosure, retention, redaction and incident controls. | Does not automatically become data owner, evidence owner or deployment approver. |
+| Retention / legal-hold authority | Set class-specific retention and hold/release/disposition rules under applicable obligations. | Cannot authorize collection outside the approved purpose or bypass access restrictions. |
+| Independent auditor | Read authorized audit/provenance records and verify controls and decision traceability. | Must not alter source evidence or grant themselves operational privileges. |
+
+Where staffing requires combined roles, the combination and compensating controls must be explicitly approved and auditable. Privileged store administration, evidence review and decision approval should remain separated where practicable. Emergency access must be time-bounded, justified, logged and independently reviewed.
+
+### 3. Evidence lifecycle and state model
+
+Every evidence object must have a stable ID and an envelope containing: EP/D reference; evidence class; issuer/source; exact subject, scope and environment; controlled source record or URI; commit/blob/hash/version where applicable; collection/issue time in UTC; collection method/tool version; integrity/authenticity result; collector and reviewer role; classification; redaction status; retention class and trigger; access scope; supersession/related IDs; status and limitations.
+
+Required lifecycle states:
+
+- **PROPOSED:** metadata/schema defined; no payload accepted.
+- **AUTHORIZED TO COLLECT:** source, scope, collector role, collection window and destination are approved.
+- **QUARANTINED:** received but not yet validated; inaccessible to ordinary consumers.
+- **VALIDATED:** provenance, integrity, scope, classification and redaction checks passed.
+- **ACCEPTED / CONTESTED / REJECTED:** package reviewer disposition with rationale; contested evidence remains preserved.
+- **SUPERSEDED:** retained with a link to the replacement and reason; never silently overwritten.
+- **ON HOLD:** deletion/disposition suspended under an authenticated hold.
+- **DISPOSED:** deletion completed under approved policy with a verifiable disposition record, subject to legal/technical limits.
+
+A transition must be attributable, timestamped and audited. A file upload or hash calculation alone does not advance evidence to VALIDATED or ACCEPTED. Authority decisions remain separate records linked to the evidence IDs they considered.
+
+### 4. Retention, legal hold and deletion requirements
+
+- Retention must be class- and purpose-specific, approved by the accountable retention authority, and mapped to a defined trigger (for example, collection, decision closure, release end or contract end) without selecting a duration in this audit.
+- Preserve evidence needed to explain a decision, reproduce a technical finding or demonstrate a control, but do not retain unrelated raw records by default.
+- A legal, regulatory, contractual or incident hold must suspend normal deletion for the defined scope. Hold issuance, scope changes and release must be authenticated and audited.
+- Deletion must cover active objects, versions, replicas, caches, exports and backup expiry according to the approved policy. Where immutable backup media prevents immediate deletion, document the restriction, access isolation and expiry process; do not claim immediate erasure.
+- Destruction of encryption keys may render data inaccessible but is not automatically equivalent to verified deletion of all copies. Record the method, affected object/version IDs, executor role, time, verification and residual backup/hold limitations.
+- Superseded or rejected evidence should remain traceable for the approved retention period; never overwrite a conflicting observation to make the record appear consistent.
+
+### 5. Encryption, backup and recovery requirements
+
+- Transport protection must authenticate the storage endpoint and protect evidence and metadata from interception or alteration.
+- At-rest encryption must cover primary storage, replicas, exports and backups. Key access must be separately controlled and auditable.
+- Key recovery must be tested without placing recovery material alongside the protected evidence. Key loss, compromise or rotation must have defined impact analysis for evidence readability and integrity verification.
+- Backups must preserve object versions, provenance envelopes, audit records, access policies and legal holds—not merely payload bytes.
+- Restore tests must verify completeness, hashes, metadata relationships, access restrictions, hold state and audit continuity. A successful backup job is not restore proof.
+- Evidence storage must not be the sole copy of source evidence where the source system has an independent authoritative record; nor should a source system be treated as the only retained copy where its retention is insufficient.
+- Exact RPO/RTO, backup frequency, media, geographic placement and retention are deployment-specific decisions requiring accountable approval; none is selected here.
+
+### 6. Redaction and safe-ingestion requirements
+
+- Define prohibited payload classes before enabling ingestion: passwords, API tokens, cookies, private keys, signing keys, raw secret files, unredacted environment dumps, live database/workbook contents, and unrelated personal data.
+- Collect references, version IDs, hashes and redacted policy metadata instead of secret values.
+- Redaction must be deterministic or reproducibly documented, tested against synthetic secret markers, and reviewed for both missed disclosure and loss of evidentiary meaning.
+- Preserve original and derivative linkage with separate access controls only when retention of the original is explicitly justified and approved.
+- Quarantine untrusted uploads; validate file type/size and malware policy before making them available; do not execute submitted artifacts.
+- Screenshots and terminal captures require review for incidental paths, account identifiers, tokens, cookies, private network details and unrelated windows before acceptance.
+
+### 7. Mandatory controls versus deployment-specific choices
+
+| Mandatory before any evidence-store selection/creation | Must be decided for the chosen deployment (not selected here) |
+|---|---|
+| Purpose, scope and prohibited data classes | Product/vendor and service tier |
+| Accountable owner/custodian/reviewer/decision role boundaries | Hosting model and physical/region location |
+| Classification and least-privilege access model | Exact identity provider and group names |
+| Immutable/versioned or tamper-evident history | Exact retention durations and storage quotas |
+| Authenticated audit trail and independent review | Exact audit export mechanism and alert thresholds |
+| Encryption in transit/at rest and separate key custody | Cryptographic product, key service and rotation cadence |
+| Backup, restore and key-recovery requirements | Backup schedule, RPO/RTO, replica topology |
+| Redaction, minimization, quarantine and incident response | Tooling, automation and integration details |
+| Legal-hold, deletion and disposition process | Jurisdiction-specific schedule and approved exceptions |
+| Portability, export and verified exit/deletion | Contract terms, cost and vendor exit implementation |
+
+A store cannot be selected merely because it offers encryption, versioning or audit logs. Its capabilities must be mapped to the mandatory controls, tested or independently evidenced, and accepted by the designated governance roles.
+
+### 8. Preconditions before store selection and raw evidence collection
+
+1. Approve the evidence purpose, scope and prohibited payloads.
+2. Approve classification and package-to-class mapping for EP-01–EP-09.
+3. Establish accountable owner, custodian, collector, reviewer, security/privacy, decision and retention role boundaries.
+4. Approve least-privilege access, privileged administration, audit review and emergency access.
+5. Approve integrity/versioning, provenance envelope and conflict/supersession semantics.
+6. Approve encryption/key custody, backup/restore and key recovery requirements.
+7. Approve class-specific retention, legal hold, deletion and disposition rules.
+8. Approve redaction/quarantine and incident response.
+9. Define portability/exit and independent verification requirements.
+10. Only then evaluate candidate stores against the requirements and record a separate selection decision with evidence. After selection, configure and test the store under separate authorization before any operational evidence collection.
+
+Until these conditions are met, the collection-readiness state remains **BLOCKED BY SAFE STORAGE** for all raw host/provider/log/backup/staging evidence. Repository source review remains possible through GitHub without moving raw evidence into the store.
+
+### 9. Stage 17.8.25.111 disposition
+
+- This audit defines mandatory governance controls and the decision boundaries needed before a controlled evidence repository can be selected.
+- No vendor, location, region, retention duration, key-management product, named owner/approver, RPO/RTO, backup schedule or legal interpretation was selected.
+- No evidence-store instance, folder, bucket, account, identity, encryption key, retention rule or integration was created or configured.
+- No raw evidence, logs, secrets, host/provider exports, databases, backups or personal data were collected or uploaded.
+- No EP package is closed. The repository does not currently establish an approved evidence-store owner, location, retention/access policy or authority record.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, provider/vendor query, external system access, approval creation, deployment-value selection, source/config/manifest change, test/gate, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.111: EVIDENCE-STORE GOVERNANCE REQUIREMENTS RECORDED. NO STORE SELECTED OR CREATED. NO EVIDENCE COLLECTED. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.112
+
+Perform a bounded **evidence schema and traceability model audit** for EP-01–EP-09: define the minimum logical record types and relationships for evidence items, package assessments, authority decisions, conflicts, supersession, collection authorizations, retention/legal holds and disposition events. Identify required fields, uniqueness and referential-integrity constraints, without choosing a database, file format, API, vendor, or implementing a schema. Do not create a store or collect evidence. Read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.111 is complete: minimum evidence-store governance requirements are recorded for purpose/scope, classification, role separation, access, integrity/versioning, auditability, encryption/key custody, retention, legal hold/deletion, backup/restore, redaction, incident handling and portability. Mandatory controls are separated from deployment-specific choices. No vendor, location, duration, key system or approver was selected; no store was created and no evidence collected. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.112 using GitHub main only."
