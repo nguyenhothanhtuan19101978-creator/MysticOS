@@ -3936,3 +3936,124 @@ Perform a bounded **evidence-state transition and gate-evaluation consistency au
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.112 is complete: a storage-neutral logical model defines evidence items/versions, sources/provenance/integrity, package requirements/assessments, authority decisions, collection authorizations, conflicts, supersession, retention policies, legal holds, disposition events, audit events and role mandates, with required fields, relationships and fail-closed integrity constraints. No database, format, API or implementation was selected; no store or evidence was created. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.113 using GitHub main only."
+
+## Stage 17.8.25.113 — Evidence-state transition and gate-evaluation consistency audit
+
+**Scope:** validate the Stage 112 logical model against invalid transitions, time/order races, changing source revisions, conflicts, supersession, holds, partial disposition and revoked authority. Conceptual consistency audit only; no implementation, storage technology, operational record or collection is introduced.
+
+### 1. Model correction: separate lifecycle dimensions
+
+The Stage 111 lifecycle list combines states that are not mutually exclusive: an evidence item can be technically validated and simultaneously subject to legal hold. The Stage 112 record types support separation, so the consistent model uses independent state dimensions:
+
+- **Evidence processing state:** PROPOSED → QUARANTINED → VALIDATED → ACCEPTED | CONTESTED | REJECTED; a valid successor may cause SUPERSEDED. DISPOSED is a terminal disposition outcome for a specific version/copy set, not a replacement for its historical review result.
+- **CollectionAuthorization state:** DRAFT → ACTIVE → EXPIRED | REVOKED | CONSUMED/CLOSED. Authorization is a permission record, not an evidence-item state. ACTIVE is bounded by validity time and all source/target/method/collector/data-class/destination constraints.
+- **Assessment state:** OPEN → IN_REVIEW → TECHNICALLY_ACCEPTED | INSUFFICIENT | CONTESTED | REJECTED; a new assessment revision is required when inputs or criteria change.
+- **AuthorityDecision state:** PROPOSED → AUTHENTICATED → EFFECTIVE → EXPIRED | REVOKED | SUPERSEDED, with REJECTED or DEFERRED outcomes. Authentication and effectiveness are not inferred from a typed status alone.
+- **Retention/hold state:** retention assignment is independently resolved; legal hold is PENDING_VALIDATION → ACTIVE → RELEASED, or REJECTED/INVALID. A pending or indeterminate hold request blocks destructive disposition until applicability is resolved.
+- **Disposition state:** NOT_REQUESTED → REQUESTED → AUTHORIZED → EXECUTING → VERIFIED_COMPLETE | VERIFIED_PARTIAL | FAILED. VERIFIED_PARTIAL and FAILED are not successful deletion.
+
+This removes the false implication that ON HOLD replaces VALIDATED, or that AUTHORIZED TO COLLECT means evidence exists. Holds overlay evidence and disposition states; they do not rewrite technical assessment history.
+
+### 2. Allowed transitions and prohibited shortcuts
+
+| Object | Allowed transition / event | Required guard | Prohibited shortcut and fail-closed result |
+|---|---|---|---|
+| Evidence item/version | PROPOSED → QUARANTINED | Intake metadata, source identity and collection context recorded; payload remains isolated. | Direct upload to generally accessible/accepted state: reject intake, quarantine and audit. |
+| Evidence version | QUARANTINED → VALIDATED | Provenance, scope, integrity/authenticity, classification, redaction and authorization checks pass. | Hash-only validation or missing provenance: remain QUARANTINED. |
+| Evidence version | VALIDATED → ACCEPTED / CONTESTED / REJECTED | Authorized reviewer records rationale and scope. | Self-approval or missing reviewer mandate: reject transition and audit. |
+| Evidence version | Any non-disposed state → SUPERSEDED | Explicit successor version/item, reason and directed acyclic link. | In-place replacement or deleting predecessor: reject; preserve both and record conflict/attempt. |
+| Assessment | OPEN/IN_REVIEW → terminal assessment result | Exact requirement versions, evidence versions, source revision, reviewer and mandatory gaps/conflicts evaluated. | Assessment against moving/unpinned inputs: remain OPEN/INSUFFICIENT. |
+| Collection authorization | DRAFT → ACTIVE | Authenticated decision, valid mandate, explicit source/target/method/collector/data/destination and time bounds. | Broad or indefinite permission: reject activation. |
+| Collection authorization | ACTIVE → EXPIRED/REVOKED/CLOSED | Time boundary, authenticated revocation or explicit closure; event timestamped. | Revocation by unauthorized actor or retroactive status edit: reject and audit. |
+| Authority decision | PROPOSED → AUTHENTICATED → EFFECTIVE | Signature/authenticity, mandate validity, subject/scope, conditions and effective interval validated. | Typed approval, missing mandate or ambiguous scope: not effective. |
+| Authority decision | EFFECTIVE → EXPIRED/REVOKED/SUPERSEDED | Expiry or new authenticated decision from competent authority. | Editing old decision in place: reject; append linked event/decision. |
+| Legal hold | PENDING_VALIDATION → ACTIVE | Issuer/authority, scope and effective time validated. | Unverified hold treated as absent: destructive operations remain blocked pending resolution. |
+| Legal hold | ACTIVE → RELEASED | Explicit release by designated authority; scope and time recorded. | Automatic expiry or release by custodian without mandate: reject; keep hold active. |
+| Disposition | REQUESTED → AUTHORIZED → EXECUTING | Retention eligibility, authority, complete target-copy inventory and fresh hold check. | Missing copy inventory, unknown hold or policy: block before destructive action. |
+| Disposition | EXECUTING → VERIFIED_COMPLETE | Every in-scope copy/replica/version disposition verified; backup residuals handled per policy. | One failed/unknown target: cannot claim complete; record VERIFIED_PARTIAL or FAILED. |
+
+No transition erases a prior state, reviewer, authorization, conflict, hold or decision. Every accepted/rejected transition attempt creates an append-only AuditEvent with actor, subject, timestamp, guard result, correlation reference and redacted before/after state.
+
+### 3. Time, ordering and race-condition outcomes
+
+1. **Authorization expiry during collection:** collection must be authorized at the actual collection event time, not merely when queued or started. If the collection crosses expiry and the source cannot provide a trustworthy completion/observation timestamp, quarantine the result as authorization-indeterminate; do not validate it as authorized evidence.
+2. **Evidence arrives after expiry/revocation:** arrival time alone does not prove when collection occurred. Require trusted source-issued/collection timestamp and matching authorization scope. If absent or unverifiable, mark authorization status UNKNOWN/OUT_OF_WINDOW, preserve in quarantine only if safe-ingestion policy permits, and exclude from positive gate support.
+3. **Revocation concurrent with collection:** use one authoritative event ordering for authorization and collection. If ordering cannot be established, fail closed as indeterminate; do not infer based on client receipt order.
+4. **Revocation after valid collection:** later authorization revocation does not retroactively invalidate a collection proven within the valid window and scope. It blocks subsequent collection. A separate decision may challenge the evidence for other reasons.
+5. **Authorization scope changes:** changes create a new authorization/version and audit event. They do not broaden a completed collection retroactively.
+6. **Source revision changes during assessment:** assessment pins source commit/blob/version and observation time. If current source differs, the prior assessment remains historically valid only for its pinned revision; a gate requiring current revision becomes stale/OPEN until reassessed.
+7. **Source changes during capture:** record source revision before and after capture. If they differ and no immutable snapshot/transactional source version proves consistency, mark evidence inconsistent/CONTESTED and recollect under valid authorization.
+8. **Clock uncertainty:** use timezone-aware UTC and trusted source/collector time with recorded clock-quality/offset. If uncertainty overlaps an authorization or decision boundary, classify as indeterminate and block positive use.
+9. **Duplicate delivery/retry:** idempotency uses stable source event/object identity plus exact version/digest and collection context. Link duplicates to the existing evidence record; do not create a second acceptance or disposition side effect.
+10. **Out-of-order events:** retain occurrence time and registry receipt time separately. Recompute current status from ordered authenticated event history; late arrival must not overwrite later revocation, hold or supersession.
+11. **Concurrent assessments:** each assessment references a fixed input set and revision. If a conflict, revocation, hold or source update is recorded before gate decision, include it; uncertain ordering leaves the gate blocked pending reconciliation.
+12. **Replay:** previously used authorization, decision or disposition requests cannot repeat an action. Use unique event IDs and consumed/closed state; repeated requests return the prior result and create an auditable duplicate-attempt event.
+
+### 4. Conflicts, supersession and source drift
+
+- A material conflict moves the affected current assessment to CONTESTED or INSUFFICIENT; it does not mutate evidence versions.
+- Resolve a conflict only through a documented record identifying claims, evidence versions, rationale, resolver mandate and any required authority decision. A reviewer cannot resolve an authority question outside their mandate.
+- Resolution does not erase the conflict. Preserve it as RESOLVED with immutable history and linked resolution evidence.
+- Supersession creates a new directed link and successor assessment. Prior evidence/assessment/decision remains addressable with its original scope and result.
+- A supersession cycle, missing predecessor/successor, ambiguous replacement scope or untrusted successor preserves both records and leaves the current assessment CONTESTED/INSUFFICIENT.
+- A source revision change does not automatically supersede every prior evidence item. It makes the prior assessment stale for a gate requiring current revision; new capture/assessment must establish the changed fact.
+- A source disappearing or becoming inaccessible is UNAVAILABLE, not evidence of deletion, failure or continued validity. Existing evidence remains subject to retention and freshness criteria.
+- If a new observation contradicts accepted evidence, append a conflict and re-evaluate affected gates. Do not silently downgrade or rewrite old acceptance; preserve both versions and the re-evaluation event.
+
+### 5. Holds, retention and disposition consistency
+
+- Evaluate hold applicability against explicit evidence IDs and the hold's frozen scope snapshot. A dynamic query without a frozen evaluation boundary is insufficient for destructive decisions.
+- Any active, pending-validation, conflicting or unknown applicable hold blocks destructive disposition. A hold received during execution pauses remaining destructive actions where technically possible and triggers incident/escalation review for actions already completed.
+- Release applies only to the exact hold scope and effective time. It does not automatically authorize deletion; retention eligibility and separate disposition authorization are still required.
+- Retention-policy changes apply according to approved effective dates and transition rules. They cannot retroactively authorize deletion or shorten a binding hold without competent authority.
+- Before execution, disposition rechecks policy version, authorization validity, hold state and complete replica/copy inventory. A stale preflight check is insufficient.
+- VERIFIED_COMPLETE requires positive verification for every enumerated target, version, replica, export and applicable backup lifecycle. Inaccessible copies or backup media with pending expiry remain explicit residuals and prevent a claim of complete erasure.
+- If some copies are removed and others fail/remain inaccessible, record VERIFIED_PARTIAL, exact completed/remaining targets, reason, containment and next action. Never report full deletion based on retry count or elapsed time.
+- If a hold is discovered after partial deletion, stop further deletion, preserve surviving copies, record what was already removed, notify designated authority and retain the incident/audit trail. Do not claim restoration unless independently verified.
+- Archival is a separate disposition type; preserve integrity, provenance, access restrictions, hold metadata and audit continuity. Archival is not deletion.
+
+### 6. Authority revocation and gate reevaluation
+
+- An authority decision is effective only within its exact subject, scope and validity interval. Gate evaluation checks status at decision time and again at gate effective/activation time.
+- Revocation or expiry prevents future reliance. If it concerns an approval already relied upon, affected gate status becomes REASSESSMENT_REQUIRED/BLOCKED from the revocation effective time; past actions remain in audit history and require impact review, not historical rewriting.
+- A replacement decision explicitly supersedes/revokes the prior decision and identifies its own evidence set, conditions and scope. Approval does not inherit from a revoked predecessor.
+- Revocation of a role mandate invalidates decisions made after mandate revocation. It does not automatically invalidate valid earlier decisions unless a competent, authenticated decision explicitly establishes retroactive effect and is independently reviewed.
+- If mandate validity, signature, delegation or effective time is unknown, the decision is NOT_VERIFIED and cannot satisfy a positive gate.
+- Technical acceptance cannot compensate for absent authority approval; authority approval cannot compensate for missing technical evidence.
+
+### 7. Deterministic gate evaluator
+
+For a gate, evaluate a pinned snapshot of required criteria/version, repository commit/blob refs, evidence versions, assessments, authority decisions, collection authorizations, conflicts, source freshness, retention/hold state and relevant audit sequence.
+
+| Condition | Deterministic outcome |
+|---|---|
+| All mandatory technical evidence valid/current and all required authority decisions effective/in-scope; no material conflict/hold | **ELIGIBLE**, subject to a separately recorded gate decision. |
+| Missing, not collected, unavailable or not applicable without approved disposition | **BLOCKED** (not pass). |
+| Evidence unvalidated, redaction incomplete, provenance/integrity unknown or collection unauthorized | **QUARANTINED / BLOCKED**. |
+| Evidence/assessment stale against required source or policy revision | **REASSESSMENT_REQUIRED / BLOCKED**. |
+| Material unresolved conflict, uncertain event ordering or clock-boundary ambiguity | **CONTESTED / BLOCKED**. |
+| Required authority decision expired, revoked, unauthenticated or out of scope | **AUTHORITY_BLOCKED**. |
+| Applicable hold active, pending or unknown for destructive action | **DISPOSITION_BLOCKED**; evidence may remain usable for non-destructive review if otherwise valid. |
+| Disposition partial, failed or unverifiable | **DISPOSITION_INCOMPLETE**; never report full deletion. |
+| Technical and authority conditions satisfied but no explicit gate decision recorded | **ELIGIBLE_FOR_REVIEW**, not approved/authorized. |
+
+Gate results include snapshot/revision, evaluated IDs, missing criteria, blocking reasons, evaluator version, evaluation time and audit correlation ID. Identical pinned inputs and policy versions must produce identical outcomes.
+
+### 8. Stage 17.8.25.113 disposition
+
+- Corrected conceptual state-model overlap: evidence processing, collection authorization, assessment, authority decision, retention/hold and disposition are independent state dimensions.
+- Defined allowed transitions, mandatory guards, prohibited shortcuts, audit requirements and fail-closed outcomes for expiry/revocation races, late evidence, source drift, duplicate/out-of-order events, conflicts, supersession, holds, partial disposition and revoked authority.
+- Defined gate evaluation against a pinned snapshot. ELIGIBLE_FOR_REVIEW is not approval; missing, stale, unauthorized, contested or unauthenticated evidence cannot pass a gate.
+- No database, file format, API, state engine, implementation or operational policy value selected. No evidence store, authorization, authority decision or evidence item created. No evidence collected or disposed.
+- EP-01–EP-09 remain OPEN. Evidence-store governance/selection and raw operational evidence collection remain blocked. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, provider/vendor query, external system access, approval creation, deployment-value selection, source/config/manifest change, test/gate, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.113: STATE-TRANSITION AND GATE-CONSISTENCY AUDIT RECORDED. MODEL OVERLAP CORRECTED. NO IMPLEMENTATION OR COLLECTION. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.114
+
+Perform a bounded **evidence model threat and abuse-case audit**: examine tampering, forged provenance, identity/role compromise, replay, confused-deputy scope expansion, malicious or malformed payloads, metadata/path leakage, hash substitution, audit-log truncation, backup/restore rollback, hold evasion and unauthorized deletion. Define threat preconditions, detection evidence, prevention/mitigation and residual fail-closed outcomes, without selecting products, implementing controls or collecting data. Read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.113 is complete: evidence processing, collection authorization, assessment, authority decision, retention/hold and disposition are defined as independent state dimensions. Allowed transitions, guards and deterministic fail-closed results cover expiry/revocation races, late evidence, source drift, duplicate/out-of-order events, conflicts, supersession, legal holds, partial disposition and revoked authority. Gate evaluation uses pinned snapshots; ELIGIBLE_FOR_REVIEW is not approval. No implementation, store or evidence collection occurred. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.114 using GitHub main only."
