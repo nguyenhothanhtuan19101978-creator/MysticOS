@@ -86,7 +86,7 @@ function Invoke-SetupScenario {
         if ($Cancel) { $Arguments += '-Cancel' }
         if ($Production) { $Arguments += '-Production' }
         if ($NoCleanup) { $Arguments += '-NoCleanup' }
-        $QuotedArguments = @($Arguments | ForEach-Object { '"' + ([string]$_).Replace('"', '\"') + '"' })
+        $QuotedArguments = @($Arguments | ForEach-Object { '"' + [string]$_ + '"' })
         $ProcessInfo = New-Object System.Diagnostics.ProcessStartInfo
         $ProcessInfo.FileName = $PowerShellExe
         $ProcessInfo.Arguments = $QuotedArguments -join ' '
