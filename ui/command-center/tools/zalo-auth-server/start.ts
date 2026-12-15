@@ -1,4 +1,5 @@
 import { hkdfSync, randomBytes } from "node:crypto";
+import { CloseResources } from "../auth-contracts/CloseResources.js";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import { createZaloAuthenticationHttpHandler } from "./ZaloAuthenticationHttpHandler.js";
@@ -80,6 +81,15 @@ const storageKey = Buffer.from(
   ),
 );
 const store = new SqliteZaloAuthenticationStore(databasePath, storageKey);
+const resources = new CloseResources();
+resources.add(() => store.close());
+process.once("exit", () => {
+  try {
+    resources.close();
+  } catch {
+    // Shutdown reports close failures; exit cleanup is best-effort.
+  }
+});
 let identities: (FounderStepUpIdentityResolver & { close(): void }) | undefined;
 let stepUp:
   | {
@@ -113,6 +123,7 @@ if (hasStepUpConfig) {
     );
   }
   identities = new SqliteFounderIdentityReadOnlyResolver(identityRegistryPath);
+  resources.add(() => identities?.close());
 
   function requireStepUpKey(name: string): Buffer {
     const encoded = process.env[name];
@@ -373,14 +384,21 @@ server.listen(port, ZALO_AUTH_BIND_HOST, () => {
   });
 });
 
+let shuttingDown = false;
 function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
   server.close((error) => {
+    try {
+      resources.close();
+    } catch {
+      console.error("MysticOS Zalo auth resource cleanup failed");
+      process.exitCode = 1;
+    }
     if (error) {
       console.error("MysticOS Zalo auth server shutdown failed");
       process.exitCode = 1;
     }
-    store.close();
-    identities?.close();
   });
 }
 process.once("SIGINT", shutdown);
