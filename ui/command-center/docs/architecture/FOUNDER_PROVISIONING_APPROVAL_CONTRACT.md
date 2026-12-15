@@ -1953,3 +1953,137 @@ No successful authentication bypass was established through that synchronous leg
 
 Documentation-only change. No source code, runtime, package, configuration, test, session, credential, key, token, database, host, service, ACL, or existing data was changed. No authentication request, service, handler, test, build, gate, or GitHub Actions workflow was executed or started. Founder provisioning and authentication architecture implementation remain outside the authorization of this documentation audit.
 
+## 17.8.35. Revocation propagation, stale SecurityContext references, operation-time freshness, and autonomous-work drain audit
+
+**Scope:** bounded read-only current-main audit of Founder runtime deactivation/revalidation, SecurityContextManager, SessionManager, local RevocationService, integrity/capability enforcement, Council autonomous lifecycle, Council decision demand processing, execution command provider, consultation channel, RuntimeSelfHealingEngine, and ProtectedDataVault. This review inspects source and existing tests only. It does not run services, invoke logout/revocation, execute commands, or inspect live sessions.
+
+### 17.8.35.1. Three distinct revocation mechanisms must not be conflated
+
+The source contains three separate mechanisms with different effects:
+
+| Mechanism | Effect established by source | What it does not establish |
+|---|---|---|
+| Founder Auth server revoke / identity-registry revoke | Server session is deleted or no longer resolves; the authoritative identity resolver rejects inactive/revoked Founder identities | Immediate cancellation of browser work already holding a previously accepted context |
+| `FounderAuthenticationRuntime.deactivate()` | Increments local activation generation, marks the current local `SessionManager` record revoked when a session ID exists, and clears the manager's current-context pointer | Mutation of the old context object, revocation of a server cookie/session, or stopping/draining Council work |
+| `RevocationService.revoke(context)` | Mutates the particular object passed by the caller: marks context/auth/session revoked and empties its capability list | Confirmation against Founder Auth server, invalidation of the local SessionManager record, clearing the manager pointer, or invalidation of other copies/references |
+
+`SecurityContextManager.clearContext()` assigns its private reference to `null` and notifies listeners. It does not mutate the previous SecurityContext object. Therefore code that captured the old object before clear retains its original `status: VALID`, `authentication.status: AUTHENTICATED`, `session.status: ACTIVE`, and capability array unless some other code explicitly mutates that same object.
+
+`FounderAuthenticationRuntime.deactivate()` calls `sessionManager.revokeSession(sessionId)`, but that operation changes the separate local SessionManager record. It does not set `context.session.status = REVOKED`, does not set `context.status = REVOKED`, and does not clear the capability array on the previously returned object. The old object therefore remains structurally valid to code that still holds it.
+
+### 17.8.35.2. Central enforcement validates a context snapshot, not current session authority
+
+The actual enforcement chain is:
+
+`SecurityEnforcementChain.enforce()` → `SecurityContextIntegrityGate.check()` → `SecurityContextValidator.validate()` → `CapabilityGate.enforce()` → `DefaultDenyEnforcementService.evaluate()`.
+
+The checks establish local object conditions: context exists; state fields say VALID/AUTHENTICATED/ACTIVE; identity and provider are present; authentication/session timestamps are non-null; basic context timestamp ordering is consistent; and the requested capability appears in the context's capability list.
+
+The inspected gates do **not**:
+
+- call `FounderAuthenticationRuntime.revalidate()`;
+- call `FounderAuthenticationSource.authenticate()`;
+- resolve the HttpOnly Founder cookie through `/__mysticos/founder-auth/session`;
+- check the linked Zalo session;
+- query the authoritative Founder identity registry;
+- look up the session ID in `SessionManager`;
+- compare a session/revocation generation, lease, or freshness deadline;
+- reject an otherwise structurally valid context merely because its server session was revoked after the assertion was issued.
+
+A focused current-main search found `FounderAuthenticationRuntime.revalidate()` invoked by the mounted `ZaloLoginControl` polling/focus lifecycle and its tests, but not by `SecurityEnforcementChain`, `CapabilityGate`, `SecurityContextIntegrityGate`, the execution provider, or the inspected side-effect handlers. The UI starts a 30-second interval and also revalidates on browser focus. This is a refresh mechanism, not a maximum revocation-propagation guarantee: suspended/background tabs and in-flight operations are not bounded by that polling interval.
+
+`SecurityGuard.authenticate()` is also a local field check only. The inspected `MysticKernel.boot()` calls it during kernel boot; it is not an operation-time Founder server-session check.
+
+### 17.8.35.3. Concrete stale-reference path after logout or local deactivation
+
+The source-level sequence is:
+
+1. A long-running operation reads `SecurityContextManager.getContext()` and retains the returned object in a local variable or request.
+2. Founder logout or another local deactivation calls `FounderAuthenticationRuntime.deactivate()`.
+3. The local SessionManager record becomes revoked and `SecurityContextManager.clearContext()` sets the manager pointer to null.
+4. The in-flight operation still holds the old SecurityContext object. Its local fields were not changed.
+5. A downstream `SecurityEnforcementChain` call that receives that old object can still pass the integrity and capability checks because those gates do not consult SessionManager or the Founder Auth server.
+
+The path is not limited to a UI component retaining a value: Council work and consultation APIs explicitly carry a SecurityContext through asynchronous invocations. Clearing the global pointer prevents future manager lookups from returning the old value, but it does not revoke copies already passed into functions or closures.
+
+This proves an in-process stale-reference acceptance condition in the inspected architecture. It does not prove that every such path is reachable by an unauthenticated remote HTTP caller.
+
+### 17.8.35.4. Council autonomous runtime does not drain on SecurityContext removal
+
+`CouncilAutonomousWorkRuntime.start()` subscribes to SecurityContext changes. Its listener calls checkpoint-resume preparation only when the new context is non-null. A `null` context from `FounderAuthenticationRuntime.deactivate()` is ignored; a non-null context with status REVOKED/EXPIRED also triggers preparation rather than `stopAndDrain()`.
+
+The runtime continues to own its intent-source subscription, processing state, and retry lifecycle until explicitly stopped. `stopAndDrain()` is available and correctly fences the runtime generation while waiting for current processing/checkpoint preparation to settle. However, current-main call-site search found its application calls in `BootSequence.ts` for Genesis activation failure and `GenesisDeactivation()`; no logout/deactivate call from `ZaloLoginControl` or `FounderAuthenticationRuntime` invokes it.
+
+`CouncilAutonomousActivation` checks the current SecurityContext before activation and rechecks after an asynchronous durable intent claim. Once it enters `workLoop.invoke()`, that request carries the captured context; the activation code does not re-resolve Founder Auth server state at each subsequent work iteration or before each side effect. Its optional execution-lease callback protects durable queue-claim ownership, not Founder session freshness.
+
+Existing `CouncilAutonomousWorkRuntime.test.ts` cases cover missing context, new context installation, denied activation, and explicit stop/drain generation fencing. They do not cover automatic stop/drain on context removal, server-side revocation while activation is in flight, or stale context use after manager clear.
+
+### 17.8.35.5. Other asynchronous enforcement boundaries
+
+- **CouncilDecisionDemandRuntime:** obtains a context snapshot, awaits `demandSource.getNextDemand()`, and then passes the captured context into evidence work and decision authorization. The shown loop does not reacquire the context after that await. A context clear during demand retrieval does not alter the captured object.
+- **CouncilConsultationChannel:** applies `SecurityEnforcementChain` at the channel entry, then awaits evidence/autonomous-work invocation using the same request context. It does not establish a second server-session check immediately before each downstream operation.
+- **ExecutionRuntimeCommandProvider:** correctly ignores caller-supplied identity and reads the current manager context, then applies SecurityEnforcementChain before dispatching to its asynchronous handler. This blocks a missing/cleared context at initial entry, but it does not close revocation occurring after authorization and before a later asynchronous side effect.
+- **RuntimeSelfHealingEngine:** applies `MACHINE_INTERVENTION` enforcement before a restart recovery attempt. The gate checks the current local context snapshot only; no Founder session/revocation revalidation is part of the later recovery execution.
+- **FounderAuthenticationRuntime.revalidate():** correctly rejects a failed/mismatched server assertion and checks the local SessionManager record after the asynchronous call. It protects the context it revalidated, but it is not inserted as a mandatory dependency of the other operation boundaries.
+
+These are operation-entry checks against local context state. None provides a general cancellation or freshness fence that makes server revocation atomic with later side effects.
+
+### 17.8.35.6. RevocationService is object mutation, not an authoritative revocation coordinator
+
+`RevocationService.revoke()` accepts any caller-supplied SecurityContext with a non-empty context ID, then mutates that object. It does not require object identity equality with `SecurityContextManager.getContext()`, does not revoke a matching `SessionManager` entry, and does not call Founder Auth or Zalo logout/revoke endpoints.
+
+The bounded current-main search found direct production call sites for `revocationService.revoke()` only in tests. Its integration tests prove that when the *same object reference* is mutated and then supplied to the integrity/capability gates, those gates deny it. They do not prove that revoking a detached copy invalidates the manager's active context, an already-captured request object, the local SessionManager record, or the server cookie/session.
+
+Therefore the local revocation integration tests establish object-state denial, not distributed/server revocation propagation.
+
+### 17.8.35.7. ProtectedDataVault has direct-context and capability-enforcement gaps
+
+The ProtectedDataVault has two read overloads: `read(request)` resolves the current manager context, while `read(context, request)` accepts a caller-supplied context. Both pass the supplied/resolved object through the structural integrity gate. The explicit-context overload does not require that the object is the current manager context.
+
+Further, the read path checks whether the **request's capability label** is one of IDENTITY_READ, MEMORY_READ, or EVIDENCE_READ, but does not check that the SecurityContext's own `authorization.capabilities` actually contains that capability. The store path validates structural integrity and identity presence but does not enforce a separate MEMORY_WRITE capability. Thus a structurally valid caller-supplied context can be accepted independently of current server session freshness, and the vault's capability label check is not equivalent to verifying an actual grant.
+
+This is a separate direct service-boundary weakness and should be addressed alongside stale-context enforcement, not treated as solved by UI revalidation.
+
+### 17.8.35.8. Existing tests validate local object state, not server revocation freshness
+
+The inspected tests provide meaningful coverage for:
+- rejecting missing, unauthenticated, inactive, or locally REVOKED SecurityContext objects;
+- revoking the same in-memory object and observing later integrity/capability denial;
+- preventing ExecutionRuntimeCommandProvider from forwarding a context whose `status` field has already been set to REVOKED;
+- explicit Council runtime stop/drain and stale lifecycle-generation fencing;
+- Founder authentication revalidation failure and local session deactivation.
+
+The reviewed tests do not establish:
+- server-side Founder session revocation being observed synchronously at every protected operation;
+- an old captured SecurityContext being rejected after `clearContext()`;
+- local SessionManager revocation being checked by IntegrityGate/CapabilityGate;
+- Council runtime automatically stopping/draining on logout or null/revoked context;
+- cancellation/fencing immediately before irreversible side effects;
+- a stale context passed to ProtectedDataVault being rejected by manager identity or actual capability membership.
+
+### 17.8.35.9. Required controls before implementation
+
+1. Introduce a mandatory, narrowly scoped server-session freshness authority at every protected operation boundary. Use a server-authenticated short-lived lease or monotonic session/revocation generation; UI polling must not be the authority.
+2. Bind every SecurityContext to a non-bearer server session incarnation and revocation generation. Never expose the HttpOnly cookie, bearer token, or internal server session ID to application payloads or audit logs.
+3. Make stale references fail closed. Clearing/replacing the active context must revoke the old context generation or all validation must resolve an opaque context/session handle against authoritative current state; merely setting the manager pointer to null is insufficient.
+4. Couple local deactivation to a deterministic application lifecycle transition: stop accepting new autonomous work, stop retry timers, cancel where safe, and await a bounded drain before reporting local shutdown complete. Define what happens when an external side effect is already committed.
+5. Recheck authorization/freshness after asynchronous waits and immediately before every irreversible side effect. Queue lease ownership and Founder authentication freshness are separate controls and must both be checked.
+6. Make RevocationService operate on an authoritative context/session handle, invalidate the active manager reference and local session, and require an explicit server revocation result where server authorization is involved. Detached object mutation must not be reported as global revocation.
+7. Remove the caller-supplied SecurityContext overload from ProtectedDataVault or require an unforgeable verified context handle. Check actual capability membership at read time and require a dedicated write capability for store operations.
+8. Add adversarial tests for remote revoke while a channel call is awaiting, clearContext while Council holds a captured context, local SessionManager revoke with unchanged object fields, Council runtime null/revoked context subscription, stale retry timer, authorization followed by revoke before handler side effect, vault detached-context substitution, missing MEMORY_WRITE, and exact drain behavior.
+9. Preserve the separation between Founder first-enrollment Owner approval, Zalo account-linking Step-up, runtime Founder authentication, and application authorization. Do not reuse Zalo service keys or Step-up purpose to implement a generic runtime freshness protocol.
+
+### 17.8.35.10. Disposition
+
+**Founder Auth server session validation:** PRESENT in the server resolver and Zalo-linked session source.  
+**UI refresh cadence:** 30-second interval plus browser-focus revalidation; not an operation-time guarantee.  
+**Central enforcement-time server/session freshness:** NOT PRESENT in the inspected integrity/capability chain.  
+**Stale SecurityContext reference after manager clear:** REMAINS STRUCTURALLY VALID unless separately mutated; local SessionManager revoke is not consulted by enforcement gates.  
+**Council autonomous stop/drain on Founder logout/context removal:** NOT WIRED in the inspected application path.  
+**In-flight Council/command/service side-effect cancellation on server revocation:** NOT ESTABLISHED.  
+**RevocationService:** local caller-object mutation; authoritative/global revocation semantics NOT ESTABLISHED.  
+**ProtectedDataVault actual capability verification:** INCOMPLETE; explicit context overload and absent MEMORY_WRITE check remain.  
+**Live deployment behavior and real-time revocation latency:** NOT VERIFIED; no live service or deployment was exercised.
+
+Documentation-only change. No runtime, command, Council job, handler, authentication endpoint, session, credential, key, token, database, service, configuration, ACL, or existing data was changed. No logout/revocation call, test, build, gate, or GitHub Actions workflow was executed or started. Founder runtime authorization implementation remains NOT AUTHORIZED by this audit.
+
