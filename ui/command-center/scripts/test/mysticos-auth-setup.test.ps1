@@ -139,6 +139,14 @@ function Run-Check {
     }
 }
 
+Run-Check 'Successful setup directs operators to guarded local Auth orchestration' {
+    $r = Invoke-SetupScenario -Name 'successful-setup'
+    Assert-Condition ($r.ExitCode -eq 0) ("Expected successful setup exit code 0. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
+    Assert-Condition ($r.ConfigExists) 'Successful setup did not generate the local config.'
+    Assert-Condition ($r.Output -match 'npm run mysticos:auth:local') 'Expected the guarded local Auth orchestrator command.'
+    Assert-Condition ($r.Output -notmatch 'Enable-MysticOSFounderAuthLocal|\. \.\\\.env\.mysticos-auth\.ps1|founder:auth:check') 'Setup output retained legacy manual activation instructions.'
+    Assert-Condition ($r.Output -notmatch 'MYSTICOS_FOUNDER_STEP_UP_(SIGNING|SERVICE)_KEY') 'Setup output must not disclose step-up key material or variable assignments.'
+}
 Run-Check 'Existing config is not overwritten' {
     $r = Invoke-SetupScenario -Name 'existing-config' -CreateConfig
     Assert-Condition ($r.ExitCode -eq 1) ("Expected exit code 1 for existing config. ExitCode={0}; Output={1}" -f $r.ExitCode, $r.OutputText)
