@@ -698,3 +698,38 @@ The persistence APIs also remain callable directly by other code in the same pro
 
 This is a source-level call-graph finding, not evidence that an unauthorized provisioning attempt has occurred. This documentation update changes no source code, package scripts, runtime, persistence API, database, credential, identity, key, trust anchor, ACL, service, or existing data.
 
+#### 17.8.14 Source, build and release provenance audit for provisioning code
+
+This is a targeted read-only audit of current-main provisioning entry points and the repository's existing build/release provenance controls. It does not claim a complete software-supply-chain assessment.
+
+**Current-main evidence**
+
+- GitHub reports the inspected main head commit as unsigned (verification.verified=false, reason=unsigned). The main branch metadata reports protected=false and branch protection disabled. This means the inspected repository metadata does not demonstrate enforced signed-commit policy or required branch review/status gates. It does not prove that the commit contents are malicious or that no out-of-band review occurred.
+- package.json exposes founder:provision and founder:identity:provision as direct tsx executions of the two TypeScript source entry points. The inspected scripts do not route through a signed release artifact or an independently pinned provisioning verifier.
+- The normal build script runs TypeScript/Vite build, dist integrity generation/verification, build provenance generation/verification, independent dist verification, and a provenance trust-anchor check. It does not invoke the detached release-signing command or require signed release provenance.
+- verify-build-integrity.mjs hashes and inventories files under dist/. Its manifest does not cover the provisioning TypeScript sources, the tsx loader, node_modules, package-manager lockfile, TypeScript compiler, or the verification scripts themselves.
+- generate-build-provenance.mjs records git rev-parse HEAD, Node version, platform, architecture, build command, and the dist integrity manifest digest. The inspected implementation does not establish a clean working tree or bind uncommitted source/configuration changes into the recorded source revision.
+- verify-build-provenance.mjs and verify-build-provenance-independent.mjs compare the provenance source revision to the current Git HEAD and verify dist assets. These checks establish internal consistency against the local checkout and generated manifest; they do not independently authenticate the source commit or the verifier implementation.
+- verify-provenance-trust-anchor.mjs accepts an externally supplied SHA-256 pin. When no pin is supplied and strict mode is not enabled, provenance-trust-policy.mjs returns UNANCHORED; the script emits a warning rather than failing.
+- Detached Ed25519 release attestation is available through a separate command. verify-release-provenance-signature.mjs can verify it against an externally supplied release keyring and expected source revision, but the normal build does not require this path. The release keyring and signing domain are for release provenance and MUST NOT be reused as Founder provisioning trust anchors, owner principals, approval keys, or custody/revocation state.
+
+**Security consequence**
+
+The current build provenance is useful for detecting dist tampering and internal source-revision/manifest mismatch, but it does not prove that the provisioning source, dependencies, runtime loader, or verifier reviewed by the owner are the exact components later executed. The ordinary build path can complete with provenance marked UNANCHORED when external pinning is not configured. An unsigned commit on an unprotected branch further means the inspected Git metadata alone cannot establish an authenticated source-approval chain.
+
+Therefore, neither npm run build passing nor a local dist integrity PASS is sufficient evidence to authorize Founder provisioning. A detached release signature is stronger only when its public key, key lifecycle, expected source revision, and verification path are independently trusted and enforced by the actual provisioning execution path.
+
+**Required implementation and operational gate**
+
+1. Establish an independently administered source-approval policy for main: authenticated review/approval, immutable reviewed commit SHA, and an explicit signed-commit or equivalent source-attestation requirement. Verify the effective GitHub ruleset/branch policy and its enforcement, not only UI settings or documentation.
+2. Build from an immutable commit in a controlled, clean environment. Reject dirty or untracked source/configuration state; bind the complete source tree, lockfile, toolchain identity, build scripts, and relevant dependency inputs to provenance.
+3. Extend the measured artifact boundary to include the provisioning entry points, approval verifier, policy/parser/canonicalization modules, mutation-boundary code, package scripts, runtime loader, dependency lockfile and relevant build tooling. Define how installed dependency bytes are authenticated rather than relying only on package names/version strings.
+4. Produce a detached signed attestation over the reviewed source revision and build outputs using a separately governed signing authority. Keep its trust root, custody, rotation, revocation, and anti-rollback controls independent from Founder approval keys and from release-signing keys already present in another trust domain.
+5. Make the production provisioning launcher verify the expected source/build attestation and verifier identity before loading or invoking mutation code. A standalone optional verification command or a warning-only UNANCHORED result is not an enforcement boundary.
+6. Test substitution attacks: modified provisioning source with unchanged HEAD, dirty/untracked source, replaced tsx/Node executable, altered lockfile or installed dependency, modified verifier, stale/revoked signing key, mismatched source revision, and a validly signed but unapproved build. Every case must stop before protected mutation.
+7. Record the exact reviewed commit, source-tree digest, build attestation digest, verifier version/digest, trusted key/anchor version, and independent approval evidence in an audit destination that is not writable solely by the build/provisioning runtime.
+
+Until these gates are implemented and verified, treat current provisioning commands as direct source execution without an enforced authenticated build-provenance gate. This does not authorize provisioning and does not authorize reuse of existing release-provenance keys or keyrings.
+
+This section records source and GitHub metadata observations only. No workflow was triggered or inspected; no source/runtime/package script/dependency/build artifact, branch rule, signature, key, trust anchor, credential, identity, ACL, service, or existing data was changed.
+
