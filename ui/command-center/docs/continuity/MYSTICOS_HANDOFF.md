@@ -3809,3 +3809,130 @@ Perform a bounded **evidence schema and traceability model audit** for EP-01–E
 ### Resume phrase
 
 "Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.111 is complete: minimum evidence-store governance requirements are recorded for purpose/scope, classification, role separation, access, integrity/versioning, auditability, encryption/key custody, retention, legal hold/deletion, backup/restore, redaction, incident handling and portability. Mandatory controls are separated from deployment-specific choices. No vendor, location, duration, key system or approver was selected; no store was created and no evidence collected. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.112 using GitHub main only."
+
+## Stage 17.8.25.112 — Evidence schema and traceability model audit
+
+**Scope:** define a storage-neutral logical model for evidence and governance traceability across EP-01–EP-09. Conceptual audit only; no database, serialization/file format, API, vendor or implementation is selected. No store is created and no evidence is collected.
+
+### 1. Model boundaries and invariants
+
+The model separates six concerns:
+1. **Evidence identity and provenance:** what was observed, by which source, when, where, under what scope and with what integrity.
+2. **Package assessment:** whether a defined evidence set satisfies a specific EP/D requirement at a pinned revision.
+3. **Authority decision:** who, under what mandate, approved/rejected/deferred a bounded governance decision and which evidence it considered.
+4. **Collection authorization:** permission to collect a bounded source/target/scope during a bounded window; not evidence acceptance or deployment approval.
+5. **Conflict and supersession:** preserve contradictory observations and explicit replacement relationships; never overwrite history.
+6. **Retention and disposition:** legal holds, retention decisions and auditable disposal, independent of technical acceptance.
+
+Core invariants:
+- Every record has an immutable unique identifier and creation timestamp; corrections are append-only revisions/events.
+- Relationships use stable IDs, never filenames, display names, mutable paths or array positions.
+- Every accepted assessment references exact evidence versions and exact requirement/repository revisions.
+- Authority decisions reference exact subject, scope, evidence set and validity conditions. Approval for one service, route, environment or version does not authorize another.
+- Collection authorization precedes collection. Evidence outside authorization is marked unauthorized/exceptional and cannot silently become accepted.
+- Evidence acceptance, package closure, authority approval, installer-design entry, implementation authorization and production activation are distinct.
+- Retention/legal hold does not change technical truth or acceptance.
+- Hashes establish byte identity only; provenance, issuer authenticity, authority and semantic correctness require separate validation.
+
+### 2. Logical record types
+
+| Record type | Purpose | Minimum required fields |
+|---|---|---|
+| **EvidenceItem** | Stable identity for one artifact or bounded observation. | evidence_id; evidence_type; package_refs; requirement_refs; source_id; subject_scope; environment; issued_at_utc when available; collected_at_utc; collector_role_ref; collection_authorization_ref; classification; payload_locator or metadata_only; representation_type; byte_length when applicable; integrity_manifest_ref; provenance_ref; redaction_state; lifecycle_state; created_at_utc. |
+| **EvidenceVersion** | Immutable exact revision or redacted derivative. | evidence_version_id; evidence_id; monotonic version_sequence; content_digest and algorithm when bytes exist; content_length; created_at_utc; created_by_role_ref; derivation_type; parent_version_refs; optional supersedes_version_ref; change_reason; validation_state. |
+| **SourceDescriptor** | Identifies source system/repository without credentials. | source_id; source_class (repository/host/provider/vendor/test/authority/other); issuer_or_system; source_locator or controlled reference; safe tenant/host/environment scope; source_version_or_record_id; authenticity_method; observed_at_utc; limitations. |
+| **ProvenanceRecord** | Explains production and transfer. | provenance_id; evidence_version_ref; source_ref; collection_method; tool_name/version; collector_role_ref; collection_authorization_ref; started_at_utc; completed_at_utc; transfer/integrity_checks; reviewer_role_ref; limitations; recorded_at_utc. |
+| **IntegrityManifest** | Records byte integrity and authenticity checks. | integrity_manifest_id; subject_version_ref; digest_algorithm; digest_value; measured_at_utc; measuring_tool/version; optional signature_or_attestation_ref; verification_result; verifier_role_ref; verification_time_utc; limitations. |
+| **PackageRequirement** | Versioned acceptance criterion. | requirement_id; package_ref; requirement_version; requirement_text_or_control_ref; requirement_class (technical/authority/operational); mandatory_flag; effective_from; optional effective_until; approval_basis_ref where governed. |
+| **PackageAssessment** | Reviewer conclusion against pinned requirements. | assessment_id; package_ref; assessment_revision; requirement_refs; evidence_version_refs; repository_commit_ref and blob refs; environment_scope; assessor_role_ref; assessed_at_utc; result (open/insufficient/technically-accepted/contested/rejected); rationale; limitations; conflict_refs; optional supersedes_assessment_ref. |
+| **AuthorityDecision** | Authenticated governance decision. | decision_id; decision_type; decision_subject; decision_scope; decision (approve/reject/defer/revoke); authority_role_ref; mandate_or_delegation_ref; decided_at_utc; effective_from/to; conditions; evidence_version_refs; assessment_refs; optional supersedes_or_revokes_decision_ref; decision_record_authenticity_ref; review_due_or_trigger; rationale. |
+| **CollectionAuthorization** | Bounded permission to collect specified evidence. | authorization_id; package_refs; source_refs; target_scope; permitted_methods; collector_role_refs; destination_class; allowed_data_classes; prohibited_data_classes; valid_from/to; authorizing_decision_ref; approval_authenticity_ref; revocation_state; created_at_utc. |
+| **EvidenceConflict** | Captures contradictory evidence or incompatible interpretations. | conflict_id; subject_or_claim; evidence_version_refs; detected_at_utc; detector_role_ref; conflict_type; impact_scope; status (open/under-review/resolved/unresolved); resolution_rationale; resolver_role_ref; resolved_at_utc; resolution_evidence_refs; authority_decision_ref when required. |
+| **SupersessionLink** | Explicitly relates prior record/version to successor. | supersession_id; prior_record_ref; successor_record_ref; relationship_type; reason; effective_at_utc; created_by_role_ref; optional supporting_decision_or_assessment_ref. |
+| **RetentionPolicy** | Versioned retention/disposition requirements. | retention_policy_id; policy_version; evidence_class_scope; purpose_scope; retention_trigger; duration_or_rule_ref; hold_precedence; archive_rule; disposition_method; deletion_verification_rule; approving_authority_decision_ref; effective_from/to; review_trigger. |
+| **LegalHold** | Authenticated hold suspending disposition. | hold_id; hold_type; authority_record_ref; scope_selector; affected_evidence_refs or queryable scope snapshot; issued_at_utc; effective_at_utc; issuer_role_ref; status; release_authority_ref; released_at_utc; release_reason; audit_event_refs. |
+| **DispositionEvent** | Auditable archive/deletion/expiry event. | disposition_event_id; evidence_version_refs; retention_policy_ref; hold_check_result; disposition_type; requested_by_role_ref; authorized_by_decision_ref; executed_by_role_ref; started/completed_at_utc; target_copies_and_replicas; verification_method/result; backup_expiry_or_residual_limits; failure_reason; audit_event_ref. |
+| **AuditEvent** | Append-only accountability record. | audit_event_id; event_type; actor_role_ref or authenticated principal; occurred_at_utc; subject_record_ref; action; redacted before/after state; authorization_ref; source_context; result; correlation_ref; integrity_protection_ref. |
+| **RoleMandate** | Defines accountable role and authority scope. | role_ref; role_type; mandate_scope; granting_authority_decision_ref; valid_from/to; separation_constraints; delegation_ref; revocation_ref. |
+
+Payload may be absent for metadata-only evidence, such as a repository commit/blob or provider audit record ID. Such an item explicitly sets metadata_only=true, preserves a controlled reference and records source-retention/freshness limitations. A locator does not prove that the object remains available or authentic.
+
+### 3. Relationships and cardinality
+
+- One Package has many versioned PackageRequirements and PackageAssessments; each assessment belongs to exactly one package and one pinned requirement set.
+- One EvidenceItem has one or more immutable EvidenceVersions; each version belongs to exactly one item. Redacted derivatives are separately linked and do not overwrite originals.
+- Each EvidenceVersion has appropriate provenance and integrity records. Metadata-only evidence may use a signed source reference or provider record ID instead of a payload digest, with limitations explicit.
+- Each PackageAssessment references exact evidence versions and may reference conflicts. It records missing requirements; absence is never a pass.
+- An AuthorityDecision may reference multiple assessments/evidence versions but has one explicit subject and bounded scope. Supersession/revocation requires a new linked decision.
+- A CollectionAuthorization may cover multiple items only when source, target, method, collector, data class and time bounds are explicit. Each item references the authorization or records why it was outside authorization.
+- An EvidenceConflict references at least two incompatible claims/versions or a documented inconsistency. Resolution never deletes either side.
+- SupersessionLink is directed and acyclic. Multiple successors require explicit justified relationships; prior records remain addressable.
+- RetentionPolicy assignment is versioned and deterministic by evidence class/purpose. Missing assignment is retention_unassigned and blocks ingestion/retention.
+- LegalHold covers explicit items or a frozen scope snapshot. Release requires designated authority and audit event.
+- DispositionEvent enumerates every affected version/copy/replica or uses a reproducible scope snapshot. Any active or unknown hold blocks destructive disposition.
+- Every state transition, authorization grant/revocation, conflict resolution, decision supersession/revocation, hold change and disposition creates an AuditEvent.
+
+### 4. Uniqueness, referential integrity and validation constraints
+
+1. IDs are globally unique within the logical registry and never reused; labels are not identifiers.
+2. (evidence_id, version_sequence) is unique; version sequences are monotonic and immutable.
+3. A digest is scoped to its algorithm and exact bytes/representation. Identical digests do not imply identical source, purpose or authority.
+4. Timestamps are timezone-aware UTC instants. Source-issued time and collection time are distinct; unknown source time remains null with reason.
+5. Every foreign reference resolves to an existing record or explicitly declared external controlled reference with issuer, locator, verification method and availability limitation.
+6. An assessment cannot use unvalidated or unauthorized evidence as accepted support. Such evidence may be context/contested only with explicit limitation.
+7. An assessment pins exact requirement versions and repository commit/blob SHAs. Relevant source/config/requirement changes require a new assessment.
+8. Authority decisions require a valid mandate at decision time, authenticated record, explicit subject and scope. Expired, revoked or out-of-scope decisions cannot satisfy a gate.
+9. Collection authorization must be valid at collection time and match source, target, method, collector, destination and data classes. Expired/revoked authorization invalidates later collection.
+10. A role cannot approve its own collection or technical assessment where separation is required; exceptions must be explicit, scoped and audited.
+11. Material unresolved conflicts force the affected assessment to remain contested/insufficient.
+12. Supersession graph must be acyclic; prior records retain historical acceptance/decision state.
+13. Retention-policy resolution must be deterministic. Overlapping or missing assignments are validation failures, not implicit defaults.
+14. Legal hold overrides normal disposition. No destructive action proceeds while an applicable hold is active or status unknown.
+15. Disposition requires prior authorization, completed hold check, enumerated copies/replicas, verification and residual-backup limits. Partial deletion is never reported as complete.
+16. Audit events are append-only, attributable and protected against silent alteration; corrections use compensating events.
+17. Records must not embed secrets, private keys, unrestricted environment dumps or raw sensitive databases. Schema validation does not replace content scanning and human review.
+18. Unknown/unavailable evidence is explicit (unknown, unavailable, not_collected or not_applicable) with rationale; never coerced to false, zero, empty-success or accepted.
+
+### 5. Gate and package traceability
+
+| Package | Technical evidence links | Authority-decision links | Critical negative/absence assertions |
+|---|---|---|---|
+| **EP-01 / D01** | DNS/provider/host topology, certificate metadata, source architecture constraints. | Topology/FQDN/ingress decision and network ownership mandate. | No assumed public reachability, tunnel, DNS owner or TLS responsibility. |
+| **EP-02 / D02** | Pinned manifest, source entry points, dependency graph, package scripts and Vite middleware. | Release-scope and dependency-DAG decision. | Reserved service is not automatically included; optional service remains absent without approval. |
+| **EP-03 / D03** | SCM identity/SID, ACL descriptors, inheritance/effective-access and authorized service-identity tests. | Identity isolation and ACL exception decisions. | Interactive user ownership or an ACL ACE alone is not proof of service access. |
+| **EP-04 / D04** | Secret-manager policy/version/audit metadata and redacted delivery/revocation tests. | Secret-class ownership and provision/rotate/revoke/recover authority. | No secret value in evidence; local format validation is not provider verification. |
+| **EP-05 / D05** | Vendor release/signature metadata, exact artifact digest, verification record and immutable-store evidence. | Approved upstream, pinning, trust and update/rollback policy. | A checksum page alone does not prove acquired artifact authenticity. |
+| **EP-06 / D06** | Route inventory, deployed config/binary/certificate references, isolated positive/negative tests. | Ingress boundary and per-route approval records. | DENY baseline is not an allowlist; no browser ingress to internal/health/Node ports. |
+| **EP-07 / D15** | Wrapper/SCM configuration, identity/dependency/recovery records, lifecycle/reboot/rollback tests. | Operator authority, elevated consent and lifecycle/recovery policy. | Target design commands do not prove implemented SCM behavior. |
+| **EP-08 / D13** | Persistence/path/SQLite metadata, backup job IDs, integrity and isolated restore tests. | Data ownership, backup/recovery responsibility, RPO/RTO/retention decisions. | Live DB/WAL/SHM or workbook copy is not assumed consistent; backup job is not restore proof. |
+| **EP-09 / D14** | Logging source refs, sink policy/ACL, redaction vectors, rotation/access audit and CSDL regression test. | Classification, log ownership, access and retention decisions. | Client error redaction does not prove process-log redaction; raw CSDL error risk remains open. |
+
+### 6. Gate evaluation rules
+
+- **Evidence item accepted** means provenance, scope, integrity, classification and redaction passed review; it does not approve the package or governance decision.
+- **Package technically accepted** means every mandatory technical requirement has accepted evidence, no material unresolved conflict remains, and missing/negative evidence is explicitly resolved. Authority-only requirements remain pending separately.
+- **Governance decision approved** means an authenticated decision authority approved the exact subject and scope; it does not substitute for technical evidence.
+- **Installer-design entry eligible** requires the separately defined EP-01–EP-09 closure conditions and a recorded entry decision; schema status alone cannot satisfy it.
+- **Implementation authorized** and **production activated** require their own explicit scoped decisions and technical gates. No inheritance from design entry.
+- Missing, stale, out-of-scope, unauthorized, unverified, contested or held evidence cannot satisfy a positive gate unless the governing criterion explicitly permits it and the exception is authenticated, bounded and audited.
+- Package status derives from current assessment and required authority decisions; historical assessments and decisions remain immutable and queryable.
+
+### 7. Stage 17.8.25.112 disposition
+
+- Storage-neutral logical model defined for evidence items/versions, source/provenance/integrity, requirements/assessments, authority decisions, collection authorizations, conflicts, supersession, retention policies, legal holds, disposition, audit events and role mandates.
+- Required fields, relationships, uniqueness, referential integrity, lifecycle and fail-closed gate semantics documented.
+- No database, file format, API, schema language, vendor or implementation selected or created.
+- No evidence store, collection authorization, authority decision or evidence item created; no data collected.
+- No EP package closed. Evidence-store governance/selection remains unresolved; raw operational evidence collection remains blocked by safe storage and collection authorization.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, provider/vendor query, external system access, approval creation, deployment-value selection, source/config/manifest change, test/gate, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.112: LOGICAL EVIDENCE SCHEMA AND TRACEABILITY MODEL RECORDED. NO IMPLEMENTATION OR STORE CREATED. NO EVIDENCE COLLECTED. NO PACKAGE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.113
+
+Perform a bounded **evidence-state transition and gate-evaluation consistency audit**: test the logical lifecycle for invalid transitions, race/ordering cases, revoked or expired collection authorization, evidence arriving after authorization expiry, changing source revisions, unresolved conflicts, supersession chains, active/unknown legal holds, partial disposition and revoked authority decisions. Define deterministic fail-closed outcomes and audit events without implementing code, selecting storage technology or creating records. Read GitHub main only.
+
+### Resume phrase
+
+"Continue MysticOS from the 2026-12-16 Machine 2 session. Stage 17.8.25.112 is complete: a storage-neutral logical model defines evidence items/versions, sources/provenance/integrity, package requirements/assessments, authority decisions, collection authorizations, conflicts, supersession, retention policies, legal holds, disposition events, audit events and role mandates, with required fields, relationships and fail-closed integrity constraints. No database, format, API or implementation was selected; no store or evidence was created. EP-01–EP-09 remain open; installer-design entry remains BLOCKED, implementation/install is NOT AUTHORIZED, and production activation remains BLOCKED. Resume read-only at Stage 17.8.25.113 using GitHub main only."
