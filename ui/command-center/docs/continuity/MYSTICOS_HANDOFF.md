@@ -8098,3 +8098,272 @@ These cases are specification fixtures only; none was executed.
 ### Next stage — 17.8.25.137
 
 Perform a bounded **cross-plane identity, authorization and separation-of-duties assurance audit**: specify principal/workload identity lifecycle, mandate/delegation provenance, authentication assurance, authorization decision records, policy versioning, session/elevation controls, service-to-service identity, emergency access, revocation propagation, identity recovery and independent reviewer eligibility. Explicitly analyze shared administrators, shared credentials, common identity providers, nested delegation and policy-engine compromise as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-72, CG-01–CG-07, G0/EP/CB/AT and Stage 134–136 report/custody/control-plane envelopes. Documentation and GitHub main only; no identity provider discovery, account inspection, credential/key operation, access grant/revocation, live policy query, backup/restore, tests, D16 authorization or implementation.
+
+
+---
+
+## Stage 17.8.25.137 — Cross-plane identity, authorization and separation-of-duties assurance audit
+
+**Scope:** bounded documentation-only assurance analysis of identity, mandate, delegation, authentication, authorization, policy, privileged sessions, workload identities, emergency access, revocation, recovery and independent reviewer eligibility across the evidence, metadata, custody, audit, cryptographic, identity, administrative and independent-assurance planes defined in Stage 136.
+
+This stage defines requirements and failure semantics. It does not discover or inspect any live identity provider, account, directory, tenant, credential, token, key, policy engine, access-control list, session, administrative console or authorization decision. It does not grant, change, suspend or revoke access.
+
+### 1. Identity and authority model
+
+Identity, authority, authentication and authorization are distinct assertions and MUST NOT be collapsed into a single authenticated-user label.
+
+- **Principal:** a uniquely namespaced human, workload, service, device or delegated actor identity. The identity record binds an immutable internal subject identifier to issuer, subject namespace, principal class, lifecycle state and validity interval. Display names, email addresses and mutable labels are not identity keys.
+- **Authenticator:** evidence that a claimant controls an authentication factor or credential associated with a principal. Authentication success does not establish mandate, role eligibility, transaction authority or permission for a particular resource/action.
+- **Mandate:** a separately authenticated grant of authority issued by a competent constituting authority. It binds issuer, subject principal, scope, permitted actions, constraints, effective interval, delegation rights, revocation reference and source instrument/version.
+- **Role/capability:** a policy-defined grouping or bounded permission. A role assignment is not itself proof that the assigning actor had authority to make it.
+- **Authorization decision:** a contextual decision for a specific subject, action, resource, purpose, environment and time, evaluated against pinned policy and relevant attributes. It is not a durable substitute for the underlying mandate or source authority.
+- **Reviewer eligibility:** a separately evidenced qualification and independence determination for a defined review scope. System access or a job title does not establish reviewer eligibility or independence.
+
+A principal identifier MUST be issuer-qualified and namespace-stable. Recycled usernames, reassigned email addresses, ambiguous aliases, duplicate subject IDs and issuer migration MUST produce explicit identity continuity records rather than silently merging histories. Human and workload principals MUST be distinguishable; shared or generic principals cannot provide individual accountability.
+
+### 2. Principal and workload identity lifecycle
+
+A lifecycle record SHOULD cover registration/provisioning, proofing or enrollment basis, activation, attribute/role changes, credential binding, suspension, compromise, recovery, deprovisioning and archival. Each transition records:
+
+- Stable principal ID, principal class, issuer/namespace and prior/new lifecycle state.
+- Initiating actor and independently authenticated mandate or administrative authority.
+- Subject and target scope, reason, request/approval references and effective time.
+- Authentication/approval evidence references and the policy/schema versions used.
+- Result, propagation acknowledgements, known failures and residual access paths.
+- Correlation/event IDs, source system identity and timestamp uncertainty.
+
+Provisioning, privilege assignment and deprovisioning are separate decisions. A valid onboarding event does not authorize privilege elevation. Deprovisioning a principal does not prove that issued sessions, refresh tokens, workload credentials, delegated grants, cached entitlements, API keys or downstream copies have been invalidated.
+
+Lifecycle state MUST distinguish at least: PROPOSED, PENDING_VERIFICATION, ACTIVE, SUSPENDED, COMPROMISED, RECOVERY_PENDING, REVOKED and RETIRED. State transitions require explicit preconditions and provenance; terminal-looking labels do not erase historical identity or authority records.
+
+Workload identity MUST be bound to a declared workload/service purpose, execution boundary, owner/authority, environment, permitted audience and lifecycle. A service identity MUST NOT be treated as a human operator, and a human credential MUST NOT be silently embedded or reused as a workload credential. Build/deployment provenance and runtime identity are separate dependencies.
+
+### 3. Mandate provenance, delegation and authority constraints
+
+Every authority-bearing assignment MUST be traceable to a pre-existing constituting instrument and an authenticated issuer with jurisdiction over the relevant scope. The record binds instrument identity/version, issuer, subject, scope, action set, constraints, effective interval, delegation permission and revocation lineage.
+
+Delegation is a new authority edge, not a copy of the original role. It MUST:
+- Identify delegator and delegate as distinct stable principals.
+- Reference the exact upstream mandate and prove that delegation is permitted.
+- Narrow or remain within the upstream scope, actions, constraints and validity interval; it cannot expand them.
+- State whether sub-delegation is permitted, its maximum depth and any required approvals.
+- Preserve the complete parent chain, including issuer, policy and mandate versions.
+- Be independently reviewable and revocable without rewriting historical decisions.
+
+Nested delegation MUST be evaluated across the full chain. A valid leaf assignment cannot cure an invalid, expired, revoked, circular or out-of-scope parent mandate. Cycles, ambiguous parentage, missing ancestors, retroactive grants and delegation by the beneficiary are invalid or INDETERMINATE, not implicitly accepted.
+
+No identity administrator, policy administrator, system owner, evidence custodian or reviewer may bootstrap their own constituting authority by assigning themselves a role, signing their own mandate or relying solely on a trust root under their exclusive control. G0-05 remains the external constituting-authority blocker.
+
+### 4. Authentication assurance and credential boundaries
+
+Authentication records MUST identify the issuer, principal, authenticator class, assurance/profile version, challenge/result, audience or relying party, time interval, session binding and relevant compromise/revocation state without exposing secrets. The policy must define which authentication assurance is sufficient for each risk class; this stage selects no factor, protocol, assurance level, vendor or parameter.
+
+Authentication assurance MUST account for:
+- Phishing resistance, replay resistance and authenticator binding where required by the approved policy.
+- Recovery and enrollment paths, which may be weaker than the primary authentication path.
+- Credential issuance, rotation, replacement, loss, suspected compromise and revocation.
+- Device/workload posture and channel binding only where independently evidenced and policy-defined.
+- Clock uncertainty, challenge freshness, token audience, issuer and validity.
+- Shared credentials, copied secrets, service-account reuse and credential material accessible to a common administrator.
+
+A successful login, signed token or valid certificate proves only the bounded authentication assertion represented by that mechanism. It does not prove the principal's mandate, current employment/eligibility, transaction intent, authorization scope or independence from the system being reviewed. Authentication failures and missing logs MUST remain visible; they cannot be silently converted into anonymous success.
+
+### 5. Authorization decision record and policy pinning
+
+Each material authorization decision MUST be reproducible from a bounded decision envelope containing:
+
+- Decision ID, request/correlation ID and decision time with uncertainty.
+- Stable subject/principal and issuer-qualified identity reference.
+- Action, resource/object/version, purpose and requested scope.
+- Relevant environment/context attributes and their provenance/freshness.
+- Authentication assertion reference and assurance profile/version.
+- Mandate/delegation chain references and lifecycle/revocation state.
+- Policy ID, immutable policy version/digest, evaluator version and relevant configuration.
+- Applicable rules/obligations, deny/permit result, reason codes and unresolved attributes.
+- Decision issuer/service identity, integrity/custody references and independent audit linkage.
+- Expiry, reevaluation trigger and dependent session/token/grant references.
+
+A decision MUST NOT be represented as a bare ALLOW boolean. Missing, stale, conflicting or unverifiable mandatory inputs fail closed or produce INDETERMINATE according to the approved policy; absence of a deny record is not proof of an allow decision.
+
+Policy changes are versioned events. Historical decisions retain the exact policy and evaluator versions used at decision time. A current policy cannot retroactively rewrite the basis of an earlier decision. Policy rollback, emergency override, shadow policy, feature flag or configuration drift is itself an auditable control-plane event.
+
+Policy evaluation MUST distinguish policy authorship, approval, deployment, runtime administration and independent review. If one principal or common administrator can author, approve, deploy and suppress the audit of a policy change, separation-of-duties assurance fails even if the policy engine reports a successful deployment.
+
+### 6. Privileged sessions, elevation and just-in-time authority
+
+Standing privilege is not equivalent to an approved task-specific elevation. A privileged session record SHOULD bind:
+
+- Principal, authentication assurance, device/workload and session identifier.
+- Explicit mandate, task/ticket or approved purpose and target resource scope.
+- Requested privilege, approver(s), independent eligibility and separation-of-duties checks.
+- Start/expiry, maximum duration, renewal reason and reauthentication requirements.
+- Commands/actions or tamper-evident activity references appropriate to the declared scope.
+- Session/token lineage, delegated credentials, break-glass status and termination result.
+- Revocation propagation and any residual/unknown active sessions.
+
+Elevation MUST be least-privilege, time-bounded, resource-bounded and purpose-bound. Approval by the beneficiary, self-approval, circular approval chains and approval by an actor whose authority derives solely from the requester are prohibited. Where two-person control is required, the two approvals must be distinct principals with independently established authority; two accounts controlled by one person or one shared administrator are not independent.
+
+Session termination is not proof that every issued token, cached credential, background job, delegated workload or downstream session has ended. Residual sessions and propagation uncertainty remain explicit.
+
+### 7. Service-to-service identity and machine authority
+
+Service-to-service authorization MUST identify both calling and receiving workloads, issuer/trust domain, audience, purpose, environment, permitted operation/resource, credential lifecycle and policy version. Network location, IP allowlisting, service name or possession of a bearer token alone is not sufficient proof of workload identity or mandate.
+
+Workload trust MUST be bounded by:
+- Unique workload principal per security boundary where the threat model requires it.
+- Explicit audience and target binding to prevent token substitution/confused-deputy behavior.
+- Short-lived or otherwise policy-bounded credentials, with issuance and revocation provenance.
+- Separation between deployment authority, runtime identity issuance, secret administration and audit custody.
+- Traceable workload lineage across build, deployment, execution and replacement.
+- Explicit handling of autoscaling, ephemeral instances, replicas, queues and asynchronous jobs.
+- Distinct identities for production, test and development contexts where cross-environment privilege would create escalation.
+
+A workload cannot confer authority on another workload beyond its own mandate. A service that makes decisions for a caller must preserve the original subject, delegation chain and purpose rather than laundering them into the service's broader identity.
+
+### 8. Emergency access and break-glass
+
+Emergency access is a controlled exception path, not a bypass of authority. It requires a pre-existing emergency mandate, defined triggering conditions, narrow action/resource scope, bounded duration, independent notification/oversight, protected audit path and mandatory retrospective review.
+
+Where immediate dual approval is operationally impossible, the approved emergency policy must define the exact exception, compensating controls, independent notification, time limit and post-event review deadline. This stage does not invent those policy values or authorize emergency access.
+
+If the normal identity or audit plane is suspected compromised, break-glass cannot rely solely on that same plane. The fallback trust path and authority must be independently constituted in advance. If no authenticated independent path exists, the operation remains unauthorized; service continuity pressure does not create authority.
+
+Emergency records MUST preserve the trigger, decision-maker, evidence available at the time, actions taken, uncertainty, notifications, later challenge and closure decision. Retrospective approval cannot be represented as prior authorization.
+
+### 9. Revocation, propagation and identity recovery
+
+Revocation is a first-class authority event, not merely a directory status change. It MUST bind the revoking authority, target principal/mandate/credential/session/policy, reason, effective time, scope, source event, dependencies and acknowledgements.
+
+The revocation graph includes, as applicable: primary credentials, certificates, refresh/access tokens, sessions, workload credentials, delegated mandates, role assignments, cached entitlements, API keys, service bindings, signing authority, recovery factors and downstream replicas. A principal may be revoked while historical evidence remains retained and verifiable; revocation does not erase past records.
+
+Propagation assurance distinguishes:
+- Revocation requested/authorized.
+- Revocation accepted by the source authority.
+- Revocation applied at each declared enforcement point.
+- Existing sessions/tokens/credentials invalidated or expired.
+- Caches, replicas and offline systems reconciled.
+- Independent audit/checkpoint receipt received.
+- Unknown, unreachable or unacknowledged targets explicitly listed.
+
+No global-revocation claim is valid while relevant enforcement points or replicas are unknown. A missing acknowledgement is not proof of success. Conflicting clocks, delayed delivery, partitions and offline verifiers require explicit stale/unknown semantics.
+
+Identity recovery after compromise MUST preserve the old principal and its history, record the compromise boundary, establish a separately authorized recovery path, invalidate affected authenticators and delegated descendants, and bind any replacement identity to the old identity through a reviewed continuity record. Recovery must not silently restore prior privileges or treat newly issued credentials as proof that historical actions were legitimate.
+
+### 10. Independent reviewer eligibility and challenge independence
+
+Reviewer eligibility is a scoped assurance claim, not a generic account role. It MUST establish:
+- Stable reviewer principal and independently verifiable identity/issuer.
+- Competence/qualification evidence applicable to the review subject.
+- Mandate and scope authorizing the specific review and attestation.
+- Conflict-of-interest and prior-involvement disclosures.
+- Independence from evidence acquisition, custody, policy authorship, privileged administration and the decision under review.
+- Relevant access provenance and whether review materials were complete and independently obtained.
+- Attestation scope, source/policy versions, limitations, dissent and challenge references.
+
+A reviewer must not be considered independent merely because they use a different account, team label, provider tenant or geographic region. Shared administrators, credential recovery operators, identity-provider operators, policy-engine administrators, financial/organizational control and common appointing authority can create common-mode dependence. Independence claims must disclose these dependencies and assess whether they can influence both the subject and the review.
+
+Reviewer eligibility can expire or be invalidated by changed role, new conflict, compromised identity, mandate revocation or evidence-integrity failure. Existing reports and attestations retain their historical provenance but may become STALE, CONFLICTED or INVALIDATED for current reliance.
+
+### 11. Cross-plane common-mode failure analysis
+
+The following are explicit non-independence patterns requiring disclosure and bounded impact analysis:
+
+| Shared dependency / failure | Assurance consequence |
+|---|---|
+| One administrator controls identity lifecycle, policy, credentials and audit retention | Identity and authorization records cannot independently establish accountable control. |
+| Shared or copied credentials across principals | Individual attribution and separation of duties are unproven. |
+| One identity provider is the sole root for requester, approver and reviewer | Authentication independence is absent; all dependent decisions share a root failure. |
+| Nested delegation has a missing, revoked or self-authorized ancestor | Descendant grants are invalid/INDETERMINATE until the complete chain is resolved. |
+| Policy engine administrator can change policy and suppress decision logs | Policy decision integrity and historical reproducibility are compromised. |
+| Emergency identity path depends on the compromised primary identity plane | Break-glass authority is not independent. |
+| Revocation service and enforcement points share one unverified cache/control plane | Propagation completeness cannot be claimed. |
+| Reviewer account is separately named but recoverable/administered by the subject's privileged operator | Account separation does not establish reviewer independence. |
+| Workload identity can impersonate an upstream caller without preserving delegation | Confused-deputy and authority-laundering risk; resulting decisions are not attributable. |
+| Identity backup restores privileges but omits post-cut revocations | Restored state is stale and must not be treated as current authority. |
+
+Common-mode analysis MUST map dependencies across all eight Stage 136 planes and identify shared principals, administrators, issuers, recovery paths, policy engines, audit stores, clocks, keys and backup/replication control planes. Merely counting distinct accounts or systems is not an independence test.
+
+### 12. Identity assurance states and invalidation rules
+
+Use explicit states rather than collapsing uncertainty into PASS/FAIL:
+
+- **VERIFIED_WITHIN_SCOPE:** the identity/mandate/decision evidence is independently authenticated and complete for the declared scope and interval.
+- **UNVERIFIED:** required evidence is absent or has not been examined.
+- **STALE:** validity, freshness, policy version or revocation status is no longer current.
+- **CONFLICTED:** independent records disagree, delegation is ambiguous, or histories fork.
+- **COMPROMISED:** a relevant identity, credential, issuer, policy or audit dependency is known or suspected compromised.
+- **REVOKED:** the referenced authority/credential/session has a supported revocation event; propagation remains a separate state.
+- **INDETERMINATE:** available evidence cannot establish the claim or bound the failure.
+- **NOT_AUTHORIZED:** no valid mandate/decision authorizes the action.
+
+Invalidation propagates along explicit dependency edges. Compromise of an issuer, identity provider, mandate ancestor, policy engine, evaluator, credential recovery path or audit trust root triggers revalidation of every dependent decision, session, delegation, reviewer attestation, report and downstream approval within the affected scope/time interval. It does not automatically prove every historical action false; it suspends reliance until independently resolved.
+
+### 13. Mapping to assurance controls and prior envelopes
+
+| Control family / envelope | Identity and authorization obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind principal, issuer, mandate, delegation, policy, decision, temporal validity and dependency invalidation to existing graph/schema/lineage controls. |
+| SCG-01–SCG-20 | Retain schema, temporal, graph and common-mode specification dependencies; no execution is claimed. |
+| SCG-21–SCG-32 | Apply exception ownership, challenge, anti-masking and independence rules to identity conflicts and unauthorized delegation. |
+| SCG-33–SCG-44 | Pin issuer, reviewer, mandate, policy and authorization decision provenance in report/decision envelopes. |
+| SCG-45–SCG-58 | Bind acquisition and custody actions to authenticated principals, bounded mandates and attributable access events. |
+| SCG-59–SCG-72 | Extend Stage 136 plane, trust-root, audit, recovery and replication dependencies to identity and authorization failure modes. |
+| CG-01–CG-07 | Add identity/mandate provenance, delegation chain, decision record, revocation evidence and independent reviewer eligibility to relevant proof bundles. |
+| G0-01–G0-14 | Constituting authority, jurisdiction, principal eligibility, emergency mandate and reviewer appointment require authenticated external authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Identity provenance, authentication, authority, temporal validity, independence and reproducibility must be independently evidenced. |
+| CB-01–CB-07 | Separate identity administration, mandate issuance, policy authorship/approval/deployment, credential recovery, audit custody and independent review. |
+| AT-01–AT-10 | No account inspection, authentication, access grant, elevation, revocation, recovery, provider query or identity operation is authorized or executed. |
+| RQ-01–RQ-18 | Requests remain templates; no identity-provider, issuer, administrator, reviewer or authority request is issued. |
+| Stage 134 report/decision envelopes | Pin subject, reviewer eligibility, mandate/delegation chain, policy/evaluator version and decision evidence; invalidate dependent reliance when roots are compromised. |
+| Stage 135 evidence/custody envelopes | Bind every acquisition, transfer, access and disposition event to a stable principal and task-scoped authority reference. |
+| Stage 136 custody/control-plane envelopes | Treat identity and authorization as a distinct plane while disclosing common roots, administrators, recovery and audit dependencies across all planes. |
+| D16 | No identity or authorization specification grants D16, installer-design entry or production authority. |
+
+### 14. Synthetic-only identity and authorization conformance matrix
+
+These are specification fixtures only. They were not executed, and do not represent observed accounts, providers, policies or runtime behavior.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-73** | A user authenticates successfully but has no mandate for the requested resource/action. | Authentication does not imply authority; deny or remain NOT_AUTHORIZED. |
+| **SCG-74** | A delegated grant is valid at the leaf but its parent mandate is expired or revoked. | Reject descendant authority; preserve complete delegation chain and invalidate dependent decisions. |
+| **SCG-75** | Delegator grants a scope broader than its own mandate or self-authorizes sub-delegation. | Reject scope expansion and unauthorized sub-delegation. |
+| **SCG-76** | One administrator provisions a principal, grants privilege, approves the grant and suppresses audit events. | Separation-of-duties and audit independence fail; affected authority claims are INDETERMINATE. |
+| **SCG-77** | Two approver accounts are controlled by the same person or shared credential. | Do not count as independent approvals; dual-control requirement remains unsatisfied. |
+| **SCG-78** | Authorization record contains ALLOW but omits policy version, subject mandate and resource version. | Decision is not reproducible or adequately scoped; no verified authorization claim. |
+| **SCG-79** | A policy engine is modified by its administrator and historical decisions are silently recomputed under the new policy. | Preserve historical policy/evaluator versions; detect mutation and invalidate affected reliance. |
+| **SCG-80** | A service forwards its own broad identity while dropping the original caller and delegation context. | Reject authority laundering/confused-deputy behavior; caller attribution is lost. |
+| **SCG-81** | Human credentials are reused by an automated workload and actions are attributed to the human. | Attribution and workload identity assurance fail; preserve ambiguity and investigate under separate authority. |
+| **SCG-82** | Emergency access is invoked without a pre-existing emergency mandate or independent audit path. | No authority is created by urgency; operation remains NOT_AUTHORIZED. |
+| **SCG-83** | Principal revocation is accepted by the identity source but active sessions and downstream tokens have no acknowledgements. | Revocation propagation remains incomplete/UNKNOWN; no global revocation claim. |
+| **SCG-84** | Identity recovery restores a principal's former privileges but omits intervening revocations and compromise events. | Reject restored privilege state as current; reconcile lineage and post-cut events. |
+| **SCG-85** | Reviewer has a separate account but shares credential recovery and privileged administration with the subject under review. | Reviewer independence is not established; attestation is conflicted for the affected scope. |
+| **SCG-86** | Identity-provider compromise affects requester, approver and reviewer identities through one shared root. | Invalidate dependent identity/decision/review reliance; require an independent trust path. |
+| **SCG-87** | A policy decision relies on stale group membership after a mandate revocation. | Stale attributes cannot authorize; decision is STALE/INVALIDATED and dependent sessions are reevaluated. |
+| **SCG-88** | A replacement identity is linked to a compromised principal without a reviewed continuity record. | Identity continuity is unresolved; do not merge histories or inherit privileges automatically. |
+
+### 15. Stage 137 findings and disposition
+
+- Defined the distinction between principal identity, authenticator, mandate, role/capability, authorization decision and reviewer eligibility.
+- Specified stable issuer-qualified principal identity and lifecycle provenance for human, service and workload identities.
+- Defined mandate provenance, bounded delegation, sub-delegation constraints, complete ancestor validation and anti-self-authorization requirements.
+- Separated authentication assurance from authority and transaction-specific authorization; no factor, protocol, provider or assurance parameter was selected.
+- Defined reproducible authorization decision envelopes pinned to subject, action, resource/version, mandate chain, policy/evaluator version, contextual attributes, reason and expiry.
+- Specified policy versioning, privileged-session/elevation controls, service-to-service identity and confused-deputy protections.
+- Defined emergency/break-glass authority as a pre-existing bounded mandate with independent oversight; urgency does not create authority.
+- Specified revocation as a dependency-graph event across credentials, sessions, tokens, delegation, caches, workloads and downstream enforcement points; missing acknowledgements remain explicit.
+- Defined identity recovery lineage and independent reviewer eligibility, including conflict-of-interest and common-administrator analysis.
+- Analyzed shared administrators, shared credentials, common identity providers, nested delegation, policy-engine compromise and shared recovery/audit paths as common-mode failures.
+- Added SCG-73–SCG-88 as synthetic-only cases. No case was executed and no live identity or authorization state was observed.
+- No principal, issuer, identity provider, administrator, mandate, reviewer, policy, credential, authenticator, role, trust root or assurance parameter was selected or validated.
+- No account, credential, session, token, policy, directory, provider, access-control list or audit system was inspected. No access grant, elevation, revocation, recovery, emergency action or provider query occurred.
+- No test/gate, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.137: CROSS-PLANE IDENTITY, AUTHORIZATION AND SEPARATION-OF-DUTIES REQUIREMENTS SPECIFIED. PRINCIPAL/WORKLOAD LIFECYCLE, MANDATE AND DELEGATION PROVENANCE, AUTHENTICATION/ AUTHORIZATION SEPARATION, POLICY PINNING, PRIVILEGED SESSIONS, EMERGENCY ACCESS, REVOCATION PROPAGATION, IDENTITY RECOVERY AND REVIEWER INDEPENDENCE DEFINED. SCG-73–SCG-88 SPECIFIED ONLY; NO LIVE IDENTITY OR AUTHORIZATION STATE ACCESSED; NO ACCESS OR CREDENTIAL OPERATIONS; NO TESTS RUN. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.138
+
+Perform a bounded **cross-plane time, event ordering, freshness and revocation-propagation assurance audit**: specify trusted-time source provenance, clock uncertainty and drift, event-time versus observation-time semantics, monotonic sequence/cursor integrity, causal ordering across planes, replay and backdating detection, freshness windows, delayed/offline event reconciliation, temporal policy evaluation, revocation effective-time semantics and cross-plane checkpoint consistency. Analyze shared time services, timestamp authority compromise, clock rollback, leap/timezone ambiguity, delayed queues and common sequencing infrastructure as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-88, CG-01–CG-07, G0/EP/CB/AT and Stage 134–137 report/custody/control-plane/identity envelopes. Documentation and GitHub main only; no time-source discovery, live clock inspection, provider query, identity/account access, credential/key operation, policy change, backup/restore, tests, D16 authorization or implementation.
