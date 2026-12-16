@@ -16719,6 +16719,186 @@ All cases use fictitious identifiers, roles, systems and records. They specify e
 
 **STAGE 17.8.25.176: GOVERNANCE BACKLOG EXECUTION-READINESS AND EVIDENCE-DEPENDENCY CONTROL MODEL SPECIFIED; ITEM-LEVEL RECORD SCHEMA, DEPENDENCY TAXONOMY, DIRECTED-EDGE RULES, CONJUNCTIVE BLOCKER PROPAGATION, INDEPENDENT STATE VECTORS, PRIORITY/ESCALATION CRITERIA, CHANGE-CONTROL REQUIREMENTS, CROSS-PORTFOLIO TRACEABILITY AND SCG-697–SCG-712 SYNTHETIC SCENARIOS DOCUMENTED. NO OPERATIONAL BACKLOG EXECUTION, AUTHORITY, APPROVAL, EVIDENCE, TEST, VERIFICATION OR CLOSURE CREATED. NO GATE CLOSED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.177
+## Stage 17.8.25.177 — Governance backlog integrity, traceability and blocker-propagation assurance audit
 
-Perform a bounded **governance backlog integrity, traceability and blocker-propagation assurance audit**: specify documentary reconciliation checks for stable keys, provenance completeness, cross-register links, dependency graph integrity, conjunctive blocker inheritance, state-vector consistency, change history and escalation records; define exception handling and evidence requirements for any future independent review without executing that review. Reconcile the control model against CGI-01–CGI-38, SCG-01–SCG-712, CG-01–CG-07, G0/EP/CB/RQ/AT/D16 and Stage 134–176. Synthetic-only scenarios SCG-713–SCG-728, specification only. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
+**Scope and assurance boundary:** specify a documentary assurance framework for evaluating backlog record integrity, provenance, cross-register traceability, dependency-graph consistency, conjunctive blocker propagation, state-vector coherence, change history and escalation records. Define exception classifications, remediation evidence expectations and requirements for a future independent review. This stage does not execute the review, inspect operational systems, validate real artifacts, collect evidence, issue requests, close gates or authorize activity. A check described here is a proposed documentary criterion, not a performed check or a passing result.
+
+### 1. Assurance objective and limits
+
+- Establish repeatable criteria by which a future, separately authorized reviewer could assess whether a backlog record is internally coherent, traceable to its documented sources and correctly constrained by its dependencies.
+- Preserve the distinction between **control design**, **documentary integrity**, **evidence sufficiency**, **independent verification** and **operating effectiveness**. This stage specifies the first two as review criteria only; it performs neither evidence validation nor independent verification.
+- Treat the Stage 175 portfolio reconciliation and Stage 176 backlog/dependency model as the documentary baseline for this audit specification. Historical stage statements remain immutable unless a competent, separately authorized change decision establishes otherwise.
+- Do not claim a complete operational inventory. The audit envelope is the set of identifiers and stage outputs documented in this handoff; missing source material or mappings are exceptions, not presumed non-applicability.
+- Do not use counts, percentages, dashboard colors or aggregate scores as substitutes for per-record and per-gate outcomes. A single unresolved mandatory blocker remains decisive for every dependent transition.
+- A future reviewer must have an independently established remit, competence, access authorization and conflict-free position. No reviewer or authority is appointed by this stage.
+
+### 2. Integrity assurance dimensions and documentary checks
+
+| Dimension | Proposed check | Minimum acceptance criterion | Failure / exception outcome |
+|---|---|---|---|
+| Stable key integrity | Check uniqueness, immutability, format and supersession links across the backlog register. | Each key identifies one record; renamed, split, merged or retired records retain bidirectional traceable history. | KEY_COLLISION, KEY_REUSE or BROKEN_SUPERSESSION; affected records NEEDS RECONCILIATION. |
+| Record completeness | Check mandatory fields from Stage 176 are present and typed consistently. | Scope, objective, provenance, work class, dependencies, acceptance criteria, state vector, stop conditions and change history are explicit or marked UNKNOWN with rationale. | REQUIRED_FIELD_MISSING; no readiness inference. |
+| Provenance integrity | Trace every material assertion to an identifiable source stage, record, version or decision. | Source references resolve to the claimed artifact and support the specific assertion; unsupported assertions remain unverified. | PROVENANCE_GAP or SOURCE_MISMATCH; dependent claim remains unsubstantiated. |
+| Cross-register traceability | Check links between CGI, CG, SCG, gates, EP, CB, RQ, AT, D16 and stage outputs. | Every asserted relationship has a documented rationale; absent or ambiguous links are recorded as gaps. | TRACEABILITY_GAP or UNSUPPORTED_MAPPING; no coverage credit. |
+| Dependency graph integrity | Check predecessor/successor existence, edge type, scope, direction, mandatory status and cycle conditions. | Every mandatory edge has a defined acceptance criterion and traceable predecessor; graph is acyclic for required sequencing or the cycle is explicitly quarantined for resolution. | MISSING_NODE, INVALID_EDGE, SCOPE_MISMATCH or DEPENDENCY_CYCLE; affected downstream items blocked. |
+| Blocker propagation | Reconcile each dependent item against all unresolved mandatory predecessors and independent authorization boundaries. | No downstream item is unblocked while any mandatory prerequisite remains unresolved. | BLOCKER_PROPAGATION_FAILURE; immediately restore blocked documentary state and quarantine affected transition claims. |
+| State-vector consistency | Compare definition, dependency, authorization, evidence, verification and closure dimensions against source records. | No state dimension implies a stronger state in another dimension without its own acceptance basis. | STATE_CONTRADICTION or UNSUPPORTED_ADVANCEMENT; retain the more restrictive supported state. |
+| Evidence-reference integrity | Check that evidence references are distinct from templates, plans, synthetic scenarios and unsupported assertions. | Any future evidence claim has source, scope, authority, provenance and custody/admissibility references. | EVIDENCE_REFERENCE_INVALID; no evidence sufficiency or closure claim. |
+| Change-history integrity | Check version sequence, reason, impact analysis, approval reference where required and preservation of prior states. | Every material change is attributable and prior baseline remains reconstructable. | HISTORY_GAP, UNAUTHORIZED_CHANGE or BASELINE_OVERWRITE; freeze affected transition. |
+| Escalation integrity | Check trigger, timestamp/sequence, affected items, decision owner class, disposition and unresolved status. | Each trigger has an auditable disposition or remains OPEN; escalation is not represented as approval. | ESCALATION_UNRECORDED or FALSE_RESOLUTION; retain blocker. |
+| Exception integrity | Check classification, severity rationale, scope, affected dependencies, interim safeguard and disposition. | Exception remains visible until accepted or resolved by competent authority under defined criteria. | EXCEPTION_UNCONTROLLED; dependent records remain blocked. |
+| Closure integrity | Check all conjunctive criteria, evidence admissibility, independent review and competent closure decision. | Each closure condition is individually supported and authorized; no inherited or implied closure. | PREMATURE_CLOSURE; reopen documentary state and preserve the incorrect prior assertion in history. |
+
+### 3. Stable-key, provenance and cross-register reconciliation protocol
+
+A future authorized documentary reviewer should apply the following bounded sequence to the handoff/register artifacts made available within the review remit:
+
+1. **Freeze the review baseline:** record artifact identity, version, retrieval reference and review scope. Do not mutate source artifacts during assessment.
+2. **Inventory identifiers:** enumerate the keys actually present in the supplied register and classify missing, duplicate, malformed, superseded and orphaned references. Do not assume the identifier ranges imply every key exists.
+3. **Validate provenance:** follow each material claim to its cited stage or decision record. Confirm the reference supports the claim rather than merely mentioning the same identifier.
+4. **Reconcile cross-register links:** check both directions where the model expects reciprocal traceability (for example, a scenario-to-control link and the control's corresponding scenario reference). A one-sided link is an exception unless the relationship is explicitly directional.
+5. **Check scope alignment:** confirm that a linked approval, evidence reference or dependency applies to the exact activity, environment, data, actor and time scope claimed. Similar names or adjacent stages are not equivalence.
+6. **Record unmapped items:** use explicit states such as UNMAPPED, AMBIGUOUS, SOURCE_UNAVAILABLE or NOT ESTABLISHED. Do not invent links or classify a missing link as not applicable.
+7. **Preserve findings:** each exception records the affected key(s), source reference, expected condition, observed documentary condition, risk, dependent records, stop condition and required decision class.
+
+The protocol does not authorize obtaining missing sources, contacting owners, querying providers, accessing systems or soliciting evidence. If a source is unavailable under the permitted documentary scope, the result remains unresolved.
+
+### 4. Dependency-graph and blocker-propagation assurance rules
+
+- **Node integrity:** every predecessor and successor key must resolve to a unique record or be explicitly represented as an unresolved external prerequisite. An unresolved external prerequisite remains blocking when mandatory.
+- **Edge integrity:** each edge states its dependency class, mandatory/conditional status, exact scope, acceptance criterion, provenance and state. An edge with missing scope or acceptance basis cannot be marked satisfied.
+- **Cycle control:** identify direct and indirect cycles. Do not break a cycle by deleting a dependency; record the cycle, affected nodes and required competent resolution. All affected transitions remain blocked until the model is reconciled.
+- **Conjunctive inheritance:** for a dependent item, the set of inherited blockers is the union of all unresolved mandatory predecessor blockers plus its own direct blockers and non-substitutable authorization requirements. A satisfied predecessor does not cancel any other blocker.
+- **Conditional edge control:** a conditional edge is excluded only after a documented applicability decision by a competent authority. Silence, missing information or a low priority is not a valid exclusion.
+- **Scope-specific satisfaction:** an approval or evidence prerequisite satisfied for one scope cannot be reused for another scope without a documented scope match and valid decision.
+- **State monotonicity under uncertainty:** when sources conflict or are incomplete, preserve the more restrictive supported state until a competent review resolves the conflict. Never auto-promote UNKNOWN, OPEN, NOT ISSUED, NOT RUN or BLOCKED.
+- **Downstream quarantine:** when a propagation defect is discovered, identify every potentially affected descendant in the documentary graph and mark its transition status NEEDS RECONCILIATION / BLOCKED pending review. Do not assume the defect is isolated to the nearest node.
+- **No waiver by urgency:** risk rank, due date, management escalation or resource availability cannot waive authority, approval, privacy, custody, competence, independence or D16 dependencies.
+
+### 5. State-vector and change-history reconciliation
+
+For each record, compare all six Stage 176 state dimensions independently:
+
+| State dimension | Integrity assertions | Invalid state combinations to flag |
+|---|---|---|
+| Definition | Record's objective, scope, acceptance criteria and provenance are explicit. | DEFINED with missing mandatory scope/provenance; CLOSED without acceptance criteria. |
+| Dependencies | Every mandatory edge and applicability decision is visible. | SATISFIED while a mandatory predecessor is OPEN/UNKNOWN; unblocked descendant with inherited blocker. |
+| Authorization | Decision state and exact scope are explicit and traceable. | APPROVED based only on template, prior stage, unrelated approval or undocumented endorsement. |
+| Evidence | Evidence status distinguishes not collected, blocked, collected under separate authority and admissibility pending. | ADMISSIBLE without source/custody review; COLLECTED without authority; synthetic scenario used as evidence. |
+| Verification | Design, execution and independent review are distinct. | VERIFIED while NOT RUN; execution asserted without activity-specific approval; self-review represented as independent. |
+| Closure | Closure basis is conjunctive and attributable to competent decision. | CLOSED with any mandatory gate open, D16 not granted where required, evidence/custody unresolved or independent review absent. |
+
+Change-history checks:
+- Every material edit records the prior and new value, rationale, affected links, date/sequence reference, author/decision class and approval reference where required.
+- Historical decisions, gate states and evidence statuses are preserved as immutable historical facts about what was recorded at the time; corrections are additive and traceable, not silent replacement.
+- Key changes use explicit supersession relationships. Merges preserve all source keys; splits preserve parent-to-child mapping.
+- Changes to scope, dependency type, mandatory status, acceptance criteria, risk class or authorization envelope trigger impact analysis of all linked descendants and scenarios.
+- A change that weakens a blocker, removes a mandatory edge or advances a state requires competent authority and evidence appropriate to that change; absent such basis, mark it PROPOSED / BLOCKED.
+- A formatting or editorial correction may be documentation-only only if it does not alter meaning, status, scope, provenance or dependency semantics. Ambiguous changes are treated as material pending review.
+
+### 6. Exception classification, severity and disposition
+
+Use the following exception classes as a controlled vocabulary. Severity is a prioritization aid and never a waiver.
+
+| Exception class | Typical condition | Default disposition |
+|---|---|---|
+| E1 — Critical integrity/authority | G0-05 or other authority boundary bypassed; false approval; evidence/closure asserted without required authority; hard blocker removed. | Immediate stop for affected work; preserve record and escalate to competent authority class; no transition. |
+| E2 — Critical dependency | Mandatory edge missing, cycle concealed, blocker not propagated, D16 substituted or scope mismatch affecting authorization. | Quarantine affected nodes and descendants; restore restrictive state; independent reconciliation required. |
+| E3 — High traceability/evidence | Material provenance missing, evidence source/custody unclear, unsupported mapping used for coverage or closure. | Keep evidence and dependent closure blocked; record source gap and required prerequisite. |
+| E4 — High state/change control | Unauthorized state advancement, baseline overwrite, missing material change history or unresolved conflicting records. | Freeze affected record transitions; preserve history; require controlled correction. |
+| E5 — Moderate record quality | Missing non-critical metadata, inconsistent terminology or incomplete rationale without current authorization impact. | Documentation remediation permitted; do not imply underlying control failure or success. |
+| E6 — Mapping uncertainty | Ambiguous cross-register link, orphaned scenario or unconfirmed applicability. | Mark UNMAPPED / UNKNOWN; no coverage or non-applicability credit. |
+
+Every exception record must specify:
+- Exception key and class; affected backlog keys and identifiers.
+- Documentary source/version and review boundary.
+- Expected condition and observed documentary condition, clearly separated.
+- Risk rationale and potential downstream impact.
+- Immediate containment/stop state and whether documentary-only remediation is safe.
+- Required decision class (authority, activity approval, evidence/custody, independent review, D16 or editorial/documentary review).
+- Proposed resolution criteria, due/priority rationale and status.
+- Evidence that would be required for future closure, without collecting it now.
+- Change-history and escalation references.
+
+Disposition states: OPEN; CONTAINED / BLOCKED; DOCUMENTATION REMEDIATION PROPOSED; AWAITING AUTHORITY; AWAITING ACTIVITY APPROVAL; AWAITING EVIDENCE/CUSTODY; AWAITING INDEPENDENT REVIEW; AWAITING D16; RESOLVED BY COMPETENT DECISION; CLOSED BY AUTHORIZED REVIEW. No Stage 177 exception is represented as resolved or closed.
+
+### 7. Escalation and future independent-review requirements
+
+Escalate as a stop condition when:
+- G0-05 is claimed satisfied without independently validated pre-existing constituting authority.
+- Any mandatory dependency is removed, weakened, mis-scoped or bypassed to advance a record.
+- A downstream item is represented as unblocked despite an unresolved predecessor.
+- A request, approval, evidence, test, review or closure is claimed without its required record and scope.
+- D16 is inferred, substituted or silently omitted where applicable.
+- Evidence provenance, custody, privacy scope or admissibility is unsupported.
+- A material change overwrites historical status or lacks traceable authorization.
+- Reviewer competence, independence or conflict status is unresolved.
+- A dashboard or aggregate metric conceals a critical exception or OPEN gate.
+
+A future independent review, if separately authorized, would require:
+1. A valid, independently established review mandate and exact documentary scope.
+2. A frozen, identifiable source baseline and controlled access to the records within that scope.
+3. A qualified reviewer with documented competence and no unresolved conflict.
+4. Defined sampling or complete-population methodology, with limitations stated.
+5. Traceable workpapers for each check, including source references and observed facts.
+6. Exception handling, management response and competent decision rights that remain distinct from reviewer findings.
+7. Independent review of proposed closure evidence and an attributable closure decision.
+8. Explicit exclusions and limitations, including anything not inspected or not available.
+
+These are future prerequisites, not a review appointment or permission. No external evidence or connected source is queried in Stage 177.
+
+### 8. Cross-portfolio reconciliation envelope
+
+Apply the assurance criteria to the documentary links for the following ranges without claiming complete item-level coverage:
+
+- **CGI-01–CGI-38:** validate identifier integrity and documented links to objectives, source stages, CG groupings, gates, evidence prerequisites and scenarios. Unresolved relationships remain mapping exceptions.
+- **SCG-01–SCG-712:** preserve scenario provenance and synthetic-only status; ensure no scenario specification or hypothetical outcome is represented as executed evidence or verified control effectiveness.
+- **CG-01–CG-07:** verify the consistency of documented grouping links; retain SPECIFIED/MAPPED only.
+- **G0-01–G0-14:** preserve individual gate identity and state. All remain OPEN; G0-05 remains the constituting-authority hard blocker.
+- **EP-01–EP-09:** reconcile evidence prerequisite links, source/custody dependencies and acceptance criteria. All remain OPEN.
+- **CB-01–CB-07:** preserve boundary references and their scope/dependency relationships. Remain SPECIFIED/MAPPED only, not independently verified.
+- **RQ-01–RQ-18:** check template key/provenance and prerequisite links only. All remain NOT ISSUED.
+- **AT-01–AT-10:** check design/authorization/evidence/independence dependency links only. All remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- **D16:** check that the separate authorization dependency is present and not substituted. D16 remains NOT GRANTED.
+- **Stage 134–176:** reconcile provenance and cross-stage status consistency; do not infer that a documented stage output is an operational artifact or decision.
+
+### 9. Synthetic-only scenario register — SCG-713–SCG-728
+
+All scenarios use fictional keys, roles, records and systems. They specify expected assurance handling only; no scenario is run.
+
+| Scenario | Synthetic case | Expected control response |
+|---|---|---|
+| SCG-713 | Two backlog records share a stable key after an unreviewed import. | Flag KEY_COLLISION; quarantine both mappings until identity and supersession are reconciled. |
+| SCG-714 | A provenance reference resolves to a stage that mentions the identifier but does not support the linked claim. | Flag SOURCE_MISMATCH; retain claim as unsubstantiated. |
+| SCG-715 | A control-to-scenario mapping exists in one register but the reverse reference is absent. | Flag TRACEABILITY_GAP unless the relationship is explicitly one-way by design. |
+| SCG-716 | A dependency edge points to a predecessor key that no longer resolves. | Flag MISSING_NODE; treat mandatory edge as OPEN and block descendants. |
+| SCG-717 | A mandatory dependency cycle is hidden by deleting one edge from the summary view. | Flag DEPENDENCY_CYCLE / HISTORY_GAP; preserve source edge and stop affected transitions. |
+| SCG-718 | A downstream record is marked unblocked although one mandatory predecessor remains UNKNOWN. | Flag BLOCKER_PROPAGATION_FAILURE; restore BLOCKED / NEEDS RECONCILIATION. |
+| SCG-719 | An item has authorization marked APPROVED but the decision covers a different scope. | Flag SCOPE_MISMATCH; treat authorization as unsatisfied for the proposed scope. |
+| SCG-720 | Evidence state is ADMISSIBLE while custody provenance is incomplete. | Flag EVIDENCE_REFERENCE_INVALID; remove admissibility claim pending competent review. |
+| SCG-721 | Verification is marked VERIFIED based solely on a synthetic scenario specification. | Flag STATE_CONTRADICTION; restore DESIGN SPECIFIED / NOT RUN. |
+| SCG-722 | A record is CLOSED while a required independent review is still pending. | Flag PREMATURE_CLOSURE; preserve closure assertion in history and mark current state OPEN/BLOCKED. |
+| SCG-723 | A material acceptance-criteria change has no downstream impact analysis. | Flag HISTORY_GAP; identify affected descendants and scenarios for documentary reconciliation. |
+| SCG-724 | A critical exception is closed by a person whose authority and independence are not established. | Flag FALSE_RESOLUTION; retain exception OPEN and escalate to competent authority class. |
+| SCG-725 | A dashboard hides one OPEN foundational gate inside an aggregate completion score. | Flag ESCALATION_UNRECORDED / STATE_CONTRADICTION; require per-gate display and stop any readiness claim. |
+| SCG-726 | A proposed "not applicable" classification has no competent applicability decision. | Retain UNKNOWN; treat potentially mandatory dependency as blocking. |
+| SCG-727 | A backlog key is renamed and prior versions cannot be reconstructed. | Flag BASELINE_OVERWRITE / BROKEN_SUPERSESSION; freeze transitions and restore traceable history. |
+| SCG-728 | A reviewer is asked to certify the integrity of records they authored and changed without independent safeguards. | Flag independence conflict; no independent assurance or closure credit. |
+
+### 10. Stage outcome, limitations and invariant status
+
+- The documentary assurance criteria, exception taxonomy, propagation checks and future independent-review prerequisites are specified. No integrity audit, independent review, evidence assessment or operational assurance has been performed.
+- No actual record population, dependency graph, source artifact, authority, evidence item, reviewer or operational system has been validated. Any future review requires a separate mandate, defined scope, competent independent reviewer and lawful access.
+- SCG-713–SCG-728 are synthetic specifications only. No tests, scenarios or technical gates were executed.
+- G0-01–G0-14 remain OPEN. G0-05 remains the hard blocker pending independently validated pre-existing constituting authority.
+- G1 remains UNEVALUATED. EP-01–EP-09 remain OPEN. CB-01–CB-07 remain SPECIFIED/MAPPED only and not independently verified.
+- RQ-01–RQ-18 remain request templates only and NOT ISSUED. AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- D16 remains NOT GRANTED. Installer-design entry remains BLOCKED. Implementation/install remains NOT AUTHORIZED. Production activation remains BLOCKED.
+- No authority, role holder, jurisdiction, policy value, vendor, store, provider or trust anchor is selected. No request, approval, access, evidence collection, test execution, legal determination, review appointment or implementation authorization is created.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query, technical gate, CI, backup/restore, deployment or production activity occurred.
+
+**STAGE 17.8.25.177: GOVERNANCE BACKLOG INTEGRITY AND TRACEABILITY ASSURANCE CRITERIA SPECIFIED; STABLE-KEY AND PROVENANCE CHECKS, CROSS-REGISTER RECONCILIATION, DEPENDENCY-GRAPH VALIDATION, CONJUNCTIVE BLOCKER-PROPAGATION RULES, STATE-VECTOR AND CHANGE-HISTORY CHECKS, EXCEPTION CLASSIFICATION/DISPOSITION, ESCALATION TRIGGERS, FUTURE INDEPENDENT-REVIEW PREREQUISITES AND SCG-713–SCG-728 SYNTHETIC SCENARIOS DOCUMENTED. NO AUDIT EXECUTED, NO EVIDENCE VALIDATED, NO INDEPENDENT REVIEW PERFORMED, NO GATE CLOSED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.178
+
+Perform a bounded **governance assurance exception lifecycle and remediation-control design audit**: define controlled intake, triage, severity rationale, containment, root-cause analysis boundaries, corrective/preventive action planning, risk acceptance prerequisites, independent validation, closure authority, recurrence monitoring and reopening criteria for documentary exceptions identified in Stage 177. Reconcile exception handling with CGI-01–CGI-38, SCG-01–SCG-728, CG-01–CG-07, G0/EP/CB/RQ/AT/D16 and Stage 134–177. Synthetic-only scenarios SCG-729–SCG-744, specification only. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
