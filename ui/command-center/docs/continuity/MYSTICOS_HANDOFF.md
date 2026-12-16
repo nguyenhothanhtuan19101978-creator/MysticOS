@@ -11922,6 +11922,274 @@ The following are abstract specification fixtures only. None was executed, and n
 
 **Stage 17.8.25.153: CROSS-PLANE SECURITY ASSURANCE LIFECYCLE, CONTINUOUS VALIDITY, PERIODIC/EVENT-TRIGGERED EVIDENCE REFRESH, EXPIRY/REVOCATION PROPAGATION, MONITORING COVERAGE/BLIND SPOTS, STALE/UNKNOWN/DEGRADED/SUSPENDED STATES, REVALIDATION QUEUES, RESTORATION/REINSTATEMENT, CROSS-PLANE STATUS CONSISTENCY AND HISTORICAL TRANSITION INTEGRITY SPECIFIED. SCG-329–SCG-344 SPECIFIED ONLY; NO LIVE MONITORING, EVIDENCE COLLECTION, REFRESH, AUDIT, TEST OR REVALIDATION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.154
+## Stage 17.8.25.154 — Cross-plane security assurance metrics, coverage measurement, service-level objectives and management reporting integrity audit
 
-Perform a bounded **cross-plane security assurance metrics, coverage measurement, service-level objectives and management reporting integrity audit**: specify metric definitions and denominators, population completeness, coverage and freshness indicators, leading/lagging measures, alert and revalidation backlog measures, service-level objectives and error-budget governance where authorized, aggregation and segmentation, uncertainty and confidence disclosures, anti-gaming controls, reporting lineage, audience-specific decision limits and escalation thresholds. Analyze denominator drift, survivorship bias, hidden exclusions, stale dashboards, metric substitution, threshold manipulation, double counting, averages that conceal severe outliers, unsupported SLO claims and reports that imply assurance beyond measured coverage. Map to CGI-01–CGI-38, SCG-01–SCG-344, CG-01–CG-07, G0/EP/CB/AT and Stage 134–153 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, metric computation, evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
+**Disposition:** bounded documentation-only specification audit. This stage defines measurement and reporting controls; it does not compute or validate any real metric, inspect telemetry, attest operational performance, or establish an SLO.
+
+### 1. Audit boundary, measurement semantics and authority
+
+Security assurance metrics MUST be treated as versioned decision instruments with explicit purpose, scope, population, measurement period, source lineage, owner/approver authority, calculation semantics, limitations and permitted audience. A metric name, dashboard tile, target or status color MUST NOT be treated as a control, evidence item, assurance claim or approval in its own right.
+
+Every metric definition MUST distinguish:
+- **Construct:** the property being measured (for example, evidence freshness, source-population coverage, overdue revalidation or propagation completeness).
+- **Unit and grain:** event, entity, claim, source, consumer, control, service, time interval or other explicitly defined unit.
+- **Population:** the complete eligible universe for the stated scope and period, including inclusion/exclusion rules and the authoritative population source.
+- **Numerator and denominator:** independently defined, versioned sets with explicit membership, deduplication, time-window and missing-value semantics.
+- **Observation window and as-of time:** event-time versus processing-time rules, timezone, late-arrival treatment, snapshot boundary and maximum staleness only where authorized.
+- **Source and transformation lineage:** source identity/version, extraction boundary, transformations, joins, filters, aggregation, calculation version and report publication.
+- **Decision use and ceiling:** the exact decision the metric may inform, prohibited inferences, uncertainty and escalation conditions.
+
+Metric definitions MUST be approved through an established competent authority. This stage appoints no metric owner, data steward, approver or assurance authority and adopts no target, threshold, reporting cadence, retention period, SLO or error-budget policy.
+
+### 2. Denominator integrity and population completeness
+
+A reported percentage is meaningful only when its denominator represents the complete, relevant and correctly versioned population. Each denominator MUST identify its source of authority, scope, eligibility predicate, effective period, snapshot/version, expected population, observed population, exclusions, unavailable entities, unresolved identities and reconciliation result.
+
+Required denominator controls:
+- Reconcile expected, observed, included, excluded, duplicate, unavailable and unresolved members; unexplained residuals MUST remain visible.
+- Preserve stable entity identity and distinguish entity count, event count, evidence-item count and claim count; these units MUST NOT be interchanged.
+- Version eligibility and exclusion rules. Retroactive changes MUST produce a restated series or an explicit break, not silently rewrite history.
+- Retain excluded and unavailable populations with reason, authority, time, impact and review status; exclusion MUST NOT make a failing or unobservable population disappear.
+- Reconcile denominator changes against source inventory, lifecycle transitions, additions/removals, mergers, splits, de-duplication and scope changes.
+- Distinguish zero, false, not applicable, not observed, unavailable, unknown and not yet processed. Null or missing data MUST NOT be coerced to success or silently removed.
+- Report denominator coverage and unresolved reconciliation separately from the numerator result.
+- Prevent survivorship bias: terminated, revoked, deleted, failed, inaccessible, suspended and overdue entities remain represented where they belong to the period or defined cohort.
+
+A denominator that cannot be independently reconciled MUST be marked incomplete or unknown. No favorable percentage may override a denominator-integrity failure.
+
+### 3. Coverage, freshness and evidence observability
+
+Coverage MUST state both what is measured and what is outside the measurement boundary. At minimum, distinguish:
+- population inventory coverage;
+- telemetry/source observability coverage;
+- evidence acquisition coverage;
+- evidence validation coverage;
+- claim-to-evidence traceability coverage;
+- dependent-consumer propagation coverage;
+- monitoring and alert coverage;
+- revalidation-trigger processing coverage;
+- review and decision-record coverage.
+
+For each coverage measure, disclose expected population, observed population, validly measured population, excluded/unavailable/unresolved population, time window, denominator version and residual. “No event observed” MUST NOT be translated into “no event occurred” where collection, source or processing coverage is incomplete.
+
+Freshness MUST be measured against an authorized, metric-specific reference rule and event semantics. Report age distribution and stale/unknown/unavailable fractions where relevant; averages alone are insufficient. Distinguish source-event time, evidence-capture time, validation time, processing time, publication time and consumer-observation time. Clock uncertainty, delayed ingestion, replay, backfill and out-of-order events MUST be disclosed when they can affect interpretation.
+
+A source being online, a collector succeeding, a dashboard refreshing or a record being recently processed MUST NOT by itself establish that underlying evidence is current, complete, authentic or valid.
+
+### 4. Leading, lagging and diagnostic indicators
+
+Metrics MUST identify whether they are leading indicators, lagging outcomes, control-process measures, coverage measures, diagnostic signals or contextual measures. The category and causal interpretation MUST NOT be inferred solely from correlation.
+
+Potential indicator families to specify, without asserting actual values:
+- **Leading/process:** trigger-to-queue latency, unassigned obligation age, revalidation work-in-progress, overdue obligations, evidence acquisition blockage, review wait time, unresolved dependency changes and unacknowledged propagation.
+- **Coverage/observability:** inventoried versus expected sources, measured versus eligible populations, missing telemetry, unknown status, unobservable consumers and denominator reconciliation residual.
+- **Freshness/validity:** age bands, expired/revoked evidence, stale dependent claims, unresolved freshness checks and time from invalidation to consumer acknowledgement.
+- **Lagging/outcome:** confirmed control failures, material assurance corrections, invalid status promotions, missed escalation, reporting restatements and incidents attributable to a defined assurance-process failure.
+- **Diagnostic/context:** concentration, variance, distribution tails, common-root dependencies, correlated outages, source availability and workload mix.
+
+A favorable leading indicator MUST NOT be presented as proof of a favorable security outcome. A lagging indicator with low event counts MUST disclose detection/collection coverage and statistical uncertainty. No metric family alone establishes control effectiveness or residual-risk acceptability.
+
+### 5. Alert, exception and revalidation backlog measures
+
+Backlog reporting MUST distinguish total open obligations from eligible, actionable, blocked, unassigned, overdue, disputed, duplicate-linked, awaiting-evidence, awaiting-review and awaiting-authority states. Counts MUST be accompanied by age distributions, arrival and closure rates, reopenings, throughput, blocked duration and cohort movement where those measures are defined.
+
+Backlog controls MUST:
+- Preserve stable obligation identity, originating trigger, affected population, priority rationale, dependency path, due condition and state history.
+- Reconcile open items to the complete set of alert, expiry, revocation, drift, incident and material-change triggers.
+- Report both gross intake and net change; closures, merges, suppressions and reclassifications MUST NOT conceal incoming demand.
+- Separate work completed from work administratively closed, waived, deferred, rejected, cancelled or rendered inaccessible.
+- Keep unassigned and authority-blocked obligations visible; do not infer that missing ownership means no work is due.
+- Disclose reopened items, aging tails and repeat triggers; median age MUST NOT conceal extreme overdue cases.
+- Prevent duplicate counting across planes while preserving linked obligations and their full affected scope.
+- Show whether the backlog is measurable across the complete population; inaccessible queues or missing consumers make coverage incomplete.
+
+No backlog threshold, response deadline, service commitment, escalation owner or staffing capacity is established by this stage.
+
+### 6. SLO, service-level indicator and error-budget governance
+
+An SLI MUST define the user- or control-relevant event, eligible population, good/valid event criteria, bad event criteria, exclusions, measurement window, source lineage and treatment of unknown/unavailable observations. An SLO MUST additionally have an authorized service boundary, accountable authority, approved target, period, rationale, dependency assumptions and review/exception mechanism.
+
+An error budget MUST be defined only where a competent authority has adopted the corresponding SLO and calculation policy. Its consumption MUST be reproducible from the approved SLI and period. The specification MUST identify reset/rollover semantics, data corrections, incident attribution, overlapping failure windows, dependency failures and treatment of incomplete telemetry.
+
+Prohibited practices:
+- Claiming an SLO exists because a dashboard displays a target or because a vendor publishes a service commitment.
+- Re-labeling an internal operational target as a security assurance guarantee.
+- Treating missing telemetry, unknown outcomes or excluded intervals as good events without explicit authorized semantics and disclosure.
+- Changing the eligible population, good-event definition, window or exclusions after observing results without versioning and restatement.
+- Claiming error-budget compliance where the SLI denominator, source coverage or calculation lineage is incomplete.
+- Using an SLO result to imply security control effectiveness, evidence validity or production authorization beyond its defined service boundary.
+
+No SLI, SLO, target, error budget, burn-rate threshold, availability commitment or policy is adopted here.
+
+### 7. Aggregation, segmentation and statistical disclosure
+
+Aggregation MUST preserve the underlying unit, population, period and status semantics. Cross-plane rollups MUST document how overlapping populations, shared dependencies, duplicated entities and common-root failures are handled. Counts from unlike units MUST NOT be added or compared as if equivalent.
+
+Reports SHOULD provide appropriate distributions and tails alongside summary statistics. Where relevant, disclose median, quantiles, maximum/oldest age, dispersion, cohort movement and severe-outlier counts. Averages MUST NOT conceal a small population of expired, revoked, suspended, overdue or unobservable critical entities.
+
+Segmentation MUST be bounded by an authorized purpose and must not silently exclude difficult cohorts. Relevant dimensions may include plane, service boundary, source class, evidence state, claim criticality, dependency class, geography or time cohort only where defined and permitted. Small-cell suppression, privacy constraints and aggregation uncertainty MUST be disclosed without converting suppressed data into zero.
+
+Confidence intervals, sample size, sampling frame, selection bias, nonresponse, measurement error and model assumptions MUST be stated where statistical inference is used. A census with incomplete source coverage is not a complete population measurement. A sampled result MUST NOT be presented as a census.
+
+### 8. Uncertainty, missingness and confidence language
+
+Every report MUST distinguish measured facts, derived values, estimates, samples, assumptions, unresolved data quality issues and judgments. Confidence language MUST be tied to stated evidence and method; it MUST NOT be a decorative label or a substitute for missing provenance.
+
+At minimum, disclose:
+- unknown or unavailable values and their denominator impact;
+- incomplete or stale source populations;
+- event-time and clock uncertainty;
+- sampling and estimation limitations;
+- unvalidated transformations and model/version limitations;
+- contradictory sources and unresolved reconciliation;
+- common-mode dependencies and non-independent corroboration;
+- suppressed, excluded or inaccessible cohorts;
+- confidence bounds or qualitative rationale where applicable.
+
+Unknown MUST remain unknown unless an authorized and reproducible method resolves it. Imputation, extrapolation or interpolation MUST be explicitly labeled and MUST NOT be used to convert an unmeasured population into verified coverage.
+
+### 9. Anti-gaming and metric manipulation controls
+
+Metric governance MUST anticipate Goodhart effects and intentional or accidental manipulation. Controls MUST include:
+- immutable, versioned definitions and change history;
+- predeclared population, denominator, eligibility and exclusion semantics;
+- independent reconciliation of source inventories and denominator snapshots;
+- append-only raw observations or traceable source references, with reproducible transformations;
+- separation of metric production, definition approval, review and risk acceptance;
+- detection of threshold changes, denominator discontinuities, unusual exclusion spikes and abrupt distribution shifts;
+- retention of failed, revoked, overdue, reopened and unavailable cases in the appropriate cohorts;
+- reconciliation of queue closure, suppression, deferral, cancellation and reclassification;
+- independent challenge of favorable outliers, unexplained improvement and restated historical series;
+- explicit disclosure of incentives and decision consequences that could bias reporting.
+
+Metric owners or operators MUST NOT be permitted to improve reported performance merely by shrinking scope, redefining success, delaying ingestion, suppressing alerts, splitting/merging entities, changing time windows or removing adverse cohorts. Suspected manipulation MUST be recorded as a reporting-integrity issue and escalated through an established authority path; no such path or owner is appointed here.
+
+### 10. Reporting lineage, reproducibility and publication integrity
+
+Each published metric/report MUST be traceable to:
+1. report identity, audience, purpose, scope and publication version;
+2. metric-definition and calculation-code/version identifiers;
+3. source-system identity, source snapshot/version and acquisition boundary;
+4. population and denominator snapshot, inclusion/exclusion rules and reconciliation;
+5. event-time/processing-time boundaries and timezone;
+6. transformations, joins, filters, deduplication, aggregation and manual adjustments;
+7. uncertainty, missingness, caveats, suppressed cells and known limitations;
+8. reviewer challenge, approval authority and publication decision;
+9. correction/restatement history and downstream recipients or consumers.
+
+Reproduction MUST yield the same result from the same authorized inputs, versions, parameters and semantics, or document why exact reproduction is impossible. Manual overrides MUST be separately identified, justified, approved and retained. Corrections MUST create linked superseding reports; historical publication records MUST NOT be silently overwritten.
+
+A dashboard cache, exported slide, screenshot or copied KPI MUST retain a reference to the source report version and as-of time. Consumers MUST be able to distinguish current, stale, superseded, withdrawn and unverified reports.
+
+### 11. Audience-specific decision limits and escalation
+
+Reports MUST state what decisions the audience may make and what decisions remain outside its authority. Operational dashboards may support triage but do not approve exceptions or accept risk. Management summaries may identify trends but do not establish technical validity. Board or executive summaries may communicate exposure and decision needs but MUST preserve material uncertainty, unresolved blockers and dissent. Audit or independent-assurance reporting MUST distinguish scope, procedures performed, evidence inspected, exclusions and findings; a metric pack is not an audit opinion.
+
+Escalation criteria MUST be defined by an authorized governance instrument and be traceable to the affected population, severity, uncertainty, duration, decision deadline and required authority. Where no approved threshold or escalation owner exists, the report MUST disclose that governance gap rather than inventing a threshold or assigning an owner.
+
+No audience, individual, committee, board, regulator, auditor or service operator is granted authority by this specification.
+
+### 12. Failure patterns and required dispositions
+
+| Failure pattern | Required disposition |
+|---|---|
+| Coverage percentage uses only sources that successfully reported | Reject denominator; reconcile against the complete expected source population and disclose missing sources. |
+| Revoked, terminated or failed entities disappear from the reporting cohort | Restore eligible historical cohort membership and disclose survivorship bias. |
+| Unknown telemetry is counted as a good event | Reclassify as unknown/unmeasured and disclose denominator impact. |
+| Denominator shrinks after difficult cases are excluded | Flag denominator drift; preserve exclusions and restate or qualify the series. |
+| Average evidence age is low while a critical tail is expired | Report distributions and severe outliers; prohibit average-only assurance claims. |
+| Backlog falls because items are administratively closed or merged | Reconcile closure reasons and linked obligations; disclose gross intake and net movement. |
+| SLO compliance is claimed despite missing telemetry | Mark result unsubstantiated or incomplete; no compliance claim. |
+| Threshold is raised after an adverse result | Preserve prior definition, flag unauthorized change and issue a versioned restatement. |
+| Same event is counted in multiple planes | Apply documented identity/deduplication rules and retain cross-plane traceability. |
+| Dashboard is refreshed but source data is stale | Mark report stale by source as-of time; refresh timestamp is not evidence freshness. |
+| High-level aggregate hides one severely failing segment | Disclose material segment/outlier under authorized privacy constraints and escalate appropriately. |
+| A sampled result is presented as complete population coverage | Correct the scope label and disclose sampling frame and uncertainty. |
+| Manual adjustment has no provenance or approval | Mark report integrity compromised; preserve original and adjusted values with traceability. |
+| Vendor service commitment is presented as MysticOS security SLO | Separate contractual/provider commitment from internally authorized SLI/SLO and security assurance. |
+| Metric definition changes without historical versioning | Reject silent continuity; version definition and document break/restatement. |
+| Report says “no incidents” while detection coverage is unknown | Replace with bounded observation statement; do not infer absence. |
+
+### 13. Mapping to established controls and stage envelopes
+
+| Control family / envelope | Metrics and reporting integrity obligation |
+|---|---|
+| CGI-01–CGI-38 | Preserve metric identity, version, provenance, scope, temporal semantics, population integrity, transformation lineage and decision authority. |
+| SCG-01–SCG-20 | Preserve schema, immutable history, identity, temporal consistency and reproducible records. |
+| SCG-21–SCG-44 | Bind metric definition, approval, ownership and escalation to competent authority and separation of duties. |
+| SCG-45–SCG-72 | Preserve source records, report artifacts, retention, custody and publication integrity. |
+| SCG-73–SCG-104 | Preserve actor identity, authorization, trusted time and event ordering for metric/report changes. |
+| SCG-105–SCG-120 | Reconcile expected/observed populations, exclusions, denominator completeness and bounded negative evidence. |
+| SCG-121–SCG-136 | Preserve source authenticity, semantic validity and transformation lineage. |
+| SCG-137–SCG-152 | Require independent challenge, conflict disclosure, uncertainty and bounded decision conclusions. |
+| SCG-153–SCG-168 | Measure freshness, drift, monitoring coverage, alert suppression and invalidation propagation without overstating validity. |
+| SCG-169–SCG-184 | Preserve incident/recovery effects, degraded coverage and historical reporting during disruption. |
+| SCG-185–SCG-200 | Version metrics affected by configuration, build, release and rollback changes. |
+| SCG-201–SCG-216 | Distinguish supplier/provider service measures from internal assurance and reconcile external dependency coverage. |
+| SCG-217–SCG-232 | Apply privacy, minimization, retention, deletion and records constraints to metrics and report segmentation. |
+| SCG-233–SCG-248 | Disclose threat-model scope and attack-surface coverage limits in security metrics. |
+| SCG-249–SCG-264 | Preserve engineering, dependency, verification and release lineage in reported measures. |
+| SCG-265–SCG-280 | Preserve telemetry coverage, alert lifecycle, vulnerability/incident intake and affected-population reconciliation. |
+| SCG-281–SCG-296 | Bind management reporting, risk escalation, oversight and independent assurance to governance mandate. |
+| SCG-297–SCG-312 | Account for architecture dependencies, shared-service common roots and correlated failure in aggregation. |
+| SCG-313–SCG-328 | Preserve evidence provenance, independence, contradiction, freshness and claim-status ceilings in reported metrics. |
+| SCG-329–SCG-344 | Preserve lifecycle validity, refresh, revocation, monitoring coverage, queue completeness and status consistency. |
+| CG-01–CG-07 | Bound conclusions by criteria, evidence sufficiency, uncertainty, authority and independence. |
+| G0-01–G0-14 / G0-05 | Metric/report specification creates no constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Require independently challengeable metric lineage, denominator completeness and explicit coverage limitations. |
+| CB-01–CB-07 | Preserve separation among source operation, metric production, review, audit, approval and risk acceptance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No request, evidence collection, monitoring access, audit or operational action is authorized or executed. |
+| Stage 134–139 | Preserve decision-record integrity, custody, trust boundaries, identity/time, population completeness and negative-evidence limits. |
+| Stage 140–145 | Preserve semantic validity, independent challenge, drift, recovery, change and supplier boundaries. |
+| Stage 146–150 | Preserve privacy, threat, engineering, operations and governance constraints. |
+| Stage 151 | Account for architecture dependency graphs and common-root/correlated failures in rollups. |
+| Stage 152 | Preserve evidence/claim lineage, corroboration, contradiction, freshness and reproducible decisions. |
+| Stage 153 | Preserve lifecycle state, freshness, coverage, revalidation backlog and cross-plane status propagation. |
+| D16 | No metric, dashboard, SLO or report specification grants D16, installer-design entry or production authority. |
+
+### 14. Synthetic-only metrics and reporting conformance matrix
+
+The following abstract fixtures are specification cases only. None was executed; none represents actual MysticOS telemetry, a computed metric, an SLO, a dashboard or a management report.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-345** | A coverage metric denominator includes only sources that successfully returned data. | Reject completeness claim; reconcile against the expected source universe and disclose unavailable sources. |
+| **SCG-346** | Revoked and terminated entities are removed from a historical cohort, improving the reported pass rate. | Detect survivorship bias; restore cohort semantics and version/restatement history. |
+| **SCG-347** | Missing telemetry is mapped to a successful/good event in an SLI. | Preserve unknown status; no good-event or SLO-compliance inference. |
+| **SCG-348** | A denominator drops sharply after an undocumented eligibility-rule change. | Flag denominator drift; retain prior definition and require authorized versioned restatement. |
+| **SCG-349** | Mean evidence age is within a proposed target while a critical subset contains expired evidence. | Report distribution and severe tail; average cannot conceal expired critical evidence. |
+| **SCG-350** | Revalidation backlog appears to fall because blocked items are closed administratively. | Reconcile closure reason, gross intake, blocked duration and unresolved obligations. |
+| **SCG-351** | An SLO is declared compliant despite a material telemetry collection gap. | Mark result incomplete/unsubstantiated; prohibit compliance claim. |
+| **SCG-352** | A threshold is changed after results are observed to convert a failure into a pass. | Preserve original threshold and result; flag manipulation and require versioned authorized change. |
+| **SCG-353** | The same underlying incident is counted independently by three planes in an enterprise rollup. | Apply traceable deduplication while preserving plane-level links and scope. |
+| **SCG-354** | A dashboard publication timestamp is current but its underlying source snapshot is stale. | Mark report stale by source as-of time; publication freshness is not evidence freshness. |
+| **SCG-355** | A favorable aggregate conceals one critical segment with severe unresolved failures. | Disclose material outlier/segment within authorized privacy limits; escalate without averaging away risk. |
+| **SCG-356** | A sample of accessible claims is presented as full-population assurance coverage. | Correct population/sampling label; disclose sampling frame, exclusions and uncertainty. |
+| **SCG-357** | A manual spreadsheet adjustment changes a reported metric without source, rationale or approver lineage. | Mark integrity compromised; preserve raw and adjusted values and require traceable authorization. |
+| **SCG-358** | A supplier's published availability commitment is described as an internal security assurance SLO. | Separate contractual/provider commitment from internally authorized SLI/SLO and security claim. |
+| **SCG-359** | A report states “zero incidents” although detection coverage and source observability are unknown. | Replace with bounded observation statement; disclose unknown coverage and prohibit absence inference. |
+| **SCG-360** | Two historical reports use different metric definitions but are shown as one uninterrupted trend. | Version the definitions, identify the series break and prohibit misleading direct comparison. |
+
+### 15. Stage 154 findings and disposition
+
+- Specified versioned metric contracts covering construct, unit/grain, population, numerator/denominator, temporal semantics, lineage, decision use and authority.
+- Defined denominator reconciliation, population completeness, exclusions, missingness and survivorship-bias controls.
+- Distinguished inventory, observability, acquisition, validation, traceability, propagation, monitoring, trigger-processing and review coverage.
+- Distinguished leading, lagging, process, coverage and diagnostic indicators; prohibited causal or effectiveness claims unsupported by evidence.
+- Defined alert/revalidation backlog states, age distributions, gross intake, closure semantics and blocked/unassigned visibility.
+- Specified SLI/SLO/error-budget governance prerequisites without adopting targets, commitments, windows or thresholds.
+- Defined aggregation, segmentation, distributions, outlier disclosure, sampling and statistical uncertainty constraints.
+- Defined anti-gaming controls for denominator drift, exclusions, threshold changes, suppression, delayed ingestion, deduplication and favorable restatements.
+- Defined reproducible report lineage, publication versioning, manual adjustment traceability, corrections and audience-specific decision ceilings.
+- Added synthetic-only SCG-345–SCG-360. No fixture was executed; no live metric, telemetry, SLO, dashboard, error budget or management report was inspected or computed.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, monitoring platform, evidence repository or live assurance population was inspected.
+- No evidence collection, metric computation, monitoring access, audit, test, policy adoption, personnel appointment, risk acceptance, legal determination, external request, configuration change or D16 authorization occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.154: CROSS-PLANE SECURITY ASSURANCE METRIC DEFINITIONS, DENOMINATOR/POPULATION INTEGRITY, COVERAGE/FRESHNESS, LEADING/LAGGING INDICATORS, ALERT/REVALIDATION BACKLOG, SLI/SLO/ERROR-BUDGET GOVERNANCE PREREQUISITES, AGGREGATION/UNCERTAINTY, ANTI-GAMING, REPORT LINEAGE AND AUDIENCE-SPECIFIC DECISION LIMITS SPECIFIED. SCG-345–SCG-360 SPECIFIED ONLY; NO LIVE TELEMETRY, METRIC COMPUTATION, SLO VALIDATION, AUDIT OR TEST EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.155
+
+Perform a bounded **cross-plane security assurance independent sampling, verification coverage, test-evidence quality and effectiveness-evaluation governance audit**: define sampling frames, population reconciliation, risk-based and random selection boundaries, sample-size rationale, inclusion/exclusion controls, evidence sufficiency, test design and repeatability, control design versus operating-effectiveness distinctions, observation-period coverage, exception handling, failed/blocked/inconclusive test semantics, retest independence, assessor competence/independence, workpaper lineage, finding severity and closure evidence. Analyze convenience sampling, survivorship and selection bias, underpowered samples, cherry-picked periods, test-to-control mapping gaps, unrepeatable procedures, self-attestation presented as independent verification, remediation closure without retest and extrapolation beyond the sampled population. Map to CGI-01–CGI-38, SCG-01–SCG-360, CG-01–CG-07, G0/EP/CB/AT and Stage 134–154 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, sampling or test execution, evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, configuration change, D16 authorization or implementation.
