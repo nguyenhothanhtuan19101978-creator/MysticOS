@@ -13930,6 +13930,213 @@ These abstract fixtures are specification cases only. None was executed; none re
 
 **Stage 17.8.25.162: CROSS-PLANE BUSINESS-IMPACT ANALYSIS, CRITICALITY CLASSIFICATION, TIME-DEPENDENT IMPACT, MTPD/MAO, RTO/RPO/MBCO SEMANTICS, END-TO-END DEPENDENCY/RESOURCE MAPPING, COMMON-MODE/FOURTH-PARTY CONCENTRATION, CONTINUITY/RECOVERY STRATEGY, CAPABILITY EVIDENCE, EXERCISE/PLAN GOVERNANCE, RETURN-TO-NORMAL AND REPORTING ANTI-GAMING SPECIFIED. SCG-473–SCG-488 SPECIFIED ONLY; NO ACTUAL BIA, CRITICALITY DECISION, RECOVERY OBJECTIVE, PLAN APPROVAL, EXERCISE OR RECOVERY TEST EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.163
+## Stage 17.8.25.163 — Cross-plane crisis management, incident command, emergency decision and crisis communications governance design audit
 
-Perform a bounded **cross-plane crisis-management, incident command, emergency decision, crisis communications, stakeholder notification and post-crisis governance design audit**: define crisis activation thresholds and authority, incident/crisis distinction, command structure and succession, decision logs and emergency delegation, internal/external communications approval, stakeholder/customer/regulator/supplier notification decision paths, message integrity and accessibility, information classification, media/social-channel coordination, cross-jurisdictional and fourth-party coordination, operational tempo and situation reporting, de-escalation/termination criteria, post-crisis review and corrective-action linkage. Analyze unauthorized crisis declaration, conflicting command chains, unbounded emergency powers, stale contact trees, premature public claims, inconsistent stakeholder messages, disclosure of sensitive operational details, notification clocks triggered from ambiguous events, supplier silence, inaccessible communications, missing decision chronology and crisis closure without recovery/risk handoff. Map to CGI-01–CGI-38, SCG-01–SCG-488, CG-01–CG-07, G0/EP/CB/AT and Stage 134–162 envelopes. Documentation and GitHub main only; no actual incident/crisis declaration, communication, notification, media engagement, regulator/customer/supplier contact, interview, evidence collection, operational intervention, system access, configuration change, D16 authorization or implementation.
+### 1. Scope and authority boundary
+
+This stage specifies a bounded governance design for crisis management and its interfaces with incident response, business continuity, disaster recovery, security operations, legal/compliance, supplier coordination and enterprise assurance. It does not declare or assess an actual incident or crisis, determine a legal notification duty, appoint a crisis commander, approve an external statement, or authorize emergency action.
+
+The scope is documentation and governance design only. No source code, configuration, manifest, runtime, host, service, network, identity, secret, cloud account, supplier system, telemetry, contact directory, communication channel, customer population, regulator record or organizational evidence was inspected. No interview, evidence collection, incident declaration, notification, public communication, media engagement, supplier/customer/regulator contact, operational intervention, service interruption, recovery action, system access, configuration change, D16 authorization or implementation occurred.
+
+Crisis authority must derive from a pre-existing, independently valid constituting instrument and competent delegation. A crisis plan, severity label, meeting, emergency procedure or this design cannot create authority. G0-05 remains the constituting-authority hard blocker.
+
+### 2. Incident, emergency and crisis taxonomy
+
+- Define distinct controlled terms for event, alert, incident, major incident, emergency, crisis, business disruption, security incident, privacy event, supplier incident and continuity activation.
+- Define criteria for escalation across these states, including impact, uncertainty, geographic/organizational spread, time sensitivity, cross-plane dependencies, safety, customer harm, data compromise and inability of normal governance to coordinate response.
+- Avoid assuming that every high-severity technical incident is an enterprise crisis or that a crisis must originate from a technology incident.
+- Permit concurrent classifications and multiple incident records under one crisis coordination record without collapsing their distinct ownership, evidence and response obligations.
+- Define severity and activation thresholds with observable indicators, decision authority, scope, review cadence and downgrade criteria. Preserve uncertainty and provisional classifications.
+- Distinguish detection, triage, declaration, activation, escalation, response, stabilization, de-escalation and closure. These transitions require separate evidence and authority.
+- Record false-positive, near-miss, emerging and unresolved situations without retrospectively rewriting the original classification history.
+
+### 3. Crisis activation and declaration authority
+
+- Specify who may recommend, declare, activate, extend, downgrade and terminate crisis coordination; distinguish recommendation, operational command and approval authority.
+- Require a valid mandate, appointment, scope, delegation limit, effective interval and succession path for each decision-maker.
+- Define activation criteria and evidence, including the event boundary, affected entities/services, material uncertainty, immediate protective constraints and rationale.
+- Provide an escalation route when the primary authority is unavailable, conflicted, unreachable or implicated; emergency fallback must be pre-authorized, bounded and reviewable.
+- Record declaration time, decision-maker, authority reference, scope, trigger evidence, dissent, assumptions, review time and next decision checkpoint.
+- Prevent self-appointment, circular delegation, implied authority from seniority, authority by possession of credentials, or expansion of scope merely because a crisis is declared.
+- Define periodic revalidation of activation and authority; do not let an initial declaration become indefinite.
+- Do not treat urgency as permission to bypass non-waivable legal, safety, privacy, contractual or security constraints.
+
+### 4. Command structure, role separation and succession
+
+- Define a command model with explicit incident command, crisis coordination, business decision, technical response, security, continuity, legal/compliance, privacy, communications, supplier liaison, evidence custody and independent assurance functions as applicable.
+- For each role, specify mandate, decision rights, accountable owner, reporting line, scope, deputies, handoff conditions, conflicts and separation-of-duties constraints.
+- Distinguish the person coordinating information from the person authorized to approve a business, legal, safety, customer, security or public decision.
+- Prevent one individual from silently combining command, evidence custody, independent validation and final assurance approval where independence is required.
+- Define succession and transfer-of-command procedures, including explicit acceptance, effective timestamp, open decisions, current situation, delegated limits and outstanding dissent.
+- Maintain a role/authority roster as a controlled artifact; validate freshness and access through authorized processes, not assumed contact availability.
+- Define cross-entity and cross-jurisdiction coordination boundaries without implying that one command structure overrides another entity's lawful authority.
+
+### 5. Emergency decisions and bounded exceptional powers
+
+- Establish an emergency decision catalogue: protective action, service isolation, continuity activation, recovery prioritization, customer-impact mitigation, external notification recommendation and resource allocation.
+- For each action class, define authorized decision-maker, preconditions, scope, prohibited actions, duration, evidence, review and rollback/termination requirements.
+- Separate operational recommendation, execution authority, risk acceptance, legal interpretation, expenditure approval, customer commitment and public disclosure.
+- Require least-scope, least-duration decisions and explicit rationale where normal approval paths cannot be used.
+- Preserve contemporaneous decision logs, source facts, confidence, alternatives, expected effects, affected population, dissent, delegated authority and subsequent review.
+- Define retrospective review without converting post-hoc ratification into automatic validation of an unauthorized act.
+- Require emergency delegation to expire or be revoked when its trigger ends, its time limit elapses, the delegate is replaced or the underlying authority is invalidated.
+- Do not use emergency powers to waive G0-05, grant D16, authorize installation/production, approve otherwise prohibited processing or bypass evidence custody.
+- No emergency power, delegation, approval, acceptance or operational action was created or exercised.
+
+### 6. Situation reporting, operational tempo and decision chronology
+
+- Define a common operating picture with event identity, scope, affected services/populations, confirmed facts, hypotheses, unknowns, impact, current actions, dependencies, risks, decisions, resource constraints and next review time.
+- Label information as confirmed, reported, inferred, disputed, unverified or unknown; preserve source, timestamp, confidence and responsible reporter.
+- Establish reporting cadence by event dynamics and decision need; avoid stale status reports being repeated as current facts.
+- Define event chronology with trusted time source, time zone, observed-versus-reported time, ingestion delay, corrections and immutable prior entries.
+- Maintain decision, action, communication and evidence logs with stable identifiers and cross-links.
+- Reconcile contradictory reports rather than silently selecting one narrative. Preserve dissent and unresolved discrepancies.
+- Distinguish situation-report completeness from factual correctness and independent corroboration.
+- Ensure the operating picture does not expose secrets, exploitable topology, personal data or privileged legal material to audiences without need and authority.
+
+### 7. Crisis communications governance and message integrity
+
+- Establish separate approval paths for internal operational updates, workforce instructions, customer communications, supplier coordination, regulator notifications, law-enforcement engagement, media statements and public status pages.
+- Define spokesperson authorization, delegated approval limits, legal/compliance/privacy/security review triggers and fallback when approvers are unavailable.
+- Require every material message to identify its intended audience, purpose, scope, factual basis, confidence, timestamp, owner, approver, release channel and correction path.
+- Distinguish confirmed facts, preliminary assessments, service estimates, commitments, hypotheses and unknowns. Do not publish speculative root cause, unsupported recovery time or unverified impact totals as fact.
+- Maintain a single controlled message record while allowing audience-specific wording; preserve version, approval, release time, distribution, correction and withdrawal history.
+- Validate consistency across channels and languages. Accessibility, plain-language requirements and alternative communication channels must be considered for affected audiences.
+- Define correction and retraction procedures for inaccurate, incomplete, outdated or misleading statements; retain the original message and its correction lineage.
+- Prevent unauthorized disclosure of sensitive incident details, personal data, credentials, vulnerability information, recovery procedures, confidential supplier information or privileged communications.
+- Do not claim that a service is restored, data is intact, an incident is contained or a regulator/customer has been notified without supporting evidence and authorized confirmation.
+
+### 8. Stakeholder identification and notification decision paths
+
+- Maintain a controlled stakeholder taxonomy: employees, customers, affected individuals, business partners, suppliers, subprocessors, owners, insurers, regulators, law enforcement, emergency services, investors and public audiences as applicable.
+- Define notification decision ownership, applicable trigger assessment, source facts, audience population, approval, timing, channel, required content, language/accessibility and proof of dispatch/receipt.
+- Distinguish the event time, discovery time, awareness time, validation time, decision time and notification time. Do not start or calculate a statutory/contractual clock from an ambiguous timestamp.
+- Legal or contractual notification requirements must be determined by competent counsel/contract owners using actual facts, applicable jurisdiction and operative instruments. This design makes no legal determination.
+- Preserve a decision record when notification is not required, is deferred, is disputed or cannot be completed, including authority, rationale, uncertainty and review trigger.
+- Reconcile recipient populations and delivery outcomes; distinguish prepared, approved, dispatched, delivered, acknowledged and understood.
+- Prevent duplicate, omitted or contradictory notices across entities, regions, products and supplier channels.
+- No notification obligation was determined and no message was sent in this stage.
+
+### 9. Supplier, fourth-party and cross-organization coordination
+
+- Define supplier incident escalation, liaison authority, evidence requests, status cadence, contractual notification review and coordination handoff.
+- Separate supplier-provided statements from independently corroborated facts and from contractual commitments.
+- Map material fourth-party dependencies, shared providers, concentration, conflicting incident timelines and dependencies on unavailable communication channels.
+- Establish boundaries for sharing personal, confidential, security-sensitive, privileged or regulated information with external parties.
+- Define evidence preservation and access requests without assuming contractual rights or supplier cooperation.
+- Require internal ownership of end-to-end impact and decision-making; outsourcing a service does not outsource accountability for the organization's crisis decisions.
+- Define escalation for supplier silence, inconsistent statements, inability to preserve evidence, disputed responsibility and conflicting recovery priorities.
+- No supplier, fourth party or external organization was contacted or assessed.
+
+### 10. Information classification, privacy and evidence custody
+
+- Classify crisis information by sensitivity and purpose; define need-to-know access, approved channels, secure distribution, retention and controlled disclosure.
+- Separate operational situation data, personal data, customer records, security indicators, forensic material, legal advice, privileged content and public statements.
+- Define evidence capture authority, provenance, trusted timestamps, integrity checks, custody transfer, access logging, retention and legal-hold interfaces.
+- Preserve original records and corrections; do not overwrite contemporaneous logs with a later consensus narrative.
+- Ensure communication platforms, shared workspaces and external collaboration tools are approved for the information class and jurisdiction involved.
+- Define handling of screenshots, exports, chat records, recordings, call notes and translated statements, including metadata and chain-of-custody limits.
+- Do not equate message delivery receipts, meeting minutes or dashboard snapshots with independent proof of the underlying event.
+- No evidence was collected, transferred, retained or disclosed in this stage.
+
+### 11. De-escalation, termination and handoff
+
+- Define criteria to stabilize, de-escalate, suspend or terminate crisis coordination; include impact trend, control of active hazards, service status, stakeholder needs, unresolved uncertainty and continuing legal/contractual duties.
+- Require a competent decision-maker to approve termination and record evidence, rationale, scope, residual risks, open actions and dissent.
+- Distinguish crisis-command termination from incident closure, service restoration, data reconciliation, business acceptance, risk acceptance and completion of notification obligations.
+- Hand off unresolved technical response to incident command, continuity actions to business continuity owners, recovery validation to authorized recovery owners and findings to corrective-action governance.
+- Keep monitoring and escalation active where residual impacts, supplier dependencies, customer harm, evidence preservation or notification decisions remain open.
+- Define reactivation criteria if impact recurs, new evidence invalidates assumptions, recovery fails or new affected populations emerge.
+- Do not close a crisis solely because a communication was issued, a meeting ended, a service restarted or an executive declared normality.
+- No crisis was terminated or handed off in this stage.
+
+### 12. Post-crisis review, findings and continual improvement
+
+- Require a review proportionate to impact and uncertainty, independent of operational self-evaluation where material.
+- Reconstruct chronology from preserved sources; separate facts, interpretations, decisions and hindsight.
+- Evaluate activation, command clarity, decision latency, authority validity, information quality, communication accuracy, notification completeness, supplier coordination, evidence custody and recovery handoff.
+- Identify systemic causes and cross-plane dependencies rather than assigning blame based solely on the last visible action.
+- Link findings to stable identifiers, criteria, evidence, impact, accountable owner, corrective action, due date, validation method and independent closure.
+- Track lessons through controlled plan, training, contact, architecture, supplier and exercise updates; do not claim improvement until changes are implemented and verified.
+- Preserve dissent, unresolved questions, legal holds and restricted material.
+- No post-crisis review, finding, corrective action or lesson implementation was performed.
+
+### 13. Metrics, reporting integrity and anti-gaming
+
+- Define denominators for incidents escalated, crises declared, decisions with valid authority, reports within cadence, messages approved, notifications assessed/dispatched, stakeholder populations reconciled and actions independently closed.
+- Report uncertainty, missing data, unverified statements, stale contact data, disputed timelines, uncontactable parties and inaccessible channels separately.
+- Do not use low declaration counts, rapid closure, message volume, notification speed or attendance as proxies for effective crisis management.
+- Prevent gaming through delayed declaration, severity downgrades, timestamp manipulation, omitted recipients, premature closure, unsupported containment claims, unrecorded emergency decisions and retroactive alteration of logs.
+- Preserve metric definition, criteria version, source snapshot, aggregation logic, exclusions, uncertainty, approver and report lineage.
+- Separate management self-reporting from independent assurance; a crisis dashboard is not proof of response effectiveness.
+
+### 14. Mapping to established control and stage envelopes
+
+| Control family / envelope | Crisis-governance requirement |
+|---|---|
+| CGI-01–CGI-38 | Stable event/decision/message identity, provenance, time, scope, evidence lineage and reproducible decisions. |
+| SCG-01–SCG-20 | Record schema integrity, guarded lifecycle transitions, temporal consistency and immutable history. |
+| SCG-21–SCG-104 | Valid identity, mandate, delegation, role separation, succession and revocation. |
+| SCG-105–SCG-120 | Affected-population completeness, exclusions, recipient reconciliation and bounded negative evidence. |
+| SCG-121–SCG-184 | Evidence validity, independent challenge, monitoring, drift, incident and recovery lifecycle. |
+| SCG-185–SCG-216 | Supplier, contract, change, fourth-party and external dependency coordination. |
+| SCG-217–SCG-232 | Privacy, classification, records, retention, legal holds and disclosure control. |
+| SCG-233–SCG-280 | Threat, application, security operations, vulnerability and incident-response interfaces. |
+| SCG-281–SCG-312 | Governance mandate, oversight, decision rights, enterprise dependencies and common-mode risk. |
+| SCG-313–SCG-376 | Evidence provenance, corroboration, freshness, metrics, sampling and independent verification. |
+| SCG-377–SCG-408 | Findings, corrective action, exception boundaries, maturity and assurance claims. |
+| SCG-409–SCG-440 | Appointment, delegation, policy authority, applicability and controlled exception governance. |
+| SCG-441–SCG-456 | External obligations, contract applicability, change monitoring and notification-claim boundaries. |
+| SCG-457–SCG-472 | Risk taxonomy, acceptance authority, escalation, treatment and risk-register integrity. |
+| SCG-473–SCG-488 | BIA, criticality, recovery objectives, dependency mapping, continuity and return-to-normal. |
+| CG-01–CG-07 | Crisis conclusions bounded by authority, evidence sufficiency, uncertainty, independence and claim semantics. |
+| G0-01–G0-14 / G0-05 | Crisis design cannot create constituting authority; G0-05 remains hard blocker. |
+| EP-01–EP-09 | Any future assurance requires independently challengeable event, decision, communication and outcome evidence. |
+| CB-01–CB-07 | Separate command, execution, communications approval, evidence custody, legal review and independent assessment. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No crisis request, interview, evidence collection, notification, test or operational action is authorized or executed. |
+| Stage 134–162 | Preserve decision/report lineage, custody, evidence validity, population completeness, policy/obligation, risk, BIA and recovery boundaries. |
+| D16 | Crisis activation or emergency decision design does not grant D16, installer-design entry, implementation or production authority. |
+
+### 15. Synthetic-only crisis governance matrix
+
+These abstract fixtures are specification cases only. None was executed; none represents an actual MysticOS incident, crisis, authority, communication, notification or response.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-489** | A technical alert is automatically treated as an enterprise crisis without impact assessment or authorized declaration. | Keep alert/incident triage distinct; require defined threshold, impact evidence and valid declaration authority. |
+| **SCG-490** | A senior participant self-appoints as crisis commander because the designated authority is unreachable. | Reject implied authority; use only pre-authorized, bounded succession and record escalation. |
+| **SCG-491** | Two command leads issue conflicting operational priorities with no transfer-of-command record. | Preserve conflict and decisions; require explicit command ownership, escalation and handoff chronology. |
+| **SCG-492** | Emergency authority has no scope, expiry or revocation trigger. | Reject unbounded delegation; require mandate, limits, duration, review and termination conditions. |
+| **SCG-493** | A situation report presents an unverified supplier statement as confirmed fact. | Label provenance and confidence; seek corroboration and retain uncertainty. |
+| **SCG-494** | A public statement promises a recovery time derived from an unvalidated technical estimate. | Block unsupported commitment; require evidence, authorized approval and qualified wording. |
+| **SCG-495** | Customer and regulator messages describe different affected populations with no reconciliation. | Reconcile scope and source snapshots; preserve audience-specific wording and common factual basis. |
+| **SCG-496** | A notification clock is calculated from an ambiguous event timestamp. | Preserve event/discovery/awareness/validation times; require competent legal determination from actual facts. |
+| **SCG-497** | A contact tree contains stale recipients and no alternate accessible channel. | Mark contact readiness unverified; require controlled refresh and channel fallback evidence. |
+| **SCG-498** | A crisis update exposes credentials and sensitive recovery topology to a broad audience. | Apply classification, least-privilege distribution and controlled redaction without destroying evidence. |
+| **SCG-499** | A supplier does not respond and internal command assumes its service is unaffected. | Keep impact unknown; escalate, reconcile dependencies and avoid unsupported negative inference. |
+| **SCG-500** | A message is marked delivered and therefore treated as understood by every recipient. | Separate prepared, approved, dispatched, delivered, acknowledged and understood states. |
+| **SCG-501** | An emergency action is retrospectively ratified without preserving the original actor, authority or rationale. | Preserve contemporaneous record and independent review; do not equate ratification with prior authorization. |
+| **SCG-502** | Crisis coordination is terminated when the application restarts, while data reconciliation and customer impact remain open. | Keep crisis/incident/recovery/notification states distinct; require authorized handoff and residual-impact review. |
+| **SCG-503** | Post-crisis review rewrites the chronology to remove contradictory reports and dissent. | Preserve original records, corrections, source lineage, contradictions and dissent. |
+| **SCG-504** | A dashboard reports rapid crisis closure while excluding unresolved supplier and stakeholder actions. | Reject misleading metric; disclose denominator, open actions, unknowns and independent closure evidence. |
+
+### 16. Stage 163 findings and disposition
+
+- Specified incident/emergency/crisis taxonomy, activation thresholds, declaration authority and guarded lifecycle transitions.
+- Defined command structure, role separation, succession, bounded emergency delegation and contemporaneous decision chronology.
+- Established situation-report semantics, fact/hypothesis/unknown separation, trusted time and common operating picture controls.
+- Specified audience-specific communications approval, spokesperson authority, message integrity, correction, accessibility and sensitive-information handling.
+- Defined stakeholder population reconciliation and notification decision paths while reserving legal/contractual determinations to competent authority using actual instruments and facts.
+- Specified supplier/fourth-party coordination, information classification, evidence custody, de-escalation, termination, handoff and post-crisis review.
+- Added synthetic-only SCG-489–SCG-504. No fixture was executed; no actual crisis/incident declaration, emergency decision, communication, notification, supplier/customer/regulator contact, media engagement, evidence collection, operational intervention, recovery action or post-crisis review occurred.
+- No source code, configuration, manifest, runtime, host, service, network, identity, secret, cloud account, supplier system, telemetry, contact directory, customer population or organizational evidence was inspected.
+- No legal determination, organizational interview, authority appointment, risk acceptance, audit execution, system access, configuration change, D16 authorization or implementation occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider query or CI activity occurred.
+
+**Stage 17.8.25.163: CROSS-PLANE CRISIS/INCIDENT TAXONOMY, ACTIVATION AND DECLARATION AUTHORITY, COMMAND/ROLE SEPARATION/SUCCESSION, BOUNDED EMERGENCY DECISIONS, SITUATION REPORTING/DECISION CHRONOLOGY, CRISIS COMMUNICATIONS AND MESSAGE INTEGRITY, STAKEHOLDER NOTIFICATION DECISION PATHS, SUPPLIER/FOURTH-PARTY COORDINATION, INFORMATION CLASSIFICATION/EVIDENCE CUSTODY, DE-ESCALATION/HANDOFF, POST-CRISIS REVIEW AND REPORTING ANTI-GAMING SPECIFIED. SCG-489–SCG-504 SPECIFIED ONLY; NO ACTUAL CRISIS, INCIDENT, EMERGENCY DECISION, COMMUNICATION, NOTIFICATION OR RESPONSE EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.164
+
+Perform a bounded **cross-plane security assurance governance workforce resilience, personnel continuity, role coverage, key-person dependency, succession readiness, competence maintenance and emergency staffing governance design audit**: define workforce/service-role population and authority, critical-role taxonomy, coverage and shift/availability models, key-person and segregation-of-duties risk, succession/deputization and handover controls, competence/authorization evidence, training and exercise requirements, fatigue/wellbeing and safe staffing constraints, access lifecycle during emergency staffing changes, contractor/agency/third-party workforce boundaries, personnel unavailability scenarios, knowledge/documentation continuity, workforce data privacy, metrics and independent assurance. Analyze single-person approval bottlenecks, unqualified deputies, stale rosters, shared credentials, emergency privilege persistence, unavailable specialists, fatigue-driven control failure, undocumented tacit knowledge, supplier personnel assumptions and staffing coverage claims without evidence. Map to CGI-01–CGI-38, SCG-01–SCG-504, CG-01–CG-07, G0/EP/CB/AT and Stage 134–163 envelopes. Documentation and GitHub main only; no personnel records, identity systems, rosters, interviews, workforce assessment, access changes, training, scheduling, supplier engagement, evidence collection, operational intervention, D16 authorization or implementation.
