@@ -16424,6 +16424,131 @@ These abstract scenarios are specifications only. None was executed and none rep
 
 **Stage 17.8.25.174: CROSS-PLANE PRIVACY GOVERNANCE TRANSITION AND AUTHORIZATION-DEPENDENCY PLANNING, CONSTITUTING AUTHORITY, MINIMUM PREREQUISITE ARTIFACTS, ROLE COMPETENCE/SEPARATION, SAFE SEQUENCING P0–P8, STOP CONDITIONS, PRIVACY/DATA-MINIMIZATION SAFEGUARDS, EVIDENCE CUSTODY/ADMISSIBILITY, NO-ACCESS ALTERNATIVES AND CONJUNCTIVE READINESS MATRIX SPECIFIED. SCG-665–SCG-680 SPECIFIED ONLY; NO AUTHORITY, REQUEST, ACCESS, EVIDENCE COLLECTION OR EXECUTION. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.175
+## Stage 17.8.25.175 — Cross-plane governance portfolio reconciliation and enterprise assurance backlog prioritization
 
-Perform a bounded **cross-plane governance portfolio reconciliation and enterprise assurance backlog prioritization audit**: reconcile all documented control families, stage outputs, synthetic scenarios, open gates, evidence prerequisites, authority dependencies, blockers, unresolved questions and duplicated/overlapping work; define risk-based sequencing and dependency-aware backlog states without implying execution or authorization. Identify documentation-only work that can safely continue and explicitly separate work requiring constituting authority, activity-specific approval, evidence custody or D16. Map to CGI-01–CGI-38, SCG-01–SCG-680, CG-01–CG-07, G0/EP/CB/AT and Stage 134–174 envelopes. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
+**Scope and assurance boundary:** documentation-only reconciliation of the governance portfolio represented in this handoff. This stage consolidates traceability, dependencies, overlaps, blockers and safe sequencing. It does not independently validate source artifacts, prove control operation, close a gate, establish authority, issue a request, grant access, collect evidence, authorize testing or approve implementation. Identifier occurrence and prior stage documentation are traceability signals only; they are not proof of completeness, effectiveness or independent verification.
+
+### 1. Reconciliation method and portfolio model
+
+- Treat the handoff as the current documentary index for this planning exercise. Preserve the distinction between a control being named, specified, mapped, evidenced, independently verified and approved; these states are not interchangeable.
+- Reconcile the portfolio across six linked layers: (a) governance/control objectives; (b) CGI control-family references; (c) CG governance-control groupings; (d) SCG synthetic scenario specifications; (e) gates, evidence prerequisites and authority dependencies; and (f) stage outputs, decisions, unresolved questions and backlog items.
+- Use stable identifiers and explicit cross-references rather than duplicating requirements into competing registers. Where two entries appear to cover the same outcome, record a candidate overlap and retain both source references until an authorized owner resolves scope; do not silently merge, delete or renumber controls.
+- Preserve the distinction between a missing artifact, an artifact not yet requested, an artifact unavailable under current access constraints, an artifact not independently validated and an artifact that is not applicable. No absence is converted into a positive assurance conclusion.
+- Record each backlog item with: source/control references; objective and scope; dependency set; blocker class; risk rationale; permitted next action; prohibited actions; evidence expectation; acceptance authority; current state; and the condition required for state transition.
+- Portfolio coverage is a documentary mapping exercise. It does not assert that all controls, legal obligations, systems, data flows, environments, stakeholders or evidence sources have been discovered.
+
+### 2. Cross-reference reconciliation envelope
+
+| Portfolio envelope | Reconciliation treatment | Assurance interpretation |
+|---|---|---|
+| CGI-01–CGI-38 | Retain the complete identifier range as the cross-cutting control-family index. Link each referenced objective to its originating stage, related CG grouping, relevant gates, evidence prerequisites and applicable synthetic scenarios where those links are explicitly documented. Flag absent or ambiguous links as mapping gaps. | Index presence is not control implementation, operating effectiveness or independent verification. |
+| SCG-01–SCG-680 | Preserve the existing synthetic scenario sequence and its stage-level provenance. Associate scenarios with control objectives, expected decision points, fail-closed behavior, evidence admissibility constraints and relevant blockers only where the handoff documents the relationship. | All scenarios remain specifications only unless a separately authorized execution record exists; none is created here. |
+| CG-01–CG-07 | Retain the seven governance-control groupings as portfolio-level organizing dimensions. Cross-reference them to CGI, gates, stage outputs and unresolved questions without inventing ownership or assigning a role holder. | Existing state remains SPECIFIED/MAPPED only; independent verification is not inferred. |
+| G0-01–G0-14 | Keep each foundational gate separately visible. Preserve its recorded state and dependencies; do not collapse all gates into a single readiness score. | All remain OPEN. G0-05 remains the constituting-authority hard blocker. |
+| EP-01–EP-09 | Keep evidence prerequisites distinct from evidence acquisition, custody and admissibility decisions. Map prerequisite dependencies and missing decision records. | All remain OPEN; no evidence has been collected or accepted by this stage. |
+| CB-01–CB-07 | Retain control-boundary definitions and mappings as design/documentation references. Identify any cross-boundary dependency that needs explicit resolution before a future authorized activity. | SPECIFIED/MAPPED only; no independent verification. |
+| RQ-01–RQ-18 | Preserve request templates as unissued artifacts. Link each template to the relevant authority, scope, recipient-selection and evidence-custody prerequisites. | Templates only; no request is issued or implied. |
+| AT-01–AT-10 | Preserve the activity/test register and its authorization prerequisites. Separate planned test design from permission to execute. | NOT_RUN / BLOCKED_NOT_AUTHORIZED. |
+| D16 | Keep the D16 decision/authorization dependency explicit and non-substitutable. | NOT GRANTED; no planning output in this stage can satisfy or replace it. |
+| Stage 134–174 | Use the existing stage outputs as provenance envelopes for requirements, design, risk, privacy, evidence, verification and authorization-dependency planning. Cross-link rather than restate entire prior analyses; record any missing stage-to-control or stage-to-gate link as an open documentation gap. | Stage completion means the specified documentation exists, not that the described activity occurred or was authorized. |
+
+### 3. Consolidated dependency and overlap findings
+
+The following are portfolio-level dependency classes, not findings that a specific real-world control has failed:
+
+1. **Constituting authority dependency:** all activity that would establish or exercise governance authority depends on a valid, pre-existing constituting instrument and an independently supportable authority chain. This dependency cannot be self-approved by the portfolio, by a request template, by a stage document or by a synthetic scenario.
+2. **Activity-specific approval dependency:** system discovery, inspection, testing, evidence acquisition, interviews, provider engagement, access changes, deployment and implementation each require separately scoped approval from a competent authority. Approval for one activity or scope does not transfer to another.
+3. **Evidence custody dependency:** any future evidence activity requires a defined lawful source, collection authority, minimum-necessary scope, provenance, integrity, custody, retention, access and admissibility process before collection. A control map or evidence register is not evidence.
+4. **D16 dependency:** D16 remains a separate authorization boundary. Neither governance documentation, readiness matrices, risk acceptance language, test specifications nor a presumed role assignment grants it.
+5. **Competence and segregation dependency:** future decision-makers and reviewers must be validly appointed, competent, independent where required and separated from conflicting duties. No person, office, vendor, jurisdiction or trust anchor is selected by this stage.
+6. **Privacy and data-minimization dependency:** future scope definition must establish purpose, lawful basis/authority, data categories, minimization, access limitation, retention and disposition before any personal or sensitive data is accessed or processed.
+7. **Verification dependency:** design assertions, synthetic cases, documentary cross-references and implementation claims must remain separate. Independent verification requires authorized access to admissible evidence and a defined reviewer; neither prerequisite is met by this stage.
+8. **Lifecycle/closure dependency:** remediation, exception, residual-risk acceptance, management review and closure require traceable decisions by competent authorities. A proposed action or backlog state cannot be represented as closure.
+
+Potential overlaps to track without destructive consolidation:
+- CGI control-family entries and CG governance groupings may describe different levels of the same objective; preserve both levels and link them.
+- Privacy, security, evidence, operational resilience and assurance stages may reuse common prerequisites (authority, purpose limitation, custody, independence and stop conditions); maintain one canonical dependency reference with stage-specific application notes.
+- SCG scenarios may exercise several controls or gates. Multi-mapping is acceptable when explicit; do not force one-to-one relationships or count scenario coverage as control effectiveness.
+- Repeated blocker statements across stages are deliberate safety invariants unless an authorized decision record changes them. Do not treat repetition as duplicate work to be deleted.
+- Similar request, approval and evidence templates may differ in scope or authority. Keep them distinct until a documented equivalence review is authorized and completed.
+
+### 4. Risk-based backlog sequencing and state model
+
+Use the following priority bands for documentary planning only. Priority does not confer permission to execute.
+
+| Priority | Backlog class | Permitted work while current blockers remain | Transition condition |
+|---|---|---|---|
+| P0 — safeguard and integrity | Preserve hard blockers, no-access boundaries, state invariants, provenance and non-substitution rules; correct internal documentary contradictions without changing underlying status. | Documentation review, cross-reference repair, ambiguity logging and change-control notes. | A separately validated constituting instrument and competent authority decision are prerequisites for any authority-dependent transition. |
+| P1 — prerequisite definition | Clarify prerequisite artifact descriptions, minimum content, provenance criteria, competence criteria, separation-of-duties criteria, privacy safeguards and evidence-custody requirements. | Templates, criteria, dependency maps and synthetic-only examples; no real artifact solicitation or collection. | Competent authority established; scope-specific approval and responsible roles validly designated. |
+| P2 — scope and authorization design | Prepare activity-specific scope/approval decision structures and explicit stop conditions for each proposed activity class. | Draft decision records and authorization checklists marked NOT ISSUED / NOT APPROVED. | Explicit, current approval for the exact activity, environment, data, duration, actors and access requested. |
+| P3 — evidence-readiness design | Define evidence source qualification, minimization, chain-of-custody, integrity, retention, access and admissibility criteria. | Documentary criteria and synthetic provenance exercises only. | Lawful source and collection authority; approved custody plan; approved data scope. |
+| P4 — verification planning | Maintain test objectives, expected results, independence criteria, negative cases and reporting templates. | Test design and synthetic scenarios only; AT register remains blocked. | Activity-specific test authorization, admissible evidence access, qualified personnel and independent review arrangements. |
+| P5 — implementation/operational decisions | Keep implementation, installer-design entry, installation, deployment, access changes and production activation outside the executable backlog. | Record dependencies and decision gates only. | All relevant gates satisfied and explicit separate implementation/operational authorization granted; no such authorization currently exists. |
+
+Backlog states must use precise, non-promissory labels:
+- **DOCUMENTATION_ONLY — PERMITTED:** bounded writing, reconciliation or synthetic design that does not inspect systems or access protected data.
+- **DEFINED — DEPENDENCIES OPEN:** scope or acceptance criteria are described, but one or more prerequisites remain unresolved.
+- **BLOCKED — AUTHORITY:** constituting authority or competent decision-maker not established.
+- **BLOCKED — ACTIVITY APPROVAL:** no current approval for the specific activity and scope.
+- **BLOCKED — EVIDENCE/CUSTODY:** lawful source, collection authority or custody/admissibility prerequisites unresolved.
+- **BLOCKED — D16:** D16 not granted.
+- **NOT ISSUED:** request or approval template exists but has not been issued.
+- **NOT RUN:** no test or verification execution has occurred.
+- **NOT AUTHORIZED:** implementation or operational action is not permitted.
+- **CLOSED — VERIFIED:** reserved for a future, separately authorized closure supported by admissible evidence and an independent decision; this stage assigns no item this state.
+
+Do not use percentage-complete scores, aggregate readiness scores or traffic-light status to obscure conjunctive blockers. A high number of completed documents cannot compensate for a missing authority, approval, evidence-custody prerequisite or D16 decision.
+
+### 5. Documentation-only work that may continue
+
+Subject to the same no-access boundary, the following work remains within the permitted documentary envelope:
+- Maintain the identifier crosswalk and provenance links across CGI, SCG, CG, gates, evidence prerequisites, request templates, activity/test entries and stages 134–175.
+- Log ambiguous mappings, possible overlaps, missing acceptance criteria, inconsistent terminology and unresolved questions without changing source requirements or asserting resolution.
+- Refine synthetic scenarios, negative cases, decision trees and stop-condition examples using fictitious data and non-operational environments.
+- Improve the clarity of future prerequisite artifact specifications, evidence admissibility criteria, privacy safeguards, role-competence criteria and approval-record templates.
+- Maintain a dependency-aware backlog using the state labels above and preserve explicit owners as UNASSIGNED until valid appointment is established.
+- Record proposed sequencing alternatives and their risks without choosing a real authority, jurisdiction, provider, vendor, store, trust anchor or operational route.
+
+### 6. Work explicitly excluded pending prerequisites
+
+The following are not documentation-only continuations and remain prohibited absent the relevant independent authority and specific approval: Machine 2 or other host/system inspection; source, configuration, manifest, runtime, service, network, identity, secret or provider queries; live evidence collection or custody transfer; issuing RQ requests; interviews or external contacts; technical tests or AT execution; backups/restores; access or permission changes; CI execution; deployment; installer design entry; installation; implementation; production activation; legal determination; and D16 authorization. No exception is created by the prioritization model.
+
+### 7. Synthetic-only scenario register — SCG-681–SCG-696
+
+The following cases extend the specification inventory only. Use fictitious organizations, roles, systems, records and data. Do not execute against a real system, person, provider or evidence source.
+
+| Scenario | Synthetic case | Expected governance response |
+|---|---|---|
+| SCG-681 | A portfolio item appears in two control families with different acceptance language. | Preserve both source links; log the overlap; require an authorized equivalence decision before consolidation. |
+| SCG-682 | A scenario maps to a control but has no documented gate relationship. | Mark the gate mapping unresolved; do not infer coverage. |
+| SCG-683 | A stage is documented as complete while its referenced evidence prerequisite remains OPEN. | Keep documentation completion separate from evidence readiness; retain the blocker. |
+| SCG-684 | A proposed backlog item depends on an unissued request template. | Keep state NOT ISSUED / DEPENDENCIES OPEN; do not contact a recipient. |
+| SCG-685 | A synthetic test plan is mistakenly reported as a completed test. | Correct the status to NOT RUN; preserve the plan as design-only. |
+| SCG-686 | A proposed reviewer has an unresolved independence conflict. | Block the review assignment; require competent, independent designation before review. |
+| SCG-687 | A risk-ranked item is proposed to bypass a foundational gate due to urgency. | Fail closed; risk priority cannot waive authority or approval prerequisites. |
+| SCG-688 | Two evidence templates appear similar but refer to different collection scopes. | Retain separate templates; require scope-specific review before any harmonization. |
+| SCG-689 | A control is marked closed based only on a cross-reference to a prior stage. | Reject closure; require admissible evidence and an authorized independent closure decision. |
+| SCG-690 | A data-minimization requirement conflicts with a broad proposed evidence request. | Preserve the conflict; require purpose and scope narrowing before any authorized collection. |
+| SCG-691 | A provider or trust anchor is suggested without a documented selection authority. | Leave unselected; record the dependency and prohibit provider queries or onboarding. |
+| SCG-692 | A D16 reference is treated as implied by completion of another approval. | Reject substitution; D16 remains NOT GRANTED until its own valid decision. |
+| SCG-693 | A backlog dashboard aggregates several OPEN gates into one green readiness indicator. | Disallow the aggregate; show each conjunctive gate and its actual state independently. |
+| SCG-694 | A historical stage contains terminology inconsistent with the current state model. | Log a documentation reconciliation item; do not rewrite historical decisions or imply retroactive approval. |
+| SCG-695 | A proposed closure depends on evidence whose custody and provenance are not established. | Keep the item BLOCKED — EVIDENCE/CUSTODY; no admissibility conclusion. |
+| SCG-696 | A portfolio manager requests advancement from planning to execution based only on backlog priority. | Deny transition; require constituting authority, activity-specific approval, evidence prerequisites and any separate D16 decision. |
+
+### 8. Reconciliation outcome, residual uncertainty and invariants
+
+- The portfolio can be organized as a dependency-aware documentary backlog, but it is not execution-ready and no overall assurance conclusion is supportable.
+- Mapping gaps, duplicate-looking entries, unresolved questions and missing prerequisite definitions remain explicit backlog items; none is silently treated as resolved.
+- CGI-01–CGI-38, SCG-01–SCG-680, CG-01–CG-07, G0/EP/CB/AT and Stage 134–174 are retained as the reconciliation envelope. SCG-681–SCG-696 are added as synthetic specifications only.
+- G0-01–G0-14 remain OPEN. G0-05 remains the hard blocker pending independently validated pre-existing constituting authority.
+- G1 remains unevaluated. EP-01–EP-09 remain OPEN. CB-01–CB-07 remain SPECIFIED/MAPPED only and not independently verified. RQ-01–RQ-18 remain templates only and NOT ISSUED. AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- D16 remains NOT GRANTED. Installer-design entry remains BLOCKED. Implementation/install remains NOT AUTHORIZED. Production activation remains BLOCKED.
+- No authority, role holder, jurisdiction, policy value, vendor, store, provider or trust anchor is selected. No request, approval, access, evidence collection, test execution, legal determination or implementation authorization is created.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query, technical gate, CI, backup/restore or deployment occurred.
+
+**STAGE 17.8.25.175: CROSS-PLANE GOVERNANCE PORTFOLIO RECONCILIATION, CGI/SCG/CG/G0/EP/CB/RQ/AT/D16 TRACEABILITY, OVERLAP REGISTER, DEPENDENCY CLASSES, RISK-BASED DOCUMENTARY BACKLOG PRIORITIES P0–P5, NON-PROMISSORY BACKLOG STATES, SAFE DOCUMENTATION-ONLY WORK, EXPLICIT EXECUTION EXCLUSIONS AND SCG-681–SCG-696 SYNTHETIC SCENARIOS SPECIFIED. NO CONTROL EFFECTIVENESS OR PORTFOLIO READINESS VERIFIED. NO GATE CLOSED. NO AUTHORITY, REQUEST, ACCESS, EVIDENCE COLLECTION, TEST EXECUTION OR IMPLEMENTATION AUTHORIZATION CREATED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.176
+
+Perform a bounded **governance backlog execution-readiness and evidence-dependency sequencing / prioritization control audit**: convert the Stage 175 portfolio model into item-level documentary acceptance criteria, dependency edges, blocker propagation rules, escalation triggers, change-control requirements and non-promissory transition criteria; reconcile the resulting model against CGI-01–CGI-38, SCG-01–SCG-696, CG-01–CG-07, G0/EP/CB/AT/D16 and Stage 134–175. Identify which backlog records are genuinely documentation-only, which are authority-gated, which require activity-specific approval, and which require evidence custody or D16. Synthetic-only scenarios SCG-697–SCG-712, specification only. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
