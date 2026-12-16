@@ -8645,3 +8645,280 @@ These are specification fixtures only. None was executed; they do not describe o
 ### Next stage — 17.8.25.139
 
 Perform a bounded **cross-plane data completeness, reconciliation and negative-evidence assurance audit**: specify declared source universes, acquisition boundaries, expected-versus-observed inventories, pagination/cursor exhaustion, tombstones and deletion visibility, partial/failed extraction, duplicate and orphan detection, independent count/digest reconciliation, coverage denominators, unknown/unreachable sources, negative-evidence limits and completeness claim qualification. Analyze shared inventory APIs, common filters, hidden partitions, retention expiry, provider-side omission and one-sided reconciliation as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-104, CG-01–CG-07, G0/EP/CB/AT and Stage 134–138 report/custody/control-plane/identity/temporal envelopes. Documentation and GitHub main only; no live source discovery, provider query, evidence acquisition, account access, data enumeration, deletion/restore, tests, D16 authorization or implementation.
+
+
+---
+
+## Stage 17.8.25.139 — Cross-plane data completeness, reconciliation and negative-evidence assurance audit
+
+**Scope:** bounded documentation-only specification for defining source universes and acquisition boundaries, reconciling expected and observed inventories, proving pagination/cursor exhaustion, representing partial extraction and inaccessible sources, detecting duplicates/orphans, and qualifying completeness and negative-evidence claims across the eight Stage 136 planes. This stage does not discover, query, enumerate, acquire, export, delete, restore or inspect any live source or dataset.
+
+### 1. Source universe and claim boundary
+
+A completeness claim is meaningful only against an explicitly declared universe. Each claim MUST bind:
+- Claim ID, owner/mandate, purpose and bounded subject matter.
+- Source-universe definition and version, including inclusion/exclusion criteria.
+- Source classes, systems/domains, partitions, tenants, namespaces, accounts or repositories in scope, expressed only where authorized and known.
+- Relevant time interval, event-time/knowledge-time semantics and temporal cutoff.
+- Expected object/event types, lifecycle states and relationships.
+- Acquisition method, query/filter specification, schema/API version and extraction tool/build.
+- Known unavailable, unknown, excluded, unsupported or inaccessible sources.
+- Expected inventory basis, its provenance and independence limitations.
+- Explicit non-claims and residual uncertainty.
+
+The universe MUST distinguish known in-scope sources from merely possible sources. A list of discovered sources is not proof that the source universe is complete. Unknown systems, hidden partitions, undocumented tenants, provider-side retention and sources outside the acquisition boundary remain explicit limitations.
+
+Scope changes create a new versioned universe/claim; they MUST NOT silently broaden or narrow an earlier denominator. A claim about a bounded source/time interval cannot be generalized to an entire organization, provider, product or historical period.
+
+### 2. Expected-versus-observed inventory model
+
+Maintain separate, versioned inventories:
+
+- **Expected inventory:** objects, event ranges, partitions or source segments expected under the declared universe and independently supported baseline.
+- **Observed inventory:** objects/events actually returned, acquired or otherwise evidenced, with acquisition receipts and custody references.
+- **Excluded inventory:** known items excluded under an explicit criterion and authority.
+- **Unavailable inventory:** sources or segments that could not be queried, decoded, reached or verified.
+- **Unresolved inventory:** ambiguous, conflicting, duplicate, orphaned or incompletely classified items.
+
+Every inventory entry SHOULD carry stable source-qualified identity, object/event type, version, partition/range, lifecycle state, time interval, expected/observed status, provenance, digest where applicable and reconciliation state.
+
+Do not merge expected and observed sets into one count. An observed object absent from the expected inventory may indicate an incomplete baseline, a new source, an orphan or an unauthorized object; it is not automatically noise. An expected item absent from observations is a gap until its disposition is independently established.
+
+### 3. Acquisition boundary and extraction receipts
+
+An acquisition boundary MUST identify exactly what the method could and could not observe. Its receipt binds source identity, source endpoint/interface class, authenticated acquisition authority, request/query/filter, parameters, time/cursor bounds, schema/version, extraction tool/build, start/end and receipt times, response status, returned ranges/counts, errors, truncation indicators and custody/digest references.
+
+A receipt MUST distinguish:
+- Request submitted from request accepted.
+- Query completed from query partially completed.
+- Response received from response fully consumed.
+- Bytes transferred from objects parsed and validated.
+- Object count returned from source-universe coverage.
+- Successful transport from semantically complete extraction.
+
+A successful HTTP/API response, export job status, file download or zero-error client exit does not independently prove that all in-scope records were returned. Server-side caps, implicit filters, permission scopes, retention windows, pagination defaults, hidden partitions and asynchronous export failures must be included in the declared boundary where known; otherwise completeness remains unresolved.
+
+### 4. Pagination, cursor exhaustion and partition coverage
+
+Every paginated or cursor-based extraction MUST declare the protocol's continuation semantics and how exhaustion is established. Record:
+- Initial request and initial cursor/snapshot/watermark.
+- Each continuation token/cursor and predecessor relationship.
+- Page/segment ordinal, request/response identity, source sequence and receipt.
+- Returned count, unique identities, duplicates, errors and retry lineage.
+- Terminal condition and evidence that no continuation remains.
+- Snapshot consistency or mutation behavior during traversal.
+- Partition/tenant/shard coverage and any skipped/unsupported ranges.
+
+A missing next-page token is not proof of exhaustion unless the source contract defines that terminal condition and the response is authenticated and complete. Repeated cursors, cursor cycles, cursor expiration, page caps, inconsistent snapshots and partial page reads MUST be detected and recorded.
+
+Where the source mutates during traversal, the extraction must state whether it used a stable snapshot, a bounded watermark, a change feed or a best-effort scan. If no stable cut is available, record overlap/gap risk and do not claim a point-in-time complete inventory.
+
+### 5. Partial, failed and inaccessible extraction
+
+Extraction outcomes MUST be granular and non-binary. At minimum distinguish COMPLETE_WITHIN_DECLARED_BOUNDARY, PARTIAL, FAILED, UNREACHABLE, UNAUTHORIZED, UNSUPPORTED, TRUNCATED, INCONSISTENT_SNAPSHOT and NOT_ATTEMPTED.
+
+For every failed or partial segment, preserve:
+- Source/partition/range and attempted boundary.
+- Request/attempt identity and retry lineage.
+- Last verified cursor/sequence and first unresolved interval.
+- Error class, response status and time uncertainty.
+- Whether bytes or partial records were received and placed in custody.
+- Whether failure was source-side, transport-side, permission-side, parser-side or unknown.
+- Any impact on expected/observed denominators and dependent claims.
+
+Retries create new attempt records linked to the original; they do not overwrite failed attempts. A successful retry of one partition does not close other gaps. An inaccessible source cannot be treated as empty, absent or irrelevant.
+
+### 6. Tombstones, deletion visibility and lifecycle semantics
+
+Absence from a current listing may mean never existed, filtered, expired, deleted, hidden, inaccessible, moved, compacted, superseded or not yet indexed. These states MUST remain distinct.
+
+A tombstone/deletion assertion SHOULD bind object identity/version, deletion event, actor/authority, effective and observed times, retention/hold context, source sequence, reason, propagation scope and independent receipt. A tombstone is evidence of a deletion assertion, not proof that all replicas, backups, caches, exports or derived copies were deleted.
+
+Where the source does not expose deletion history or tombstones, the inventory MUST state that deletion visibility is unavailable. Current absence cannot establish historical nonexistence. Retention expiry and provider-side compaction may erase the very evidence needed to distinguish absence from deletion; record that limitation without inferring a clean state.
+
+### 7. Duplicate, orphan and referential reconciliation
+
+Reconciliation MUST operate at object/event identity and relationship level, not only aggregate counts.
+
+- **Duplicate:** multiple observations map to the same source-qualified identity/version or same event identity; preserve all receipts and distinguish retry duplicates from conflicting payloads.
+- **Orphan:** observed object has no expected parent/manifest/claim/custody reference, or expected object has no observed child/receipt where one is required.
+- **Dangling reference:** a manifest, index, ledger or report points to a missing/unavailable object/version.
+- **Collision:** different objects share an identifier or digest under incompatible namespaces/semantics.
+- **Version conflict:** same logical identity maps to incompatible versions, bytes, metadata or lifecycle states.
+- **Unmatched expected item:** expected source/object/range has no adequate observation or disposition.
+- **Unclassified observation:** observed item cannot be reliably assigned to the declared universe or schema.
+
+Digest equality may support byte equality under a specified canonicalization and algorithm, but does not prove source authenticity, semantic equivalence, completeness or correct universe membership. Aggregate count equality can hide compensating omissions and additions; object-level identity and relationship reconciliation is required.
+
+### 8. Independent count, range and digest reconciliation
+
+Reconciliation evidence SHOULD compare independent views where available:
+- Source-declared counts/ranges against acquired counts/ranges.
+- Expected inventory against observed and excluded inventories.
+- Per-partition and per-time-window counts.
+- Unique identity counts versus raw response counts.
+- Cursor/sequence continuity and terminal markers.
+- Manifest/object references versus actual acquired objects.
+- Byte digests and version identities under declared canonicalization.
+- Independent receipts/checkpoints from a separate trust/failure domain.
+
+Independence must be evaluated, not assumed. Two counts generated by the same API, filter, cache, administrator or backend are one evidence source for common-mode purposes. A provider-supplied total is useful corroboration only within its declared semantics and trust boundary.
+
+Every reconciliation result records inputs, source provenance, method/tool version, policy version, excluded/unavailable segments, mismatches and unresolved items. Never adjust expected counts to match observed counts without a separately justified, versioned universe change.
+
+### 9. Coverage denominators and qualified completeness claims
+
+Coverage metrics MUST state their denominator, unit, scope and uncertainty. Possible units include sources, partitions, cursor intervals, event sequences, object identities, versions, bytes or required relationships; they are not interchangeable.
+
+A percentage MUST NOT be reported without:
+- Numerator and denominator definitions.
+- Universe and inventory version.
+- Inclusion/exclusion rules.
+- Treatment of unavailable, unknown, duplicate and unresolved items.
+- Time interval and snapshot/cut semantics.
+- Source and reconciliation provenance.
+- Known shared dependencies and confidence limitations.
+
+A high percentage does not imply complete coverage. A 100% ratio over an incomplete or self-reported denominator is not a global completeness proof. Where the denominator cannot be independently established, label coverage UNBOUNDED/UNKNOWN rather than presenting a misleading percentage.
+
+Completeness statements must be qualified, e.g. "all objects returned within the declared, authenticated source/partition/time boundary were reconciled" rather than "all records exist" or "nothing is missing."
+
+### 10. Negative evidence and limits of absence claims
+
+Negative evidence is an observation that a defined search or acquisition did not return a specified item under a bounded method. It does not, by itself, prove universal nonexistence.
+
+A defensible negative-evidence record MUST identify:
+- Exact proposition tested and object/event identity or matching predicate.
+- Declared source universe, query/filter and exclusions.
+- Search/acquisition authority, method/tool/schema version and time boundary.
+- Source visibility, permissions and retention/deletion semantics.
+- Pagination/cursor exhaustion and partition coverage evidence.
+- Expected inventory baseline and its independence.
+- Query result, errors, unavailable segments and uncertainty.
+- Independent challenge/reconciliation and the exact scope of the conclusion.
+
+Use bounded language: NOT_OBSERVED_WITHIN_DECLARED_BOUNDARY, NOT_RETURNED_BY_QUERY, SOURCE_UNAVAILABLE, HISTORY_NOT_EXPOSED or NOT_ESTABLISHED. Do not translate these into NEVER_EXISTED, NEVER_OCCURRED, DELETED_EVERYWHERE or DOES_NOT_EXIST unless a separate, complete and authoritative proof supports that stronger proposition.
+
+Absence from logs is not proof of absence of activity when log coverage, retention, integrity or source completeness is unproven. Absence from a current index is not proof that an object was never stored. Absence from one provider endpoint is not proof of absence across tenants, partitions, replicas or historical exports.
+
+### 11. Cross-plane completeness dependencies
+
+Completeness is a composite claim with dependencies across all eight Stage 136 planes:
+- **Evidence data:** bytes, versions, object identities, acquisition boundaries and source coverage.
+- **Metadata/index:** mapping completeness, schema/version, index lag, dangling references and rebuild inputs.
+- **Custody ledger:** acquisition receipts, transfer events, sequence continuity and missing intervals.
+- **Audit/telemetry:** access/query events, coverage declarations, retention and suppression risk.
+- **Key/cryptographic control:** ability to validate signatures/digests and trust/key status for relevant intervals.
+- **Identity/authority:** authenticated acquisition principal, mandate scope and permission/visibility boundaries.
+- **Administrative/orchestration:** query filters, export jobs, pagination controls, policy/configuration and failure handling.
+- **Independent assurance:** independently held baselines, checkpoints, challenge evidence and reviewer eligibility.
+
+No plane can certify global completeness by validating only its own projection. A metadata index may omit evidence; a custody ledger may omit an unrecorded acquisition; an audit log may omit events outside its coverage; a provider count may inherit the same administrative/filter failure as the extraction. Cross-plane reconciliation must disclose these dependencies.
+
+### 12. Common-mode omission and reconciliation failure analysis
+
+| Shared dependency / failure | Assurance consequence |
+|---|---|
+| Expected and observed inventories come from the same filtered API | Denominator and extraction share an omission path; reconciliation is not independent. |
+| One administrator controls source visibility, query filters and audit logs | Hidden scope or suppressed access cannot be independently excluded. |
+| Pagination stops at a default page cap while response reports success | Extraction is truncated; no completeness claim. |
+| Hidden tenant/partition is omitted from the declared universe | Universe definition is incomplete; coverage percentage is misleading. |
+| Retention expiry removes old records and deletion history | Historical absence is unresolved; do not infer never existed. |
+| Provider returns a total count but not stable snapshot/cursor semantics | Count is bounded corroboration, not proof of full inventory. |
+| Index and evidence store share one rebuild filter | Matching index/store counts may preserve the same omission. |
+| Retry overwrites prior partial failure receipt | Acquisition history and gap provenance are lost. |
+| Digest matches but object identity/version mapping is wrong | Byte equality does not close identity or lineage mismatch. |
+| Two replicas inherit one deletion-capable control plane | Replication does not establish independent completeness or survivability. |
+
+Common-mode analysis MUST map filters, APIs, credentials, administrators, indexes, retention, queues, snapshot mechanisms, source-side exports, clocks, keys and audit backends across the eight planes. Multiple reports are not independent if they derive from the same incomplete source path.
+
+### 13. Reconciliation state model and closure criteria
+
+Use explicit states:
+- **MATCHED:** expected and observed identity/version/range reconcile within the declared boundary.
+- **UNMATCHED_EXPECTED:** expected item or interval has no adequate observation/disposition.
+- **UNEXPECTED_OBSERVED:** observed item is outside or absent from the expected inventory.
+- **DUPLICATE:** multiple observations require identity/retry classification.
+- **ORPHANED:** required parent/manifest/custody relationship is absent or unavailable.
+- **DANGLING:** a reference points to unavailable or missing content.
+- **PARTIAL:** only a subset of the declared boundary was acquired or parsed.
+- **UNREACHABLE/UNAUTHORIZED:** source visibility was not established.
+- **TRUNCATED:** extraction/cursor/page/byte boundary is incomplete.
+- **CONFLICTED:** inventories, identities, versions, counts or digests disagree.
+- **NOT_OBSERVED_WITHIN_BOUNDARY:** a bounded search returned no matching item; no universal absence claim.
+- **INDETERMINATE:** source universe, denominator, visibility or evidence integrity cannot be established.
+- **CLOSED_WITHIN_SCOPE:** all required items/intervals and relationships reconcile, exclusions are authorized, gaps are resolved or explicitly accepted by competent authority, and independent challenge is complete.
+
+Closure requires a version-pinned universe, authenticated boundary, exhausted extraction semantics, object-level reconciliation, disclosed exclusions/unavailable sources, independent challenge and a bounded claim statement. A zero mismatch count does not close a claim if the denominator or acquisition coverage is unproven.
+
+### 14. Mapping to assurance controls and prior envelopes
+
+| Control family / envelope | Completeness and negative-evidence obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind universe/version, object identity, source range, temporal cut, lineage, referential integrity and reconciliation state to existing graph/schema invariants. |
+| SCG-01–SCG-20 | Preserve schema, graph and temporal completeness specifications; no execution is claimed. |
+| SCG-21–SCG-32 | Apply exception ownership, challenge and anti-masking to unmatched, excluded, unavailable and negative-evidence claims. |
+| SCG-33–SCG-44 | Pin universe, denominator, acquisition receipt, reconciliation inputs and limitations in reports/decisions. |
+| SCG-45–SCG-58 | Bind acquisition receipts, custody, retention, deletion/tombstone and object-level inventory provenance. |
+| SCG-59–SCG-72 | Reconcile store, metadata, ledger, audit, key, backup and replication coverage across trust planes. |
+| SCG-73–SCG-88 | Verify acquisition principal/mandate, policy visibility, reviewer independence and temporal validity for each completeness claim. |
+| SCG-89–SCG-104 | Bind source inventory cuts to cursor/sequence, temporal uncertainty, late events and checkpoint consistency. |
+| CG-01–CG-07 | Add source-universe, expected/observed inventory, cursor exhaustion, coverage denominator and negative-evidence qualification to proof bundles. |
+| G0-01–G0-14 | Universe authority, acquisition scope and exclusion approval require competent authenticated governance; G0-05 remains blocking. |
+| EP-01–EP-09 | Completeness, provenance, integrity, independence and reproducibility require independently challengeable source and denominator evidence. |
+| CB-01–CB-07 | Separate source administration, acquisition, inventory baseline, index operation, custody/audit and independent reconciliation. |
+| AT-01–AT-10 | No source discovery, provider query, data enumeration, acquisition, deletion, restore or live reconciliation is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no source/provider/administrator request is sent. |
+| Stage 134 report/decision envelopes | Pin claim universe, denominator, source boundary, exclusions, negative-evidence wording and reviewer challenge. |
+| Stage 135 evidence/custody envelopes | Preserve every acquisition attempt, partial receipt, object/version, tombstone, transfer and unresolved inventory item. |
+| Stage 136 custody/control-plane envelopes | Disclose shared administrative, index, audit, retention, key and replication failure domains that can create correlated omissions. |
+| Stage 137 identity/authorization envelopes | Bind source visibility and acquisition scope to principal, mandate, policy and authorization decision. |
+| Stage 138 temporal envelopes | Bind inventory cuts, cursor exhaustion, event ranges, late arrivals and deletion/revocation timing to temporal provenance. |
+| D16 | No completeness specification grants D16, installer-design entry or production authority. |
+
+### 15. Synthetic-only completeness and negative-evidence conformance matrix
+
+These are specification fixtures only. None was executed; they do not describe observed providers, inventories, datasets or acquisition results.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-105** | Expected and observed inventories are generated by the same filtered endpoint and both omit one hidden partition. | Independence fails; universe/denominator remains unverified. |
+| **SCG-106** | Paginated extraction stops at a default page cap while the client reports success. | Mark TRUNCATED; cursor exhaustion is not established. |
+| **SCG-107** | Continuation cursor repeats and returns duplicate pages with altered receipt times. | Detect cursor cycle/replay; preserve attempts and unresolved range. |
+| **SCG-108** | One tenant is inaccessible but aggregate coverage is reported as 100% over visible tenants. | Reject global percentage; denominator is incomplete and inaccessible scope disclosed. |
+| **SCG-109** | Current listing omits an object whose deletion/tombstone history is not exposed. | State NOT_OBSERVED/HISTORY_NOT_EXPOSED; do not infer never existed or deleted everywhere. |
+| **SCG-110** | Source export returns partial bytes before timeout and retry overwrites the first receipt. | Preserve both attempts; mark partial gap and prohibit receipt overwrite. |
+| **SCG-111** | Expected count equals observed count, but one expected object is missing and one unexpected object is present. | Object-level mismatch remains open; aggregate count equality does not reconcile. |
+| **SCG-112** | Digest matches but the acquired bytes are assigned to the wrong source-qualified object version. | Byte integrity does not close identity/version mapping; mark CONFLICTED. |
+| **SCG-113** | Metadata index references an evidence object absent from the acquired object inventory. | Mark DANGLING; dependent completeness and report claims remain unresolved. |
+| **SCG-114** | Acquired object has no expected parent or custody receipt. | Mark ORPHANED; preserve object and investigate boundary/lineage under separate authority. |
+| **SCG-115** | Provider count is stable but its snapshot and filter semantics are undocumented. | Treat count as bounded/unverified corroboration, not denominator proof. |
+| **SCG-116** | Search returns no matching event, but audit retention excludes the relevant interval. | Negative evidence is limited; no claim that event never occurred. |
+| **SCG-117** | Two replicas agree because both inherit one deletion-capable control plane. | Common-mode omission remains; replicas are not independent completeness evidence. |
+| **SCG-118** | Late-arriving events fall before the declared inventory cut after initial reconciliation. | Reopen/reconcile the affected cut; preserve prior report and issue a new versioned result. |
+| **SCG-119** | Tombstone is visible at source but absent from backup and downstream index. | Lifecycle/replication reconciliation fails; no deletion-propagation or completeness closure. |
+| **SCG-120** | All observed items match, but source universe and expected denominator cannot be independently established. | Remain INDETERMINATE; do not claim global or 100% completeness. |
+
+### 16. Stage 139 findings and disposition
+
+- Defined source-universe/version and acquisition-boundary requirements, including explicit inclusion/exclusion criteria, time interval, expected object classes and non-claims.
+- Separated expected, observed, excluded, unavailable and unresolved inventories; prohibited using observed counts as their own completeness denominator.
+- Specified acquisition receipts and the distinction between request acceptance, query completion, response consumption, parsing and source-universe coverage.
+- Defined pagination/cursor exhaustion, partition coverage, snapshot consistency, repeated cursor, page cap, retry and partial extraction semantics.
+- Specified tombstone/deletion visibility limitations and distinguished never-existed, deleted, expired, filtered, inaccessible and not-observed states.
+- Defined duplicate, orphan, dangling-reference, collision, version-conflict and unmatched-expected reconciliation at object/relationship level.
+- Required independent count/range/digest reconciliation and disclosed shared filters, APIs, administrators, indexes, retention and control planes.
+- Defined coverage denominator rules and bounded negative-evidence language; absence from a query or log is not universal nonexistence proof.
+- Added SCG-105–SCG-120 as synthetic-only cases. No case was executed and no live source or dataset was observed.
+- No source, provider, tenant, partition, account, repository, inventory, query, filter, extraction method, baseline, denominator or retention policy was selected or validated.
+- No provider query, source discovery, data enumeration, evidence acquisition, export, deletion, restore, account access or live reconciliation occurred.
+- No test/gate, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.139: CROSS-PLANE DATA COMPLETENESS, RECONCILIATION AND NEGATIVE-EVIDENCE REQUIREMENTS SPECIFIED. SOURCE-UNIVERSE/ACQUISITION BOUNDARIES, EXPECTED/OBSERVED INVENTORIES, PAGINATION/CURSOR EXHAUSTION, PARTIAL EXTRACTION, TOMBSTONE VISIBILITY, OBJECT-LEVEL DUPLICATE/ORPHAN RECONCILIATION, INDEPENDENT COUNTS/DIGESTS, COVERAGE DENOMINATORS AND BOUNDED ABSENCE CLAIMS DEFINED. SCG-105–SCG-120 SPECIFIED ONLY; NO LIVE SOURCE OR DATASET ACCESSED; NO ACQUISITION OR TESTS RUN. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.140
+
+Perform a bounded **cross-plane evidence authenticity, semantic validity and admissibility assurance audit**: distinguish byte integrity, source authenticity, issuer authority, semantic validity, contextual relevance, admissibility criteria and claim-specific sufficiency; specify source attestation provenance, transformation/normalization lineage, parser and schema version pinning, derived-artifact dependency graphs, conflicting-source treatment, uncertainty and qualified use restrictions. Analyze self-attestation, shared signing roots, lossy transformations, parser differentials, provenance laundering and circular corroboration as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-120, CG-01–CG-07, G0/EP/CB/AT and Stage 134–139 report/custody/control-plane/identity/temporal/completeness envelopes. Documentation and GitHub main only; no source/provider query, evidence acquisition or content inspection, signature/key operation, legal admissibility determination, tests, D16 authorization or implementation.
