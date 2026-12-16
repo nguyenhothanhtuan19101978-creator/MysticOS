@@ -129,7 +129,7 @@ Architecture decision records must retain their original rationale and link to t
 | Family / envelope | Stage 151 cross-audit constraint |
 |---|---|
 | CGI-01–CGI-38 | Preserve the existing invariant family; bind graph claims to exact scope, evidence, provenance, time and authority without inventing per-leaf mappings. |
-| SCG-01–SCG-296 | Stage 151 composes the prior control families; the cross-audit adds no unsourced individual CGI/SCG leaf edges. |
+| SCG-01–SCG-312 | Stage 151 composes the prior control families; the cross-audit adds no unsourced individual CGI/SCG leaf edges. |
 | CG-01–CG-07 | Claims remain bounded by criteria, sufficiency, uncertainty, authority and independence. |
 | G0-01–G0-14 / G0-05 | Graph governance creates no constituting authority; G0-05 remains the hard blocker. |
 | G1 | Remains UNEVALUATED; no graph assertion changes its status. |
@@ -148,7 +148,7 @@ The following cases are specification fixtures only. None was executed and none 
 
 | ID | Synthetic condition | Required outcome |
 |---|---|---|
-| **SCG-313** | An architecture decision cites a role title but no mandate or delegation evidence. | Decision remains proposed/unverified; no authority inference. |
+| **SCG-297** | An architecture decision cites a role title but no mandate or delegation evidence. | Decision remains proposed/unverified; no authority inference. |
 | **SCG-314** | A graph excludes a plane because its inventory source is unavailable. | Completeness claim rejected; unavailable source and scope limitation retained. |
 | **SCG-315** | Provider control evidence exists but consumer configuration is unknown. | Consumer inheritance remains NOT_ESTABLISHED. |
 | **SCG-316** | A shared service delegates broad ambient authority to a downstream caller. | Reject implicit transitive authority; require attenuated, audience/purpose-bound delegation. |
@@ -163,7 +163,7 @@ The following cases are specification fixtures only. None was executed and none 
 | **SCG-325** | A graph shows direct dependencies but omits a transitive supplier/control-plane dependency. | Impact and supply-chain closure remain incomplete. |
 | **SCG-326** | A policy schema matches while deny precedence and exception semantics differ. | Semantic equivalence rejected; policy conflict remains unresolved. |
 | **SCG-327** | A design diagram is presented as evidence of deployed enforcement. | Restrict claim to design; require deployment-bound evidence. |
-| **SCG-328** | A successful test of one graph node is used to reinstate all dependent claims. | Reject blanket reinstatement; require downstream claim-specific revalidation. |
+| **SCG-312** | A successful test of one graph node is used to reinstate all dependent claims. | Reject blanket reinstatement; require downstream claim-specific revalidation. |
 
 ## 8. Findings and bounded disposition
 
@@ -176,7 +176,7 @@ The following cases are specification fixtures only. None was executed and none 
 7. Change impact must include transitive and shared-cause dependencies; revalidation is claim-specific and cannot be inferred from a component retest.
 8. Immutable decision records and risk aggregation must preserve authority evidence, dissent, uncertainty, correlation and component-level exposure.
 9. The Stage 151 specification is consistent with the documented Stage 146–150 audit envelopes reviewed here and its explicit mappings to Stages 134–145. No source-level contradiction was identified in that bounded documentary comparison; this is not a live assurance opinion or a full re-performance of every earlier source.
-10. SCG-313–SCG-328 are synthetic-only; no fixture, test, graph traversal or control verification was executed.
+10. SCG-297–SCG-312 are synthetic-only; no fixture, test, graph traversal or control verification was executed.
 
 No actual architecture topology, dependency population, service contract, provider, trust anchor, policy engine, control owner, decision authority, risk threshold, control effectiveness, claim status or recovery independence was established. No source code, runtime, configuration, host, network, identity, secret, supplier system or evidence repository was inspected.
 
@@ -195,8 +195,8 @@ No actual architecture topology, dependency population, service contract, provid
 
 No audit mandate, authority, appointment, external request, legal determination, policy adoption, risk acceptance, configuration change, test, scan, D16 authorization or implementation was created or executed. No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
 
-**STAGE 17.8.25.221: STAGE 151 CROSS-PLANE ARCHITECTURE GOVERNANCE, CONTROL COMPOSITION/INHERITANCE, SHARED-SERVICE TRUST, CLAIM DEPENDENCY CLOSURE, CIRCULAR/CORRELATED EVIDENCE, COMMON-MODE FAILURE, POLICY CONSISTENCY, CHANGE-IMPACT/REVALIDATION AND SYSTEMIC-RISK REQUIREMENTS CROSS-AUDITED AGAINST THE DOCUMENTED STAGE 132–150 ENVELOPES. SCG-313–SCG-328 SPECIFIED ONLY; NO LIVE GRAPH, ARCHITECTURE, CONTROL, SERVICE OR EVIDENCE VERIFIED. NO SOURCE-LEVEL CONTRADICTION IDENTIFIED IN THE BOUNDED DOCUMENTARY COMPARISON. ALL AUTHORIZATION INVARIANTS UNCHANGED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+**STAGE 17.8.25.221: STAGE 151 CROSS-PLANE ARCHITECTURE GOVERNANCE, CONTROL COMPOSITION/INHERITANCE, SHARED-SERVICE TRUST, CLAIM DEPENDENCY CLOSURE, CIRCULAR/CORRELATED EVIDENCE, COMMON-MODE FAILURE, POLICY CONSISTENCY, CHANGE-IMPACT/REVALIDATION AND SYSTEMIC-RISK REQUIREMENTS CROSS-AUDITED AGAINST THE DOCUMENTED STAGE 132–150 ENVELOPES. SCG-297–SCG-312 SPECIFIED ONLY; NO LIVE GRAPH, ARCHITECTURE, CONTROL, SERVICE OR EVIDENCE VERIFIED. NO SOURCE-LEVEL CONTRADICTION IDENTIFIED IN THE BOUNDED DOCUMENTARY COMPARISON. ALL AUTHORIZATION INVARIANTS UNCHANGED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
 ## Next action — Stage 222
 
-Perform the bounded Stage 152 cross-plane security assurance evidence integration, claim aggregation and independent corroboration cross-audit against Stages 132–151. Cover evidence-to-claim binding; multi-source corroboration and independence/common-root analysis; provenance and transformation lineage; confidence and uncertainty propagation; contradictory-evidence handling; evidence freshness/expiry; claim decomposition and aggregation limits; assurance-case structure; reviewer challenge; and reproducible decision records. Analyze unsupported claim promotion, duplicated evidence counted as independent, source/derivative confusion, stale or scope-mismatched evidence, untracked transformations, contradictory observations, missing negative evidence and conclusions exceeding their evidence. Map to CGI-01–CGI-38, SCG-01–SCG-328, CG-01–CG-07, G0/EP/CB/AT and Stage 134–151 envelopes. Documentation and GitHub `main` only; no source-code inspection, live evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
+Perform the bounded Stage 152 cross-plane security assurance evidence integration, claim aggregation and independent corroboration cross-audit against Stages 132–151. Cover evidence-to-claim binding; multi-source corroboration and independence/common-root analysis; provenance and transformation lineage; confidence and uncertainty propagation; contradictory-evidence handling; evidence freshness/expiry; claim decomposition and aggregation limits; assurance-case structure; reviewer challenge; and reproducible decision records. Analyze unsupported claim promotion, duplicated evidence counted as independent, source/derivative confusion, stale or scope-mismatched evidence, untracked transformations, contradictory observations, missing negative evidence and conclusions exceeding their evidence. Map to CGI-01–CGI-38, SCG-01–SCG-312, CG-01–CG-07, G0/EP/CB/AT and Stage 134–151 envelopes. Documentation and GitHub `main` only; no source-code inspection, live evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
