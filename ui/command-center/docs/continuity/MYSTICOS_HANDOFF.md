@@ -6191,3 +6191,162 @@ Stop without collecting or expanding scope when any of the following occurs:
 ### Next stage — 17.8.25.127
 
 Perform a bounded **request-matrix completeness, minimization and authorization-conflict audit**. Check RQ-01–RQ-13 for duplicate requests, missing source classes, overbroad fields, prohibited data exposure, conflicting collection/operation powers, unclear completeness assertions and unowned stop/escalation paths. Define a least-data request profile and a request-to-authorization consistency check. Do not send requests, query external/host systems, collect evidence, create authorizations, select a store/provider, run tests or grant D16. Read GitHub main only.
+
+
+## Stage 17.8.25.127 — Request-matrix completeness, minimization and authorization-conflict audit
+
+**Scope:** Audit RQ-01–RQ-13 for overlap, missing source classes, excessive fields, prohibited data exposure, collection-versus-operation ambiguity, completeness claims and unowned stop/escalation paths. Define a least-data profile and request-to-authorization consistency test. This is a documentation-only audit. No request is sent and no source beyond the current GitHub handoff is queried.
+
+### 1. Matrix audit conclusions
+
+RQ-01–RQ-13 cover repository, constituting authority, identity/mandates, trusted time, revocation, evidence origins, object/key custody, host identity/ACL, artifact provenance, audit/checkpoint/challenge, legal/retention, backup/restore/disposition and gate execution receipts.
+
+The matrix has adequate coverage of the seven CB bundles at a conceptual level, but four gaps prevent calling it a complete source-request inventory:
+
+1. **Topology and edge operational evidence:** RQ-01 contains repository configuration and RQ-13 contains action receipts, but neither separately requests authoritative DNS, address/ingress, edge/proxy, certificate/renewal and network-provider observations for EP-01/EP-06 and D01/D06.
+2. **Installed service/runtime and SCM state:** RQ-08 covers identity/ACL and RQ-13 covers action receipts, but no request isolates the actual installed service inventory, executable/configuration identity, process/listener ownership, health contract, dependency ordering and SCM recovery state needed for D02/D15 and staging/activation.
+3. **Service-specific external authority/provider assertions:** RQ-03/RQ-09 cover identity and artifact trust generically, but the source evidence for Founder authority, Reality trust anchor/baseline, Zalo provider registration/callback, Council Bridge consumer authorization, Excel Encryption consumer/token policy and Excel CSDL workbook ownership/source classification is not separately scoped. These are conditional branches D07–D12; they must remain absent/unapproved until their own decisions exist.
+4. **Authoritative policy/rule/graph publication:** RQ-01 pins repository content, but the matrix does not clearly distinguish repository publication from the mandate-authorized source of policy, acceptance criteria, dependency graph, canonical schema and effective-version history. A pinned Git commit proves repository content, not that an organization authorized it as binding policy.
+
+Add request templates RQ-14–RQ-17 for those missing source classes. They are conditional request definitions only, not new permissions or a decision to include optional services.
+
+### 2. Duplicate/overlap resolution without losing evidence boundaries
+
+Overlapping requests are retained where they prove different propositions. Use shared immutable object IDs and request correlation IDs rather than merging the records:
+
+| Overlap | Shared fields to correlate | Non-overlapping proposition that must remain separate |
+|---|---|---|
+| **RQ-03 vs RQ-08** | Principal ID, role/mandate ID, observation time, source/watermark, relevant scope. | RQ-03 proves mandate/delegation and authority binding; RQ-08 proves effective directory membership, SID, ACL and privileged access. A valid mandate does not prove effective access, and effective access does not prove authority. |
+| **RQ-04 vs RQ-05 vs RQ-10** | Trusted-time reference, event/sequence ID, source watermark, signature and observation time. | RQ-04 proves time-source assertions; RQ-05 proves issuer/mandate revocation state; RQ-10 proves audit/checkpoint/challenge sequence continuity. One source cannot self-certify all three. |
+| **RQ-06 vs RQ-07 vs RQ-12** | Evidence/object ID, immutable version, digest, source watermark, custody and backup references. | RQ-06 proves source inventory/origin; RQ-07 proves stored-object custody, access and key metadata; RQ-12 proves backup/restore, hold propagation and disposition of copies. Inventory, custody and recovery are different control claims. |
+| **RQ-07 vs RQ-09** | Artifact/object digest, signer/key ID and trust-anchor version. | RQ-07 proves custody and integrity of the stored object; RQ-09 proves build/source provenance and signer authorization. A correctly stored artifact may still be untrusted. |
+| **RQ-10 vs RQ-13** | Authorization ID, action/request ID, actor, event/checkpoint ID and time. | RQ-10 proves audit/challenge source continuity; RQ-13 proves an exact gate authorization was bound to an actual execution attempt/result. An action receipt alone does not prove complete audit history. |
+| **RQ-11 vs RQ-12** | Data class, jurisdiction, hold ID, object/replica inventory and policy version. | RQ-11 proves governing retention/hold/exit obligations; RQ-12 proves those obligations propagated to concrete backups, replicas, exports and disposition operations. |
+| **RQ-01 vs RQ-16** | Exact commit/tree/blob and policy/graph/schema version. | RQ-01 proves what the repository contains; RQ-16 proves that the relevant policy/rule/graph version was properly issued, approved and effective. |
+
+No request should ask for the same raw payload twice merely because two control bundles reference it. A single authorized source artifact may be referenced by several requests, but each request must retain its own claim, scope, reviewer and acceptance result.
+
+### 3. Least-data request profile
+
+Use the following minimization order for every future request:
+
+1. **Decision metadata first:** request stable record IDs, versions, state, scope, effective dates, issuer role, source sequence and digest before requesting any underlying content.
+2. **Pseudonymous principal reference:** prefer stable internal principal/SID references and role assertions. Request a person's name or direct identifier only where identity binding cannot otherwise be independently established and the applicable authority approves it.
+3. **No secret values:** request key IDs, versions, custody roles, rotation/revocation events and verification results, never private keys, passwords, tokens, cookies, recovery phrases or raw secret files.
+4. **No business payload by default:** request metadata, object counts, schema/version, digests and source-side receipts rather than database rows, workbook cells, message bodies, customer records or application content.
+5. **Bounded time and source:** exact record classes, date/time window, environment, tenant, service and object IDs; no broad exports, unrestricted logs or full-directory dumps.
+6. **Redact by construction:** exclude unrelated fields at the source query where possible. If unexpected sensitive content is returned, stop, quarantine under an already approved process and escalate; do not continue parsing or copy it into the evidence package.
+7. **Preserve evidentiary meaning:** redaction must not remove signer identity proof, sequence/watermark, adverse status, scope, time or provenance fields needed to test the claim. Record every redaction rule and its effect.
+8. **Separate metadata from payload:** use content digest plus a protected immutable reference when the reviewer does not need the raw payload. Retrieve payload only under a separately justified, authorized request.
+9. **Explicit exclusions:** state source classes, fields, date ranges and related systems that are not requested. Silence is not permission to collect them.
+10. **Retention minimization:** specify why each field and retained copy is needed, when the purpose expires, and how holds or historical reconstruction override ordinary deletion.
+
+Least-data profile does not mean removing fields necessary to prove completeness. If source completeness requires a sequence, count, cursor or watermark, that metadata is mandatory; if unavailable, record the limitation and fail closed rather than substituting a broad content export.
+
+### 4. Collection and operation authority conflict audit
+
+A single request/authorization must not combine unrelated powers. The following authority dimensions remain distinct:
+
+- **DISCLOSE:** source owner permits release of identified records.
+- **COLLECT/READ:** collector may query or export the exact source and scope.
+- **CUSTODY/STORE:** custodian may receive and retain the resulting evidence under an approved policy.
+- **VERIFY:** independent reviewer may inspect exact evidence and source attestations.
+- **TEST:** test authority permits the named test, fixture, candidate, environment and side effects.
+- **CONFIGURE/PROVISION:** separate authority for account/store/key/configuration/resource creation or modification.
+- **LIFECYCLE:** separate authority for install/start/stop/restart/recover/update/remove or SCM actions.
+- **DISPOSE/DELETE:** separate destructive authority with hold/inventory checks and an exact target.
+- **STAGE/ACTIVATE:** D16 staging and production activation are distinct decisions.
+
+The authority matrix must state which powers are explicitly granted and which are prohibited. “Read-only collection” does not imply permission to create an account, attach an agent, change a setting, test connectivity against an unapproved endpoint, execute a restore, or alter ACLs. Permission to store evidence does not imply permission to disclose or decrypt source content. A verifier cannot grant its own test access. A gate authority cannot enlarge a source owner's disclosure authority.
+
+### 5. Request-to-authorization consistency check
+
+Before any future request is issued or executed, validate the request envelope against its authorization as a deterministic allowlist check:
+
+| Check | Required equality/subset rule | Fail-closed result |
+|---|---|---|
+| Issuer/mandate | Authorization issuer and delegation chain must validate for the exact request purpose and operation. | REJECT if absent, expired, revoked, contested or out of mandate. |
+| Source identity | Requested source system and owner must be explicitly listed in authorization. | REJECT unlisted or aliased source. |
+| Purpose/gate | Request purpose must equal an authorized purpose/gate; no implied secondary purpose. | REJECT purpose drift or cross-gate reuse. |
+| Scope | Requested systems, services, tenants, objects, fields, date range and environments must be a subset of the authorized scope; exclusions must remain excluded. | REJECT any expansion, wildcard ambiguity or missing boundary. |
+| Data class/payload | Every requested field must be permitted by the classification and minimization policy; prohibited values must be excluded. | REJECT prohibited or unclassified fields; stop/quarantine unexpected returns. |
+| Method/side effects | Query method, API, export, rate, resource impact and read/write/destructive behavior must match the authorization. | REJECT method substitution, mutation, unapproved probe or destructive effect. |
+| Collector/verifier/custodian | Actual principals and mandates must match their distinct assigned roles and permitted actions. | REJECT role substitution or failed separation-of-duty check. |
+| Time/freshness | Current trusted time must fall within the authorization window; status and revocation observations must satisfy the approved freshness bound. | EXPIRE/REJECT when time or revocation status is unknown/stale. |
+| Custody/retention | Destination, classification, encryption/access boundary, hold/retention and deletion rules must match an approved custody decision. | REJECT if destination or custody terms are unresolved. |
+| Completeness | Query must return required counts/cursors/watermarks or explicitly record an accepted limitation; no unbounded inference from an empty response. | INDETERMINATE if completeness cannot be assessed. |
+| Stop/escalation | Each stop reason must map to an authorized role boundary and an available escalation path. | BLOCK before collection if stop authority or escalation recipient is unassigned. |
+| Revocation/recheck | Authorization must remain valid at execution start and, for long operations, at defined checkpoints; action receipt links exact request and authorization. | STOP and preserve partial receipt if revoked/expired or status unavailable. |
+
+The decision result must be one of AUTHORIZED_FOR_EXACT_SCOPE, REJECTED, EXPIRED, REVOKED, CONTESTED or INDETERMINATE. A generic approved flag is not sufficient. The check records the exact request version and authorization version and never edits either source record.
+
+### 6. Stop and escalation ownership model
+
+No person or team is assigned by this audit. Before a request can be issued, mandate records must identify role boundaries for:
+
+- **Collector/operator:** immediately pauses the query/operation on a stop condition, preserves a minimal safe receipt and does not widen scope.
+- **Source owner:** can refuse disclosure, stop source-side extraction and report source-integrity or completeness concerns.
+- **Evidence custodian:** quarantines unexpected payload only under the approved handling process; blocks ingestion if classification/custody is unclear.
+- **Security/incident authority:** receives suspected compromise, credential exposure, privilege bypass, tampering or unauthorized access.
+- **Privacy/legal/records authority:** resolves personal-data, jurisdiction, legal-hold, disclosure, retention and deletion conflicts.
+- **Independent reviewer:** records challenge or evidence-quality objection and requests suspension; cannot self-authorize continuation.
+- **Gate/authorization authority:** decides whether the request or downstream action remains authorized and issues any replacement authorization.
+- **Escalation/continuity authority:** resolves an unavailable, conflicted or compromised primary role through a separately mandated alternate; it cannot be inferred from operational convenience.
+
+Mandatory rules:
+- If a stop condition occurs and the relevant authority is unavailable, the operation remains stopped.
+- The collector cannot waive a stop condition, extend scope, or accept residual risk.
+- An unresolved conflict between source owner, custodian, security/privacy and gate authority remains BLOCKED until the separately mandated resolver acts.
+- Suspected secret disclosure or source compromise triggers containment and incident handling; do not copy the affected payload into the handoff.
+- No escalation path may route solely to the person or administrator whose conduct is being challenged.
+- If no role is validly appointed under G0-05, the corresponding stop/escalation path is unowned and the request cannot become COLLECTION-ELIGIBLE.
+
+### 7. Additional source classes required to close matrix gaps
+
+The following entries extend the request matrix. They remain templates only and are not authorizations.
+
+| ID / source class | CB / downstream use | Least-data fields | Verification and completeness | Prerequisite / stop condition |
+|---|---|---|---|---|
+| **RQ-14 Topology, DNS, network edge and certificate operations** | EP-01/06; D01/D06; CB-04/07. | Exact FQDN/zone and record type/value/TTL; authoritative zone/source identity; observed DNS answer and time; edge/tunnel/provider identifier; route/method/upstream config version; certificate fingerprint/issuer/validity/renewal status; proxy peer/header trust metadata; reachability result and test identity. No credentials or full network inventory. | Verify DNS ownership and record provenance from authoritative source; compare resolver observations and TTL; pin edge config/certificate fingerprints; inspect route allowlist and renewal status from separate operator/audit evidence. Negative/positive probes require distinct test authorization and exact endpoint/rate bound. | Requires G0-05, D01/D06 authority and source-owner collection authorization. No DNS/router/firewall/TLS/edge mutation, public probe or route exposure. Stop on ambiguous ownership, unknown topology, expired cert, untrusted proxy or production-impacting method. |
+| **RQ-15 Installed service, runtime, SCM and health state** | EP-02/07/08/09; D02/D03/D13/D14/D15; CB-01/03/05/07. | Service ID/name; installed/not-installed state; executable/config digest and path class; service account/SID; start type/dependency/recovery settings; runtime version; process/listener owner; health endpoint contract/result; last lifecycle event and event watermark; observation host/build/time. | Read from authoritative SCM/host inventory and independently compare service config, process tree/listener owner and health contract. Record query coverage and denied/missing services. Any active health probe or process interaction must be separately authorized. | Requires G0-05, source owner and bounded host collection authorization; no install/start/stop/restart/recovery, ACL change, process termination, port change or config mutation. Stop if read method has side effects or scope expands beyond named host/service. |
+| **RQ-16 Authoritative policy, rule, schema and dependency-graph publication** | CB-04/07; G0 governance, EP-02/05, all D/AT gate evaluation. | Policy/graph/schema ID/version; issuer mandate reference; approved/effective interval; exact content digest; repository commit/tree/blob if source-controlled; release/signature/checkpoint; supersession/revocation state; publication scope and required consumers. | Verify issuer authority and approval chain independently; compare publication artifact to exact repository bytes; verify release history, signer and revocation status; independently enumerate effective versions and supersession links. GitHub commit alone proves content, not policy approval. | Requires G0-05 and applicable policy/gate authority. Stop if source of authority is ambiguous, publication status is unverified, mutable aliases replace immutable versions or issuer and verifier share an unmitigated administrative boundary. |
+| **RQ-17 Service-specific external authority/provider/consumer records** | Conditional D07–D12 and CB-01/03/04/07. | Per-service only: Founder authority/credential-record identifiers and status (no credential values); Reality trust-anchor/fingerprint/baseline/target-allowlist IDs; Zalo app registration status, exact callback/origin and provider verification receipt; Council consumer identity/authorization/trust reference; Excel Encryption token-policy/version and consumer/route scope (no token); Excel CSDL workbook owner, immutable source/version, classification and permitted access mode. | Verify each assertion with the authoritative issuer/provider/source owner and independent mandate/status query; pin exact registration/config/workbook versions and expiry/revocation; compare to service-specific D decision scope. Provider dashboard screenshots alone are not sufficient without source identity/time/completeness. | Conditional only after D07–D12 are separately approved and G0-05/source-specific collection authorization exists. No provider activation, secret retrieval, callback change, token issuance, route exposure, workbook download or service call. If optional service is not approved, its source request remains NOT_APPLICABLE_BY_AUTHORITY rather than silently activated. |
+
+### 8. Revised request matrix disposition and least-data profile by request
+
+- **RQ-01:** repository metadata and pinned source content only; no broad clone/export requirement. Read scope remains the linked repository.
+- **RQ-02:** exact constituting instrument and issuer chain only; no general personnel/legal archive.
+- **RQ-03:** mandate/delegation and role binding fields; principal identifiers minimized, no authentication factors.
+- **RQ-04:** signed time attestation, precision/uncertainty and sequence only; no broad telemetry.
+- **RQ-05:** complete in-scope status/revocation event metadata and coverage watermark; no unrelated governance case payload.
+- **RQ-06:** source IDs, versions, counts, digests, provenance and cursor; content only when an exact claim cannot be verified from metadata.
+- **RQ-07:** object/key metadata, access roles, immutable receipts and policy version; never key material or unrelated object payload.
+- **RQ-08:** effective SID/ACL/group/admin assertions for named resources; no full user profile or directory dump.
+- **RQ-09:** exact artifact/build/signer provenance; no private signing key or unrelated binary.
+- **RQ-10:** checkpoint/event/challenge metadata and exact relevant records; no broad unredacted log export.
+- **RQ-11:** applicable policy/contract clauses, scope, retention/hold/exit obligations; no unrelated privileged advice or full case files.
+- **RQ-12:** backup/restore/replica/hold manifests and report; no live DB/workbook content or destructive action without separate authority.
+- **RQ-13:** exact authorization and execution/denial receipts; no broad production command history.
+- **RQ-14:** named topology, edge, DNS and certificate metadata; no network-wide inventory or mutation.
+- **RQ-15:** named service/host inventory and runtime/SCM/health metadata; no lifecycle action.
+- **RQ-16:** exact approved policy/rule/graph/schema version and issuer chain; no mutable latest alias.
+- **RQ-17:** only the approved service-specific authority/provider assertion; no credentials, tokens, secret values or optional-service activation.
+
+### 9. Stage 17.8.25.127 disposition
+
+- Audited RQ-01–RQ-13 overlap and preserved distinct claims for mandate versus effective access; time versus revocation versus audit; source inventory versus object custody versus restore; artifact storage versus build/signer provenance; audit continuity versus action execution; and retention policy versus concrete backup/hold/disposition.
+- Identified missing request source classes for topology/DNS/edge/certificates (RQ-14), installed service/runtime/SCM/health state (RQ-15), authoritative policy/rule/schema/graph publication (RQ-16), and conditional service-specific external authority/provider/consumer records (RQ-17).
+- Defined a least-data profile emphasizing metadata first, pseudonymous principal identifiers, no secret values, no live DB/workbook/business payload by default, bounded source/time scope, source-side minimization, explicit exclusions and retention minimization.
+- Separated DISCLOSE, COLLECT/READ, CUSTODY/STORE, VERIFY, TEST, CONFIGURE/PROVISION, LIFECYCLE, DISPOSE/DELETE, STAGE and ACTIVATE powers. No request can imply another power.
+- Defined deterministic request-to-authorization consistency checks across issuer, source, purpose, scope, data class, method/side effects, principals, time, custody, completeness, stop/escalation and revocation.
+- Defined stop/escalation role boundaries and the rule that no operation continues when the relevant authority is unavailable or unassigned. No people or organizations were named.
+- No request was sent; no source outside the current GitHub handoff was queried; no evidence, authorization, role or approval was created; no store/provider/identity/jurisdiction/trust anchor was selected.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-17 remain templates, not issued requests; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest change, test/gate execution, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.127: REQUEST MATRIX AUDITED AND EXTENDED TO RQ-01–RQ-17. DUPLICATE CLAIMS SEPARATED; LEAST-DATA PROFILE AND REQUEST/AUTHORIZATION CONSISTENCY CHECK DEFINED. COLLECTION/OPERATION POWERS KEPT DISTINCT; STOP/ESCALATION AUTHORITY GAPS FAIL CLOSED. NO REQUEST SENT, NO EVIDENCE OR APPROVAL CREATED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.128
+
+Perform a bounded **request-to-control and request-to-gate traceability reconciliation** for RQ-01–RQ-17. Verify every request has a specific control claim, authority boundary, package/decision consumer, acceptance criterion, freshness/revocation dependency and stop path; identify requests with no consumer or consumers with no request. Define change-impact behavior when a request, field, source, policy or authorization changes. Do not send requests, query external/host systems, collect evidence, create authorizations, select a store/provider, run tests or grant D16. Read GitHub main only.
