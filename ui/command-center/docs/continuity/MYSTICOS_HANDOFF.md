@@ -7473,3 +7473,195 @@ These are specification fixtures only; none was executed.
 ### Next stage — 17.8.25.134
 
 Perform a bounded **copy-graph assurance reporting and decision-record integrity audit**: define the immutable report/decision envelope, canonical claim and exception references, version pinning, reviewer attestations, challenge linkage, reproducibility package, redaction boundaries and anti-replay semantics. Specify how a report snapshot is regenerated without mutating historical conclusions and how a decision is bound to exact scope, evidence, authority and validity interval. Map to CGI/SCG-01–32, CG-01–CG-07, G0/EP/CB/AT. Documentation and GitHub main only; no report generation from real data, evidence collection, request issuance, provider query, graph enumeration, hold, backup/restore/deletion, tests, D16 authorization or implementation.
+
+
+## Stage 17.8.25.134 — Copy-graph assurance reporting and decision-record integrity
+
+**Scope:** documentation-only control specification. This stage defines how assurance reports and governance decisions are serialized, referenced, reproduced, redacted, challenged and protected against replay. It does not assert that a report engine, signature service, evidence repository or decision workflow exists in the implementation.
+
+### 1. Assurance report envelope
+
+Every report is an immutable, versioned assertion over a bounded evaluation cut. The envelope MUST contain the following fields; a missing mandatory field makes the report INVALID or INDETERMINATE, never implicitly complete.
+
+| Field group | Required content | Integrity rule |
+|---|---|---|
+| Identity | Report ID, schema ID/version, report kind, creation event ID | Globally unique within the authenticated issuing namespace; never reused |
+| Issuer | Issuer identity, authenticated role/mandate reference, signing-key identity/version | Issuer authority and key validity are checked independently of report content |
+| Scope | Scope ID/version, tenant/account boundary where applicable, object/copy universe definition, exclusions and their authority references | Exact scope bytes or canonical scope digest are pinned; no implicit expansion or narrowing |
+| Evaluation cut | Snapshot ID, graph version, source-partition set, per-partition cursor/watermark, event-time interval, evaluation-time cut-off | All values are explicit; unknown or missing partition coverage remains visible |
+| Dependencies | Claim IDs and immutable versions, exception IDs/versions, CGI/SCG specification versions, CG bundle versions | References resolve to exact immutable versions, not mutable latest pointers |
+| Evidence manifest | Evidence IDs/versions, content digests, provenance/custody references, acquisition interval and verification status | A digest proves byte identity only, not truth, completeness, authority or independence |
+| Evaluation | Evaluator/build/rule-set identity and version, deterministic evaluation parameters, leaf results and aggregate derivation | Every parent result is traceable to the exact child set and rule version |
+| Challenges | Challenge IDs/versions, response and disposition references, unresolved-challenge indicator | No challenge can be dropped by report filtering or regeneration |
+| Disclosure | Redaction profile/version, omitted-field inventory, recipient-specific view ID | Redaction is explicit and cannot alter the underlying signed source record |
+| Validity | Issued-at, evaluation-as-of, valid-from/through if authorized, supersession state | A report does not become current merely because it is the newest available file |
+| Integrity | Canonicalization profile/version, payload digest, signature/attestation references, append-only predecessor/supersession links | Digest/signature covers the canonical envelope and all mandatory manifest references |
+
+The report body MUST distinguish (a) observed facts, (b) source/provider assertions, (c) evaluator-derived results, (d) reviewer conclusions, and (e) authorized policy decisions. These classes cannot be merged into one undifferentiated "verified" field.
+
+A report has a unique Report ID and immutable Report Version. Any change to scope, evidence manifest, graph cut, rules, claims, exceptions, challenge state, redaction policy, issuer authority or conclusion creates a new version/new report as appropriate. The prior envelope, payload digest, signature, issue time and disposition remain preserved. A corrected report MUST identify the exact predecessor and explain the delta.
+
+### 2. Canonical references and version pinning
+
+- Canonical references use typed, namespaced identifiers: Claim ID + Claim Version; Exception ID + Exception Version; Evidence ID + Evidence Version; Scope ID + Scope Version; Snapshot ID + Graph Version; Decision ID + Decision Version; Challenge ID + Challenge Version; and authority/mandate ID + version.
+- A reference MUST resolve to one immutable object. Aliases and human-readable labels are display metadata only; they cannot serve as identity keys.
+- A report manifest MUST list every mandatory dependency explicitly. Wildcards, "latest", floating tags, unversioned URLs and implicit transitive dependencies are prohibited for decision-grade references.
+- Each reference records expected type, immutable version, canonical digest, issuer/provenance and resolution result. Type mismatch, digest mismatch, missing object, duplicate identity or ambiguous alias yields INVALID/INDETERMINATE.
+- A dependency closure manifest records direct and transitive dependencies in deterministic order. It includes the closure algorithm/version and records exclusions with an authenticated scope basis.
+- Version pinning applies to rules and schema as well as evidence: a later CGI/SCG, policy, evaluator or canonicalization revision cannot silently reinterpret an earlier report.
+- Historical reports are evaluated against their pinned dependencies. Current-state reporting may issue a new report against newer dependencies; it cannot rewrite the historical conclusion.
+- If a dependency is revoked, compromised, unavailable or later found invalid, append a revocation/impact event and recompute affected current claims. Preserve the original report and mark its present reliance state REVOKED, STALE, CONFLICTED or INDETERMINATE as appropriate.
+
+### 3. Reviewer attestations and challenge linkage
+
+A reviewer attestation is a separate immutable record, not a mutable boolean embedded by the report owner. It MUST bind:
+
+1. Attestation ID/version and target Report ID/version plus exact payload digest.
+2. Reviewer identity, authenticated mandate/role version, independence declaration and conflict-of-interest result.
+3. Review scope: claims, exceptions, evidence-manifest entries, exclusions, redactions and evaluation interval actually examined.
+4. Reproduction method, tool/build/version, inputs available, checks performed and any non-reproducible elements.
+5. Outcome: ACCEPT_FOR_BOUNDED_SCOPE, REJECT, ACCEPT_WITH_EXPLICIT_LIMITATION, or REQUEST_MORE_EVIDENCE.
+6. Findings, unresolved challenge IDs, residual disagreement and reasons.
+7. Signed/attested time, key identity/version, authority validity and any expiry/revocation reference.
+
+Attestation does not transfer ownership of source truth and does not make an incomplete evidence universe complete. A reviewer cannot attest to a scope or evidence item not actually examined. Independence is assessed against the evaluator, source owner, privileged administrator, evidence custodian and recovery/key-control failure domains; a self-declared independence field alone is insufficient.
+
+Every challenge is linked by exact target type/ID/version/digest. Challenge lifecycle and response history are append-only. A report must expose all open, upheld, disputed and unresolved material challenges. A response received is not equivalent to challenge resolution. If a challenge changes a mandatory leaf, evidence validity, authority, scope or evaluation rule, the affected report and decision are marked stale/under challenge pending independent disposition.
+
+### 4. Reproducibility package
+
+A decision-grade report MUST carry or reference a reproducibility package manifest containing:
+
+- exact report envelope and canonical payload digest;
+- pinned schema, canonicalization profile, rule-set, evaluator/build and dependency-closure algorithm versions;
+- exact scope, graph/snapshot cut, source partition set and cursor/watermark vector;
+- immutable claim, exception, challenge and evidence references with content digests;
+- deterministic input ordering, locale/time-zone/clock assumptions and relevant configuration values;
+- evaluator output, per-leaf derivation trace, aggregate derivation and machine-readable error/unknown states;
+- reviewer attestation and challenge disposition references;
+- redaction profile and the mapping between recipient view and unredacted source envelope, access-controlled separately;
+- verification instructions sufficient for an authorized independent reviewer to recompute the result without relying on mutable dashboards or undocumented operator knowledge.
+
+Reproduction has two distinct outcomes: BYTE_REPRODUCIBLE (same canonical inputs/payload produce the same digest) and SEMANTICALLY_REPRODUCIBLE (independent evaluator confirms the same bounded conclusions). Neither is inferred from the other. If an input is inaccessible, secret-dependent, nondeterministic or lawfully redacted, the package records the limitation and exact affected conclusions; it must not claim full reproducibility.
+
+A package digest establishes integrity of the packaged bytes, not completeness of the real-world source universe. The report MUST state the boundary of what was and was not reproducible.
+
+### 5. Redaction and recipient-view boundaries
+
+- Preserve an authoritative, access-controlled source envelope. Create recipient-specific redacted views as derived artifacts with their own View ID/version, digest, recipient class, purpose, policy basis, redaction profile/version and creation event.
+- Redaction is field- and purpose-specific. The view manifest records each omitted, masked, generalized or transformed field by stable field path, reason code and governing authority reference. It must not disclose protected values through summaries, counts, filenames, hashes of low-entropy secrets or error messages.
+- Redaction MUST NOT silently remove a mandatory claim, exception, challenge, scope exclusion, unknown state, adverse finding, dependency or reviewer limitation. Where disclosure is restricted, expose a non-sensitive placeholder and the fact that a withheld item exists and affects the conclusion.
+- A recipient view cannot be used as the source of truth for a broader decision than its authorized purpose and recipient class. The report distinguishes "not disclosed to this recipient" from "does not exist".
+- Hashes of sensitive/low-entropy values are not automatically safe disclosures. Use keyed commitments or protected references only when approved by the applicable authority; do not invent cryptographic parameters in this specification.
+- Re-redaction creates a new view version; it never mutates the prior view or the authoritative envelope. A redaction-policy change triggers review of affected views and any decision relying on them.
+- If redaction prevents a reviewer from testing a mandatory proposition, that proposition is NOT independently verified for that reviewer. The decision must be bounded, withheld or INDETERMINATE rather than inferred.
+
+### 6. Anti-replay, freshness and revocation semantics
+
+Replay protection applies to report issuance, reviewer attestation, challenge response and decision execution/consumption.
+
+- Every signed record binds a unique record ID, exact target ID/version/digest, issuer identity/mandate version, purpose, scope, issued-at time and validity interval where authorized.
+- Consumers verify issuer authority and key validity at the relevant signing time and at consumption time, including revocation, suspension, expiry and supersession.
+- A record ID or attestation ID is single-use for its defined purpose where the workflow requires consumption. The consumer maintains an authenticated append-only consumption/replay ledger with outcome and target binding.
+- Re-presenting an identical valid record for an already-consumed action is a replay, not a new approval. Re-presenting it for a different target, scope, purpose, version or interval is a binding mismatch and MUST be rejected.
+- Nonces, sequence numbers or equivalent freshness challenges are generated and validated by the authorized consuming boundary. This stage specifies the requirement, not a cryptographic algorithm or nonce service.
+- Clock rollback, uncertain time source, overlapping/conflicting validity intervals, missing consumption history or unavailable revocation status causes fail-closed rejection or INDETERMINATE handling according to the affected gate; it never defaults to valid.
+- A report signature authenticates the signed envelope, not current truth. Freshness requires a new evaluation against current source events, authority state, policy, holds and destination coverage.
+- Revocation or compromise creates an append-only event with effective interval and affected key/issuer/records. All dependent attestations and decisions are impact-mapped; the historical bytes remain intact but reliance may be withdrawn.
+- A replayed or superseded decision cannot authorize a second execution, broaden its scope or revive an expired authorization.
+
+### 7. Decision-record envelope and authorization binding
+
+A decision record is separate from an assurance report and MUST bind the exact basis and limits of the decision:
+
+| Decision field | Required binding |
+|---|---|
+| Identity/version | Decision ID/version, schema version, predecessor/supersession reference |
+| Proposition | Exact action or conclusion authorized/denied/deferred; no ambiguous blanket approval |
+| Scope | Scope ID/version/digest, objects/copies/destinations, exclusions and boundary |
+| Evidence basis | Exact Report ID/version/digest, Claim and Exception versions, evidence-manifest digest, reviewer attestations and challenge dispositions |
+| Authority | Constituting instrument, authority/mandate ID/version, issuer identity, delegation chain and jurisdiction/policy basis, independently authenticated |
+| Conditions | Preconditions, required controls, prohibited actions, dependencies and stop/revocation triggers |
+| Time | Issued-at, effective-from, expiry/valid-through, evaluation-as-of and any required revalidation event |
+| Decision status | PROPOSED, AUTHENTICATED, APPROVED_FOR_BOUNDED_SCOPE, DENIED, DEFERRED, EXPIRED, REVOKED, SUPERSEDED or INVALID |
+| Execution binding | Intended consuming boundary, one-time/action identity, replay ledger reference and execution receipt if separately authorized |
+| Integrity | Canonical payload digest, attestation/signature references, append-only audit event and recipient view where applicable |
+
+A decision is valid only if the authority was competent for the exact proposition, jurisdiction, scope and interval; the constituting instrument and delegation chain are authenticated; mandatory evidence and independent review are sufficient; no blocking challenge/exception remains; and all conditions are satisfied at consumption time. A technical report cannot create authority. An authority record cannot prove technical facts. A reviewer cannot grant D16 by attestation.
+
+No decision may expand beyond the pinned report scope, evidence cut, authority mandate or validity interval. Scope expansion requires a new report and new decision. Any material change to evidence, claim/exception state, challenge, authority, policy, hold, destination universe, key validity or time interval triggers revalidation and may invalidate the decision for future reliance. Expiry/revocation does not erase the historical decision or retroactively rewrite what was authorized at an earlier valid time.
+
+Execution receipts, if ever authorized under a separate gate, bind Decision ID/version/digest, exact action and target, consuming principal, time, idempotency/one-time token reference, result and postcondition evidence. A receipt proves only the recorded execution event within its boundary; it does not prove global completion or successful disposition.
+
+### 8. Regeneration without historical mutation
+
+Report regeneration is a new evaluation, never an in-place refresh.
+
+1. Resolve and verify the exact historical report envelope and its pinned dependency manifest.
+2. Preserve its original bytes, digest, signature, attestation, issue time and recipient views.
+3. Select a new explicit evaluation cut and current dependency versions; record why regeneration was requested and the triggering event.
+4. Create a new Report ID or immutable Report Version with a predecessor link and a machine-readable delta of scope, evidence, rules, evaluator, claims, exceptions, challenges and redaction changes.
+5. Recompute only from the declared pinned inputs; missing or inaccessible inputs remain explicit UNKNOWN/UNREACHABLE and cannot be substituted by latest values.
+6. Re-run required independent review against the new payload digest. Prior attestations do not transfer to a changed digest.
+7. Mark the prior report SUPERSEDED for current-state use only after the new report is validly issued; preserve its historical status and any period for which it was the applicable record.
+8. Re-evaluate dependent decisions separately. A new report does not automatically renew, amend or revoke a decision.
+9. Publish recipient-specific views as separate immutable artifacts and preserve the access/redaction audit trail.
+
+If regeneration cannot reproduce the old result because inputs are missing or changed, record NON_REPRODUCIBLE with the exact missing/changed dependencies. Do not overwrite, normalize away or silently "repair" the historical report.
+
+### 9. Mapping to existing assurance controls
+
+| Control family | Reporting/decision integrity obligation |
+|---|---|
+| CGI-01–CGI-38 | Preserve the exact claim invariants and source/temporal consistency in the report manifest; each result pins relevant invariant version and input cut. |
+| SCG-01–SCG-20 | Treat schema, temporal, graph, restore and common-mode synthetic outcomes as versioned test/specification references; no claim that fixtures ran. |
+| SCG-21–SCG-32 | Preserve exception, challenge, authority, supersession and anti-masking cases in report derivation and reviewer scope. |
+| CG-01–CG-07 | Pin the applicable proof-bundle versions and dependencies; report bundle-level limitations and unresolved leaves without aggregation masking. |
+| G0-01–G0-14 | Authority and constituting-instrument references are mandatory decision dependencies; G0-05 remains a hard prerequisite. |
+| EP-01–EP-09 | Evidence provenance, custody, independence, completeness and reproducibility limitations remain explicit; report packaging does not close evidence gates. |
+| CB-01–CB-07 | Bind any decision to authenticated competence, boundary and delegation; mapped controls are not proof of authority. |
+| AT-01–AT-10 | Attestations/decision execution remain NOT_RUN until separately authorized; report specification cannot turn an authorization template into approval. |
+| RQ-01–RQ-18 | Request IDs/templates may be referenced only as templates unless independently issued under authority; no request issuance is implied. |
+| D16 | No report, signature, reviewer attestation or decision envelope grants D16 or production authorization. |
+
+### 10. Synthetic-only reporting conformance matrix
+
+These cases are specification fixtures only; none was executed.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-33** | Report references Claim ID but omits immutable Claim Version or digest. | Reject report as INVALID; no floating/latest resolution. |
+| **SCG-34** | Report payload is modified after reviewer attestation while retaining the old attestation. | Digest binding fails; attestation cannot apply to the changed payload. |
+| **SCG-35** | Regenerated report uses a newer policy/rule version but overwrites the historical report. | Reject mutation; issue a new immutable version and preserve historical envelope. |
+| **SCG-36** | Recipient redaction removes an unresolved mandatory exception from the visible report. | Reject the view as misleading; disclose a protected placeholder and blocking effect. |
+| **SCG-37** | A signed decision is replayed for a second target or after one-time consumption. | Reject target mismatch/replay; retain consumption event. |
+| **SCG-38** | Reviewer is independent of evaluator but shares recovery-key control with evidence custodian. | Independence is not established; attestation outcome cannot close the affected proof. |
+| **SCG-39** | A decision references a report valid for a narrower scope than the requested action. | Deny/INVALID for expanded scope; require new bounded report and decision. |
+| **SCG-40** | Issuer mandate is revoked after report signing but before decision consumption. | Revalidate authority; fail closed or mark decision INVALID for consumption. |
+| **SCG-41** | Reproduction package is byte-identical but its source universe is incomplete. | BYTE_REPRODUCIBLE may pass; completeness/global assurance remains INDETERMINATE. |
+| **SCG-42** | Redaction hides a field necessary for reviewer verification. | Reviewer cannot attest that proposition; bounded limitation or INDETERMINATE. |
+| **SCG-43** | New challenge arrives after report issuance but before decision consumption. | Decision is held for revalidation; unresolved material challenge blocks approval/consumption. |
+| **SCG-44** | A newly generated report supersedes an old report but no dependent decision is re-evaluated. | Report supersession does not renew the decision; dependent decision is stale/under revalidation. |
+
+### 11. Stage 134 findings and disposition
+
+- Specified an immutable assurance-report envelope covering identity, issuer, scope, evaluation cut, dependencies, evidence manifest, evaluator, challenges, disclosure, validity and integrity.
+- Required canonical typed references and immutable version/digest pinning for claims, exceptions, evidence, scopes, snapshots, decisions, challenges and authority.
+- Separated reviewer attestations from report-owner assertions and bound each attestation to an exact payload digest, mandate, review scope, independence result and challenge state.
+- Defined a reproducibility package and distinguished byte reproducibility from semantic reproducibility; neither establishes completeness of the source universe.
+- Defined recipient-specific redacted views without mutating authoritative records or masking mandatory blockers.
+- Specified anti-replay requirements for report, attestation, challenge and decision consumption, including target binding, single-use semantics, freshness and revocation checks.
+- Defined a decision-record envelope binding proposition, scope, evidence, reviewer, constituting authority, conditions, validity interval and consuming boundary. Reports do not create authority; attestations do not grant D16.
+- Defined regeneration as a new immutable evaluation with predecessor/delta linkage; historical reports and attestations are never overwritten or transferred to changed payloads.
+- Added SCG-33–SCG-44 as synthetic-only reporting/decision-integrity cases. No case was executed.
+- No real report, attestation, challenge, decision, signature, key, nonce, authority, role holder, policy, recipient view or execution receipt was created or validated. No cryptographic algorithm or parameter was selected.
+- No evidence was collected, request issued, provider queried, graph enumerated, hold/backup/restore/deletion performed, implementation changed or test/gate run.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest/runtime change, service/SCM/network/data operation, backup/restore/deletion, CI activity or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.134: COPY-GRAPH ASSURANCE REPORT AND DECISION-RECORD INTEGRITY SPECIFIED. IMMUTABLE REPORT/DECISION ENVELOPES, VERSION-PINNED REFERENCES, REVIEWER ATTESTATIONS, CHALLENGE LINKAGE, REPRODUCIBILITY, REDACTION, ANTI-REPLAY, AUTHORITY/SCOPE/TIME BINDING AND NON-MUTATING REGENERATION DEFINED. SCG-33–SCG-44 SPECIFIED ONLY; NO TESTS RUN OR REAL REPORTS/DECISIONS/EVIDENCE CREATED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.135
+
+Perform a bounded **assurance evidence custody, retention and chain-of-custody failure audit**: specify evidence-object identity and versioning, acquisition receipts, custody transfer events, immutable retention/hold interaction, integrity re-verification, access/audit events, evidence loss/corruption handling, lawful redaction and destruction proof boundaries, and independent custody challenge. Map requirements to CGI-01–CGI-38, SCG-01–SCG-44, CG-01–CG-07, G0/EP/CB/AT and the report/decision envelopes from Stage 134. Documentation and GitHub main only; no evidence acquisition, storage mutation, retention/hold action, deletion, provider query, tests, D16 authorization or implementation.
