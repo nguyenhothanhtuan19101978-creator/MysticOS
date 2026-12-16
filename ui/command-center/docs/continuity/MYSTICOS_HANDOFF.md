@@ -13330,6 +13330,204 @@ The following abstract fixtures are specification cases only. None was executed;
 
 **Stage 17.8.25.159: CROSS-PLANE POLICY ARTIFACT HIERARCHY, AUTHORITY/OWNERSHIP, DRAFT/REVIEW/APPROVAL/PUBLICATION, VERSION/EFFECTIVE-TIME, APPLICABILITY, NORMATIVE LANGUAGE, REQUIREMENT DECOMPOSITION, POLICY-TO-CONTROL-TO-EVIDENCE TRACEABILITY, EXCEPTION/CONFLICT GOVERNANCE, COMMUNICATION/ADOPTION, REVIEW/SUPERSESSION/WITHDRAWAL AND REPORTING INTEGRITY SPECIFIED. SCG-425–SCG-440 SPECIFIED ONLY; NO ACTUAL POLICY APPROVAL, ADOPTION, EXCEPTION, LEGAL DETERMINATION OR CONFORMANCE ASSESSMENT EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.160
+### Stage 17.8.25.160 — cross-plane regulatory and contractual obligation intake, applicability, register, change monitoring and compliance-claim boundary governance
 
-Perform a bounded **cross-plane security assurance governance regulatory/contractual obligation intake, applicability determination, obligation register, change monitoring and compliance-claim boundary design audit**: define authoritative source intake, source authenticity and versioning, obligation decomposition, entity/jurisdiction/service applicability, contractual flow-down and fourth-party boundaries, interpretation authority, obligation-to-policy/control/evidence traceability, change-impact analysis, monitoring and notification, conflicts and supersession, evidence retention, compliance assessment independence and claim wording. Analyze stale legal references, jurisdiction inferred from location, vendor assertions treated as law, obligations missed through entity/service omissions, contract clauses without downstream flow-down, regulatory updates without impact review, voluntary frameworks mislabeled as mandatory, compliance claims without evidence and automated legal feeds treated as authoritative decisions. Map to CGI-01–CGI-38, SCG-01–SCG-440, CG-01–CG-07, G0/EP/CB/AT and Stage 134–159 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, legal advice or jurisdictional determination, contract review against actual agreements, organizational assessment, interviews, evidence collection, regulatory filing, policy approval/adoption, supplier engagement, audit execution, investment approval, risk acceptance, system access, configuration change, D16 authorization or implementation.
+**Scope and evidence boundary**
+
+This stage specifies a bounded governance design for identifying, interpreting, tracking and assuring external legal, regulatory, contractual and voluntary-framework obligations that may affect MysticOS cross-plane security assurance. It is a documentation-only design audit. It does not determine which law, regulation, contract or framework applies to any actual entity, person, service, deployment, jurisdiction or supplier. No external legal source, actual agreement, vendor record, regulatory feed, organizational evidence or operational system was examined. All scenarios below are synthetic and unexecuted.
+
+### 1. Obligation taxonomy and normative status
+
+- Distinguish binding law/regulation, regulator-issued binding instruments, enforceable orders/licences/conditions, executed contractual commitments, incorporated-by-reference terms, procurement commitments, internal policy, voluntary standards/frameworks, guidance, advisories and informational publications.
+- Do not infer binding force from a source's title, publisher, vendor statement, industry popularity, security relevance or presence in a control catalogue.
+- Record the obligation class, issuing/contracting authority, legal or contractual mechanism, binding-status basis, intended audience, source text and any dependency on another instrument.
+- Treat voluntary frameworks and certifications as voluntary unless a separately established law, regulation, licence, order or contract makes a defined requirement binding. Preserve the distinction between framework alignment, certification, contractual attestation and legal compliance.
+- Distinguish a contractual promise to comply with a framework from the framework's independent legal status. The promise may be binding on a contracting party without converting the framework into law.
+- Separate obligation existence, applicability, interpretation, implementation, conformance assessment and external disclosure. A register entry alone proves none of the latter states.
+
+### 2. Authoritative source intake, authenticity and version control
+
+- Define permitted source classes and authoritative repositories for each obligation type before intake. Source authority must be assessed for the specific instrument and jurisdiction, not generalized from domain reputation.
+- Capture issuing authority/counterparty, instrument identifier, official citation or agreement identifier, publication/execution status, source URI or controlled repository locator, retrieval time, effective/publication dates, language, jurisdiction, version/amendment and supersession relationships.
+- Preserve source bytes or an approved durable representation, cryptographic digest where available, acquisition method, custody, access restrictions and retrieval provenance. A digest establishes integrity relative to captured bytes, not the source's legal authority or completeness.
+- For legislation and regulation, distinguish enacted/adopted, promulgated, published, effective, amended, stayed, repealed and consolidated-text status. Verify amendments and transitional provisions against authoritative records.
+- For contracts, preserve executed version, parties, signatures/authority evidence, schedules, order forms, amendments, incorporated documents, precedence clauses, effective/termination dates and confidentiality/access restrictions. Drafts, redlines, proposals, unsigned terms and vendor portals must not be treated as executed commitments.
+- Record source authenticity and integrity as separate assertions. A trusted transport, vendor feed or copied PDF does not independently prove that the instrument is official, current, complete or applicable.
+- Treat translations, summaries, legal alerts, search snippets and machine-extracted text as derivative aids. Preserve original-language source and qualified translation lineage where interpretation depends on language.
+- Maintain immutable historical versions and explicit correction/supersession links. Never silently replace a source record or retroactively rewrite the obligation basis for a past assessment.
+- Automated feeds may detect candidate changes and create review tasks; they cannot make authoritative applicability, interpretation, approval or compliance decisions.
+
+### 3. Atomic obligation decomposition and interpretation authority
+
+- Decompose each source into atomic, testable obligation statements while preserving clause/article/section, paragraph, schedule and definition references.
+- Capture actor, action, object, condition, trigger, scope, deadline/frequency, required outcome, exception/qualification, evidence expectation and temporal applicability where the source supports them.
+- Preserve the exact source wording alongside normalized interpretation. Do not remove qualifiers, definitions, cross-references, thresholds, exceptions or jurisdictional conditions during normalization.
+- Distinguish direct duties, prohibitions, rights, notification duties, recordkeeping duties, security outcomes, cooperation duties, audit/access rights, subcontracting constraints and remedies.
+- Record ambiguous, conflicting, conditional or incomplete text as unresolved rather than forcing a definitive control mapping.
+- Require interpretation by a role with demonstrated competence and mandate appropriate to the instrument and decision. Legal interpretation, contract interpretation, technical control design and risk acceptance are distinct decision functions.
+- Record interpreter identity/role, authority basis, competence basis, source/version, facts and assumptions considered, rationale, dissent, limitations, review date and escalation path. Do not infer authority from job title or vendor status.
+- Escalate unresolved legal ambiguity to competent counsel/authorized decision-makers and contractual ambiguity to authorized contract/legal owners. This specification does not provide legal advice or substitute for those decisions.
+- Preserve the distinction between authoritative interpretation, provisional working hypothesis, operational assumption and automated classification.
+
+### 4. Entity, jurisdiction, service and temporal applicability
+
+- Model applicability as an explicit, versioned determination over legal entity, establishment/branch, role/capacity, jurisdiction, activity, data subject/data category, service/product, deployment, customer segment, processing operation, supplier relationship and relevant time interval.
+- Require an evidenced entity and service inventory as the population denominator. Do not infer corporate identity, establishment, regulatory status or legal presence from a product name, IP geolocation, hosting region, user location, currency, language or vendor marketing.
+- Treat jurisdiction as a legal analysis of relevant connecting factors and instrument scope, not a geographic guess. Hosting location may be one fact but is not, by itself, a jurisdictional conclusion.
+- Distinguish direct applicability, indirect contractual flow-down, customer-imposed requirement, supplier requirement, voluntary adoption, not applicable with rationale, and unresolved/unknown.
+- For each determination record covered population, exclusions, facts, source clauses, decision authority, rationale, effective interval, review trigger and confidence/uncertainty. Missing entity/service inventory means applicability completeness is unknown.
+- Reconcile applicability across parent/subsidiary entities, joint operations, processors/controllers or equivalent contractual roles, branches, products, environments, data flows and outsourced functions only where actual relationships are evidenced.
+- Do not treat an obligation applying to one entity, service, environment or customer as universally applicable across the organization; equally, do not omit an affected population through incomplete ownership or service mapping.
+- Preserve historical applicability at the time of the relevant event. Later entity restructuring, contract amendment or legal change must not silently rewrite prior scope.
+
+### 5. Contractual flow-down, subcontracting and fourth-party boundaries
+
+- Decompose executed agreements into obligations by party, beneficiary, service, scope, trigger, duration, geography, data type and remedy. Capture precedence, conflict, audit, notice, security, confidentiality, retention/deletion, incident, continuity, subcontracting, location, cooperation and termination clauses where present.
+- Model contractual dependency chains: customer-to-organization, organization-to-direct supplier, supplier-to-subcontractor and further downstream parties. Distinguish direct contractual privity from indirect operational dependency and pass-through obligations.
+- For each flow-down, identify the source clause, required downstream clause or control, responsible contracting party, permitted subcontracting conditions, approval/notification requirements and evidence needed to establish incorporation.
+- Do not assume a supplier's general terms, security questionnaire, certification, marketing statement or policy automatically satisfies a negotiated clause or creates an enforceable downstream commitment.
+- Identify clauses that prohibit or condition delegation, subcontracting, data location, access, processing, retention, audit or incident notification. Escalate conflicts between operational practice and executed terms.
+- Record fourth-party visibility limitations explicitly. An undisclosed or unverified downstream party is an unresolved dependency, not evidence of absence or compliance.
+- Distinguish contract obligation transfer, operational control delegation, audit rights and actual enforceability. A flow-down mapping is not proof that the downstream party accepted or performs the requirement.
+- Preserve contract confidentiality and least-privilege access; obligation summaries must not expose restricted agreement text to unauthorized audiences.
+- No actual contract, supplier, subcontractor or fourth-party chain was inspected or contacted.
+
+### 6. Obligation register and bidirectional traceability
+
+- Maintain a stable obligation identifier independent of source numbering, with source/instrument identity, clause locator, version, obligation class, normalized statement, owner, interpreter, applicability status/population, effective interval, review trigger and lifecycle state.
+- Link each obligation bidirectionally to applicable entities/services, policy requirements, controls, implementation components, evidence objects, findings, exceptions, remediation items, contract flow-downs and assurance claims.
+- Preserve relationship semantics: derived-from, applies-to, implements, partially-implements, inherited-through, flowed-down-to, evidenced-by, conflicts-with, supersedes, exception-authorized-by and assessed-by.
+- Record mapping coverage as complete, partial, unmapped, disputed, not applicable with rationale or unresolved. Never turn a partial mapping into full coverage by counting only mapped rows.
+- Detect orphan obligations without controls/evidence, orphan controls without a traceable obligation or objective, expired source references, broken flow-downs, conflicting mappings, duplicate obligations and many-to-many relationships that obscure ownership.
+- Keep policy conformance, control design, implementation, operating effectiveness, contractual performance and legal compliance as separate assessment dimensions.
+- Define reconciled denominators for source inventory, obligation population, applicable population, mapped population, assessed population and evidenced population. Report exclusions, unknowns, duplicates and unavailable source records.
+- Maintain traceability from every conclusion to the exact source version, applicability decision, interpretation, assessment criteria, evidence and reviewer decision.
+
+### 7. Change monitoring, impact analysis and notification
+
+- Define monitoring sources and owners for legislation, regulations, regulator notices, court/administrative decisions where relevant, contractual amendments/renewals, customer notices, supplier/subprocessor changes and voluntary-framework revisions.
+- Record monitoring scope, source coverage, frequency, last successful review, failures, unavailable sources, alert latency, owner and escalation. A feed with no coverage evidence cannot support a claim of continuous monitoring.
+- Treat each alert as a candidate change until its identity, authenticity, status, effective date, affected provisions and applicability are verified by an authorized reviewer.
+- Use change-impact analysis to identify affected entities, services, data flows, contracts, policy requirements, controls, suppliers, technical components, evidence, open findings, exceptions, training and external claims.
+- Distinguish publication date, announcement date, adoption/enactment date, effective date, compliance deadline, transition period, contract notice date and internal detection/review date.
+- Define risk-based triage deadlines and notification routes for material changes, approaching deadlines, source-monitoring outages, unresolved interpretations and missed notifications.
+- Require impact decisions to state no impact with evidence and rationale; silence, no alert or no matching keyword is not a no-impact determination.
+- Preserve change-event lineage, source snapshots, reviewer decisions, impacted population, remediation owner, due date, interim controls and closure evidence.
+- Reassess affected obligation mappings and claims after amendment, repeal, stay, contract renewal, supplier change or framework revision. Preserve previous assessments against their historical source version.
+- No live regulatory monitoring, legal-feed ingestion, notification or change assessment was performed.
+
+### 8. Conflict, precedence, supersession and retention
+
+- Detect conflicts within and between instruments, including conflicting statutes/regulations, contract terms, incorporated standards, customer requirements, internal policies and supplier terms.
+- Do not invent a universal precedence rule. Apply only a precedence mechanism supported by the applicable legal framework, executed agreement or competent authority's decision.
+- Record the conflicting provisions, affected parties/population, temporal overlap, decision authority, interim safeguards, rationale and resolution status. Until resolved, retain the uncertainty and restrict unsupported compliance claims.
+- Distinguish amendment, consolidation, repeal, stay, expiration, termination, novation, waiver, contract variation, interpretation and replacement. These states have different effects and effective times.
+- Preserve superseded instruments, prior interpretations, applicability determinations, obligation mappings, assessment workpapers, notifications and approvals under an approved retention schedule and legal-hold process.
+- Apply access controls, integrity, provenance, retention and defensible disposition to confidential contracts and regulated records. Deletion must not defeat a valid hold or evidentiary requirement.
+- No actual conflict, legal precedence, contract supersession or retention schedule was determined.
+
+### 9. Compliance assessment independence and claim wording
+
+- Separate obligation owner, interpreter, control operator, evidence custodian, assessor, approver, external auditor/certifier and risk acceptor. Define independence and conflict-of-interest safeguards proportionate to the claim.
+- A self-assessment may provide management evidence but must be labelled as self-assessed. Independent assessment requires competence, mandate, access to sufficient evidence and freedom from the activity being assessed.
+- Assess obligation existence, applicability, implementation, operating performance, exceptions, evidence sufficiency and time period separately. An unassessed or unresolved obligation cannot be silently counted as compliant.
+- Require assessment criteria, population, sample, observation period, evidence provenance, limitations, contradictory/negative evidence, findings and reviewer challenge to be recorded.
+- Distinguish legal compliance opinion, contractual performance assessment, control assurance, framework alignment, certification status and management representation. Do not use one as a substitute for another.
+- Bound claims by the actual entity, service, jurisdiction, instrument/version, population, period, criteria, assessment method, evidence and assessor independence.
+- Prohibit blanket phrases such as “fully compliant,” “all regulations covered,” “certified compliant” or “continuous compliance” without a defined and substantiated scope, competent authority and sufficient current evidence.
+- Disclose exclusions, unresolved applicability, source coverage gaps, unassessed obligations, exceptions, supplier limitations, stale evidence and assessment boundaries prominently.
+- A certificate or audit report is evidence for its stated scope, period, criteria and issuing body only; it does not establish universal legal compliance or cover excluded services and fourth parties.
+- No compliance opinion, certification, legal representation, audit conclusion, external disclosure or risk acceptance was issued.
+
+### 10. Failure modes and anti-gaming controls
+
+- **Stale legal references:** require source-version and effective-status checks; preserve historical versions and detect unmapped amendments.
+- **Jurisdiction inferred from location:** require explicit connecting-factor analysis and competent decision; geolocation is not a legal determination.
+- **Vendor assertions treated as law:** classify publisher statements as claims until corroborated by authoritative source and instrument.
+- **Entity/service omissions:** reconcile obligation applicability against an evidenced entity/service population and disclose denominator gaps.
+- **Contract clauses without downstream flow-down:** trace each required clause through direct and indirect supplier dependencies; unresolved links remain visible.
+- **Regulatory updates without impact review:** enforce alert-to-triage-to-impact-decision lifecycle with accountable owner and deadline.
+- **Voluntary frameworks mislabeled mandatory:** record binding mechanism separately from framework identity and adoption choice.
+- **Compliance claims without evidence:** require claim-to-obligation-to-source-to-applicability-to-control-to-evidence lineage and independent challenge where required.
+- **Automated feeds treated as authoritative decisions:** limit automation to candidate detection, deduplication and task routing; reserve status, interpretation and applicability decisions for competent authority.
+- Prevent keyword-only monitoring, source cherry-picking, selective entity scope, denominator manipulation, unsupported “not applicable,” unrecorded contract amendments, retroactive effective dates, stale certificates, self-review presented as independent assurance and unresolved conflicts hidden in aggregate scores.
+
+### 11. Mapping to established control and stage envelopes
+
+| Control family / envelope | Obligation-governance requirement |
+|---|---|
+| CGI-01–CGI-38 | Stable source/obligation identity, provenance, version, time, population, semantic traceability and reproducible decisions. |
+| SCG-01–SCG-20 | Register schema/state integrity, source snapshots, temporal consistency and immutable history. |
+| SCG-21–SCG-44 | Competent interpretation, applicability, contract authority, approval and risk-decision boundaries. |
+| SCG-45–SCG-72 | Source/evidence custody, retention, integrity, access control and reviewable workpapers. |
+| SCG-73–SCG-104 | Identity, mandate, delegation, revocation and trusted time for obligation decisions. |
+| SCG-105–SCG-120 | Entity/service population reconciliation, exclusions and bounded negative evidence. |
+| SCG-121–SCG-152 | Source authenticity, semantic validity, independent challenge, conflicts and exception boundaries. |
+| SCG-153–SCG-184 | Change monitoring, notification, incident/continuity impacts and reassessment propagation. |
+| SCG-185–SCG-216 | Contractual change, release/configuration and supplier/fourth-party flow-down dependencies. |
+| SCG-217–SCG-232 | Confidentiality, privacy, records, retention, legal holds and defensible disposition. |
+| SCG-233–SCG-264 | Threat, architecture, engineering and verification control mappings. |
+| SCG-265–SCG-280 | Operational monitoring, vulnerability, incident and response obligation boundaries. |
+| SCG-281–SCG-296 | Oversight, authority, policy governance and independent assurance. |
+| SCG-297–SCG-312 | Cross-plane dependencies, shared controls and common-mode risk. |
+| SCG-313–SCG-328 | Evidence provenance, corroboration, contradiction and claim-status ceilings. |
+| SCG-329–SCG-344 | Obligation lifecycle, expiry, revocation, monitoring and reassessment. |
+| SCG-345–SCG-360 | Register/coverage metrics, denominator integrity, uncertainty and reporting lineage. |
+| SCG-361–SCG-376 | Independent sampling, test evidence, workpaper lineage and assessor competence. |
+| SCG-377–SCG-392 | Findings, nonconformity, corrective action, exceptions and closure authority. |
+| SCG-393–SCG-408 | Maturity/capability claims bounded by evidence, baseline and authority. |
+| SCG-409–SCG-424 | Decision rights, mandate, delegation, role separation and revocation. |
+| SCG-425–SCG-440 | Policy hierarchy, lifecycle, applicability, traceability and exception governance. |
+| CG-01–CG-07 | Bound obligation/compliance conclusions by criteria, source quality, applicability, evidence and independence. |
+| G0-01–G0-14 / G0-05 | Obligation framework design cannot create constituting or approval authority; G0-05 remains hard blocker. |
+| EP-01–EP-09 | Future assurance requires independently verifiable sources, decisions, population and evidence. |
+| CB-01–CB-07 | Separate legal/contract interpretation, obligation ownership, control operation, evidence custody, assessment and risk acceptance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No request, interview, evidence collection, legal review, supplier engagement, access or test is authorized or executed. |
+| Stage 134–159 | Preserve decision/report lineage, custody, trust, completeness, independent review, policy traceability and authority boundaries. |
+| D16 | This design does not grant D16, installer-design entry, implementation or production authority. |
+
+### 12. Synthetic-only obligation governance matrix
+
+These abstract fixtures are specification cases only. None was executed; none represents an actual law, contract, jurisdiction, supplier, obligation or compliance result.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-441** | A vendor blog describes a security recommendation as a new legal mandate. | Keep it as an unverified claim; require authoritative instrument and binding-status validation. |
+| **SCG-442** | A legal database feed reports an amendment but omits its official publication and effective status. | Create a candidate-change task; do not update authoritative obligation status until verified. |
+| **SCG-443** | A service is declared subject to a jurisdiction solely because its server region is there. | Reject the inference; require competent analysis of instrument scope and connecting factors. |
+| **SCG-444** | A subsidiary or service is missing from the applicability population. | Mark completeness unknown; reconcile the entity/service universe before asserting coverage. |
+| **SCG-445** | A voluntary framework is counted as mandatory law without a binding mechanism. | Correct taxonomy and reporting; preserve voluntary status unless another instrument binds it. |
+| **SCG-446** | An unsigned draft agreement is registered as an executed contractual obligation. | Mark draft/unexecuted; require executed instrument and authority evidence. |
+| **SCG-447** | An executed contract incorporates a standard, but the incorporated version is not retained. | Mark source/version unresolved; recover the exact incorporated text before assessment. |
+| **SCG-448** | A direct supplier uses a subcontractor but required flow-down evidence is absent. | Record downstream gap and contractual dependency; do not infer acceptance or performance. |
+| **SCG-449** | A supplier certificate is used to claim all fourth parties comply. | Bound certificate to its stated scope; disclose unverified downstream population. |
+| **SCG-450** | A regulatory alert has no assigned owner or impact decision before its stated deadline. | Escalate overdue change review; preserve exposure and notification failure. |
+| **SCG-451** | A contract amendment changes incident-notification timing but the control mapping remains stale. | Reassess clause, operational control, supplier flow-down and evidence against amended version. |
+| **SCG-452** | Two applicable instruments appear to impose conflicting requirements. | Preserve conflict and escalate to competent authority; do not invent precedence or silently choose one. |
+| **SCG-453** | A translation omits a qualifier present in the authoritative source language. | Preserve original text and translation lineage; suspend definitive interpretation pending qualified review. |
+| **SCG-454** | An automated feed marks an obligation “compliant” based only on keyword matches. | Reject automated compliance decision; require applicability, control and evidence assessment. |
+| **SCG-455** | A self-assessment is presented externally as independent assurance. | Correct claim classification and disclose assessor relationship and limitations. |
+| **SCG-456** | A report claims universal compliance while excluding an unassessed service and unknown supplier chain. | Reject blanket claim; state precise scope, exclusions, unknowns and evidence limits. |
+
+### 13. Stage 160 findings and disposition
+
+- Specified obligation taxonomy and binding-status distinctions across legal, regulatory, contractual, internal, voluntary and guidance sources.
+- Defined authoritative source intake, authenticity/integrity, versioning, source preservation, amendment/supersession and derivative-source limitations.
+- Defined atomic obligation decomposition, interpretation authority, ambiguity handling and separation of legal/contract interpretation from technical control design and risk acceptance.
+- Specified entity/jurisdiction/service/time applicability, population reconciliation, explicit exclusions and unresolved/unknown status.
+- Defined contractual flow-down and fourth-party dependency boundaries without assuming supplier claims, certification or operational delegation prove downstream acceptance or performance.
+- Specified stable obligation register identity and bidirectional obligation-to-policy/control/evidence/claim traceability, including orphan and denominator controls.
+- Defined change monitoring, candidate-alert verification, impact analysis, notification, conflict resolution, historical retention and reassessment.
+- Bounded compliance assessment independence and claim language; distinguished legal compliance, contractual performance, control assurance, framework alignment, certification and management representation.
+- Added synthetic-only SCG-441–SCG-456. No fixture was executed; no actual legal instrument, contract, applicability determination, interpretation, supplier flow-down, monitoring decision, compliance opinion or external claim was created.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, monitoring platform, evidence repository, legal database or live assurance population was inspected.
+- No legal advice, jurisdictional determination, contract review, organizational assessment, interview, evidence collection, regulatory filing, policy approval/adoption, supplier engagement, audit execution, investment approval, risk acceptance, system access, configuration change, D16 authorization or implementation occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.160: CROSS-PLANE REGULATORY/CONTRACTUAL OBLIGATION TAXONOMY, AUTHORITATIVE SOURCE INTAKE, AUTHENTICITY/VERSIONING, ATOMIC DECOMPOSITION, INTERPRETATION AUTHORITY, ENTITY/JURISDICTION/SERVICE APPLICABILITY, CONTRACTUAL FLOW-DOWN/FOURTH-PARTY BOUNDARIES, OBLIGATION REGISTER/TRACEABILITY, CHANGE MONITORING, CONFLICT/SUPERSESSION, RETENTION, INDEPENDENT ASSESSMENT AND COMPLIANCE-CLAIM LIMITS SPECIFIED. SCG-441–SCG-456 SPECIFIED ONLY; NO LEGAL OR CONTRACTUAL DETERMINATION, ACTUAL COMPLIANCE ASSESSMENT OR EXTERNAL CLAIM EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.161
+
+Perform a bounded **cross-plane security assurance governance enterprise risk taxonomy, risk identification, analysis, evaluation, appetite/tolerance, treatment and risk-register integrity design audit**: define risk/objective/scope taxonomy, cause-event-consequence modeling, asset/service/dependency context, inherent/current/residual/target risk semantics, likelihood/impact and uncertainty, risk aggregation and concentration/common-mode effects, risk appetite/tolerance authority, acceptance/delegation/expiry, treatment options and control linkage, action ownership/deadlines, exceptions, escalation, reassessment triggers, risk-register identity/history and management reporting. Analyze false precision in risk scores, unbounded risk acceptance, risk ownership without authority, duplicated or fragmented risks, omitted shared dependencies, stale assessments, treatment plans counted as risk reduction, residual risk without control evidence, appetite inferred from historical behavior, supplier concentration hidden by service-level scoring and risk closure without independent verification. Map to CGI-01–CGI-38, SCG-01–SCG-456, CG-01–CG-07, G0/EP/CB/AT and Stage 134–160 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, actual enterprise risk assessment, financial/investment recommendation, legal determination, organizational interview, evidence collection, risk acceptance, authority appointment, supplier engagement, audit execution, system access, configuration change, D16 authorization or implementation.
