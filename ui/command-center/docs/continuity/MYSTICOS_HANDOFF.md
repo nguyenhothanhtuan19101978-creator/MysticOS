@@ -15876,6 +15876,192 @@ These abstract cases are specifications only. None was executed and none represe
 
 **Stage 17.8.25.171: CROSS-PLANE PRIVACY FINDING INTAKE, PROVENANCE, TRIAGE, POPULATION/SCOPE, SEVERITY, CONTAINMENT INTERFACES, ROOT-CAUSE/COMMON-MODE ANALYSIS, CORRECTIVE/PREVENTIVE ACTION, REMEDIATION EVIDENCE, INDEPENDENT RETEST, CLOSURE, EXCEPTION/COMPENSATING CONTROL, RESIDUAL-RISK ACCEPTANCE, DISPUTES, SUPPLIER FINDINGS, FALSE-POSITIVE/NEGATIVE, RECURRENCE AND REPORTING GOVERNANCE SPECIFIED. SCG-617–SCG-632 SPECIFIED ONLY; NO ACTUAL FINDING OR REMEDIATION EXECUTION. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.172
+## Stage 17.8.25.172 — Cross-plane privacy assurance governance, independent oversight, audit-program and management-review effectiveness
 
-Perform a bounded **cross-plane privacy assurance governance, independent oversight, audit-program and management-review effectiveness audit**: define assurance independence, mandate and competence; risk-based audit universe and coverage; audit planning, criteria, sampling and workpapers; evidence challenge and quality review; management review inputs/outputs; decision/action tracking; independence conflicts; assurance-provider oversight; reporting and escalation; follow-up and continual-improvement loops. Map to CGI-01–CGI-38, SCG-01–SCG-632, CG-01–CG-07, G0/EP/CB/AT and Stage 134–171 envelopes. Documentation and GitHub main only; no audit execution, evidence collection, management review, assurance opinion, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
+**Scope:** bounded documentation-only audit of assurance governance for privacy controls and processing-risk commitments. This stage specifies how independent assurance and management oversight should be authorized, planned, performed, challenged, reported and followed up. It does not execute an audit, inspect an environment, collect evidence or issue an assurance opinion.
+
+### 1. Assurance mandate, authority and accountability
+
+- Define an assurance charter with purpose, scope, authority source, organizational boundary, applicable criteria, reporting line, access limitations, confidentiality, escalation rights and review/expiry date.
+- Distinguish governing-body oversight, executive accountability, privacy leadership, control ownership, internal audit, independent assurance and external assurance-provider responsibilities.
+- Require an independently established constituting mandate; an assurance plan, management request or auditor appointment cannot self-create authority.
+- Record who may approve the charter, resolve scope disputes, authorize evidence access, accept limitations and receive unfiltered findings.
+- Preserve accountability for management assertions and control operation; assurance does not transfer control ownership to the reviewer.
+- No charter, mandate, access grant or assurance appointment was created.
+
+### 2. Independence, objectivity and conflict management
+
+- Assess organizational, functional, financial, personal, operational and self-review threats before assignment and throughout the engagement.
+- Prohibit reviewers from assuring controls or decisions they designed, implemented, operated, approved or materially advocated without explicit safeguards and transparent scope limitations.
+- Define safeguards such as independent reviewer rotation, separate reporting lines, external review, recusal and additional quality review.
+- Record actual, potential and perceived conflicts, declarations, mitigation, residual threats and approval by a competent independent authority.
+- Protect direct escalation and unmodified reporting from management interference; preserve dissent and attempts to restrict scope.
+- No individual, assurance team or provider was selected or assessed.
+
+### 3. Competence, capability and due professional care
+
+- Define competence requirements by privacy engineering, security architecture, data governance, DPIA methodology, legal/regulatory interpretation, audit methods, evidence handling, statistics and relevant technology domains.
+- Match engagement complexity and risk to demonstrated skills, current knowledge, supervision and specialist support.
+- Require competence records, continuing development, independence declarations, work review and explicit limits where specialist capability is absent.
+- Distinguish technical expertise from legal authority; technical auditors do not independently determine legal compliance or notification obligations unless separately authorized and competent.
+- Treat unsupported assumptions, unfamiliar technologies and unavailable specialists as scope limitations or open risks, not as presumed conformity.
+- No competence assessment or professional conclusion was made.
+
+### 4. Risk-based audit universe, coverage and prioritization
+
+- Define an auditable universe covering processing purposes, data classes, tenants, services, interfaces, repositories, analytics/model uses, rights workflows, suppliers/subprocessors, lifecycle stages and relevant control owners.
+- Maintain traceability from obligations and privacy risks through control objectives, implementations, evidence sources, audit procedures, findings and claims.
+- Prioritize using sensitivity, scale, vulnerable populations, cross-border exposure, automated decisions, change velocity, prior findings, incidents, exceptions, supplier concentration and uncertainty.
+- Include new, changed, dormant, outsourced and poorly observable processing; do not limit coverage to documented or easily accessible systems.
+- Record universe completeness, exclusions, inaccessible areas, dependency assumptions and residual coverage risk.
+- No processing inventory, audit universe or population was inspected or populated.
+
+### 5. Engagement planning, criteria and scope control
+
+- Require objectives, questions, criteria, period, organizational and technical boundaries, sampling frame, dependencies, procedures, deliverables, milestones and stop conditions.
+- Identify authoritative criteria and version dates; distinguish law/contract/policy, approved internal standards, design specifications and advisory good practice.
+- Define materiality and escalation thresholds without treating them as permission to disregard low-frequency individual harm or rights interference.
+- Document scope changes, requested exclusions, delayed access, unavailable evidence and management-imposed restrictions with rationale and approval.
+- Prevent criteria drift and post hoc changes that make failed controls appear conformant.
+- No engagement was planned, approved or performed.
+
+### 6. Sampling, population completeness and coverage integrity
+
+- Define population, unit of analysis, period, inclusion/exclusion rules, sampling method, sample size rationale, confidence/limitations and reproducibility requirements.
+- Use risk-based, random, stratified and targeted samples where suitable; explain why each method is appropriate and what it cannot establish.
+- Include negative cases, rare/high-impact paths, exception populations, failed transactions, revoked permissions, stale replicas and supplier/downstream flows where in scope.
+- Reconcile sample results to population denominators and distinguish design coverage, implementation coverage, operating coverage and independently tested coverage.
+- Prohibit extrapolation beyond defensible sampling assumptions; preserve unknown populations and inaccessible records as explicit limitations.
+- No sample was selected and no population was reconciled.
+
+### 7. Workpapers, evidence handling and quality review
+
+- Require workpapers to record objective, criteria, procedure, source, collector, timestamp, environment/version, population/sample, result, reviewer, conclusion and limitations.
+- Link evidence to exact claims and controls while preserving provenance, integrity, custody and authorized collection boundaries.
+- Separate raw evidence, derived analysis, reviewer interpretation, management response and final conclusion.
+- Apply evidence quality review for authenticity, completeness, relevance, reliability, reproducibility, independence and contradictory observations.
+- Minimize personal data in workpapers; restrict access and define retention/disposition without creating a secondary uncontrolled data repository.
+- No workpaper or evidence artifact was created, accessed or retained.
+
+### 8. Challenge, contradiction and assurance conclusion discipline
+
+- Require corroboration proportional to claim impact and risk; distinguish direct observation, independent test, management representation, supplier attestation and design documentation.
+- Actively seek disconfirming evidence, negative cases, alternative explanations, common-mode dependencies and untested paths.
+- Preserve management disagreement, reviewer dissent, unresolved contradictions and evidence that weakens the preferred conclusion.
+- Define conclusion states such as NOT_ASSESSED, NOT_RUN, BLOCKED, INSUFFICIENT_EVIDENCE, DESIGN_ADEQUATE_ONLY, IMPLEMENTATION_UNVERIFIED, EFFECTIVE_WITHIN_SCOPE and NOT_EFFECTIVE.
+- Bound every conclusion to criteria, version, period, population, environment, sample, dependencies and limitations; avoid universal compliance language.
+- No assurance conclusion, rating or opinion was issued.
+
+### 9. Management review governance
+
+- Define management-review inputs: risk and DPIA changes, processing inventory changes, control performance, audit findings, incidents, rights requests, supplier changes, exceptions, legal/contractual changes, metrics, resource constraints and prior action status.
+- Require competent attendees, quorum/authority, agenda, pre-read provenance, decision criteria, conflict declarations and documented challenge.
+- Define outputs: decisions, resource allocations, risk treatment, policy/control changes, escalations, accountable owners, deadlines and explicit non-decisions.
+- Preserve minutes and decision records with source references, rationale, dissent, uncertainty and review triggers.
+- Management review must not convert absence of evidence into approval or retrospectively authorize activity.
+- No management review meeting, decision or resource commitment occurred.
+
+### 10. Decision/action tracking and escalation
+
+- Link each decision to its input evidence, authority, rationale, risk, affected scope, owner role, due date, dependencies and reconsideration trigger.
+- Track actions as proposed, approved, in progress, blocked, overdue, completed-pending-verification, verified or rejected.
+- Require independent verification for actions intended to close high-impact findings; action completion alone does not establish control effectiveness.
+- Escalate overdue critical actions, repeated exceptions, unowned residual risks, management interference, scope restrictions and risk beyond tolerance.
+- Preserve rejected recommendations and unresolved disagreements rather than silently dropping them from reporting.
+- No decision, action, escalation or acceptance was recorded.
+
+### 11. Assurance-provider and external-review oversight
+
+- Define due diligence for provider competence, independence, methodology, subcontracting, confidentiality, data access, evidence custody, conflicts and continuity.
+- Distinguish provider accreditation/credentials, contractual commitments, self-attestation, workpaper inspection and independently observed performance.
+- Require explicit authorization and data-minimized scope before any provider receives information or accesses systems.
+- Govern subcontractors and cross-border access, onward disclosure, retention, incident notification and secure disposition.
+- Review provider performance, limitations, exceptions and quality issues; do not treat a certificate or attestation as blanket assurance of all processing.
+- No provider was selected, contacted, engaged or granted access.
+
+### 12. Reporting, transparency and escalation integrity
+
+- Define audience-specific reporting while preserving a complete authoritative record of scope, criteria, procedures, evidence limitations, findings, management responses and dissent.
+- Separate factual observations, criteria deviations, risk interpretation, management assertions and assurance conclusions.
+- Report coverage gaps, excluded populations, unavailable evidence, conflicts, common-mode risks and overdue actions with the same prominence as positive results.
+- Prevent selective disclosure, metric manipulation, suppression of adverse findings and unsupported public/compliance claims.
+- Define escalation routes for significant privacy risks, potential breaches, systemic failures, independence impairment and obstruction.
+- No report, external communication or assurance claim was issued.
+
+### 13. Follow-up, continual improvement and program effectiveness
+
+- Require risk-based follow-up to verify action implementation, sustained operation, recurrence prevention and residual-risk status.
+- Measure audit coverage, finding recurrence, overdue actions, evidence-quality defects, scope limitations, exception age, management response timeliness and independent retest outcomes.
+- Preserve stable denominators and historical definitions; distinguish audit activity volume from assurance quality and actual control outcomes.
+- Periodically reassess the audit universe, methodology, competence, independence safeguards, provider quality and management-review effectiveness.
+- Feed lessons into privacy governance, DPIA screening, control design, training and assurance planning without weakening evidence standards.
+- No follow-up, program evaluation or continual-improvement cycle was performed.
+
+### 14. Mapping to governance and assurance envelopes
+
+| Control family / envelope | Independent oversight and audit-program relationship |
+|---|---|
+| CGI-01–CGI-38 | Claim identity, provenance, temporal integrity, authority, evidence lineage and conclusion boundaries. |
+| SCG-01–SCG-120 | Schema, identity, authorization, completeness, negative evidence and population integrity. |
+| SCG-121–SCG-216 | Evidence validity, revocation, monitoring, change and supplier assurance. |
+| SCG-217–SCG-232 | Privacy/data lifecycle and records foundations. |
+| SCG-233–SCG-280 | Security, threat, incident, operations and recovery assurance. |
+| SCG-281–SCG-312 | Decision rights, architecture, risk oversight and acceptance authority. |
+| SCG-313–SCG-408 | Evidence integration, metrics, independent sampling, findings and corrective action. |
+| SCG-409–SCG-456 | Policy hierarchy, obligation applicability and supplier commitments. |
+| SCG-457–SCG-520 | Risk treatment, resilience, crisis and workforce competence. |
+| SCG-521–SCG-552 | Knowledge, records, retention and disposition. |
+| SCG-553–SCG-568 | Rights-request scope, propagation and residual-data verification. |
+| SCG-569–SCG-584 | Privacy governance, ROPA, DPIA, purpose and processor accountability. |
+| SCG-585–SCG-600 | Technical privacy controls and engineering assurance. |
+| SCG-601–SCG-616 | Synthetic verification, evidence admissibility, test coverage and control-effectiveness boundaries. |
+| SCG-617–SCG-632 | Finding intake, severity, remediation, exception and closure governance. |
+| SCG-633–SCG-648 | Assurance mandate, independence, audit coverage, workpapers, management review and program effectiveness. |
+| CG-01–CG-07 | Claims bounded by authority, population, provenance, uncertainty and independent corroboration. |
+| G0-01–G0-14 / G0-05 | Assurance design creates no authority; G0-05 remains the constituting-authority hard blocker. |
+| EP-01–EP-09 | No audit execution or evidence collection is authorized by this stage. |
+| CB-01–CB-07 | Separate mandate, planning, execution, custody, review, reporting and acceptance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | Existing request/test envelopes remain unissued, unexecuted and unauthorized. |
+| Stage 134–171 | Preserve reporting, custody, privacy, verification, finding and remediation constraints. |
+| D16 | No D16, installer-design entry, implementation or production authority is granted. |
+
+### 15. Synthetic-only assurance governance scenarios
+
+These abstract cases are specifications only. None was executed and none represents an actual MysticOS audit, reviewer, provider, management decision or assurance result.
+
+| ID | Synthetic scenario | Required governance outcome |
+|---|---|---|
+| **SCG-633** | Management appoints a reviewer without an independently established mandate. | Require a valid charter and authority source; appointment alone does not create authority. |
+| **SCG-634** | An auditor reviews a control they designed and operated. | Declare self-review threat; require recusal or documented independent safeguards. |
+| **SCG-635** | A high-risk audit is assigned to a team lacking relevant privacy engineering competence. | Escalate capability gap; obtain qualified supervision/specialist support or constrain scope. |
+| **SCG-636** | Audit universe omits undocumented supplier and analytics processing. | Record universe completeness failure and unknown coverage; do not infer full coverage. |
+| **SCG-637** | Scope excludes failed transactions after results become known. | Reject post hoc scope manipulation; preserve original criteria and exclusion rationale. |
+| **SCG-638** | A convenience sample is used to claim population-wide effectiveness. | Bound inference to sample; require defensible sampling frame and limitations. |
+| **SCG-639** | Workpapers contain raw personal data unnecessary to support the conclusion. | Minimize and protect evidence; apply authorized handling and disposition requirements. |
+| **SCG-640** | Reviewer receives only management-selected positive evidence. | Record evidence-selection limitation; seek disconfirming and independently selected evidence. |
+| **SCG-641** | Contradictory supplier and internal evidence is omitted from the report. | Preserve contradiction, assess reliability and disclose unresolved limitations. |
+| **SCG-642** | Management review minutes record approval without inputs or dissent. | Require traceable inputs, authority, challenge, rationale and explicit unresolved matters. |
+| **SCG-643** | Critical actions remain overdue but are absent from escalation reporting. | Require risk-based escalation and accurate status/denominator reporting. |
+| **SCG-644** | Provider accreditation is treated as proof of all privacy controls. | Distinguish credentials from engagement-specific evidence and bounded conclusions. |
+| **SCG-645** | Provider subcontractor receives evidence without explicit scope authorization. | Reject implied onward access; require authorization, minimization and custody controls. |
+| **SCG-646** | Public assurance summary omits excluded systems and unknown populations. | Require transparent scope/limitations and prohibit unsupported broad claims. |
+| **SCG-647** | Follow-up closes an action after implementation but before independent retest. | Keep completed-pending-verification; require evidence-backed independent verification. |
+| **SCG-648** | Audit coverage metrics rise because the universe denominator was reduced. | Preserve denominator history, disclose universe changes and require independent challenge. |
+
+### 16. Stage 172 findings and disposition
+
+- Specified assurance mandate, authority, independence, objectivity, conflict management, competence and due professional care.
+- Defined risk-based audit universe, engagement planning, criteria, scope control, sampling, population completeness and coverage integrity.
+- Added workpaper, evidence quality, contradiction/challenge, conclusion-status and scope-limitation requirements.
+- Defined management-review inputs/outputs, decision/action tracking, escalation, provider oversight, reporting integrity, follow-up and continual-improvement governance.
+- Added synthetic-only SCG-633–SCG-648. No audit, sampling, evidence collection, management review, provider engagement, assurance opinion or follow-up was performed.
+- No reviewer, provider, mandate, management decision, owner, action, risk acceptance or assurance rating was selected or created.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query, technical test or CI activity occurred.
+
+**Stage 17.8.25.172: CROSS-PLANE PRIVACY ASSURANCE MANDATE, INDEPENDENCE/CONFLICT, COMPETENCE, RISK-BASED AUDIT UNIVERSE, ENGAGEMENT PLANNING/CRITERIA, SAMPLING/POPULATION COVERAGE, WORKPAPERS/EVIDENCE QUALITY, CHALLENGE/CONTRADICTION, MANAGEMENT REVIEW, DECISION/ACTION TRACKING, PROVIDER OVERSIGHT, REPORTING, ESCALATION, FOLLOW-UP AND CONTINUAL-IMPROVEMENT GOVERNANCE SPECIFIED. SCG-633–SCG-648 SPECIFIED ONLY; NO AUDIT EXECUTION OR ASSURANCE OPINION. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.173
+
+Perform a bounded **cross-plane privacy governance integration, lifecycle coherence and assurance-closure readiness audit**: reconcile the governance-to-engineering-to-verification-to-findings-to-independent-oversight chain; assess traceability, state transitions, authority dependencies, evidence/claim consistency, unresolved gaps, duplicate/conflicting controls, lifecycle handoffs and closure prerequisites. Define a consolidated readiness matrix without converting specified controls into verified controls or treating documentation completeness as authorization. Map to CGI-01–CGI-38, SCG-01–SCG-648, CG-01–CG-07, G0/EP/CB/AT and Stage 134–172 envelopes. Documentation and GitHub main only; no audit execution, evidence collection, assurance opinion, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
