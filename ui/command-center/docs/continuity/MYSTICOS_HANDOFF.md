@@ -7132,3 +7132,160 @@ A partial pass is reported per invariant and per declared graph/source boundary.
 ### Next stage — 17.8.25.132
 
 Perform a bounded **copy-graph assurance-evidence traceability and proof-closure audit**. Map each CGI invariant and SCG conformance expectation to the exact evidence class, source authority, provenance, independent reviewer, freshness/watermark requirement, exception state and relevant CG-01–CG-07 bundle/G0/EP/CB/AT dependency. Identify non-substitutable evidence, circular assurance claims, missing proof links and the precise conditions under which a graph-level claim must remain INDETERMINATE. Use documentation and GitHub main only. Do not create a schema/store, enumerate real copies, query providers, issue requests, create/release holds, perform backup/restore/deletion, run tests, authorize D16 or implement controls.
+
+
+## Stage 17.8.25.132 — Copy-graph assurance-evidence traceability and proof closure audit
+
+**Mode:** documentation-only, read-only repository audit on GitHub main. The audit maps the Stage 131 invariants CGI-01–CGI-38 and synthetic conformance expectations SCG-01–SCG-20 to evidence classes, source authority, provenance, independent review, freshness, exception handling and the existing CG-01–CG-07 / G0 / EP / CB / AT dependencies. This is a proof-obligation specification, not evidence collection, implementation verification, a test result or an authorization.
+
+### 1. Evidence taxonomy and admissibility
+
+Evidence references in any future register must use stable IDs and immutable versions. A label, summary, screenshot, hash or repository document alone is not sufficient to establish the underlying fact.
+
+| Class | Required evidence content | What it can establish | What it cannot establish by itself |
+|---|---|---|---|
+| **EA — Authority and mandate** | Pre-existing constituting instrument; authenticated issuer/mandate; delegation and revocation chain; exact role, scope, effective interval and decision ID; independent identity-to-role verification. | Who is authorized to define a scope, issue an obligation, accept evidence or decide a gate, within the recorded boundary. | Technical truth, source completeness, graph integrity or implementation behavior. |
+| **ES — Origin/source event** | Original source record or independently retrievable immutable bytes; source/system identity; stable event/object IDs; source version; signed/authenticated receipt where supported; exact scope and source cursor/sequence. | What a named source asserted or emitted, bounded by its own coverage and trust contract. | That the source universe is complete, independent, truthful or free of omitted destinations. |
+| **EP — Provenance and custody** | Collector identity/tool/version; collection method; received time; content digest; immutable intake/version receipt; custody transitions; independently retrievable original. | Identity and handling continuity of the captured evidence item from the declared intake boundary. | Authenticity of the originating assertion or completeness of unqueried sources. |
+| **EG — Graph/scope** | Versioned node/edge inventory; stable IDs; endpoint resolution; canonical typed relationships; graph snapshot/version; declared universe and exclusions; independent topology and closure calculation. | Bounded identity, lineage, custody and reference relationships for the declared graph snapshot. | Hidden copies outside the declared universe or current facts beyond its source watermarks. |
+| **ET — Time/freshness** | Source time assertion and trust metadata; observed/received/committed times; valid/effective intervals; source-scoped sequence and watermark vector; gap reconciliation; trusted-time evidence and uncertainty. | Temporal ordering and freshness only within the authenticated source/partition contracts and declared cut-off. | Cross-source causal order from wall clocks alone or completeness beyond the evidenced watermark. |
+| **EH — Hold/obligation** | Authenticated hold instrument and authority; exact typed scope/version/effective interval; graph snapshot and watermark vector; per-destination dispatch, receipt, applied and independently verified acknowledgements. | Hold scope and propagation state for exact destinations and bounded graph/time versions. | Global propagation from dispatch or provider self-acknowledgement; legal authority from technical state. |
+| **ER — Backup/restore** | Immutable backup manifest; consistency boundary; object/member digests; key custody/recovery metadata; restore branch identity; replay receipts; post-backup obligation reconciliation; independent comparison. | Continuity for the exact backup generation and restored branch, with disclosed gaps. | Current graph completeness, current hold status or disposition eligibility from restore success alone. |
+| **EM — Migration/tombstone** | Source and target schema/model versions; deterministic mapping revision/digest; before/after counts by type; endpoint and stable-ID reconciliation; unknown-field preservation; tombstone/reference resolution evidence. | Non-destructive, reproducible interpretation transition for the declared migration boundary. | Semantic equivalence where mappings are ambiguous or unknown content may affect obligations. |
+| **EI — Independent corroboration/review** | Separate principal and administrative failure domain; raw-input access; independent retrieval/recomputation; externally or separately held checkpoint; challenge receipt and reviewer disposition. | Independent corroboration and reproducibility of the exact claim reviewed. | Independence where reviewer, source, evaluator, key, clock, storage or checkpoint share a controlling administrator. |
+
+**Admissibility rule:** an evidence item is admissible only for the exact subject, scope, version, environment, time interval and claim it supports. Evidence metadata must include unique ID, class, issuer/source, source record URI or controlled ID, exact subject/scope, source and collected timestamps, version/commit/blob/digest, authenticity method, collector, independent reviewer, validity/revalidation trigger, status and limitations. Do not place credentials, private keys, secret values or unrelated personal data in the register.
+
+A repository source file or manifest is technical design/source evidence, not a mandate or approval. A provider disclosure is an assertion by that provider, not independent proof of every subprocessor or copy. A digest proves equality to the bytes hashed, not who authored them or whether the source universe is complete. A test specification is not a test execution record.
+
+### 2. CGI invariant-to-proof-obligation map
+
+The following map groups the 38 invariants by their common proof dependencies without weakening their individual acceptance criteria. Each invariant remains separately reviewable; a group-level row cannot be used as a blanket pass.
+
+| Invariants | Minimum evidence chain | Bundle and gate dependencies | Required independent check | Closure failure |
+|---|---|---|---|---|
+| **CGI-01–CGI-06: typed identity, endpoint integrity, event identity, replay and immutability** | ES + EP + EG: origin object/event records, stable typed IDs, canonical payload digests, immutable intake/version receipts, exact replay identity and endpoint-resolution inventory. | CG-01, CG-04, CG-07; G0-07; EP-05/EP-08; CB-02/CB-04/CB-07; future AT-02/AT-08. | Independently retrieve original bytes and recompute digests; compare duplicate/replay decisions and node/edge endpoint closure from raw inputs. | Missing original bytes, ambiguous identity, conflicting payload under one event ID, mutable manifest or unresolved endpoint => affected graph INDETERMINATE. |
+| **CGI-07–CGI-12: distinct copies, aliases, graph views, lineage topology and custody reachability** | ES + EG + ET: creation/transform/export/transfer/replica/restore events; separate CopyInstance IDs; typed edge inventory; alias interval/target evidence; declared source/destination universe; custody event chain and graph cut-off. | CG-01, CG-02, CG-04, CG-07; G0-07/08/14; EP-02/EP-05/EP-08; CB-02/CB-04/CB-05. | Rebuild lineage and custody projections separately; independently detect lineage cycles, unresolved aliases, unreachable destinations and duplicate-content/distinct-copy cases. | Equal digest treated as same copy, unexplained alias, missing source/destination, custody gap or unbounded universe => no graph completeness or disposition claim. |
+| **CGI-13–CGI-18: temporal provenance and bitemporal hold evaluation** | EA + ES + ET + EG + EH: authenticated hold instrument, source time provenance, valid/effective interval, observed/commit times, source sequence, exact hold version, graph version and watermark vector. | CG-03, CG-04, CG-07; G0-05/07/08/10; EP-08/EP-09; CB-01/CB-03/CB-04/CB-05/CB-07; future AT-07/AT-09. | Independently validate mandate and source time; recompute interval intersection against the pinned graph and per-source watermarks. | Untrusted/incomparable time, unknown hold authority, missing historical coverage or stale graph => HOLD_STATUS_UNKNOWN/ON_HOLD and INDETERMINATE. |
+| **CGI-19–CGI-23: watermark vectors, late events, event barriers and conflict handling** | ES + ET + EG + EI: source/partition cursor contracts, watermark vector, gap/reset evidence, event receipt/sequence, late-arrival impact set, immutable prior/new graph versions and closure barrier evidence. | CG-02, CG-04, CG-07; G0-07/08/10/14; EP-08/EP-09; CB-02/CB-03/CB-04/CB-05/CB-07; future AT-07/AT-09. | Reconcile source cursors independently; inject/inspect late and conflicting events; reproduce the impacted projection and stale-claim invalidation. | Missing or non-comparable watermark, unresolved gap, conflicting same-sequence payload or absent barrier => STALE/INDETERMINATE; no closure. |
+| **CGI-24–CGI-29: consistent backup, restore branches and replay** | EA + ES + EP + ER + ET + EH + EI: backup authority/manifest, consistency cut, object/member digests, key custody metadata, branch ID, replay cursor receipts, post-backup hold/challenge/revocation events and independent source-to-restore comparison. | CG-03, CG-04, CG-05, CG-07; G0-05/07/08/10/11; EP-03/EP-04/EP-08/EP-09; CB-01/CB-02/CB-03/CB-05/CB-06/CB-07; future AT-04/AT-05/AT-09. | Independently verify manifest and restore membership; reconcile all post-cutoff obligations; prove branch separation, replay idempotence and unresolved fork visibility. | Restore success without post-backup obligation replay, key/manifest gap or branch conflict => restored graph remains INDETERMINATE and held where scope may intersect. |
+| **CGI-30–CGI-33: tombstones, no resurrection, retention and references** | EA + ES + EM + EG + EI: authorized disposition/retention decision, immutable tombstone event, stable identity, linked references, retention/obligation inventory and independently retrievable terminal evidence. | CG-01, CG-06, CG-07; G0-05/07/08/10/11; EP-03/EP-08/EP-09; CB-01/CB-02/CB-05/CB-06/CB-07; future AT-06/AT-07/AT-10. | Resolve every reference to retained identity; independently inspect replay/resurrection behavior and verify that compaction cannot remove evidence still needed by obligations. | Missing tombstone, ID reuse, unresolved reference or unapproved compaction => integrity exception; absence/deletion cannot be inferred. |
+| **CGI-34–CGI-38: versioned interpretation and migration** | ES + EP + EM + EG + EI: pinned source/target schema, migration code/revision, deterministic mapping digest, before/after per-type counts, endpoint/identity reconciliation, unknown-content preservation and retained source version. | CG-01, CG-04, CG-05, CG-07; G0-07/08/11; EP-05/EP-08; CB-02/CB-04/CB-05/CB-06/CB-07; future AT-02/AT-04/AT-08. | Re-run mapping independently against identical pinned inputs; compare digests/counts and inspect all unmapped/unknown fields and edges. | Non-deterministic output, unexplained count/edge loss, changed ID without mapping or unsupported semantics => target graph not complete/verified. |
+
+### 3. SCG synthetic conformance-to-evidence map
+
+These are proposed future evidence expectations only. None of SCG-01–SCG-20 was executed in this stage or in Stage 131.
+
+| Cases | Evidence required in a future authorized run | Independent oracle / reviewer check | Failure state |
+|---|---|---|---|
+| **SCG-01–SCG-02** lineage self-loop and multi-node cycle | Pinned synthetic graph fixture, typed edge export, evaluator/build revision, raw result and cycle witness. | Independent graph algorithm over raw fixture; distinguish content lineage from other graph views. | Lineage integrity FAIL; dependent graph claim INVALID. |
+| **SCG-03** custody return path | Ordered synthetic custody events, valid-time intervals and source provenance. | Independently reconstruct custody timeline; confirm no lineage edge was inferred from movement. | Temporal/custody uncertainty => INDETERMINATE. |
+| **SCG-04–SCG-06** identity conflict, exact replay, altered replay | Source event IDs, canonical bytes/digests, intake receipts, replay ledger and immutable conflict record. | Compare raw bytes and exact source IDs; confirm idempotency only for exact identity/content. | Conflicting identity/payload => INDETERMINATE; no overwrite. |
+| **SCG-07–SCG-08** equal-content copies and alias ambiguity | Separate copy IDs, content digests, alias targets/intervals and custody evidence. | Independently verify distinct obligations despite equal bytes; resolve alias graph for loops or overlapping targets. | Alias ambiguity => INDETERMINATE; distinct copies remain distinct. |
+| **SCG-09** custody gap/overlap | Custody event chain, destination receipts, intervals, watermark/gap evidence. | Recompute interval coverage and destination reachability. | UNKNOWN/ORPHANED as applicable; no completeness claim. |
+| **SCG-10–SCG-11** late event and missing watermark | Source cursor contract, event source/receipt times, old/new snapshot IDs, impact/rebuild record and gap reconciliation. | Reproduce stale invalidation and recompute from the new bounded cut. | STALE/INDETERMINATE; no old-snapshot closure. |
+| **SCG-12** retroactive hold after backup | Authenticated synthetic hold, effective interval, backup cut-off, restored branch and replay receipt. | Independently intersect hold interval with restored copy history. | HOLD_STATUS_UNKNOWN/ON_HOLD; no disposition. |
+| **SCG-13–SCG-14** restore replay and branch fork | Backup manifest, event IDs/digests, replay log, branch identities and conflict payloads. | Confirm exact replay idempotency and preservation of conflicting branches. | Fork remains INDETERMINATE; no last-write-wins merge. |
+| **SCG-15–SCG-16** tombstone reference and stale replay | Tombstone identity/event, reference inventory, replay sequence and retained terminal evidence. | Resolve references after tombstone; verify stale replay cannot resurrect or recycle ID. | Integrity exception; no inferred absence. |
+| **SCG-17–SCG-19** migration loss, determinism and unsupported version | Pinned source/target schemas, migration revision, raw fixture, mapping digest, counts, unknown-field inventory and reader capability result. | Independent repeat migration and byte/semantic comparison; inspect unknown preservation. | Migration FAIL or unsupported/INDETERMINATE; source version retained. |
+| **SCG-20** hold applied with sequence gap | Synthetic hold/ack events, source sequence and watermark, gap record, destination receipt and reviewer output. | Independently verify the missing sequence range before accepting acknowledgement. | Not VERIFIED; HOLD_STATUS_UNKNOWN/ON_HOLD. |
+
+A future test report must bind every case to exact source commit/blob, harness and fixture revision, environment, test principal/role mapping, policy version, execution timestamps and clock quality, raw input/output references, independent reviewer and limitations. A test's green result is scoped to that fixture and environment; it cannot prove real-world copy-universe completeness or authorize D16.
+
+### 4. Non-substitutable closure dependencies
+
+The Stage 130 bundles remain non-substitutable. The proof graph must preserve these minimum conjunctions:
+
+- **CG-01** identity/lineage requires authenticated creation and transformation events plus stable object/version/copy identity and immutable content provenance. It cannot be replaced by a digest-only inventory.
+- **CG-02** destination-universe completeness requires an approved declared domain inventory, provider/subprocessor disclosures, source cursor/watermark coverage and explicit unknown/out-of-scope entries. It cannot be inferred from the graph's currently known nodes.
+- **CG-03** hold mapping requires authenticated authority and instrument, typed scope/effective interval, exact graph snapshot and per-destination propagation evidence. A provider's generic retention feature or dispatch receipt is not application proof.
+- **CG-04** event freshness requires trusted chronology, source-scoped sequence, cut-off vector, gap/late-event reconciliation and pre-action recheck. A recent wall-clock timestamp is not a watermark.
+- **CG-05** backup/restore continuity requires immutable consistent manifest, key custody/recovery evidence, isolated restore, post-backup obligation replay and independent comparison. A successful backup job is not restore or obligation continuity proof.
+- **CG-06** disposition completeness requires a complete declared universe, every copy/leaf state, hold/retention/challenge checks, per-copy disposition receipt and independent post-action verification. Per-copy receipts do not prove the universe is complete.
+- **CG-07** independent oversight requires distinct principals and administrative failure domains, independently held checkpoints, raw-input reconstruction and visible challenge handling. A reviewer title or self-attested report does not prove independence.
+
+For a copy-graph claim, the applicable CG bundles are conjunctive. No averaging, score, majority vote or compensating evidence can turn a missing mandatory bundle into a pass.
+
+### 5. Cross-gate and package dependencies
+
+| Dependency | Evidence role in this audit | Current state and closure rule |
+|---|---|---|
+| **G0-05 / CB-01** | Constituting authority, accountable roles, delegation/revocation and separation of duties for issuer, custodian, hold authority, checkpoint witness and reviewer. | **OPEN hard blocker.** No role mandate or downstream assurance approval can self-authorize. |
+| **G0-07 / CB-02 / CB-04** | Provenance, immutable versioning, canonical typed scope and independent graph reconstruction. | G0 remains OPEN; requirements are specified, not verified. |
+| **G0-08 / CB-05** | Audit completeness, independent checkpoints, raw-input reviewer access and challenge visibility. | G0 remains OPEN; no independent checkpoint or reviewer evidence collected. |
+| **G0-10 / CB-06** | Retention/hold/disposition authority and exact scope/derivative/replica/backup treatment. | G0 remains OPEN; no policy value, hold instrument or disposition authority selected. |
+| **G0-11 / CB-06** | Backup owner, consistent set, independent copy, key continuity and restore acceptance. | G0 remains OPEN; no backup/restore evidence or operation. |
+| **G0-14 / CG-02 / CG-05** | Portability, exit, provider-copy/subprocessor obligations and post-transition inventory. | G0 remains OPEN; no provider/subprocessor queried. |
+| **EP-03 / EP-04 / EP-05 / EP-08 / EP-09** | Identity/ACL, secret custody, artifact provenance, evidence-store/audit and authority/evidence review packages. | EP-01–EP-09 all remain OPEN; none is closed by this graph specification. |
+| **CB-02 / CB-03 / CB-04 / CB-05 / CB-06 / CB-07** | Evidence inventory, chronology, scope closure, independent review, recovery continuity and gate-specific binding. | CB-01–CB-07 remain SPECIFIED/MAPPED only; independent proof not supplied. |
+| **AT-02 / AT-04 / AT-05 / AT-06 / AT-07 / AT-08 / AT-09 / AT-10** | Future synthetic integrity, recovery, challenge, audit, migration, hold propagation and exact-target disposition test coverage. | AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED. A test specification is not a pass. |
+| **RQ-10 / RQ-11 / RQ-12 / RQ-18** | Future source requests for audit/checkpoint, retention/hold/contract, copy/backup/restore/disposition and incident/preservation records. | Templates only; no request issued and no source response received. |
+
+### 6. Circular assurance and common-mode failure findings
+
+The following proof loops are invalid and must be broken by evidence from an independently controlled source or reviewer:
+
+1. **Self-authored graph completeness:** graph exporter asserts the universe is complete; the same graph is then used to prove that no omitted copy exists. Break with independently approved source/destination universe, source-specific cursors and external/provider corroboration. If unavailable, CG-02 remains OPEN.
+2. **Digest self-authentication:** collector hashes bytes and cites its own manifest as proof of origin and integrity. Break with independently retrievable source bytes and authenticated source/receipt evidence; digest equality alone is insufficient.
+3. **Evaluator self-review:** evaluator publishes a pass and controls reviewer access, graph input and checkpoint. Break with distinct principals/failure domains, raw-input access and independent recomputation under CB-05/CG-07.
+4. **Clock self-corroboration:** source, collector and checkpoint rely on one host clock or time provider. Break with independent time attestation, source sequence and declared uncertainty; otherwise temporal order remains INDETERMINATE.
+5. **Provider self-attestation:** provider disclosure is treated as proof of all provider/subprocessor copies and disposition. Break with independently bounded contract/subprocessor records, provider event/audit receipts and declared opacity exceptions. Undisclosed or unverifiable destinations remain UNKNOWN.
+6. **Hold acknowledgement loop:** sender treats dispatch as applied; provider's acknowledgement is accepted without source-event continuity or independent verification. Break into dispatch, received, applied and independently verified states with watermark/gap proof.
+7. **Backup/restore self-validation:** restore tool validates its own output using the same manifest/key/admin path. Break with independent manifest verification, key custody evidence, post-backup obligation replay and independent source-to-restore comparison.
+8. **Disposition by absence:** a graph no longer shows a copy and interprets the missing node as deletion. Break with retained tombstone, per-copy receipt and independent post-action verification; absence without retained identity is an integrity exception.
+9. **Migration by its own counts:** migration code reports matching counts using its own lossy mapping. Break with independent source/target inventory, per-type/edge reconciliation, stable-ID mapping and unknown-content review.
+10. **Gate-to-capability escalation:** a synthetic test pass, design-entry closure or historical snapshot is treated as D16 or production authorization. Break with exact gate-specific authority, current scope binding and pre-action revalidation under CB-07.
+
+Nominally separate people or systems are not independent if they share privileged administrators, identity recovery, signing keys, object-store administration, clock control, evaluator code release or checkpoint custody. Common-mode dependencies must be disclosed, not averaged away.
+
+### 7. Proof-closure state machine and mandatory INDETERMINATE conditions
+
+Each proof obligation must be tracked independently with one of these states:
+
+- **NOT_ASSESSED:** no admissible evidence has been evaluated.
+- **MAPPED_ONLY:** expected evidence and dependencies are specified, but evidence has not been obtained or independently reviewed.
+- **EVIDENCE_PENDING:** evidence is requested or received but provenance, scope, freshness or integrity is incomplete.
+- **CONFLICTED:** admissible sources disagree or identity/time/sequence conflict is unresolved.
+- **STALE:** evidence no longer covers the required cut-off, version, mandate, graph, policy or source state.
+- **INDETERMINATE:** a mandatory fact cannot be established, evidence is unavailable/untrusted, or a common-mode/circular dependency prevents independent proof.
+- **VERIFIED_FOR_BOUNDED_SCOPE:** all required evidence is admissible, exact-scope and current; independent reviewer reproduced the result; exceptions are resolved or explicitly excluded by an authorized boundary.
+- **REJECTED:** evidence affirmatively contradicts the claim or a required invariant fails.
+
+A proof obligation may reach VERIFIED_FOR_BOUNDED_SCOPE only when: (a) its authority is authenticated and in force; (b) every required source/evidence item is retrievable and bound to exact IDs/versions/scope; (c) provenance and integrity are independently verified; (d) time, sequence and watermark coverage meet the required cut-off; (e) graph closure and relevant invariants are independently recomputed; (f) applicable holds, retention, challenge, restore and disposition obligations are reconciled; (g) no unresolved exception can affect the claim; and (h) the reviewer is independent of the source, evaluator and controlling administrator.
+
+The following conditions force INDETERMINATE or a more specific fail-closed state; they cannot be waived by a favorable summary:
+
+- G0-05 authority/mandate is absent, unauthenticated, expired, revoked or self-issued.
+- The source universe, destination inventory, subprocessor path or query coverage is unknown or unbounded.
+- Original bytes, source event identity, immutable receipt or required provenance cannot be independently retrieved.
+- Any required source partition lacks a trustworthy watermark, has an unexplained gap/reset, or cannot be compared to the declared cut-off.
+- Source time is untrusted/incomparable, valid-time semantics are ambiguous, or chronology depends on one uncorroborated clock.
+- Identity collision, altered duplicate, unresolved alias, missing endpoint, lineage cycle or custody gap affects the claimed scope.
+- A late event invalidates the snapshot, or a pre-action event barrier/recheck is absent.
+- A hold may intersect an unknown copy or time interval; dispatch/receipt/applied is mistaken for independently verified propagation.
+- Backup consistency, key recovery, restore branch identity or post-backup hold/challenge/revocation replay is incomplete.
+- Tombstone, reference, retention or migration evidence is missing, lossy, unsupported or non-deterministic.
+- Reviewer access, checkpoint custody or challenge intake shares the evaluator's controlling failure domain.
+- A test result is absent, synthetic-only, from a different commit/configuration/environment, or outside its authorized scope.
+- Evidence conflicts, is stale, is inaccessible, or depends on a provider claim that cannot be independently bounded.
+
+An explicit exclusion can narrow a claim only if the exclusion itself is authorized, typed, visible in the scope and does not evade a mandatory obligation. It cannot transform an unknown in-scope copy into an out-of-scope copy after the fact.
+
+### 8. Stage 132 findings and disposition
+
+- Mapped CGI-01–CGI-38 to eight evidence classes and seven proof-dependency groups while preserving invariant-level review.
+- Mapped SCG-01–SCG-20 to future synthetic evidence, independent oracle and fail-closed outcome expectations. No synthetic case was executed.
+- Bound the proof groups to CG-01–CG-07 and the relevant G0, EP, CB, AT and RQ dependencies; documented their non-substitutability and conjunctive nature.
+- Identified ten circular assurance/common-mode patterns, including self-authored graph completeness, digest self-authentication, evaluator self-review, clock self-corroboration, provider self-attestation, hold acknowledgement loops, restore self-validation, disposition-by-absence, migration self-counting and gate-to-capability escalation.
+- Defined a proof-closure state model and explicit mandatory INDETERMINATE conditions. VERIFIED_FOR_BOUNDED_SCOPE requires authenticated authority, exact-scope retrievable evidence, freshness, independent recomputation and resolved material exceptions.
+- No authority, provider, subprocessor, source system, store, trust anchor, policy value, role holder or reviewer was selected. No request was issued and no evidence was collected.
+- Repository documentation and code search are not used as substitutes for external source evidence or runtime conformance. No implementation behavior or actual copy-graph completeness was verified.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest/runtime change, service/SCM/network/data operation, backup/restore/deletion, test/gate, CI activity or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.132: COPY-GRAPH ASSURANCE TRACEABILITY AND PROOF-CLOSURE RULES RECORDED. CGI-01–CGI-38 AND SCG-01–SCG-20 MAPPED TO EVIDENCE CLASSES, CG-01–CG-07, G0/EP/CB/AT/RQ DEPENDENCIES, INDEPENDENT REVIEW AND FAIL-CLOSED STATES. TEN CIRCULAR/COMMON-MODE ASSURANCE PATTERNS IDENTIFIED. VERIFIED STATUS REQUIRES AUTHENTICATED AUTHORITY, EXACT-SCOPE FRESH EVIDENCE AND INDEPENDENT RECOMPUTATION. NO EVIDENCE COLLECTED; NO TESTS RUN; NO IMPLEMENTATION VERIFIED; NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.133
+
+Perform a bounded **copy-graph claim-boundary and exception-governance audit**: define claim granularity and scope binding for object, copy, destination, source partition, snapshot, hold, restore branch and disposition; specify exception ownership, aging/escalation, supersession, reopening and reviewer challenge; prevent aggregate status from hiding a single unresolved mandatory leaf. Map exception classes to CGI, SCG, CG-01–CG-07, G0/EP/CB/AT dependencies. Documentation and GitHub main only; no evidence collection, request issuance, provider query, graph enumeration, hold, backup/restore/deletion, tests, D16 authorization or implementation.
