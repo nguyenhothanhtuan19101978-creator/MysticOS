@@ -6959,3 +6959,176 @@ A pass in CG-01 cannot replace CG-02; a complete destination list cannot prove C
 ### Next stage — 17.8.25.131
 
 Perform a bounded **copy-graph schema integrity and temporal consistency audit**. Check node/edge identity, lineage acyclicity, custody-location reachability, temporal hold-scope evaluation, late-arriving events, backup/restore branch semantics, duplicate/aliased copies, tombstone retention and graph-version migration. Define invariants and synthetic-only conformance cases, including expected INDETERMINATE behavior. Do not create a schema/store, enumerate real copies, query providers, create/release holds, perform backup/restore/deletion, run tests, authorize D16 or implement controls. Read GitHub main only.
+
+
+---
+
+## Stage 17.8.25.131 — COPY-GRAPH SCHEMA INTEGRITY AND TEMPORAL CONSISTENCY AUDIT
+
+### 1. Audit scope and evidence boundary
+
+This stage audits the internal consistency of the Stage 130 copy-graph model and defines conformance expectations for a future, separately authorized implementation. It does not claim that a copy-graph schema, store, migration, event stream or runtime control currently exists.
+
+Read-only repository discovery was performed against the GitHub default branch for the following model identifiers: `CopyInstance`, `LogicalEvidenceObject`, `BackupGeneration`, `PropagationObligation`, `DispositionEvent` and `CopyGraph`. Code search returned no matches for those identifiers. This is a bounded search result, not proof that no semantically equivalent implementation or differently named artifact exists. No repository-wide implementation claim is made from search absence.
+
+The Stage 130 model remains the normative design input for this bounded review: content lineage, custody/location and reference/dependency are separate graph views. The audit below makes their identity, edge, temporal and recovery rules explicit without selecting a database, schema language, provider, key system, time authority, retention period, jurisdiction or operational owner.
+
+**Finding classification:** model-level consistency can be specified; implementation-level conformance is NOT VERIFIED / NOT ASSESSED. No actual graph dataset or executable schema was supplied or identified by the bounded symbol search.
+
+### 2. Identity and referential-integrity invariants
+
+The following are proposed model invariants, not implemented constraints:
+
+- **CGI-01 — Typed stable node identity.** A node key is the tuple of graph namespace, node type and opaque stable identifier. The identifier is immutable and never reassigned to a different logical subject. Identity must not be inferred from filename, path, provider label, content digest, mutable metadata or current location. A type change is a versioned migration/mapping, not silent identity reuse.
+- **CGI-02 — Stable edge identity.** Every relationship has its own immutable edge/event identity, declared edge type, typed source and target endpoints, validity interval where applicable, and provenance to the event or authorized assertion that introduced it. A repeated edge identity with different endpoint/type/payload content is a conflict, not an overwrite.
+- **CGI-03 — Referential closure at a declared snapshot.** Every resolvable edge endpoint must exist in the same declared graph snapshot or resolve through an explicit, versioned external-reference boundary. A missing endpoint is retained as an exception and classified ORPHANED/UNKNOWN; it is not silently dropped or treated as proof that the referenced object never existed.
+- **CGI-04 — Identity is distinct from equivalence.** Equal content digests do not prove two CopyInstances are the same copy. Two independently materialized copies retain distinct identities even when byte-identical. A matching digest can support content-equivalence analysis, but does not merge custody, controller, location, hold or disposition obligations.
+- **CGI-05 — Duplicate event idempotency is exact.** Re-ingestion of the same source/stream/event identity with the same canonical payload digest is an idempotent replay. The same identity with a different digest, endpoint, sequence or event type is a source conflict/fork and forces the affected projection to INDETERMINATE pending reconciliation. Similar timestamps or matching payloads with different event IDs do not authorize deduplication.
+- **CGI-06 — Alias is not identity collapse.** An alias is an explicit, typed and time-bounded reference from one identifier to another. Alias resolution must preserve the original identifier, mapping provenance and graph version. Alias loops, ambiguous targets, conflicting overlapping mappings or a target that cannot be resolved produce INDETERMINATE. Aliasing must not merge copy custody or disposition history.
+- **CGI-07 — Append-only mutation history.** Node and edge changes are represented by authenticated events or immutable graph versions. A correction supersedes or amends an earlier assertion while retaining the earlier event and its provenance. In-place mutation that erases the prior relationship or state invalidates dependent integrity conclusions.
+
+The graph namespace and identifier allocation policy remain unselected. Any eventual schema must define their uniqueness scope explicitly; globally unique UUIDs, tenant-scoped identifiers or provider-native identifiers must not be assumed interchangeable.
+
+### 3. Graph-view and topology invariants
+
+- **CGI-08 — Lineage acyclicity applies only to content derivation.** Directed derivation edges run from source content/version to derived content/version. The content-lineage subgraph must be acyclic. Self-loops and strongly connected components containing two or more lineage nodes are invalid. A topological ordering must exist for every accepted lineage snapshot.
+- **CGI-09 — Do not impose false DAG rules on other graph views.** Custody/location transitions can revisit a prior location over time, and reference/dependency relations can contain cycles where their declared semantics permit them. Such cycles do not, by themselves, imply a content-lineage cycle. Each edge type needs an explicit topology policy; the three graph views cannot be collapsed into one global acyclicity test.
+- **CGI-10 — Every in-scope copy has a provenance path.** Each CopyInstance must resolve to an authenticated creation, acquisition, restore or import origin and to its declared source/object-version lineage, or remain explicitly ORPHANED/UNKNOWN. A path through custody events must resolve to a known source or authorized external boundary. A disconnected component is not silently excluded from the copy universe.
+- **CGI-11 — Custody transitions are temporally coherent.** For a given CopyInstance, location/custody assertions must not contain unexplained gaps, impossible overlaps or contradictory current destinations. Multiple physical or logical replicas are represented as distinct CopyInstances rather than as conflicting simultaneous locations of one instance. Shared responsibility/controller relationships may be multi-valued where the edge semantics explicitly allow it; this does not multiply the underlying copy identity.
+- **CGI-12 — Edge semantics are typed and constrained.** A derivation edge cannot be substituted for a custody transfer, alias, reference, hold obligation or backup membership edge. Each type defines allowed endpoint types, direction, required provenance, cardinality assumptions and temporal fields. Unknown edge types are preserved and block any completeness conclusion that depends on interpreting them.
+
+A valid custody path may contain A-to-B and later B-to-A transitions. A lineage cycle may not be excused as a custody transition. Conversely, a custody return path must not be misreported as a content derivation cycle.
+
+### 4. Temporal data model and hold evaluation
+
+A future graph event/projection must distinguish at least these temporal concepts; they are not interchangeable:
+
+1. **Source event time:** the time asserted by the originating system.
+2. **Observed/received time:** when a collector or reviewer first observed the event.
+3. **Graph append/commit time:** when the event became part of the immutable graph history.
+4. **Valid/effective interval:** when the asserted state or obligation applies in the represented world, including retroactive or future-effective changes.
+5. **Source sequence:** the monotonic sequence/cursor within its defined source stream or partition, where the source provides one.
+6. **Trusted-time evidence:** the provenance and limitations supporting any timestamp relied on for an assurance claim.
+
+- **CGI-13 — Preserve time provenance.** Store the original source time assertion and normalized comparison value with source identity, offset/zone where supplied, precision and trust status. A timestamp without trustworthy provenance is not promoted to trusted time merely because it is parseable.
+- **CGI-14 — Valid time and knowledge time remain separate.** Historical evaluation must be able to answer both “what was believed/recorded at graph version V?” and “what is now understood to have been effective at time T?” A late-arriving retroactive hold must not rewrite the historical record of what was known, but must alter the current interpretation of the affected valid-time interval.
+- **CGI-15 — Sequence is scoped to its stream.** Monotonic sequence ordering is meaningful only within its declared source and stream/partition. Wall-clock timestamp sorting across independent sources is not a substitute for causal order. Where causal order cannot be established, the affected result is INDETERMINATE.
+- **CGI-16 — Interval boundary semantics are explicit.** State and obligation intervals use one documented boundary convention (recommended half-open intervals) and a declared time precision. Adjacent intervals must not create unexplained overlap or a boundary gap. No policy-specific grace period or clock-skew tolerance is invented by this stage.
+- **CGI-17 — Hold scope is evaluated against time and graph version.** A hold evaluation records the exact hold version, effective interval, typed predicate, relevant object/version/copy set, graph snapshot and source watermark vector. A later amendment or retroactive effective date requires a new evaluation; an earlier evaluation is immutable evidence of the earlier knowledge/snapshot, not a current closure certificate.
+- **CGI-18 — Unknown temporal facts fail closed.** Missing, contradictory, untrusted or incomparable time evidence cannot be used to prove that a copy was outside a hold interval. The affected scope is HOLD_STATUS_UNKNOWN/ON_HOLD until reconciled.
+
+For each copy or derived object, hold evaluation must consider both the current effective hold state and whether the graph can account for relevant creation, transformation, export, restore and custody events across the applicable interval. A present-day graph snapshot that lacks historical event coverage cannot establish that no copy existed during an earlier hold interval.
+
+### 5. Late-arriving events, watermarks and snapshot freshness
+
+- **CGI-19 — Snapshot cut-off is a vector, not an unexplained scalar.** A graph snapshot records a cut-off/watermark for every mandatory source stream or partition, together with cursor semantics, known gaps, coverage limitations and observation time. A single global timestamp cannot imply that independent source streams are complete through that instant.
+- **CGI-20 — Watermark completeness is evidence-bounded.** A source is complete only to the extent supported by its declared cursor/watermark contract, gap reconciliation and independent evidence. Missing, reset, expired or non-comparable cursors yield UNKNOWN/INDETERMINATE for the affected domain.
+- **CGI-21 — Late arrival invalidates dependent freshness.** If an event arrives after a snapshot was sealed but its source-valid time or sequence places it within that snapshot's represented interval, retain the event, identify affected nodes/edges/holds and mark dependent projections and conclusions STALE pending deterministic rebuild/reconciliation. Do not alter the old snapshot in place.
+- **CGI-22 — Close requires a bounded event barrier.** A hold-propagation or disposition conclusion cannot be closed solely because one traversal finished. It requires a defined source-event barrier or quiescence condition, complete applicable stream watermarks and a final recheck for events/copies created before closure. The actual barrier policy remains unselected.
+- **CGI-23 — Conflicts do not use last-write-wins.** A sequence gap, same-sequence/different-payload event, clock contradiction, unresolvable causal order or unexplained source reset produces an explicit exception and INDETERMINATE dependent state. An operator must not choose a preferred branch without independent source evidence and authority.
+
+The required reconciliation chain is: ingest immutable late event; verify source identity and sequence; establish valid/effective time; calculate impacted graph projections and hold predicates; create a new graph version; retain the prior version as historical; refresh all dependent completeness and disposition claims; record reviewer-visible exceptions. No action or deletion is implied by this algorithm.
+
+### 6. Backup, restore and branch semantics
+
+- **CGI-24 — Backup snapshot is a consistent cut.** The manifest pins the graph schema version, graph version, source watermark vector, event/transaction boundary, node/edge membership, digests, hold/challenge/retention states and known gaps. A backup that combines mutually inconsistent source positions is not accepted as a complete graph snapshot.
+- **CGI-25 — Restore creates a distinct branch.** A restored graph has its own branch/restore identity and provenance to the exact backup generation. The source branch remains unchanged. Historical logical-object/version and event identities are preserved; each newly materialized restored copy receives a new CopyInstance identity, linked to its source backup member and restore event.
+- **CGI-26 — Replay is idempotent and gap-aware.** Replayed events retain source event identities. Exact replays are deduplicated under CGI-05; missing sequence ranges, conflicting payloads or events outside the authenticated replay boundary remain explicit exceptions.
+- **CGI-27 — Post-backup obligations are reconciled before use.** Holds, amendments/releases, challenges, incidents, revocations, retention changes and provider/custody transitions effective after the backup cut-off are reconciled from authoritative streams. A restored copy cannot inherit a “no hold” result from an older backup merely because the hold was not present in that generation.
+- **CGI-28 — Forks remain forks until proven reconcilable.** Two branches with conflicting events at the same source sequence or divergent object/copy membership are not merged by timestamp or last-write-wins. The affected graph, hold or recovery conclusion remains INDETERMINATE.
+- **CGI-29 — Restore success is not graph completeness.** Successful materialization proves only that the selected restore operation completed within its declared scope. It does not prove event-stream completeness, current hold status, current copy universe or disposition eligibility.
+
+### 7. Tombstone and retention invariants
+
+- **CGI-30 — Tombstones preserve identity and history.** A tombstone is an immutable disposition/state event or retained terminal record tied to the stable node identity, graph version, authority/decision reference, effective time and applicable receipt/verification. A tombstone is not equivalent to absence, and must remain resolvable by existing references.
+- **CGI-31 — No implicit resurrection.** A stale replay, older snapshot or duplicate event cannot silently restore a tombstoned node to an active state. A legitimate new object/copy or restore materialization receives a new identity and an explicit lineage/restore relationship. Any permitted state transition from a terminal state must be separately typed and authorized.
+- **CGI-32 — Tombstone compaction is proof-aware.** A tombstone cannot be purged or compacted while needed to resolve active references, lineage, hold/challenge/incident obligations, retention, backup/restore reconciliation, audit checkpoints or disposition proof. Any future retention expiry and compaction policy requires an independently authorized rule and evidence; this stage sets no duration.
+- **CGI-33 — Retained references remain deterministic.** References to tombstoned, expired or archived identities resolve to their retained terminal status and evidence pointer, not to a new object that reuses the same identifier. Missing tombstone evidence creates an integrity exception, not an automatic garbage-collection success.
+
+### 8. Graph-version and schema-migration invariants
+
+- **CGI-34 — Version every interpretation boundary.** Every graph snapshot and event projection identifies the schema/model version and any migration mapping used to interpret it. A reader that cannot interpret a version must report unsupported/INDETERMINATE rather than silently applying current semantics.
+- **CGI-35 — Migration is deterministic and non-destructive.** Given identical source graph version, source schema version and migration revision, the migration produces the same target representation and mapping digest. The source snapshot remains immutable and addressable; migration appends a new version instead of overwriting historical evidence.
+- **CGI-36 — Preserve unknown content.** Unknown node types, edge types, fields and enum values are retained in an opaque extension/preservation representation. If their semantics may affect lineage, custody, holds, retention or completeness, the target graph is not eligible for a complete/verified claim until independently interpreted.
+- **CGI-37 — Reconcile migration coverage.** Record before/after node counts and edge counts by type, stable-ID preservation, endpoint resolution, mapping outcomes, unknown/unmapped totals, content digests and migration exceptions. Any unexplained count loss, identity change, dropped edge or changed semantic relationship invalidates the migration result.
+- **CGI-38 — Rollback is version selection, not history erasure.** Recovery selects a retained prior graph/schema version or creates a new forward reconciliation branch. It does not delete the failed migration event or silently rewrite later events to match the older projection.
+
+A schema rename, type split/merge or edge reinterpretation must preserve a deterministic mapping from the old identity and semantics to the new representation. A type alias for compatibility is not permission to merge distinct nodes.
+
+### 9. Synthetic-only conformance matrix
+
+These cases are specification fixtures only. They were not executed and are not reported as test results.
+
+| ID | Synthetic input/fault | Required expected result |
+|---|---|---|
+| SCG-01 | A lineage node has an edge to itself. | Reject lineage projection; integrity failure. |
+| SCG-02 | Three derived objects form a directed lineage cycle. | Detect nontrivial strongly connected component; reject lineage snapshot. |
+| SCG-03 | One CopyInstance moves A → B → A at distinct valid times. | Accept as a custody return path if intervals/provenance are coherent; do not classify as lineage cycle. |
+| SCG-04 | Same typed node identity appears twice with conflicting immutable identity payload. | Identity conflict; affected graph INDETERMINATE. |
+| SCG-05 | Same source event ID and same canonical digest are replayed. | Idempotent replay; no second logical event. |
+| SCG-06 | Same source event ID is received with a different digest or endpoint. | Fork/conflict; do not overwrite; affected projections INDETERMINATE. |
+| SCG-07 | Two distinct CopyInstances have equal content digests. | Preserve two copy identities and separate custody/hold/disposition obligations. |
+| SCG-08 | An alias chain loops or points to two targets over an overlapping interval. | Alias resolution fails closed; preserve mappings and report INDETERMINATE. |
+| SCG-09 | A copy's custody timeline contains a gap or unexplained overlapping current-location claims. | Custody reachability/freshness not verified; copy remains UNKNOWN/ORPHANED as applicable. |
+| SCG-10 | A creation/export event arrives after snapshot sealing but is within the snapshot's valid-time interval. | Mark dependent snapshot/conclusions STALE; append new version and recompute hold scope. |
+| SCG-11 | One mandatory source partition has no trustworthy watermark or has an unreconciled sequence gap. | No complete snapshot claim; affected domain INDETERMINATE. |
+| SCG-12 | A retroactive hold is ingested after a backup but is effective before the backup cut-off. | Restore reconciliation applies the hold to affected restored copies; old “no hold” projection is not reused as current truth. |
+| SCG-13 | The same post-backup event is replayed twice into a restore branch with the same ID and digest. | Idempotent replay with one logical event and auditable replay receipts. |
+| SCG-14 | Two source branches report different payloads at the same source sequence. | Preserve both branch facts; no automatic merge; hold/recovery result INDETERMINATE. |
+| SCG-15 | A tombstoned node is referenced by a later event or backup manifest. | Resolve retained tombstone identity and evidence; do not interpret as absent or recycle its ID. |
+| SCG-16 | An old event is replayed after tombstone creation. | No implicit resurrection; reject stale state regression or quarantine for reconciliation. |
+| SCG-17 | Migration drops an unknown edge type or changes a stable node ID without a mapping. | Migration fails conformance; preserve source version and mark target incomplete. |
+| SCG-18 | Migration is run twice against the same source/version/revision. | Identical target mapping/content digest and counts; second run is demonstrably idempotent. |
+| SCG-19 | A snapshot contains a schema version the current reader does not understand. | Preserve raw evidence; report unsupported/INDETERMINATE; no completeness inference. |
+| SCG-20 | Hold is shown as APPLIED but event history has a sequence gap before the acknowledgement. | Do not promote propagation to VERIFIED; retain the unresolved gap and ON_HOLD/UNKNOWN status. |
+
+### 10. Acceptance criteria for any future implementation review
+
+A future implementation review may claim conformance only after independently establishing all of the following:
+
+1. A concrete schema and event contract exists, is versioned, and declares every node/edge type and its identity/cardinality/temporal rules.
+2. Identity uniqueness, exact duplicate replay, endpoint integrity and alias semantics are enforced or independently validated.
+3. Lineage cycles are distinguished from allowed custody/reference cycles, with reproducible topology evidence.
+4. Custody reachability is bounded to a declared universe and cut-off; missing origins, gaps and unknown destinations remain exceptions.
+5. The implementation preserves source event time, observed/committed time, valid/effective interval, source sequence and trust evidence distinctly.
+6. Snapshot watermarks cover every mandatory source partition; late events produce new projections and invalidate dependent stale conclusions.
+7. Hold evaluation is reproducible for exact hold version, effective interval, graph snapshot and source watermark vector.
+8. Backup manifests represent a consistent cut; restore creates a distinct branch and reconciles post-backup obligation events.
+9. Tombstones and aliases remain resolvable for the full authorized retention/obligation period; no silent identifier reuse or resurrection is possible.
+10. Schema migrations are deterministic, non-destructive, coverage-accounted and preserve unknown nodes/edges/fields.
+11. Every applicable synthetic conformance case is converted into independently reviewable evidence under separately authorized testing; a written matrix alone is not a test pass.
+12. An independent reviewer can reproduce the same bounded graph/temporal result from retained evidence and can see all unresolved exceptions.
+
+A partial pass is reported per invariant and per declared graph/source boundary. No aggregate “copy graph valid” claim is allowed where any mandatory identity, lineage, custody, event freshness, hold, restore, tombstone or migration obligation is UNKNOWN.
+
+### 11. Findings and limitations
+
+- The Stage 130 separation of content lineage, custody/location and reference/dependency graphs is internally coherent provided topology rules are edge-type-specific. Applying one blanket DAG constraint to all graph views would create a false rejection of valid custody returns and could hide real lineage cycles.
+- Stable identity, content equality, aliasing and duplicate event replay are distinct concepts. Conflating any pair risks merging independent copies or erasing provenance.
+- A timestamp-only global ordering is insufficient. Source sequence and causal provenance must be scoped to streams; valid/effective time must remain distinct from observation and graph-commit time.
+- A graph snapshot is not temporally complete merely because it has a creation timestamp. It needs source-specific watermark/gap evidence and a late-event invalidation rule.
+- Backup/restore is a branch and reconciliation problem, not simply a file-copy operation. Post-backup holds and other obligations must be replayed before a restored graph can support disposition.
+- Tombstone retention and schema migration are part of evidence integrity. Silent compaction, ID reuse, unknown-edge loss or non-deterministic migration can invalidate historical graph claims.
+- GitHub code search returned no hits for the named model identifiers. This supports treating the current work as design-level documentation only; it does not establish exhaustive repository absence or implementation behavior.
+- The synthetic cases define expected behavior but were not executed. No schema/store was created, no source graph was enumerated, no provider was queried, no hold was created/released, no backup/restore/deletion was performed, and no test or gate was run.
+
+### 12. Stage 17.8.25.131 disposition
+
+- Defined 38 proposed copy-graph integrity invariants CGI-01–CGI-38 covering stable typed node/edge identity, referential closure, idempotent event replay, equivalence versus identity, aliases, append-only history, graph-view-specific topology, lineage acyclicity, custody reachability, temporal provenance, bitemporal hold evaluation, source-scoped watermarks, late-arriving events, backup/restore branches, tombstones and schema migration.
+- Explicitly separated valid custody/reference cycles from prohibited content-lineage cycles.
+- Required source-specific watermark vectors and append-only stale-snapshot invalidation for late events; disallowed timestamp-only cross-source ordering and last-write-wins conflict resolution.
+- Defined restore branch identity, idempotent event replay, post-backup hold reconciliation and fork handling.
+- Defined proof-aware tombstone retention, no implicit resurrection, deterministic schema migration, unknown-content preservation and migration coverage accounting.
+- Specified 20 synthetic-only conformance cases SCG-01–SCG-20 with expected fail-closed or accepted outcomes. No case was executed.
+- Repository code search returned no matches for CopyInstance, LogicalEvidenceObject, BackupGeneration, PropagationObligation, DispositionEvent or CopyGraph. This is bounded index evidence only; actual implementation conformance remains NOT VERIFIED / NOT ASSESSED.
+- No schema/store, migration, runtime control, graph data or provider integration was created or changed. No real copies were enumerated; no hold, backup, restore, deletion, test or gate was run.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. No role holder, authority, jurisdiction, policy value, vendor/store/provider/trust anchor has been selected.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest/runtime change, service/SCM/network/data operation, backup/restore, CI activity or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.131: COPY-GRAPH MODEL INTEGRITY AND TEMPORAL CONSISTENCY RULES RECORDED. 38 INVARIANTS CGI-01–CGI-38 AND 20 SYNTHETIC-ONLY CONFORMANCE CASES SCG-01–SCG-20 DEFINED. LINEAGE DAG RULES SEPARATED FROM CUSTODY/REFERENCE TOPOLOGY. LATE EVENTS, WATERMARKS, HOLD TIME, RESTORE BRANCHES, TOMBSTONES AND SCHEMA MIGRATIONS GIVEN FAIL-CLOSED SEMANTICS. NO CONCRETE IMPLEMENTATION VERIFIED; NO TESTS RUN; NO REAL COPY/HOLD/BACKUP/RESTORE/DELETE OPERATIONS. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.132
+
+Perform a bounded **copy-graph assurance-evidence traceability and proof-closure audit**. Map each CGI invariant and SCG conformance expectation to the exact evidence class, source authority, provenance, independent reviewer, freshness/watermark requirement, exception state and relevant CG-01–CG-07 bundle/G0/EP/CB/AT dependency. Identify non-substitutable evidence, circular assurance claims, missing proof links and the precise conditions under which a graph-level claim must remain INDETERMINATE. Use documentation and GitHub main only. Do not create a schema/store, enumerate real copies, query providers, issue requests, create/release holds, perform backup/restore/deletion, run tests, authorize D16 or implement controls.
