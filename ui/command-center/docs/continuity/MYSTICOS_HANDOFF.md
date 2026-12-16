@@ -7872,3 +7872,229 @@ These cases are specification fixtures only; none was executed.
 ### Next stage — 17.8.25.136
 
 Perform a bounded **evidence-store and custody-control-plane trust-boundary audit**: specify separation between evidence bytes, metadata/indexes, custody ledger, audit logs, key management and administrative control; trust roots and bootstrap dependencies; privileged/break-glass access; backup/restore of custody metadata; tamper detection and independent checkpoints; cross-domain replication; failure-domain independence; and recovery/reconciliation rules when the control plane is compromised. Map to CGI-01–CGI-38, SCG-01–SCG-58, CG-01–CG-07, G0/EP/CB/AT and Stage 134–135 report/evidence envelopes. Documentation and GitHub main only; no store discovery against live systems, evidence access/acquisition, key operations, backup/restore, hold/retention/deletion, provider query, tests, D16 authorization or implementation.
+
+
+## Stage 17.8.25.136 — Evidence-store and custody-control-plane trust-boundary audit
+
+**Scope:** documentation-only specification of trust boundaries and compromise handling across evidence bytes, metadata/indexes, custody ledger, audit logs, key management and administrative control. This stage does not discover, inspect or assert the state of any live store, control plane, key service, backup system or trust root.
+
+### 1. Plane separation and trust-boundary model
+
+Treat the evidence environment as distinct security and failure domains, not as one trusted storage service. The logical planes are:
+
+1. **Evidence data plane:** immutable source bytes and explicitly versioned derived artifacts.
+2. **Metadata/index plane:** object identity, searchable metadata, manifests, mappings, indexes and mutable projections.
+3. **Custody ledger plane:** append-only acquisition, transfer, location, access, integrity and disposition events.
+4. **Audit/telemetry plane:** security events, administrative actions, access records, alerts and control-plane health.
+5. **Key/cryptographic control plane:** key generation, custody, wrapping, rotation, revocation, signing and cryptographic-erasure controls.
+6. **Identity/authority plane:** principal authentication, mandate/delegation, policy evaluation and authorization decisions.
+7. **Administrative/orchestration plane:** deployment, configuration, lifecycle, recovery, maintenance and privileged operator control.
+8. **Independent assurance plane:** externally controlled checkpoints, verification material, reviewer access and challenge records.
+
+Each plane MUST have an explicit owner boundary, trust assumptions, input/output interfaces, privileged principals, data classification, failure modes, dependencies and independently verifiable audit boundary. A shared administrator, identity provider, signing key, recovery credential, logging backend or network control can collapse nominally separate planes into one common-mode failure domain.
+
+A plane separation diagram or inventory is a specification artifact only until its actual deployment topology and control ownership are independently established. Logical labels do not prove physical, administrative, cryptographic or organizational independence.
+
+### 2. Trust roots and bootstrap dependencies
+
+Trust roots MUST be identified before relying on any signature, identity, policy, custody event or recovery artifact. For each root, a future authorized inventory must record:
+
+- Root ID/type, version, public verification material or protected reference, owner and issuing authority.
+- Constituting instrument and authenticated mandate establishing who may create, rotate, revoke or recover the root.
+- Bootstrap ceremony, initial trust distribution, out-of-band verification and witness/attestation records.
+- Validity interval, revocation source, compromise procedure and dependent identities/records.
+- Storage and backup boundary, key-control separation, recovery path and independent verification method.
+- Dependencies on time, identity, DNS, network, hardware, cloud control plane, administrators or vendor-managed services.
+- Evidence that the root and its recovery mechanism do not depend solely on the system they are intended to validate.
+
+A trust root cannot self-authenticate its own authority. Root bootstrap must be anchored in an independently authenticated constituting authority and an independently verifiable process. A root imported from the same compromised administrative domain, or validated only by a signature chained to itself, is circular assurance.
+
+No root, CA, KMS, HSM, identity provider, administrator, vendor, jurisdiction or bootstrap ceremony is selected or validated in this stage. G0-05 remains a hard blocker; downstream technical trust cannot substitute for constituting authority.
+
+### 3. Administrative and privileged-access boundaries
+
+Administrative access MUST be separated by plane and purpose. A role that administers evidence storage must not automatically be able to rewrite custody history, erase audit records, control all decryption keys, alter trust roots and approve its own recovery.
+
+The specification requires:
+- Named, authenticated individual or workload principals; shared/default identities are not sufficient for accountability.
+- Mandate-bound authorization for each privileged operation, scoped to target plane, object/version, purpose and validity interval.
+- Separation between storage administration, custody-ledger administration, audit administration, key custody, identity/authority administration and independent review.
+- Time-bounded elevation with explicit request, approval, activation, session recording, revocation and post-action review.
+- Break-glass access only under a separately authenticated emergency mandate, with reason, scope, expiry, independent notification/review and immutable event capture.
+- Denied, failed, abandoned and partially completed privileged operations recorded as audit events.
+- No self-approval for an administrator's own access, key recovery, log repair, evidence disposition or incident closure.
+- Periodic entitlement and delegation review by a competent authority; no arbitrary review interval is introduced here.
+- Emergency access cannot silently bypass holds, evidence preservation, replay controls, dual-control requirements or later independent challenge.
+
+Where the identity or authorization plane is unavailable or compromised, privileged actions fail closed except for a narrowly defined emergency action explicitly authorized by the pre-existing constituting instrument. No emergency authority is invented by this specification.
+
+### 4. Metadata/index integrity and reconciliation
+
+Metadata and indexes are treated as projections, not as authoritative evidence bytes or custody history. Each record MUST bind Evidence ID/version, source digest, schema version, provenance reference, source-of-truth plane, update event and derivation rule/version.
+
+- Metadata edits are append-only correction events; original observations remain preserved.
+- Index rebuilds are deterministic projections from pinned authoritative inputs, with job/version, cut-off, input manifest, output digest and reconciliation result.
+- Search absence, stale index state or query failure cannot prove evidence absence, deletion or nonexistence.
+- A metadata row pointing to bytes with a different digest, version or custody lineage is a conflict requiring quarantine and dependent-claim invalidation.
+- Orphaned bytes, dangling metadata, duplicate IDs, alias collisions and unindexed objects remain explicit exceptions; cleanup is not authorized by discovery.
+- Indexes cannot be used as the only inventory for hold propagation, destruction scope, backup completeness or global disposition.
+- Reconciliation records counts and identities by plane, but aggregate equality does not prove object-level correspondence; exact set/digest reconciliation is required for a bounded claim.
+
+Metadata/index compromise can misdirect retrieval or conceal objects without altering evidence bytes. Accordingly, byte integrity and index integrity are independent proof obligations.
+
+### 5. Custody ledger and audit-log independence
+
+The custody ledger and security audit logs MUST not be solely writable, deletable or backfillable by the same principals that administer evidence data or the control plane being audited.
+
+Required controls include:
+- Append-only event identity, predecessor/hash-chain or equivalent integrity linkage, authenticated event origin and trusted-time provenance.
+- Separate write, read, retention and administrative privileges, with narrowly scoped service identities.
+- Independent checkpoint publication to a separate trust/failure domain, including checkpoint ID, sequence range, event count/range, digest and witness/verification references.
+- Detection of truncation, forked histories, duplicate sequence numbers, missing intervals, reordered events, backdated inserts and conflicting checkpoints.
+- External or independently administered retention for checkpoint/audit copies, governed by authenticated authority.
+- Explicit coverage declarations: which principals, planes, event types, time intervals and failure modes are captured or not captured.
+- No inference that an event did not occur merely because it is absent from a log whose completeness or integrity is unproven.
+
+Hash chaining alone does not prevent an attacker controlling the full ledger from rewriting the entire chain and recomputing hashes. Independent checkpoints and trust-domain separation are necessary to make such rewriting detectable. Checkpoints themselves require independent identity, time, custody and revocation assurance.
+
+If custody ledger or audit-log integrity is uncertain, affected custody claims become CONFLICTED/UNKNOWN; the ledger cannot certify itself. Reconstruct from independently held checkpoints and raw source receipts only under separate authority, preserving both conflicting histories.
+
+### 6. Key management and cryptographic dependency boundaries
+
+Key management is a separate control plane with its own trust roots, identities, audit, backup and recovery dependencies. A key reference MUST identify key ID/version, purpose, algorithm/profile version, owner/authority, validity, permitted operations, custody boundary and revocation state without exposing secret material.
+
+Key lifecycle requirements:
+- Generation and import are authenticated events with approved purpose and provenance.
+- Use is scoped to the minimum operation and target; signing, encryption, wrapping, authentication and erasure keys are not interchangeable.
+- Rotation creates a new key version and preserves historical verification requirements for prior signed records.
+- Revocation/compromise records effective time, reason, affected key versions and dependent Evidence, Receipt, Checkpoint, Report, Attestation and Decision records.
+- Backup/recovery of key material is governed independently, with explicit custodians, threshold/dual-control rules where mandated, test evidence and recovery audit.
+- Decryption failure or key unavailability is not evidence that ciphertext is corrupt or deleted; it is UNREACHABLE/UNKNOWN pending authorized diagnosis.
+- Key destruction or cryptographic erasure requires separate authority and bounded proof of all relevant key copies, wraps, escrow, caches and recovery material.
+- A system cannot claim independent integrity if the same compromised administrator can rewrite bytes, alter the ledger, replace verification keys and suppress the audit record.
+
+No algorithm, key size, HSM/KMS, threshold, retention duration, rotation interval or cryptographic-erasure mechanism is selected here. Such parameters require an authenticated policy and threat model.
+
+### 7. Backup and restore of custody/control-plane metadata
+
+Backup scope MUST include the metadata necessary to interpret and verify evidence custody, not merely the evidence bytes. Depending on the declared system boundary, that may include object manifests, version mappings, custody ledger events, audit records, index rebuild inputs, schema/rule versions, trust-root references, revocation state, checkpoint manifests, key metadata and restore lineage.
+
+A backup manifest binds:
+- Backup ID/version, source plane and exact included object/event ranges.
+- Cut-off vector and consistency point across planes; per-source cursor/sequence and known gaps.
+- Tool/build/configuration, encryption/key reference, integrity digest and independent receipt.
+- Exclusions, inaccessible components, unsupported state and dependency manifest.
+- Retention/hold state, destination custody and failure-domain classification.
+
+A restore is a new branch with a unique Restore Branch ID, source backup version, target plane, restore time, operator/mandate, tool/configuration, applied event ranges, conflict set and post-restore verification. It MUST NOT silently roll the live custody ledger backward or erase events recorded after the backup cut.
+
+Reconciliation rules:
+- Preserve post-backup events and compare them against restored history using sequence, event identity, predecessor and independent checkpoints.
+- Detect split-brain histories, forked ledgers, duplicate IDs, sequence rollback, missing events, key-version mismatch and schema incompatibility.
+- Keep conflicting branches separately addressable until an authorized, independently reviewed reconciliation decision selects a bounded current projection.
+- Rebuild indexes only from pinned evidence/metadata/ledger inputs and record deterministic output digests.
+- Verify that holds, retention, revocations, access grants, key state and decisions created after the backup cut are not lost.
+- A successful restore of sample records is not proof of complete custody-plane recovery.
+- Backup existence or a "backup successful" status does not prove recoverability, consistency, integrity, independence or correct restoration.
+
+Backup/restore testing and any actual restore are outside this stage and remain separately gated.
+
+### 8. Cross-domain replication and failure-domain independence
+
+Replication must declare source/destination domains, administrative ownership, identity and key dependencies, network/control dependencies, consistency semantics, lag/watermark, ordering, conflict behavior, retention/hold propagation and independent receipt.
+
+Two replicas are not independent if they share a control plane capable of deleting or rewriting both, a common identity administrator, a common key/recovery authority, the same audit backend, or one failure domain that can suppress both. Geographic or provider separation alone does not establish independence.
+
+A replication assurance record distinguishes:
+- Byte replication and digest match.
+- Metadata/manifest replication and referential integrity.
+- Custody/audit event continuity and checkpoint coverage.
+- Key availability and independent decryptability under authorized test.
+- Hold/retention and revocation propagation.
+- Recovery branch independence and post-failure reconciliation.
+- Source-universe completeness and destination disclosure.
+
+Lag, partition, unknown destination, common administrator, common key, shared backup or missing acknowledgement remains visible. A replica cannot independently attest to itself when it inherits the same compromised control plane.
+
+### 9. Control-plane compromise detection, containment and recovery
+
+Compromise indicators include unexpected trust-root/key changes, privileged identity anomalies, unexplained ledger gaps/forks, checkpoint mismatch, audit suppression, metadata-to-byte digest divergence, unapproved restore branch, policy/hold rollback, unexplained replication divergence and time-source manipulation.
+
+Required response sequence:
+1. Create an immutable incident/exception record with detection source, time uncertainty, affected plane, indicators and initial scope.
+2. Preserve available raw bytes, logs, checkpoints, manifests, key metadata and volatile evidence under separate authority; do not overwrite or "repair" suspect state.
+3. Suspend reliance on affected trust roots, attestations, ledger intervals, indexes, backups or restore branches as appropriate; mark dependent claims STALE/CONFLICTED/UNKNOWN.
+4. Contain privileged access only through a competent pre-existing authority; record emergency access and preserve audit visibility.
+5. Establish an independent trust path from authenticated roots/checkpoints outside the suspected failure domain. If none exists, do not declare recovery trusted.
+6. Reconstruct affected histories from independently held receipts/checkpoints and preserve competing versions. Do not choose a branch solely because it is newest or operationally convenient.
+7. Rotate/revoke compromised credentials and keys only under authorized, independently reviewed procedures; map all dependent signed records and encrypted evidence.
+8. Rebuild metadata/index projections from verified manifests and evidence; record unresolved orphan/dangling objects and scope gaps.
+9. Reconcile backup/restore and replication branches, including post-cut events, hold/retention state and revocations.
+10. Revalidate claims, reports, attestations and decisions against recovered trust dependencies; prior approvals do not automatically survive a trust-root compromise.
+11. Close only for a bounded plane/scope/interval after independent challenge, residual-risk recording and competent authority decision.
+
+If compromise scope or trust-root integrity cannot be bounded, all potentially dependent claims remain INDETERMINATE and any destructive/production decision remains blocked. Recovery success is not inferred from service availability.
+
+### 10. Mapping to assurance controls and prior envelopes
+
+| Control family | Trust-boundary obligation |
+|---|---|
+| CGI-01–CGI-38 | Pin source identity, graph/version, temporal consistency, custody lineage, restore branch and deterministic invalidation across plane compromise. |
+| SCG-01–SCG-20 | Preserve graph/schema/temporal/restore/common-mode cases as specification references; no test execution is claimed. |
+| SCG-21–SCG-32 | Preserve exception, independence, challenge, hold and anti-masking behavior when a plane is compromised. |
+| SCG-33–SCG-44 | Invalidate report/decision reliance when pinned evidence, reviewer, issuer, digest, key or authority trust is compromised. |
+| SCG-45–SCG-58 | Bind acquisition/custody/retention/destruction claims to independently verifiable stores, ledgers, logs and key boundaries. |
+| CG-01–CG-07 | Add plane separation, root trust, independent custody/audit checkpoints, backup/restore and recovery evidence to the relevant proof bundles. |
+| G0-01–G0-14 | Trust-root bootstrap, administrative authority, emergency access and recovery decisions require competent authenticated authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Independence, provenance, custody, integrity, completeness and reproducibility cannot rely on a plane validating itself. |
+| CB-01–CB-07 | Separate plane administrators, key custodians, audit custodians, recovery operators and independent reviewers under authenticated mandates. |
+| AT-01–AT-10 | No access, key, backup, restore, root rotation or recovery operation is authorized or executed by this specification. |
+| RQ-01–RQ-18 | Templates remain unissued; no trust-root, provider, store or control-plane request is sent. |
+| Stage 134 report/decision envelopes | Pin plane identity, trust-root version, checkpoint, key/revocation state and restore branch as immutable dependencies. |
+| Stage 135 evidence/custody envelopes | Bind bytes, metadata, custody events, access records, acquisition receipts and hold state to independently verified plane boundaries. |
+| D16 | No control-plane design or recovery specification grants D16 or production authorization. |
+
+### 11. Synthetic-only trust-boundary conformance matrix
+
+These cases are specification fixtures only; none was executed.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-59** | One administrator can rewrite evidence metadata, custody ledger and audit logs. | Plane separation fails; custody assurance is INDETERMINATE. |
+| **SCG-60** | Trust root is authenticated only by a key controlled by the same root administrator. | Circular bootstrap; root is not independently established. |
+| **SCG-61** | Ledger hash chain is recomputed after truncation, but an external checkpoint conflicts. | Detect fork/truncation; preserve both histories and block dependent claims. |
+| **SCG-62** | Evidence bytes match while metadata index maps the object to a different Evidence Version. | Identity conflict; quarantine projection and invalidate dependent claims. |
+| **SCG-63** | Key administrator can both revoke signing keys and rewrite revocation audit history. | Common-mode control failure; signature/revocation assurance is INDETERMINATE. |
+| **SCG-64** | Restore rolls custody ledger to an older backup and omits post-cut hold/revocation events. | Reject as current authoritative state; preserve branch and reconcile post-cut events. |
+| **SCG-65** | Two replicas use different regions but share one privileged identity and key recovery plane. | Not independent failure domains; replication cannot satisfy independent-proof requirement. |
+| **SCG-66** | Audit service is unavailable during privileged break-glass access. | Preserve explicit audit gap; action cannot be treated as fully accountable absent authorized compensating record and review. |
+| **SCG-67** | Metadata index rebuild omits orphaned evidence objects while reporting matching aggregate counts. | Object-level reconciliation fails; no completeness claim. |
+| **SCG-68** | Control-plane compromise invalidates the root used to sign prior reviewer attestations. | Revalidate all dependent attestations/reports/decisions; prior signatures do not self-preserve trust. |
+| **SCG-69** | Backup contains evidence bytes but not custody ledger, revocation state or key metadata. | Backup is incomplete for custody recovery; no full recoverability claim. |
+| **SCG-70** | Recovery operator selects the newest fork without independent checkpoint reconciliation. | Reject branch selection; keep histories conflicted and dependent claims blocked. |
+| **SCG-71** | Replication receipts are valid but both sites share the same deletion-capable control plane. | Byte replication may be evidenced; independent survivability is not. |
+| **SCG-72** | Service availability returns after compromise but trust-root and audit integrity remain unresolved. | Operational availability does not close assurance; remain INDETERMINATE/BLOCKED. |
+
+### 12. Stage 136 findings and disposition
+
+- Defined eight logical security/failure planes and prohibited treating logical separation as proof of administrative, cryptographic or organizational independence.
+- Specified independent trust-root bootstrap and identified circular self-authentication and shared-root failure modes; no trust root or bootstrap ceremony was selected or validated.
+- Defined plane-specific privileged access, break-glass boundaries, separation of duties and independent audit requirements.
+- Separated metadata/index projections from evidence bytes and custody history; required object-level reconciliation and explicit orphan/dangling states.
+- Specified custody-ledger and audit-log integrity, independent checkpoints and the limitation of hash chaining without external trust-domain separation.
+- Defined key lifecycle and compromise dependencies without selecting cryptographic algorithms, parameters, products or custodians.
+- Specified custody/control-plane backup manifests, restore branches, post-cut event reconciliation and cross-domain replication independence requirements.
+- Defined fail-closed control-plane compromise response and independent recovery prerequisites; operational availability alone is not assurance closure.
+- Added SCG-59–SCG-72 as synthetic-only trust-boundary cases. No case was executed.
+- No live store/control plane was discovered or inspected; no evidence, metadata, ledger, log, key, trust root, identity, backup, replica or restore branch was accessed or modified.
+- No administrator, custodian, authority, provider, product, topology, cryptographic algorithm/parameter, recovery policy or retention value was selected.
+- No key operation, backup/restore, replication, hold, retention, deletion, request, provider query, test/gate or implementation change occurred; D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest/runtime change, service/SCM/network/data operation, CI activity or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.136: EVIDENCE-STORE AND CUSTODY-CONTROL-PLANE TRUST-BOUNDARY REQUIREMENTS SPECIFIED. EIGHT LOGICAL PLANES, INDEPENDENT TRUST-ROOT BOOTSTRAP, PRIVILEGED ACCESS SEPARATION, METADATA/LEDGER/AUDIT INTEGRITY, KEY-CONTROL BOUNDARIES, BACKUP/RESTORE RECONCILIATION, REPLICATION INDEPENDENCE AND CONTROL-PLANE COMPROMISE RECOVERY DEFINED. SCG-59–SCG-72 SPECIFIED ONLY; NO LIVE SYSTEM OR EVIDENCE ACCESSED, NO KEY/BACKUP/RESTORE OPERATIONS, NO TESTS RUN. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.137
+
+Perform a bounded **cross-plane identity, authorization and separation-of-duties assurance audit**: specify principal/workload identity lifecycle, mandate/delegation provenance, authentication assurance, authorization decision records, policy versioning, session/elevation controls, service-to-service identity, emergency access, revocation propagation, identity recovery and independent reviewer eligibility. Explicitly analyze shared administrators, shared credentials, common identity providers, nested delegation and policy-engine compromise as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-72, CG-01–CG-07, G0/EP/CB/AT and Stage 134–136 report/custody/control-plane envelopes. Documentation and GitHub main only; no identity provider discovery, account inspection, credential/key operation, access grant/revocation, live policy query, backup/restore, tests, D16 authorization or implementation.
