@@ -10666,6 +10666,262 @@ These are specification fixtures only. None was executed; none describes an actu
 
 **Stage 17.8.25.147: CROSS-PLANE SECURITY ASSET/OBJECTIVE, TRUST-BOUNDARY, ATTACK-SURFACE, THREAT-ACTOR, ATTACK-PATH, PRIVILEGE-TRANSITION, ABUSE-CASE, CONTROL/EVIDENCE, RESIDUAL-RISK AND THREAT-MODEL LIFECYCLE REQUIREMENTS SPECIFIED. SCG-233–SCG-248 SPECIFIED ONLY; NO LIVE SCAN, PENETRATION TEST, FUZZING OR EXPLOIT EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.148
+## Stage 17.8.25.148 — Cross-plane application security engineering, secure development lifecycle and software assurance audit
 
-Perform a bounded **cross-plane application security engineering, secure development lifecycle and software assurance audit**: specify security requirements and abuse-case traceability, secure design/review gates, coding standards, input/output handling, memory/process/file boundaries, dependency and build controls, secrets handling, security testing strategy, defect severity and remediation governance, vulnerability disclosure/intake, release security evidence and post-release response. Analyze insecure coding patterns, unsafe APIs, validation gaps, authorization omissions, race conditions, parser inconsistencies, test blind spots, false confidence from static/dynamic tooling and unverified remediation. Map to CGI-01–CGI-38, SCG-01–SCG-248, CG-01–CG-07, G0/EP/CB/AT and Stage 134–147 envelopes. Documentation and GitHub main only; no source-code inspection, code change, static/dynamic scan, fuzzing, exploit, build, test, dependency resolution, service access, D16 authorization or implementation.
+**Assessment class:** bounded documentation-level control-design and assurance audit. This stage specifies what a defensible application-security engineering and secure-development lifecycle must demonstrate across MysticOS control planes. It is not a source-code audit, implementation review, vulnerability scan, penetration test, build assessment or attestation that any control is operating.
+
+### 1. Scope, authority and evidence boundary
+
+The assessment covers the security-engineering lifecycle from requirements and architecture through implementation governance, verification, release, vulnerability intake and post-release response. It considers application, service, administrative, data, evidence, build, dependency, installer and recovery planes as control-boundary categories only; no live component or deployed environment was inspected.
+
+The audit defines required evidence, failure conditions, traceability and decision boundaries. It does not infer that a control exists or is effective because it is described in a document, appears in a proposed design, is associated with a role, or is ordinarily expected in software engineering. Each control state MUST distinguish at least: NOT_SPECIFIED, SPECIFIED, MAPPED, IMPLEMENTED_UNVERIFIED, EVIDENCE_PENDING, VERIFIED_WITHIN_SCOPE, FAILED, EXCEPTION_PENDING, EXCEPTION_ACCEPTED and NOT_APPLICABLE_WITH_RATIONALE. A specification or mapping is not implementation evidence; a test result is not proof of complete coverage; a passed check is not blanket security certification.
+
+No source files, manifests, lockfiles, build scripts, workflows, binaries, deployment configuration, runtime state, host, network, identity provider, secret store, vendor portal or service were accessed. No source-code inspection, static/dynamic analysis, SAST/DAST/SCA, secret scan, fuzzing, exploit, penetration test, dependency resolution, build, test, gate, deployment or configuration change occurred. No person, reviewer, security owner, authority, vendor, tester, severity threshold, policy value or exception approver was appointed.
+
+### 2. Security requirements and abuse-case traceability
+
+A security requirement MUST be uniquely identified, versioned, attributable to a competent source of authority, scoped to assets/interfaces/environments, testable or otherwise objectively assessable, and linked to:
+- the security objective, data classification and declared processing purpose;
+- relevant threat/abuse case, trust boundary, actor capability and preconditions;
+- design decision, control owner role (not an assumed person), implementation component and dependency;
+- verification method, expected result, coverage limits, evidence provenance and exact version;
+- defect/remediation record, residual risk, exception state and release/consumer claims affected.
+
+Requirements MUST express observable security properties rather than vague aspirations such as “secure”, “trusted”, “validated” or “least privilege”. Negative requirements and prohibited states MUST be explicit: unauthorized access, cross-tenant/object access, purpose escalation, unbounded resource consumption, secret disclosure, unsafe parser disagreement, untrusted code execution, bypass of audit/custody controls and unapproved trust-root changes.
+
+Abuse cases MUST cover malicious use of legitimate features as well as malformed or hostile input. Each case MUST identify actor capability, asset, entry point, boundary crossing, preconditions, security invariant at risk, plausible impact, prevention/detection/recovery expectations and evidence required to close the case. A requirement without a traceable abuse case may still be valid, but the rationale for its security relevance and verification MUST be explicit. An abuse case without an owner, control mapping or disposition remains open.
+
+Bidirectional traceability is required: every in-scope security requirement maps to design, implementation and verification evidence; every security control and test maps back to one or more requirements or an explicitly justified assurance objective. Orphan requirements, controls, tests, findings and exceptions MUST be surfaced, not silently dropped. Requirement changes MUST preserve history and identify affected designs, tests, builds, releases and previously issued claims.
+
+### 3. Secure design and review gates
+
+Security review MUST occur at proportionate lifecycle gates, including requirements acceptance, architecture/interface design, material design change, implementation readiness, release readiness and post-incident or vulnerability-driven reassessment. Gate criteria, required evidence, reviewer competence, independence, decision authority, quorum (if applicable), recorded dissent and escalation path MUST be defined by an independently established policy; this stage selects none.
+
+Design review MUST challenge:
+- trust boundaries, data flows, entry points, privileged interfaces and implicit/ambient authority;
+- principal identity, authentication assurance, delegation, object/action/purpose authorization and revocation;
+- tenant and ownership isolation, workflow state transitions and confused-deputy paths;
+- input grammar, canonicalization, parser differentials, output encoding and downstream interpretation;
+- file, archive, path, symlink, process, IPC, network and operating-system boundaries;
+- resource budgets, concurrency, ordering, retries, idempotency and failure/degraded modes;
+- cryptographic purpose, key lifecycle, trust-root ownership and downgrade/fallback behavior;
+- dependency, build, artifact, update, installer, rollback and recovery trust;
+- logs, telemetry, audit evidence, privacy, retention, deletion and incident evidence preservation.
+
+Review records MUST identify exact design revision, scope, assumptions, exclusions, evidence examined, reviewer role/independence, findings, decisions and unresolved questions. A checklist completion, author self-review, merge approval or meeting attendance is not a substitute for substantive challenge. Material changes invalidate affected prior review conclusions until impact is assessed. Unresolved critical security invariants, unknown authority or unbounded exposure MUST block the relevant gate under competent policy; no severity or release threshold is invented here.
+
+### 4. Secure coding standards and unsafe API governance
+
+A secure coding standard MUST be language- and platform-aware, versioned, owned under valid authority and mapped to concrete code-review and verification controls. It MUST cover at minimum:
+- safe construction of queries, commands, templates, paths, URLs and structured messages;
+- explicit input types, schema/semantic validation and rejection of ambiguous or unsupported forms;
+- context-appropriate output encoding and safe rendering/serialization;
+- safe deserialization and avoidance of unintended object construction or polymorphic trust;
+- cryptographic API selection, randomness, key handling, algorithm agility and downgrade prevention;
+- error handling that fails safely without leaking secrets, internal topology or privileged diagnostics;
+- resource bounds, timeouts, cancellation, backpressure and denial-of-service resistance;
+- concurrency safety, ownership/lifetime, atomicity and synchronization;
+- secure defaults, explicit configuration, environment separation and fail-closed behavior;
+- safe process creation, argument handling, environment inheritance, privilege and IPC boundaries;
+- file operations, canonical identity, symlink/reparse behavior, permissions and temporary-file safety;
+- logging/audit integrity, sensitive-data minimization and redaction.
+
+Unsafe or high-risk APIs and patterns MUST be inventoried by language/platform, classified by context and constrained through approved wrappers, code-review rules, static-analysis rules or documented justified exceptions. Examples of categories requiring explicit governance include dynamic evaluation, shell/command execution, unsafe deserialization, weak cryptography, permissive TLS validation, arbitrary filesystem resolution, unsafe temporary files, uncontrolled redirects, ambient credentials, unbounded regular expressions, insecure randomness and trust-on-first-use. This is a control taxonomy, not a finding that any such API or pattern exists in MysticOS.
+
+A blanket ban without a migration path or context-aware exception can create hidden bypasses; an exception without scope, rationale, compensating control, expiry and independent review is not acceptable. Reviewers MUST inspect call-site context and dataflow rather than rely only on API names or scanner labels. Wrappers MUST themselves be threat-modeled and verified; centralization alone does not establish safety.
+
+### 5. Input, output, parser and protocol assurance
+
+Every externally or cross-boundary supplied value MUST have a declared source, trust level, accepted grammar, size/resource limits, semantic constraints, canonical representation and failure behavior. Validation MUST be performed at the receiving trust boundary and repeated where transformations or downstream trust boundaries change meaning. Validation of syntax MUST NOT be mistaken for authorization or business-rule validation.
+
+Canonicalization MUST be deterministic and context-specific. Security-sensitive decisions MUST NOT be made on one representation while execution uses another. The design MUST address Unicode normalization, case folding, duplicate fields, numeric range/precision, null/empty distinctions, path separators, URL parsing, percent encoding, archive entry names, MIME/content mismatch, nested encodings and parser/version differentials where relevant.
+
+Output MUST be encoded or parameterized for its destination context. Data safe in one context MUST NOT be presumed safe in another (for example, text, HTML, script, SQL, shell, URL, log, CSV or structured serialization). Error paths and fallback parsers MUST preserve the same security invariants as normal paths. Unknown fields, duplicate keys, unsupported versions, malformed framing, oversized payloads and ambiguous representations require explicit policy rather than permissive silent interpretation.
+
+### 6. Authentication, authorization and object/purpose enforcement
+
+Authentication MUST establish a bounded principal/session assurance claim; it MUST NOT implicitly grant application, object, tenant, operation or data-purpose access. Authorization MUST be enforced server-side or at the authoritative enforcement boundary for each sensitive operation and object, using current principal attributes, resource ownership/tenant, operation, declared purpose, workflow state and relevant policy version.
+
+The design MUST define deny-by-default behavior, policy precedence, delegation/audience/scope, service-to-service identity, session/token expiry, revocation propagation, re-authentication for sensitive actions, recovery flows, privilege elevation and emergency access. Client-side visibility, route guards, UI state, opaque identifiers and possession of a reference MUST NOT be treated as authorization.
+
+Tests and review evidence MUST include horizontal and vertical privilege boundaries, cross-tenant/object access, stale/revoked credentials, confused-deputy behavior, alternate API paths, background jobs, exports, retries and recovery/support paths. Separation of duties MUST be applied to policy administration, privileged operations, evidence custody, release approval and risk acceptance where required. A single role or service identity controlling enforcement and its only audit evidence is a common-mode failure that MUST be disclosed.
+
+### 7. Memory, process, file, network and concurrency boundaries
+
+Where applicable to a component, design and review MUST cover:
+- memory safety and object lifetime, bounds, integer overflow, unsafe/native interop and secret zeroization limitations;
+- process boundaries, executable identity, argument separation, environment inheritance, working directory, privilege dropping, child-process lifecycle and termination;
+- file/object identity, canonical path resolution, symlink/reparse points, archive extraction, permissions, atomic replacement and temporary-file handling;
+- network destination policy, TLS peer identity, redirect behavior, DNS/address changes, proxy behavior, response limits and protocol parser consistency;
+- concurrent access, race conditions, TOCTOU windows, lock ordering, deadlocks, cancellation, shared mutable state, queue limits and idempotent retry semantics.
+
+Security-sensitive checks MUST be bound to the object and state actually used. A check-then-use sequence is not sufficient where the target can change between validation and action. Atomicity, locking, immutable handles, capability binding or another justified mechanism MUST be evidenced for the relevant boundary. Timeouts and cancellation MUST not leave partially authorized or inconsistent state. Concurrency tests MUST be repeatable enough to interpret, but no concurrency test was executed in this stage.
+
+### 8. Dependency, build and artifact security
+
+Dependency assurance MUST bind each direct and transitive dependency to an exact identity/version/source, integrity evidence, license/policy disposition, maintainer/publisher trust, vulnerability status, update history and consuming artifacts. Lockfile presence or a clean advisory report alone does not establish provenance, safety or completeness.
+
+Build assurance MUST identify source revision, toolchain/compiler/runtime versions, build scripts, environment, configuration, dependency graph, generated inputs, provenance attestations and output artifact digests. Build credentials and signing authority MUST be scoped, protected, attributable and separated from untrusted pull-request or developer-controlled execution contexts under competent policy.
+
+Artifact promotion MUST preserve exact digest and provenance across environments. Signature verification MUST bind to an independently authorized signing identity and policy; a mathematically valid signature from an untrusted or unauthorized key is insufficient. Reproducibility, hermeticity, isolation, attestations, SBOM and vulnerability metadata are evidence types with explicit coverage and limitations, not interchangeable guarantees.
+
+Dependency updates, vendored code, generated code, plugins/extensions, package registries, build caches, compiler plugins, installer payloads and update channels MUST be within the declared supply-chain boundary. Exceptions MUST record affected versions/artifacts, compensating controls, expiry, owner role and independent decision evidence. No dependency inventory, resolution, build or artifact verification was performed here.
+
+### 9. Secrets and cryptographic material
+
+Secrets MUST have an identified purpose, authoritative owner role, source, scope, storage boundary, access policy, exposure path, rotation/revocation procedure, retention/disposal rule and incident response. Secret material MUST NOT be embedded in source, logs, test fixtures, crash reports, telemetry, support bundles or artifacts unless an explicitly justified and authorized mechanism prevents disclosure.
+
+The design MUST distinguish secret values from identifiers, references and public verification material. Access MUST be least-privilege, auditable and limited by environment, workload and operation. Rotation MUST account for dependent consumers, overlapping validity, revocation propagation, rollback and recovery. A rotation claim is incomplete until old credentials are demonstrably rejected or otherwise bounded according to policy.
+
+Cryptographic controls MUST specify intended security property, approved primitive/protocol and parameters, key provenance, lifecycle, storage boundary, trust-root authority, algorithm negotiation and failure behavior. Encryption does not itself prove authorization, integrity, provenance, deletion or safe key custody. Secret scanning with no findings does not prove absence of secrets, and no secret scan or secret-store access occurred in this stage.
+
+### 10. Security verification strategy and evidence quality
+
+A risk-based verification plan MUST map every security requirement and abuse case to one or more appropriate methods, including design analysis, peer review, unit/integration/contract tests, property or fuzz testing, SAST, DAST, dependency analysis, configuration review, infrastructure testing, penetration testing or independent assessment where justified. The method MUST match the property being claimed; a scanner cannot establish business authorization correctness, and a unit test cannot establish production deployment configuration.
+
+Each result MUST bind to exact source revision, dependency set, build/artifact digest, configuration, environment, test/tool version, ruleset, scope, execution identity, timestamp, raw result and interpretation. Evidence MUST disclose exclusions, unsupported languages/formats, unreachable components, disabled rules, sampling, false-positive/negative limits, test data, environment differences and common-mode dependencies. Tool output MUST be reviewed and triaged; “zero findings” is not a universal security verdict.
+
+Verification MUST include negative and adversarial cases, boundary transitions, privilege/object/purpose checks, malformed and ambiguous input, resource exhaustion, failure/retry/cancellation, concurrency, stale/revoked authority, secret leakage, logging/audit tampering and recovery behavior as applicable. Coverage denominators MUST be explicit. Untested, unobservable, excluded or inconclusive areas remain UNKNOWN, not PASS.
+
+Retesting MUST establish that the fix addresses the root cause and does not create regressions or bypasses. A finding closed by code change, ticket status, reviewer assertion or a test against a different build is not verified remediation. Independent evidence and exact-version binding are required in proportion to claim impact. No test, scan, fuzzing, penetration test or tool execution occurred in this stage.
+
+### 11. Defect severity, remediation and exception governance
+
+Security findings MUST preserve original evidence and distinguish confirmed vulnerability, suspected weakness, design gap, policy violation, test failure, exposure uncertainty and accepted residual risk. Each record MUST include affected assets/versions, preconditions, impact, exploitability rationale (without assuming exploit execution), evidence confidence, affected consumers/claims, containment options, remediation owner role, target decision date and disclosure constraints.
+
+Severity and prioritization MUST use a documented, competent and consistently applied method that considers impact, reachability, privilege required, exploit preconditions, affected data, blast radius, dependency exposure, compensating controls and uncertainty. This stage assigns no severity scores, SLAs, deadlines or risk thresholds. Severity labels MUST NOT replace narrative rationale or uncertainty.
+
+Remediation MUST be tracked from intake through containment, root-cause analysis, correction, independent retest, release binding, downstream notification and closure. Reopened, regressed, partially fixed, deferred and disputed findings MUST retain history. A finding cannot be closed solely because a patch was merged or a scanner no longer reports it.
+
+Exceptions MUST be explicit, narrow, time-bounded, justified, linked to compensating controls and affected versions, approved by a competent independent authority, communicated to impacted consumers and re-evaluated on expiry or material change. An expired, ownerless, unreviewed or self-approved exception MUST be treated as unresolved. Technical convenience, schedule pressure, lack of known incidents or absence of a scanner alert is not an acceptance rationale.
+
+### 12. Vulnerability intake, disclosure and post-release response
+
+A product-security intake process MUST define supported reporting channels, receipt/acknowledgment, secure communication, triage, reporter protection, evidence handling, confidentiality, coordination, disclosure decision authority and escalation. Public contact details or commitments MUST NOT be invented or published without authorized ownership.
+
+Post-release response MUST connect vulnerability reports, supplier advisories, incident signals and internal findings to affected product versions, dependencies, artifacts, deployment populations and downstream consumers. The process MUST support containment, mitigation, patch development, verification, release provenance, rollback/disablement where safe, customer/operator communication and post-incident learning.
+
+Disclosure timing, legal obligations, embargoes, coordinated disclosure and customer notification require competent jurisdiction-specific authority; this stage chooses no jurisdiction, contact, disclosure deadline or policy. Reports MUST not be dismissed because a component is internal, a feature is optional, a dependency is indirect or exploitation has not been observed. Affected-version uncertainty MUST remain visible until reconciled.
+
+### 13. Release security evidence and exact-version binding
+
+A release security dossier MUST bind the approved scope to exact source revision, dependency inventory, build provenance, artifact digest, signature and signing authority, configuration baseline, security requirement/abuse-case traceability, review decisions, verification results, open findings, exceptions, residual risks, rollback/recovery evidence and downstream communication requirements.
+
+The release gate MUST distinguish:
+- evidence that a control is specified from evidence that it is implemented;
+- evidence that a test ran from evidence that it covered the claimed boundary;
+- evidence that one artifact was tested from evidence for the artifact actually promoted;
+- evidence of signature validity from evidence of authorized signer identity;
+- a defect fix from independently verified remediation;
+- an approved exception from a resolved vulnerability;
+- a security review decision from authorization to install or activate in production.
+
+Any source, dependency, configuration, build-tool, artifact, signing identity or deployment change that breaks the evidence binding MUST invalidate affected release claims pending reassessment. Release approval MUST be made by a competent authority under an independently established mandate. This stage does not create or infer release approval, installer-design entry, D16, implementation or production authorization.
+
+### 14. Cross-plane assurance failure patterns
+
+| Failure pattern | Required disposition |
+|---|---|
+| Security requirement is aspirational and has no observable acceptance criterion | Treat as non-verifiable; refine requirement before claiming coverage. |
+| Abuse case is documented but has no control, owner role or verification mapping | Keep abuse case open; traceability is incomplete. |
+| Design review is self-attested or tied to a stale design revision | Reject independent-review claim; bind review to exact revision. |
+| Unsafe API is centrally wrapped but wrapper semantics are unverified | Do not inherit safety from centralization; assess wrapper and call-site context. |
+| Input is syntactically valid but semantically unauthorized | Reject validation-as-authorization inference; enforce object/action/purpose policy. |
+| Validation and execution use different canonical representations | Treat as parser/canonicalization ambiguity; security invariant unproven. |
+| UI hides a function but backend endpoint remains callable | Reject client-side access-control claim; require authoritative enforcement. |
+| Check-then-use target can change before operation | Keep TOCTOU/race assurance open; require object-bound or atomic control. |
+| Dependency scan omits transitive, vendored or generated inputs | Reject completeness claim; disclose denominator and exclusions. |
+| Signature verifies against a key without established signer authority | Signature validity does not establish publisher authorization. |
+| Secret rotation changes the new value but leaves old credentials valid | Treat revocation/rotation as incomplete. |
+| SAST/DAST reports no findings with disabled rules or unreachable paths | Mark coverage limited/UNKNOWN; no universal clean result. |
+| Test result belongs to another source/configuration/artifact | Reject evidence binding for the release under assessment. |
+| Patch is merged but root cause and regression behavior are not retested | Remediation remains unverified. |
+| Exception is self-approved, expired or lacks affected-version scope | Treat as unresolved and not accepted. |
+| Vulnerability report has no accountable intake or protected handling path | Intake and response capability remain unspecified. |
+| Release dossier omits artifact digest or signing authority | Exact release identity and trust are not established. |
+| A post-release dependency advisory is not mapped to deployed versions | Affected population remains UNKNOWN; response completeness cannot be claimed. |
+
+### 15. Mapping to established assurance controls and stages
+
+| Control family / envelope | Application-security lifecycle obligation |
+|---|---|
+| CGI-01–CGI-38 | Trace requirements, design decisions, source evidence, versions, findings, decisions and claims without losing provenance or scope. |
+| SCG-01–SCG-20 | Preserve schema, identity, graph lineage, temporal consistency and immutable history for requirements, tests, findings and releases. |
+| SCG-21–SCG-44 | Apply ownership, exception, rationale, decision integrity and independent challenge to security gates and remediation. |
+| SCG-45–SCG-72 | Protect verification evidence, reports, artifacts and custody against common-mode modification. |
+| SCG-73–SCG-104 | Bind principals, mandates, privilege transitions, trusted time, revocation and event order to security decisions. |
+| SCG-105–SCG-120 | Reconcile requirement, interface, dependency, test and release universes; disclose exclusions and unknown coverage. |
+| SCG-121–SCG-136 | Establish evidence authenticity, semantic limits, transformation lineage and trust-root boundaries. |
+| SCG-137–SCG-152 | Require competent review, challenge, dissent, remediation/exception decisions and independent risk acceptance. |
+| SCG-153–SCG-168 | Keep requirements, controls, findings and release claims continuously valid under drift and monitoring changes. |
+| SCG-169–SCG-184 | Connect vulnerabilities and security failures to incident evidence, recovery trust, backup integrity and return-to-service. |
+| SCG-185–SCG-200 | Bind change, configuration, build, artifact, signing and promotion evidence to exact releases. |
+| SCG-201–SCG-216 | Cover direct/transitive suppliers, fourth parties, registries, support access, advisories and exit dependencies. |
+| SCG-217–SCG-232 | Enforce data purpose, minimization, access, lineage, retention, deletion and privacy in security engineering. |
+| SCG-233–SCG-248 | Integrate threat actors, attack paths, trust boundaries, common-mode failures and residual-risk lifecycle. |
+| CG-01–CG-07 | Tie security and release claims to bounded scope, exact evidence, uncertainty and authorized closure. |
+| G0-01–G0-14 | Lifecycle specifications confer no constituting authority; G0-05 remains a hard blocker. |
+| EP-01–EP-09 | Require independently challengeable evidence for security requirements, control operation and release claims. |
+| CB-01–CB-07 | Keep engineering, identity, data, evidence, audit, risk acceptance and independent verification boundaries separate. |
+| AT-01–AT-10 | No static/dynamic scan, test, fuzzing, exploit, penetration test, build or service access is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no reviewer, tester, supplier or authority is contacted or appointed. |
+| Stage 134–135 | Preserve integrity, custody, retention and decision/report lineage for security evidence. |
+| Stage 136–137 | Apply trust-boundary, identity, authorization and separation-of-duties controls. |
+| Stage 138–139 | Bind test and finding evidence to trusted time, event order, source universe and completeness. |
+| Stage 140–141 | Preserve evidence authenticity, semantic validity, competent decisions and independent challenge. |
+| Stage 142–143 | Connect monitoring/drift, vulnerability incidents, recovery trust and return-to-service. |
+| Stage 144 | Bind engineering changes, configuration, build provenance and release promotion. |
+| Stage 145 | Include dependency, supplier, fourth-party and external-service trust. |
+| Stage 146 | Enforce data purpose, access, lineage, privacy, retention, deletion and records obligations. |
+| Stage 147 | Connect requirements and controls to threat actors, attack paths, boundaries and residual risk. |
+| D16 | No security lifecycle specification grants D16, installer-design entry or production authority. |
+
+### 16. Synthetic-only application-security conformance matrix
+
+The following are specification fixtures only. None was executed, and none asserts an actual MysticOS vulnerability, implementation defect, incident or control failure.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-249** | A security requirement says “validate all input” but defines no grammar, semantic rule, boundary or acceptance evidence. | Mark requirement non-verifiable; require bounded, testable security properties and traceability. |
+| **SCG-250** | An abuse case has no mapping to a control, verification method or disposition. | Keep abuse case open; expose traceability gap. |
+| **SCG-251** | Architecture review is approved by its author against a revision changed after review. | Reject independence and version-binding claims; require competent challenge of exact revision. |
+| **SCG-252** | A high-risk API is wrapped, but wrapper behavior and call-site dataflow are not assessed. | Do not infer safety from wrapper presence; require wrapper and usage evidence. |
+| **SCG-253** | Input passes schema validation but the principal lacks authority for the target object or purpose. | Deny operation; syntax validation cannot substitute for object/action/purpose authorization. |
+| **SCG-254** | A security decision uses normalized input while execution uses a different representation. | Treat canonicalization/parser consistency as unresolved; no integrity claim. |
+| **SCG-255** | A client-side route guard hides a privileged action while a direct service endpoint remains reachable. | Reject UI-only authorization; require enforcement at authoritative boundary. |
+| **SCG-256** | A file or resource can be replaced between authorization check and use. | Keep TOCTOU/race control unverified; require binding or atomicity evidence. |
+| **SCG-257** | Dependency evidence excludes vendored and transitive packages but is labeled complete. | Reject completeness claim; reconcile dependency universe and disclose omissions. |
+| **SCG-258** | A valid artifact signature chains to a key whose publisher authority is unknown. | Signature mathematics does not establish signer mandate; release trust remains unresolved. |
+| **SCG-259** | A rotated credential is replaced for new sessions but the old credential remains accepted. | Treat rotation/revocation as incomplete; affected trust claims remain open. |
+| **SCG-260** | A scanner reports zero findings with material rules disabled and components unreachable. | Mark verification coverage limited/UNKNOWN; reject clean-system inference. |
+| **SCG-261** | A test passes on a build that differs from the artifact selected for release. | Reject exact-version evidence binding; release verification is absent. |
+| **SCG-262** | A remediation ticket is closed after merge without root-cause or regression verification. | Keep finding REMEDIATION_UNVERIFIED; require evidence-backed retest. |
+| **SCG-263** | A security exception is approved by its requester and has no expiry or affected-version scope. | Treat exception as NOT_ACCEPTED; require competent independent, bounded decision. |
+| **SCG-264** | A post-release dependency advisory is received but cannot be mapped to deployed artifact populations. | Mark affected population UNKNOWN; do not claim response completeness or closure. |
+
+### 17. Stage 148 findings and disposition
+
+- Defined a security-requirement and abuse-case traceability model from authority and security objective through design, implementation, verification, remediation and release claims.
+- Specified lifecycle security-review gates and substantive review dimensions, including trust boundaries, privilege, parsing, operating-system/network boundaries, concurrency, cryptography, supply chain, privacy and recovery.
+- Established secure-coding-standard and unsafe-API governance requirements without asserting any API or pattern exists in the repository.
+- Defined input/output, parser, canonicalization, encoding and protocol consistency obligations; distinguished syntactic validation from semantic and authorization enforcement.
+- Specified authentication/session and object/action/purpose authorization boundaries, including delegation, revocation, background jobs, exports, support and recovery paths.
+- Added memory/process/file/network/concurrency assurance requirements, including object-bound checks, TOCTOU, cancellation, resource limits and atomicity.
+- Defined dependency, build, artifact, signing and promotion provenance requirements; signature validity is not treated as proof of publisher authority.
+- Specified secrets and cryptographic-material lifecycle, least-privilege access, rotation, revocation and evidence limitations.
+- Established risk-based security verification and exact-version evidence binding, with explicit coverage denominators, exclusions, tool limitations and independent retest.
+- Defined defect classification, severity governance, remediation lifecycle, exception controls, vulnerability intake/disclosure and post-release response.
+- Required a release security dossier bound to source revision, dependencies, build, artifact digest, signer, configuration, tests, findings, exceptions and residual risk.
+- Added synthetic-only SCG-249–SCG-264. No fixture was executed; no actual vulnerability, defect, test result or incident was established.
+- No code, source, manifest, lockfile, workflow, binary, build, configuration, runtime, host, network, identity, secret, service or supplier was inspected or changed. No static/dynamic scan, SAST/DAST/SCA, secret scan, fuzzing, exploit, penetration test, dependency resolution, build, test or gate was run.
+- No security requirement, design gate, coding policy, tool/ruleset, severity threshold, SLA, disclosure channel, control owner, reviewer, tester, exception approver, supplier or jurisdiction was selected or authorized.
+- No release approval, remediation closure, risk acceptance, D16, installer-design entry, implementation or production authorization was created or inferred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.148: CROSS-PLANE SECURITY REQUIREMENTS, ABUSE-CASE TRACEABILITY, SECURE DESIGN/REVIEW, CODING/API GOVERNANCE, INPUT/OUTPUT/PARSER SAFETY, AUTHENTICATION/AUTHORIZATION, PROCESS/FILE/NETWORK/CONCURRENCY, DEPENDENCY/BUILD/ARTIFACT, SECRETS, VERIFICATION, DEFECT/EXCEPTION, VULNERABILITY RESPONSE AND RELEASE-EVIDENCE REQUIREMENTS SPECIFIED. SCG-249–SCG-264 SPECIFIED ONLY; NO SOURCE INSPECTION, SCAN, TEST, BUILD OR EXPLOIT EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.149
+
+Perform a bounded **cross-plane security operations, vulnerability management, incident coordination and security assurance monitoring audit**: specify security telemetry and coverage inventories, detection engineering and alert provenance, triage/escalation authority, vulnerability/advisory intake-to-deployment reconciliation, incident classification and evidence preservation, containment decision boundaries, coordinated response across suppliers and downstream consumers, threat intelligence confidence, security metrics and coverage denominators, detection validation, lessons learned and continuous control assurance. Analyze alert suppression/blind spots, telemetry tampering, identity/log common-mode failures, stale vulnerability inventories, incomplete affected-version mapping, unverified containment, response-time claims without denominators and false closure. Map to CGI-01–CGI-38, SCG-01–SCG-264, CG-01–CG-07, G0/EP/CB/AT and Stage 134–148 envelopes. Documentation and GitHub main only; no source-code inspection, host/network/service/identity/secret access, monitoring enablement, scan, test, incident declaration, external notification, containment, configuration change, D16 authorization or implementation.
