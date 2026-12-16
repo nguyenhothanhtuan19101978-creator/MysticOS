@@ -14786,6 +14786,220 @@ These abstract fixtures are specification cases only. None was executed; none re
 
 **Stage 17.8.25.166: CROSS-PLANE RECORDS TAXONOMY/WORKING-INFORMATION BOUNDARY, RECORD DECLARATION/CAPTURE, OWNERSHIP/AUTHORITATIVE REPOSITORIES, RETENTION SCHEDULE/TRIGGER SEMANTICS, LEGAL-HOLD LIFECYCLE, DISPOSITION AUTHORIZATION/EXECUTION/VERIFICATION, AUDIT TRAIL/CHAIN-OF-CUSTODY, ARCHIVE/MIGRATION/READABILITY, METADATA/SIGNATURE/PROVENANCE, PRIVACY/ACCESS, BACKUP/REPLICA/DERIVATIVE HANDLING, SUPPLIER/JURISDICTIONAL BOUNDARIES, METRICS AND INDEPENDENT ASSURANCE SPECIFIED. SCG-537–SCG-552 SPECIFIED ONLY; NO ACTUAL RECORD, REPOSITORY, LEGAL MATTER, HOLD, SCHEDULE OR DISPOSITION INSPECTED/EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.167
+## Stage 17.8.25.167 — Cross-plane information lifecycle, data-disposition, erasure assurance and data-subject request governance design audit
 
-Perform a bounded **cross-plane information lifecycle and data-disposition governance, deletion/erasure assurance, data-subject request orchestration and downstream propagation audit**: define data/record/backup/replica/derived-copy distinctions, lifecycle states and lawful purpose boundaries, retention-to-deletion eligibility, request intake and identity/authority verification, scope discovery and population reconciliation, exception/hold conflicts, deletion/anonymization/cryptographic-erasure semantics, downstream processor/supplier propagation, backup expiry and restore suppression, cache/index/telemetry handling, verification evidence, residual-data risk, correction/restriction/portability interfaces, privacy/security incident escalation, auditability, metrics and independent assurance. Analyze false deletion success, incomplete discovery, stale replicas, orphaned exports, embeddings/search indexes, immutable backup constraints, key destruction claims, supplier non-response, identity mismatch, overbroad requests, unauthorized disclosure, hold conflicts and reintroduction of erased data through restore/replay. Map to CGI-01–CGI-38, SCG-01–SCG-552, CG-01–CG-07, G0/EP/CB/AT and Stage 134–166 envelopes. Documentation and GitHub main only; no actual personal data, data-subject request, repository, deletion, anonymization, key operation, supplier request, evidence collection, legal determination, access change, D16 authorization or implementation.
+### 1. Scope, authority and evidence boundary
+
+This stage specifies governance design for information lifecycle and data disposition across MysticOS assurance planes. It covers data/record distinctions, lifecycle states, purpose and lawful-basis boundaries, retention-to-disposition eligibility, request intake and authority verification, discovery/population reconciliation, holds and exceptions, deletion/anonymization/cryptographic-erasure semantics, downstream propagation, backup/cache/index handling, verification evidence, residual risk, correction/restriction/portability interfaces, privacy/security escalation, metrics and independent assurance.
+
+This is documentation-only. No personal data, data-subject request, records repository, production or non-production dataset, backup, replica, cache, search index, telemetry store, cryptographic key, supplier system, source tree, runtime, host, service or external account was accessed. No request was received, validated, fulfilled, denied or communicated. No data was discovered, exported, corrected, restricted, anonymized, deleted, erased, migrated or restored. No key operation, supplier request, evidence collection, legal determination, access change, D16 authorization or implementation occurred.
+
+Applicable rights, lawful bases, exemptions, response periods, retention duties and cross-border requirements depend on jurisdiction and facts; they require competent authority and qualified advice. This design does not select a legal basis, establish a deadline or promise deletion. G0-05 remains the constituting-authority hard blocker.
+
+### 2. Information object taxonomy and lifecycle boundaries
+
+- Distinguish personal data, non-personal operational data, records, evidence, transient working data, credentials/secrets, cryptographic material, logs/telemetry, backups, replicas, archives, exports, caches, indexes, embeddings, analytics aggregates and derived artifacts.
+- Define stable object identity and relationships across originals, copies, transformations, extracts, redactions, pseudonymized/anonymized forms and generated summaries.
+- Specify lifecycle states such as collected, received, active-use, restricted, corrected, archived, under-hold, eligible-for-disposition, disposition-pending, disposed, deletion-unverified and restoration-quarantined.
+- Define guarded transitions with authorized actor, purpose, evidence, timestamp, preconditions, exception state and downstream propagation obligations.
+- Separate operational lifecycle state from legal/records classification and technical storage state; one state cannot be inferred from another.
+- Treat unknown location, unclassified object, unresolved owner, stale copy and unverified downstream processor as explicit unresolved states.
+- Require data-flow and copy-graph coverage across systems, stores, processors, suppliers, backups and derived copies before asserting population completeness.
+- No actual data population or lifecycle state was inspected or changed.
+
+### 3. Purpose, authority and retention-to-disposition eligibility
+
+- Require each processing purpose to have a defined owner, scope, approved purpose, applicable authority/basis, data categories, recipients, location and review/expiry conditions.
+- Distinguish purpose limitation from technical access and distinguish a valid processing purpose from a separate retention or preservation obligation.
+- Define disposition eligibility as a decision requiring schedule/trigger satisfaction, purpose review, hold/conflict checks, ownership and competent approval.
+- Prevent automatic deletion solely from age, inactivity, account closure, request receipt, storage pressure or an unverified retention trigger.
+- Treat overlapping purposes, legal holds, contractual preservation, security investigations, audit obligations and active disputes as conflict conditions for authorized review.
+- Avoid indefinite retention by default while preventing premature destruction; unresolved cases require controlled review and explicit disposition status.
+- Preserve rationale, authority, schedule version, scope and decision time for eligibility determinations.
+- No legal basis, retention period, purpose or eligibility decision was selected.
+
+### 4. Request intake, identity verification and authority
+
+- Define controlled intake channels, request identity, receipt timestamp, requested right/action, relevant data subject, representative status, scope, communication preference and case owner.
+- Separate identity verification from request validation and from authorization to disclose, correct, restrict, export or erase data.
+- Apply proportionate identity verification; avoid collecting excessive identity documents or exposing existing records during verification.
+- Verify representative authority and scope where applicable; do not assume an account holder can act for another person or that possession of an email address proves identity.
+- Define duplicate, ambiguous, manifestly excessive, abusive, incomplete, misdirected and third-party-impacting request handling with competent review.
+- Preserve request chronology, clarification, pauses, extension decisions, authority, outcome and communications without backdating.
+- Establish escalation for vulnerable persons, minors, deceased persons, joint records, confidential sources, privileged material and conflicting rights as applicable.
+- Prevent unauthorized disclosure through request-response workflows and segregate requester-visible content from internal deliberation.
+- No request, requester or identity was inspected, authenticated or contacted.
+
+### 5. Scope discovery and population reconciliation
+
+- Define discovery scope across authoritative repositories, operational stores, records systems, data warehouses, analytics, logs, telemetry, replicas, backups, archives, exports, caches, indexes, embeddings, generated artifacts and supplier/processor environments.
+- Map identifiers, aliases, account references, pseudonyms, transaction keys and relationship edges without assuming a single identifier captures the full data subject or object population.
+- Define query coverage, source versions, snapshot time, pagination, API limits, inaccessible systems, retention boundaries and known exclusions.
+- Reconcile expected, found, excluded, unavailable, inaccessible, unresolved, duplicate and not-applicable populations.
+- Distinguish “not found” from “not present,” “not accessible,” “not searched,” “not retained” and “not legally disclosable.”
+- Require bounded negative evidence and documented search methodology before claiming completeness.
+- Identify derived data and inferences that may remain linkable or attributable even after a source object is removed.
+- Treat unknown repositories, undocumented flows and supplier non-response as coverage gaps, not successful deletion.
+- No repository search, population query or data discovery was performed.
+
+### 6. Decision model for correction, restriction, portability and erasure
+
+- Separate correction, annotation, restriction, objection, portability, access/disclosure, deletion and anonymization as distinct actions with different authority, scope and technical effects.
+- Define correction semantics that preserve required record history and prevent silent alteration of evidentiary records.
+- Define restriction semantics across reads, writes, processing jobs, analytics, exports, downstream processors and emergency exceptions.
+- Define portability/export scope, format, security, recipient verification and third-party information handling.
+- Define erasure decision criteria and exception handling before execution; request receipt alone does not authorize deletion.
+- Preserve the distinction between deletion of an operational copy, records disposition, anonymization, pseudonymization, cryptographic erasure and physical media destruction.
+- Require competent decision authority for exceptions, exemptions, conflicting rights and preservation duties.
+- Record partial fulfillment, refusal, deferral, inability to locate, technical limitation and residual data with clear scope and rationale.
+- No request decision, correction, restriction, export or erasure was made.
+
+### 7. Deletion, anonymization and cryptographic-erasure semantics
+
+- Define deletion by storage layer and object type: logical unlinking, row/object deletion, file removal, index removal, cache eviction, replica propagation, backup expiry and media sanitization are not equivalent.
+- Distinguish anonymization from pseudonymization; assess re-identification risk, auxiliary data, small cohorts, linkage, retained keys and derived inferences.
+- Define cryptographic erasure prerequisites: unique key scope, key hierarchy, all wrapped/escrowed/replicated copies, recovery material, key backups, caches and dependency mapping.
+- Do not claim cryptographic erasure merely because one key reference or application record was deleted.
+- Require authorization, scope, execution trace, key custody controls and independent verification for any future key destruction.
+- Define handling of immutable or write-once storage where immediate deletion is not technically available; restrict access, document expiry and prevent reuse pending authorized disposition.
+- Treat partial, failed, delayed, inaccessible and indeterminate deletion outcomes separately.
+- Preserve evidence sufficient to verify the operation without unnecessarily retaining the erased personal data itself.
+- No deletion, anonymization, cryptographic-erasure or media-sanitization operation occurred.
+
+### 8. Downstream processor, supplier and copy-graph propagation
+
+- Map controller/processor/subprocessor and independent recipient boundaries from authoritative agreements and actual processing facts; do not infer legal roles from vendor labels.
+- Define notification obligations, request forwarding, scope, time tracking, acknowledgements, exceptions and escalation for downstream recipients.
+- Propagate correction, restriction, deletion or hold state to replicas, integrations, exports, caches, indexes, analytics and derived artifacts where required and technically applicable.
+- Require recipient-level evidence identifying scope, action, time, exceptions and residual copies; a sent email or supplier attestation alone is not verification.
+- Reconcile fourth-party and onward-transfer dependencies and identify inaccessible or contractually constrained recipients.
+- Define supplier exit and termination handling so data return, retention, deletion and certification are separately controlled.
+- Maintain a copy/dependency graph with edge type, source, destination, transformation, owner, status, last verification and uncertainty.
+- No supplier, processor, recipient or downstream request was identified or contacted.
+
+### 9. Backups, replicas, caches, indexes and telemetry
+
+- Distinguish synchronous replicas, asynchronous replicas, snapshots, immutable backups, disaster-recovery media, offline copies, caches, search indexes, embeddings, telemetry and analytics materializations.
+- Define deletion propagation expectations, maximum lag, reconciliation cadence, backup expiry and restoration controls by storage class.
+- Ensure backup constraints are disclosed to the decision authority; do not silently treat backup expiry as immediate deletion.
+- Prevent restored data from reintroducing objects subject to completed erasure, restriction or hold; use restore-time reconciliation, suppression or quarantine.
+- Define cache invalidation and index/embedding rebuild or tombstoning controls with provenance and verification.
+- Assess whether logs/telemetry are independently required records or contain incidental personal data; apply separate retention and access decisions.
+- Preserve operational security telemetry only under approved purpose and retention rules, minimizing unrelated personal content.
+- Treat unknown backup inventories, unbounded cache lifetimes and opaque embeddings as residual-data risks.
+- No backup, replica, cache, index, telemetry or restore path was inspected or modified.
+
+### 10. Verification evidence, residual-data risk and claim limits
+
+- Define evidence for request identity/authority, scope discovery, source coverage, decision approval, action execution, downstream acknowledgement, backup expiry, index/cache handling and final reconciliation.
+- Distinguish action command success, application-level confirmation, storage-layer confirmation, recipient attestation and independent end-to-end verification.
+- Preserve expected-versus-observed counts, exceptions, unavailable systems, time windows, query versions, source identities and residual copies.
+- Use privacy-preserving evidence: retain minimal proof metadata and avoid creating a shadow archive of erased personal content.
+- Define residual-data categories: immutable backup pending expiry, lawful record retention, legal hold, inaccessible supplier copy, derived aggregate, anonymized output and unknown/unverified copy.
+- Do not issue an unqualified “fully erased” claim where any in-scope location remains unverified or an exception applies.
+- Bound assurance claims to the searched population, time, systems, identities, identifiers, copy graph and evidence quality.
+- Require independent challenge for high-impact requests and claims involving sensitive data, broad populations or complex downstream propagation.
+- No verification evidence or deletion claim was generated.
+
+### 11. Security/privacy incident escalation and exception governance
+
+- Define escalation for unauthorized disclosure, mistaken deletion, request spoofing, identity mismatch, excessive collection, access-control bypass, incomplete downstream propagation and reappearance after restore.
+- Separate privacy incident classification from security incident classification while allowing coordinated response and evidence preservation.
+- Define containment authority, notification decision authority, legal review, affected-population reconciliation and correction of inaccurate request outcomes.
+- Maintain exception identity, scope, rationale, authority, expiry, compensating controls, review and revocation.
+- Prevent exceptions from becoming indefinite by repeated renewal or hidden scope expansion.
+- Preserve contradictions and uncertainty in incident and request records; do not retrospectively rewrite outcomes.
+- No incident, breach, notification, exception or operational response occurred.
+
+### 12. Privacy, security and lifecycle governance interfaces
+
+- Align information lifecycle states with records schedules, legal holds, evidence custody, identity/access, supplier governance, incident response, BIA and recovery.
+- Separate the authority to process a request from the authority to access underlying data and from the authority to execute a technical operation.
+- Ensure access controls, encryption, key custody, logging and secure disposal are proportionate to classification and risk.
+- Define purpose-limited use of identifiers for discovery and prohibit uncontrolled cross-system identity correlation.
+- Preserve data-subject confidentiality and third-party rights during search, disclosure, correction and portability.
+- Apply minimization to request logs, workpapers, metrics and independent assurance records.
+- No cross-plane system integration or policy enforcement was inspected or changed.
+
+### 13. Metrics, reporting and independent assurance
+
+- Define denominators for requests received, validated, in-scope, completed, partially completed, refused, deferred, overdue, unresolved and unverified.
+- Measure discovery coverage, source response, downstream propagation, deletion verification, backup expiry, residual-copy age and post-restore suppression.
+- Report unknown, inaccessible, excluded, legally retained, under-hold, immutable-backup and supplier-unverified populations separately.
+- Do not equate request closure, supplier email, successful API response, key-reference deletion or zero search results with end-to-end erasure.
+- Independently sample request cases, source inventories, copy graphs, propagation acknowledgements and restore controls against approved criteria.
+- Preserve methodology, source snapshots, identity scope, time bounds, exception rationale, assessor independence and reproducible workpapers.
+- Prevent gaming through early case closure, denominator reduction, identity overmatching, silent exclusions, unverified supplier attestations and unsupported “zero residual data” reporting.
+
+### 14. Mapping to established control and stage envelopes
+
+| Control family / envelope | Information-lifecycle and disposition requirement |
+|---|---|
+| CGI-01–CGI-38 | Object identity, provenance, temporal semantics, version, authority and evidence lineage. |
+| SCG-01–SCG-20 | Schema integrity, lifecycle transitions, temporal consistency and audit history. |
+| SCG-21–SCG-104 | Identity, requester authority, authorization, custody and separation of duties. |
+| SCG-105–SCG-120 | Data population completeness, source coverage, exclusions and bounded negative evidence. |
+| SCG-121–SCG-184 | Authenticity, semantic validity, freshness, revocation, monitoring and independent verification. |
+| SCG-185–SCG-216 | Change, supplier, processor, external copy and fourth-party propagation. |
+| SCG-217–SCG-232 | Privacy, data lifecycle, retention, records and legal-hold boundaries. |
+| SCG-233–SCG-280 | Security, telemetry, incident, operational and recovery data handling. |
+| SCG-281–SCG-312 | Governance ownership, authority, architecture dependencies and systemic data risk. |
+| SCG-313–SCG-376 | Evidence provenance, completeness, corroboration, metrics and independent sampling. |
+| SCG-377–SCG-408 | Findings, corrective action, maturity and assurance-claim integrity. |
+| SCG-409–SCG-440 | Mandate, policy hierarchy, approval, applicability and exception governance. |
+| SCG-441–SCG-456 | Obligation intake, processor/supplier contracts and external data boundaries. |
+| SCG-457–SCG-472 | Data-loss/retention risk, treatment, acceptance and register integrity. |
+| SCG-473–SCG-488 | BIA, recovery objectives, data dependencies and continuity strategy. |
+| SCG-489–SCG-504 | Crisis decisions, communication, notification and incident handover. |
+| SCG-505–SCG-520 | Workforce identity, competence and personnel-data boundaries. |
+| SCG-521–SCG-536 | Knowledge assets, authoritative sources, documentation, provenance and retention interfaces. |
+| SCG-537–SCG-552 | Records capture, retention, legal holds, disposition and archive integrity. |
+| CG-01–CG-07 | Claims bounded by authority, population completeness, propagation, residual uncertainty and independent verification. |
+| G0-01–G0-14 / G0-05 | Data lifecycle design cannot create authority; G0-05 remains the constituting-authority hard blocker. |
+| EP-01–EP-09 | Future assurance requires independently challengeable request, scope, action and residual-data evidence. |
+| CB-01–CB-07 | Separate request intake, identity verification, decision, execution, custody and independent assurance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No request, evidence collection, data discovery, deletion, key operation or test is authorized or executed. |
+| Stage 134–166 | Preserve reporting/custody, lifecycle, identity, data, supplier, risk, continuity, crisis, workforce, knowledge and records boundaries. |
+| D16 | Information-lifecycle design does not grant D16, installer-design entry, implementation or production authority. |
+
+### 15. Synthetic-only information-lifecycle governance matrix
+
+These abstract fixtures are specification cases only. None was executed; none represents an actual MysticOS data subject, request, repository, dataset, key or deletion event.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-553** | A request is accepted based only on an unverified email address. | Separate identity verification from request intake; prevent disclosure or destructive action until authority is established. |
+| **SCG-554** | A request uses one identifier while the same subject has linked aliases and transaction references. | Define bounded identity-resolution and scope reconciliation; expose unresolved matches and avoid overcollection. |
+| **SCG-555** | A search returns no records from the primary database but omits analytics and supplier stores. | Reject completeness claim; expand/qualify discovery scope and report inaccessible populations. |
+| **SCG-556** | A record is eligible for deletion by age but remains under a valid hold. | Block disposition within hold scope and preserve conflict/authority evidence. |
+| **SCG-557** | An application reports success after deleting a database row while replicas retain the object. | Treat end-to-end deletion as unverified; reconcile replica propagation and lag. |
+| **SCG-558** | A key alias is deleted but escrowed and backup copies of the key remain. | Reject cryptographic-erasure claim; reconcile full key hierarchy, recovery copies and custody. |
+| **SCG-559** | A source row is deleted while search embeddings retain linkable content. | Include embeddings/indexes in copy graph; invalidate or rebuild and verify residual risk. |
+| **SCG-560** | An immutable backup cannot be modified until its approved expiry. | Record constrained retention, restrict access, define expiry and prevent restore-time reintroduction. |
+| **SCG-561** | A supplier acknowledges a deletion request but does not identify subprocessor propagation. | Treat downstream coverage as unknown; require scoped evidence and escalation. |
+| **SCG-562** | A request is fulfilled in the primary system but an export remains in an unmanaged shared folder. | Treat export as residual copy; discover, control and resolve under authorized process. |
+| **SCG-563** | An anonymized dataset can be re-identified using a retained lookup table. | Reject anonymization claim; classify as pseudonymized/linkable and reassess keys/auxiliary data. |
+| **SCG-564** | A restore reintroduces data previously marked erased. | Quarantine/reconcile restored population and suppress reintroduction under authorized recovery controls. |
+| **SCG-565** | A request is closed while one in-scope source is inaccessible. | Preserve partial/unverified status; disclose limitations through authorized communication. |
+| **SCG-566** | A correction overwrites a required evidentiary record without preserving history. | Separate correction from record disposition; preserve attributable amendment and recordkeeping obligations. |
+| **SCG-567** | A dashboard reports 100% deletion based only on API success responses. | Reject metric; require population coverage, downstream propagation and independent verification. |
+| **SCG-568** | A request includes third-party data and privileged material. | Apply scope segregation, competent review, redaction and applicable exception handling before disclosure. |
+
+### 16. Stage 167 findings and disposition
+
+- Specified information-object taxonomy, lifecycle states, purpose/authority boundaries and retention-to-disposition eligibility.
+- Defined request intake, identity/representative authority, request classification and privacy-preserving scope discovery.
+- Specified correction, restriction, portability, erasure, anonymization and cryptographic-erasure distinctions.
+- Defined population reconciliation across repositories, replicas, backups, caches, indexes, embeddings, exports, derived artifacts and downstream processors.
+- Specified supplier propagation, restore-time suppression, residual-data evidence, incident escalation and exception lifecycle.
+- Added synthetic-only SCG-553–SCG-568. No fixture was executed; no actual data subject, request, dataset, repository, key, supplier, deletion or restoration process was inspected or operated.
+- No request was received or processed; no data was discovered, exported, corrected, restricted, anonymized, deleted, erased or restored. No key operation, supplier request, evidence collection, legal determination, access change, D16 authorization or implementation occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query or CI activity occurred.
+
+**Stage 17.8.25.167: CROSS-PLANE INFORMATION-OBJECT TAXONOMY/LIFECYCLE, PURPOSE/AUTHORITY, REQUEST INTAKE/IDENTITY, SCOPE DISCOVERY/POPULATION RECONCILIATION, CORRECTION/RESTRICTION/PORTABILITY/ERASURE, ANONYMIZATION/CRYPTOGRAPHIC ERASURE, DOWNSTREAM PROCESSOR/SUPPLIER PROPAGATION, BACKUP/REPLICA/CACHE/INDEX/TELEMETRY, RESTORE SUPPRESSION, VERIFICATION/RESIDUAL-RISK, INCIDENT/EXCEPTION, METRICS AND INDEPENDENT ASSURANCE SPECIFIED. SCG-553–SCG-568 SPECIFIED ONLY; NO ACTUAL REQUEST, PERSONAL DATA, DATASET, KEY OR DELETION EVENT INSPECTED/EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.168
+
+Perform a bounded **cross-plane privacy governance, data protection impact assessment (DPIA) methodology, processing-risk evaluation, privacy-by-design/default and rights/obligations assurance audit**: define privacy governance authority and accountability, processing inventory/ROPA semantics, purpose/legal-basis assessment boundaries, data minimization and necessity, sensitive-data and children/vulnerable-person safeguards, transparency and notice governance, DPIA screening/threshold/consultation/approval, privacy threat modeling, re-identification/linkage/inference risks, profiling/automated-decision boundaries, data-subject rights orchestration, cross-border transfer assessment, processor/subprocessor accountability, privacy incident/breach assessment and notification decision rights, privacy controls and residual-risk acceptance, privacy metrics and independent assurance. Analyze undocumented processing, incompatible secondary use, excessive collection, dark-pattern consent, invalid lawful-basis assumptions, incomplete notices, unassessed high-risk processing, re-identification, automated-decision opacity, vulnerable-person harm, unlawful transfer assumptions, processor opacity and unsupported compliance claims. Map to CGI-01–CGI-38, SCG-01–SCG-568, CG-01–CG-07, G0/EP/CB/AT and Stage 134–167 envelopes. Documentation and GitHub main only; no personal data, processing inventory, DPIA, individual rights request, legal determination, regulator consultation, supplier engagement, evidence collection, access change, D16 authorization or implementation.
