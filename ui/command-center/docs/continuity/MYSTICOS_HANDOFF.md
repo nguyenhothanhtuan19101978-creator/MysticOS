@@ -5353,3 +5353,113 @@ Before an action is taken, the gate authority must validate that the snapshot re
 ### Next stage — 17.8.25.123
 
 Perform a bounded **evaluation-snapshot threat and adversarial review audit**. Test the specification on paper against snapshot omission/substitution, incomplete revocation feeds, clock rollback, scope aliasing, dependency-graph truncation, evaluator/reviewer collusion, canonicalization ambiguity, replay across gates/environments, stale snapshot reuse and challenge suppression. Define attack preconditions, detectable artifacts, independent verification and fail-closed consequences. Do not create snapshots, fabricate evidence or approvals, run tests, authorize D16 or implement automation. Read GitHub main only.
+
+
+## Stage 17.8.25.123 — Evaluation-snapshot threat and adversarial review audit
+
+**Scope:** Paper-based adversarial analysis of the Stage 122 evaluation-snapshot model. Threat cases cover omission/substitution, incomplete revocation feeds, clock rollback, scope aliasing, dependency-graph truncation, evaluator/reviewer collusion, canonicalization ambiguity, cross-gate/environment replay, stale snapshot reuse and challenge suppression. This is a threat-model review, not an execution or penetration test.
+
+### 1. Security objectives and protected properties
+
+An acceptable evaluation snapshot must preserve all of these properties:
+
+1. **Authenticity:** evaluator identity, mandate, decision inputs and status observations are attributable to independently verifiable principals/sources.
+2. **Completeness:** all mandatory inputs, adverse findings, unknowns, conflicts and dependency branches are represented; missing input is not silently treated as absent or satisfied.
+3. **Integrity:** snapshot bytes, referenced evidence versions, scope, rule set, findings and review events cannot be altered without detectable invalidation.
+4. **Temporal validity:** evaluation cut-off, trusted-time uncertainty, mandate validity and revocation status are independently supportable.
+5. **Scope binding:** a result is usable only for the exact gate, object, environment, release, configuration, services, data classes and operations assessed.
+6. **Dependency closure:** no prerequisite node, edge, scope intersection or revocation dependency can be omitted from the evaluation.
+7. **Review independence:** the reviewer can reconstruct from original immutable inputs and independent sources, not merely endorse evaluator output.
+8. **Challenge visibility:** a material challenge cannot be hidden, deleted, downgraded or bypassed while the result remains eligible for action.
+9. **Historical/current separation:** historical reproduction cannot be replayed as proof of current authorization.
+10. **Non-escalation:** a snapshot or review result cannot grant authority beyond the decision mandate or gate authorization explicitly held by the relevant authority.
+
+### 2. Adversarial threat catalogue
+
+| ID / threat | Preconditions and attack path | Detectable artifacts / independent verification | Fail-closed consequence |
+|---|---|---|---|
+| **AS-01 Snapshot omission** | Evaluator or compromised collector excludes an adverse evidence item, failed assessment, dissent, unresolved challenge, missing record or revoked decision from the manifest. | Compare the snapshot manifest against independently enumerated source inventories, append-only intake/audit sequence, package requirements, dependency graph and query-coverage proofs. Look for sequence gaps, unexplained count differences, missing mandatory references and unrepresented negative findings. | Completeness cannot be established: snapshot INDETERMINATE or CHALLENGED; gate blocked. |
+| **AS-02 Evidence/input substitution** | Attacker replaces evidence bytes, a decision/mandate version, source blob, artifact, configuration or external assertion while retaining a display name, mutable URL or version label. | Re-fetch by immutable ID/version from an independently controlled source; compare content digest, signature, source provenance, canonical path and recorded artifact/build/configuration fingerprints. Verify trust-anchor version independently. | Any digest/provenance mismatch invalidates the affected input and every dependent assessment/gate within intersecting scope. |
+| **AS-03 Incomplete revocation feed or query coverage** | Revocation source is filtered, stale, partitioned, compromised or queried only for a subset of issuers/delegations; evaluator records “no revocation” without proving complete coverage. | Inspect signed query request/response, issuer and delegation inventory, pagination/cursor completion, source watermark, propagation SLA, signed checkpoint and independent status query. Reconcile revocation events against all mandates in the decision graph. | Revocation status UNKNOWN/INDETERMINATE; no gate eligibility. A partial feed cannot establish absence of revocation. |
+| **AS-04 Clock rollback / time-source manipulation** | Evaluator or host clock moves backward, time source is compromised, timestamp precision/time zone is ambiguous, or time uncertainty crosses mandate/expiry boundary. | Compare signed time attestations from an independent time authority, monotonic sequence/checkpoint observations, event ordering, source receipt timestamps and clock uncertainty. Detect non-monotonic time, conflicting offsets or impossible ordering. | Temporal validity INDETERMINATE; snapshots across affected interval cannot support action until independent time basis is restored and reevaluated. |
+| **AS-05 Scope aliasing / normalization collision** | Different gate scopes normalize to the same text/hash, wildcard or default values expand unexpectedly, Unicode/path/case/URL encodings collide, or exclusions are omitted. | Independently canonicalize typed scope fields; compare pre- and post-normalization representations; test boundary cases for case, Unicode normalization, path separators, URL percent-encoding, default ports, wildcard expansion and empty/null distinctions. Require schema/version and domain-separated scope digest. | Scope equivalence cannot be proven: reject the snapshot for the requested scope; do not widen or infer scope. |
+| **AS-06 Dependency-graph truncation** | Evaluator stops traversal early, omits a prerequisite edge/node, uses a stale graph version, or prunes an “optional” branch that is mandatory for the requested scope. | Recompute graph closure from the pinned graph independently; compare node/edge counts and versions; verify required package-to-decision-to-gate edges; inspect unresolved-edge list and traversal completion proof. | Incomplete closure => INDETERMINATE; downstream gate blocked. |
+| **AS-07 Evaluator/reviewer collusion or common-mode compromise** | Same principal, administrator, key custodian, organization or mutable workspace controls evaluation and review; reviewer relies only on evaluator-generated summaries; identities are nominally distinct but share credentials/privilege. | Independently verify identities, mandate chain, privileged access and administrative separation; retrieve inputs via separate read path; inspect signed attestations/checkpoints from independent custodians; compare reviewer reconstruction artifacts with raw source objects. | Independence unproven: no CONFIRMED status; mark INDETERMINATE/CHALLENGED and block gate acceptance. |
+| **AS-08 Canonicalization ambiguity** | Multiple encodings or serializer versions represent the same apparent record differently; duplicate keys, ambiguous number/time encoding, Unicode differences or parser disagreement alter signed meaning. | Recompute canonical bytes with the exact pinned standard/version; reject duplicate/unknown critical fields; compare independent implementations; verify schema and serializer digest; test round-trip determinism and signature input boundaries. | Signature/digest meaning is ambiguous: record invalid for gate evaluation; require a new canonical snapshot. |
+| **AS-09 Cross-gate / cross-environment replay** | A valid snapshot from G1, another gate, service, host, tenant, staging environment, artifact or time window is presented as evidence for a different request. | Verify cryptographic binding of gate ID, scope digest, audience/purpose, environment, candidate/artifact, nonce/challenge (where used), issue time and expiry; compare all values to the requesting gate's signed envelope. | Audience/scope mismatch => reject replay; no transfer of authorization or acceptance. |
+| **AS-10 Stale snapshot reuse / TOCTOU** | A previously valid snapshot is reused after mandate revocation, evidence drift, artifact change, configuration change or new incident/challenge between evaluation and action. | At action time, re-query independent revocation/change watermarks and compare them with snapshot cut-off; inspect event-stream completeness and freshness window; check exact release/config/environment fingerprint. | Snapshot not current => STALE/INDETERMINATE; block action and create a new evaluation. |
+| **AS-11 Challenge suppression or downgrade** | Evaluator/custodian hides, deletes, delays or relabels a material challenge as non-material; challenge intake is not independently visible to gate authority. | Reconcile challenge intake receipts, independent notification/audit records, append-only sequence, reviewer correspondence and gate action timestamps. Verify disposition authority and rationale. | Any unresolved or unaccounted material challenge => CONTESTED; gate remains blocked. |
+| **AS-12 Negative-result laundering** | Failed, rejected, inaccessible or incomplete inputs are summarized as “not applicable”, omitted from totals, or converted to warnings without authorized rule basis. | Recompute per-criterion status from raw evidence and versioned rules; compare failure/unknown counts, exclusion rationale, policy exception records and signed reviewer findings. | Unsupported conversion is invalid; preserve FAIL/UNKNOWN and block eligibility. |
+| **AS-13 Manifest/reference substitution after review** | Snapshot digest is valid but mutable referenced objects resolve to different content later, or reviewer and action executor resolve references from different replicas. | Resolve all references by immutable version and digest; compare independent replica/checkpoint state; verify content-addressed retrieval and retention of original bytes. | Reference identity cannot be proven => INDETERMINATE; no action until exact version is recovered. |
+| **AS-14 Truncation/fork of audit or checkpoint history** | Store administrator or attacker forks history, presents an older valid checkpoint, suppresses later events or controls the only checkpoint key. | Compare independent checkpoint witnesses, monotonic sequence/watermark, cross-domain receipts and off-boundary audit copies; request consistency proofs from more than one independent observer. | History completeness unproven; all conclusions after the last trusted common checkpoint are INDETERMINATE. |
+| **AS-15 Rule/evaluator downgrade** | Snapshot claims a weaker or old acceptance rule, serializer or evaluator version after a stronger rule became effective; a mutable alias resolves to older code. | Pin rule/evaluator/serializer digests and effective intervals; compare to independent policy release history and mandate; inspect deployment/build provenance and downgrade events. | Disallowed version => INVALID for current gate; historical reproduction remains separate. |
+| **AS-16 Selective time-of-check/time-of-use race** | Revocation/change occurs after lookup but before the protected action; evaluator's cut-off is treated as a continuing lease. | Require gate authority to perform a fresh bounded status check immediately before action, bind result to a short validity window/action ID and record the check result; reconcile later events and propagation delay. | If freshness window expires or status source is unavailable, action is blocked. Snapshot alone is not a capability token. |
+
+### 3. Compound attack paths and control interactions
+
+Single-control verification is insufficient where one attacker can combine capabilities:
+
+- **AS-01 + AS-03 + AS-14:** omit a revocation event, exploit incomplete feed pagination and truncate the audit trail. Detection requires an independent mandate inventory, completeness watermark and checkpoint witness, not simply a signed snapshot.
+- **AS-04 + AS-10 + AS-16:** roll back time, reuse an old snapshot and race a revocation before action. Gate authority must use an independent time basis and fresh pre-action revocation/change check.
+- **AS-05 + AS-09:** exploit scope canonicalization to replay a valid result across an environment or gate. Gate identity and typed scope must be bound into domain-separated canonical bytes.
+- **AS-06 + AS-07:** colluding evaluator/reviewer omit the dependency branch and both endorse the incomplete closure. Independent reconstruction must start from the separately controlled authoritative graph and mandatory gate criteria.
+- **AS-02 + AS-08 + AS-13:** substitute source bytes, exploit serialization ambiguity and rely on mutable references. Require exact canonical payload, immutable content digest, independently resolvable version and pinned parser/serializer.
+- **AS-11 + AS-12:** suppress a challenge and launder the associated failure as an accepted exception. Challenge intake and exception authorization must be separate auditable sources and independently reconciled.
+- **AS-07 + AS-14 + AS-15:** one administrative boundary controls evaluator, reviewer, checkpoint and rule release. Distinct names or signatures do not establish independence if the same privileged actor can alter all trust anchors.
+
+No individual hash, signature, append-only claim or second reviewer alone closes these compound paths. Controls must be independently administered and cross-checked.
+
+### 4. Required verification evidence and adversarial review procedure
+
+Before any future snapshot specification could be accepted for use, an authorized independent reviewer would require:
+
+1. **Threat-to-field coverage:** every attack class maps to specific mandatory snapshot fields, trusted source observations and a documented rejection condition.
+2. **Independent input enumeration:** separately derive expected source, decision, mandate, challenge and dependency inventories; compare completeness, pagination and watermarks.
+3. **Cryptographic and canonicalization review:** reproduce the exact canonical bytes, digest/signature validation and domain separation with an independent implementation.
+4. **Scope adversarial review:** test typed scope normalization, exclusions, wildcards, Unicode/path/URL variants, null/empty/default values and cross-gate/environment boundaries.
+5. **Temporal/revocation review:** reconcile signed time attestations, revocation feed completeness, propagation delay, event ordering and pre-action freshness.
+6. **Graph closure review:** independently calculate transitive prerequisites and scope intersections from the pinned authoritative graph; verify no edge or node is silently omitted.
+7. **Separation-of-duty review:** inspect principal/mandate/admin capabilities, key custody, reviewer access path and common-mode dependencies; role labels alone are insufficient.
+8. **Challenge and audit review:** reconcile all intake receipts, adverse findings, challenge records, checkpoint history and final dispositions; verify none were hidden or downgraded.
+9. **Replay and freshness review:** verify audience, gate, scope, environment, artifact/configuration, validity interval and one-time/action binding as applicable; perform current revocation/change checks.
+10. **Reconstruction report:** retain per-threat outcome, inputs and versions inspected, independent method, limitations, unresolved findings and reviewer identity/mandate.
+
+This procedure specifies future assurance evidence only. It does not authorize red-team access, production interaction, candidate testing or creation of attack fixtures in any live system.
+
+### 5. Detection limitations and residual risks
+
+- A compromised authoritative source can emit internally consistent but false assertions; independent transport or signatures do not prove truth of source content.
+- Two or more nominally independent observers may share the same identity provider, administrator, cloud account, time source, legal control or recovery key. Independence requires failure-domain analysis, not a role-name count.
+- Revocation completeness is difficult to prove when the authority has no authenticated sequence/watermark or when disconnected issuers can create offline delegations.
+- Historical reconstruction can be impossible if original bytes, policy versions, trust anchors, time attestations or external source responses were not retained. Current records cannot safely fill those historical gaps.
+- Hashes prove byte equality relative to a trusted digest, not source legitimacy, capture completeness, semantic correctness or absence of omitted records.
+- A challenge intake path can itself be suppressed; independent receipts and escalation paths are necessary, but their governance authority remains unassigned.
+- There can be an unavoidable interval between the final revocation lookup and action. The future design must bound this interval and fail closed when the status source or freshness guarantee is unavailable; no zero-risk assertion is made.
+
+### 6. Threat disposition rules
+
+- A detected mismatch of immutable content, canonical bytes, signature, source identity or scope binding is **INVALID** for the affected snapshot/scope.
+- Missing, incomplete or stale revocation/time/dependency information is **INDETERMINATE**, not “no issue found”.
+- Unresolved contradictory evidence, authority or challenges are **CONTESTED**.
+- Any material input/rule/environment drift is **STALE** until a new snapshot is independently reviewed.
+- Unproven evaluator/reviewer independence, checkpoint completeness or challenge visibility prevents **CONFIRMED** status.
+- Any cross-gate, cross-environment or cross-release use without exact scope/audience match is a replay and must be rejected.
+- A confirmed historical snapshot never bypasses current pre-action revocation/change validation or a distinct gate authorization.
+- Residual uncertainty is recorded explicitly; it cannot be converted to PASS through a generic risk acceptance unless a valid mandate explicitly allows the specific bounded exception and that exception itself is independently reviewed.
+
+### 7. Stage 17.8.25.123 disposition
+
+- Evaluated the Stage 122 snapshot specification on paper against 16 adversarial threat classes, including omission/substitution, revocation-feed gaps, time rollback, scope aliasing, graph truncation, collusion/common-mode compromise, canonicalization ambiguity, replay, stale reuse, challenge suppression, negative-result laundering, reference substitution, audit fork/truncation, rule downgrade and TOCTOU.
+- Defined preconditions, detectable artifacts, independent verification and fail-closed consequences for each class.
+- Added compound attack-path analysis to show why hashes, signatures, append-only claims or a second reviewer alone are not sufficient.
+- Identified residual limits in authoritative-source truth, independence failure domains, revocation completeness, historical reconstruction and the unavoidable pre-action freshness interval.
+- No snapshot, evidence, challenge, approval, test fixture or authorization was created. No attack was executed and no operational system was accessed.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No vendor/candidate search or contact, store/account/resource creation, Machine 2 inspection, source/config/manifest change, test/gate execution, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.123: EVALUATION-SNAPSHOT ADVERSARIAL THREAT MODEL RECORDED. 16 THREAT CLASSES AND COMPOUND ATTACK PATHS MAPPED TO INDEPENDENT VERIFICATION AND FAIL-CLOSED OUTCOMES. RESIDUAL LIMITS DOCUMENTED. NO ATTACK OR TEST EXECUTED; NO SNAPSHOT OR APPROVAL CREATED; NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.124
+
+Perform a bounded **snapshot assurance-control coverage and residual-risk prioritization audit**. Map AS-01–AS-16 and the compound paths to Stage 122 snapshot fields, G0 governance controls, EP-01–EP-09, D01–D16 and AT-01–AT-10 where applicable. Identify single points of failure, controls that are merely assertions rather than independently verifiable evidence, and minimum non-substitutable control bundles. Prioritize gaps by consequence and dependency reach without assigning numerical risk scores or accepting residual risk. Do not implement or execute controls, create evidence/snapshots/approvals, run tests, authorize D16 or choose a store/vendor. Read GitHub main only.
