@@ -6716,3 +6716,246 @@ Future assurance prerequisites:
 ### Next stage — 17.8.25.130
 
 Perform a bounded **hold-scope and copy-inventory completeness model audit**. Define the logical object/copy graph for originals, versions, derivatives, exports, caches, replicas, backup generations, provider/subprocessor copies, snapshots and audit references; specify discovery completeness, unknown-copy handling, hold propagation acknowledgement, restore reconciliation and disposition proof. Identify graph mutation, orphan-copy and unenumerated-subprocessor failure modes. Do not enumerate real copies, query providers, create/release holds, perform backups/restores/deletion, run AT-07/09/10, authorize D16 or implement controls. Read GitHub main only.
+
+
+## Stage 17.8.25.130 — Hold-scope and copy-inventory completeness model audit
+
+**Scope:** Define a logical object/copy graph for originals, immutable versions, derivatives, exports, caches, replicas, backup generations, provider/subprocessor copies, snapshots and audit references. Specify bounded discovery completeness, unknown-copy handling, hold propagation, restore reconciliation and disposition proof. Identify graph mutation, orphan-copy and unenumerated-subprocessor failures. This is a model audit only: no real copy is enumerated, no provider is queried, no hold is created/released, no backup/restore/deletion is performed, and no AT test or D16 staging is authorized.
+
+### 1. Foundational model: separate content lineage from custody/location
+
+A single generic "copy" relation is insufficient. Maintain two linked but distinct graph views:
+
+- **Content-lineage graph:** which immutable object version was created from, transformed from, redacted from or restored from another version.
+- **Custody/location graph:** where each physical/logical representation, replica, cache, export, backup member or provider-controlled copy exists or is believed to exist, who controls it, and which lifecycle/hold actions apply.
+
+A third **reference/dependency relation** records manifests, evaluation snapshots, decision records, audit checkpoints and challenge records that refer to an object without necessarily containing its payload. A reference must not be misclassified as a payload copy, but it may itself require preservation because it proves provenance, review or disposition.
+
+The graph is versioned and event-sourced. Nodes and relationships are never silently overwritten or removed; changes append events with source, actor/mandate, event time, observation time, scope, reason and integrity/checkpoint reference. An object may have many representations and many applicable holds.
+
+### 2. Logical node types and stable identity
+
+| Node type | Required identity and attributes | Purpose / distinction |
+|---|---|---|
+| **LogicalEvidenceObject** | Stable logical object ID; owner/source authority reference; classification; creation provenance; permitted purpose/scope; retention class. | Represents the evidentiary subject, not a particular file or copy. |
+| **ImmutableObjectVersion** | Object ID + version ID; content digest/algorithm; byte length or representation metadata; source sequence; creation event/time; authenticity/provenance; schema/format version. | Identifies exact immutable content. Changed bytes or semantic content require a new version. |
+| **Representation** | Representation ID; parent object-version reference; media/serialization/redaction transform; transform version/digest; resulting content digest; operator/authority; time. | Captures an encoding or transformed form without pretending it is the original. |
+| **CopyInstance** | Globally stable copy ID; exact object-version/representation ID; copy kind; location/source-system ID; controller/owner role; status; creation/last-observed event; digest or integrity evidence. | A distinct stored, transferred, cached or materialized instance. Unknown location cannot be represented as known merely because a copy ID exists. |
+| **DerivativeObject** | New logical object/version ID; exact parent version(s); transform/derivation purpose; transformation code/config digest; redaction map reference; source/target classification; creator authority. | A new evidentiary object derived from one or more parent versions. It has its own retention/hold and identity while retaining lineage. |
+| **Export/TransferInstance** | Transfer ID; source copy; recipient/destination identity; exact object/version set; export format/transform; scope; sender/receiver authority; sent/received receipts; expiry/return/deletion obligations. | Records a boundary crossing; a completed send does not prove the recipient has no further copies. |
+| **CacheInstance** | Cache ID/location/controller; object/version or representation; cache class; expiry/eviction policy; persistence/backup behavior; invalidation/hold capability; last observation. | Caches may be ephemeral but are not assumed absent or deleted until their control and lifecycle are proven. |
+| **ReplicaInstance** | Replica ID; provider/region/account boundary where known; source copy/version; replication mode/lag; sequence/watermark; controller; hold/retention capability; last acknowledgement. | Independently controlled or synchronized copy with its own replication and hold status. |
+| **BackupGeneration / BackupMember** | Backup ID/generation; immutable member ID; source inventory/watermark; exact object/version set; consistency/quiesce method; key ID/version; integrity manifest; destination/controller; retention/immutability; restore point. | A backup is a collection/container and each member retains its own object/version lineage. Backup age does not establish present hold state. |
+| **ProviderCopy / SubprocessorCopy** | Provider/subprocessor entity reference; service/function; contract/subprocessor schedule reference; logical/physical copy class; source/parent; region/account if disclosed; retention/deletion/hold interface; assurance source and coverage limitations. | Represents provider-controlled or subprocessor-controlled copies, including support, disaster recovery, analytics or service-generated copies. Unknown inventory remains explicit. |
+| **EvaluationSnapshot / ManifestReference** | Snapshot/manifest ID/version/digest; exact referenced object versions; evaluation scope; retention/hold state; reference relationship. | Usually a reference to evidence, not a payload copy; preserve it where required for historical reconstruction. |
+| **Audit/Challenge/DecisionRecord** | Record ID/version/digest; event sequence; target object/scope references; issuer/mandate; retention/hold state. | A separate record whose existence and linkage may be necessary to prove the object's history, challenge or disposition. |
+| **Hold / PreservationInstruction** | Hold ID/version; issuer mandate; basis reference; typed scope; effective/issued/review/release times; precedence/status; target graph query/version; exceptions. | Authority instruction with temporal scope, not an object copy or a store-local flag. |
+| **PropagationObligation / Acknowledgement** | Obligation ID; hold/version; destination and target copy set; policy/action; sent/received times; source sequence; result; signer; error/exception. | Records per-destination propagation and receipt; parent acknowledgement is not child-copy proof. |
+| **DispositionEvent / Verification** | Event ID; authority/mandate; exact target copy IDs and versions; pre-check manifest; operation/result; post-check proof; exceptions and reviewer. | Records a bounded action and verification; never implies deletion of unenumerated copies. |
+
+Stable IDs must be globally unambiguous within a declared namespace and must not be reused after deletion, expiry or provider migration. Display names, filenames, URLs and provider object keys alone are not durable identity.
+
+### 3. Relationship types and graph constraints
+
+**Content-lineage edges**
+- `REPRESENTS`: Representation refers to exact immutable object version.
+- `DERIVED_FROM`: derivative version is created from one or more exact parent versions.
+- `TRANSFORMED_FROM`: a transformed/redacted representation records the exact source version and transform.
+- `RESTORED_FROM`: restored instance/version is materialized from an exact backup generation/member and restore point.
+- `SUPERSEDES_VERSION`: a new logical version replaces an earlier version for an explicitly bounded scope; old version remains preserved and referenceable.
+
+**Custody/location edges**
+- `STORED_AS`: object version/representation is materialized as a CopyInstance.
+- `EXPORTED_TO`: transfer creates or may create recipient-side copy instances.
+- `REPLICATED_TO`: source copy/version is reproduced in a replica boundary.
+- `CACHED_AT`: a cache may hold the object/representation for a bounded policy interval.
+- `INCLUDED_IN_BACKUP`: exact CopyInstance/version is represented by a BackupMember.
+- `MATERIALIZED_AT`: restore or extraction created a new copy in a destination boundary.
+- `CONTROLLED_BY`: identifies an accountable source/provider/operator boundary; it is not proof that the controller disclosed every copy.
+
+**Reference/authority edges**
+- `REFERENCES`: snapshot, manifest, decision, audit or challenge record points to exact object/version/copy.
+- `SUBJECT_TO_HOLD`: an exact object/copy/scope intersects a hold version and effective interval.
+- `PROPAGATION_REQUIRED_TO` and `ACKNOWLEDGED_BY`: per-destination hold obligations and receipts.
+- `DISPOSITION_COVERS`: disposition event includes exact copy/version targets and bounded exclusions.
+- `RESTORE_RECONCILED_WITH`: restore result is reconciled with post-backup hold, revocation and audit events.
+
+**Graph invariants**
+1. Every edge has a stable ID, type/schema version, source and target IDs/versions, authority/source provenance, event time, observation time and integrity reference.
+2. Content-lineage edges such as DERIVED_FROM and TRANSFORMED_FROM must be acyclic. A cycle is a graph integrity error. RESTORED_FROM is a temporal materialization relation and must point to an earlier backup generation/restore point; it must not rewrite the original lineage.
+3. Custody/location edges may form legitimate distribution relationships, but every path must terminate in known controlled destinations or explicit UNKNOWN/UNACKNOWLEDGED nodes. A graph with an unexplained endpoint is not complete.
+4. One object version may have many copy instances; one backup may contain many members; one hold may intersect many objects/copies; one copy may be subject to multiple overlapping holds.
+5. Hold scope is evaluated against immutable object/version and copy relationships at the applicable effective time, not only against a current filename or location.
+6. A missing parent, unknown owner, unresolved destination or dangling reference is an orphan/unknown edge, not a reason to silently drop the node.
+7. Graph snapshots are immutable and versioned. New copies, transfers, transformations, restore operations, provider discoveries or relationship corrections create new graph versions and change events.
+8. Deletion or expiry changes the copy lifecycle status but does not erase identity, lineage, hold, disposition or audit references required for reconstruction.
+
+### 4. Discovery completeness: prove a bounded universe, not an absolute negative
+
+No graph can prove "no other copy exists" merely by listing known storage locations. Completeness must be expressed as a bounded claim for a declared source universe, time cut-off, object scope and set of discovery methods.
+
+**Required discovery domains**
+- Original/source systems and their version/history stores.
+- Application-generated derivatives, reports, redacted outputs and temporary files.
+- Ingestion/quarantine areas, processing workspaces and reviewer working copies.
+- Download/export/transfer endpoints and recipient-side delivery records.
+- Primary stores, replicas, caches, search/index layers and synchronized regions.
+- Backup generations, snapshots, offline/immutable vaults and disaster-recovery environments.
+- Provider-managed support, telemetry, diagnostics, abuse/security review and service recovery copies where applicable and contractually disclosed.
+- Subprocessors and onward processors, including regional/contracted copy boundaries.
+- Audit/checkpoint/challenge/decision/snapshot references and any payload-bearing logs.
+- Retired, migrated, restored, archived or decommissioned systems whose copies may persist.
+
+**Completeness evidence for each discovery domain**
+- Authoritative owner/controller inventory and its scope/version.
+- Query method, exact source and date cut-off, cursor/pagination completion, count and monotonic watermark/sequence.
+- Known copy-generation/transfer/replication events reconciled against discovered instances.
+- Contract/configuration/subprocessor disclosure and copy/deletion interfaces where provider-controlled.
+- Independent verifier's source coverage assessment, known blind spots and failure-domain analysis.
+- Negative search results with scope, query semantics, source availability and completeness limitation; empty result is not absence proof.
+- Cross-domain reconciliation: source object counts/digests to derivatives, exports, replicas, backup members, restored copies and provider/subprocessor disclosures.
+
+The result is **COMPLETE_FOR_DECLARED_UNIVERSE_AND_CUTOFF** only when each mandatory domain has an authoritative source, adequate discovery coverage, integrity evidence and independent review. This label is not an absolute proof that hidden or undisclosed copies do not exist. Any out-of-scope or undisclosed processing path must remain a documented limitation.
+
+### 5. Unknown, inaccessible, orphan and unenumerated copies
+
+Use distinct statuses:
+- **KNOWN_PRESENT:** exact copy instance and controller/location verified.
+- **KNOWN_ABSENT_FOR_SCOPE:** authoritative source proves the copy is absent for a declared scope and cut-off with complete coverage.
+- **UNKNOWN:** existence/location/owner cannot be established.
+- **UNREACHABLE:** destination exists or is contractually expected but cannot be queried/acknowledged.
+- **ORPHANED:** copy or reference exists without a resolvable parent, owner, source or lineage.
+- **DISCLOSED_BUT_UNVERIFIED:** provider/source claims a copy class, but independent inventory or custody proof is missing.
+- **OUT_OF_SCOPE:** excluded by an explicit authorized boundary; cannot be treated as deleted or harmless if a hold/obligation may apply.
+- **DISPOSITION_PENDING / DISPOSITION_FAILED:** action has not completed or verification failed.
+- **DISPOSITION_VERIFIED_FOR_SCOPE:** exact enumerated target copies are independently verified disposed; this is not global deletion completeness unless inventory scope is complete.
+
+Mandatory treatment:
+- UNKNOWN, UNREACHABLE, ORPHANED or DISCLOSED_BUT_UNVERIFIED copies intersecting a hold remain **HOLD_STATUS_UNKNOWN/ON_HOLD** until resolved. Do not release or delete their parent object on the assumption the copy is absent.
+- A copy with missing parent/lineage is quarantined from acceptance and disposition; preserve the orphan record and investigate through an authorized path.
+- A provider that does not enumerate support/DR/subprocessor copies creates an explicit coverage gap; its signed general assurance statement does not convert the copy inventory to complete.
+- A destination excluded from the current collection scope remains an unresolved boundary, not a KNOWN_ABSENT result.
+- If the graph cannot establish whether a copy contains held material, the affected object/scope remains blocked from disposition. Use data minimization and separate disclosure authority when resolving the uncertainty.
+
+### 6. Hold-scope evaluation and propagation algorithm
+
+A future implementation/reviewer would follow this logical sequence:
+
+1. **Pin the hold:** authenticate hold ID/version, issuer mandate, effective interval, record classes, source/object predicates, exclusions, jurisdiction and scope digest.
+2. **Pin the graph snapshot:** select a complete graph version with declared cut-off, domain inventory, watermarks, query limitations and independent verification.
+3. **Resolve scope intersection:** evaluate each LogicalEvidenceObject, immutable version, representation and CopyInstance against the hold's typed predicate and effective interval.
+4. **Expand through lineage and custody:** traverse required derivatives, exports, replicas, caches, backup members, provider/subprocessor copies and relevant references. Distinguish payload copies from reference-only nodes but preserve each as required.
+5. **Create per-destination obligations:** one obligation per destination/controller and exact object/version set. Grouping is allowed only when destination, controller, policy and acknowledgement semantics are identical.
+6. **Record dispatch and acknowledgement separately:** sent, received, applied and independently verified are distinct states. A response that merely received the request does not prove the hold was applied to all target copies.
+7. **Reconcile failures and unknowns:** any unreachable, undisclosed, orphaned, unsupported or unacknowledged copy remains UNKNOWN/ON_HOLD and appears in the exception set.
+8. **Independently review closure:** compare obligations to the complete destination graph and verify no target was omitted; record exact scope, watermark and limitations.
+
+**Propagation states:** NOT_REQUIRED_WITH_EVIDENCE, REQUIRED, DISPATCHED, RECEIVED, APPLIED, VERIFIED, FAILED, UNREACHABLE, UNKNOWN, CONTESTED. Only VERIFIED satisfies the propagation requirement for that exact destination/scope. NOT_REQUIRED_WITH_EVIDENCE requires an independently verifiable reason; it is not a default.
+
+### 7. Backup and restore reconciliation
+
+A backup is a point-in-time graph projection, not the current copy universe.
+
+**Backup manifest minimum**
+- Backup generation ID, source graph version/cut-off and source watermarks.
+- Exact object-version, representation and CopyInstance membership.
+- Content digests, consistency/quiesce method and source transaction sequence.
+- Hold/challenge/incident/retention state captured at backup time.
+- Key ID/version and independent custody/recovery references, never raw key values.
+- Destination/controller, immutability/retention policy and backup completion/exception receipts.
+
+**Restore reconciliation**
+1. Authenticate the exact backup generation and its immutable manifest.
+2. Restore only within a separately authorized isolated environment and operation scope.
+3. Reconstruct the historical graph from the backup manifest; preserve original IDs and identify newly materialized restore copies with new CopyInstance IDs.
+4. Replay/reconcile hold creation, amendment/release, challenge, incident, revocation, retention and audit events after the backup cut-off from independent authoritative sources.
+5. Compare source and restored inventories by object IDs, versions, digests, copy relationships, sequence/watermarks and known exceptions.
+6. Confirm that active holds and preservation constraints are applied to restored copies; restore must not reset a hold or turn an expired backup date into permission to delete.
+7. Record missing events, absent source coverage, key mismatch, graph fork, digest mismatch and partial restore explicitly; unresolved discrepancies yield INDETERMINATE.
+8. Obtain independent reviewer confirmation before the restored graph can be used for disposition or gate evidence.
+
+Backup success, restore success and current hold completeness are three different claims. None implies the other.
+
+### 8. Disposition proof and global-completeness boundary
+
+Disposition is a per-copy action with a separate global completeness assertion.
+
+**Per-copy disposition proof**
+- Authorized disposition decision and issuer mandate.
+- Exact object/version/copy IDs and graph version.
+- Pre-action scope and copy inventory digest.
+- Current hold, challenge, incident-preservation, retention and revocation checks.
+- Exact operation and executor identity/mandate.
+- Source/destination execution receipt, trusted time and sequence.
+- Post-action independent verification appropriate to copy type (deletion, expiry, cryptographic erasure, recipient confirmation or other approved method).
+- Residuals: inaccessible copies, provider/subprocessor exceptions, caches awaiting expiry, immutable backup generations and legal/technical restrictions.
+- Independent review and audit checkpoint.
+
+**Global disposition-completeness claim** may be made only when:
+- The declared discovery universe is approved and each mandatory domain has verified coverage.
+- Every graph leaf/copy has a verified disposition state or a valid documented retention/hold exception.
+- Every export/recipient and provider/subprocessor boundary has a complete inventory and applicable acknowledgement or independently justified non-applicability.
+- Every backup generation, cache and restore branch is represented; expired/immutable copies have evidence of expiry/retention handling rather than omission.
+- No active/ambiguous hold, unresolved challenge, incident preservation or minimum retention rule blocks deletion.
+- All event sequences and checkpoints reconcile through the disposition cut-off.
+- An independent reviewer verifies both per-copy outcomes and graph completeness.
+
+If any domain is unknown or a child copy lacks acknowledgement, only a bounded result such as **DISPOSITION_VERIFIED_FOR_ENUMERATED_COPIES** may be recorded. Do not claim global deletion complete. Key destruction alone is not copy inventory or deletion proof.
+
+### 9. Graph mutation, orphan and subprocessor threat cases
+
+| Threat | Preconditions / failure | Detection and reconciliation evidence | Fail-closed consequence |
+|---|---|---|---|
+| **Copy created after graph cut-off** | Export, cache, backup, replica or derivative is created after inventory snapshot but before hold/disposition. | Compare source event watermark and transfer/transform/backup sequences with graph cut-off; refresh graph and hold propagation before action. | Graph snapshot STALE; affected disposition blocked. |
+| **Unregistered transformation** | Parser/redaction/report job creates derivative without a lineage event. | Reconcile job/run receipts, object creation sequences, storage inventories and output manifests; compare input/output counts/digests. | ORPHANED derivative; preserve and investigate; no completeness claim. |
+| **Export recipient not enumerated** | A delivery endpoint or recipient creates onward copies not disclosed in sender inventory. | Reconcile transfer receipts with recipient acknowledgement, onward-transfer terms and recipient copy inventory. | Destination UNKNOWN/UNREACHABLE; parent scope remains held; global disposition blocked. |
+| **Cache or temporary workspace omitted** | Cache, worker scratch, retry queue or reviewer download persists outside primary store. | Compare application/worker/cache config and actual storage inventory, expiry/eviction receipts and backup inclusion. | Unknown copy remains ON_HOLD/UNKNOWN until independently resolved. |
+| **Replica lag/fork** | Replica misses events or diverges from primary sequence. | Compare replication watermark, object digest/version and checkpoint consistency; identify lag and branch divergence. | Replica UNVERIFIED; hold propagation not closed; restore/disposition blocked. |
+| **Backup generation omitted** | Offline/immutable or disaster-recovery generation is absent from inventory. | Reconcile backup catalog, schedule/execution receipts, retention records, key metadata and provider DR disclosures. | Copy universe incomplete; no global deletion claim. |
+| **Provider/subprocessor opacity** | Provider contract or support path does not disclose all copy classes, subprocessors or backup expiry. | Contract/subprocessor schedule, provider copy inventory, audit evidence and independently verified deletion/hold interface; enumerate unknown clauses. | DISCLOSED_BUT_UNVERIFIED/UNKNOWN; affected object remains blocked from global disposition. |
+| **Orphaned copy/reference** | Copy node has no parent, owner or source event; reference points to missing object version. | Verify stable IDs/digests against source inventory, event sequence and transfer/restore receipts; retain orphan link and exception. | No silent garbage collection; preserve until authorized resolution. |
+| **Graph edge tampering** | Relationship is added/removed or scope altered without event/checkpoint. | Compare immutable graph versions, edge IDs, signatures, independent checkpoints and source event receipts. | Graph integrity invalid; all dependent hold/restore/disposition conclusions INDETERMINATE. |
+| **Hold propagation race** | Copy is created after propagation traversal but before acknowledgement/closure. | Recheck graph/source watermarks at close; require a bounded quiescence or continuous-event barrier defined by future policy. | Propagation cannot be marked VERIFIED until no in-scope unprocessed event remains. |
+| **Restore branch loses later hold** | Backup predates hold; restored system replays only data, not later hold events. | Reconcile post-backup authoritative hold/revocation/challenge event stream and checkpoint watermark. | Restored copy HOLD_STATUS_UNKNOWN; no disposition or gate use. |
+| **Subprocessor/contract transition** | Provider changes subprocessors, regions, support flows or retention after prior inventory. | Compare dated contract/subprocessor versions and provider change notices with graph domain inventory and source watermark. | RQ-11/RQ-12 and graph assessment STALE; re-inventory and reauthorize. |
+
+### 10. Non-substitutable acceptance bundles for copy completeness
+
+- **CG-01 Identity and lineage:** stable object/version/copy IDs + authenticated creation/transform/transfer/restore events + acyclic content lineage + immutable digests.
+- **CG-02 Destination universe:** approved source/destination domain inventory + provider/subprocessor disclosure + complete cursors/watermarks + explicit out-of-scope/unknown list.
+- **CG-03 Hold mapping:** authenticated hold instrument + typed scope/effective time + graph snapshot version + per-destination obligations and acknowledgements.
+- **CG-04 Event freshness:** trusted time + monotonic source sequence + graph cut-off + late-event reconciliation + pre-action recheck.
+- **CG-05 Backup/restore continuity:** immutable backup manifest + exact key metadata/custody + isolated restore evidence + post-backup hold/challenge/revocation replay + independent comparison.
+- **CG-06 Disposition completeness:** complete declared universe + every copy/leaf state + active-hold/retention/challenge checks + per-copy deletion/expiry receipt + independent post-action verification.
+- **CG-07 Independent oversight:** separate source owners, custodian, provider/admin, hold authority, checkpoint witness, disposition executor and reviewer; externally corroborated checkpoints and challenge visibility.
+
+A pass in CG-01 cannot replace CG-02; a complete destination list cannot prove CG-03 propagation; CG-03 cannot replace CG-05 restore reconciliation; and per-copy CG-06 cannot establish global completeness without CG-02 and CG-07. All applicable bundles are mandatory for the corresponding claim.
+
+### 11. Scope, authority and test boundaries
+
+- **G0-08** governs audit/checkpoint integrity; **G0-10** governs retention/hold/disposition authority; **G0-11** backup/recovery; **G0-14** portability/exit and provider-copy obligations.
+- **G0-05** remains prerequisite for legitimate hold, custodian, provider-review, checkpoint and disposition role mandates.
+- **RQ-10** supplies audit/checkpoint/challenge source requests; **RQ-11** supplies retention/hold/contract instruments; **RQ-12** supplies concrete copy/backup/restore/replica/disposition evidence; **RQ-18** supplies incident and preservation event references.
+- **CB-05** requires independent audit/reviewer/challenge; **CB-06** requires copy, hold, recovery and disposition continuity.
+- **AT-07** can test a synthetic audit stream; **AT-09** can test hold propagation across an enumerated synthetic copy graph; **AT-10** can test disposition for an exact synthetic target. None proves an unenumerated real-world copy universe or grants D16.
+- Actual provider inventory, real copy enumeration, legal hold, backup/restore, or deletion requires separately authenticated authority and source-/operation-specific authorization. None is permitted by this stage.
+
+### 12. Stage 17.8.25.130 disposition
+
+- Defined separate content-lineage, custody/location and reference/dependency graph views, with typed nodes/edges and immutable mutation history.
+- Specified stable identity for logical objects, immutable versions, representations, derivatives, copy instances, exports, caches, replicas, backup members, provider/subprocessor copies, snapshots, audit/challenge references, holds, propagation obligations and disposition events.
+- Defined bounded discovery completeness across source systems, workspaces, exports, caches, replicas, backup generations, provider/subprocessor paths and reference records. Absolute absence of hidden copies is not claimed.
+- Established UNKNOWN, UNREACHABLE, ORPHANED, DISCLOSED_BUT_UNVERIFIED and other copy states; unresolved copies intersecting a hold remain HOLD_STATUS_UNKNOWN/ON_HOLD and block global disposition.
+- Defined per-destination hold propagation and acknowledgement states, backup manifest requirements, post-backup hold/revocation replay during restore and per-copy versus global disposition proof.
+- Identified graph mutation, post-cutoff copy creation, unregistered derivatives, export recipient, cache/workspace, replica fork, backup omission, provider opacity, orphan, edge tampering, propagation race, restore branch and subprocessor-transition failures.
+- Defined seven non-substitutable copy-completeness bundles CG-01–CG-07.
+- No real object/copy graph was enumerated; no provider or subprocessor was queried; no hold was created/released; no backup, restore, deletion or test occurred; no store/provider/identity/jurisdiction was selected.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued requests; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No external/host/provider/legal system was queried; no Machine 2 inspection, source/config/manifest change, service/SCM/network/data operation, backup/restore, disposition or CI activity occurred.
+
+**Stage 17.8.25.130: HOLD-SCOPE AND COPY-INVENTORY GRAPH MODEL RECORDED. CONTENT LINEAGE SEPARATED FROM CUSTODY/LOCATION AND REFERENCE GRAPHS. UNKNOWN/ORPHAN/UNREACHABLE COPIES BLOCK GLOBAL DISPOSITION. HOLD PROPAGATION, BACKUP/RESTORE RECONCILIATION AND PER-COPY/GLOBAL DISPOSITION PROOF DEFINED. SEVEN NON-SUBSTITUTABLE COPY-COMPLETENESS BUNDLES CG-01–CG-07 RECORDED. NO REAL COPIES ENUMERATED; NO HOLD/BACKUP/RESTORE/DELETE/TEST. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.131
+
+Perform a bounded **copy-graph schema integrity and temporal consistency audit**. Check node/edge identity, lineage acyclicity, custody-location reachability, temporal hold-scope evaluation, late-arriving events, backup/restore branch semantics, duplicate/aliased copies, tombstone retention and graph-version migration. Define invariants and synthetic-only conformance cases, including expected INDETERMINATE behavior. Do not create a schema/store, enumerate real copies, query providers, create/release holds, perform backup/restore/deletion, run tests, authorize D16 or implement controls. Read GitHub main only.
