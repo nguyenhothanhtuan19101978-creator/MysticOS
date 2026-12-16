@@ -12906,6 +12906,226 @@ The following abstract fixtures are specification cases only. None was executed;
 
 **Stage 17.8.25.157: CROSS-PLANE SECURITY ASSURANCE GOVERNANCE MATURITY, CAPABILITY BOUNDARIES, ACCOUNTABILITY, POLICY-TO-PRACTICE TRACEABILITY, EVIDENCE-BASED ASSESSMENT, BASELINE/TARGET SEPARATION, IMPROVEMENT BACKLOG, DEPENDENCY/INVESTMENT CONSTRAINTS, INDEPENDENT REASSESSMENT AND REPORTING INTEGRITY SPECIFIED. SCG-393–SCG-408 SPECIFIED ONLY; NO ACTUAL MYSTICOS MATURITY ASSESSMENT OR SCORE, ORGANIZATIONAL EVIDENCE COLLECTION, INVESTMENT, POLICY OR RISK DECISION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.158
+### Stage 17.8.25.158 — Cross-plane security assurance governance operating-model, decision-rights, delegation, role-separation and authority-lifecycle design audit
 
-Perform a bounded **cross-plane security assurance governance operating-model, decision-rights, delegation, role-separation and authority-lifecycle design audit**: specify governance forums and decision boundaries, mandate hierarchy, accountable/responsible/consulted/informed role semantics, appointment and delegation evidence, authority scope/limits/expiry/revocation, succession and continuity, separation of duties, conflicts of interest, independent challenge, escalation and deadlock handling, decision-record requirements, cross-plane interface ownership and authority propagation. Analyze shadow authority, title-based authorization, circular delegation, self-approval, incompatible duties, orphaned decisions, quorum/representation gaps, stale appointments, emergency authority overreach, unbounded committees and authority assumptions imported from external parties. Map to CGI-01–CGI-38, SCG-01–SCG-408, CG-01–CG-07, G0/EP/CB/AT and Stage 134–157 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, organizational assessment, interviews, evidence collection, appointment, delegation, committee formation, policy adoption, legal determination, audit execution, investment approval, risk acceptance, system access, configuration change, D16 authorization or implementation.
+**Assessment boundary:** governance operating-model design only. This stage specifies decision structures, authority evidence, role semantics and lifecycle controls. It does not establish an actual MysticOS governance body, appoint or authorize any person, interpret jurisdiction-specific law, approve a policy, or exercise an operational decision.
+
+### 1. Operating-model principles and governance topology
+
+- Model governance as an explicit set of decision domains, mandates, accountable authorities, execution responsibilities, independent challenge paths, escalation routes and retained decision records—not as a list of committees or job titles.
+- Define a governance topology from constituting authority and enterprise mandate through policy/standard ownership, cross-plane coordination, domain/capability operation, independent assurance and authorized risk decisions. Each layer must have a documented boundary and cannot acquire authority merely by appearing lower or higher in an organizational diagram.
+- Require each governance forum to have a defined purpose, mandate source, decision scope, membership criteria, quorum/representation rule, chair/facilitation role, secretariat/record custodian, escalation route, conflict procedure, cadence or event trigger, delegated limits and review/termination condition.
+- Distinguish advisory, coordinating, recommending, approving, directing, executing, assuring and risk-accepting functions. A forum that advises or coordinates cannot silently approve, direct, accept risk or authorize implementation.
+- Define decision domains explicitly: policy/standard approval, architecture/security exceptions, capability ownership, operational response, evidence acceptance, finding severity/closure, supplier dependency, investment, residual-risk acceptance, release/activation and independent assurance. Assign no real owner or decision-maker in this design.
+- Preserve subsidiarity without authority leakage: decisions may be made at the lowest competent level only where mandate, competence, scope and delegation are demonstrable; reserved decisions remain with their constituting authority.
+- Require cross-plane forums to resolve interfaces and dependencies, not override local legal, contractual, safety, privacy, security or operational constraints without valid authority.
+- Keep independent assurance structurally and functionally separate from policy ownership, operation, implementation, remediation and risk acceptance wherever the assurance claim requires independence.
+- A forum's existence, meeting minutes, attendance, consensus or seniority does not prove valid authority, decision competence, quorum, implementation or effectiveness.
+
+### 2. Mandate hierarchy and authority source
+
+- Specify a traceable hierarchy: constituting instrument → enterprise mandate → delegated authority instrument → approved policy/standard → bounded procedure/decision → recorded execution. The hierarchy is a design model, not a claim that any such instrument currently exists.
+- For every authority-bearing instrument, require issuer identity and competence, source of power, approval evidence, scope, subjects, permitted decisions/actions, exclusions, conditions, effective time, expiry/review, delegation rules, revocation mechanism and authoritative version.
+- Validate issuer authority independently of the document's own assertion. A policy cannot self-create the authority needed to approve that policy; a committee cannot constitute itself; a delegation cannot exceed the delegator's valid scope.
+- Preserve the distinction between legal/constitutional authority, organizational mandate, contractual authority, technical permission, operational capability and user consent. One does not imply another.
+- Treat authority as a bounded predicate over actor, action, object, purpose, context, time, scope and prerequisites—not as a global attribute inferred from seniority, system access or historical practice.
+- Require explicit reservation of decisions that cannot be delegated, together with a traceable basis and a mechanism to prevent informal reassignment.
+- Where the constituting source is absent, disputed, expired, unverifiable or contradictory, mark dependent authority and decisions **unestablished / blocked**. Do not bootstrap authority through this framework.
+- G0-05 remains the pre-existing constituting-authority blocker. Nothing in Stage 158 satisfies or cures it.
+
+### 3. Role semantics and accountability matrix
+
+Use role semantics consistently while recognizing that one individual may hold multiple roles only where the authority instrument permits it and incompatible duties are controlled.
+
+| Role semantic | Accountability / permitted contribution | Prohibited inference |
+|---|---|---|
+| Accountable authority (A) | Owns the outcome and makes or sponsors the reserved decision within a valid mandate. | A title or seniority alone proves authority. |
+| Responsible executor (R) | Performs the authorized work and produces execution records. | Execution responsibility includes approval or risk acceptance. |
+| Policy owner | Maintains policy intent, applicability, version and review path. | Ownership grants authority to waive requirements or approve own exceptions. |
+| Capability/service owner | Accountable for defined capability outcomes and interfaces within mandate. | Ownership proves staffing, operation, effectiveness or authority over consumers. |
+| Evidence custodian/producer | Preserves source, provenance, integrity, retention and disclosure constraints. | Custody means evidence is true, sufficient or independently validated. |
+| Reviewer/challenger | Tests rationale, evidence, conflicts, alternatives and decision limits. | Review is equivalent to approval or independent assurance without mandate. |
+| Independent assurer | Performs bounded assurance under a valid independent mandate. | Independence can be inferred from a different team name alone. |
+| Risk owner / accepting authority | Articulates and, if competent, explicitly accepts bounded residual risk. | Operational ownership or silence implies acceptance authority. |
+| Forum chair | Facilitates agenda, quorum, deliberation and recorded outcome within mandate. | Chair status creates unilateral authority beyond the forum charter. |
+| Secretariat / record custodian | Maintains agenda, attendance, conflicts, evidence references and decision history. | Minute-taking authenticates a decision or cures invalid quorum. |
+| Consulted / informed party | Supplies expertise or receives authorized communication. | Consultation or notification constitutes consent, approval or delegation. |
+
+- Every material decision must have one identifiable accountable decision authority, one or more authorized executors where applicable, and a separately identified reviewer/assurer where required.
+- Where multiple authorities are jointly required, define whether the rule is concurrence, unanimity, quorum vote, sequential approval or reserved veto; do not infer a decision rule from attendance or informal consensus.
+- Record responsibility gaps, duplicate accountability, conflicting mandates and interfaces without silently assigning a default owner.
+
+### 4. Appointment, delegation and authority lifecycle
+
+- Require appointment evidence to identify the appointing authority, appointee, role, competence prerequisites, scope, permitted decisions, limits, effective time, expiry/review, conflicts, acceptance/acknowledgment and revocation/succession conditions.
+- Require delegation records to identify delegator, delegate, original authority source, delegated subset, prohibited subdelegation, conditions, duration, evidence of acceptance and revocation propagation.
+- Enforce the rule that delegated authority cannot exceed the delegator's authority, cannot remove reserved decisions and cannot cure a missing constituting instrument.
+- Treat subdelegation as prohibited unless explicitly permitted by the source instrument and recorded with bounded lineage. Reject circular delegation, self-delegation and delegation chains whose origin cannot be independently established.
+- Model lifecycle states such as proposed, pending validation, active, suspended, expired, revoked, superseded and disputed. State transitions require authorized actors, trusted time, reason, evidence and preserved history.
+- Define event-driven invalidation triggers: appointment expiry, role change, departure, incapacity, mandate revision, conflict emergence, competence lapse, incident, suspension, source revocation or material scope change.
+- Require revocation to propagate to dependent forums, approval routes, credentials/technical entitlements, open decisions, delegated tasks and external notifications as applicable; preserve propagation evidence and unresolved recipients.
+- Technical access must be separately provisioned and reviewed. A valid appointment does not automatically grant system access; system access does not prove appointment or decision authority.
+- Preserve succession and continuity through a pre-authorized successor mechanism with bounded activation conditions, effective time and handover record. Do not infer succession from availability or seniority.
+- Where appointment, delegation, competence or lifecycle status is unverified, mark the actor's authority unestablished and dependent action blocked.
+
+### 5. Separation of duties and conflict-of-interest controls
+
+- Define incompatible or high-risk duty combinations for mandate creation, policy approval, access provisioning, operation, evidence production, assessment, finding closure, exception approval, risk acceptance, procurement and independent assurance.
+- Apply separation based on decision risk and assurance objective, not merely team labels. Where full separation is infeasible, require explicit disclosure, compensating review by a competent independent authority, scope limits and recorded rationale.
+- Require conflict declarations at appointment, decision and reassessment points; cover financial, personal, reporting-line, delivery-target, vendor, prior-work and self-review conflicts where relevant.
+- Establish recusal, substitute reviewer, quorum adjustment, access restriction and escalation mechanisms. A conflicted participant must not influence a decision through informal pre-briefing or undocumented veto.
+- Prohibit an implementer from being the sole approver and sole validator of their own remediation where independent closure assurance is required.
+- Prohibit assessors from defining the criteria, operating the control, choosing the sample and approving their own conclusion where this undermines independence.
+- Record residual independence limitations and cap the assurance claim accordingly; do not describe a mitigated conflict as nonexistent.
+- Do not appoint reviewers, determine actual conflicts or change personnel responsibilities in this stage.
+
+### 6. Governance forum operation, quorum and decision procedure
+
+- Define forum charter fields: mandate reference, decision domains, reserved matters, membership eligibility, quorum, voting/consensus rule, conflict handling, evidence requirements, minutes, record retention, confidentiality, escalation and charter review.
+- Distinguish attendance from valid membership, quorum from mere headcount, consensus from authorized decision and recommendation from approval.
+- Define treatment for absent mandatory representatives, conflicted members, abstentions, dissent, tied votes, missing evidence, out-of-scope matters and urgent decisions. If the charter's rule is not met, record no valid decision and escalate or defer.
+- Require decision papers to state question, authority source, scope, options, criteria, evidence, uncertainty, dependencies, conflicts, dissent, risk implications, conditions, accountable executor and review trigger.
+- Record decisions as approved, rejected, deferred, referred, conditional, blocked, expired or superseded with reasons and authorized signatories. Avoid ambiguous "noted", "aligned" or "discussed" labels for decisions requiring approval.
+- Preserve dissent and minority reasoning. Consensus must not erase contrary evidence or convert an advisory participant into an approver.
+- Define agenda and emergency pathways with the same authority and record requirements; urgency changes timing, not the source or extent of authority.
+- Require minutes to be attributable, versioned, time-bound and linked to the actual decision instrument and evidence. Draft minutes or attendance logs alone do not prove approval.
+
+### 7. Cross-plane interfaces, ownership and authority propagation
+
+- Inventory each governance interface by source plane, receiving plane, decision/object, accountable owner, responsible executor, evidence hand-off, data classification, timing, failure mode, escalation and return acknowledgment.
+- Define one accountable owner for each interface outcome while preserving each plane's own authority and local obligations. Shared-service ownership does not absorb consumer responsibility.
+- Require authority checks at the point of decision and execution; do not rely on stale copied role lists, cached approvals or unversioned spreadsheets.
+- Propagate mandate, appointment, delegation, conflict, suspension and revocation changes to dependent forums, approval workflows, assurance claims and operational permissions.
+- Reconcile inconsistent authority registries and duplicate identities. Conflicts, stale replicas, missing acknowledgments or unresolved propagation must be visible and block affected decisions where material.
+- Treat external supplier, provider, auditor or customer authority as separately sourced and bounded by instrument, contract, jurisdiction and scope. A supplier's claim cannot confer internal authority.
+- Preserve escalation when planes disagree about ownership, risk, evidence admissibility or priority; no plane may silently appropriate another's decision right.
+
+### 8. Escalation, deadlock and emergency authority
+
+- Define escalation levels by decision domain, materiality, urgency and authority—not by informal seniority. Each route must identify receiving authority, response condition, time expectation, fallback and preserved record.
+- Model deadlock states: unresolved, evidence-deficient, authority-conflicted, quorum-unavailable, reserved-matter referral and formal dissent. Deadlock is not approval and cannot be resolved by silent default.
+- Require escalation to a competent authority whose mandate covers the disputed decision; an escalation recipient cannot acquire power solely because an issue was sent to them.
+- Define emergency authority only through a pre-existing valid instrument with narrow trigger, permitted actions, prohibited actions, scope, duration, logging, notification, independent review and post-event ratification where that concept is validly authorized.
+- Emergency powers must not create constituting authority, bypass non-delegable decisions, silently accept residual risk, suppress evidence or authorize unrelated scope expansion.
+- Require post-emergency review to reconcile every action, actor, time, affected population, exception, residual risk and restoration/rollback decision; unratified or out-of-scope actions remain visible and are not retroactively legitimized.
+- Do not define actual emergency thresholds, appoint incident commanders or grant emergency powers in this framework.
+
+### 9. Decision records, registers and assurance traceability
+
+- Specify linked, versioned registers for mandates, appointments, delegations, role conflicts, forums/charters, decision rights, decisions, dissent, escalations, exceptions and revocations.
+- Each record must include stable identity, source authority, actor identity, role at decision time, scope, action, object, purpose, evidence references, trusted timestamps, validity interval, conditions, reviewer, status and lineage.
+- Preserve historical state: later appointment or policy changes cannot rewrite who held authority when an earlier decision occurred.
+- Link decision records bidirectionally to requirements, policies, findings, risks, capability dependencies, approvals, implementation records and independent validation.
+- Require reconciliation across authoritative registers and actual execution records. Missing, duplicate, stale or contradictory records are assurance findings, not reasons to assume the most favorable state.
+- Apply privacy, purpose limitation, retention, legal hold and access restrictions to personnel and governance records. Do not expose confidential conflict or personnel data beyond authorized audiences.
+- Distinguish a recorded decision from evidence that the decision was executed, and execution from evidence that the intended outcome was achieved.
+
+### 10. Monitoring, review and continuity controls
+
+- Define review triggers for mandate changes, appointment expiry, delegation changes, conflict declarations, role transitions, forum inactivity, unresolved decisions, repeated emergency use, revocation failures and cross-plane interface drift.
+- Reconcile authority records against actual role occupancy and permitted action routes only under a separately authorized process; this stage performs no such reconciliation.
+- Monitor stale, suspended, disputed, expired and revoked authorities; prevent their use in new decisions and identify affected prior decisions for bounded impact review.
+- Define continuity for absence, incapacity, departure, organizational restructuring and unavailable forums without assuming a successor or extending an expired delegation.
+- Review forum effectiveness through decision quality, timeliness, unresolved interface issues, dissent treatment, action completion and independent outcome evidence—not meeting count or attendance rate alone.
+- Preserve prior charter and decision versions and assess whether changes invalidate pending decisions or dependent approvals.
+
+### 11. Failure modes and anti-pattern controls
+
+| Failure mode | Required framework response |
+|---|---|
+| Shadow authority exercised through informal seniority | Require a verifiable mandate and bounded decision right; mark unsupported decisions unauthorized/unestablished. |
+| A role title is treated as authorization | Require appointment, competence, scope and effective delegation evidence. |
+| A committee creates its own mandate | Require an independently valid constituting source; no self-constitution. |
+| Circular delegation or self-delegation | Validate chain origin and prohibit cycles or unauthorized subdelegation. |
+| Delegation exceeds the delegator's scope | Enforce authority-subset constraints and reject the excess decision. |
+| Expired or revoked appointment remains in an approval route | Propagate lifecycle state, block affected action and review dependent decisions. |
+| One person approves and validates their own remediation | Require independent validation or disclose/cap assurance where permitted. |
+| Conflicted member influences a decision while formally recused | Record and control indirect participation; use independent substitute and preserve evidence. |
+| Attendance is mistaken for quorum or approval | Apply charter-specific membership, quorum and decision rules. |
+| Minutes say "noted" but are treated as approval | Require explicit decision status, authority and signatory. |
+| No owner is assigned to a cross-plane interface | Keep interface unresolved/blocked and escalate; do not infer an owner. |
+| Emergency action is used to expand permanent authority | Enforce narrow trigger, duration, scope, review and no automatic continuation. |
+| External supplier asserts internal decision authority | Require a separately valid internal mandate and bounded external instrument. |
+| Revocation is recorded but not propagated | Track acknowledgments and dependent entitlements; treat unresolved propagation as material. |
+| Quorum or representation gap is hidden by consensus language | Record no valid decision and escalate/defer under the charter. |
+| Successor is assumed from seniority or availability | Require pre-authorized succession evidence and activation conditions. |
+
+### 12. Mapping to established controls and stage envelopes
+
+| Control family / envelope | Operating-model and authority obligation |
+|---|---|
+| CGI-01–CGI-38 | Preserve identity, source, scope, time, lineage, evidence integrity and reproducible decision records. |
+| SCG-01–SCG-20 | Preserve stable schemas, immutable histories, controlled state transitions and temporal consistency. |
+| SCG-21–SCG-44 | Bind decision authority, delegation, approval, exception, escalation and risk acceptance to competent mandate. |
+| SCG-45–SCG-72 | Preserve governance records, evidence custody, retention, integrity and reviewable workpapers. |
+| SCG-73–SCG-104 | Enforce actor identity, authentication, authorization, delegation, revocation, trusted time and lifecycle propagation. |
+| SCG-105–SCG-120 | Reconcile role/authority populations, excluded actors, affected decisions and bounded negative evidence. |
+| SCG-121–SCG-152 | Preserve source validity, independent challenge, conflicts, dissent and admissibility boundaries. |
+| SCG-153–SCG-184 | Propagate authority drift and revocation into monitoring, incident, recovery and resilience decisions. |
+| SCG-185–SCG-216 | Link change/release and supplier interfaces to valid approvals and bounded authority. |
+| SCG-217–SCG-232 | Protect personnel/governance records under privacy, retention, deletion, records and hold constraints. |
+| SCG-233–SCG-264 | Bind architecture, engineering, threat and verification decisions to valid role and approval boundaries. |
+| SCG-265–SCG-280 | Preserve operational, incident, vulnerability and response authority boundaries and evidence. |
+| SCG-281–SCG-296 | Preserve oversight mandate, risk authority, policy ownership and independent assurance. |
+| SCG-297–SCG-312 | Resolve shared architecture/service interfaces without collapsing local accountability or authority. |
+| SCG-313–SCG-328 | Preserve evidence/claim provenance, corroboration, contradiction and reviewer independence. |
+| SCG-329–SCG-344 | Preserve lifecycle validity, expiry, revocation, monitoring and reassessment propagation. |
+| SCG-345–SCG-360 | Preserve metric/report ownership, approval provenance, denominator integrity and anti-gaming. |
+| SCG-361–SCG-376 | Preserve assessor competence, independence, sampling authorization and workpaper lineage. |
+| SCG-377–SCG-392 | Bind findings, actions, exceptions, risk decisions and closure validation to competent authority. |
+| SCG-393–SCG-408 | Bind maturity assessments, capability claims, baseline/target and improvement decisions to valid mandate and accountability. |
+| CG-01–CG-07 | Bound authority and assurance conclusions by evidence, uncertainty, independence and decision limits. |
+| G0-01–G0-14 / G0-05 | This design cannot create constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Any future authority claim requires independently challengeable source, identity, scope and lifecycle evidence. |
+| CB-01–CB-07 | Separate governance, operation, evidence custody, assessment, remediation, independent validation and risk acceptance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No appointment, delegation, interview, evidence collection, access, test, audit or operational action is authorized or executed. |
+| Stage 134–139 | Preserve decision lineage, custody, trust, identity/time, population completeness and negative-evidence limits. |
+| Stage 140–145 | Preserve semantic validity, independent challenge, drift, recovery, change and supplier boundaries. |
+| Stage 146–150 | Preserve privacy, threat, engineering, operations and governance constraints. |
+| Stage 151–157 | Preserve architecture dependencies, evidence/claim integration, lifecycle, metrics, sampling, findings, maturity and continual-improvement boundaries. |
+| D16 | No operating model, forum, role matrix, appointment design or delegation specification grants D16, installer-design entry or production authority. |
+
+### 13. Synthetic-only governance operating-model conformance matrix
+
+The following abstract fixtures are specification cases only. None was executed; none represents an actual MysticOS appointment, delegation, forum, authority decision, conflict finding or operational approval.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-409** | A senior role approves a decision but no mandate or appointment evidence exists. | Mark authority unestablished; block the dependent decision pending competent source evidence. |
+| **SCG-410** | A committee adopts its own charter and declares itself constituted. | Reject self-constitution; require independently valid constituting authority. |
+| **SCG-411** | A delegate grants a subdelegation broader than the original delegated scope. | Reject excess authority and preserve the delegation-chain violation. |
+| **SCG-412** | Two roles in a circular chain each claim the other's authority as source. | Detect cycle; require independently verifiable origin and treat both claims as unestablished. |
+| **SCG-413** | An appointment expires while the actor remains in a cached approval list. | Block new decisions, propagate expiry and identify dependent approvals for review. |
+| **SCG-414** | A conflicted member is formally recused but directs the outcome through an undocumented pre-meeting. | Treat indirect influence as a conflict-control failure; preserve evidence and require independent review. |
+| **SCG-415** | Meeting attendance is treated as quorum despite absence of a mandatory decision authority. | Record no valid decision; defer or escalate under the forum charter. |
+| **SCG-416** | Minutes state that a proposal was "noted" and an executor treats it as approved. | Reject approval inference; require explicit authorized decision status and signatory. |
+| **SCG-417** | The same person implements a remediation and is its sole closure validator. | Disclose self-review conflict and require independent validation for the assurance claim. |
+| **SCG-418** | A cross-plane interface has no accountable owner, so the receiving plane assumes ownership. | Retain unresolved/blocked status; require valid interface accountability and escalation. |
+| **SCG-419** | An emergency mandate is used after the triggering event and duration have ended. | Reject continued authority; preserve actions and require review under valid mandate. |
+| **SCG-420** | A supplier's contract contact claims power to approve an internal security exception. | Reject internal authority inference; require competent internal approval and bounded contract evidence. |
+| **SCG-421** | Revocation is recorded centrally but a dependent approval workflow still accepts the former delegate. | Treat propagation as incomplete; block affected route and reconcile acknowledgments. |
+| **SCG-422** | A succession plan names a backup but no activation condition or appointment is valid. | Do not infer active authority; require pre-authorized activation and effective-time evidence. |
+| **SCG-423** | A forum reaches consensus but the charter's quorum or voting rule is not met. | Record no valid decision; preserve dissent and escalate/defer. |
+| **SCG-424** | An operational executor is assumed to have residual-risk acceptance authority because they own the service. | Keep risk unaccepted; require explicit competent authority and a separate decision record. |
+
+### 14. Stage 158 findings and disposition
+
+- Specified governance topology, forum charter requirements, decision domains and boundaries among advisory, coordinating, recommending, approving, directing, executing, assuring and risk-accepting functions.
+- Defined mandate hierarchy and independent source validation; no instrument can self-create its own authority and no delegation can exceed its source.
+- Defined accountable/responsible/policy-owner/capability-owner/evidence-custodian/reviewer/independent-assurer/risk-owner/chair/secretariat/consulted/informed semantics and prohibited role-based inference.
+- Specified appointment and delegation evidence, bounded subdelegation, lifecycle states, expiry, suspension, revocation, propagation and succession prerequisites.
+- Defined separation-of-duties and conflict controls, including recusal, indirect influence, substitute review and assurance ceilings.
+- Specified quorum, decision procedures, dissent, minutes, decision statuses, escalation, deadlock and bounded emergency authority.
+- Defined cross-plane interface ownership, authority propagation, external-party boundaries, linked registers and historical decision traceability.
+- Added synthetic-only SCG-409–SCG-424. No fixture was executed; no actual forum, appointment, delegation, conflict determination, approval or authority was created.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, monitoring platform, evidence repository or live assurance population was inspected.
+- No organizational assessment, interview, evidence collection, personnel appointment, delegation, committee formation, access grant, policy adoption, legal determination, audit execution, investment approval, risk acceptance, configuration change or D16 authorization occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.158: CROSS-PLANE GOVERNANCE OPERATING MODEL, MANDATE HIERARCHY, DECISION-RIGHTS, ROLE ACCOUNTABILITY, APPOINTMENT/DELEGATION, SEPARATION OF DUTIES, CONFLICT MANAGEMENT, FORUM QUORUM/DECISIONS, ESCALATION/EMERGENCY AUTHORITY, CROSS-PLANE INTERFACES, AUTHORITY REVOCATION/PROPAGATION AND DECISION-RECORD INTEGRITY SPECIFIED. SCG-409–SCG-424 SPECIFIED ONLY; NO ACTUAL APPOINTMENT, DELEGATION, FORUM, APPROVAL OR AUTHORITY CREATED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.159
+
+Perform a bounded **cross-plane security assurance governance policy lifecycle, normative hierarchy, applicability, exception and policy-to-control conformance design audit**: specify policy/standard/procedure hierarchy, policy authority and ownership, drafting/review/approval/publication, version and effective-date control, scope/applicability and jurisdictional/contractual boundaries, normative language and requirement decomposition, control mapping, implementation guidance, exception/waiver linkage, conflict resolution, periodic/event-driven review, supersession/withdrawal, communication/attestation and evidence of adoption. Analyze policy drift, contradictory requirements, orphan controls, unowned policy domains, ambiguous "should/must" language, retroactive effective dates, undocumented local overrides, exception-as-policy substitution, stale references, silent scope exclusions and publication without competent approval. Map to CGI-01–CGI-38, SCG-01–SCG-424, CG-01–CG-07, G0/EP/CB/AT and Stage 134–158 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, organizational assessment, interviews, evidence collection, policy approval/adoption, personnel appointment, legal determination, audit execution, investment approval, risk acceptance, system access, configuration change, D16 authorization or implementation.
