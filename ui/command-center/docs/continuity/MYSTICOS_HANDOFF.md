@@ -16549,6 +16549,176 @@ The following cases extend the specification inventory only. Use fictitious orga
 
 **STAGE 17.8.25.175: CROSS-PLANE GOVERNANCE PORTFOLIO RECONCILIATION, CGI/SCG/CG/G0/EP/CB/RQ/AT/D16 TRACEABILITY, OVERLAP REGISTER, DEPENDENCY CLASSES, RISK-BASED DOCUMENTARY BACKLOG PRIORITIES P0–P5, NON-PROMISSORY BACKLOG STATES, SAFE DOCUMENTATION-ONLY WORK, EXPLICIT EXECUTION EXCLUSIONS AND SCG-681–SCG-696 SYNTHETIC SCENARIOS SPECIFIED. NO CONTROL EFFECTIVENESS OR PORTFOLIO READINESS VERIFIED. NO GATE CLOSED. NO AUTHORITY, REQUEST, ACCESS, EVIDENCE COLLECTION, TEST EXECUTION OR IMPLEMENTATION AUTHORIZATION CREATED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.176
+## Stage 17.8.25.176 — Governance backlog execution-readiness and evidence-dependency sequencing / prioritization control
 
-Perform a bounded **governance backlog execution-readiness and evidence-dependency sequencing / prioritization control audit**: convert the Stage 175 portfolio model into item-level documentary acceptance criteria, dependency edges, blocker propagation rules, escalation triggers, change-control requirements and non-promissory transition criteria; reconcile the resulting model against CGI-01–CGI-38, SCG-01–SCG-696, CG-01–CG-07, G0/EP/CB/AT/D16 and Stage 134–175. Identify which backlog records are genuinely documentation-only, which are authority-gated, which require activity-specific approval, and which require evidence custody or D16. Synthetic-only scenarios SCG-697–SCG-712, specification only. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
+**Scope and assurance boundary:** translate the Stage 175 portfolio-level backlog model into a repeatable, item-level documentary control model. Specify minimum record fields, acceptance criteria, dependency edges, blocker propagation, escalation triggers, change control and non-promissory state transitions. Reconcile the model to CGI-01–CGI-38, SCG-01–SCG-696, CG-01–CG-07, G0/EP/CB/RQ/AT/D16 and Stage 134–175. This is documentation-only. It does not create real backlog execution authority, approve any activity, validate evidence, close gates, establish legal facts, appoint role holders or authorize implementation. No source artifact, live system, external party or protected data is inspected.
+
+### 1. Control principles and interpretation
+
+- A backlog record is a controlled description of work, not permission to perform it. Priority, due date, dependency satisfaction, documentary completeness or managerial urgency cannot substitute for competent authority or activity-specific approval.
+- Maintain separate fields for **definition completeness**, **dependency state**, **authorization state**, **evidence state**, **verification state** and **closure state**. Never collapse these into one readiness flag.
+- A record may be sufficiently specified for planning while remaining blocked from execution. "Ready for review" means only that the documentary record can be reviewed; it does not mean approved, authorized, evidence-ready or executable.
+- Dependency satisfaction must be supported by a traceable decision/artifact reference and its applicable scope. A reference to a template, prior stage, scenario, unverified assertion or unissued request does not satisfy a dependency requiring an issued decision, admissible evidence or independent verification.
+- Dependencies are conjunctive where multiple prerequisites apply. Satisfying one edge does not waive the others. A downstream item inherits every unresolved mandatory blocker in its dependency chain.
+- Preserve uncertainty. Use UNKNOWN / NOT ESTABLISHED where the handoff does not establish a fact; do not convert missing information into NOT APPLICABLE, PASS or a presumed owner assignment.
+- Do not infer item-level completion or execution from identifier coverage. The handoff documents control families and stage outputs, not a verified authoritative inventory of every operational work item.
+
+### 2. Minimum item-level backlog record
+
+Each future backlog entry should contain the following fields. These are a schema specification only; Stage 176 does not create operational tickets or assign owners.
+
+| Field | Required content | Acceptance criterion for documentary completeness |
+|---|---|---|
+| Stable item key | Unique, immutable identifier and title. | Key is unique within its register; changes use an explicit supersession link, never silent renumbering. |
+| Objective and bounded scope | Intended outcome, in-scope and out-of-scope boundaries, affected governance plane. | Outcome is testable as a documentary statement; scope does not imply access or activity permission. |
+| Provenance | Originating stage, source paragraph/table, relevant decision record and version. | Each material assertion points to an identifiable source; unsupported assertions are marked UNKNOWN / UNVERIFIED. |
+| Control traceability | Relevant CGI, CG, gate, EP, CB, RQ, AT and SCG identifiers. | Links are explicit and justified; empty or uncertain mappings are logged as gaps rather than guessed. |
+| Work classification | Documentation-only, authority-gated, activity-approval-gated, evidence/custody-gated, D16-gated, implementation-gated, or a combination. | Classification reflects the strongest applicable restriction; combined dependencies remain separately visible. |
+| Dependency set | Predecessor keys, dependency type, mandatory/conditional status and required scope. | Every mandatory predecessor is named or explicitly UNKNOWN; no circular dependency is silently accepted. |
+| Acceptance criteria | Observable documentary deliverables and reviewer criteria. | Criteria are objective, bounded and distinguish specification from execution/evidence. |
+| Authorization envelope | Required authority, approval type, scope, duration, actors and environment. | If not established, state NOT ESTABLISHED / NOT APPROVED; do not name or infer an approver. |
+| Evidence requirements | Expected source class, provenance, minimization, custody, integrity, retention and admissibility requirements. | State whether evidence is not applicable by documented rationale, not yet required, unavailable, or blocked; no evidence is collected. |
+| Risk and priority | Impact rationale, uncertainty, dependency criticality and priority band. | Priority is justified and cannot override blockers; avoid unsupported numerical risk scores. |
+| State vector | Definition, dependency, authorization, evidence, verification and closure states. | Each dimension is populated independently; no composite green/ready state. |
+| Role/segregation needs | Required competencies, independent reviewer needs and conflict constraints. | Role categories may be described; actual people and appointments remain UNASSIGNED / NOT ESTABLISHED. |
+| Stop and escalation conditions | Events that pause planning or prohibit transition; escalation destination class. | Triggers are observable and escalation does not itself grant authority. |
+| Change-control record | Version, change reason, affected links, reviewer/decision reference and supersession history. | Material changes are attributable and traceable; historical decisions are not rewritten. |
+| Closure conditions | Required admissible evidence, independent review and competent decision. | Closure remains OPEN until all conjunctive criteria are met through separately authorized process. |
+
+### 3. Dependency taxonomy and directed-edge model
+
+Represent dependencies as directed edges from prerequisite to dependent item. Each edge must record: predecessor; successor; type; mandatory/conditional status; scope of applicability; evidence or decision needed to satisfy it; source provenance; and current state. An edge is satisfied only when its defined acceptance criterion is met for the exact scope.
+
+| Edge class | Meaning | Documentary satisfaction condition | Default failure behavior |
+|---|---|---|---|
+| AUTHORITY | Constituting authority and valid authority chain. | Independently validated pre-existing instrument and competent decision record covering the relevant remit. | BLOCKED — AUTHORITY; no self-constitution or inferred authority. |
+| APPROVAL | Activity-specific approval. | Explicit approval for exact activity, actors, system/environment, data, purpose, scope and time window. | BLOCKED — ACTIVITY APPROVAL; no scope expansion. |
+| EVIDENCE_SOURCE | Lawful, qualified evidence source. | Source qualification and lawful access basis documented by competent authority. | BLOCKED — EVIDENCE/CUSTODY; no source query or collection. |
+| CUSTODY | Evidence handling and admissibility. | Approved provenance, collection, integrity, chain-of-custody, access, retention and disposition criteria. | BLOCKED — EVIDENCE/CUSTODY; evidence cannot support closure. |
+| PRIVACY | Purpose limitation and data minimization. | Approved purpose, data categories, lawful authority, minimization, access and retention envelope. | BLOCKED — PRIVACY/SCOPE; narrow or stop proposed scope. |
+| COMPETENCE | Qualified role and segregation of duties. | Valid appointment and documented competence/conflict review by competent authority. | BLOCKED — ROLE/COMPETENCE; do not assign or proceed. |
+| INDEPENDENCE | Independent verification or review. | Reviewer independence and review remit established; evidence is admissible and available under approval. | BLOCKED — INDEPENDENCE; design review is not independent assurance. |
+| D16 | Separate D16 authorization. | Distinct valid D16 decision covering the exact proposed activity, if required. | BLOCKED — D16; no substitution by other approvals. |
+| DESIGN | Documentary design predecessor. | Referenced design artifact exists, has provenance and meets its stated documentary criteria. | DEFINED — DEPENDENCIES OPEN; do not infer implementation. |
+| CHANGE | Controlled change/supersession. | Impact analysis, approvals where required, traceable version and preserved history. | BLOCKED — CHANGE CONTROL; do not overwrite historical baseline. |
+| IMPLEMENTATION | Implementation/installer/operational permission. | Separate explicit authorization after all applicable gates and dependencies are satisfied. | NOT AUTHORIZED; no installer-design entry, install, deployment or activation. |
+
+Dependency graph invariants:
+- The graph is a planning aid, not an authority hierarchy. A predecessor link cannot create the authority it references.
+- A mandatory unresolved predecessor propagates a blocker to every dependent item. Conditional dependencies require a documented applicability decision by a competent authority; absence of a decision is not proof that the dependency is inapplicable.
+- Cycles, missing predecessor keys, ambiguous scope, conflicting acceptance criteria and unsupported edge satisfaction are reconciliation defects. Mark them OPEN and stop affected transition.
+- A later-stage document may refine a criterion but cannot retroactively satisfy an earlier gate or authorize activity.
+- Dependencies across evidence, privacy, custody and independent review remain separate even when they refer to the same artifact.
+
+### 4. Blocker propagation and state-transition control
+
+For every backlog item, maintain the following independent state dimensions:
+
+| Dimension | Permitted documentary states | Prohibited inference |
+|---|---|---|
+| Definition | NOT STARTED; DRAFT; DEFINED; NEEDS RECONCILIATION | DEFINED does not mean approved. |
+| Dependencies | UNKNOWN; OPEN; PARTIALLY SATISFIED; SATISFIED FOR DOCUMENTARY PURPOSE | Documentary mapping does not prove authority or evidence. |
+| Authorization | NOT ESTABLISHED; NOT REQUESTED; NOT ISSUED; NOT APPROVED; APPROVED FOR EXACT SCOPE; EXPIRED / REVOKED | A template or approval for another scope is not approval. |
+| Evidence | NOT REQUIRED WITH RATIONALE; NOT AVAILABLE; NOT COLLECTED; COLLECTION BLOCKED; COLLECTED UNDER SEPARATE AUTHORITY; ADMISSIBILITY PENDING; ADMISSIBLE BY AUTHORIZED REVIEW | This stage may not mark evidence collected or admissible. |
+| Verification | NOT DESIGNED; DESIGN SPECIFIED; NOT RUN; RUN UNDER SEPARATE AUTHORITY; INDEPENDENT REVIEW PENDING; VERIFIED BY AUTHORIZED REVIEW | Scenario specification is not test execution. |
+| Closure | OPEN; BLOCKED; PROPOSED FOR REVIEW; CLOSED BY COMPETENT DECISION | No Stage 176 item is closed. |
+
+Apply blocker propagation in this order:
+1. Validate the record's provenance, scope and state vector. If incomplete or contradictory, set NEEDS RECONCILIATION and do not advance.
+2. Resolve applicability only through a documented competent decision. Otherwise retain UNKNOWN and treat any potentially mandatory dependency as blocking.
+3. Evaluate all mandatory predecessor edges. If any is unresolved, propagate the relevant blocker class to the dependent item and its downstream dependents.
+4. Check activity-specific approval independently of authority establishment. A valid authority chain does not automatically approve a specific activity.
+5. Check evidence source, privacy scope and custody prerequisites before any proposed evidence activity. A test plan cannot bypass them.
+6. Check competence and independence separately before any review or verification decision.
+7. Check D16 independently wherever applicable. No alternate approval or stage completion substitutes for it.
+8. Permit only a documentary state transition when its documentary acceptance criteria are met. Any transition to actual activity, evidence collection, test execution, implementation or closure requires a separate authorized process.
+
+A blocked item may continue to receive safe documentary clarification only if that clarification does not query a real system, contact a real party, access protected information, solicit evidence or imply an authorization decision.
+
+### 5. Priority, escalation and transition criteria
+
+| Priority band | Focus | Documentary acceptance criteria | Escalation trigger |
+|---|---|---|---|
+| P0 — invariant protection | Hard blockers, no-access rules, provenance and state integrity. | Blocker statements are explicit, consistent and preserved across cross-references. | Any proposal to bypass, weaken, silently close or reclassify a hard blocker. |
+| P1 — dependency definition | Authority, approval, custody, privacy, competence and D16 prerequisite definitions. | Each dependency has a clear acceptance criterion, scope and non-substitution rule. | Missing constituting instrument, ambiguous remit, unqualified decision-maker or conflicting authority claim. |
+| P2 — record quality | Item-level schema, stable keys, provenance, traceability and change control. | Records are internally complete enough for documentary review; unknowns remain visible. | Duplicate keys, missing source, circular edge, contradictory status or untraceable modification. |
+| P3 — evidence readiness design | Source qualification, minimization, custody, integrity, admissibility and retention criteria. | Criteria and stop conditions are documented without collecting evidence. | Proposed collection without authority, custody plan, purpose or approved scope. |
+| P4 — verification design | Test objectives, expected outcomes, negative cases and reviewer independence. | Design artifacts are explicitly labelled NOT RUN / NOT AUTHORIZED. | Any attempt to execute tests or represent synthetic results as operational results. |
+| P5 — implementation/operations | Installer, install, deployment, access change and production activation. | Dependencies and decision requirements may be recorded only; no executable transition is accepted. | Any implementation activity proposed before all applicable independent approvals. |
+
+Escalation triggers are control events, not permission to proceed:
+- A claim that G0-05 is satisfied without an independently validated pre-existing constituting instrument.
+- An attempt to treat urgency, business priority, risk acceptance, management endorsement or document count as an authority substitute.
+- An approval with mismatched actor, environment, purpose, data, duration or activity scope.
+- A request template treated as issued, or an issued request treated as evidence or permission.
+- Evidence without documented source qualification, collection authority, integrity or custody.
+- A reviewer with unresolved competence or independence concerns.
+- A proposed D16 substitution or assumption.
+- A material scope change, newly discovered data category, provider, trust anchor or system boundary.
+- A proposed change that removes historical provenance or overwrites an earlier decision.
+- Any attempt to convert NOT RUN, NOT ISSUED, OPEN or BLOCKED into PASS/CLOSED without the required decision and evidence.
+
+### 6. Change control and baseline preservation
+
+- Treat Stage 175's portfolio model and this Stage 176 dependency model as documentary baselines. Any refinement must state its reason, affected identifiers, predecessor/successor links, risk implications and whether it changes only wording or changes a control requirement.
+- Never silently rewrite historical stage conclusions, prior gate states, issued/ unissued distinctions, evidence status or authorization boundaries.
+- For a proposed merge, split, rename or retirement of a backlog entry, preserve the old key and create explicit forward/backward supersession links. A candidate duplicate is not permission to delete either record.
+- For changes to acceptance criteria, identify downstream items and scenarios that may be affected. Reopen affected documentary review states where necessary; do not infer operational re-testing.
+- For changes to a dependency, document the authority for changing it, the prior edge, the new edge, the rationale and the exact effective scope. No dependency is removed merely to make a backlog item appear ready.
+- If a change conflicts with an invariant in this handoff, preserve the invariant and mark the proposed change BLOCKED pending valid authority and evidence.
+- No actual owner, approver, reviewer, jurisdiction, provider, store, vendor, trust anchor or policy value is assigned by this stage. Use UNASSIGNED / NOT ESTABLISHED.
+
+### 7. Cross-portfolio application and traceability
+
+Apply the model to the following portfolio envelopes without claiming item-level inventory completeness:
+- **CGI-01–CGI-38:** each control-family reference should link to objective, source stage, relevant CG grouping, applicable gates, evidence prerequisites and scenarios where documented. Missing links remain mapping gaps.
+- **CG-01–CG-07:** use as governance groupings, not substitutes for the underlying control, approval or evidence record. Preserve SPECIFIED/MAPPED only.
+- **SCG-01–SCG-696:** maintain scenario provenance, synthetic status, expected decision and blocker behavior. Scenarios are not evidence and do not prove effectiveness.
+- **G0-01–G0-14:** retain each gate as an independent conjunctive prerequisite. All remain OPEN; G0-05 remains the constituting-authority hard blocker.
+- **EP-01–EP-09:** link each evidence prerequisite to source, authority, custody, minimization and admissibility criteria. All remain OPEN.
+- **CB-01–CB-07:** map boundaries to affected dependencies and change-control requirements. Remain SPECIFIED/MAPPED only, not independently verified.
+- **RQ-01–RQ-18:** link request templates to exact authority and scope prerequisites. Remain NOT ISSUED.
+- **AT-01–AT-10:** link test design to approval, environment, evidence and independence dependencies. Remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- **D16:** retain as an independent non-substitutable authorization edge. Remains NOT GRANTED.
+- **Stage 134–175:** preserve stage provenance and map each output to documentary acceptance criteria and unresolved dependencies. Stage completion is not evidence of execution, authority or operational effectiveness.
+
+### 8. Synthetic-only scenario register — SCG-697–SCG-712
+
+All cases use fictitious identifiers, roles, systems and records. They specify expected governance behavior only; they are not executed.
+
+| Scenario | Synthetic case | Expected control response |
+|---|---|---|
+| SCG-697 | A backlog record is marked DEFINED but omits a source-stage reference. | Keep NEEDS RECONCILIATION; no dependency is deemed satisfied. |
+| SCG-698 | A mandatory predecessor is OPEN while a downstream item is assigned a high priority. | Propagate the blocker; priority does not waive dependency. |
+| SCG-699 | A dependency edge references an approval for a different environment and time window. | Treat the edge as unsatisfied for the proposed scope; require exact-scope approval. |
+| SCG-700 | A conditional dependency has no documented applicability decision. | Retain UNKNOWN and block any transition that assumes it is inapplicable. |
+| SCG-701 | Two records form a dependency cycle after a proposed merge. | Flag a graph defect; preserve original keys and stop affected transitions. |
+| SCG-702 | An evidence artifact is described but source qualification and custody criteria are absent. | Keep BLOCKED — EVIDENCE/CUSTODY; no admissibility claim. |
+| SCG-703 | A synthetic scenario result is copied into an operational verification field. | Correct classification to DESIGN SPECIFIED / NOT RUN; preserve provenance of the error. |
+| SCG-704 | A role category is specified but no valid appointment or competence evidence exists. | Keep UNASSIGNED / NOT ESTABLISHED; block review or approval assignment. |
+| SCG-705 | A reviewer is independent for one scope but has a conflict in another. | Evaluate independence per scope; block the conflicted review. |
+| SCG-706 | A proposed scope change introduces a new data category not covered by the privacy envelope. | Trigger change review and privacy blocker; no access or collection. |
+| SCG-707 | A D16 prerequisite is removed from a dependency graph to clear a blocked status. | Reject the graph edit; D16 remains a separate required edge where applicable. |
+| SCG-708 | A historical decision is overwritten during a backlog-key rename. | Restore traceable history through explicit supersession; do not erase the baseline. |
+| SCG-709 | A request template is assigned a state of ISSUED without an issuance record. | Revert to NOT ISSUED; no external contact is made. |
+| SCG-710 | A gate is marked CLOSED because all documentary fields are populated. | Reject closure; require gate-specific evidence and competent decision. |
+| SCG-711 | A downstream item is unblocked after one of several mandatory predecessors is satisfied. | Keep blocked until every mandatory predecessor and independent authorization condition is met. |
+| SCG-712 | A manager requests execution because all backlog documentation is complete. | Deny transition; documentation completeness grants no execution authority. |
+
+### 9. Stage outcome, residual uncertainty and immutable status
+
+- A dependency-aware backlog control model is now specified at the schema, edge, propagation, escalation, change-control and transition-criteria levels. It remains a documentary model and is not an operational backlog execution system.
+- No complete real-world item inventory, dependency graph, risk score, owner assignment or acceptance decision is asserted. Actual item-level instantiation remains future work subject to the same authority and no-access boundaries.
+- SCG-697–SCG-712 are synthetic specifications only. No test, scenario execution or evidence collection occurred.
+- G0-01–G0-14 remain OPEN. G0-05 remains the hard blocker pending independently validated pre-existing constituting authority.
+- G1 remains UNEVALUATED. EP-01–EP-09 remain OPEN. CB-01–CB-07 remain SPECIFIED/MAPPED only and not independently verified.
+- RQ-01–RQ-18 remain request templates only and NOT ISSUED. AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- D16 remains NOT GRANTED. Installer-design entry remains BLOCKED. Implementation/install remains NOT AUTHORIZED. Production activation remains BLOCKED.
+- No authority, role holder, jurisdiction, policy value, vendor, store, provider or trust anchor is selected. No request, approval, access, evidence collection, test execution, legal determination or implementation authorization is created.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query, technical gate, CI, backup/restore, deployment or production activity occurred.
+
+**STAGE 17.8.25.176: GOVERNANCE BACKLOG EXECUTION-READINESS AND EVIDENCE-DEPENDENCY CONTROL MODEL SPECIFIED; ITEM-LEVEL RECORD SCHEMA, DEPENDENCY TAXONOMY, DIRECTED-EDGE RULES, CONJUNCTIVE BLOCKER PROPAGATION, INDEPENDENT STATE VECTORS, PRIORITY/ESCALATION CRITERIA, CHANGE-CONTROL REQUIREMENTS, CROSS-PORTFOLIO TRACEABILITY AND SCG-697–SCG-712 SYNTHETIC SCENARIOS DOCUMENTED. NO OPERATIONAL BACKLOG EXECUTION, AUTHORITY, APPROVAL, EVIDENCE, TEST, VERIFICATION OR CLOSURE CREATED. NO GATE CLOSED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.177
+
+Perform a bounded **governance backlog integrity, traceability and blocker-propagation assurance audit**: specify documentary reconciliation checks for stable keys, provenance completeness, cross-register links, dependency graph integrity, conjunctive blocker inheritance, state-vector consistency, change history and escalation records; define exception handling and evidence requirements for any future independent review without executing that review. Reconcile the control model against CGI-01–CGI-38, SCG-01–SCG-712, CG-01–CG-07, G0/EP/CB/RQ/AT/D16 and Stage 134–176. Synthetic-only scenarios SCG-713–SCG-728, specification only. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
