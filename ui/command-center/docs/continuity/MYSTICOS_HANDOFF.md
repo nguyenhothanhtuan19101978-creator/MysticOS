@@ -11373,6 +11373,190 @@ The following are specification fixtures only. None was executed; none describes
 
 **Stage 17.8.25.150: CROSS-PLANE SECURITY GOVERNANCE MANDATES/DECISION RIGHTS, POLICY HIERARCHY, RISK OVERSIGHT/ACCEPTANCE, CONTROL OWNERSHIP, EXCEPTIONS, INDEPENDENT ASSURANCE, AUDIT UNIVERSE/EVIDENCE SUFFICIENCY, COMPLIANCE MAPPING, MANAGEMENT REPORTING/OVERRIDE, REMEDIATION OVERSIGHT AND GOVERNANCE EFFECTIVENESS REQUIREMENTS SPECIFIED. SCG-281–SCG-296 SPECIFIED ONLY; NO AUDIT, LEGAL DETERMINATION, APPOINTMENT, POLICY ADOPTION OR RISK ACCEPTANCE EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.151
+### Stage 17.8.25.151 — cross-plane enterprise security architecture, control integration and assurance dependency-graph audit
 
-Perform a bounded **cross-plane enterprise security architecture, control integration and assurance dependency-graph audit**: specify architecture governance across planes, security-control composition and inheritance, shared-service trust, control-to-claim dependency graphs, common-mode and correlated failure analysis, cross-plane policy enforcement, boundary contracts, assurance propagation, change-impact/revalidation rules, architectural decision records and systemic-risk aggregation. Analyze hidden transitive trust, duplicated or contradictory controls, unowned shared services, inherited-control overclaim, stale dependency edges, circular assurance, shared evidence roots, boundary mismatch and cascading failure. Map to CGI-01–CGI-38, SCG-01–SCG-296, CG-01–CG-07, G0/EP/CB/AT and Stage 134–150 envelopes. Documentation and GitHub main only; no source-code inspection, architecture discovery from live systems, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
+**Scope and evidence boundary**
+
+This is a bounded architecture-governance and assurance-model specification. It extends the governance, threat-model, secure-engineering, operational-security, data-governance, supplier, change, recovery, evidence-custody and assurance envelopes recorded in Stages 134–150. It does not claim that the described architecture, dependencies, controls or failure modes were discovered in MysticOS. No source tree, deployed topology, runtime, configuration, cloud account, network, host, service, identity provider, supplier portal or evidence repository was inspected. All graph nodes, edges, relationships and scenarios below are abstract requirements or synthetic fixtures.
+
+The audit unit is a versioned **architecture-and-assurance graph** with explicit scope, plane, environment, lifecycle state, owner role (unassigned here), source provenance, validity interval, evidence lineage and confidence. A graph snapshot MUST identify its inclusion rules, excluded planes, unavailable sources, unresolved entities, temporal cut-off and reconciliation denominator. A diagram, inventory export, framework mapping or control catalogue alone MUST NOT be represented as a complete graph.
+
+### 1. Architecture governance across planes
+
+Architecture governance MUST define a controlled system boundary and enumerate planes by responsibility and trust function, rather than by organizational chart or deployment convenience. The boundary model MUST distinguish at least: user/application interaction; identity and authorization; orchestration and privileged execution; data and records; evidence and audit; build/supply chain; platform/host/network; external services/suppliers; operations/incident/recovery; and governance/assurance. These are analytical domains, not claims that each exists as a separate MysticOS plane.
+
+Every architecture decision MUST record: decision identity and version; problem and security objectives; scope and affected planes; alternatives considered; assumptions and constraints; trust boundaries; data/control flows; dependencies; threat and failure analysis; control allocation; residual risks; evidence references; decision authority and delegation evidence; review/expiry triggers; supersession and rollback implications. Missing authority evidence leaves the decision proposed or unverified; technical implementation, repository ownership or seniority MUST NOT substitute for a mandate.
+
+Architecture principles MUST establish precedence among constituting authority, policy, standards, architecture decisions, implementation patterns and local configuration. Conflicts MUST be surfaced and resolved by a competent authority; a lower-level design choice MUST NOT silently override a higher-level constraint. Temporary deviations require bounded scope, expiry, compensating controls, independent challenge and explicit revalidation triggers. No principle, architecture board, approver, standard, target topology or decision was adopted in this stage.
+
+### 2. Cross-plane control composition and inheritance
+
+A control MUST be classified as **local**, **shared**, **inherited**, **delegated**, **compensating**, **detective**, **preventive**, **responsive** or **recovery-related**, with multiple tags permitted where justified. Classification MUST describe the actual responsibility boundary, not imply effectiveness.
+
+For every inherited or shared control, the consuming plane MUST identify the providing plane/service, exact control version, scope, interfaces, operating assumptions, evidence source, validity interval, exclusions, failure behavior, consumer obligations and revocation/notification path. Inheritance is conditional: a consumer may claim only the portion demonstrably supplied and applicable to its own boundary. A provider's design statement, certification, attestation or successful sample MUST NOT automatically establish consumer configuration, correct integration, end-to-end enforcement or operating effectiveness.
+
+Control composition MUST define:
+- **Coverage:** which security objective, asset, flow, threat, lifecycle state and failure mode the control addresses.
+- **Enforcement point:** where the control is applied, bypass paths, mediation identity and fail-open/fail-closed behavior.
+- **Composition order:** precedence and interaction where multiple controls inspect, transform, authorize, encrypt, filter, log or recover the same operation.
+- **Independence:** shared identities, policy engines, keys, clocks, networks, administrators, evidence roots, build pipelines and suppliers that can defeat apparently separate controls.
+- **Conflict handling:** deny/allow disagreement, policy-version skew, inconsistent identity context, partial outage, retries, replay and degraded operation.
+- **Evidence:** proof of configuration, deployment binding, operation, negative-path behavior, exception state and freshness.
+- **Decomposition:** control subclaims and dependencies, so a composite control cannot conceal an unimplemented or unowned component.
+
+A control marked inherited MUST remain NOT_ESTABLISHED for a consumer until provider scope, consumer binding, interface compatibility, local obligations and current evidence are reconciled. Shared-control outages, revocations, ownership gaps or material changes MUST propagate an invalidation or reassessment signal to every dependent consumer. No control inheritance or effectiveness was verified.
+
+### 3. Shared-service trust and boundary contracts
+
+Every shared service MUST have a boundary contract specifying service identity, provider/consumer roles, permitted operations, authentication and authorization context, input/output schema, data classification and purpose, confidentiality/integrity requirements, tenant isolation, rate/resource limits, error semantics, timeout/retry/replay behavior, idempotency, audit events, key/secret dependencies, time assumptions, availability/degraded behavior, retention, incident notification, revocation and exit/continuity obligations.
+
+The contract MUST distinguish control-plane authority from data-plane access, administrative access from service identity, and provider assurance from consumer responsibility. A service MUST NOT gain transitive authority merely because another trusted service calls it. Delegation MUST be explicit, attenuated to the minimum required scope, bound to an audience and purpose, time-limited where feasible, non-replayable as appropriate, and revocable with observable propagation.
+
+Boundary validation MUST account for confused-deputy paths, ambient credentials, identity translation, tenant/context loss, confused trust zones, schema/version skew, canonicalization differences, protocol downgrade, request smuggling, callback/webhook spoofing, SSRF-like egress paths, stale DNS/service discovery, retry amplification and partial failure. Trust MUST be re-established at each material boundary; network location, shared hosting, internal naming or successful upstream authentication alone is insufficient.
+
+Shared services MUST have explicit dependency and consumer inventories, including fourth-party and control-plane dependencies. An unknown consumer population prevents a complete revocation, incident-impact or assurance-propagation claim. No shared-service endpoint, provider, contract, trust anchor or consumer population was discovered or selected.
+
+### 4. Control-to-claim dependency graph
+
+Every material security or assurance claim MUST be represented as a directed, versioned dependency graph. Minimum node classes include: claim; criterion; asset/objective; threat/failure scenario; control; control component; service/interface; plane/boundary; policy/decision; identity/authority; evidence item/source; test/observation; exception; owner role; supplier; change; and finding. Minimum edge classes include: supports; depends-on; implements; enforces-at; inherits-from; delegates-to; consumes; produces-evidence-for; derived-from; supersedes; invalidates; conflicts-with; shares-root-with; and requires-revalidation-of.
+
+Each node and edge MUST carry stable identity, type, version, provenance, scope, status, validity interval and confidence/limitation metadata. Edges MUST be typed and directionally meaningful; a visual adjacency or untyped link is not proof of dependency. The graph MUST retain missing, unresolved, stale, disputed and excluded relationships as explicit states rather than silently omitting them.
+
+A claim is supportable only when its full dependency closure is reconciled and every required edge is current, in-scope and evidence-backed. Evidence must bind to the exact subject, control version, deployment/configuration context, time window, method and population. A provider-level artifact cannot prove a consumer-level claim without the integration edges and consumer evidence. A test result cannot prove a policy mandate; a policy document cannot prove implementation; a source-code control cannot alone prove deployed enforcement; and an absence of observed failures cannot prove complete coverage.
+
+Claims MUST expose transitive dependencies and the weakest unresolved prerequisite. Aggregation MUST NOT upgrade the status of a claim above its least-supported mandatory dependency. Unknown edges, unavailable sources, inaccessible planes and unverified owners MUST remain visible. Circular support paths MUST be rejected as self-validating evidence: a claim cannot ultimately depend on evidence generated solely by that same claim or by a control whose only proof is the claim itself.
+
+### 5. Common-mode, correlated and cascading failure analysis
+
+Failure analysis MUST model both direct failure and shared-cause failure. Candidate common-mode dimensions include identity roots, privileged administrators, policy distribution, signing keys, secrets, time sources, DNS/service discovery, network paths, shared databases, logging/evidence stores, build systems, artifact registries, backup infrastructure, cloud control planes, supplier concentration, software dependencies and recovery operators.
+
+For each dependency cluster, record the initiating condition, affected nodes/planes, propagation edges, detection coverage, containment boundary, recovery dependency, evidence impact and residual uncertainty. Assess cascading effects such as: identity failure disabling both enforcement and audit; a compromised build root affecting production and its verification evidence; shared time corruption invalidating event ordering; one evidence-store compromise undermining multiple independent claims; provider revocation not reaching consumers; and a recovery service depending on the same compromised trust root as the primary service.
+
+Independence MUST be demonstrated by distinct failure domains and independently controlled evidence, not inferred from separate names, teams, regions, accounts, repositories or dashboards. Correlation MUST be considered where controls share upstream dependencies, operational personnel, administrative paths, software, policy, suppliers or evidence roots. Risk aggregation MUST preserve severe individual exposures and disclose concentration; averaging or summing scores MUST NOT mask a single systemic dependency.
+
+A graph MUST distinguish single points of failure, shared fate, blast radius, correlated control loss, delayed propagation, partial partition and unknown dependency. Resilience claims MUST state which functions remain available, what security properties degrade, what actions are prohibited in degraded mode, and which independent recovery path exists. No probability, severity, blast-radius measurement or actual failure analysis was calculated in this specification.
+
+### 6. Cross-plane policy enforcement and consistency
+
+Policy enforcement MUST be traceable from authoritative policy identity/version through distribution, interpretation, enforcement point, consumer integration, exception handling, telemetry and evidence. Each plane MUST identify whether it is an enforcement point, policy consumer, policy publisher or authoritative decision boundary. Policy copies and caches MUST expose version, freshness, integrity, source authority and expiry behavior.
+
+The architecture MUST define conflict precedence, default-deny or other explicitly approved fallback behavior, revocation latency bounds, stale-policy handling, offline operation, rollback protection, emergency override authority and auditability. A local policy cache, feature flag, configuration value or service-specific allowlist MUST NOT silently widen authority or weaken a higher-level policy. Policy changes MUST identify all affected consumers and enforcement points; incomplete consumer discovery prevents a complete propagation claim.
+
+Where planes use different policy engines or representations, semantic equivalence MUST be demonstrated for relevant decisions, including subject identity, resource identity, action, purpose, context, obligations, deny precedence and exception semantics. Syntactic schema compatibility is not semantic equivalence. Policy drift, split-brain versions and inconsistent revocation MUST be treated as security-relevant states. No policy was published, adopted, distributed or enforced in this stage.
+
+### 7. Assurance propagation, change impact and revalidation
+
+A material change to a node MUST traverse reverse dependency edges to identify affected claims, controls, consumers, evidence, exceptions and decisions. Change-impact analysis MUST include transitive dependencies and shared-cause clusters, not only direct imports or declared owners. The change record MUST capture the graph snapshot used, traversal rules, unresolved edges, affected population, exclusions, risk disposition, required revalidation and post-change evidence.
+
+Revalidation triggers MUST include changes to: control implementation/version; shared-service contract or provider; identity, key or trust root; policy semantics/distribution; data schema/classification/purpose; network or protocol boundary; supplier/fourth party; build/signing/provenance path; logging/evidence source; time source; recovery path; threat assumptions; exception scope; and architecture boundary. Incident, vulnerability, control failure, stale evidence, revoked authority, changed population or newly discovered dependency MUST also invalidate affected claims as appropriate.
+
+Evidence freshness MUST be claim-specific and based on the volatility and consequence of the underlying dependency. A static document does not remain current merely because it has not changed; its subject, environment, population and authority may have changed. Revalidation MUST distinguish design review, implementation verification, operating-effectiveness testing and ongoing monitoring. A successful retest of one node does not automatically restore all downstream claims.
+
+The graph MUST preserve prior snapshots and the reason each claim was invalidated, revalidated, narrowed or reinstated. Revalidation status MUST remain NOT_RUN until an authorized, evidence-backed activity actually occurs. This stage executed no tests, change-impact traversal against a live graph or revalidation.
+
+### 8. Architectural decision records and systemic-risk aggregation
+
+Architecture decision records MUST be immutable by version and link to the graph snapshot, alternatives, assumptions, threat model, control allocation, dependencies, rejected options, residual risks, authority evidence, dissent, exceptions, review triggers and superseding decisions. A changed decision MUST create a new version and identify dependent claims requiring review; editing historical rationale in place is prohibited.
+
+Systemic-risk reporting MUST aggregate by dependency cluster, trust root, provider, plane, shared control, evidence root and failure domain. It MUST distinguish observed facts, modeled scenarios, assumptions, unknowns and management judgments. Aggregate scores MUST retain component risks, correlation assumptions, concentration and uncertainty; no unapproved scoring formula or risk threshold is introduced. Risk acceptance remains a separate decision requiring competent, independently established authority and bounded scope.
+
+### 9. Failure patterns and required dispositions
+
+| Failure pattern | Required disposition |
+|---|---|
+| A consumer claims an inherited control without proving its own binding and obligations | Reject consumer effectiveness claim; require provider scope, integration and consumer evidence. |
+| Two controls appear independent but share identity, keys, administrators or policy distribution | Mark common-mode dependency; do not claim independent defense. |
+| Shared service has no reconciled consumer inventory | Mark impact/revocation propagation incomplete; preserve unknown population. |
+| A dependency edge is stale or points to a superseded version | Mark downstream claims stale until version and scope are reconciled. |
+| A control-to-claim graph contains a self-supporting cycle | Reject circular assurance; require an independent evidence path. |
+| Multiple planes enforce conflicting policy versions | Mark enforcement inconsistent; do not claim cross-plane policy compliance. |
+| Network locality is treated as proof of service identity or authorization | Reject location-as-trust inference; require boundary authentication and authorization. |
+| Provider attestation is used to prove consumer configuration or operation | Restrict claim to provider scope; obtain consumer-specific evidence. |
+| A material change is assessed only against direct dependencies | Impact analysis incomplete; traverse transitive and shared-cause dependencies. |
+| Evidence store is the common root for supposedly independent assurance claims | Disclose shared evidence-root dependency; require independent corroboration or qualify claims. |
+| A supplier's fourth party is omitted from the dependency graph | Mark supply-chain closure incomplete; disclose unknown external dependency. |
+| Revocation updates the source policy but not offline or cached consumers | Mark propagation incomplete; enforce approved stale-policy behavior and revalidate affected claims. |
+| Architecture diagram omits unavailable planes and unresolved interfaces | Reject completeness claim; reconcile scope and disclose exclusions. |
+| Risk aggregation hides a critical shared trust-root failure | Preserve the severe component and concentration exposure; reject aggregate masking. |
+| A control change does not invalidate dependent evidence | Mark assurance graph stale; trigger claim-specific revalidation. |
+| Recovery depends on the same identity, evidence or build root as the failed primary path | Disclose shared fate; recovery independence is not established. |
+
+### 10. Mapping to established controls and stage envelopes
+
+| Control family / envelope | Architecture and dependency-graph obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind architecture nodes/edges, control claims, evidence, time, provenance, scope and authority to the existing invariant family. |
+| SCG-01–SCG-20 | Preserve graph identity, schema integrity, temporal consistency, lineage and immutable version history. |
+| SCG-21–SCG-44 | Bind graph decisions, owners, exceptions, reports, rationale and review to competent authority and traceable records. |
+| SCG-45–SCG-72 | Protect graph/evidence custody, retention, integrity, source independence and corroboration. |
+| SCG-73–SCG-104 | Model identity, delegation, privilege, revocation, trusted time and event-order dependencies. |
+| SCG-105–SCG-120 | Reconcile graph populations, expected/observed/excluded/unavailable nodes and edges; preserve bounded negative evidence. |
+| SCG-121–SCG-136 | Bind node/edge provenance, authenticity, semantic validity, transformation and trust roots. |
+| SCG-137–SCG-152 | Require competent architecture decisions, independent challenge, dissent, conflict handling and bounded exceptions. |
+| SCG-153–SCG-168 | Maintain graph freshness, drift detection, monitoring coverage and claim invalidation. |
+| SCG-169–SCG-184 | Model incident propagation, failure domains, recovery dependencies and post-incident assurance. |
+| SCG-185–SCG-200 | Bind graph changes to configuration, build, artifact, release and rollback provenance. |
+| SCG-201–SCG-216 | Include suppliers, fourth parties, shared providers, contracts, exit and external assurance dependencies. |
+| SCG-217–SCG-232 | Apply data-purpose, privacy, retention, deletion and records constraints to cross-plane flows and evidence. |
+| SCG-233–SCG-248 | Connect threat actors, attack paths, trust boundaries and common-mode risks to architecture/control claims. |
+| SCG-249–SCG-264 | Trace secure engineering requirements, components, dependencies, verification and release claims. |
+| SCG-265–SCG-280 | Connect telemetry, incident, vulnerability and operational evidence to the exact affected graph population. |
+| SCG-281–SCG-296 | Bind architecture governance and assurance dependency decisions to mandate, policy, risk, ownership and independent assurance. |
+| CG-01–CG-07 | Keep each claim bounded by criteria, evidence sufficiency, uncertainty, authority and independence. |
+| G0-01–G0-14 / G0-05 | Graph governance creates no constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Require independently challengeable architecture scope, trust boundaries, dependency completeness and evidence sufficiency. |
+| CB-01–CB-07 | Preserve separation among architecture, control operation, identity, data, evidence, audit and risk acceptance. |
+| AT-01–AT-10 / RQ-01–RQ-18 | No audit, external request, system access, appointment, legal determination or operational activity is authorized or executed. |
+| Stage 134–139 | Preserve decision/report integrity, custody, trust boundaries, identity, time, completeness and negative-evidence limits. |
+| Stage 140–145 | Preserve semantic evidence validity, independent challenge, drift, recovery, change and supplier dependency. |
+| Stage 146–150 | Preserve privacy, threat, secure-engineering, security-operations and governance constraints across the graph. |
+| D16 | No architecture specification grants D16, installer-design entry or production authority. |
+
+### 11. Synthetic-only architecture and assurance conformance matrix
+
+The following are abstract specification fixtures only. None was executed, and none describes an actual MysticOS architecture, dependency, control failure, supplier, policy inconsistency or assurance defect.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-297** | A consumer inherits a provider control but has no evidence of local integration or configuration. | Consumer claim remains NOT_ESTABLISHED; provider assurance does not transfer automatically. |
+| **SCG-298** | Two nominally separate controls share one privileged identity root and administrator path. | Record common-mode dependency; reject independence claim. |
+| **SCG-299** | A shared service cannot enumerate all downstream consumers. | Mark population and revocation propagation incomplete; retain unknown consumers. |
+| **SCG-300** | A graph edge references a superseded control version while the claim is marked current. | Mark edge and dependent claim stale; require version reconciliation. |
+| **SCG-301** | A claim is supported only by evidence generated from a control whose sole proof is that same claim. | Reject circular assurance; require an independent evidence root. |
+| **SCG-302** | Two planes evaluate the same request under conflicting policy versions. | Mark cross-plane enforcement inconsistent; no compliance inference. |
+| **SCG-303** | An internal network address is accepted as sufficient proof of service identity and permission. | Reject implicit trust; require authenticated identity and explicit authorization. |
+| **SCG-304** | A provider attestation is used as proof that every consumer deployed the approved configuration. | Limit attestation to its evidenced provider scope; require consumer evidence. |
+| **SCG-305** | A change-impact review traverses direct edges but omits a shared transitive dependency. | Mark impact analysis incomplete; re-evaluate downstream claims and failure clusters. |
+| **SCG-306** | Several independent-looking claims rely on one evidence repository and one administrator. | Disclose common evidence-root and custody dependency; qualify or independently corroborate. |
+| **SCG-307** | A supplier dependency graph omits an unknown fourth-party processing or control dependency. | Mark supply-chain closure incomplete; preserve unresolved external dependency. |
+| **SCG-308** | A policy revocation reaches the publisher but remains cached at an offline consumer. | Mark revocation propagation incomplete; apply approved stale-policy handling and reassess affected claims. |
+| **SCG-309** | An architecture diagram omits a plane because its inventory source is inaccessible. | Reject completeness claim; list inaccessible source, excluded scope and uncertainty. |
+| **SCG-310** | A portfolio score averages away a severe shared signing-root exposure. | Preserve critical component and concentration risk; reject aggregate-only disposition. |
+| **SCG-311** | A changed shared control leaves dependent assurance claims marked valid without revalidation. | Invalidate affected claims according to dependency closure; require claim-specific revalidation. |
+| **SCG-312** | A recovery path uses the same compromised identity and evidence roots as the primary path. | Mark recovery independence unestablished; disclose shared fate and recovery limitation. |
+
+### 12. Stage 151 findings and disposition
+
+- Specified a versioned cross-plane architecture and assurance graph with explicit node/edge types, provenance, scope, time, validity and unresolved-state handling.
+- Defined architecture governance, decision-record requirements, authority boundaries and policy precedence without appointing an authority or adopting a design.
+- Defined local/shared/inherited/delegated/compensating control composition and prohibited unsupported inheritance or provider-to-consumer effectiveness transfer.
+- Specified shared-service boundary contracts, explicit delegation, consumer inventories, trust re-establishment and revocation/incident propagation requirements.
+- Defined directed control-to-claim dependency graphs, transitive closure, evidence binding, circular-assurance rejection and claim-status ceilings.
+- Established common-mode, correlated, concentration and cascading-failure analysis requirements without asserting observed MysticOS topology or calculating actual risk.
+- Specified cross-plane policy-version consistency, conflict handling, stale-cache and revocation behavior.
+- Defined change-impact traversal, claim invalidation, revalidation triggers, evidence freshness and graph snapshot preservation.
+- Specified immutable architectural decision records and systemic-risk aggregation with explicit uncertainty and component-risk visibility.
+- Added synthetic-only SCG-297–SCG-312. No fixture was executed; no actual architecture, control, dependency, defect, risk score or assurance conclusion was established.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, evidence repository or live architecture was inspected.
+- No audit, test, graph discovery, control verification, policy adoption, personnel appointment, risk acceptance, legal determination, external request, configuration change, D16 authorization or implementation occurred.
+- No architecture topology, provider, shared service, trust anchor, owner, policy engine, decision authority, risk threshold or target design was selected.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.151: CROSS-PLANE ENTERPRISE SECURITY ARCHITECTURE, CONTROL COMPOSITION/INHERITANCE, SHARED-SERVICE TRUST CONTRACTS, CONTROL-TO-CLAIM DEPENDENCY GRAPHS, COMMON-MODE/CORRELATED/CASCADING FAILURE, POLICY CONSISTENCY, ASSURANCE PROPAGATION, CHANGE-IMPACT/REVALIDATION AND SYSTEMIC-RISK GOVERNANCE SPECIFIED. SCG-297–SCG-312 SPECIFIED ONLY; NO LIVE ARCHITECTURE DISCOVERY, AUDIT, TEST, POLICY ADOPTION OR RISK ACCEPTANCE EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.152
+
+Perform a bounded **cross-plane security assurance evidence integration, claim aggregation and independent corroboration audit**: specify evidence-to-claim binding, multi-source corroboration, provenance and transformation lineage, independence/common-root analysis, confidence and uncertainty propagation, contradictory-evidence handling, evidence freshness/expiry, claim decomposition and aggregation limits, assurance-case structure, reviewer challenge and reproducible decision records. Analyze unsupported claim promotion, duplicated evidence counted as independent, source/derivative confusion, stale or scope-mismatched evidence, untracked transformations, contradictory observations, missing negative evidence and assurance conclusions that exceed their evidence. Map to CGI-01–CGI-38, SCG-01–SCG-312, CG-01–CG-07, G0/EP/CB/AT and Stage 134–151 envelopes. Documentation and GitHub main only; no source-code inspection, live evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
+
