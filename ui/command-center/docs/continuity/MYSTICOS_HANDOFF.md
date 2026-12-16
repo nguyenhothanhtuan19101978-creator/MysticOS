@@ -15715,6 +15715,167 @@ These are abstract test specifications only. None was executed and none refers t
 
 **Stage 17.8.25.170: CROSS-PLANE PRIVACY VERIFICATION, SYNTHETIC TEST STRATEGY, TEST AUTHORIZATION, FIXTURE SAFETY, COVERAGE, POSITIVE/NEGATIVE/BOUNDARY/PROPERTY/FUZZ/CONCURRENCY/FAILURE-PATH METHODS, IDENTITY/TENANT/PURPOSE/CHOICE, MINIMIZATION/TELEMETRY/INFERENCE, EXPORT/RIGHTS, RETENTION/DELETION/BACKUP/RESTORE, SUPPLIER CONFORMANCE, EVIDENCE ADMISSIBILITY/PROVENANCE/CUSTODY, REPRODUCIBILITY/INDEPENDENT SAMPLING, DEFECT GOVERNANCE, CONTROL EFFECTIVENESS AND CLAIM BOUNDARIES SPECIFIED. SCG-601–SCG-616 SPECIFIED ONLY; NO TEST EXECUTION OR EVIDENCE COLLECTION. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.171
+## Stage 17.8.25.171 — Cross-plane privacy findings, nonconformity, remediation, exception and residual-risk governance
 
-Perform a bounded **cross-plane privacy findings, nonconformity, remediation, exception and residual-risk governance audit**: define finding intake and provenance, severity/impact classification, affected-population and scope assessment, containment and notification interfaces, root-cause analysis, corrective/preventive action, owner and due-date governance, remediation evidence, independent retest, closure criteria, recurrence detection, exception authority/expiry/compensating controls, residual-risk acceptance and escalation. Specify handling for conflicting evidence, disputed findings, false positives/negatives, supplier-originated findings, systemic/common-mode defects and reopened issues. Map to CGI-01–CGI-38, SCG-01–SCG-616, CG-01–CG-07, G0/EP/CB/AT and Stage 134–170 envelopes. Documentation and GitHub main only; no actual finding, incident, remediation, exception, risk acceptance, evidence collection, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
+**Scope:** bounded documentation-only audit of the governance lifecycle for privacy findings and control nonconformities. This stage defines decision criteria and evidence requirements; it does not assert that any actual MysticOS finding, incident, nonconformity or supplier defect exists.
+
+### 1. Finding intake, provenance and record integrity
+
+- Define intake channels for test failures, monitoring signals, audits, complaints, rights-workflow defects, supplier notifications, incident reviews and independent challenge.
+- Require a stable finding identifier, originating claim/control/test, source, reporter, discovery time, affected version/environment/flow, evidence references, confidence and known limitations.
+- Preserve original observation, normalized finding, triage decision, challenge, disposition and later amendments as separately attributable records.
+- Prevent duplicate suppression from erasing independent observations; link related findings while retaining distinct occurrence and evidence histories.
+- Treat anonymous, incomplete, disputed and supplier-originated reports as triage inputs, not automatically verified facts.
+- No actual finding or report was received, created or investigated.
+
+### 2. Triage, scope and affected-population assessment
+
+- Separate intake acknowledgement, validity screening, technical reproduction, impact assessment, incident classification and legal/reportability determination.
+- Establish the potentially affected data classes, purposes, tenants, systems, interfaces, processors, time window, copies and downstream recipients.
+- Record population denominators, sampling basis, exclusions, unknown stores and inaccessible dependencies; do not infer zero impact from missing telemetry.
+- Assess confidentiality, integrity, availability, rights interference, re-identification, discrimination, vulnerable-person harm, persistence, reversibility and cross-tenant reach.
+- Keep confirmed impact, plausible exposure, unverified possibility and explicitly excluded scope distinct.
+- Escalate systemic, cross-tenant, high-sensitivity, persistent or rapidly propagating conditions under competent incident authority.
+- No population discovery, data inspection or impact determination occurred.
+
+### 3. Severity, priority and decision boundaries
+
+- Define a documented severity model using impact, likelihood, exploitability, scale, sensitivity, persistence, reversibility, affected rights, propagation and uncertainty.
+- Keep technical severity, business priority, privacy-risk rating, incident classification and statutory notification thresholds as separate decisions.
+- Require rationale, evidence, assessor competence, decision authority, timestamp and review trigger for each classification.
+- Do not downgrade based solely on lack of observed harm, low reproducibility, short exposure duration or absence of a complaint.
+- Permit provisional severity with explicit uncertainty and mandatory reassessment when scope or evidence changes.
+- No actual severity, priority or legal reportability decision was made.
+
+### 4. Containment and incident/notification interfaces
+
+- Define containment options by reversibility and blast radius: pause a flow, disable a purpose, revoke a scoped credential, isolate a tenant boundary, suppress an export or block a supplier route.
+- Require authorized decision rights, target scope, expected side effects, rollback conditions, monitoring and evidence preservation before action.
+- Separate containment from remediation, deletion, notification and risk acceptance; one does not imply another.
+- Define handoff to incident command and competent privacy/legal decision-makers for breach assessment, regulator/individual notification and deadlines.
+- Preserve decision records for notify, do not notify, defer pending facts and reassess; technical teams must not make unsupported legal conclusions.
+- No service, credential, flow, supplier route or notification channel was changed or contacted.
+
+### 5. Root-cause analysis and systemic/common-mode review
+
+- Distinguish trigger, proximate technical cause, latent design/control weakness, governance failure and contributing organizational or supplier conditions.
+- Examine common libraries, shared identity/policy services, duplicated configurations, inherited permissions, common data pipelines and shared operational procedures.
+- Test whether one failure mode invalidates multiple controls or assurance claims; avoid treating correlated evidence as independent corroboration.
+- Require causal hypotheses to be linked to observations and confidence; preserve competing explanations and unresolved questions.
+- Include recurrence history, prior exceptions, accepted residual risks and failed corrective actions in systemic analysis.
+- No root-cause analysis or system inspection was performed.
+
+### 6. Corrective and preventive action governance
+
+- Define action records with finding linkage, intended outcome, accountable owner role, authority, dependencies, scope, priority, due date and measurable acceptance criteria.
+- Separate immediate containment, correction of the observed defect, corrective action addressing root cause and preventive action addressing analogous paths.
+- Require impact analysis for proposed changes across security, availability, data integrity, retention, rights workflows and supplier dependencies.
+- Specify verification evidence before implementation and independent retest after implementation; do not treat a ticket closure or code merge as proof of effectiveness.
+- Track overdue, blocked, rejected, partially implemented and superseded actions without silently closing them.
+- No owner, action, due date, implementation or remediation approval was assigned.
+
+### 7. Remediation evidence, retest and closure
+
+- Bind remediation evidence to exact change/version, configuration, environment, affected flow, test fixture, test method, execution window and population coverage.
+- Require regression tests for the original failure, boundary and negative cases, adjacent flows, concurrency/failure paths and relevant downstream copies.
+- Preserve failed and intermittent retests; a later pass does not erase earlier adverse evidence.
+- Define closure prerequisites: scope understood or bounded, root cause addressed or explicitly unresolved, actions completed, independent verification accepted, residual risk recorded and competent closure authority identified.
+- Distinguish CLOSED, PARTIALLY_REMEDIATED, RISK_ACCEPTED, DEFERRED, BLOCKED, FALSE_POSITIVE_SUBSTANTIATED, DUPLICATE_LINKED and REOPENED states with evidence-backed transition rules.
+- Do not close on supplier attestation, primary-store success or absence of subsequent alerts alone.
+- No remediation evidence, retest or closure decision was produced.
+
+### 8. Exceptions, compensating controls and residual-risk acceptance
+
+- Require each exception to identify the specific control, scope, rationale, business necessity, affected population, risk analysis, compensating controls, owner, approver, start date, expiry and review cadence.
+- Prohibit self-approval where role separation or independent challenge is required; approval must derive from an independently established mandate.
+- Define measurable compensating-control performance and evidence requirements; a policy statement is not an operating control.
+- Require automatic expiry or explicit reauthorization; prohibit silent renewal and indefinite exceptions.
+- Keep residual-risk acceptance distinct from legal compliance, incident closure, control effectiveness and authorization to process data.
+- Escalate risk beyond tolerance, unowned risk, expired exceptions and failed compensating controls; preserve dissent and rejected acceptance.
+- No exception, compensating control, risk acceptance or authority delegation was created.
+
+### 9. Disputes, false positives/negatives and supplier findings
+
+- Provide a challenge route for affected control owners, independent reviewers and reporting parties without allowing the subject of a finding to erase its provenance.
+- Require evidence-based false-positive disposition, including the tested scope, alternative explanation, reviewer and residual uncertainty.
+- Treat false negatives, missed detection and coverage gaps as findings in their own right; assess monitoring blind spots and denominator integrity.
+- Link supplier-originated findings to affected interfaces, data flows, subprocessors, contract obligations and independent corroboration status.
+- Preserve unresolved disputes and competing assessments; escalation must not convert disagreement into an unsupported consensus.
+- No dispute, supplier notice or false-positive/negative determination was processed.
+
+### 10. Recurrence, trend and management reporting
+
+- Define recurrence by shared root cause, control family, affected flow, tenant boundary or supplier dependency, not only identical ticket text.
+- Report open/overdue findings, age, severity, affected scope, repeat rate, action effectiveness, exception age, retest outcomes and unresolved evidence gaps.
+- Preserve denominators and cohort definitions; distinguish counts of findings, incidents, affected records, affected individuals and test cases.
+- Guard against metric gaming through duplicate merging, severity downgrades, premature closure, denominator changes or exclusion of inaccessible systems.
+- Require independent challenge of high-impact trends and management assertions.
+- No metrics were populated and no management assurance claim was issued.
+
+### 11. Mapping to governance and assurance envelopes
+
+| Control family / envelope | Findings and remediation relationship |
+|---|---|
+| CGI-01–CGI-38 | Finding identity, provenance, temporal integrity, authority, evidence lineage and claim traceability. |
+| SCG-01–SCG-120 | Schema, identity, authorization, completeness, negative evidence and population boundaries. |
+| SCG-121–SCG-216 | Evidence validity, revocation, monitoring, change and supplier assurance. |
+| SCG-217–SCG-232 | Privacy/data lifecycle and records foundations. |
+| SCG-233–SCG-280 | Security, threat, incident, operational and recovery finding interfaces. |
+| SCG-281–SCG-312 | Decision rights, architecture, risk oversight and acceptance authority. |
+| SCG-313–SCG-408 | Evidence integration, metrics, independent sampling, findings and corrective action foundations. |
+| SCG-409–SCG-456 | Policy, obligation applicability and supplier commitments. |
+| SCG-457–SCG-520 | Risk treatment, resilience, crisis and workforce competence. |
+| SCG-521–SCG-552 | Knowledge, records, retention and disposition. |
+| SCG-553–SCG-568 | Rights-request scope, propagation and residual-data verification. |
+| SCG-569–SCG-584 | Privacy governance, ROPA, DPIA, purpose and processor accountability. |
+| SCG-585–SCG-600 | Technical privacy controls and engineering assurance. |
+| SCG-601–SCG-616 | Synthetic verification, evidence admissibility, test coverage and control-effectiveness boundaries. |
+| SCG-617–SCG-632 | Privacy finding intake, triage, severity, remediation, exception and closure governance. |
+| CG-01–CG-07 | Claims bounded by authority, population, provenance, uncertainty and independent corroboration. |
+| G0-01–G0-14 / G0-05 | Governance design grants no authority; G0-05 remains the constituting-authority hard blocker. |
+| EP-01–EP-09 | No evidence collection, containment or remediation execution is authorized. |
+| CB-01–CB-07 | Separate intake, assessment, decision, action, evidence custody, review and acceptance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | Existing request/test envelopes remain unissued, unexecuted and unauthorized. |
+| Stage 134–170 | Preserve reporting, custody, privacy governance, engineering and verification constraints. |
+| D16 | No D16, installer-design entry, implementation or production authority is granted. |
+
+### 12. Synthetic-only finding and remediation scenarios
+
+These abstract cases are specifications only. None was executed and none represents an actual MysticOS finding, incident, individual, supplier or test result.
+
+| ID | Synthetic scenario | Required governance outcome |
+|---|---|---|
+| **SCG-617** | A monitoring alert lacks source and time provenance. | Preserve as unverified intake; request provenance without inventing missing facts. |
+| **SCG-618** | Two teams merge similar reports and discard one evidence history. | Link related records while retaining independent observations and custody. |
+| **SCG-619** | A finding affects an unknown number of tenants due to incomplete logs. | Record population as unknown; prohibit zero-impact inference and escalate scope uncertainty. |
+| **SCG-620** | A technical severity score is used as a legal breach-notification decision. | Separate technical classification from competent legal/reportability determination. |
+| **SCG-621** | A defect is downgraded because no complaint has been received. | Reject absence-of-complaint as proof of no impact; reassess using exposure and uncertainty. |
+| **SCG-622** | A containment proposal disables a shared service without dependency analysis. | Require authorized blast-radius, availability and rollback assessment before action. |
+| **SCG-623** | A corrective action patches one endpoint but leaves a shared library defect. | Require common-mode and adjacent-flow root-cause coverage. |
+| **SCG-624** | A code merge is marked as proof of remediation effectiveness. | Require version-bound evidence and independent retest against acceptance criteria. |
+| **SCG-625** | A passing rerun overwrites a previous intermittent failure. | Preserve both outcomes and investigate race/intermittent behavior. |
+| **SCG-626** | An exception has no expiry or independent approver. | Reject indefinite/self-approved exception; require mandate, scope, expiry and review. |
+| **SCG-627** | A compensating control exists only in policy text. | Treat operational effectiveness as unverified until supported by evidence. |
+| **SCG-628** | A supplier reports deletion complete without downstream scope evidence. | Keep supplier completion unverified pending scoped corroboration. |
+| **SCG-629** | A disputed finding is silently closed by its control owner. | Preserve challenge and provenance; require independent disposition authority. |
+| **SCG-630** | A false-positive label is assigned without recording the tested scope. | Reject unsupported disposition; require evidence, alternative explanation and reviewer. |
+| **SCG-631** | A dashboard shows fewer findings after changing the denominator. | Preserve denominator history and require independent metric challenge. |
+| **SCG-632** | A recurring defect is closed as isolated because ticket text differs. | Correlate root cause/control path and assess systemic recurrence before closure. |
+
+### 13. Stage 171 findings and disposition
+
+- Specified privacy finding intake, provenance, record integrity, triage, affected-scope/population assessment and severity decision boundaries.
+- Defined containment and incident/notification interfaces without conflating technical response with legal determinations.
+- Added root-cause/common-mode analysis, corrective/preventive action governance, remediation evidence, independent retest and closure criteria.
+- Defined exception, compensating-control, residual-risk acceptance, dispute, supplier finding, false-positive/negative, recurrence and management-reporting requirements.
+- Added synthetic-only SCG-617–SCG-632. No actual finding, incident, population assessment, containment, notification, remediation, retest, exception, risk acceptance or evidence collection occurred.
+- No owner, approver, legal determination, risk acceptance or closure authority was selected. No control was rated effective and no compliance claim was issued.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query, technical test or CI activity occurred.
+
+**Stage 17.8.25.171: CROSS-PLANE PRIVACY FINDING INTAKE, PROVENANCE, TRIAGE, POPULATION/SCOPE, SEVERITY, CONTAINMENT INTERFACES, ROOT-CAUSE/COMMON-MODE ANALYSIS, CORRECTIVE/PREVENTIVE ACTION, REMEDIATION EVIDENCE, INDEPENDENT RETEST, CLOSURE, EXCEPTION/COMPENSATING CONTROL, RESIDUAL-RISK ACCEPTANCE, DISPUTES, SUPPLIER FINDINGS, FALSE-POSITIVE/NEGATIVE, RECURRENCE AND REPORTING GOVERNANCE SPECIFIED. SCG-617–SCG-632 SPECIFIED ONLY; NO ACTUAL FINDING OR REMEDIATION EXECUTION. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.172
+
+Perform a bounded **cross-plane privacy assurance governance, independent oversight, audit-program and management-review effectiveness audit**: define assurance independence, mandate and competence; risk-based audit universe and coverage; audit planning, criteria, sampling and workpapers; evidence challenge and quality review; management review inputs/outputs; decision/action tracking; independence conflicts; assurance-provider oversight; reporting and escalation; follow-up and continual-improvement loops. Map to CGI-01–CGI-38, SCG-01–SCG-632, CG-01–CG-07, G0/EP/CB/AT and Stage 134–171 envelopes. Documentation and GitHub main only; no audit execution, evidence collection, management review, assurance opinion, source/config/runtime change, test execution, deployment, access change, D16 authorization or implementation.
