@@ -8367,3 +8367,281 @@ These are specification fixtures only. They were not executed, and do not repres
 ### Next stage — 17.8.25.138
 
 Perform a bounded **cross-plane time, event ordering, freshness and revocation-propagation assurance audit**: specify trusted-time source provenance, clock uncertainty and drift, event-time versus observation-time semantics, monotonic sequence/cursor integrity, causal ordering across planes, replay and backdating detection, freshness windows, delayed/offline event reconciliation, temporal policy evaluation, revocation effective-time semantics and cross-plane checkpoint consistency. Analyze shared time services, timestamp authority compromise, clock rollback, leap/timezone ambiguity, delayed queues and common sequencing infrastructure as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-88, CG-01–CG-07, G0/EP/CB/AT and Stage 134–137 report/custody/control-plane/identity envelopes. Documentation and GitHub main only; no time-source discovery, live clock inspection, provider query, identity/account access, credential/key operation, policy change, backup/restore, tests, D16 authorization or implementation.
+
+
+---
+
+## Stage 17.8.25.138 — Cross-plane time, event ordering, freshness and revocation-propagation assurance audit
+
+**Scope:** bounded documentation-only specification for temporal provenance and ordering across evidence, metadata, custody, audit, cryptographic, identity, administrative and independent-assurance planes. This stage defines how time claims, event ordering, freshness, replay resistance and revocation timing are represented and challenged. It does not inspect live clocks, time services, logs, queues, timestamp authorities, provider configurations or runtime state.
+
+### 1. Temporal assertion model
+
+A timestamp is a claim with provenance and uncertainty, not a self-authenticating fact. Every material event SHOULD distinguish at least:
+
+- **Event time:** when the source asserts that the underlying event occurred.
+- **Observation/receipt time:** when a receiving system first observed or accepted the event.
+- **Record/commit time:** when the event was durably recorded in the relevant ledger or store.
+- **Effective time:** when a mandate, policy, revocation, hold or other state transition is declared to take effect.
+- **Processing time:** when a downstream consumer evaluated or acted on the event.
+- **Verification time:** when an independent verifier checked the event or its temporal dependencies.
+
+These fields MUST NOT be collapsed into one generic `timestamp`. Each carries a clock/source reference, precision, uncertainty interval, time scale/format, timezone/offset where applicable, and derivation method. A later observation does not prove a later event occurrence; an earlier event-time assertion does not establish that the receiver knew of it at that time.
+
+A temporal claim MUST bind source principal/workload, issuer, event ID, source sequence/cursor, clock identity, timestamp authority/reference, capture method, uncertainty and integrity/custody references. Missing provenance yields UNVERIFIED or INDETERMINATE, not an inferred UTC timestamp.
+
+### 2. Trusted-time source provenance and independence
+
+A time-source assurance record SHOULD identify:
+- Source/service identity, operator/issuer and declared trust domain.
+- Time scale and representation, synchronization method and source hierarchy.
+- Authentication/integrity mechanism and key/trust-root dependencies.
+- Advertised precision, measured/declared uncertainty, holdover behavior and failure indications.
+- Polling/observation interval, last successful synchronization and source-selection history.
+- Administrative, network, identity, key, monitoring and audit dependencies.
+- Independent corroboration source and disagreement/exception record.
+
+Time-source independence is not established by multiple endpoints if they inherit one upstream authority, one administrator, one key, one network path, one control plane or one monitoring/audit backend. Shared time services can create correlated errors across every plane, making apparently consistent timestamps mutually reinforcing but not independent.
+
+No time protocol, provider, authority, precision target, synchronization interval, clock appliance or operational configuration is selected in this stage. A timestamp signature proves only the bounded assertion made by the signing authority; it does not prove the authority's clock was correct or independent.
+
+### 3. Clock uncertainty, drift and discontinuity
+
+Temporal comparisons MUST account for uncertainty rather than treating timestamps as exact points. Represent a time observation as a bounded interval or equivalent declared uncertainty model. If intervals overlap, strict ordering may be unresolved even where displayed timestamp strings differ.
+
+The assurance record distinguishes:
+- Offset from a declared reference and its uncertainty.
+- Drift/rate estimate and observation window.
+- Synchronization age and holdover state.
+- Clock step, slew, rollback, reset, restart and source-switch events.
+- Leap-second or time-scale conversion handling.
+- Local timezone and daylight-saving conversion provenance.
+- Monotonic-clock domain and reset/reboot boundary.
+
+Wall-clock time and monotonic elapsed-time counters serve different purposes. Monotonic counters can support within-domain duration/order but do not independently establish UTC or cross-host chronology. Reboot, suspend/resume, virtualization migration and counter-domain changes require explicit continuity boundaries.
+
+Clock rollback, unexplained forward jumps, discontinuities, contradictory sources or uncertainty exceeding the applicable policy bound MUST create temporal exceptions. Systems must not silently clamp, rewrite or normalize anomalous times in a way that destroys original values. Preserve raw source value and separately record normalized interpretation and conversion method.
+
+### 4. Event identity, sequence and cursor integrity
+
+Each event stream MUST declare its stream identity, producer identity, sequence/cursor semantics, reset/epoch behavior, partitioning model and completeness boundary. Sequence numbers are meaningful only within their declared stream and epoch; they are not global time.
+
+Required controls include:
+- Stable event IDs and producer/stream identity.
+- Monotonic sequence or cursor progression within a declared epoch.
+- Explicit gap, duplicate, replay, reset and wraparound detection.
+- Durable predecessor/parent references where the event model supports them.
+- Consumer offsets, acknowledgements and retry/idempotency semantics.
+- Partition/merge/fork representation without silently selecting one history.
+- Independent checkpoint coverage for critical event ranges.
+
+A missing sequence interval is a coverage gap, not proof that no event occurred. A repeated ID or sequence may indicate replay, retry, producer reset or malicious duplication; preserve competing observations until reconciled. A sequence counter controlled by the same administrator who can rewrite the stream is not an independent integrity anchor.
+
+### 5. Causal ordering across planes
+
+Cross-plane ordering MUST distinguish causality from wall-clock sorting. Use explicit causal references where available: parent event, request/correlation ID, transaction ID, source cursor, checkpoint range, message/receipt reference and producer/consumer acknowledgement.
+
+A valid causal chain may establish that event B depends on event A even when their wall-clock intervals overlap or are skewed. Conversely, timestamps that appear ordered do not prove causality or delivery. Concurrent events MUST remain concurrent/partially ordered when evidence cannot establish a total order.
+
+The model SHOULD record:
+- Producer event and sequence.
+- Handoff/message identity and durable enqueue receipt.
+- Receiver observation/receipt and consumer sequence.
+- Processing outcome and commit reference.
+- Retry, duplicate, dead-letter, timeout and reconciliation events.
+- Cross-plane checkpoint or independent witness reference.
+
+Do not manufacture a single global ordering by sorting untrusted timestamps. Any total-order projection must disclose tie-break rules, uncertainty, missing streams and causal assumptions.
+
+### 6. Freshness and temporal validity
+
+Freshness is a policy-bounded relation between the time a claim was issued/observed and the time it is relied upon. It is not implied by a recent-looking timestamp.
+
+A freshness decision MUST bind:
+- Claim type and subject/resource scope.
+- Issuer and source event/version.
+- Reference time and the clock/uncertainty basis used.
+- Applicable freshness policy ID/version and evaluator version.
+- Maximum permitted age or validity interval as defined by an authenticated policy.
+- Revocation/compromise state and last successful refresh/check.
+- Cache age, synchronization lag and offline status.
+- Decision result, reason and next reevaluation trigger.
+
+This stage chooses no duration, tolerance or policy threshold. If the applicable policy or reference clock is unavailable, stale data must not silently become fresh. Freshness is evaluated separately for identity/mandate, authorization, evidence metadata, custody state, key status, hold/retention, reviewer eligibility and source observations; one fresh plane does not refresh another.
+
+A cached assertion may remain cryptographically valid while semantically stale because its mandate, policy, key, principal, evidence version or revocation state has changed. Every dependent claim must identify which freshness dimensions were checked and which remain unknown.
+
+### 7. Replay, backdating and temporal forgery
+
+Replay detection MUST use more than timestamp recency. Relevant bindings include event ID, nonce/challenge where applicable, stream epoch/sequence, issuer, subject, audience, request context, predecessor and already-consumed state.
+
+Backdating indicators include:
+- Event-time materially earlier than receipt/record time without a supported offline explanation.
+- Newly created records inserted into an already checkpointed interval.
+- Sequence progression inconsistent with claimed occurrence order.
+- Signature or policy version created after the asserted effective time.
+- Timestamp authority/source changes immediately before or after a privileged action.
+- Repeated event payloads with altered timestamps or identity context.
+- Clock rollback, stale token reuse or unexplained timestamp normalization.
+
+Preserve original bytes, asserted times, receipt times, signatures and checkpoint references. Do not repair suspicious timestamps in place. Mark affected claims CONFLICTED/STALE/INDETERMINATE and identify the exact dependent reports, attestations, custody transfers, authorization decisions and revocation conclusions.
+
+### 8. Delayed, offline and out-of-order event reconciliation
+
+Offline producers, delayed queues and partitioned consumers create legitimate late arrival as well as opportunities for omission and replay. Every stream must declare whether ordering is source order, arrival order, processing order or causal order.
+
+Reconciliation SHOULD:
+1. Preserve the original event payload and source-time assertion.
+2. Record first-observed and durable-record times independently.
+3. Validate producer identity, stream epoch, sequence/cursor and causal references.
+4. Identify gaps, duplicates, retries, expired assertions and conflicting versions.
+5. Compare against independent checkpoints and other plane receipts.
+6. Reevaluate freshness, mandate, policy and revocation state at the relevant decision time and at current review time.
+7. Preserve unresolved branches and late-arriving events without overwriting prior projections.
+8. Record deterministic reconciliation inputs, policy/evaluator versions and resulting projection digest.
+
+Arrival after a checkpoint does not automatically make an event false; it does require an explicit late-event treatment. A consumer cannot infer stream completeness from an empty queue or a high-water mark unless the producer's coverage and acknowledgement semantics are independently established.
+
+### 9. Temporal policy evaluation and historical decisions
+
+Policy evaluation must identify which time is relevant to each rule: event time, receipt time, decision time, effective time or current verification time. A policy MUST explicitly define this choice for validity, expiry, revocation, hold, retention and emergency authority.
+
+Historical decisions preserve the exact temporal inputs and policy/evaluator versions used when made. Current re-evaluation is a separate record and must not rewrite the historical decision. Where a later-discovered event is effective before an earlier decision, the system must record a retroactive conflict and apply the authenticated policy's consequence; it must not silently retimestamp the original decision.
+
+Time uncertainty that straddles an expiry, revocation or authorization boundary prevents a confident ordering claim unless the policy defines a conservative resolution. No policy threshold or legal effect is inferred by this stage.
+
+### 10. Revocation effective time and propagation
+
+Revocation records MUST distinguish:
+- Authority decision time.
+- Declared effective time.
+- Source publication/commit time.
+- First observation time at each enforcement point.
+- Application time and acknowledgement.
+- Session/token/cache invalidation time.
+- Independent verification/checkpoint time.
+
+The revocation record binds target principal/mandate/credential/key/session/policy, authority and mandate, reason, scope, effective-time semantics, source sequence, policy version and downstream dependency graph.
+
+A revocation may be authorized at one time but become enforceable at different times across disconnected or delayed enforcement points. The assurance report must disclose the propagation interval and all unknown/unacknowledged targets. No single global effective time or complete revocation claim is valid unless the governing policy defines it and coverage is independently evidenced.
+
+A late-arriving revocation MUST trigger reevaluation of decisions and actions whose relevant temporal interval overlaps its effective interval. Preserve both the original decision-time view and the current knowledge view. Do not erase historical actions or falsely claim that a disconnected verifier received information it could not have observed.
+
+### 11. Cross-plane checkpoints and temporal consistency
+
+A multi-plane checkpoint MUST declare a consistency vector rather than one unqualified timestamp. The vector identifies each included plane/stream, source epoch, high-water sequence/cursor, observed time interval, receipt/commit reference, known gaps and checkpoint cut semantics.
+
+A checkpoint is not globally consistent merely because its component timestamps are close. Cross-plane consistency requires explicit causal/dependency coverage—for example, evidence acquisition receipt, metadata registration, custody event, authorization decision, audit record and independent witness receipt.
+
+Checkpoint validation MUST detect:
+- Missing or duplicated stream intervals.
+- Incompatible source epochs or cursor resets.
+- Causal dependency omitted from the cut.
+- Conflicting clocks or uncertainty intervals.
+- Late events that fall before the claimed cut under the applicable semantics.
+- Forked checkpoints, backdated inserts and rewritten history.
+- Revocation/hold/policy events omitted from a restored or replicated view.
+
+If a complete consistent cut cannot be established, report the exact partial coverage and leave aggregate temporal completeness UNVERIFIED/INDETERMINATE.
+
+### 12. Common-mode temporal failure analysis
+
+| Shared dependency / failure | Assurance consequence |
+|---|---|
+| All planes use one time service under one administrator | Cross-plane timestamp agreement is not independent corroboration. |
+| Timestamp authority key and clock administration share one control plane | Signed timestamps may share one compromise domain. |
+| Wall clocks are rolled back after privileged activity | Event chronology and freshness become CONFLICTED; preserve monotonic/receipt evidence if available. |
+| One queue or broker assigns all sequence numbers and can rewrite history | Sequence continuity is not an independent event-integrity proof. |
+| Consumer uses arrival order as event order | Delayed/out-of-order events can produce false chronology and stale authorization. |
+| Offline revocation is omitted from a restored identity cache | Restored authorization state may be stale; no current-access claim. |
+| Timezone/DST conversion loses original offset or zone | Local-time interpretation is ambiguous; retain raw value and conversion provenance. |
+| One monitoring backend supplies both time-health and audit evidence | Time-source health and audit completeness share a common failure domain. |
+| Checkpoint signs a high-water mark without proving stream coverage | Missing events can be hidden behind apparently valid checkpoint metadata. |
+| All systems normalize anomalous timestamps in place | Original evidence and temporal anomaly detection are destroyed. |
+
+Common-mode analysis MUST map time authorities, administrators, signing keys, networks, queues, sequencing services, monitoring, backup/restore, identity and audit dependencies across all eight Stage 136 planes. Multiple timestamps are not independent if their source and failure domains are shared.
+
+### 13. Temporal assurance states and invalidation
+
+Use explicit temporal states:
+- **ORDERED:** causal or sequence evidence establishes the declared order within a bounded stream/scope.
+- **PARTIALLY_ORDERED:** some causal relations are established; concurrent or unresolved events remain unordered.
+- **TIME_BOUNDED:** event time is supported only within a declared uncertainty interval.
+- **FRESH_WITHIN_POLICY:** required freshness dimensions meet a pinned, authenticated policy at a stated reference time.
+- **STALE:** freshness interval or validity has expired, or required refresh/revocation check is overdue.
+- **LATE_ARRIVAL:** observation/receipt occurred after the declared event or checkpoint interval.
+- **GAP/INCOMPLETE:** one or more source intervals or acknowledgements are missing.
+- **CONFLICTED:** timestamps, sequences, checkpoints or causal claims disagree.
+- **INDETERMINATE:** available provenance cannot establish the temporal claim.
+- **NOT_EVALUATED:** no authorized evaluation was performed.
+
+Compromise or failure of a time authority, sequence issuer, event broker, clock administrator, checkpoint signer or temporal policy evaluator invalidates dependent chronology/freshness claims within the affected scope and interval. Revalidation must trace dependencies into authorization decisions, revocation conclusions, custody events, reviewer attestations, reports and decisions. A later healthy clock does not retroactively validate an untrusted interval.
+
+### 14. Mapping to assurance controls and prior envelopes
+
+| Control family / envelope | Temporal assurance obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind event time, receipt/commit time, stream epoch/sequence, uncertainty and causal dependencies to existing graph/schema/lineage invariants. |
+| SCG-01–SCG-20 | Preserve schema, temporal consistency and graph-ordering specifications; no execution is claimed. |
+| SCG-21–SCG-32 | Apply exception, challenge, anti-masking and completeness rules to gaps, late events and conflicting histories. |
+| SCG-33–SCG-44 | Pin time provenance, checkpoint cut, policy/evaluator version and temporal validity in report/decision envelopes. |
+| SCG-45–SCG-58 | Bind acquisition, custody transfer, hold, retention and disposition events to source/receipt/commit times and sequence provenance. |
+| SCG-59–SCG-72 | Extend custody/control-plane, trust-root, backup/restore and replication assurance to time and sequencing dependencies. |
+| SCG-73–SCG-88 | Evaluate mandate validity, authorization, reviewer eligibility and revocation against pinned temporal inputs and knowledge-time boundaries. |
+| CG-01–CG-07 | Add trusted-time provenance, uncertainty, event sequence, causal links, freshness and cross-plane checkpoint coverage to relevant proof bundles. |
+| G0-01–G0-14 | Time authority and temporal policy require competent authenticated governance; timestamps cannot bootstrap constituting authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Provenance, temporal consistency, completeness, independence and reproducibility require independently challengeable time/sequence evidence. |
+| CB-01–CB-07 | Separate time-source administration, timestamp signing, event sequencing, queue administration, audit custody and independent verification. |
+| AT-01–AT-10 | No clock/time-source inspection, policy query, queue access, revocation operation, backup/restore or temporal runtime test is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no time authority, provider, broker or administrator is contacted. |
+| Stage 134 report/decision envelopes | Preserve event-time/knowledge-time distinction, uncertainty, checkpoint cut and temporal policy version for each historical claim. |
+| Stage 135 evidence/custody envelopes | Bind acquisition and custody event chronology to original source time, receipt time, commit time and sequence/custody references. |
+| Stage 136 custody/control-plane envelopes | Treat time, sequencing, checkpoint and audit services as dependencies with explicit trust/failure-domain separation. |
+| Stage 137 identity/authorization envelopes | Evaluate mandate validity, session freshness, policy validity and revocation at declared temporal reference points; preserve late-event reevaluation. |
+| D16 | No temporal assurance specification grants D16, installer-design entry or production authority. |
+
+### 15. Synthetic-only temporal conformance matrix
+
+These are specification fixtures only. None was executed; they do not describe observed clocks, event streams, queues or revocation systems.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-89** | Two planes report matching timestamps but depend on one administrator-controlled time source. | No independent temporal corroboration; disclose shared root. |
+| **SCG-90** | Event-time precedes a decision, but first receipt occurs after the decision and no prior delivery evidence exists. | Preserve event-time/knowledge-time distinction; do not claim the decision-maker knew the event. |
+| **SCG-91** | Clock rollback makes a newly recorded privileged event appear earlier than an existing checkpoint. | Detect temporal conflict; preserve raw values and invalidate dependent ordering claims. |
+| **SCG-92** | Two event timestamps differ, but uncertainty intervals overlap. | Do not assert strict chronological order; classify as partially ordered or time-bounded. |
+| **SCG-93** | Stream sequence skips an interval while the producer reports successful completion. | Mark coverage gap; require independent reconciliation before completeness claim. |
+| **SCG-94** | A valid event payload and signature are replayed with a new receipt timestamp. | Detect duplicate/replay using event identity, sequence and consumed-state evidence. |
+| **SCG-95** | A producer resets its sequence counter without declaring a new stream epoch. | Treat stream continuity as conflicted; do not merge sequences silently. |
+| **SCG-96** | Delayed queue delivery causes an event to arrive after a downstream checkpoint cut. | Preserve late arrival and reconcile against cut semantics without rewriting history. |
+| **SCG-97** | Daylight-saving conversion removes the original offset and zone from a local timestamp. | Temporal interpretation is ambiguous; retain raw timestamp and require conversion provenance. |
+| **SCG-98** | A freshness decision uses a cached mandate but omits current revocation status and cache age. | Freshness is not established; authorization remains stale/indeterminate. |
+| **SCG-99** | Revocation is effective under policy before a disconnected enforcement point receives it. | Disclose propagation gap; reevaluate affected actions and do not claim global enforcement. |
+| **SCG-100** | A restored identity cache omits a revocation recorded after the backup cut. | Reject restored state as current authority; reconcile post-cut events and dependent sessions. |
+| **SCG-101** | A signed timestamp is valid but its authority's clock and signing key share the same compromised administrator. | Signature alone does not establish trusted time; temporal claim is compromised/indeterminate. |
+| **SCG-102** | Cross-plane checkpoint includes close timestamps but omits a causal predecessor event. | Reject global consistency claim; expose incomplete causal cut. |
+| **SCG-103** | Historical authorization is silently reevaluated using a newer policy and current clock. | Preserve original decision inputs; create a separate current reevaluation record. |
+| **SCG-104** | A time source recovers after an interval of unknown offset and drift. | Do not retroactively certify the uncertain interval; bound and retain affected claims as indeterminate. |
+
+### 16. Stage 138 findings and disposition
+
+- Defined event-time, observation/receipt-time, record/commit-time, effective-time, processing-time and verification-time as distinct temporal assertions.
+- Specified trusted-time provenance, uncertainty intervals, clock drift/holdover, discontinuity, monotonic-clock boundaries and timezone/time-scale conversion provenance.
+- Defined event IDs, stream epochs, sequence/cursor integrity, gap/duplicate/replay detection and causal ordering across planes.
+- Prohibited manufacturing global chronology from untrusted wall-clock sorting; concurrent or unresolved events remain partially ordered.
+- Specified policy-pinned freshness evaluation, replay/backdating detection, delayed/offline reconciliation and historical-versus-current temporal evaluation.
+- Defined revocation decision/effective/publication/observation/application/acknowledgement times and explicit propagation uncertainty.
+- Specified cross-plane checkpoint consistency vectors and common-mode analysis for shared time services, timestamp authorities, queues, sequencing, monitoring and audit.
+- Added SCG-89–SCG-104 as synthetic-only temporal cases. No case was executed and no live temporal state was observed.
+- No time source, clock, timestamp authority, queue, event stream, checkpoint, policy, provider, administrator, protocol, precision target or freshness threshold was selected or validated.
+- No live clock, log, queue, time service, identity provider, account, credential, policy or revocation state was inspected or changed.
+- No test/gate, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.138: CROSS-PLANE TIME, EVENT ORDERING, FRESHNESS AND REVOCATION-PROPAGATION REQUIREMENTS SPECIFIED. TEMPORAL PROVENANCE/UNCERTAINTY, CLOCK DRIFT, EVENT/RECEIPT/COMMIT/EFFECTIVE-TIME SEMANTICS, SEQUENCE/CURSOR INTEGRITY, CAUSAL ORDERING, REPLAY/BACKDATING, FRESHNESS, OFFLINE RECONCILIATION, REVOCATION TIMING AND CROSS-PLANE CHECKPOINT CONSISTENCY DEFINED. SCG-89–SCG-104 SPECIFIED ONLY; NO LIVE TIME OR EVENT STATE ACCESSED; NO TESTS RUN. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.139
+
+Perform a bounded **cross-plane data completeness, reconciliation and negative-evidence assurance audit**: specify declared source universes, acquisition boundaries, expected-versus-observed inventories, pagination/cursor exhaustion, tombstones and deletion visibility, partial/failed extraction, duplicate and orphan detection, independent count/digest reconciliation, coverage denominators, unknown/unreachable sources, negative-evidence limits and completeness claim qualification. Analyze shared inventory APIs, common filters, hidden partitions, retention expiry, provider-side omission and one-sided reconciliation as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-104, CG-01–CG-07, G0/EP/CB/AT and Stage 134–138 report/custody/control-plane/identity/temporal envelopes. Documentation and GitHub main only; no live source discovery, provider query, evidence acquisition, account access, data enumeration, deletion/restore, tests, D16 authorization or implementation.
