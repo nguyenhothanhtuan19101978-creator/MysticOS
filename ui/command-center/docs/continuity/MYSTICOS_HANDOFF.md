@@ -10250,6 +10250,211 @@ These are specification fixtures only. None was executed; none describes an actu
 
 **Stage 17.8.25.145: CROSS-PLANE SUPPLIER/SERVICE IDENTITY, DEPENDENCY PROVENANCE, ATTESTATION RELIANCE, CONTRACTUAL CONTROL BOUNDARIES, ADVISORY INTAKE, FOURTH-PARTY/CONCENTRATION RISK, DATA HANDLING, EXIT/PORTABILITY AND CONTINUITY REQUIREMENTS SPECIFIED. SCG-201–SCG-216 SPECIFIED ONLY; NO SUPPLIER, DEPENDENCY OR EXTERNAL SERVICE WAS INSPECTED OR CONTACTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.146
+### Stage 17.8.25.146 — Cross-plane data governance, privacy, information lifecycle and records assurance
 
-Perform a bounded **cross-plane data governance, privacy, information lifecycle and records-assurance audit**: specify data classification and ownership, purpose limitation, collection minimization, lawful/authorized processing basis as a governance evidence requirement, data lineage and transformation, access/use constraints, retention and disposition, deletion verification, subject/request handling where applicable, data quality and correction, residency/transfer boundaries, sensitive-data exposure controls, records/legal-hold governance, and downstream propagation of corrections/deletions. Analyze purpose creep, shadow copies, derived-data leakage, re-identification, incomplete deletion, retention conflicts, unauthorized secondary use, lineage breaks and common-mode access/administrative roots. Map to CGI-01–CGI-38, SCG-01–SCG-216, CG-01–CG-07, G0/EP/CB/AT and Stage 134–145 envelopes. Documentation and GitHub main only; no personal/production data access, privacy/legal determination, data classification of live records, data export, subject request, deletion, retention mutation, service access, test, D16 authorization or implementation.
+**Audit boundary:** This is a documentation-only control-design audit based on the current handoff and declared assurance envelopes. It does not inspect personal, confidential or production data; classify live records; determine legal compliance; access a service; or perform collection, export, correction, retention mutation or deletion. Requirements below are assurance criteria, not findings about the current implementation or any actual data set.
+
+#### 1. Data governance authority, ownership and accountability
+
+Every governed data domain MUST have an accountable owner, delegated steward, system-of-record designation, processing/service operator, permitted decision authority and escalation path. Ownership of a system, database, file, account or infrastructure resource MUST NOT be treated as ownership or authority over every data item held within it.
+
+The governance record MUST bind:
+- Data-domain and record-class identity, scope and version.
+- Accountable owner/steward and independently established mandate.
+- Source/system of record, custodial operator and processors or equivalent parties.
+- Approved purposes, permitted users/roles, recipients and prohibited uses.
+- Classification scheme/version, rationale, handling requirements and review interval.
+- Applicable retention trigger, disposition authority, legal/operational holds and exceptions.
+- Provenance, lineage, quality status, effective time and known uncertainty.
+- Downstream systems, derived data, replicas, exports and evidence consumers.
+
+A role label, repository permission, database administrator privilege or supplier contract MUST NOT independently establish authority to determine purpose, disclose, repurpose, retain or dispose of data. Unassigned ownership, conflicting mandates and unknown data domains remain OPEN/UNKNOWN; they MUST NOT be resolved by defaulting to the most privileged operator.
+
+#### 2. Classification, minimization and purpose limitation
+
+Classification MUST be based on documented data characteristics and potential harm, with explicit treatment for personal, sensitive, confidential, regulated, operational, security, authentication, telemetry and derived/inferred information where relevant. The classification scheme MUST identify its authority, version, decision criteria, handling controls, downgrade/reclassification authority and review conditions.
+
+Collection and processing MUST be limited to data demonstrably necessary for a declared and authorized purpose. Each processing activity MUST state purpose, data elements, source, collection method, necessity rationale, recipients, retention trigger and downstream use. “May be useful later,” broad analytics, debugging convenience or technical availability are not sufficient purpose justifications.
+
+Purpose changes, secondary use, model/analytics use, cross-context combination, disclosure and creation of new inferred attributes MUST trigger a new compatibility/authority assessment before use. Consent, contract, legitimate interest, statutory basis or other legal concepts MUST NOT be presumed; their applicability requires competent jurisdiction-specific review outside this stage. A purpose record is not itself proof of lawful authority.
+
+Minimization MUST address collection, fields, precision, frequency, retention, replication, export, telemetry, support bundles and access. Where a reduced or transformed data set can meet the approved purpose, unnecessary source detail MUST remain excluded. Masking, pseudonymization, tokenization and aggregation MUST NOT be described as anonymization without a defensible re-identification assessment.
+
+#### 3. Data lineage, transformation and derived-data control
+
+The lineage graph MUST represent source records, ingestion events, transformations, joins, filters, enrichment, exports, copies, caches, indexes, reports, analytics, model inputs/outputs and downstream disclosures. Each node MUST have stable identity/version, custodian, location or service boundary, data classification, purpose, timestamps and integrity/provenance references. Each edge MUST record transformation or transfer type, actor/process identity, authorization, input/output versions, time and validation result.
+
+Derived data MUST retain traceable relationships to source data and inherited handling constraints unless an authorized, documented assessment establishes a different classification or permissible treatment. Aggregation, hashing, embedding, feature extraction, redaction or format conversion MUST NOT automatically sever lineage or obligations.
+
+The model MUST distinguish:
+- Source-of-record identity from a copied or cached representation.
+- Declared lineage from observed/verified lineage.
+- Transformation logic/version from the resulting data identity.
+- Data integrity from semantic correctness and completeness.
+- Provenance availability from authority to process or disclose.
+- De-identification assertion from measured re-identification risk.
+
+Missing upstream lineage, undocumented transformation, partial ingestion or unresolved join semantics MUST make dependent quality, deletion and purpose claims INDETERMINATE. A hash match proves byte identity only within its stated scope; it does not prove lawful collection, correct semantics, completeness or authorized use.
+
+#### 4. Access, use, disclosure and sensitive-data exposure
+
+Access policy MUST be purpose- and data-scope-aware, not merely role- or network-location-based. Authorization records MUST bind principal/workload identity, mandate, data domain, permitted operation, purpose, recipient, scope, effective interval, approval and revocation state. Read, query, export, bulk extraction, modification, deletion, onward disclosure and administrative access MUST be distinguished.
+
+Controls SHOULD address least privilege, separation of duties, just-in-time access where appropriate, strong authentication, controlled service identities, row/field-level restrictions where required, export controls, logging, break-glass limits and periodic recertification. Administrative capability MUST NOT imply legitimate purpose or unrestricted secondary use.
+
+Sensitive-data exposure analysis MUST include logs, traces, metrics, crash dumps, support bundles, screenshots, test fixtures, backups, temporary files, caches, search indexes, notification payloads, analytics and copied documents. Secret values and unnecessary personal data MUST NOT be replicated into assurance records; use stable references, redacted evidence and controlled access metadata.
+
+Disclosure records MUST identify sender, recipient, authority, data scope, purpose, transfer method, destination, time, safeguards, onward-transfer conditions and receipt/validation evidence. Unknown recipients, broad shared links, uncontrolled exports or unlogged support access MUST remain explicit unresolved exposure paths.
+
+#### 5. Data quality, correction and reconciliation
+
+Quality requirements MUST be defined per data domain and intended use: accuracy, completeness, consistency, validity, timeliness, uniqueness, referential integrity and fitness-for-purpose. Each metric MUST state its denominator, source universe, measurement method, thresholds/decision authority and known exclusions. A quality score MUST NOT conceal missing populations, unavailable sources, stale snapshots or unresolved conflicts.
+
+Correction workflows MUST preserve the original value/history where required, correction rationale, source evidence, requester/approver authority, effective time, affected records, transformation/replay impact and downstream notification/acknowledgment. Correction MUST NOT silently rewrite historical evidence or erase audit lineage.
+
+Conflicting records MUST be reconciled through a declared source-of-record and conflict-resolution policy. “Latest write wins,” successful synchronization or matching record counts are not independently sufficient proof of correctness. Unavailable sources, rejected updates, duplicates, tombstones and unpropagated corrections MUST be counted and dispositioned.
+
+#### 6. Retention, disposition, deletion and residual-copy verification
+
+Retention MUST be defined by data class and purpose with a clear trigger, duration or decision rule, authority, legal/operational hold interaction, exception, review cadence and disposition outcome. Retention MUST distinguish active records, replicas, indexes, caches, logs, exports, support copies, archives, backups and derived data. A system default, storage lifecycle setting or supplier statement is not proof that all copies follow the approved schedule.
+
+Disposition MUST identify exact data scope and versions, authority, method, execution evidence, residual-copy behavior and independent verification. Deletion claims MUST distinguish logical deletion, access revocation, cryptographic erasure, physical/media sanitization and expiry through backup lifecycle. These mechanisms are not interchangeable.
+
+Deletion closure MUST account for:
+- Primary records and system-of-record entries.
+- Replicas, read models, search indexes, caches and materialized views.
+- Exports, reports, downloaded files, support bundles and user-managed copies within the declared boundary.
+- Backups, snapshots, archives and disaster-recovery copies, including expiry windows.
+- Derived datasets, features, embeddings and other products where source influence remains traceable.
+- Supplier/subprocessor copies and onward recipients.
+- Legal holds, statutory retention and other documented exceptions.
+- Credentials, keys or access paths that can restore or expose disposed data.
+
+If a copy cannot be located, verified or immediately deleted because of a documented immutable backup/hold boundary, the record MUST disclose the residual state, access restriction, expiry trigger and compensating control. “Delete request accepted,” tombstone creation or UI disappearance MUST NOT be represented as complete deletion without scope-wide evidence. No deletion or retention change is performed in this stage.
+
+#### 7. Data-subject/request handling and rights-related workflow
+
+Where applicable under the governing policy and jurisdiction, request handling MUST define intake identity verification, authority/representation checks, request scope, applicable deadlines, search universe, exceptions, decision authority, response approval, fulfillment evidence and appeal/escalation. This specification does not determine which rights or legal deadlines apply to any person or jurisdiction.
+
+The search universe MUST include relevant processors, replicas, derived datasets, archives, exports and recipients within the declared boundary. A response MUST distinguish data found, not found, inaccessible, excluded, held, corrected, restricted, exported or deleted, with rationale and evidence. Identity verification MUST be proportionate and MUST NOT collect excessive additional information.
+
+Requests MUST NOT bypass security, evidence-preservation or legal-hold controls. Conflicts between a request and a hold, retention obligation, investigation or third-party boundary require competent review; neither automatic deletion nor indefinite retention may be presumed. No actual subject/request workflow is initiated or executed here.
+
+#### 8. Residency, transfers and processor boundaries
+
+Each processing and storage path MUST identify data categories, processing purpose, accountable parties, service/tenant, region or location evidence, transfer route, recipient/subprocessor, remote support access, replication, backup and onward-transfer behavior. Location assertions MUST be scoped to data type and service component; a tenant region setting does not establish the location of telemetry, support access, backups or all subprocessors.
+
+Transfer governance MUST record authorization, destination, recipient identity, safeguards, access boundary, onward-transfer conditions, retention, deletion and evidence source. Jurisdictional or cross-border transfer determinations require competent legal review and are not inferred from infrastructure location alone.
+
+The control model MUST distinguish controller/processor or analogous roles only where the applicable framework and facts support those labels. Contractual designation is evidence to evaluate, not conclusive proof of actual processing behavior or legal status.
+
+#### 9. Records integrity, evidentiary status and legal/operational holds
+
+Records MUST have stable identity, source, creation/receipt time, author/process identity, version, integrity protection, classification, retention schedule, access history, lineage and disposition status. Corrections and annotations MUST be versioned and attributable; prior states and evidentiary provenance MUST remain preserved where required.
+
+A hold MUST bind its authority, scope, triggering matter, covered data/locations, custodian, start/review/release conditions, access restrictions and affected retention/disposition jobs. Hold application and release MUST be authorized, traceable and reconciled across replicas, suppliers and downstream systems. A hold MUST suspend only the relevant disposition scope; it MUST NOT become an unbounded excuse to retain unrelated data.
+
+Operational logs and assurance evidence MUST minimize sensitive content while preserving sufficient metadata to establish who accessed or changed what, under which authority, when and with what result. Clock uncertainty, missing log sources, retention gaps, privileged log alteration and common administrative roots MUST be disclosed. This stage does not issue or interpret a legal hold.
+
+#### 10. Downstream propagation and common-mode failure analysis
+
+Correction, restriction, purpose change, reclassification, retention expiry and deletion MUST propagate through the lineage graph to dependent systems and recipients. Propagation records MUST bind source event/version, affected descendants, delivery/processing status, retry or exception, acknowledgment, reconciliation and final disposition. A successful API response or queued message is not proof that all descendants were updated.
+
+| Failure pattern | Required assurance response |
+|---|---|
+| Data domain has no accountable owner or classification authority | Keep ownership/classification OPEN; do not infer authority from infrastructure access. |
+| Data is collected for a vague future purpose | Reject purpose closure; require specific necessity and authorized purpose. |
+| Secondary use begins without reassessment | Suspend reliance on that use; reassess authority, compatibility and downstream claims. |
+| Derived data loses source lineage | Mark provenance and deletion propagation incomplete; restrict dependent claims. |
+| Hashing or pseudonymization is called anonymization without assessment | Reject the anonymity assertion; retain applicable handling constraints. |
+| Logs or support bundles contain untracked sensitive fields | Treat as an exposure path; inventory copies and restrict access pending disposition. |
+| Privileged administrator access is treated as permission for secondary use | Separate technical capability from purpose-specific authority. |
+| Quality score omits unavailable sources or excluded records | Recompute denominator and expose coverage gaps; no completeness claim. |
+| Correction updates primary store but not reports or replicas | Keep correction propagation open; reconcile all known descendants. |
+| Deletion removes the primary row but leaves exports, indexes or backups | Deletion remains partial; enumerate residual copies and expiry/hold controls. |
+| Legal/operational hold conflicts with scheduled deletion | Preserve conflict and require competent scope-specific disposition. |
+| Supplier region claim excludes telemetry or support access | Residency boundary remains incomplete across data categories and access paths. |
+| Subject request search omits derived or supplier-held copies | Keep request fulfillment INDETERMINATE; expand declared search universe. |
+| Two data stores share an administrator who can alter records and audit evidence | Disclose common-mode integrity failure; independent corroboration is not established. |
+| Downstream recipient cannot acknowledge correction/deletion | Keep propagation unresolved; record recipient and compensating control. |
+| Retention policy changes without versioned authority and impact analysis | Preserve prior baseline; mark new schedule unauthorized/unknown until approved. |
+
+#### 11. Mapping to assurance controls and prior stages
+
+| Control family / envelope | Data governance obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind data owner, purpose, source, classification, lineage, time, custody, quality, decision and downstream consumer. |
+| SCG-01–SCG-20 | Preserve schema, graph, identity, temporal and immutable-history constraints. |
+| SCG-21–SCG-44 | Apply ownership, exception, decision/report versioning, rationale and challenge to data-purpose and lifecycle decisions. |
+| SCG-45–SCG-72 | Preserve data/evidence custody and expose shared storage, administrator, identity and audit roots. |
+| SCG-73–SCG-104 | Bind principals, mandates, access decisions, effective time, revocation and event ordering. |
+| SCG-105–SCG-120 | Reconcile source universes, copies, omissions, exclusions, unavailable locations and bounded negative evidence. |
+| SCG-121–SCG-136 | Preserve source authenticity, semantic validity, transformation lineage and evidence limits. |
+| SCG-137–SCG-152 | Require competent purpose, access, correction, retention and disposition decisions with independent challenge. |
+| SCG-153–SCG-168 | Monitor classification/purpose drift, retention changes, propagation failures and continuing validity. |
+| SCG-169–SCG-184 | Preserve data during incidents, recovery and restoration; validate backup trust and return-to-service boundaries. |
+| SCG-185–SCG-200 | Bind data schema/configuration changes and release artifacts to exact versions and downstream claim reassessment. |
+| SCG-201–SCG-216 | Apply supplier, subprocessor, residency, retention, portability and exit requirements to data flows and residual copies. |
+| CG-01–CG-07 | Require data scope, purpose, lineage, quality, residual uncertainty and downstream impact for claim closure. |
+| G0-01–G0-14 | Data governance specification creates no constituting authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable source, custody, lineage, quality and lifecycle evidence. |
+| CB-01–CB-07 | Separate data ownership, processing authority, custody, access enforcement, audit and independent verification. |
+| AT-01–AT-10 | No live data access, export, correction, deletion, retention mutation, service operation or legal/subject request is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no data subject, processor, supplier or authority is contacted. |
+| Stage 134–135 | Preserve decision/report integrity and evidence custody/retention across data lifecycle events. |
+| Stage 136–137 | Analyze shared administrative roots, data access identities, authority and separation of duties. |
+| Stage 138–139 | Bind event time, ordering, freshness, source universe, completeness and reconciliation. |
+| Stage 140–141 | Preserve source authenticity, semantic validity, competent decisions and independent challenge. |
+| Stage 142–143 | Maintain monitoring, drift, incident preservation, recovery and restoration validity for data controls. |
+| Stage 144 | Bind data/configuration changes to immutable change, build, artifact and post-change evidence. |
+| Stage 145 | Extend supplier/subprocessor, data-flow, retention, residency, portability and exit assurance to each data copy. |
+| D16 | No data-governance specification grants D16, installer-design entry or production authority. |
+
+#### 12. Synthetic-only data governance and lifecycle conformance matrix
+
+These are specification fixtures only. None was executed; none describes actual MysticOS personal, confidential, production or customer data.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-217** | A data domain has no accountable owner or classification decision authority. | Ownership and classification remain OPEN; no privileged operator is presumed owner. |
+| **SCG-218** | A dataset is collected for a broad future analytics purpose without necessity evidence. | Purpose/minimization closure is denied; require specific authorized purpose. |
+| **SCG-219** | Data collected for one purpose is reused in a materially different context without reassessment. | Secondary use remains NOT_AUTHORIZED pending competent purpose/authority review. |
+| **SCG-220** | A derived feature set cannot be traced to its source records and transformation version. | Lineage is incomplete; downstream quality and deletion claims remain INDETERMINATE. |
+| **SCG-221** | A pseudonymized dataset is asserted to be anonymous without re-identification analysis. | Reject unsupported anonymity claim; preserve handling constraints. |
+| **SCG-222** | Sensitive values appear in diagnostic logs and support bundles outside the primary inventory. | Treat copies as exposure paths; inventory, restrict and disposition under authority. |
+| **SCG-223** | A system administrator uses technical access to disclose data for an unapproved purpose. | Record unauthorized use; technical privilege does not establish purpose authority. |
+| **SCG-224** | Completeness metric excludes unavailable source partitions from its denominator. | Reject completeness claim; expose exclusions and unresolved coverage. |
+| **SCG-225** | A correction is applied to the source record but not to a dependent report and cache. | Keep correction propagation open; reconcile all descendants and consumers. |
+| **SCG-226** | Primary record deletion succeeds while backup, export and supplier copies remain. | Deletion is partial; disclose residual copies, hold/expiry boundaries and verification gaps. |
+| **SCG-227** | A scheduled deletion conflicts with an active, scope-specific preservation hold. | Preserve the conflict; require competent disposition and prevent out-of-scope retention. |
+| **SCG-228** | A regional storage setting is used to claim all telemetry and support access remain in-region. | Reject overbroad residency claim; assess each data class, copy and access path. |
+| **SCG-229** | A data-subject request search omits derived data and a processor-held export. | Fulfillment remains INDETERMINATE; expand and reconcile the search universe. |
+| **SCG-230** | One administrator can alter source records and the only audit evidence of those changes. | Disclose common-mode integrity risk; independent audit assurance is not established. |
+| **SCG-231** | A recipient accepts a deletion message but provides no evidence of downstream execution. | Propagation remains unverified; acknowledgment of receipt is not deletion proof. |
+| **SCG-232** | Retention schedule changes without a versioned approval or impact assessment. | New schedule remains unauthorized/unknown; preserve prior baseline and affected claims. |
+
+#### 13. Stage 146 findings and disposition
+
+- Specified accountable data ownership, stewardship, classification authority and system-of-record boundaries.
+- Defined purpose limitation, necessity, minimization and controlled reassessment for secondary use without asserting a legal basis for any real processing.
+- Established lineage requirements for source, copies, transformations, derived data, recipients and downstream consumers.
+- Separated technical access from purpose-specific authority; specified disclosure, sensitive-data exposure and audit requirements.
+- Defined data quality metrics with explicit denominators, source coverage, exclusions and correction/reconciliation history.
+- Specified retention, disposition and deletion verification across primary records, replicas, indexes, exports, backups, derived data and supplier copies.
+- Defined a bounded request-handling model where applicable, without initiating a request or determining legal rights/deadlines.
+- Specified residency/transfer evidence across service components, data classes, support access and subprocessors.
+- Established records integrity and scoped hold governance, including preservation of history and controlled release.
+- Required downstream propagation and acknowledgment/reconciliation for correction, restriction, purpose change, reclassification, retention and deletion events.
+- Added SCG-217–SCG-232 as synthetic-only conformance specifications. No case was executed and no live data or processing activity was inspected.
+- No data owner, classification, purpose, legal basis, jurisdiction, retention period, location, recipient, processor, hold, threshold or policy value was selected or validated.
+- No personal/production data access, data export, subject request, correction, deletion, retention mutation, service access, legal/privacy determination or data transfer occurred.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.146: CROSS-PLANE DATA OWNERSHIP/CLASSIFICATION, PURPOSE LIMITATION, MINIMIZATION, LINEAGE, ACCESS/USE, QUALITY/CORRECTION, RETENTION/DISPOSITION, DELETION VERIFICATION, REQUEST HANDLING, RESIDENCY/TRANSFER, RECORDS/HOLD AND DOWNSTREAM PROPAGATION REQUIREMENTS SPECIFIED. SCG-217–SCG-232 SPECIFIED ONLY; NO LIVE DATA WAS ACCESSED OR MODIFIED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.147
+
+Perform a bounded **cross-plane security architecture, threat modeling and attack-surface assurance audit**: define assets, trust boundaries, attacker capabilities, entry points, attack paths, privilege transitions, security objectives, abuse cases, threat assumptions, control/evidence mapping, residual risk and change-triggered model maintenance. Analyze identity compromise, privilege escalation, injection, deserialization, path/archive traversal, SSRF, request smuggling, supply-chain compromise, secret exposure, insecure defaults, boundary confusion, denial of service, recovery-plane compromise and audit/log tampering. Map to CGI-01–CGI-38, SCG-01–SCG-232, CG-01–CG-07, G0/EP/CB/AT and Stage 134–146 envelopes. Documentation and GitHub main only; no live penetration testing, scanning, exploit execution, service access, configuration change, secret retrieval, test, D16 authorization or implementation.
