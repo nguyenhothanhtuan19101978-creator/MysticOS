@@ -5009,3 +5009,183 @@ Fail closed as follows:
 ### Next stage — 17.8.25.121
 
 Perform a bounded **decision-to-gate evaluation and revocation-propagation audit**. Define the dependency graph and invalidation behavior from G0-01–G0-14 and G1 through EP-01–EP-09, D01–D16, AT-01–AT-10, installer-design entry, implementation/install and production activation. Include partial-scope decisions, evidence-version drift, mandate revocation, conflicting authorities, stale technical assessments and re-authorization requirements. Do not create decision records, assign authorities, grant D16, run tests or implement automation. Read GitHub main only.
+
+
+## Stage 17.8.25.121 — Decision-to-gate evaluation and revocation-propagation audit
+
+**Scope:** Read-only dependency and invalidation audit across G0-01–G0-14, G1, EP-01–EP-09, D01–D16, AT-01–AT-10, installer-design entry, implementation/install and production activation. This stage defines how a gate conclusion loses eligibility when its inputs change; it does not create decisions, execute tests or authorize any operation.
+
+### 1. Evaluation graph and separation of control planes
+
+The dependency graph is a directed, version-pinned graph. Every edge records the input record/version, the dependent assessment or decision, the scope intersection, and the invalidation rule. A downstream state is never inferred from a parent label alone.
+
+```text
+Pre-existing constituting instrument
+                 |
+             G0-05 mandate
+                 |
+       G0-01..G0-14 governance
+          /              \
+         /                \
+ G1 candidate-evaluation   EP-01..EP-09 technical evidence
+ authority + bounded       |      |         |
+ candidate scope           |      |         +--> EP-07/08/09 design interfaces
+         |                 |      +------------> EP-03/04/05 privilege/secrets/artifact
+ AT-01..AT-10 candidate    +-------------------> EP-01/02/06 topology/scope/edge
+ assurance results                              |
+         |                                       v
+         |                              D01-D06, D13/D14,
+         |                              D15 design decisions
+         |                                       |
+         |                          installer-design entry review
+         |                                       |
+         |                         separate implementation/install
+         |                              authorization + evidence
+         |                                       |
+         +--> evidence-store candidate            |
+              selection/acceptance                |
+                                                  v
+                          D07-D12 service-specific decisions
+                          + D16 MysticOS staging authorization
+                          + Windows integration/recovery evidence
+                                                  |
+                                                  v
+                                      production activation review
+```
+
+This is a logical prerequisite graph, not an assertion that all package evidence must be collected only after G0 closure. Repository-only technical inventories may be prepared earlier under their existing read-only boundary. However, formal evidence-store governance acceptance, candidate evaluation, operational collection and candidate trials require their own valid mandates and bounded authorizations.
+
+**Three non-substitutable tracks:**
+- **G1 / AT track:** bounded evaluation and assurance of a prospective evidence-store candidate. G1 does not approve MysticOS routes, services, installation or staging.
+- **EP / D track:** deployment-design evidence and decisions. EP technical completeness does not itself grant authority; each applicable D decision must be validly approved.
+- **D16 track:** explicit MysticOS isolated-staging authorization with exact environment, services, identities, data, tests and time bounds. G0, G1 or AT results do not grant D16; D16 does not grant production activation.
+
+### 2. Gate registry and required upstream conditions
+
+| Gate / decision layer | Required inputs before eligible review | Invalidating changes and fail-closed outcome |
+|---|---|---|
+| **G0 governance closure** | Valid pre-existing constituting instrument; G0-05 role/mandate graph; applicable G0 decisions with authenticated issuers, exact scope, current time validity, required concurrence and immutable evidence references. | Instrument/mandate revocation, role/delegation conflict, scope ambiguity, evidence basis drift or unresolved mandatory dissent: affected decision becomes INVALID, STALE or CONTESTED; G0 bundle cannot be treated as closed. |
+| **G1 candidate evaluation** | Applicable G0 decisions closed as a coherent governance set; separately mandated evaluator; candidate-neutral acceptance criteria; exact candidate and evaluation scope; separately authorized account/trial or other operational action where required. | Evaluator mandate change, candidate/version/configuration change, material provider claim drift, legal/jurisdiction change or unresolved candidate conflict: candidate assessment becomes STALE/INDETERMINATE; no selection or provisioning authority is inferred. |
+| **EP-01 / D01** | Topology/FQDN/DNS/ingress/TLS/host evidence with provenance, scope and freshness; authorized topology decision. | DNS, edge, address, tunnel, certificate or host topology change: affected topology assessment and dependent D02/D06/D15 and gate conclusions stale. |
+| **EP-02 / D02** | Service inclusion/exclusion matrix, dependency DAG, optional-service disposition and Vite-only disposition; scope authority. | Service set, dependency, consumer or release-boundary change: D02 and affected service branches must be reassessed; no optional service is implicitly included. |
+| **EP-03 / D03** | Identity/SID model, per-path ACL matrix, inheritance and access-test evidence; privilege authority. | SID/account, path, inheritance, binary/data location or access model change: D03 and dependent D04/D07–D12/D15 conclusions become stale for affected resources. |
+| **EP-04 / D04** | Secret inventory/classification, custody and delivery interfaces, rotation/revocation/recovery roles; secret authority. | Secret class, consumer, delivery channel, vault/key boundary or custody mandate change: dependent service approvals and tests require reassessment; exposed/revoked secret cannot remain accepted. |
+| **EP-05 / D05** | Pinned artifact identity, authenticated provenance, signature/checksum policy, immutable storage and rollback compatibility; artifact trust authority. | Artifact digest/version, source, signer, trust anchor, build provenance or update policy change: artifact acceptance and all dependent implementation/staging/production conclusions are invalidated for that artifact. |
+| **EP-06 / D06** | Exact route/method allowlist, default-deny proof, edge trust/proxy/TLS/Origin/Cookie boundaries and negative tests; route-boundary authority. | Any route, method, proxy peer/header, TLS, origin, cookie, edge config or upstream change: D06 and affected exposure conclusions stale; unknown/internal routes remain denied. |
+| **EP-07 / D15** | Lifecycle state machine, identity/privilege model, dependency order, bounded stop/recovery, rollback and Windows integration evidence; lifecycle authority. | Wrapper, service identity, dependency graph, timeout, recovery action, installer or rollback change: D15 and affected operational acceptance require reassessment. |
+| **EP-08 / D13 design interface** | Data inventory, owner boundary, path classification, quiesce/close/backup/restore handoff and SQLite consistency requirements. | Data path, persistence, owner, DB format, WAL behavior or recovery interface change: affected design interface and later recovery evidence stale. Operational RPO/RTO, retention and restore proof remain activation evidence. |
+| **EP-09 / D14 design interface** | Event classes, redaction boundary, sink interface, access/rotation owner and prohibited-data policy; includes CSDL raw-error issue. | Log schema, sink, redaction rule, path/query behavior, access or retention interface change: affected assessment stale. Operational sink, rotation, access review, alerts and restore proof remain activation evidence. |
+| **Installer-design entry** | D01–D06 and D15 valid for the same proposed release boundary; D13/D14 owner and interface closure; applicable EP assessments current; separate entry review. | Any prerequisite becomes invalid/stale/contested, or scope/topology/identity/artifact/route/lifecycle assumption changes: entry eligibility is withdrawn pending a new review. Entry is not implementation authority. |
+| **Implementation/install authorization** | Valid design-entry outcome; explicit implementation scope; artifact/source review; required code/test/security evidence; bounded elevated consent and change/rollback plan; explicit implementation authority. | Scope, source, artifact, privilege, change window, consent or rollback plan changes: authorization expires or becomes invalid for the changed scope; new authorization is required before action. |
+| **D07–D12 service-specific decisions** | Applicable D03/D04/D06/D13/D14/D15 foundations plus each service-specific authority and evidence: Founder authority, Reality trust, Zalo provider/callback, Council consumer/auth, Excel Encryption route/token, Excel CSDL workbook/classification/ACL/logging. | Service config, trust/key, provider registration, consumer, route/token, workbook or owner changes invalidate only the intersecting service branch, while shared prerequisites may invalidate multiple branches. |
+| **AT-01–AT-10 candidate assurance** | G0 governance applicable to evidence handling; G1 evaluation mandate and exact candidate trial scope; approved test plan/fixtures/observers/quarantine; per-test prerequisites from G0–G8; separately permitted operations. AT-10 requires explicit destructive-disposition scope and fully verified synthetic-only target. | Candidate/version/config, test harness/fixture, observer identity, trust/time basis, policy or test acceptance criteria change: prior result is historical but STALE/INVALIDATED for current candidate acceptance. |
+| **D16 MysticOS staging** | Exact staging environment, service scope and DAG, identities/ACLs, secret boundary, artifact hashes, routes, data classification, test/rollback plan, independent service-specific approvals and staging authority. | Any environment, artifact, service, identity, secret, route, data, test or time-scope change outside authorization requires fresh D16 authorization. No production exposure is implied. |
+| **Production activation** | Valid implementation/install completion; applicable D07–D15 decisions; D16 staging result and independent approvals; Windows SCM/identity/ACL, route/TLS, backup/restore, logging, recovery and rollback evidence for exact release/configuration. | Any critical evidence or authority invalidation, staging deviation, artifact/config drift, unresolved incident/hold or failed recovery proof blocks activation until reassessment and new explicit authorization. |
+
+### 3. Invalidation semantics
+
+Use the following distinct outcomes; do not collapse them into a single boolean:
+
+- **INVALID:** a required assertion was false at the relevant time or the issuer/mandate/scope was invalid. Affected decision cannot authorize a gate.
+- **STALE:** evidence, source revision, configuration, policy or environment changed after assessment. Reassessment is required.
+- **CONTESTED:** two or more materially conflicting authority/evidence assertions remain unresolved. No gate pass.
+- **INDETERMINATE:** required evidence, trusted time, revocation status or provenance cannot be established. No gate pass.
+- **SUPERSEDED:** a newer version/decision replaces the exact scope; the predecessor remains historical and may remain relevant to unaffected scope.
+- **REVOKED:** an authorized revocation event terminates validity for its stated scope/effective time; dependent conclusions are re-evaluated.
+- **VALID_FOR_SCOPE:** all validity and evidence predicates hold for the exact scope and time. This is not itself gate authorization.
+
+A change event must traverse the dependency graph from changed node to all reachable dependent nodes, intersecting each edge with the changed scope. The engine or reviewer must retain the traversal result, affected node/version set, reason, event time and independent reviewer. Until traversal completes, affected downstream gates are INDETERMINATE rather than presumed current.
+
+### 4. Partial-scope decision and evidence changes
+
+- Every decision and evidence record must state a normalized, reviewable scope. Partial approval/revocation must identify the included and excluded service IDs, environments, artifact/configuration versions, data classes, routes or operations as applicable.
+- Propagate invalidation only along dependency edges whose scopes intersect the changed scope.
+- Preserve unaffected scope only when its evidence, mandate, trust boundary, configuration and effective period are independently shown to remain valid.
+- If scope cannot be decomposed reliably, treat the entire parent scope as affected.
+- A partial supersession creates explicit child scope records or equivalent immutable scope partitions; never silently edit a prior decision's scope.
+- Shared prerequisites (for example D03 identity model, D04 secret boundary, D06 route architecture, D13 data recovery or D14 logging interface) may fan out to several service branches. An affected shared prerequisite invalidates every dependent branch within the scope intersection.
+
+### 5. Evidence-version drift and technical-assessment invalidation
+
+The following changes require a new assessment or explicit documented proof of non-impact:
+
+1. **Repository source:** commit, tree, blob, lockfile, package script, configuration or generated artifact changes. Repository-only evidence must pin exact commit/blob/config hashes; a branch name such as `main` is not a permanent evidence identity.
+2. **Host/runtime:** OS build, Node/npm, installed package, service identity/SID, ACL, installed binary, service registration, port owner or machine configuration changes.
+3. **Network/provider:** DNS answer, public reachability, tunnel/provider, router/edge, certificate, proxy trust, OAuth app/callback or remote consumer changes.
+4. **Secret/trust:** key rotation/revocation, signer/trust-anchor change, secret version/delivery, credential compromise or recovery event.
+5. **Data/recovery:** data path/classification, DB schema/WAL behavior, workbook, backup set, retention/hold, restore point or rollback compatibility changes.
+6. **Assessment apparatus:** fixture, test harness, parser, observer, trusted-time source, acceptance criteria or evidence serializer changes.
+7. **Governance:** mandate, delegation, role independence, jurisdiction, classification, retention or decision-scope change.
+
+A technical PASS is immutable historical test evidence for its recorded inputs. It is not proof that the current inputs still pass. Mark the assessment STALE/INVALIDATED for the new scope; do not mutate the original result.
+
+### 6. Mandate revocation, authority conflict and downstream propagation
+
+**Mandate revocation:**
+- Record an authenticated revocation event with issuer mandate, exact revoked mandate/delegation IDs, scope and effective time.
+- Find every decision signed under the revoked mandate or any descendant delegation in the affected scope/time.
+- Mark those decisions INVALID or INDETERMINATE as the revocation semantics require; retain their original signed records and historical effect.
+- Traverse all package assessments, D decisions, AT acceptance conclusions and gate evaluations that reference or depend on those decisions.
+- Block further action immediately for affected scope. Re-authorize only after a valid successor mandate/decision and a fresh independent review; a later mandate does not retroactively legitimize an earlier unauthorized act.
+
+**Conflicting authority:**
+- Never use timestamp ordering, repository write order or last-write-wins to choose between claims.
+- Mark the affected decision set CONTESTED; preserve both records and mandate chains.
+- Only a conflict resolver with independently verified, superior or expressly delegated authority for that exact conflict may resolve it.
+- If the resolver's own mandate is disputed, the conflict remains unresolved and all dependent gates stay blocked.
+
+**Stale technical assessments:**
+- Preserve the original PASS/FAIL and its input fingerprint.
+- Create a new assessment version against the new inputs and acceptance criteria.
+- A re-run is not automatically sufficient where the trust anchor, source integrity, observer independence or test harness itself is disputed; those prerequisites must first be independently re-established.
+
+### 7. Re-authorization requirements by gate
+
+- **G0:** revalidate only affected decisions and coherent closure bundles. G0-05 mandate or constituting-instrument invalidation reopens every role/decision dependent on that authority; no local reviewer may self-reconstitute it.
+- **G1:** a new candidate, material candidate version/configuration, evaluator mandate or evaluation scope requires a new bounded G1 authorization. G0 validity alone does not authorize candidate account creation, data upload or operational trial.
+- **EP/D01–D15:** refresh technical evidence for changed inputs, then obtain a new or amended decision from the authority valid for that exact scope. D13/D14 design-interface closure must not be mistaken for operational recovery/logging acceptance.
+- **Installer-design entry:** repeat the entry review when any D01–D06/D15 prerequisite or D13/D14 design interface changes materially. No implementation action is permitted by the entry result.
+- **Implementation/install:** obtain fresh explicit authorization when source, artifact, scope, elevated operation, change window or rollback plan changes outside the signed envelope.
+- **AT-01–AT-10:** bind each result to candidate/version, config, fixture, harness, observer, trust/time and policy versions. Reauthorize changed candidate tests. AT-10 needs a specific authorization for the synthetic target and deletion/disposition action; it cannot be inferred from other AT permissions.
+- **D16:** issue a new staging authorization for changed environment/service/artifact/identity/secret/route/data/test boundaries. Prior D16 cannot be widened by implementation convenience or by a successful G1/AT result.
+- **Production activation:** require a new explicit activation decision after any material release/configuration/authority/evidence change or staging deviation. Staging approval and implementation completion are necessary evidence, not activation authority.
+
+### 8. Dependency propagation examples
+
+| Trigger | Immediate affected nodes | Downstream consequence |
+|---|---|---|
+| G0-05 constituting instrument cannot be authenticated or is revoked | G0-05 and mandates/delegations deriving from it | G0 decisions relying on those mandates, G1, formal EP acceptance, AT acceptance, D decisions and all dependent gate conclusions become blocked/invalid for affected scope. Historical records remain preserved. |
+| D03 service SID or ACL model changes | EP-03, D03 and identity-dependent EP/D assessments | Affected D04/D07–D12/D15 conclusions, implementation eligibility, D16 and production review become stale pending access re-verification. |
+| D05 artifact digest changes | EP-05, D05 and artifact acceptance | Build/test results, implementation authorization, D16 and production evidence tied to old artifact cannot qualify the new artifact. |
+| D06 proxy peer or route allowlist changes | EP-06 and D06 | Edge negative tests and affected service exposure conclusions stale; browser ingress remains default-deny until reapproved. |
+| D13 data owner/path/WAL recovery changes | EP-08/D13 and relevant data recovery assessments | Backup/restore and nonce/workbook recovery evidence for affected services stale; production activation blocked where applicable. |
+| AT test harness or independent observer compromised | Affected AT results and candidate acceptance assessment | Results become INVALIDATED/INDETERMINATE; candidate acceptance cannot rely on them until observer/harness trust is re-established and tests are reauthorized. |
+| D16 environment differs from authorized staging envelope | D16 applicability and all staging results for changed scope | No staging PASS can support production activation for the deviating environment until new authorization and evidence exist. |
+
+### 9. Consistency checks and fail-closed invariants
+
+1. No gate may consume an unversioned evidence reference or a decision without a verifiable mandate chain.
+2. No downstream gate may be more permissive in scope, time or operation than any prerequisite decision.
+3. A revoked parent mandate invalidates dependent authority unless a separately valid mandate independently supports the decision; no automatic inheritance.
+4. An evidence change invalidates assessments and gate conclusions that depend on that evidence, but does not erase or rewrite the original source record.
+5. A technical PASS, G1 candidate acceptance, D16 staging approval, installer-design entry or implementation authorization never substitutes for a distinct downstream authorization.
+6. G1/AT evidence-store evaluation and D16 MysticOS staging remain separate trust and authorization domains.
+7. If graph traversal, scope intersection, trusted time, revocation lookup or independent audit cannot be completed, affected downstream gate state is INDETERMINATE and action is blocked.
+8. No re-authorization is retroactive. Work performed outside a valid authorization remains unauthorized even if a later decision approves a similar scope.
+
+### 10. Stage 17.8.25.121 disposition
+
+- Defined a version-pinned dependency graph from G0/G1 through EP/D/AT and the separate installer-design, implementation/install, D16 staging and production-activation gates.
+- Distinguished G1/AT evidence-store candidate evaluation from D16 MysticOS service staging; neither authorization substitutes for the other.
+- Established INVALID, STALE, CONTESTED, INDETERMINATE, SUPERSEDED, REVOKED and VALID_FOR_SCOPE semantics, with immutable historical records.
+- Defined scope-intersection propagation, partial-scope treatment, evidence/source/runtime/provider/trust/data/test/governance drift handling, mandate-revocation propagation and conflict-resolution boundaries.
+- Specified gate-specific reassessment and re-authorization requirements, including the stricter exact-scope requirement for AT-10 and D16.
+- No gate was evaluated or closed; no decision, mandate, authority or approval was created or changed. G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No vendor/candidate search or contact, store/account/resource creation, evidence collection, Machine 2 inspection, source/config/manifest change, test/gate execution, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.121: DECISION-TO-GATE DEPENDENCY AND REVOCATION PROPAGATION RULES RECORDED. PARTIAL-SCOPE AND EVIDENCE-DRIFT INVALIDATION DEFINED. G1/AT AND D16 AUTHORIZATION DOMAINS KEPT SEPARATE. NO GATE CLOSED OR AUTHORITY CREATED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.122
+
+Perform a bounded **gate-evaluation evidence and review-provenance audit**. Specify the minimum evaluation snapshot required to prove which immutable evidence, decision versions, mandate/delegation versions, source revisions, time/revocation observations, scope intersections and independent reviews were used for each gate conclusion. Define reproducibility, reviewer challenge and re-evaluation records, including how an auditor can independently reconstruct an earlier gate result without trusting the original evaluator or mutable current state. Do not create evaluation snapshots, approvals or evidence; do not run tests, authorize D16 or implement automation. Read GitHub main only.
