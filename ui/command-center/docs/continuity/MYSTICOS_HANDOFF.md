@@ -10455,6 +10455,217 @@ These are specification fixtures only. None was executed; none describes actual 
 
 **Stage 17.8.25.146: CROSS-PLANE DATA OWNERSHIP/CLASSIFICATION, PURPOSE LIMITATION, MINIMIZATION, LINEAGE, ACCESS/USE, QUALITY/CORRECTION, RETENTION/DISPOSITION, DELETION VERIFICATION, REQUEST HANDLING, RESIDENCY/TRANSFER, RECORDS/HOLD AND DOWNSTREAM PROPAGATION REQUIREMENTS SPECIFIED. SCG-217–SCG-232 SPECIFIED ONLY; NO LIVE DATA WAS ACCESSED OR MODIFIED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.147
+### Stage 17.8.25.147 — Cross-plane security architecture, threat modeling and attack-surface assurance
 
-Perform a bounded **cross-plane security architecture, threat modeling and attack-surface assurance audit**: define assets, trust boundaries, attacker capabilities, entry points, attack paths, privilege transitions, security objectives, abuse cases, threat assumptions, control/evidence mapping, residual risk and change-triggered model maintenance. Analyze identity compromise, privilege escalation, injection, deserialization, path/archive traversal, SSRF, request smuggling, supply-chain compromise, secret exposure, insecure defaults, boundary confusion, denial of service, recovery-plane compromise and audit/log tampering. Map to CGI-01–CGI-38, SCG-01–SCG-232, CG-01–CG-07, G0/EP/CB/AT and Stage 134–146 envelopes. Documentation and GitHub main only; no live penetration testing, scanning, exploit execution, service access, configuration change, secret retrieval, test, D16 authorization or implementation.
+**Audit boundary:** This is a documentation-only threat-model specification based on the current handoff and its declared assurance envelopes. It is not a finding that any listed weakness exists in MysticOS. No live repository code, runtime, endpoint, identity, secret, host, network or service was inspected or exercised. All scenarios below are synthetic; no scan, exploit, penetration test, fuzzing, configuration change or control validation was performed.
+
+#### 1. Threat-model purpose, authority and scope
+
+A threat model MUST state the system, business/technical purpose, version, owner, assessment authority, assessment date, assumptions, exclusions, confidence and intended decision use. It MUST distinguish design-time hypotheses from observed implementation facts, verified control operation and residual-risk acceptance.
+
+The scope MUST identify:
+- System, service, component, data domain and deployment/environment boundaries.
+- Security objectives and protected assets, including confidentiality, integrity, availability, authenticity, accountability, privacy and recoverability.
+- Trust boundaries, principals, interfaces, data flows, dependencies and administrative/control planes.
+- Intended users, operators, maintainers, suppliers, subprocessors and other external actors.
+- Threat actors and bounded capabilities, without assuming attribution or intent from an indicator alone.
+- Entry points, reachable surfaces, privileged operations and security-relevant state transitions.
+- Assumptions, excluded components, unknown dependencies and unverified controls.
+- Downstream systems, assurance claims, evidence stores and decisions affected by compromise.
+
+The model MUST identify the competent authority that can approve scope, accept residual risk, authorize testing and order remediation. A threat model, repository maintainer permission, security-team label or technical capability MUST NOT create that authority. G0-05 remains a prerequisite; no authorization is granted by this stage.
+
+#### 2. Asset inventory and security objectives
+
+Assets MUST be identified by stable identity and version, owner/custodian, purpose, location/boundary, classification, dependencies, criticality rationale and recovery requirements. The inventory MUST include data and records, source/build artifacts, credentials and keys, identities, policy/configuration, service interfaces, execution/runtime components, logs/audit trails, backups, evidence repositories and governance decisions.
+
+For each asset, the model MUST define the security properties whose failure matters and the impact scope. Security objectives MUST be testable and bounded; generic statements such as “secure,” “trusted” or “available” are insufficient without observable conditions and decision criteria.
+
+Crown-jewel designation MUST have a documented rationale and MUST NOT hide lower-criticality assets that provide a path to higher-impact assets. Asset dependencies and shared control roots MUST be represented so that compromise of an identity provider, build service, signing root, administrator plane or evidence store can be traced to dependent claims.
+
+#### 3. Trust boundaries, data flows and attack surface
+
+A trust-boundary register MUST identify each change in principal, privilege, execution context, network/service zone, tenant, data classification, supplier ownership, administrative authority or evidence custody. For every crossing, record:
+- Source and destination identities and boundary owners.
+- Data/control-flow type, protocol/interface category and direction.
+- Authentication, authorization and trust establishment assumptions.
+- Validation, encoding, parsing and semantic constraints.
+- Confidentiality/integrity protections and key/trust-root dependencies.
+- Rate/resource limits, failure behavior and observability.
+- Data retention, logging and downstream propagation behavior.
+- Applicable policy, evidence source, verification status and unresolved uncertainty.
+
+The attack-surface inventory MUST cover public and internal interfaces, APIs, user input, file/archive handling, parsers/deserializers, IPC, command/process boundaries, plugins/extensions, package/build pipelines, CI or automation identities, admin/support interfaces, telemetry, recovery/backup paths and external services. “Internal,” “private,” “trusted network” or “authenticated” MUST NOT be used as a substitute for explicit boundary analysis.
+
+Undocumented interfaces, dynamic discovery, implicit trust, mutable configuration and unowned endpoints MUST be recorded as unknown attack surface. Absence from an inventory is not proof of absence from the system.
+
+#### 4. Threat actors, capabilities and assumptions
+
+Threat actor categories MAY include unauthenticated external actors, authenticated low-privilege users, malicious or compromised insiders, compromised supplier/maintainer identities, compromised workloads, opportunistic automated activity and actors with physical or administrative access. These are analytical categories, not assertions that an actor exists or has targeted the system.
+
+Each actor profile MUST specify bounded capabilities, initial access assumptions, knowledge, privileges, reachable boundaries, constraints, objectives relevant to the model and evidence basis. Avoid unsupported attribution, capability inflation and assumptions that an attacker must be external or technically sophisticated.
+
+Threat assumptions MUST be explicit, testable where authorized, versioned and assigned an owner. Examples include identity-provider integrity, clock correctness, signing-root custody, audit-log independence, package-source authenticity, network segmentation and recovery-media trust. If an assumption is unverified or depends on a control within the same compromise domain, the model MUST expose that dependency rather than treating it as fact.
+
+#### 5. Attack paths, privilege transitions and abuse cases
+
+An attack path MUST be represented as a sequence of preconditions, boundary crossings, attacker-controlled inputs/actions, identity or privilege transitions, affected assets, security-property impact, detection opportunities and recovery dependencies. The model MUST identify the weakest assumptions and shared roots along the path.
+
+Privilege transitions MUST distinguish user identity, workload identity, service-account authority, delegated token scope, operating-system privilege, application role, data-purpose authorization and administrative capability. Successful authentication MUST NOT imply authorization to every resource or operation. A privilege boundary is not closed merely because a role name or access-control entry exists.
+
+Abuse cases MUST cover misuse of legitimate functions as well as technical vulnerabilities: unauthorized disclosure, purpose creep, evidence alteration, approval laundering, exception normalization, audit suppression, destructive recovery actions and misuse of supplier/support access. Each case MUST state required authority, prevention/detection assumptions and residual uncertainty.
+
+#### 6. Security-control and evidence requirements
+
+For each threat or attack path, the model MUST map prevention, detection, response, recovery and assurance evidence separately. Controls MUST be tied to exact assets, boundaries, versions, responsible owners and verification status.
+
+The evidence record MUST distinguish:
+- Control design from implementation and operating effectiveness.
+- Configuration assertion from observed effective state.
+- Test evidence from production monitoring and independent review.
+- Security alert from confirmed incident.
+- Absence of an alert from evidence that no compromise occurred.
+- Vulnerability presence from exploitability and impact in the declared environment.
+- Mitigation claim from independently validated residual risk.
+- Shared evidence from independent corroboration.
+
+Evidence MUST be attributable, integrity-protected, time-bounded and sufficiently independent from the component being assessed. If an attacker can modify both the protected asset and the only evidence of its state, the model MUST disclose the common-mode assurance failure.
+
+#### 7. Threat categories and required analysis
+
+| Threat category | Required design-level analysis |
+|---|---|
+| Identity/session compromise | Principal lifecycle, authentication assurance, token scope, expiry/revocation, recovery and delegated trust. |
+| Privilege escalation and confused deputy | Authorization boundaries, ambient authority, delegation, object-level checks and separation of duties. |
+| Injection and unsafe interpretation | Trust boundaries for user-controlled data, parser/command/query contexts, validation and safe failure behavior. |
+| Deserialization and parser abuse | Accepted formats, schema/version constraints, resource limits, object construction and semantic validation. |
+| Path/archive traversal | File identity, canonicalization assumptions, archive member boundaries, symlink behavior and destination authorization. |
+| SSRF and outbound-request abuse | Destination trust, egress boundaries, name/address changes, metadata/control-plane exposure and response handling. |
+| Request smuggling/protocol ambiguity | Parser consistency, proxy/backend boundary assumptions, message framing and differential interpretation. |
+| Supply-chain compromise | Publisher/maintainer identity, dependency provenance, build inputs, signing roots, artifact promotion and supplier change. |
+| Secret/key exposure | Secret lifecycle, scope, storage, logs, support bundles, rotation/revocation and dependent trust roots. |
+| Insecure defaults/configuration drift | Default exposure, environment separation, baseline identity, drift detection and authorization of exceptions. |
+| Denial of service/resource exhaustion | Resource budgets, concurrency, queue/backpressure behavior, dependency failure, graceful degradation and recovery. |
+| Recovery/backup-plane compromise | Backup identity, immutability, restore authority, clean recovery environment, replay protection and post-restore validation. |
+| Audit/log tampering | Independent custody, append-only/versioned history, privileged access, clock integrity and completeness reconciliation. |
+| Data/privacy abuse | Purpose enforcement, over-collection, unauthorized secondary use, derived-data leakage, retention and deletion propagation. |
+| Supplier/support boundary abuse | Subprocessor visibility, privileged support access, tenant isolation, notification, evidence rights and exit controls. |
+
+This table defines coverage expectations only. It does not assert that any specific weakness is present or prescribe exploit procedures.
+
+#### 8. Risk evaluation, residual risk and prioritization
+
+Risk records MUST identify the affected asset/security objective, threat scenario, preconditions, exposure, plausible impact, existing controls, evidence quality, uncertainty, dependencies, residual risk, accountable owner and review trigger. Likelihood/severity scales, thresholds and acceptance authorities MUST be defined by competent policy; this stage selects no numeric scale or threshold.
+
+Risk MUST NOT be reduced solely because a control is documented, a scanner reports no finding, a test passes, a service is internal, or no incident is known. Unknown exposure, unverified mitigations and correlated controls MUST remain visible. Risk acceptance MUST be explicit, scope-limited, time-bounded and authorized by an independently established mandate. Silence, merge approval, technical ownership and expired exceptions are not acceptance.
+
+The model MUST state when a threat invalidates an assurance claim, requires a control to be suspended, triggers incident handling or demands a new assessment. Residual risk MUST be communicated to affected decision-makers and downstream consumers without overstating assurance.
+
+#### 9. Threat-model lifecycle and change triggers
+
+The model MUST be versioned and re-evaluated when assets, interfaces, dependencies, identities, trust roots, data flows, suppliers, deployment environments, privileges, security controls, incident knowledge or business purposes materially change.
+
+Each revision MUST preserve prior scope and decisions, identify additions/removals, changed assumptions, new attack paths, evidence freshness, unresolved findings, reviewer challenge and superseded claims. Review cadence and event triggers require competent policy; no schedule is selected here.
+
+Independent challenge MUST test boundary completeness, actor assumptions, common-mode failures, evidence independence, attack-path plausibility and risk acceptance authority. A model author MUST NOT unilaterally certify the effectiveness of controls or accept risk where separation of duties is required.
+
+#### 10. Common-mode and adversarial failure analysis
+
+| Failure pattern | Required assurance response |
+|---|---|
+| “Internal” interface is excluded from threat scope | Include it as an explicit trust boundary; authenticate and authorize each crossing. |
+| Asset inventory omits keys, logs, backups or evidence stores | Mark threat model incomplete; expand asset and dependency universe. |
+| Authenticated identity is treated as globally authorized | Require operation/object/purpose-specific authorization and privilege-transition analysis. |
+| Service account or delegated token has ambient authority | Model confused-deputy and lateral privilege paths; constrain claim scope until verified. |
+| Parser and downstream component interpret input differently | Record boundary ambiguity and require consistent validation/semantic constraints. |
+| File/archive handling trusts names without object-boundary validation | Treat path and destination assumptions as unresolved; require safe boundary evidence. |
+| Outbound request flow can reach a more trusted network boundary | Model destination and name-resolution trust changes; do not infer safety from URL syntax. |
+| Supplier package signature is trusted without publisher mandate | Keep source authority unresolved; connect identity, provenance and signing-root risks. |
+| Same administrator controls service, logs and recovery evidence | Disclose common-mode compromise; independent detection/recovery is not established. |
+| Security dashboard has no coverage denominator or blind-spot record | Do not infer absence of threats; expose coverage and telemetry gaps. |
+| Exception has no expiry or independent review | Treat residual risk as unbounded/unaccepted; preserve the unresolved state. |
+| Recovery process restores compromised credentials or trust roots | Keep return-to-service blocked pending clean trust-root and identity validation. |
+| Threat model is not updated after architecture or supplier change | Mark affected model and dependent claims stale; require reassessment. |
+| Risk is accepted by a role with no independently verified mandate | Acceptance is NOT_AUTHORIZED; no closure or risk transfer is inferred. |
+| Security test evidence comes from a different build/configuration | Reject evidence binding; require exact-version evidence under separate authorization. |
+| No alert is interpreted as proof of no compromise | Reject negative inference; account for telemetry coverage, retention and tampering. |
+
+#### 11. Mapping to assurance controls and prior stages
+
+| Control family / envelope | Threat-model obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind assets, actors, boundaries, source evidence, time, lineage, decisions and affected claims. |
+| SCG-01–SCG-20 | Preserve foundational schema, graph identity, temporal consistency and immutable history. |
+| SCG-21–SCG-44 | Apply ownership, exception, decision/report integrity, rationale and challenge to threat and risk decisions. |
+| SCG-45–SCG-72 | Preserve evidence custody and expose shared administrative, storage, identity and audit roots. |
+| SCG-73–SCG-104 | Model principals, authority, privilege transitions, trusted time, revocation and event order. |
+| SCG-105–SCG-120 | Reconcile asset/entry-point universe, exclusions, unknown surfaces and bounded negative evidence. |
+| SCG-121–SCG-136 | Establish evidence/source authenticity, semantic limits, transformation lineage and trust-root boundaries. |
+| SCG-137–SCG-152 | Require competent risk decisions, independent review, challenge, dissent and bounded exceptions. |
+| SCG-153–SCG-168 | Integrate threat-model drift, telemetry coverage, alert provenance and continuous validity. |
+| SCG-169–SCG-184 | Model incident, failure-domain, recovery, backup trust and return-to-service attack paths. |
+| SCG-185–SCG-200 | Include change, configuration, build, artifact, signing and release attack paths. |
+| SCG-201–SCG-216 | Include supplier, transitive dependency, fourth-party, data-flow and exit trust boundaries. |
+| SCG-217–SCG-232 | Include data purpose, lineage, access, sensitive copies, retention, deletion and records-integrity threats. |
+| CG-01–CG-07 | Tie security claims to exact scope, evidence, residual uncertainty and authorized closure. |
+| G0-01–G0-14 | Threat-model specification creates no constituting authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable asset, boundary, control and evidence assertions. |
+| CB-01–CB-07 | Separate system operation, identity, data, evidence, audit, risk acceptance and independent verification. |
+| AT-01–AT-10 | No scanning, penetration test, fuzzing, exploit execution, service access or configuration change is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no tester, operator, supplier or authority is contacted or appointed. |
+| Stage 134–135 | Protect threat/risk decisions, reports, evidence custody and retention. |
+| Stage 136–137 | Model shared control planes, identities, mandates and separation-of-duties failures. |
+| Stage 138–139 | Bind threat evidence to trusted time, ordering, source universe and completeness. |
+| Stage 140–141 | Preserve evidence authenticity, semantic validity, competent risk decisions and independent challenge. |
+| Stage 142–143 | Connect monitoring/drift, incident response, recovery trust and return-to-service assurance. |
+| Stage 144 | Include change/build/artifact/configuration and release provenance in attack paths. |
+| Stage 145 | Include supplier, subprocessor, transitive dependency, fourth-party and common-root threats. |
+| Stage 146 | Include data purpose, access, lineage, derived data, retention, deletion and audit/hold threats. |
+| D16 | No threat-model specification grants D16, installer-design entry or production authority. |
+
+#### 12. Synthetic-only threat-model conformance matrix
+
+These are specification fixtures only. None was executed; none describes an actual MysticOS vulnerability, exploit, incident or control failure.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-233** | A threat model omits a privileged recovery interface because it is not internet-facing. | Mark boundary coverage incomplete; include recovery/admin interfaces and privilege transitions. |
+| **SCG-234** | An asset inventory lists application data but omits signing keys and audit evidence. | Reject inventory completeness; include trust roots, logs, backups and evidence assets. |
+| **SCG-235** | An authenticated service identity can invoke an operation outside its declared purpose/scope. | Model confused-deputy/over-privilege path; authorization assurance remains unresolved. |
+| **SCG-236** | A token is delegated across a trust boundary without a bounded audience or operation scope. | Treat privilege boundary as unverified; require explicit delegation and revocation semantics. |
+| **SCG-237** | Two components parse the same untrusted message using conflicting framing assumptions. | Record parser differential and boundary ambiguity; no protocol-integrity claim. |
+| **SCG-238** | An archive-processing boundary assumes entry names uniquely identify safe destinations. | Keep file-boundary assurance open; require object/destination and link semantics analysis. |
+| **SCG-239** | An outbound-request component relies on a hostname while the resolved destination can change. | Model destination trust and network-boundary exposure; no safe-egress claim. |
+| **SCG-240** | A dependency signature validates but publisher authority and build provenance are unknown. | Keep source trust unresolved; connect publisher, signing and build control roots. |
+| **SCG-241** | One administrator can modify a service, its logs and its only recovery evidence. | Disclose common-mode compromise; independent detection and recovery are not established. |
+| **SCG-242** | Monitoring reports no alert but provides no asset/telemetry coverage denominator. | Reject “no threat” inference; mark detection coverage UNKNOWN. |
+| **SCG-243** | A security exception has no expiry, owner or independent challenge. | Treat residual risk as unbounded and unaccepted; no closure. |
+| **SCG-244** | Recovery restores an identity root already assumed compromised in the incident scenario. | Keep return-to-service blocked pending independent trust-root reconstitution. |
+| **SCG-245** | A supplier or architecture change occurs without threat-model revision. | Mark affected model and claims stale; trigger scope-specific reassessment. |
+| **SCG-246** | A risk acceptance is signed by a role whose mandate is not independently established. | Acceptance remains NOT_AUTHORIZED; risk closure is denied. |
+| **SCG-247** | Security test evidence refers to a different source/configuration version than the assessed release. | Reject evidence binding; exact-version verification is absent. |
+| **SCG-248** | No incident alert is treated as proof that no compromise occurred despite telemetry gaps. | Reject negative inference; expose blind spots, retention gaps and audit integrity assumptions. |
+
+#### 13. Stage 147 findings and disposition
+
+- Specified threat-model scope, authority, assumptions, exclusions, versioning and evidence-status distinctions.
+- Defined asset inventory and security objectives across data, identities, keys, artifacts, configuration, services, logs, backups and assurance evidence.
+- Established trust-boundary and attack-surface inventory requirements across user, service, administrative, supplier, build and recovery interfaces.
+- Defined bounded threat-actor capabilities without attributing actual activity or intent.
+- Specified attack-path, privilege-transition and abuse-case modeling, including misuse of legitimate capabilities.
+- Mapped prevention, detection, response, recovery and assurance evidence separately, with common-mode independence requirements.
+- Added coverage requirements for identity, authorization, injection, parsing, file/archive handling, outbound requests, protocol ambiguity, supply chain, secrets, configuration, availability, recovery, audit and data/privacy threats.
+- Defined residual-risk, competent acceptance and threat-model lifecycle/change-trigger requirements without selecting a scoring scale, threshold or authority.
+- Added SCG-233–SCG-248 as synthetic-only conformance specifications. No case was executed; no actual vulnerability, exploit or incident was identified.
+- No asset, endpoint, trust root, actor attribution, risk score, threshold, control owner, policy, tester or residual-risk acceptance was selected or validated.
+- No live code/runtime/host/network/service/identity/secret access, scanning, penetration testing, fuzzing, exploit execution, configuration change or security test occurred.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.147: CROSS-PLANE SECURITY ASSET/OBJECTIVE, TRUST-BOUNDARY, ATTACK-SURFACE, THREAT-ACTOR, ATTACK-PATH, PRIVILEGE-TRANSITION, ABUSE-CASE, CONTROL/EVIDENCE, RESIDUAL-RISK AND THREAT-MODEL LIFECYCLE REQUIREMENTS SPECIFIED. SCG-233–SCG-248 SPECIFIED ONLY; NO LIVE SCAN, PENETRATION TEST, FUZZING OR EXPLOIT EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.148
+
+Perform a bounded **cross-plane application security engineering, secure development lifecycle and software assurance audit**: specify security requirements and abuse-case traceability, secure design/review gates, coding standards, input/output handling, memory/process/file boundaries, dependency and build controls, secrets handling, security testing strategy, defect severity and remediation governance, vulnerability disclosure/intake, release security evidence and post-release response. Analyze insecure coding patterns, unsafe APIs, validation gaps, authorization omissions, race conditions, parser inconsistencies, test blind spots, false confidence from static/dynamic tooling and unverified remediation. Map to CGI-01–CGI-38, SCG-01–SCG-248, CG-01–CG-07, G0/EP/CB/AT and Stage 134–147 envelopes. Documentation and GitHub main only; no source-code inspection, code change, static/dynamic scan, fuzzing, exploit, build, test, dependency resolution, service access, D16 authorization or implementation.
