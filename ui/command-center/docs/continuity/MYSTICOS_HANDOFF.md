@@ -6503,3 +6503,216 @@ An evidence item may be reused across consumers only when each pair has its own 
 ### Next stage — 17.8.25.129
 
 Perform a bounded **incident-evidence, challenge and legal-hold interaction consistency audit** across RQ-10/RQ-11/RQ-12/RQ-18, G0-08/G0-10/G0-13/G0-14, CB-05/06 and AT-07/09/10. Define event ordering, preservation priority, notification versus disclosure boundaries, hold creation/release authority, challenge/incident conflict handling, backup/replica propagation and disposition blocking. Identify whether a single event or authority can suppress both the audit record and the hold/challenge path. Do not declare, notify or respond to an incident, create or release a hold, send requests, collect evidence, run tests, perform disposition, authorize D16 or implement controls. Read GitHub main only.
+
+
+## Stage 17.8.25.129 — Incident-evidence, challenge and legal-hold interaction consistency audit
+
+**Scope:** Reconcile RQ-10/RQ-11/RQ-12/RQ-18, G0-08/G0-10/G0-13/G0-14, CB-05/CB-06 and AT-07/AT-09/AT-10. Define event ordering, preservation priority, notification versus disclosure boundaries, hold authority, incident/challenge conflicts, backup/replica propagation and disposition blocks. Identify common authority that could suppress audit and hold/challenge paths. This is a paper-based governance consistency audit; no incident is declared, notified or handled, no hold is created/released, and no data is collected or deleted.
+
+### 1. Core consistency findings
+
+1. **Incident, challenge, audit and legal hold are separate records and authority domains.** One incident record must not replace the challenge record, audit event, legal hold instrument, notification decision or evidence-preservation receipt.
+2. **Preservation and notification are parallel workstreams, not a serial dependency.** Preservation of potentially relevant evidence should begin under an already valid preservation authority while the legal/privacy authority independently determines notification duties and content. Notification uncertainty must not silently authorize disclosure or suspend an applicable legal deadline.
+3. **A hold is a scoped legal/records instruction, not an ordinary status flag.** Its issuer, legal/records mandate, target records, effective time, scope, precedence, release conditions and audit trail must be authenticated. Custodians can enforce an authorized hold but cannot invent, broaden, release or override it.
+4. **An incident does not automatically create a legal hold, and a challenge does not automatically prove misconduct.** Incident preservation, challenge review and legal hold have distinct triggers and decision authorities; each may independently block disposition.
+5. **A release instruction is not sufficient if another active hold, incident preservation requirement, unresolved challenge or retention minimum still applies.** Disposition requires the intersection of all applicable constraints to be clear.
+6. **No one administrative principal may control the sole audit channel and the sole hold/challenge channel.** If the same principal can suppress both event capture and preservation/hold evidence, the assurance boundary is defeated.
+7. **AT-07, AT-09 and AT-10 prove different properties.** Audit continuity does not prove hold propagation; hold propagation does not prove deletion completeness; successful disposition does not prove that the audit history was complete.
+
+### 2. Event model and minimum ordering semantics
+
+The following events must remain separately identifiable and immutably linked where applicable:
+
+| Event | Minimum event content | Authority / producer boundary | Required links |
+|---|---|---|---|
+| **Incident detected** | Incident ID, detection source, observed time, affected scope, severity/classification proposal, detector/source identity and confidence/limitations. | Detection source records observation; incident authority determines formal incident classification. | Source event IDs, affected evidence/service IDs, initial preservation request if applicable. |
+| **Incident declared/classified** | Decision ID, incident authority mandate, classification, scope, effective time, rationale and review/expiry conditions. | Authorized incident authority; not collector or custodian. | Detection event(s), mandate, related challenges, preservation and notification assessments. |
+| **Evidence-preservation instruction** | Instruction ID, issuer mandate, exact object/source/time scope, preservation action allowed, expiry/review condition and prohibited operations. | Authorized evidence/incident/records authority under its mandate; custodian only executes. | Incident/challenge IDs, affected evidence inventory, custody receipt and audit event. |
+| **Challenge submitted** | Challenge ID, challenger/mandate, target snapshot/decision/evidence version, issue type, scope and submission time. | Independent challenge intake accepts and sequences; challenger need not control target evidence. | Receipt, referenced versions, requested suspension/invalidation and reviewer assignment. |
+| **Challenge acknowledged/routed** | Receipt sequence, acknowledgement time, responsible role boundary, routing status and any access restrictions. | Intake/escalation authority independent from evaluator/custodian under review. | Original challenge, notification record, audit checkpoint and target gate status. |
+| **Legal/records hold issued** | Hold ID/version, authorized issuer and mandate, legal/records basis reference, exact in-scope objects/classes/time, effective time, precedence, review/release conditions and authenticated instrument. | Separate legal/records hold authority; no self-issued hold by evidence custodian. | Object/source inventory, replicas/derivatives/backups, affected decisions and propagation acknowledgements. |
+| **Hold propagated** | Per-destination receipt, object/version set, destination identity, policy state, sequence/time, failures and unresolved copies. | Each custodian/provider records application; independent reviewer reconciles. | Parent hold ID/version, full destination inventory, audit/checkpoint and exception records. |
+| **Notification assessed/authorized/sent** | Duty/trigger analysis, authorized decision, recipients/category, minimum necessary fields, legal basis, content version, sender, sent/failed receipt and time. | Legal/privacy/notification authority decides; authorized sender transmits; source owner controls disclosure of its records. | Incident/hold/challenge IDs, approved content digest, recipient scope and delivery receipt. |
+| **Backup/restore/replica event** | Generation, source watermark, content/object manifest, consistency method, key ID/version, destination, time, operator and outcome. | Backup operator executes only authorized operation; independent assessor verifies. | Hold state at capture/restore, checkpoint, source inventory, replica/derivative map and restore assessment. |
+| **Hold reviewed/amended/released** | Review or release decision ID, issuer mandate, exact changed scope, reason, effective time, unresolved overlapping holds and independent review. | Original or separately mandated hold authority; execution/custodian cannot self-release. | Original hold, propagation receipts, legal/records basis, challenge/incident state and release acknowledgements. |
+| **Disposition proposed/executed/verified** | Exact objects/versions/copies, authority, hold-check snapshot, retention check, execution receipt, exceptions, post-action verification and independent reviewer. | Separate disposition authority, executor and independent verifier. | All holds/releases, inventory, backups/replicas/exports, challenges/incidents, source watermark and audit checkpoint. |
+
+**Ordering rules:**
+- Preserve both **event time** (when the source says the event occurred) and **observation/receipt time** (when an independent system received it). Never overwrite one with the other.
+- Use trusted-time attestations plus monotonic source/checkpoint sequence and explicit causal links. Wall-clock timestamp order alone is insufficient.
+- If clocks disagree, sequence is non-monotonic, a source is offline, or an event arrives late, retain the contradiction and classify ordering as INDETERMINATE until independently reconciled.
+- Hold effective time, hold issuance time and local propagation time are separate fields. A late-arriving authenticated hold may apply to an earlier effective period according to its valid instrument; do not infer retroactivity without that instrument.
+- A challenge may refer to a snapshot that predates its submission. The historic snapshot remains unchanged; current gate usability is marked CHALLENGED/CONTESTED for the intersecting scope until resolved.
+- Every state transition is a new event with actor, mandate, previous state, new state, scope, reason, trusted time, source sequence and independent audit reference.
+
+### 3. Preservation priority and parallel workstreams
+
+The required conceptual handling order is:
+
+1. **Detect and record:** preserve the minimal detection receipt, source identity, observed time and scope. Do not copy unnecessary incident payload into the evidence record.
+2. **Contain under existing authority:** any containment operation must have an already valid incident/security mandate and exact scope. This audit grants no containment permission.
+3. **Preserve candidate evidence:** identify potentially relevant sources/objects and place them under an authorized preservation process. Do not alter, delete, overwrite or normalize source originals. Capture provenance and custody receipts.
+4. **Open independent challenge path:** where an evaluation, authority or evidence object is disputed, create a separately sequenced challenge record; do not route only through the evaluator or custodian being challenged.
+5. **Assess legal/records hold:** the designated legal/records authority decides whether a hold is required, its basis, scope, effective time and release conditions. Incident status alone is not that decision.
+6. **Assess notifications in parallel:** legal/privacy authority independently determines whether notification is required, to whom, by when and what minimum information may be disclosed. Preserve the decision and deadline analysis.
+7. **Reconcile all copies and dependencies:** map primary objects, derivatives, exports, replicas, backups, provider/subprocessor copies and checkpoint records; confirm preservation/hold propagation.
+8. **Permit disposition only after all blockers clear:** an authorized disposition decision must prove retention expiry/permission, no active or ambiguous hold, no unresolved challenge/incident preservation requirement, complete copy inventory and successful independent review.
+
+This is not permission to delay a legally required notification until preservation work completes. It is also not permission to disclose full evidence because a notification deadline exists. The applicable authority determines the lawful minimum disclosure and deadline; preservation and notification records remain separate.
+
+### 4. Notification versus disclosure boundary
+
+These concepts must not be conflated:
+
+- **Notification decision:** whether a specified recipient must be informed, under which mandate/basis, by what deadline and with what minimum content.
+- **Notification execution:** a bounded message sent by an authorized sender; evidence consists of the approved content version and delivery/failure receipt.
+- **Evidence disclosure:** release of underlying evidence records or payloads to a recipient. This requires source-owner disclosure authority, classification/legal review and an exact record/field scope.
+- **Regulatory/customer/partner communication:** each recipient category may have different authority, content, deadline and approval requirements; one generic incident approval cannot be assumed to cover all.
+- **Internal escalation:** notification to a designated role for containment/review; it does not imply permission to share all source payloads or secrets.
+
+Minimum controls:
+- Record recipient class, purpose, legal basis/mandate, deadline, approved content digest, minimum fields, redaction and sender authority.
+- Keep the notification artifact separate from raw evidence and secret material.
+- A notification receipt proves that a message was sent/delivered to the recorded recipient, not that all required recipients were covered or that the legal analysis was correct.
+- A source owner's disclosure refusal or a privacy restriction must be escalated to the authorized legal/privacy and gate authority; an incident commander or evidence custodian cannot override it unilaterally.
+- If notification authority, deadline or recipient scope is unresolved, mark the decision INDETERMINATE and escalate. Do not invent a legal obligation or silently omit the unresolved issue.
+
+### 5. Hold creation, scope, precedence and release authority
+
+**Creation**
+- Only an independently authenticated legal/records authority or another expressly mandated hold issuer may issue a formal hold.
+- The hold must name exact record classes, object/source/time scope, relevant derivatives/copies, effective time, basis reference, review trigger and expiry/release criteria.
+- A provisional operational preservation action, where lawfully permitted, must be represented separately from a formal legal hold and must identify its own authority and expiry. It cannot be relabeled as a legal hold.
+- The custodian may place an authorized hold flag or preservation control into effect but may not determine the legal scope or create authority.
+
+**Precedence**
+- If two applicable holds overlap, preserve the union of their in-scope objects until a valid authority resolves the conflict.
+- If one hold is broader, longer or issued by a disputed authority, do not choose by timestamp or administrative convenience. Preserve the potentially covered records and mark the conflicting scope CONTESTED.
+- An incident preservation instruction, unresolved challenge, minimum retention rule or contractual preservation obligation may independently prevent disposition even when no legal hold is found.
+- A release of one hold does not release another hold or terminate independent retention/incident/challenge requirements.
+
+**Amendment/release**
+- Only the original hold authority or a separately valid successor/delegate with explicit release power may amend/release within the exact scope.
+- Release must be authenticated, versioned, reasoned, time-bounded and independently reviewed; it references the original hold and lists excluded/unreleased portions.
+- Propagation of release must be independently acknowledged by every known replica, export, backup, provider/subprocessor and custodian. Missing acknowledgement keeps that copy ON_HOLD/UNKNOWN.
+- No automatic expiry or deletion follows from a date field unless the governing instrument explicitly defines that effect and the current status is independently verified.
+- A custodian, backup operator, incident responder, evaluator or deletion executor cannot release a hold merely because the originating incident is closed.
+
+### 6. Incident/challenge/hold conflict handling
+
+| Conflict | Required treatment | Fail-closed result |
+|---|---|---|
+| Incident marked confidential but challenge concerns evidence integrity or authority | Preserve challenge metadata and route it to an independently mandated reviewer; restrict payload access according to classification without suppressing the challenge. | Challenge remains OPEN/CONTESTED; affected gate cannot rely on the challenged snapshot. |
+| Incident authority asks to delete records while legal hold may apply | Incident containment and legal/records determination are separate; no disposition until all applicable holds and retention requirements are resolved. | DISPOSITION BLOCKED. |
+| Hold issuer and source owner disagree on scope | Preserve the union of potentially covered objects; escalate to a valid conflict resolver; do not let source owner silently narrow a valid hold or let custodian expand it without authority. | Affected scope ON_HOLD/CONTESTED. |
+| Challenge asks to preserve a snapshot while incident response restricts access | Preserve immutable version and independent audit metadata; access restriction is separate from preservation. | Retain object; reviewer access only through valid scope/mandate. |
+| Hold release arrives while a challenge or incident preservation remains active | Release applies only to the named hold; independent challenge/incident/retention blockers remain. | No disposition until all blockers separately clear. |
+| Notification deadline conflicts with evidence confidentiality | Legal/privacy authority determines minimum necessary disclosure and recipients; raw payload stays restricted absent separate disclosure authority. | Notification decision remains time-critical but bounded; disclosure scope is not expanded. |
+| Backup/replica is unreachable during hold propagation | Record destination as UNKNOWN/NOT_ACKNOWLEDGED and preserve the parent hold; escalate to owner/provider under valid mandate. | Global completeness not claimed; affected disposition blocked. |
+| Two authorities issue contradictory instructions | Preserve both authenticated records and their scope; use only an independently verified conflict resolver with explicit superior/delegated authority. | CONTESTED; no last-write-wins. |
+| Challenge alleges the incident/hold authority is itself compromised | Route to an independent alternate mandate path; preserve all records and avoid relying solely on the challenged authority for closure. | Authority status INDETERMINATE; affected actions blocked. |
+
+### 7. Backup, replica and disposition propagation
+
+A hold or preservation requirement must be mapped across the complete evidence-copy graph:
+
+- primary object and immutable versions;
+- transformed/redacted derivatives and generated reports;
+- exports/downloads and reviewer working copies;
+- replicas, caches and synchronized regions;
+- backup generations and offline/immutable copies;
+- provider/subprocessor support or disaster-recovery copies;
+- evidence manifests, audit checkpoints, challenge records and evaluation snapshots that describe the object.
+
+For each destination, retain destination identity, object/version reference, hold/preservation policy version, propagation request/receipt, time/sequence, result and exception. A parent acknowledgement is not proof every child copy is protected.
+
+**Backup**
+- Backup must preserve source identity, exact version, content digest, event sequence/watermark, trusted-time reference, hold state and key version/custody metadata.
+- A backup taken before a hold or revocation may be stale for current operational recovery; restore must replay/reconcile later hold, revocation and audit events before use or disposition.
+- A backup taken after a hold must prove that the hold state and complete source inventory were included.
+- WAL/SHM or equivalent transactional consistency must be respected for the source system; a file-copy receipt alone is not a consistency proof.
+
+**Restore**
+- Restore into an authorized isolated environment only, with exact backup and key versions.
+- Reconcile object IDs/counts/digests, sequence/watermarks, holds/releases, challenges, revocations and checkpoint state against independent current sources.
+- Restored records inherit applicable active holds and preservation constraints; restore must never silently clear a hold or treat backup age as legal expiry.
+- Restore success is separate from proof of freshness and completeness.
+
+**Disposition**
+- Before any deletion, independently enumerate all copies and derivatives, query every relevant hold/challenge/incident/retention source, validate the decision mandate and scope, and preserve the pre-disposition manifest/checkpoint.
+- Execute only after a distinct disposition authorization; verify each copy's result and record failures/unknown copies.
+- Missing replica/provider acknowledgement, unknown backup coverage, active hold, unresolved challenge or incomplete source inventory blocks a global deletion-complete claim.
+- Key destruction may be one cryptographic control but is not by itself proof that every copy, export, cache or plaintext derivative was deleted.
+- AT-10 must use a synthetic-only target, exact destructive authorization and independent post-disposition verification; AT-07 or AT-09 success cannot substitute.
+
+### 8. Single-authority suppression and common-mode analysis
+
+A critical common-mode failure exists if one principal or administrative boundary can:
+- declare/classify an incident and control all incident event producers;
+- modify or suppress the only audit/checkpoint stream;
+- control challenge intake, routing or disposition;
+- issue and release holds, or modify hold state at the store;
+- administer evidence objects, replicas, backups and deletion;
+- control the only encryption/recovery key and the only verifier;
+- appoint or impersonate the reviewer or conflict resolver.
+
+Under that model, the same authority could suppress the audit record of an event, prevent a challenge from being received, avoid a hold, then certify that no preservation constraint exists. A hash chain or policy document administered by the same principal does not close this path.
+
+Minimum non-substitutable separation:
+1. incident declaration/containment authority;
+2. legal/records hold creation/release authority;
+3. source-owner disclosure authority;
+4. evidence custody and backup operator;
+5. identity/key administrator;
+6. audit/checkpoint witness independent of store administration;
+7. challenge intake/escalation authority independent of the challenged actor;
+8. disposition executor;
+9. independent hold/disposition reviewer;
+10. gate authority deciding the effect on downstream authorization.
+
+These are role boundaries, not assigned people. Distinct usernames are insufficient if the same root administrator, credential recovery function, key custodian or provider support path controls them. Failure-domain independence must be evidenced from effective privileges and recovery paths. If this separation is unavailable or unproven, the corresponding assurance claim remains INDETERMINATE and disposition is blocked.
+
+### 9. AT-07 / AT-09 / AT-10 assurance boundary
+
+| Test | Property it can establish if separately authorized and passed | What it does not establish |
+|---|---|---|
+| **AT-07 Audit continuity** | A defined synthetic event sequence is recorded, checkpointed and independently detected when altered/truncated under the tested boundary. | Does not prove every incident/challenge is submitted, legal holds are valid, all replicas receive holds or deletion is complete. |
+| **AT-09 Hold propagation** | A specified synthetic hold is propagated to the enumerated test copies and missing acknowledgements/blocked disposition are detected. | Does not prove the legal authority of a real hold, complete provider/subprocessor inventory outside test scope, audit continuity or disposition completeness. |
+| **AT-10 Disposition** | A specifically authorized synthetic target is dispositioned according to the tested scope and independently verified, with exceptions reported. | Does not prove no unenumerated copies exist, a real legal hold was validly released, or global deletion outside the exact test inventory. |
+
+Future assurance prerequisites:
+- AT-07: G0-05/06/08, independent event/checkpoint and time sources, synthetic event scope, observer independence and separate test authorization.
+- AT-09: AT-07 audit prerequisites plus G0-10 hold authority model, complete synthetic copy graph, propagation receipts and independent hold reviewer.
+- AT-10: AT-07/09 prerequisites, exact synthetic-only target, confirmed no real-data linkage, hold/retention clearance and separate destructive authorization with independent pre/post inventory.
+- No test can be run merely because its request template or control mapping exists. D16 MysticOS staging remains separate from evidence-store candidate tests.
+
+### 10. Request/control consistency updates
+
+- **RQ-10** remains the source for independent audit/checkpoint/challenge receipts; it must represent intake sequence, source watermark, challenge receipt and reviewer/notification links without absorbing the legal decision itself.
+- **RQ-11** remains the source for approved retention/legal-hold/exit instruments, issuer mandate, precedence and release rules; it does not create or release a hold.
+- **RQ-12** remains the source for concrete object/replica/backup/restore/propagation/disposition receipts; it cannot establish the legal meaning or authority of a hold by itself.
+- **RQ-18** remains the source for incident detection/classification, containment, notification and escalation event references; notification decision and evidence disclosure remain separate.
+- **G0-08** governs audit/checkpoint integrity and independent review; **G0-10** governs retention/hold authority and lifecycle; **G0-13** governs incident declaration/response/notification; **G0-14** governs portability/exit and copy/deletion obligations.
+- **CB-05** requires independent audit, reviewer and challenge visibility; **CB-06** requires retention, hold, recovery and disposition continuity.
+- Shared IDs and references are allowed, but each source claim, authority, acceptance result and scope remain separately versioned. No record is accepted merely because it is linked from another.
+
+### 11. Stage 17.8.25.129 disposition
+
+- Reconciled RQ-10/RQ-11/RQ-12/RQ-18 with G0-08/G0-10/G0-13/G0-14, CB-05/CB-06 and AT-07/AT-09/AT-10.
+- Defined independent event records and ordering semantics for detection, incident classification, preservation instruction, challenge intake, hold issue/propagation, notification, backup/restore, hold release and disposition.
+- Established separate event time and observation/receipt time; trusted-time and monotonic source/checkpoint sequence are required. Contradictory or incomplete chronology remains INDETERMINATE.
+- Separated preservation and notification as parallel workstreams; notification is not evidence disclosure, and neither incident classification nor challenge submission automatically creates a legal hold.
+- Defined hold creation, scope, precedence, amendment/release and per-replica acknowledgement requirements. An unresolved hold, challenge, incident-preservation instruction or retention obligation blocks disposition.
+- Defined conflict handling and copy-graph propagation across originals, derivatives, exports, replicas, backups, providers/subprocessors, manifests and checkpoints.
+- Identified the critical single-authority suppression path and ten non-substitutable role boundaries; role labels without effective privilege/failure-domain evidence do not establish independence.
+- Clarified AT-07, AT-09 and AT-10 as distinct assurance properties with separate prerequisites; none has been run or authorized.
+- No incident declared, notification sent, hold created/amended/released, evidence collected, backup/restoration performed, object disposed or test executed.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued requests; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No external/host/provider/legal system was queried; no Machine 2 inspection, source/config/manifest change, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.129: INCIDENT/CHALLENGE/LEGAL-HOLD INTERACTION MODEL RECORDED. EVENT ORDERING, PARALLEL PRESERVATION/NOTIFICATION, HOLD AUTHORITY, COPY PROPAGATION AND DISPOSITION BLOCKERS DEFINED. SINGLE-AUTHORITY SUPPRESSION PATH IDENTIFIED. AT-07/09/10 BOUNDARIES KEPT DISTINCT. NO INCIDENT OR HOLD ACTION, NO EVIDENCE COLLECTION, NO TEST, NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.130
+
+Perform a bounded **hold-scope and copy-inventory completeness model audit**. Define the logical object/copy graph for originals, versions, derivatives, exports, caches, replicas, backup generations, provider/subprocessor copies, snapshots and audit references; specify discovery completeness, unknown-copy handling, hold propagation acknowledgement, restore reconciliation and disposition proof. Identify graph mutation, orphan-copy and unenumerated-subprocessor failure modes. Do not enumerate real copies, query providers, create/release holds, perform backups/restores/deletion, run AT-07/09/10, authorize D16 or implement controls. Read GitHub main only.
