@@ -12190,6 +12190,262 @@ The following abstract fixtures are specification cases only. None was executed;
 
 **Stage 17.8.25.154: CROSS-PLANE SECURITY ASSURANCE METRIC DEFINITIONS, DENOMINATOR/POPULATION INTEGRITY, COVERAGE/FRESHNESS, LEADING/LAGGING INDICATORS, ALERT/REVALIDATION BACKLOG, SLI/SLO/ERROR-BUDGET GOVERNANCE PREREQUISITES, AGGREGATION/UNCERTAINTY, ANTI-GAMING, REPORT LINEAGE AND AUDIENCE-SPECIFIC DECISION LIMITS SPECIFIED. SCG-345–SCG-360 SPECIFIED ONLY; NO LIVE TELEMETRY, METRIC COMPUTATION, SLO VALIDATION, AUDIT OR TEST EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.155
+## Stage 17.8.25.155 — Cross-plane security assurance independent sampling, verification coverage, test-evidence quality and effectiveness-evaluation governance audit
 
-Perform a bounded **cross-plane security assurance independent sampling, verification coverage, test-evidence quality and effectiveness-evaluation governance audit**: define sampling frames, population reconciliation, risk-based and random selection boundaries, sample-size rationale, inclusion/exclusion controls, evidence sufficiency, test design and repeatability, control design versus operating-effectiveness distinctions, observation-period coverage, exception handling, failed/blocked/inconclusive test semantics, retest independence, assessor competence/independence, workpaper lineage, finding severity and closure evidence. Analyze convenience sampling, survivorship and selection bias, underpowered samples, cherry-picked periods, test-to-control mapping gaps, unrepeatable procedures, self-attestation presented as independent verification, remediation closure without retest and extrapolation beyond the sampled population. Map to CGI-01–CGI-38, SCG-01–SCG-360, CG-01–CG-07, G0/EP/CB/AT and Stage 134–154 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, sampling or test execution, evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, configuration change, D16 authorization or implementation.
+**Disposition:** bounded documentation-only specification audit. This stage defines governance requirements for sampling and verification; it does not select a live sample, execute a test, inspect evidence, assess a real control or issue an assurance opinion.
+
+### 1. Verification mandate, scope and decision boundaries
+
+Every verification activity MUST have an explicit mandate defining the subject, control/objective, system boundary, population, period, criteria, procedures, exclusions, intended users, permitted conclusion and approving authority. The mandate MUST distinguish design review, implementation verification, operating-effectiveness testing, continuous monitoring, independent audit and management self-assessment. These activities are not interchangeable.
+
+A verification conclusion MUST be bounded by the criteria and procedures actually applied. A design that appears adequate does not establish implementation; implementation evidence does not establish sustained operation; a successful sample does not establish complete population conformity; and a passing test does not establish that all threat scenarios or failure modes are controlled.
+
+The verification plan MUST identify:
+- control and requirement identifiers, versions and intended outcomes;
+- accountable control boundary and dependencies;
+- population unit, population source and observation period;
+- test objective, assertion and failure condition;
+- evidence types, source systems and acquisition constraints;
+- sampling method, selection seed or reproducible selection record where applicable;
+- procedures, expected results, tolerances and evaluation rubric;
+- tester competence, independence and conflict declarations;
+- exceptions, limitations, evidence gaps and decision authority.
+
+No mandate, assessor, reviewer, auditor, control owner or approval authority is appointed by this specification.
+
+### 2. Sampling frame and population reconciliation
+
+A sampling frame MUST be derived from a defined, versioned and authoritative population, not from the subset of records that is easiest to access. The frame MUST identify unit of analysis, stable identifiers, inclusion criteria, exclusion criteria, period, source snapshot, duplicate handling, missing identities and reconciliation to the expected universe.
+
+Before selection, reconcile:
+- expected population and source-of-truth inventory;
+- observed and eligible population;
+- excluded, inaccessible, deleted, terminated, revoked and unresolved entities;
+- duplicates, aliases, merged/split identities and sampling-unit relationships;
+- late-arriving records and records whose effective period differs from capture time;
+- population changes during the observation window;
+- known gaps in source coverage or frame construction.
+
+Every exclusion MUST have a reason, effective date, scope, supporting record and authorized basis. An inaccessible or failed entity MUST NOT be silently excluded merely because it cannot be tested. Where the frame is incomplete, the verification scope and conclusion MUST be qualified; sampling from an incomplete frame cannot prove completeness of the omitted population.
+
+The frame and its snapshot MUST be preserved so another competent reviewer can reconstruct what could have been selected at the time.
+
+### 3. Sampling strategy and selection integrity
+
+The sampling plan MUST state whether selection is census, simple random, stratified random, systematic, cluster, risk-based, judgmental or another justified method. The method MUST match the assertion and population structure.
+
+- **Census:** all eligible units are tested, but census status does not cure incomplete population discovery or inadequate procedures.
+- **Random/statistical:** selection method, randomization process, seed or equivalent reproducibility record, sample unit, confidence assumptions and treatment of nonresponse MUST be documented.
+- **Stratified:** strata, allocation rationale, weighting and aggregation rules MUST be explicit; high-risk strata MUST not be diluted by large low-risk strata.
+- **Risk-based:** risk factors, scoring rationale, mandatory high-risk inclusions and limitations on statistical extrapolation MUST be disclosed.
+- **Judgmental/convenience:** selection rationale and bias risks MUST be explicit; results MUST NOT be represented as statistically representative without a defensible design.
+
+Selection MUST be performed against the frozen frame or a documented controlled update. Substitution of an inaccessible or inconvenient selection MUST preserve the original selection, reason, authority, replacement method and impact on inference. Repeated substitutions or nonresponse can invalidate representativeness.
+
+Sampling MUST address selection bias, survivorship bias, self-selection, temporal clustering, correlated units, common control operators and shared evidence sources. Where multiple units share a common control or failure domain, independence assumptions MUST NOT be presumed.
+
+### 4. Sample-size rationale and inference limits
+
+Sample size MUST be justified against the verification objective, population size and structure, expected deviation/failure rate where supportable, tolerable deviation, confidence level where statistical inference is intended, variability, clustering, nonresponse and consequence of an undetected failure. The rationale and assumptions MUST be documented before results are known.
+
+A small or convenience sample MUST NOT be described as sufficient merely because it produced no exceptions. A statistical sample MUST disclose its design and inference limits; a risk-based sample MUST be reported as risk-targeted, not statistically representative unless independently justified. No universal sample size, confidence level, deviation tolerance or acceptance threshold is established here.
+
+Where the available sample is underpowered, frame coverage is incomplete, observations are correlated or nonresponse is material, the conclusion MUST be narrowed, additional work proposed through an authorized process, or status recorded as inconclusive. Extrapolation MUST NOT exceed the population, period, strata and assumptions supported by the design.
+
+### 5. Test design, criteria and repeatability
+
+Each test procedure MUST map to a specific control assertion and identify the condition being tested, population unit, evidence source, steps, expected result, failure result, tolerances, exception logic, time boundary and evaluator judgment rules. Test design MUST address both positive and negative cases where relevant, including boundary conditions, invalid states, missing data, revocation, failure, recovery and unauthorized transitions.
+
+A repeatable procedure MUST enable a competent independent tester to reconstruct:
+- the exact control and requirement version;
+- selected population units and sampling frame;
+- source evidence identifiers and versions;
+- environment/context and observation period, without disclosing secrets;
+- procedure version, inputs, parameters and execution record;
+- expected and actual results, deviations and evaluator rationale;
+- limitations, interruptions, manual actions and unresolved anomalies.
+
+Screenshots, summaries, attestations or status labels alone are insufficient where underlying records, execution provenance or semantic context are necessary to support the assertion. Re-performance MUST be possible within authorized access boundaries; this stage does not authorize any access or execution.
+
+### 6. Evidence sufficiency, quality and admissibility
+
+Test evidence MUST be evaluated for relevance, authenticity, integrity, completeness, accuracy, timeliness, provenance, scope fit and independence. The evidence record MUST identify source, custodian or system boundary where established, acquisition method, timestamp semantics, version, transformation, chain of custody and linkage to the test assertion.
+
+Evidence quality MUST distinguish:
+- direct observation or reproducible execution;
+- source-generated records and system exports;
+- independently corroborated records;
+- interviews, explanations and management representations;
+- screenshots, summaries and manually curated extracts;
+- estimates, samples, models and derived calculations.
+
+The evidence hierarchy MUST be justified by the assertion; no evidence type is universally conclusive. A management attestation is not independent corroboration. Multiple reports derived from the same underlying source are not independent evidence. A successful synthetic fixture proves only the fixture's specified behavior if it was actually executed under a known procedure; it does not prove live-system operation.
+
+Contradictory, negative, missing, stale, altered, incomplete or inaccessible evidence MUST be retained and evaluated, not discarded because it conflicts with an expected result. Evidence insufficiency MUST result in a qualified or inconclusive outcome, not an assumed pass.
+
+### 7. Design effectiveness versus implementation and operating effectiveness
+
+Verification records MUST state which distinct assertion is being evaluated:
+
+1. **Design adequacy:** whether the specified control, if implemented and operated as described, is suitably designed to address the stated risk/objective within its defined scope.
+2. **Implementation:** whether the designed control is present and configured in the assessed boundary.
+3. **Operating effectiveness:** whether the implemented control operated as intended over the defined period, including exceptions, failures and relevant population coverage.
+4. **Outcome/effectiveness:** whether available evidence supports the intended risk-reduction or security outcome, with causal and attribution limitations disclosed.
+
+These assertions MUST NOT be collapsed into a single “verified” status. A design document cannot prove operation; a point-in-time configuration cannot prove operation throughout a period; a successful sample cannot establish all-period performance; and an outcome metric cannot by itself establish which control caused the outcome.
+
+The conclusion MUST identify dependencies and shared controls whose failure could invalidate the result. Any claim of effectiveness MUST be limited to the tested objective, boundary, period, population and evidence.
+
+### 8. Observation-period coverage and temporal integrity
+
+Operating-effectiveness testing MUST define the period in which the control was expected to operate and the evidence capable of demonstrating operation across that period. The plan MUST consider control frequency, event-triggered behavior, population turnover, configuration changes, incidents, exceptions, outages, maintenance windows and periods of missing telemetry.
+
+Point-in-time inspection MUST be labeled as such. A sample of events from one portion of a period MUST NOT imply continuous operation throughout the full period. Evidence captured after the period MUST distinguish retrospective reconstruction from contemporaneous observation.
+
+Event time, processing time, capture time, review time and effective time MUST remain distinguishable. Clock uncertainty, late ingestion, backfill, replay, missing intervals and time-zone conversion MUST be disclosed when material. Material changes during the period MUST be segmented or evaluated for their effect on the conclusion.
+
+### 9. Test outcomes, exceptions and inconclusive states
+
+Every selected unit and test MUST resolve to an explicit state such as pass, fail, exception, blocked, not run, not applicable with rationale, inconclusive or withdrawn with preserved history. These states MUST have defined semantics and MUST NOT be collapsed into a binary success rate without disclosure.
+
+- **Pass:** the stated assertion met its criteria with sufficient evidence for that selected unit and scope.
+- **Fail:** evidence demonstrates that the assertion did not meet its criteria.
+- **Exception:** a deviation or condition requiring evaluation; disposition and impact remain traceable.
+- **Blocked:** procedure could not be completed because of access, dependency, authority, environment or evidence constraints.
+- **Not run:** no execution occurred; it is not a pass.
+- **Inconclusive:** evidence or procedure cannot support a reliable determination.
+- **Not applicable:** exclusion is supported by the approved scope and rationale, not convenience.
+- **Withdrawn:** activity was stopped or superseded with reason and preserved history.
+
+Blocked, not-run and inconclusive outcomes MUST remain visible in coverage denominators or be separately reported with their effect on inference. They MUST NOT be counted as passing. A test failure MUST NOT be erased by rerunning until it passes; original result, remediation, retest and final disposition MUST remain linked.
+
+### 10. Retesting, remediation and closure evidence
+
+A finding or exception MUST retain its original identifier, severity rationale, affected population, control/claim mapping, evidence, owner/authority when independently established, remediation plan, due condition and status history. Closure MUST require evidence that the corrective action was implemented and that the relevant assertion was retested using criteria appropriate to the failure.
+
+Retest MUST verify the original failure condition and consider regression, recurrence, scope expansion and dependencies. The retest procedure, sample, evidence and assessor MUST be traceable. Where practical and material, the retest reviewer MUST be independent of the remediation implementer and original decision-maker; any unavoidable conflict MUST be disclosed and handled under an established authority process.
+
+Administrative closure, ticket completion, policy publication, deployment success or owner attestation alone MUST NOT establish effective remediation. Partial remediation MUST be reported as partial. Residual exceptions, accepted risk and overdue remediation MUST remain visible and require separately evidenced authority; this stage accepts no risk and appoints no owner.
+
+### 11. Assessor competence, independence and separation of duties
+
+The verification plan MUST define competence requirements relevant to the control, technology, evidence method, sampling/statistics and risk domain. Competence MUST be evidenced against the task; title, seniority or self-description alone is insufficient.
+
+Independence assessment MUST consider design or operation responsibility, implementation/remediation involvement, financial or performance incentives, prior decisions, reporting lines, access to source evidence and relationships that could impair objective challenge. Self-review threats MUST be disclosed and mitigated through an authorized arrangement.
+
+Roles for control operation, evidence production, test execution, review, finding approval, remediation, independent audit and risk acceptance MUST remain distinguishable. No person or organization is deemed independent merely by being external or organizationally separate. No assessor, reviewer or authority is appointed by this stage.
+
+### 12. Workpaper lineage, review and finding integrity
+
+A verification workpaper set MUST preserve mandate, criteria, risk assessment, population frame, selection method, sample records, procedures, raw observations or source references, transformations, test results, exceptions, reviewer comments, approvals and final report versions.
+
+Workpapers MUST be sufficiently complete for a competent reviewer to reconstruct the work performed and distinguish evidence from interpretation. Changes MUST be versioned and attributable; corrections MUST append or supersede with linkage rather than silently overwrite prior conclusions.
+
+Findings MUST identify condition, criteria, evidence, cause where established, effect/risk, affected population, severity rationale, limitations, response and closure status. Severity MUST be based on documented criteria and authorized governance, not negotiated solely to improve reported results. Disagreement and dissent MUST be preserved.
+
+### 13. Failure patterns and required dispositions
+
+| Failure pattern | Required disposition |
+|---|---|
+| Sample is drawn only from accessible or successful records | Reject representativeness claim; reconcile frame and disclose inaccessible population. |
+| Failed, revoked or terminated units are removed from the frame | Restore correct cohort membership and preserve exclusions with rationale. |
+| Sample size is chosen after reviewing results | Flag post hoc selection; require predeclared rationale or qualify inference. |
+| Risk-based sample is reported as statistically representative | Correct conclusion and state selection method and extrapolation limits. |
+| One successful point-in-time inspection is described as period-wide operating effectiveness | Narrow claim to point-in-time implementation/design evidence. |
+| Multiple evidence exports share one underlying source but are called independent | Identify common provenance and remove unsupported independence claim. |
+| A management attestation substitutes for direct or independent evidence | Reclassify evidence and qualify the conclusion. |
+| Blocked or not-run tests are counted as passes | Correct outcome state and coverage denominator; disclose verification gap. |
+| A failed test is rerun until pass and earlier failure is omitted | Preserve original failure, remediation and linked retest history. |
+| Remediation ticket is closed without testing the original failure condition | Reopen or retain unresolved finding under authorized process; require retest evidence. |
+| Tester designed or operated the control but declares independence without review | Disclose self-review threat and require authorized independent challenge. |
+| Sample observations omit a material outage/change interval | Segment period or qualify operating-effectiveness conclusion. |
+| A sample from one stratum is generalized to all strata | Restrict inference to sampled stratum or justify a valid weighting/design. |
+| Workpapers cannot reproduce selected units or test steps | Mark verification record insufficient and conclusion limited/inconclusive. |
+| Severity is downgraded without criteria or evidence | Preserve prior rating and require traceable authorized rationale. |
+| A synthetic fixture is used as proof of live control operation | Restrict evidence to synthetic behavior; reject live-effectiveness inference. |
+
+### 14. Mapping to established controls and stage envelopes
+
+| Control family / envelope | Sampling and verification governance obligation |
+|---|---|
+| CGI-01–CGI-38 | Preserve identity, scope, version, provenance, time, population, evidence semantics and decision traceability. |
+| SCG-01–SCG-20 | Preserve immutable workpapers, schema integrity, temporal consistency and reproducible records. |
+| SCG-21–SCG-44 | Bind mandate, competence, independence, review, approval and exception handling to competent authority. |
+| SCG-45–SCG-72 | Preserve evidence custody, integrity, retention and verification workpaper availability. |
+| SCG-73–SCG-104 | Bind tester identity, delegation, access, revocation and trusted time to verification activity. |
+| SCG-105–SCG-120 | Reconcile sampling frame, eligible population, exclusions, missing units and bounded negative evidence. |
+| SCG-121–SCG-136 | Preserve evidence authenticity, semantic validity, transformation lineage and source trust. |
+| SCG-137–SCG-152 | Require independent challenge, conflict handling, dissent, exceptions and bounded conclusions. |
+| SCG-153–SCG-168 | Account for freshness, drift, monitoring coverage and invalidation when selecting periods and samples. |
+| SCG-169–SCG-184 | Include incident, failure, recovery and degraded-period effects in test scope and interpretation. |
+| SCG-185–SCG-200 | Version sampling and verification scope across build, configuration, release and rollback changes. |
+| SCG-201–SCG-216 | Bound supplier/provider verification, fourth-party dependency and external evidence claims. |
+| SCG-217–SCG-232 | Apply privacy, minimization, retention and records controls to sample data and workpapers. |
+| SCG-233–SCG-248 | Map tests to threat assumptions, attack paths, trust boundaries and coverage limits. |
+| SCG-249–SCG-264 | Tie engineering, dependency, verification and release evidence to explicit test assertions. |
+| SCG-265–SCG-280 | Account for telemetry coverage, alert lifecycle, vulnerability and incident evidence. |
+| SCG-281–SCG-296 | Preserve governance mandate, risk oversight, independent assurance and decision rights. |
+| SCG-297–SCG-312 | Address shared architecture dependencies, common roots and correlated failures in sampling. |
+| SCG-313–SCG-328 | Preserve evidence provenance, corroboration, contradiction, freshness and claim-status ceilings. |
+| SCG-329–SCG-344 | Account for lifecycle validity, revalidation, revocation, monitoring and cross-plane state consistency. |
+| SCG-345–SCG-360 | Preserve metric denominator integrity, coverage, uncertainty, anti-gaming and report lineage. |
+| CG-01–CG-07 | Bound findings by criteria, evidence sufficiency, uncertainty, authority and independence. |
+| G0-01–G0-14 / G0-05 | Verification specification creates no constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Require independently challengeable test evidence, population coverage and reproducible verification. |
+| CB-01–CB-07 | Preserve separation among control operation, evidence production, testing, review, audit and risk acceptance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No request, sample acquisition, test, monitoring access, audit or operational action is authorized or executed. |
+| Stage 134–139 | Preserve decision records, custody, trust boundaries, identity/time, population completeness and negative-evidence limits. |
+| Stage 140–145 | Preserve semantic validity, independent challenge, drift, recovery, change and supplier boundaries. |
+| Stage 146–150 | Preserve privacy, threat, engineering, operations and governance constraints. |
+| Stage 151 | Account for architecture dependency graphs and common-root/correlated failures in sample design. |
+| Stage 152 | Preserve evidence/claim lineage, corroboration, contradiction, freshness and reproducible decisions. |
+| Stage 153 | Preserve lifecycle state, freshness, coverage, revalidation backlog and status propagation. |
+| Stage 154 | Preserve metric denominator, population, uncertainty, anti-gaming and reporting-lineage constraints. |
+| D16 | No sampling or verification specification grants D16, installer-design entry or production authority. |
+
+### 15. Synthetic-only sampling and verification conformance matrix
+
+The following abstract fixtures are specification cases only. None was executed; none represents an actual MysticOS sample, test, workpaper, finding, assessor or control-effectiveness result.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-361** | A sample frame is built from only currently reachable entities while inaccessible entities are omitted. | Reject complete-frame claim; reconcile expected population and disclose inaccessible units. |
+| **SCG-362** | Revoked and terminated entities are removed from the observation-period cohort. | Restore correct cohort membership and preserve exclusions with explicit rationale. |
+| **SCG-363** | Sample size is selected after the tester sees that the initial sample contains failures. | Flag post hoc selection; preserve original design and qualify or redesign under authority. |
+| **SCG-364** | A targeted high-risk sample is described as a random statistically representative sample. | Correct method label and restrict inference to the supported selection design. |
+| **SCG-365** | One successful configuration snapshot is used to claim continuous operating effectiveness over a year. | Limit conclusion to point-in-time implementation evidence; require period coverage for operating claims. |
+| **SCG-366** | Three exported reports share the same source database but are presented as independent corroboration. | Identify common provenance; do not count derived copies as independent evidence. |
+| **SCG-367** | A control owner's signed attestation is the only evidence for an independent-effectiveness claim. | Reclassify as management representation and qualify pending suitable independent evidence. |
+| **SCG-368** | Blocked tests caused by missing authorization are counted as passing in the coverage score. | Preserve blocked state; remove pass classification and disclose verification gap. |
+| **SCG-369** | A failed test is omitted after a later rerun passes. | Preserve original failure and linked remediation/retest history. |
+| **SCG-370** | A remediation ticket is closed without testing the condition that caused the finding. | Closure is insufficient; retain finding until authorized retest evidence supports disposition. |
+| **SCG-371** | The tester designed and operated the control and independently approves their own result. | Record self-review conflict; require an authorized independent review arrangement. |
+| **SCG-372** | The selected period omits a material outage and configuration-change interval. | Segment the period or qualify the operating-effectiveness conclusion. |
+| **SCG-373** | A sample from one service stratum is extrapolated to unrelated service strata. | Restrict inference or justify a valid sampling/weighting design. |
+| **SCG-374** | Workpapers omit selection identifiers and exact procedure versions, preventing re-performance. | Mark workpaper lineage insufficient and conclusion limited/inconclusive. |
+| **SCG-375** | Finding severity is downgraded solely to meet a management target, without changed evidence. | Preserve evidence-based severity and require documented authorized rationale for any change. |
+| **SCG-376** | A synthetic-only test fixture is cited as proof that a live production control operated effectively. | Reject live-effectiveness inference; limit any claim to the synthetic fixture specification/execution status. |
+
+### 16. Stage 155 findings and disposition
+
+- Specified mandate, scope, criteria, population, period, procedures, decision boundaries and authority prerequisites for verification activities.
+- Defined sampling-frame reconciliation, inclusion/exclusion controls, stable identity, missing population visibility and frame preservation.
+- Distinguished census, random/statistical, stratified, risk-based, judgmental and convenience sampling with explicit inference limits.
+- Specified sample-size rationale and treatment of underpowered, correlated, inaccessible and nonresponse-affected samples without adopting universal numeric thresholds.
+- Defined test assertion mapping, repeatability, expected/failure outcomes, procedure provenance and evidence sufficiency.
+- Distinguished design adequacy, implementation, operating effectiveness and outcome/effectiveness claims.
+- Defined observation-period and temporal integrity requirements, including point-in-time limits, changes, outages and timestamp semantics.
+- Defined pass, fail, exception, blocked, not-run, not-applicable, inconclusive and withdrawn result semantics.
+- Specified retest independence, remediation closure evidence, assessor competence/conflict review, workpaper lineage and finding integrity.
+- Added synthetic-only SCG-361–SCG-376. No fixture was executed; no actual sample, test, evidence, workpaper, finding or control-effectiveness conclusion was produced.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, monitoring platform, evidence repository or live assurance population was inspected.
+- No sampling, evidence collection, test execution, monitoring access, audit, policy adoption, personnel appointment, risk acceptance, legal determination, external request, configuration change or D16 authorization occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.155: CROSS-PLANE SECURITY ASSURANCE SAMPLING FRAME/POPULATION RECONCILIATION, SAMPLING STRATEGY AND INFERENCE LIMITS, SAMPLE-SIZE RATIONALE, TEST DESIGN/REPEATABILITY, EVIDENCE SUFFICIENCY, DESIGN/IMPLEMENTATION/OPERATING-EFFECTIVENESS DISTINCTIONS, OBSERVATION-PERIOD COVERAGE, EXCEPTION/INCONCLUSIVE STATES, RETEST INDEPENDENCE, ASSESSOR COMPETENCE/CONFLICTS, WORKPAPER LINEAGE AND FINDING CLOSURE GOVERNANCE SPECIFIED. SCG-361–SCG-376 SPECIFIED ONLY; NO SAMPLE, LIVE TEST, EVIDENCE COLLECTION, AUDIT OR EFFECTIVENESS EVALUATION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.156
+
+Perform a bounded **cross-plane security assurance findings, nonconformity, corrective-action, exception and risk-treatment governance audit**: define finding identity and evidence linkage, criteria/condition/cause/effect separation, severity and materiality rationale, affected-population/dependency analysis, immediate containment versus corrective/preventive action, action-plan ownership and authority prerequisites, due-condition governance, compensating controls, exception and waiver boundaries, residual-risk articulation, independent validation, recurrence analysis, closure/reopening, overdue escalation, trend aggregation and management acceptance limits. Analyze premature closure, severity dilution, risk transfer by wording, compensating controls treated as permanent remediation, repeated extensions, orphaned actions, unverified fixes, duplicate/split findings, root-cause speculation and acceptance without competent authority. Map to CGI-01–CGI-38, SCG-01–SCG-376, CG-01–CG-07, G0/EP/CB/AT and Stage 134–155 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, finding creation from actual systems, evidence collection, remediation, test execution, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, configuration change, D16 authorization or implementation.
