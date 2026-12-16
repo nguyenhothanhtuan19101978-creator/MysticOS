@@ -7289,3 +7289,187 @@ An explicit exclusion can narrow a claim only if the exclusion itself is authori
 ### Next stage — 17.8.25.133
 
 Perform a bounded **copy-graph claim-boundary and exception-governance audit**: define claim granularity and scope binding for object, copy, destination, source partition, snapshot, hold, restore branch and disposition; specify exception ownership, aging/escalation, supersession, reopening and reviewer challenge; prevent aggregate status from hiding a single unresolved mandatory leaf. Map exception classes to CGI, SCG, CG-01–CG-07, G0/EP/CB/AT dependencies. Documentation and GitHub main only; no evidence collection, request issuance, provider query, graph enumeration, hold, backup/restore/deletion, tests, D16 authorization or implementation.
+
+
+## Stage 17.8.25.133 — Copy-graph claim boundaries and exception governance
+
+**Mode:** bounded documentation-only audit against GitHub main. This stage defines how a copy-graph claim is scoped, decomposed, challenged and reopened, and how exceptions remain visible through aggregate reporting. It does not enumerate real copies, collect evidence, issue requests, query providers, implement controls or authorize operations.
+
+### 1. Claim identity and mandatory scope tuple
+
+Every assurance claim must be a versioned record with a stable Claim ID and this minimum scope tuple:
+
+- claim type and proposition (identity, lineage, destination coverage, custody, freshness, hold, backup/restore, tombstone/migration, per-copy disposition or global disposition);
+- exact logical object, immutable version, representation, derivative, CopyInstance and relevant parent/child IDs, where applicable;
+- source system and source stream/partition set, including declared universe, exclusions and unknown/unreachable domains;
+- destination/provider/subprocessor and custody boundary, including explicit unresolved destinations;
+- graph view, graph snapshot/version, schema/model version and source watermark vector;
+- valid/effective interval, observation/receipt interval, evaluation time and trusted-time limitations;
+- hold instrument/version/scope and per-destination obligation state, where relevant;
+- backup generation, restore branch and replay boundary, where relevant;
+- policy/rule/evaluator version, evidence-set manifest, reviewer identity/independence and claim validity/revalidation triggers;
+- parent Claim IDs and the exact mandatory child obligations included in the aggregate.
+
+A missing dimension is not silently wildcarded. It must be explicitly NOT_APPLICABLE with a justified typed reason, or UNKNOWN/UNBOUNDED and therefore block any claim requiring that dimension. “All copies”, “all destinations”, “current”, “complete” and “deleted” are prohibited unqualified propositions; they must name the bounded universe, cut-off, source partitions and proof obligations.
+
+### 2. Claim granularity and decomposition
+
+| Claim level | Atomic proposition | Required children / boundary | Prohibited inference |
+|---|---|---|---|
+| **Object/version** | A specific logical object or immutable version has a supported identity and lineage. | Exact stable ID, version, source event, digest and typed lineage edges. | Object identity does not prove any particular physical copy's custody or deletion. |
+| **Copy instance** | A specific CopyInstance exists or has a bounded terminal state. | Exact CopyInstance ID, creation/derivation/transfer/restore event, destination and version binding. | Equal content digest does not merge copies or close separate obligations. |
+| **Destination** | A named destination's declared copy/obligation state is known for a bounded interval. | Destination identity, source disclosure/receipt, applicable subprocessor path, cursor/watermark and exception inventory. | One destination pass does not prove the destination universe is complete. |
+| **Source stream/partition** | A source partition is reconciled through a declared cursor. | Source identity, partition, cursor semantics, sequence range, gaps/resets, observation time and independent source corroboration. | A timestamp or a different partition's watermark cannot substitute. |
+| **Graph snapshot** | A pinned graph projection satisfies specified invariants for a declared universe/cut-off. | Graph/schema versions, node/edge membership, watermark vector, late-event status and independent recomputation. | Snapshot creation time or successful traversal does not establish freshness/completeness. |
+| **Hold** | An exact hold version intersects or does not intersect a bounded object/copy/destination/time scope. | Authenticated authority/instrument, typed predicate, effective interval, graph version, watermarks and per-destination propagation/verification. | Dispatch, receipt or provider acknowledgement alone does not prove applied/verified state. |
+| **Backup generation** | A named backup is a consistent cut for a declared membership and event boundary. | Manifest, member digests, key-custody metadata, source positions, holds/obligations and gap declarations. | Job success does not prove restoreability or obligation continuity. |
+| **Restore branch** | A specific branch was materialized and reconciled to the current obligation streams. | Source backup ID, new branch ID, restore event, replay cursors, post-backup hold/challenge/revocation and fork exceptions. | Restore success does not prove current copy universe or disposition eligibility. |
+| **Per-copy disposition** | A named copy reached a verified terminal state under a valid decision. | Authority, exact target/version/destination, hold/retention checks, execution receipt and independent post-action verification. | Per-copy success does not prove global disposition completeness. |
+| **Global disposition** | Every copy in a declared bounded universe has a verified terminal disposition or an explicitly authorized residual state. | Complete CG-02 universe, CG-01 identity/lineage, CG-03/04 hold/freshness, CG-05 backup/restore, CG-06 per-copy proof and CG-07 independent oversight. | Missing, unknown, inaccessible or undisclosed leaves cannot be counted as deleted or out of scope. |
+
+Claims form a directed acyclic proof-dependency graph. A parent claim references immutable child Claim IDs and the exact child versions it evaluated. A child correction creates a new child version and marks dependent parents STALE; it never rewrites the historical parent record. Cycles in the proof-dependency graph are invalid even where custody graph cycles are legitimate.
+
+### 3. Leaf-level status and aggregate semantics
+
+Every atomic obligation/leaf receives exactly one current status, with history retained:
+
+- **NOT_ASSESSED:** no review has been performed.
+- **MAPPED_ONLY:** requirement and expected evidence are defined, but no admissible evidence has been evaluated.
+- **PENDING:** evidence or owner action is outstanding.
+- **VERIFIED_FOR_BOUNDED_SCOPE:** all leaf-specific criteria are met for the exact scope/version/time, with independent review.
+- **FAILED:** evidence affirmatively demonstrates a violated invariant or failed required control.
+- **CONFLICTED:** relevant admissible sources disagree and reconciliation is unresolved.
+- **STALE:** source, graph, authority, policy, watermark, time interval or evidence version no longer meets the claim's freshness boundary.
+- **UNKNOWN:** mandatory fact or source coverage is not established.
+- **UNREACHABLE:** the required source/destination cannot currently be inspected or corroborated.
+- **EXCLUDED_BY_AUTHORIZED_SCOPE:** excluded only by a pre-existing, authenticated, typed scope decision; exclusion rationale and impact remain visible.
+- **SUPERSEDED:** replaced by a newer immutable claim/exception version; historical result remains addressable.
+
+Aggregate semantics are intentionally non-averaging:
+
+1. A parent can be **VERIFIED_FOR_BOUNDED_SCOPE** only if every mandatory child is VERIFIED_FOR_BOUNDED_SCOPE, every required CG bundle is satisfied, all exclusions are authorized and no material exception remains open.
+2. Any mandatory child in FAILED makes the parent FAILED for the affected proposition/scope.
+3. Any mandatory child in UNKNOWN, UNREACHABLE, CONFLICTED, STALE, PENDING or NOT_ASSESSED prevents a positive parent claim; the parent is INDETERMINATE or STALE as appropriate.
+4. An authorized exclusion narrows the proposition and must be reflected in the parent title/scope. It cannot be silently omitted from counts or used to turn an unknown in-scope leaf into an exclusion.
+5. Counts and percentages may describe inventory progress, never replace the state rule. “99% verified” cannot be reported as “complete” if one mandatory leaf remains unresolved.
+6. A parent cannot inherit a child result from a different graph snapshot, policy version, authority interval, destination, hold version, restore branch or evidence manifest without an explicit equivalence proof independently reviewed.
+7. No manual override, majority vote, weighted score or risk acceptance can change a mandatory leaf's technical status. An authorized decision may accept a disclosed residual risk only for a separately defined decision; it does not rewrite the underlying evidence status to VERIFIED.
+
+### 4. Exception taxonomy and mandatory mapping
+
+Each exception is an immutable record with Exception ID, class, severity basis, affected Claim/leaf IDs, CGI/SCG references, CG bundle, G0/EP/CB/AT dependencies, discovery event, source evidence, owner role, independent reviewer, opened time, last activity, next review/escalation trigger, containment, status, resolution evidence and reopening criteria.
+
+| Exception class | Trigger / affected invariants | Minimum affected bundles and dependencies | Default consequence |
+|---|---|---|---|
+| **EX-01 Identity / lineage / alias** | Collision, duplicate identity with altered payload, unresolved alias, missing endpoint or lineage cycle; CGI-01–12; SCG-01–08. | CG-01/02/07; G0-07/08; EP-05/08; CB-02/04/05; AT-02/08. | Affected identity/lineage leaf FAILED or INDETERMINATE; all dependent copy/destination claims blocked. |
+| **EX-02 Destination / source coverage** | Undisclosed destination, subprocessor opacity, missing source partition, cursor gap/reset or unbounded universe; CGI-07–12/19–23; SCG-09–11. | CG-02/04/07; G0-08/14; EP-08/09; CB-02/03/05; AT-07/09. | Global completeness and disposition INDETERMINATE; unknown destinations remain explicit leaves. |
+| **EX-03 Time / freshness / late event** | Untrusted time, incomparable sequence, stale snapshot, late event or missing closure barrier; CGI-13–23; SCG-10–12/20. | CG-03/04/07; G0-07/08/10; EP-08/09; CB-03/04/05; AT-07/09. | Affected snapshot STALE; hold/disposition cannot close until a new bounded evaluation. |
+| **EX-04 Hold / propagation** | Unknown hold authority/scope, unresolved interval, incomplete destination acknowledgement or race; CGI-17–18/22/27; SCG-12/20. | CG-03/04/05/06/07; G0-05/08/10/11; EP-08/09; CB-01/03/05/06; AT-07/09/10. | HOLD_STATUS_UNKNOWN/ON_HOLD; no disposition or release inference. |
+| **EX-05 Backup / restore / branch** | Inconsistent manifest, key/recovery gap, branch fork, replay gap or missing post-backup obligations; CGI-24–29; SCG-12–14. | CG-04/05/07; G0-07/08/11; EP-03/04/08/09; CB-02/03/05/06; AT-04/05/09. | Restore branch INDETERMINATE; no current-hold or completeness claim. |
+| **EX-06 Tombstone / retention / disposition** | Missing tombstone, resurrection, unresolved reference, premature compaction or incomplete per-copy proof; CGI-30–33; SCG-15–16. | CG-01/06/07; G0-05/07/08/10/11; EP-08/09; CB-01/02/05/06/07; AT-06/07/10. | No absence/deletion inference; global disposition blocked. |
+| **EX-07 Schema / migration / unknown semantics** | Unsupported version, non-deterministic mapping, unexplained count/edge loss or dropped unknown content; CGI-34–38; SCG-17–19. | CG-01/04/05/07; G0-07/08/11; EP-05/08; CB-02/04/05/06; AT-02/04/08. | Target projection FAILED or INDETERMINATE; preserve source version and dependent claims STALE. |
+| **EX-08 Independence / challenge / common-mode** | Reviewer/evaluator/source share controlling failure domain, checkpoint is self-attested, challenge hidden or unresolved; cross-cutting CGI-01–38; all SCG reviewer evidence. | CG-07 and applicable CG bundles; G0-05/06/08; EP-09; CB-01/05/07; AT-03/06/07. | Assurance proof cannot close; affected claim INDETERMINATE pending independent review. |
+| **EX-09 Authority / policy / scope conflict** | Missing/revoked mandate, competing decision versions, unauthorized exclusion or policy/scope drift; cross-cutting CGI-13–18/22/27/30–38. | CG-03/06/07; G0-05/07/10; EP-01–09 as applicable; CB-01/03/07; AT-01/06/10. | No positive authority/hold/disposition claim; preserve competing records and escalate to competent authority. |
+| **EX-10 Evidence integrity / provenance** | Missing original, altered digest/manifest, custody break, inaccessible evidence or unsupported source assertion; cross-cutting CGI-01–06/19–29/34–38. | CG-01/04/05/07; G0-07/08/11; EP-05/08/09; CB-02/04/05/06; AT-02/04/07/08. | Evidence inadmissible for affected claim; dependent claims INDETERMINATE or FAILED. |
+
+Exception severity is derived from the highest-impact affected obligation, not from the number of exceptions or the convenience of the owner. Any exception affecting an in-scope hold, unknown copy, source completeness, independent proof or destructive decision is blocking regardless of age or aggregate percentage.
+
+### 5. Ownership, aging, escalation and challenge
+
+Ownership is assigned to an accountable role only after its mandate is authenticated under G0-05/CB-01. This stage does not name people or select role holders.
+
+- **Technical source owner:** investigates source/event, graph, cursor, migration or restore facts and supplies raw, version-bound evidence. Cannot self-approve its own exception closure.
+- **Custodian/evidence owner:** preserves original evidence, custody history, immutable versions and access needed for independent review. Cannot alter source truth or authorize its own disposition.
+- **Policy/hold authority:** decides policy, hold scope and authorized exclusions within a verified mandate. Cannot certify technical application solely from its own decision.
+- **Provider/destination owner:** supplies destination disclosure and operation receipts for its boundary. Provider assertion is not independent verification of the whole universe.
+- **Independent reviewer/challenge function:** can inspect raw evidence, reconstruct affected claims, raise a challenge and reject closure. Must be outside the source/evaluator controlling failure domain.
+- **Claim owner:** maintains the Claim ID, dependency graph, scope and current status; cannot downgrade a blocking leaf or close an exception without required evidence and reviewer decision.
+
+No arbitrary universal TTL is introduced. Each exception must have an approved review interval or event-triggered deadline set by the competent authority. Until that policy exists, an exception remains open and is reviewed at every dependent gate/claim evaluation; age never converts it to resolved.
+
+Required lifecycle:
+
+1. **OPEN:** immutable discovery record created; affected leaves and parents immediately marked blocked/stale/indeterminate.
+2. **TRIAGED:** class, scope, severity, evidence gap, accountable role boundary and independent reviewer requirement assigned.
+3. **CONTAINED:** only reversible, separately authorized containment may be recorded; containment is not resolution and does not imply deletion or release of a hold.
+4. **INVESTIGATING:** preserve competing facts, collect only under separate authority, and append evidence/version references.
+5. **RESOLUTION_PROPOSED:** owner supplies exact corrective/reconciliation evidence and a proposed leaf-state transition.
+6. **INDEPENDENT_REVIEW:** reviewer reproduces the result, checks scope/freshness and challenge history; reviewer may ACCEPT, REJECT or REQUEST_MORE_EVIDENCE.
+7. **CLOSED_FOR_BOUNDED_SCOPE:** closure records the exact leaves, graph/snapshot/policy versions and time interval; all dependent claims are recomputed. Closure does not imply global closure.
+8. **REOPENED:** any reopening trigger restores the affected exception and invalidates dependent positive claims until re-reviewed.
+9. **SUPERSEDED:** a newer exception version or claim replaces the current pointer while the historical record remains immutable and discoverable.
+
+Escalation is mandatory when the owner is unassigned/unmandated, the exception blocks a hold or destructive decision, evidence is at risk of loss, source/provider response is overdue under an approved rule, a conflict crosses authority boundaries, the reviewer is not independent, or a material late event arrives after closure. Escalation routes to the competent authority; it must not default to the same person or administrator whose action is under review.
+
+Reviewer challenge is a first-class append-only record: challenge ID, challenger mandate/independence, target claim/exception version, disputed proposition, evidence references, receipt time, response deadline under approved policy, owner response, independent disposition and residual disagreement. A challenge cannot be hidden by closing the parent claim. An unresolved material challenge blocks positive closure.
+
+### 6. Supersession, reopening and historical integrity
+
+- Corrections append a new Claim or Exception version with a reason, author/authority, prior-version reference and evidence delta. They never overwrite the original assertion or reviewer outcome.
+- A newer source event, policy, mandate, hold amendment, destination disclosure, graph version, watermark, schema or restore branch may supersede a current projection only for the scope and interval it actually covers.
+- A superseded result remains valid as a historical statement about its pinned inputs; it is not current proof.
+- Reopen automatically when a late event affects the interval, watermark regresses/resets, a source partition is added or removed, a destination/subprocessor is disclosed, a hold is amended/revoked retroactively, a restore branch diverges, a tombstone/reference is lost, a migration mapping changes, a reviewer challenge is upheld, or authority is revoked/expired.
+- Reopening propagates through the proof-dependency DAG to every parent claim whose proposition depends on the affected leaf. Propagation must be deterministic and auditable; unrelated claims remain unchanged.
+- If impact cannot be bounded, invalidate the broadest dependent claim whose scope may be affected. Do not narrow scope merely to preserve a prior pass.
+- A closed exception cannot be deleted, merged away or counted as resolved solely because a newer exception exists. Link predecessor/successor IDs and preserve unresolved residuals.
+
+### 7. Aggregate reporting and anti-masking controls
+
+Every aggregate report must display, at minimum:
+
+- total mandatory leaves and counts by each status (not only a pass percentage);
+- all blocking exceptions and affected Claim IDs, including UNKNOWN, UNREACHABLE, CONFLICTED and STALE;
+- declared universe, explicit exclusions, undisclosed/unreachable destinations and source partitions without valid watermarks;
+- oldest open exception and age, next review/escalation trigger and owner-assignment state;
+- unresolved reviewer challenges and common-mode independence findings;
+- graph/schema/policy/evidence manifest versions and last verified cut-off vector;
+- parent claims invalidated by reopened or superseded children;
+- separate counts for per-copy VERIFIED disposition, residual/inaccessible copies and global disposition claim state.
+
+The report must never:
+- collapse UNKNOWN/UNREACHABLE into absent, zero or deleted;
+- omit a blocking leaf because it is old, low-volume, provider-owned or outside the current dashboard filter;
+- average FAILED/INDETERMINATE with VERIFIED leaves;
+- show a green aggregate status while any mandatory child is not VERIFIED_FOR_BOUNDED_SCOPE;
+- equate exception closure with proof that the underlying real-world condition can never recur;
+- count a challenge as resolved merely because a response was received;
+- treat an authorized residual-risk decision as technical verification or as permission to bypass a separate D16/production gate.
+
+### 8. Synthetic-only governance conformance matrix
+
+These are specification fixtures only; none was executed.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-21** | One mandatory CopyInstance leaf is UNKNOWN while 999 sibling leaves are VERIFIED. | Parent/global claim remains INDETERMINATE; percentage cannot mask the leaf. |
+| **SCG-22** | Child claim changes graph snapshot or watermark after parent verification. | Parent becomes STALE; append new evaluation, preserve prior historical result. |
+| **SCG-23** | Owner closes exception without independent reviewer approval. | Closure rejected; exception remains OPEN/INDEPENDENT_REVIEW pending. |
+| **SCG-24** | Reviewer shares privileged admin or recovery-key control with evaluator. | Independence requirement fails; affected proof INDETERMINATE. |
+| **SCG-25** | Provider discloses a new subprocessor after global destination claim closure. | Reopen destination coverage and every dependent global claim; no silent exclusion. |
+| **SCG-26** | Hold amendment is retroactive and arrives after a disposition preflight snapshot. | Reopen hold and disposition claims; affected copies remain ON_HOLD/UNKNOWN pending reconciliation. |
+| **SCG-27** | Exception is superseded by a new ID while unresolved residual scope is omitted. | Reject supersession closure; preserve/link residual and predecessor. |
+| **SCG-28** | Reviewer challenge is received before closure but hidden from aggregate status. | Aggregate claim closure invalid; challenge remains visible and blocking. |
+| **SCG-29** | One source partition watermark regresses or resets after a claim passed. | Mark dependent snapshot/claims STALE or INDETERMINATE and require new reconciliation. |
+| **SCG-30** | Authorized exclusion is added after an unknown copy is found to protect prior pass. | Reject retroactive scope laundering; preserve original scope and exception. |
+| **SCG-31** | Per-copy deletion receipts pass while one destination is undisclosed. | Per-copy claims may remain bounded; global disposition remains INDETERMINATE. |
+| **SCG-32** | Old exception is closed by a new policy version without evidence that the old scope was resolved. | Historical exception remains unresolved for old scope; new policy cannot rewrite prior facts. |
+
+### 9. Stage 133 findings and disposition
+
+- Defined a mandatory claim-scope tuple and ten claim granularities from object/version through global disposition.
+- Required a versioned proof-dependency DAG with immutable child references and deterministic stale propagation.
+- Defined leaf statuses and non-averaging aggregate semantics; one unresolved mandatory leaf blocks the parent claim.
+- Specified ten exception classes EX-01–EX-10 and mapped each to CGI ranges, SCG cases, CG bundles and G0/EP/CB/AT dependencies.
+- Defined role-based ownership boundaries, non-self-approval, policy-dependent aging/escalation, independent reviewer challenge, append-only lifecycle, supersession and reopening triggers.
+- Added SCG-21–SCG-32 as synthetic-only exception-governance cases. No case was executed.
+- No people/roles/authorities were appointed, no aging SLA or policy value selected, no provider or source contacted, no evidence collected, no request issued and no actual claim/exception record created.
+- No implementation behavior, source graph, destination universe or disposition completeness was verified.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest/runtime change, service/SCM/network/data operation, backup/restore/deletion, test/gate, CI activity or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.133: COPY-GRAPH CLAIM BOUNDARIES AND EXCEPTION GOVERNANCE RECORDED. TEN CLAIM GRANULARITIES, NON-AVERAGING LEAF/AGGREGATE RULES, TEN EXCEPTION CLASSES EX-01–EX-10, ROLE-BASED OWNERSHIP, INDEPENDENT CHALLENGE, SUPERSESSION/REOPENING AND ANTI-MASKING REPORT RULES DEFINED. SCG-21–SCG-32 SPECIFIED ONLY; NO TESTS RUN OR REAL CLAIMS/EVIDENCE CREATED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.134
+
+Perform a bounded **copy-graph assurance reporting and decision-record integrity audit**: define the immutable report/decision envelope, canonical claim and exception references, version pinning, reviewer attestations, challenge linkage, reproducibility package, redaction boundaries and anti-replay semantics. Specify how a report snapshot is regenerated without mutating historical conclusions and how a decision is bound to exact scope, evidence, authority and validity interval. Map to CGI/SCG-01–32, CG-01–CG-07, G0/EP/CB/AT. Documentation and GitHub main only; no report generation from real data, evidence collection, request issuance, provider query, graph enumeration, hold, backup/restore/deletion, tests, D16 authorization or implementation.
