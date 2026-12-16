@@ -5645,3 +5645,422 @@ D07–D12 remain service-specific approval branches and cannot be inferred from 
 ### Next stage — 17.8.25.125
 
 Perform a bounded **independent-control evidence qualification and trust-boundary feasibility audit**. For CB-01–CB-07, specify the minimum evidence artifact, authoritative source class, independent verification method, freshness/retention requirement, failure-domain separation and accountable authority boundary required to move from “specified/mapped” to “independently evidenced.” Identify requirements that cannot be evidenced without first closing G0-05 or authorizing a separate collection/evaluation activity. Do not select providers, identities, jurisdictions, stores or trust anchors; do not collect/create evidence, implement controls, run tests, grant D16 or accept residual risk. Read GitHub main only.
+
+
+## Stage 17.8.25.125 — Independent-control evidence qualification and trust-boundary feasibility audit
+
+**Scope:** Qualify the minimum evidence and trust-boundary conditions needed to move CB-01–CB-07 from SPECIFIED/MAPPED to INDEPENDENTLY EVIDENCED. For each bundle, define artifact classes, authoritative source classes, independent verification, freshness/retention, failure-domain separation and accountable authority boundaries. Identify prerequisites blocked by G0-05 or separate collection/evaluation authorization. This is a requirements audit only: no external authority, identity, vendor, jurisdiction, store or trust anchor is selected; no evidence is collected or created.
+
+### 1. Evidence qualification ladder
+
+The following states are distinct and must not be collapsed:
+
+1. **SPECIFIED:** requirement and acceptance condition are documented.
+2. **MAPPED:** requirement is linked to a control bundle, package, decision and relevant threat.
+3. **COLLECTION-ELIGIBLE:** a valid collection authorization exists for the exact source, collector, purpose, scope, data class, method and time window; this state does not prove collection occurred.
+4. **COLLECTED:** the authorized source returned an identifiable artifact and capture receipt. Collection metadata, query scope and completeness limitations are retained.
+5. **INTEGRITY-VERIFIED:** exact bytes/version, source authenticity, digest/signature and capture chain have been independently checked.
+6. **INDEPENDENTLY-REVIEWED:** a separately mandated reviewer reconstructed the relevant claim from source material and recorded limitations/challenges.
+7. **INDEPENDENTLY-EVIDENCED:** the evidence is sufficient, current, independently verified and the relevant administrative/failure domains are demonstrably separated for the exact scope and time.
+8. **OPERATIONALLY-ACCEPTED:** the authority for the exact downstream gate explicitly accepts the evidence and records the decision. This does not authorize a different gate or operation.
+
+A state transition requires its own evidence and authority. Repository prose may support SPECIFIED or MAPPED; it cannot by itself prove external identity, actual ACL, revocation completeness, trusted time, active backup/restore, independent audit or operational acceptance. COLLECTION-ELIGIBLE must never be inferred from technical collectability.
+
+### 2. Common qualification envelope for every control bundle
+
+Every evidence artifact used to close a CB requirement must carry or link to:
+
+- unique artifact ID and immutable version/content digest;
+- exact claim and control criterion supported, with explicit exclusions and scope intersection;
+- source class, issuing system/authority, source record identifier and source-side version;
+- collector identity and mandate, collection authorization ID/version, method/query and capture time;
+- authenticity and integrity validation method, verification outcome and independent verifier;
+- trusted-time reference and uncertainty, plus source freshness/validity interval;
+- completeness indicator: full inventory, pagination/cursor completion, watermark or explicit coverage limitation;
+- sensitivity/classification, prohibited-content screening and redaction record;
+- custody, storage location reference, access boundary and audit/checkpoint references (without selecting a store);
+- retention/deletion/hold classification and any legal or incident hold;
+- failure-domain map for issuer, collector, verifier, custodian, key administrator, time source and audit witness;
+- challenge/contradiction links, supersession state and known residual uncertainty.
+
+A digest without independently retrievable exact bytes, a screenshot without source context, a repository statement without source authority, or a signed provider claim without independent verification proves only the existence of that artifact/claim, not the underlying proposition.
+
+### 3. CB-01 — Authority and identity provenance
+
+**Minimum evidence artifacts**
+- Pre-existing constituting instrument with immutable identifier, exact version/content digest, issuance and effective dates, defined organizational/scope boundary and explicit authority to constitute the governance function and establish initial roles.
+- Issuer identity proof and the issuer's own superior mandate/authority chain; authenticated issuance/acceptance record; independent source-side confirmation.
+- Mandate and delegation register covering role, principal, decision types, scope, effective period, delegation depth/constraints, conflict rules and revocation/supersession events.
+- Identity-to-role binding proof from the authoritative identity/appointment source; current privileged-role and recovery/admin access inventory.
+- Separation-of-duty and conflict-of-interest assessment, including who can issue, revoke, administer, recover and independently review the mandate system.
+
+**Authoritative source class**
+- Organizational/legal/governance instrument source with authority to constitute the governance body.
+- Identity/appointment authority for principal-to-role binding.
+- Mandate issuer/revocation authority for current validity and delegation status.
+- Independent audit/verification source for authenticity and source-side status.
+
+**Independent verification**
+- Verify instrument signature/seal and issuer authority using a source independent from the repository or the person presenting the instrument.
+- Confirm issuer mandate and delegation chain up to an already valid constituting source; verify effective time and revocation status independently.
+- Confirm principal binding and privileged access using separately controlled identity administration evidence.
+- Reconcile the mandate inventory and revocation history; inspect completeness watermark and offline-delegation handling.
+- Reviewer must not be appointed solely by the role charter being reviewed or controlled by the same principal/admin who issued the mandate.
+
+**Freshness and retention**
+- Constituting instrument and immutable historical versions: retain for the lifetime of all decisions relying on them plus the applicable governance/audit retention period; preserve revoked/superseded versions.
+- Principal-role bindings, privileged membership, delegations and revocation status: query at decision time and again before protected action; record source watermark and freshness bound.
+- Any change to issuer authority, principal, role, delegation, scope or revocation status invalidates affected downstream mandate conclusions.
+
+**Failure-domain separation**
+- Constituting issuer, mandate registry administrator, identity administrator, collector, verifier and independent auditor must be separately controlled or their common-mode dependency explicitly treated as an unproven assurance gap.
+- Repository owner, GitHub writer, commit author or document custodian cannot serve as the sole authority verifier.
+
+**Accountable authority boundary**
+- Constituting authority approves the governance instrument and initial role charter.
+- Each mandate issuer approves only delegations within its own valid authority.
+- Identity administrator attests principal binding, not policy authority.
+- Independent reviewer verifies provenance and independence, but does not create authority.
+
+**Prerequisite and disposition**
+- **Hard G0-05 blocker:** no CB-01 closure without a pre-existing, independently authenticated constituting instrument. G0-05 cannot self-authorize.
+- Retrieving or validating that instrument from an external/organizational authority requires a separately authorized, scoped collection request unless it is already lawfully supplied as an authorized input.
+- Status: SPECIFIED/MAPPED only; not independently evidenced.
+
+### 4. CB-02 — Complete evidence inventory and immutable provenance
+
+**Minimum evidence artifacts**
+- Source and object inventory with stable IDs, source versions, item counts, inclusion/exclusion rationale and data classification.
+- Query specification, collection authorization, capture receipt, pagination/cursor completion, source watermark and explicit query-coverage limitations.
+- Original immutable bytes or independently retrievable source references, content digests, source signatures/attestations and verification records.
+- Append-only intake sequence/checkpoint and custody/access event references.
+- Retention/versioning, replica and backup inventory sufficient to prove continued availability of the exact referenced version.
+
+**Authoritative source class**
+- Source system of record for each evidence item.
+- Source-side inventory/API/export/audit interface for completeness and sequence/watermark.
+- Independently administered object/version custody system for retained exact bytes.
+- Separately controlled integrity/checkpoint authority.
+
+**Independent verification**
+- Independently derive the expected item inventory and compare IDs, counts, source sequence and exclusions against the collector manifest.
+- Re-fetch a sample or all critical objects by immutable identity through a separately controlled read path and verify exact digest/signature.
+- Verify cursor completion, watermark continuity, missing ranges and error responses; a successful HTTP response or empty query is not a completeness proof.
+- Compare source-side sequence to intake and checkpoint history; inspect custody and replica divergence.
+- A second reviewer using the same mutable export or same administrator-controlled object store is not independent verification.
+
+**Freshness and retention**
+- Inventory and source watermark are point-in-time observations; refresh at each defined evidence cut-off and whenever source records, scope or retention state changes.
+- Preserve exact bytes and provenance for at least the decision/review/appeal and applicable hold period; exact periods remain unselected until G0 retention/jurisdiction decisions close.
+- Retention expiry must not remove an object referenced by an active decision, challenge, legal hold or required historical reconstruction.
+
+**Failure-domain separation**
+- Source operator, collector, object custodian, manifest writer, integrity-key custodian and checkpoint witness must not all share one administrative control.
+- The collector cannot be the sole authority for source completeness and cannot rewrite the only copy of collected evidence.
+
+**Accountable authority boundary**
+- Source/data owner authorizes disclosure and defines source meaning.
+- Collection authority approves scope/method and prohibited-data boundary.
+- Custodian protects accepted objects under approved policy.
+- Independent verifier attests completeness/integrity; package reviewer decides evidentiary sufficiency.
+
+**Prerequisite and disposition**
+- G0-01/02/03/05/06/07/08/10/11 define purpose, classification, authority, access, integrity, audit, retention and recovery constraints.
+- Repository-only inventory analysis may be performed read-only within existing access, but external source queries, host inspection, exports, evidence ingestion or cross-system reconciliation need scoped collection authorization.
+- Status: SPECIFIED/MAPPED only; no authoritative inventory, watermark, immutable custody or restore proof exists.
+
+### 5. CB-03 — Trusted chronology and revocation completeness
+
+**Minimum evidence artifacts**
+- Trusted-time authority statement and exact time-source identity/version, signed time attestations, precision/uncertainty, availability and failure behavior.
+- Issuer/delegation inventory and authenticated revocation event sequence, cursor/watermark, source coverage and propagation-delay statement.
+- Independent status query request/response tied to exact mandate IDs and evaluation/action scope.
+- Monotonic checkpoint/event ordering evidence and pre-action freshness/action receipt.
+- Fallback and discrepancy records documenting unavailable, partitioned or conflicting time/revocation sources.
+
+**Authoritative source class**
+- Time authority independent of evaluator host clock and store administrator.
+- Mandate/revocation authority with control over the relevant issuer population.
+- Independent checkpoint/audit source to corroborate sequence and observation order.
+- Gate authority for the final bounded action-time check.
+
+**Independent verification**
+- Verify time attestations and signer trust independently; compare more than one failure domain where required by the future policy.
+- Reconcile revocation inventory against every issuer, parent mandate and descendant delegation in scope; verify pagination, watermarks, offline issuance and propagation bounds.
+- Compare source event order with independent checkpoint sequence and capture receipts.
+- Re-query current status immediately before action and link the observation to the exact action ID and short validity window.
+- If complete coverage cannot be proved, record UNKNOWN rather than “not revoked”.
+
+**Freshness and retention**
+- Time attestation must be captured at each evaluation and protected action; precision/uncertainty must be within a future approved bound.
+- Revocation status must be no older than the approved freshness/propagation bound; that bound cannot be invented in this audit.
+- Preserve signed historical time, revocation query, response, watermark and action receipts for the full dependent decision/audit period.
+
+**Failure-domain separation**
+- Evaluator host clock, time provider, revocation issuer, checkpoint witness and action authority must not share a single administrator or signing/recovery key without explicit disclosure and compensating independent evidence.
+- A revocation authority cannot be the only verifier of its own query completeness.
+
+**Accountable authority boundary**
+- G0-05 mandate authority defines issuer/delegation validity and revocation mandate.
+- G0-07/08 policy authorities define integrity/audit requirements.
+- Time-source operator attests time service operation.
+- Independent reviewer verifies source integrity and coverage.
+- Gate authority performs the final action-time validity check; no evidence custodian can silently extend the freshness window.
+
+**Prerequisite and disposition**
+- Valid G0-05 role/mandate authority is required to identify who may issue/revoke mandates and who may query status.
+- Selection of a time authority, revocation source or completeness protocol and collection of their records require governance decisions and separately authorized source collection.
+- Status: SPECIFIED/MAPPED only; no time authority, revocation feed, watermark or freshness SLA is established.
+
+### 6. CB-04 — Typed scope, canonical form and dependency closure
+
+**Minimum evidence artifacts**
+- Versioned typed schema for gate, subject, service, candidate, environment, release/artifact/configuration, data class, route/operation, jurisdiction, validity period, inclusion and exclusion.
+- Canonicalization specification and serializer/parser version/digest; explicit Unicode, case, path, URL, null/empty/default, wildcard, numeric, time and duplicate-field rules.
+- Canonical input/output test vectors and independent implementation/conformance report.
+- Immutable acceptance-criteria and dependency-graph version with complete node/edge inventory.
+- Independent transitive-closure and scope-intersection report including exclusions, unresolved edges and traversal completeness proof.
+- Snapshot-bound gate/audience/scope digest using domain-separated semantics.
+
+**Authoritative source class**
+- Governance-approved scope and classification policy.
+- Mandated gate owner for the gate's allowed scope/audience.
+- Version-controlled policy/graph source with authenticated release provenance.
+- Independent implementation/reviewer source for canonicalization and graph reconstruction.
+
+**Independent verification**
+- Verify schema and policy release mandate; independently canonicalize the same typed input and compare byte-for-byte/digest.
+- Reject ambiguous or duplicate critical fields; test boundary cases using synthetic values only after a separately authorized test scope exists.
+- Recompute dependency closure from an independently obtained authoritative graph and compare every required node/edge and scope intersection.
+- Verify that downstream scope does not exceed prerequisite scope and that G1/AT audience cannot be confused with D16 or production activation.
+- Inspect serializer/evaluator provenance and downgrade history separately from the snapshot creator.
+
+**Freshness and retention**
+- Schema, policy, graph and serializer versions are immutable and pinned per evaluation.
+- Re-evaluate whenever schema, gate scope, service graph, policy, serializer or canonicalization rules change.
+- Retain old schemas, rule versions and test vectors for every historical snapshot's reconstruction period.
+
+**Failure-domain separation**
+- Rule/graph publisher must be distinct from evaluator and independent reviewer; a shared GitHub/repository administrator is a common-mode risk unless a separately protected release authority and immutable external attestation exist.
+- Independent implementation must not merely wrap the evaluator's own normalization library.
+
+**Accountable authority boundary**
+- G0-01/03 authority approves purpose/classification scope.
+- G0-05 establishes who can approve gate/rule roles.
+- Each gate authority approves its own exact scope and audience.
+- Technical schema maintainers propose canonicalization; independent reviewers verify it; neither may self-approve policy expansion.
+
+**Prerequisite and disposition**
+- Repository-only drafting and static cross-reference analysis may be completed within the existing read-only boundary.
+- Formal scope policy approval requires valid G0 authority; conformance execution, external graph/source collection and operational binding require separate authorization.
+- Status: SPECIFIED/MAPPED only; no approved schema, independent canonicalizer or authoritative graph evidence exists.
+
+### 7. CB-05 — Independent audit, reviewer and challenge visibility
+
+**Minimum evidence artifacts**
+- Mandated role/principal matrix and privilege/failure-domain diagram for evaluator, collector, custodian, key administrator, checkpoint witness, reviewer, challenge intake and escalation.
+- Effective access and privilege inventory, including credential reset, emergency access, recovery, impersonation, administrator and subprocessor paths.
+- Independent checkpoint/witness records with sequence, consistency proof, source identity, signing-key custody and retention.
+- Reviewer raw-input retrieval receipts and independent reconstruction report.
+- Challenge intake receipts, sequence/watermark, notification/escalation evidence, disposition authority and immutable resolution records.
+- Conflict-of-interest declarations and periodic access/reviewer independence attestations.
+
+**Authoritative source class**
+- G0-05 constituting/mandate authority for role appointment and reviewer/challenge authority.
+- Identity and privileged-access administration source for effective entitlements.
+- Independent audit/checkpoint witness for history continuity.
+- Challenge intake source independent from evaluator/custodian.
+- Gate authority for review sufficiency and challenge disposition.
+
+**Independent verification**
+- Inspect effective privileges and administrative recovery paths, not just nominal role names.
+- Verify checkpoint signatures, independent witness receipts, monotonic sequence and consistency proofs from separate trust domains.
+- Retrieve original source objects through a read path not administered by the evaluator; reproduce critical findings.
+- Reconcile challenge receipts to snapshot challenge manifest, notifications, gate actions and final disposition.
+- Confirm reviewer cannot modify evidence, rules, time source, checkpoint or challenge intake and cannot approve their own mandate.
+
+**Freshness and retention**
+- Privilege/role/credential-recovery and reviewer conflict status must be checked at evaluation and before review/action, with a documented periodic review policy.
+- Checkpoint and challenge sequence must be current to an authenticated watermark; preserve all history through applicable retention and active holds.
+- Role revocation or privilege drift invalidates affected review attestations and dependent snapshots.
+
+**Failure-domain separation**
+- Evaluator, custodian, identity administrator, key custodian, checkpoint witness, reviewer and challenge intake/escalation must be separated across principals and relevant administrative/recovery boundaries.
+- Multiple accounts controlled by one root administrator do not establish independent review.
+- If independent challenge intake cannot be established, challenge visibility remains unproven.
+
+**Accountable authority boundary**
+- Constituting/mandate authority appoints roles and resolves their remit.
+- Security/access authority controls privileged access and independent access review.
+- Audit/checkpoint authority owns continuity proofs, not evidence content decisions.
+- Challenge authority receives and routes challenges; gate decision authority resolves their effect.
+- Independent reviewer reports findings and cannot authorize the underlying gate.
+
+**Prerequisite and disposition**
+- G0-05 is a hard prerequisite for valid role appointment, independent reviewer mandate and challenge/dispute authority.
+- Effective IAM/privileged access, audit logs and external checkpoint records require separately authorized collection from their actual administrators.
+- Status: SPECIFIED/MAPPED only; role labels and policy text do not prove separation or operational audit continuity.
+
+### 8. CB-06 — Recovery, hold and disposition continuity
+
+**Minimum evidence artifacts**
+- Approved classification, retention schedule, legal/incident hold policy and precedence/release authority.
+- Data/object/replica/derivative/export/subprocessor/backup inventory linked to immutable item IDs and versions.
+- Backup consistency manifest, source watermark, encryption/key version and custody record.
+- Independent restore report that reconciles object inventory, versions, holds, revocations, audit checkpoints and source watermarks.
+- Hold propagation receipts for replicas, exports and backups; release authorization with exact scope.
+- Disposition plan, pre-disposition hold/inventory check, execution receipt, post-disposition verification and exception list covering all copies.
+- Key recovery/rotation and incident containment records where required.
+
+**Authoritative source class**
+- Records-retention/legal/privacy authority for retention and hold obligations.
+- Evidence/data owner for record ownership and source inventory.
+- Backup/recovery operator for execution records.
+- Independent restore assessor and independent deletion/disposition reviewer.
+- Provider/subprocessor contractual records for externally controlled copies, where relevant.
+
+**Independent verification**
+- Reconcile logical object inventory to backup sets, replicas, derivatives, exports and provider copies; verify no active hold is omitted.
+- Validate SQLite/WAL-aware or other source-appropriate consistency; restore into an isolated authorized environment and compare item counts, digests, versions, sequence/watermarks and hold/revocation state.
+- Verify key recovery separately from backup operator and establish that no single operator can both suppress evidence and certify completeness.
+- Before disposition, independently query legal/incident holds and all object relationships; after disposition, verify every in-scope copy and record exceptions. Key destruction alone is not deletion proof.
+- Destructive disposition testing requires an exact synthetic-only target, independent approval and its own bounded authorization; AT-10 cannot be inferred from AT-08 or general store access.
+
+**Freshness and retention**
+- Retention/hold policy remains current for jurisdiction and record class; actual durations must remain unselected until approved.
+- Backup and restore evidence must identify the exact backup generation, source watermark, key version and restore point.
+- Restore proof must be refreshed after material schema, encryption, replication, backup, key or provider change.
+- Preserve hold, release, backup and disposition events for the required legal/audit period; no deletion while a hold or unresolved challenge applies.
+
+**Failure-domain separation**
+- Hold issuer/release authority, backup operator, key custodian, evidence custodian, restore assessor and deletion executor/reviewer must be separate where their powers could defeat one another.
+- Backup administrator cannot be sole restore assessor; deletion executor cannot be sole hold verifier.
+- Provider-controlled copies need contract and independent evidence beyond a provider self-attestation where assurance requires it.
+
+**Accountable authority boundary**
+- Legal/records/privacy authority defines classification-specific retention, hold and release rules.
+- Evidence owner defines the object set and source meaning.
+- Backup operator executes approved backup/restore.
+- Independent assessor validates restore completeness.
+- Disposition authority approves exact destruction scope; separate reviewer verifies outcome.
+
+**Prerequisite and disposition**
+- Requires G0-05 mandate legitimacy, G0-03/04 classification/jurisdiction, G0-10 retention/hold, G0-11 recovery, G0-08 audit, G0-09 key and G0-14 exit decisions.
+- Policy and interface requirements can be specified without a live store; real backup, restore, hold propagation, deletion and provider-copy verification require a selected/authorized environment, separately scoped collection and specific operation authorization.
+- Status: SPECIFIED/MAPPED only; no retention period, backup/restore evidence, legal hold, deletion proof or key recovery boundary is established.
+
+### 9. CB-07 — Gate-specific binding and non-escalation
+
+**Minimum evidence artifacts**
+- Exact gate authorization record with gate ID, audience/purpose, scope, environment, artifact/configuration, included/excluded operations, validity interval, conditions and authority mandate.
+- Evaluation snapshot and independent review linked by immutable IDs/digests.
+- Fresh upstream decision/mandate/revocation/evidence status observations and scope-intersection result immediately before action.
+- Action request ID, authorization binding, executor identity/mandate, execution start/result receipt and post-action audit/checkpoint.
+- Explicit next-gate separation record demonstrating that the current authorization does not grant a different gate.
+
+**Authoritative source class**
+- Authority empowered for the exact gate: candidate-evaluation authority for G1; each service/staging authority for D16; separate implementation/install and production-activation authorities.
+- Independent revocation/status sources for prerequisite decisions.
+- Execution system/SCM/host/edge record for actual action result.
+- Independent audit/checkpoint source for action receipt completeness.
+
+**Independent verification**
+- Verify authority mandate and exact scope/audience; reject scope expansion and cross-gate substitution.
+- Independently resolve all prerequisite snapshots and current status at action time.
+- Compare authorized artifact/config/environment with actual executor observation and action receipt.
+- Confirm result receipt is independently checkpointed and that downstream authorization is separately issued.
+- Reconcile denied/failed actions as well as successful actions; absence of a success event does not prove no attempt occurred unless action-source coverage is complete.
+
+**Freshness and retention**
+- Authorization is valid only within its explicit effective interval and action scope; no implicit renewal.
+- Pre-action status check must be within a future approved freshness bound and tied to the same action ID.
+- Preserve authorization, snapshot, status lookup, execution, denied-attempt and post-action records for the full gate/audit/incident/hold retention period.
+- Environment, artifact, service, route, identity, secret, data, test or time-window drift triggers re-authorization.
+
+**Failure-domain separation**
+- Gate authority, evaluator/reviewer, execution operator, host/SCM administrator and audit witness require separate powers and records.
+- A technical PASS or executor success message cannot self-issue the authorization or independently attest its own completeness.
+- G1/AT candidate evaluation, D16 MysticOS staging, implementation/install and production activation must use distinct authorization scopes and audiences.
+
+**Accountable authority boundary**
+- G1 evaluator/selection authority controls only bounded evidence-store candidate evaluation.
+- AT test authority authorizes only the exact candidate test and fixtures, including separate destructive AT-10.
+- D16 authority authorizes only the named MysticOS staging environment and service scope.
+- Implementation/install authority and production activation authority remain separate and explicit.
+- Independent reviewer verifies evidence and mandate but does not authorize the action.
+
+**Prerequisite and disposition**
+- Every gate requires its own valid authority and separately scoped operation/collection authorization where data or system interaction occurs.
+- G0-05 is required to establish legitimate organizational roles, but it does not automatically grant G1, D16, implementation or production authority.
+- Status: SPECIFIED/MAPPED only; no gate-specific authority, action receipt or operational binding has been created.
+
+### 10. Collection and evaluation authorization boundary
+
+Before collecting external/host/provider/store evidence or performing assurance operations, record a distinct authorization with, at minimum:
+
+- issuing authority and authenticated mandate/delegation;
+- purpose and exact decision/gate being supported;
+- named source class and source endpoint/system identity, but no secret values;
+- authorized collector principal and independent reviewer;
+- exact record types/data classes, date range, systems, services and environments;
+- approved method/query, rate/impact bounds, read/write/destructive classification and prohibited actions;
+- collection window, trusted-time basis, expiry and revocation mechanism;
+- storage/custody destination under an already approved governance boundary;
+- minimization/redaction/quarantine and incident/hold handling;
+- evidence receipt, completeness/watermark expectation, failure behavior and stop conditions;
+- retention/deletion obligation and independent audit requirements.
+
+The authorization must be approved before the collection/operation and cannot be retroactively inferred from an audit request or a successful technical action. Collection authorization is not evidence that collection occurred. It does not authorize unrelated sources, broader date ranges, production access, secret retrieval, service lifecycle changes, DNS/router/firewall actions, database/workbook copying or destructive tests.
+
+### 11. G0-05 dependency and what can be advanced without it
+
+**Cannot become independently evidenced or formally accepted before G0-05 is resolved:**
+- CB-01 constituting/role/mandate validity itself.
+- Appointment and authority of collectors, custodians, evaluators, reviewers, checkpoint custodians, challenge handlers, hold/release authorities and gate approvers.
+- Formal G0 policy decisions and any G1 candidate-evaluation mandate.
+- Claims of independent role separation or legitimate approval of evidence-store access, key, retention, audit and recovery boundaries.
+- Any external/host/store collection that requires a governance-authorized collector and approved custody destination.
+
+**Can be prepared as non-authoritative, read-only design work without claiming closure:**
+- Repository-only mapping of existing files, source revisions and already visible policy statements.
+- Draft typed schema, canonicalization requirements, dependency tables and synthetic test-vector specifications.
+- Candidate-neutral evidence checklists, threat mappings and collection-authorization templates.
+- Identification of source classes, role boundaries and missing evidence without querying those sources or assigning roles.
+- Static verification of already supplied public repository content under existing read access.
+
+**Requires separate authorization even after G0-05:**
+- Querying organizational/legal authority sources; identity directory and privileged-access records; external time/revocation services; host/SCM/NTFS; provider consoles; artifact signing infrastructure; backup/object stores; checkpoint/audit systems; legal-hold or subprocessor records.
+- Creating candidate accounts, uploading data, provisioning a store, configuring keys, installing agents or changing ACLs.
+- Running AT-01–AT-10, especially destructive AT-10; staging under D16; any MysticOS install/start/stop/recovery or production activation.
+- Any source access outside the current repository-read scope, even if technically read-only, unless the applicable collection authorization permits it.
+
+### 12. Qualification decision table
+
+| Bundle | Current level | Evidence needed to advance | Hard prerequisite / blocker |
+|---|---|---|---|
+| **CB-01 Authority/identity** | SPECIFIED/MAPPED | Independently authenticated constituting instrument, issuer chain, mandate/delegation and identity-binding evidence; privilege separation review. | G0-05 bootstrap; external authority verification collection authorization. |
+| **CB-02 Inventory/provenance** | SPECIFIED/MAPPED | Authoritative inventory/watermark, immutable exact objects, capture receipts, independent retrieval/digest verification, retention and restore reference. | Valid collector/custodian mandate and approved destination; source-specific collection authorization. |
+| **CB-03 Time/revocation** | SPECIFIED/MAPPED | Independent time attestations, full issuer/delegation inventory, signed revocation sequence/watermark, bounded freshness and action-time query evidence. | G0-05 role authority; time/revocation source decisions and collection authorization. |
+| **CB-04 Scope/canonicalization/graph** | SPECIFIED/MAPPED | Approved typed scope/rule/graph versions, independently implemented canonicalizer, independent closure/conformance report. | G0-01/03/05 and gate-specific scope authority; separate test/verification authorization for execution. |
+| **CB-05 Audit/reviewer/challenge** | SPECIFIED/MAPPED | Mandated distinct principals, effective privilege/failure-domain evidence, external checkpoints, independent raw-input reconstruction, challenge receipts. | G0-05 role mandates and G0-06/08 governance; separate source collection authorization. |
+| **CB-06 Recovery/hold/disposition** | SPECIFIED/MAPPED | Approved retention/hold policy, object/replica inventory, consistent backup, independent restore, hold propagation and deletion completeness evidence. | G0-03/04/05/08/09/10/11/14; environment and operation-specific authorization; AT-10 scope for destructive tests. |
+| **CB-07 Gate binding** | SPECIFIED/MAPPED | Gate-specific mandate/authorization, immutable snapshot/review, current pre-action status, exact executor/action receipt and separate downstream approval. | Valid G0-05 governance base plus separate G1, D16, implementation and activation authorities as applicable. |
+
+### 13. Stage 17.8.25.125 disposition
+
+- Defined an evidence qualification ladder from SPECIFIED through MAPPED, COLLECTION-ELIGIBLE, COLLECTED, INTEGRITY-VERIFIED, INDEPENDENTLY-REVIEWED, INDEPENDENTLY-EVIDENCED and OPERATIONALLY-ACCEPTED.
+- Specified minimum evidence artifacts, source classes, independent verification, freshness/retention, failure-domain separation and authority boundaries for CB-01–CB-07.
+- Confirmed the G0-05 bootstrap is a hard prerequisite for legitimate role appointment, formal governance acceptance, evaluator/reviewer/collector mandates and independent-control claims.
+- Distinguished repository-only read-only design work from external/host/provider/store evidence collection and from test, configuration, provisioning or destructive operations.
+- Defined a collection/evaluation authorization envelope and prohibited retroactive authorization or treating collection eligibility as proof of collection.
+- No source was queried beyond the repository handoff; no authority, identity, jurisdiction, time source, revocation source, store, provider, candidate or trust anchor was selected.
+- No evidence was collected or created; no control was implemented or executed; no collection authorization, decision or approval was issued.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest change, test/gate execution, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.125: INDEPENDENT-CONTROL EVIDENCE QUALIFICATION FOR CB-01–CB-07 RECORDED. G0-05 IDENTIFIED AS HARD AUTHORITY BOOTSTRAP PREREQUISITE. REPOSITORY-ONLY DESIGN WORK SEPARATED FROM EXTERNAL COLLECTION AND OPERATIONAL AUTHORIZATION. ALL BUNDLES REMAIN SPECIFIED/MAPPED ONLY. NO EVIDENCE, AUTHORIZATION OR APPROVAL CREATED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.126
+
+Perform a bounded **collection-authorization readiness and evidence-source request matrix audit**. Convert the CB-01–CB-07 qualification requirements into source-class request entries with exact purpose, minimum fields, prohibited payload, scope boundary, completeness/watermark expectation, freshness, independent verifier, custody prerequisites and stop conditions. Distinguish requests that cannot be issued before G0-05 from repository-only read-only evidence already available. Do not send requests, query external/host systems, collect evidence, select a store/provider, create authorizations, run tests, grant D16 or implement controls. Read GitHub main only.
