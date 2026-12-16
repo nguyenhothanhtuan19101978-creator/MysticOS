@@ -5189,3 +5189,167 @@ A technical PASS is immutable historical test evidence for its recorded inputs. 
 ### Next stage — 17.8.25.122
 
 Perform a bounded **gate-evaluation evidence and review-provenance audit**. Specify the minimum evaluation snapshot required to prove which immutable evidence, decision versions, mandate/delegation versions, source revisions, time/revocation observations, scope intersections and independent reviews were used for each gate conclusion. Define reproducibility, reviewer challenge and re-evaluation records, including how an auditor can independently reconstruct an earlier gate result without trusting the original evaluator or mutable current state. Do not create evaluation snapshots, approvals or evidence; do not run tests, authorize D16 or implement automation. Read GitHub main only.
+
+
+## Stage 17.8.25.122 — Gate-evaluation evidence and review-provenance audit
+
+**Scope:** Define a minimum immutable evaluation snapshot and independent reconstruction protocol for historical gate conclusions. This is a logical assurance specification only. No evaluation snapshot, approval, evidence object, store or automation is created.
+
+### 1. Evaluation snapshot purpose and boundary
+
+An evaluation snapshot is a time-bounded, immutable record of one evaluator's conclusion for one exact gate, scope and decision point. It must permit an independent reviewer to reconstruct:
+- which gate rule and acceptance criteria were applied;
+- which exact evidence, package assessment, decision and mandate versions were inputs;
+- which source/configuration/artifact revisions those inputs described;
+- what the evaluator knew about time validity, revocation, supersession and conflicts at the evaluation cut-off;
+- which dependency edges and scope intersections were traversed;
+- which required inputs were absent, stale, contested, inaccessible or out of scope;
+- who evaluated, who independently reviewed/challenged, and what each concluded.
+
+A snapshot records an **evaluation assertion**, not an authorization. `VALID_FOR_SCOPE` means only that the recorded prerequisites were found valid for the stated scope/time under the stated rule set. The gate can proceed only when a separate, authenticated gate authority issues the required explicit authorization. A snapshot cannot confer authority on its evaluator or reviewer.
+
+### 2. Minimum immutable snapshot envelope
+
+Each snapshot requires the following fields or linked immutable records:
+
+| Area | Required contents |
+|---|---|
+| Snapshot identity | Globally unique evaluation ID; immutable snapshot version; gate ID/type; evaluation attempt; parent/superseded snapshot IDs; canonical record format/version. |
+| Gate scope | Exact normalized subject, service(s), environment, release/artifact/configuration, data classes, routes/operations, jurisdiction where applicable, explicit exclusions and scope hash. |
+| Evaluation time | Evaluation cut-off and completion times; trusted-time source/reference; time uncertainty; time-zone/clock basis; freshness window and policy version. |
+| Evaluator identity | Authenticated principal, role, mandate/delegation IDs and immutable versions, evaluator tool/process identity and declared conflicts. |
+| Rule set | Exact gate acceptance criteria, policy/rule-set ID and version, dependency-graph version, evaluator implementation/version and configuration digest. |
+| Inputs | Complete input manifest of immutable evidence, assessment, decision, mandate, revocation, supersession, conflict and authorization references with versions, content digests, source provenance and scope. |
+| Negative/unknown inputs | Required-but-missing items, inaccessible records, rejected/untrusted sources, unresolved conflicts, unknown revocation status and incomplete query/graph results. Absence must be explicit, not silently omitted. |
+| Dependency closure | Exact dependency nodes and edges visited, edge versions, scope intersections, excluded branches and unresolved edges, plus traversal completeness proof. |
+| Observed state | Point-in-time observations of signatures, mandates, revocation/supersession status, trusted time, source revisions, policy and environment. Each observation identifies its source, time, authenticity and integrity proof. |
+| Findings | Per-criterion status, supporting/rebutting input references, rationale, detected contradictions, freshness determination and residual uncertainty. |
+| Outcome | NOT_EVALUATED, INDETERMINATE, FAIL, CONTESTED, STALE, VALID_FOR_SCOPE or other explicitly versioned result; no ambiguous boolean PASS field. |
+| Review | Independent reviewer identity/mandate, review scope, reconstruction method, input differences, challenge records, disposition and timestamp. |
+| Integrity/audit | Canonical serialization rules, snapshot digest, authentication/signature references, independent checkpoint/audit references, retention classification and immutable creation event. |
+
+The input manifest must be closed and reproducible. A digest without retrievable content or a stable independently resolvable reference is insufficient. Sensitive source payloads should not be copied into the snapshot when a protected immutable reference and digest can establish identity; prohibited secret values remain excluded.
+
+### 3. Input-manifest and source pinning rules
+
+- Pin repository evidence by exact commit plus tree/blob or content digest and path; a branch name, moving tag or current file URL is not sufficient.
+- Pin deployed artifacts by immutable digest, signer/trust-anchor version, build provenance and configuration digest. Version labels alone are insufficient.
+- Pin host/runtime observations by machine/environment identity, OS/runtime/package versions, collection time and signed source record. A current observation cannot be substituted for a historical one.
+- Pin governance records by exact decision, mandate, delegation, revocation, supersession and conflict record IDs and versions, including their authenticated status evidence.
+- Pin technical assessments by exact result version and complete input fingerprint, including fixtures, harness, observer, trusted-time source and acceptance criteria.
+- Pin vendor/provider/network assertions by source identity, exact document/config/response version or digest, observation time and authenticity evidence. Where a historical external source cannot be independently recovered, mark the corresponding historical assertion INDETERMINATE rather than reconstructing it from today's state.
+- Record both positive assertions and negative query results with query scope, source coverage and completeness. A missing search result does not prove that no record exists unless the source interface and search completeness are independently established.
+
+### 4. Time and revocation observations
+
+The snapshot must distinguish:
+- **valid-at-evaluation:** mandate/decision was observed valid at the recorded cut-off;
+- **revoked-effective-before-cut-off:** revocation was effective before evaluation and must invalidate the dependency;
+- **revoked-after-cut-off:** preserve the historical evaluation as an observation made before the later revocation, then mark its present-day usability for current action as invalid/stale for the affected scope;
+- **revocation-status-unknown:** no gate eligibility;
+- **time-source-invalid or excessive uncertainty:** no gate eligibility.
+
+For each status observation retain the queried authority/source, query scope, response/event reference, observation timestamp, trusted-time provenance, signature/integrity evidence and any known propagation delay. A later revocation must not falsify what was observed historically; it must, however, invalidate present reliance on the affected decision and trigger a new evaluation. Historical truth and current authorization are distinct questions.
+
+### 5. Deterministic reconstruction requirements
+
+An independent reconstruction must be possible without relying on the original evaluator's mutable workspace or current repository state. It requires:
+1. Canonical serialization and normalization rules for scope, timestamps, identifiers and digests.
+2. The exact versioned acceptance criteria and dependency-graph rules.
+3. The complete immutable input set or independently retrievable, integrity-verified references.
+4. The original point-in-time observations for mandate, revocation, trusted time, source/configuration and external dependencies.
+5. The evaluator implementation/version or a separately specified reference procedure sufficient to reproduce the decision logic.
+6. Recorded ordering rules, conflict semantics, scope-intersection algorithm and freshness calculations.
+7. All negative findings, missing inputs and query-coverage limitations.
+8. An independent comparison of reconstructed per-criterion results and final outcome to the original snapshot.
+
+Reconstruction has two separate modes:
+- **Historical reproduction:** determine whether the original conclusion follows from the exact inputs and observations available at the original evaluation cut-off.
+- **Current re-evaluation:** determine whether those inputs and decisions remain valid now, incorporating later revocations, supersessions, evidence drift, policy changes and new conflicts.
+
+A successful historical reproduction does not imply current eligibility. A current re-evaluation must produce a new snapshot and retain a link to the historical one.
+
+### 6. Independent reviewer protocol
+
+The independent reviewer must:
+- have a valid mandate covering the gate and review scope;
+- be organizationally and technically independent of the evaluator and any administrator able to alter the relevant evidence, rules, time source or audit trail;
+- obtain the snapshot and all referenced immutable inputs through independently controlled read access;
+- verify snapshot signature/digest and checkpoint linkage before trusting its contents;
+- independently resolve the manifest, verify content digests and provenance, and identify missing/unavailable references;
+- reconstruct dependency closure and scope intersections rather than accepting the evaluator's summary;
+- independently assess mandate/delegation validity, revocation observations, trusted-time quality and source/version pinning;
+- reproduce per-criterion results and compare them with the recorded findings;
+- record all differences, dissent and limits; never silently repair the original snapshot.
+
+Reviewer outcomes are distinct:
+- **CONFIRMED:** independently reconstructed result and provenance match within declared deterministic tolerances.
+- **CONFIRMED_WITH_LIMITATIONS:** result matches, but disclosed source coverage or historical observability limits remain.
+- **CHALLENGED:** material inconsistency, unsupported assertion, missing input or divergent reconstruction exists.
+- **INDETERMINATE:** reconstruction cannot be completed reliably.
+- **REJECTED:** snapshot integrity, provenance, evaluator authority or result is demonstrably invalid.
+
+A reviewer must not approve their own evaluation or treat another reviewer's concurrence as gate authorization.
+
+### 7. Challenge, correction and reassessment records
+
+A challenge is a separate immutable record referencing the exact snapshot and disputed criterion/input. It includes:
+- challenger identity and review mandate;
+- issue type (integrity, provenance, scope, time, authority, completeness, rule interpretation, calculation, conflict or other controlled category);
+- exact evidence/decision/version references and affected scope;
+- reproducible explanation and supporting or rebutting records;
+- requested containment/invalidation scope;
+- response, resolution authority and resolution evidence;
+- outcome and links to any replacement snapshot.
+
+While a material challenge is unresolved, the affected evaluation is CHALLENGED/CONTESTED and cannot support a gate action. A non-material challenge may be closed only with documented rationale and authorized independent review.
+
+Corrections never edit the snapshot in place. A corrected or reassessed result receives a new evaluation ID/version, cites the prior snapshot, describes the delta and carries a fresh full input manifest. The prior snapshot remains available as the historical record and is marked SUPERSEDED, INVALIDATED or otherwise appropriately classified without erasure.
+
+### 8. Re-evaluation triggers and invalidation matrix
+
+| Trigger | Required snapshot treatment | Gate consequence |
+|---|---|---|
+| New or revoked mandate/delegation | Capture new authenticated status observation and exact mandate graph; reassess all decisions relying on affected mandate scope. | Affected snapshot STALE/INVALIDATED or INDETERMINATE; no action pending fresh evaluation. |
+| Evidence blob/version/digest changes or becomes unavailable | Preserve original reference and digest; create a new manifest and verify replacement evidence independently. | Historical snapshot remains reproducible only if original bytes/provenance remain available; current gate requires reevaluation. |
+| Source commit, artifact or configuration drift | Add new source/artifact fingerprints and repeat affected criteria and dependency traversal. | Prior result does not qualify the changed release/environment. |
+| Policy, acceptance criteria or dependency graph changes | Pin new rule version and explain semantic delta; re-evaluate all affected criteria. | No silent reinterpretation of prior results under new rules. |
+| Trusted-time or revocation source compromised/unavailable | Mark time/revocation observations untrusted; independently re-establish source and query completeness. | INDETERMINATE until trusted observation and full re-evaluation. |
+| New conflicting authority/evidence record | Preserve both inputs, add conflict reference and scope intersection. | CONTESTED for affected scope; no last-write-wins. |
+| Reviewer challenge upheld | Link challenge and resolution; create replacement snapshot and rerun dependent gate traversal. | Original snapshot remains challenged/invalidated historically; affected gate blocked until re-review. |
+| Dependency graph traversal incomplete | Record unresolved nodes/edges and source coverage. | INDETERMINATE; incomplete closure cannot pass. |
+
+### 9. Distinct audit trail and anti-common-mode requirements
+
+The evaluator, evidence custodian, mandate/revocation source, trusted-time source, checkpoint/audit custodian and independent reviewer must not all collapse into one uncontrolled administrative boundary. Where technical separation is unavailable or unproven, disclose the common-mode dependency and treat the corresponding assurance claim as unverified.
+
+The snapshot's integrity proof must not depend solely on the same principal or store administrator that can replace both snapshot bytes and the only verification key. A hash chain without an independently protected checkpoint is insufficient to prove completeness or prevent truncation. Review evidence must reference checkpoints or external attestations independently controlled from the evaluator.
+
+The evaluation process must also protect against:
+- selective omission of adverse or revoked inputs;
+- replay of an old valid snapshot for a new scope or time;
+- substitution of a newer source object behind an unchanged display name;
+- time-of-check/time-of-use races between revocation lookup and gate action;
+- evaluator downgrade to a weaker rule-set or serializer;
+- circular review where the reviewer relies only on evaluator-generated summaries;
+- export/redaction that removes dissent, limitations or negative findings.
+
+Before an action is taken, the gate authority must validate that the snapshot remains current for the exact scope and that no later revocation/change event has superseded its cut-off. The snapshot is evidence for a decision, not a perpetual capability token.
+
+### 10. Stage 17.8.25.122 disposition
+
+- Defined the immutable evaluation snapshot envelope, including exact gate scope, rules, evaluator mandate, complete input manifest, negative/unknown inputs, dependency closure, point-in-time observations, findings, result, independent review and integrity/checkpoint references.
+- Defined repository/source/artifact/configuration/assessment pinning and the requirement to record incomplete query coverage rather than equating absence of search results with absence of records.
+- Separated historical reproduction from current re-evaluation, with trusted-time and revocation observations preserved as point-in-time evidence.
+- Defined independent reconstruction, reviewer outcomes, immutable challenge/correction records and reassessment triggers.
+- Identified common-mode risks involving evaluator, custodian, revocation authority, trusted time, checkpoint administrator and reviewer; a hash chain alone is not proof of independent completeness.
+- No evaluation snapshot, challenge, review, approval, evidence record or mandate was created. No gate was evaluated or closed.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No candidate/vendor search or contact, store/account/resource creation, evidence collection, Machine 2 inspection, source/config/manifest change, test/gate execution, service/SCM/network/data operation, backup/restore or CI activity occurred.
+
+**Stage 17.8.25.122: IMMUTABLE GATE-EVALUATION SNAPSHOT AND INDEPENDENT RECONSTRUCTION REQUIREMENTS RECORDED. HISTORICAL REPRODUCTION SEPARATED FROM CURRENT RE-EVALUATION. CHALLENGE/REVIEW PROVENANCE AND COMMON-MODE LIMITS DEFINED. NO SNAPSHOT OR APPROVAL CREATED; NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.123
+
+Perform a bounded **evaluation-snapshot threat and adversarial review audit**. Test the specification on paper against snapshot omission/substitution, incomplete revocation feeds, clock rollback, scope aliasing, dependency-graph truncation, evaluator/reviewer collusion, canonicalization ambiguity, replay across gates/environments, stale snapshot reuse and challenge suppression. Define attack preconditions, detectable artifacts, independent verification and fail-closed consequences. Do not create snapshots, fabricate evidence or approvals, run tests, authorize D16 or implement automation. Read GitHub main only.
