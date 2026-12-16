@@ -5463,3 +5463,185 @@ This procedure specifies future assurance evidence only. It does not authorize r
 ### Next stage — 17.8.25.124
 
 Perform a bounded **snapshot assurance-control coverage and residual-risk prioritization audit**. Map AS-01–AS-16 and the compound paths to Stage 122 snapshot fields, G0 governance controls, EP-01–EP-09, D01–D16 and AT-01–AT-10 where applicable. Identify single points of failure, controls that are merely assertions rather than independently verifiable evidence, and minimum non-substitutable control bundles. Prioritize gaps by consequence and dependency reach without assigning numerical risk scores or accepting residual risk. Do not implement or execute controls, create evidence/snapshots/approvals, run tests, authorize D16 or choose a store/vendor. Read GitHub main only.
+
+
+## Stage 17.8.25.124 — Snapshot assurance-control coverage and residual-risk prioritization audit
+
+**Scope:** Read-only traceability audit mapping AS-01–AS-16 and compound paths to the Stage 122 snapshot envelope, G0 governance, EP-01–EP-09, D01–D16 and AT-01–AT-10. Prioritization is qualitative by consequence and dependency reach; no numerical risk score or residual-risk acceptance is assigned. The mappings below describe required control coverage, not implemented or independently verified controls.
+
+### 1. Coverage classification
+
+Use four distinct meanings:
+
+- **Specified:** a requirement or review procedure is described in the handoff.
+- **Mapped:** the requirement is linked to a governance decision, package, deployment decision or future assurance test.
+- **Independently evidenced:** an authenticated and integrity-protected record from a separate trust/administrative boundary proves the control operated for the exact scope and time.
+- **Operationally accepted:** the authorized decision authority accepts the independently reviewed evidence for a precisely bounded gate.
+
+At the end of Stage 17.8.25.124, snapshot/adversarial controls are **specified and mapped only**. No Stage 122 snapshot, G0 governance approval, G1 candidate decision, AT result, independent checkpoint, reviewer attestation, D16 authorization or operational control evidence has been created or verified. Therefore, do not describe any control as implemented, independently evidenced, accepted or PASS.
+
+### 2. AS-01–AS-16 threat-to-control coverage matrix
+
+| Threat | Stage 122 snapshot fields / mandatory control | Governance and package mapping | D / AT mapping | Coverage and principal gap |
+|---|---|---|---|---|
+| **AS-01 Omission** | Complete positive/negative input manifest; required-but-missing list; source inventory; query-coverage and dependency-closure proof; append-only intake receipts. | G0-07 integrity, G0-08 audit, G0-12 ingestion; EP-08 data inventory, EP-09 audit/log interface. | D13/D14; AT-07 audit continuity, AT-01 object scope, AT-05 quarantine. | **Specified/mapped.** No independent authoritative inventory or completeness watermark exists in evidence. A self-authored manifest cannot prove it omitted nothing. |
+| **AS-02 Substitution** | Immutable item/version/digest, source provenance, signer/trust-anchor version, artifact/configuration fingerprints, immutable retrieval. | G0-07 integrity, G0-09 key custody; EP-05 artifact provenance, EP-08 evidence preservation. | D05; AT-02 provenance/integrity. | **Specified/mapped.** No independently controlled source object, trust anchor, artifact pin or verification result has been established for a store candidate. Hash-only evidence is insufficient. |
+| **AS-03 Revocation-feed gap** | Issuer/delegation inventory, signed query/response, cursor completion, source watermark, propagation bound, independent status observations. | G0-05 mandate, G0-06 access, G0-08 audit, G0-13 incident. | D03/D04/D07–D12/D15 as applicable; AT-03 role/mandate, AT-07 audit. | **Partially specified.** No authoritative revocation source, completeness protocol, watermark or offline-delegation reconciliation evidence is established. “No revocation found” is not proof of absence. |
+| **AS-04 Time rollback** | Trusted-time provenance, uncertainty, monotonic event/checkpoint sequence, signed time attestations and event ordering. | G0-07 integrity, G0-08 audit, G0-05 mandate validity. | D03/D05/D15; AT-03 and AT-07. | **Specified/mapped.** No independent time authority, fallback policy, maximum uncertainty or signed time evidence is selected or verified. |
+| **AS-05 Scope aliasing** | Typed scope fields; versioned canonicalization; pre/post-normalization form; domain-separated scope digest; explicit null/empty/default/exclusion semantics. | G0-01 purpose/scope, G0-02 prohibited content, G0-03 classification; EP-01/02/06. | D01/D02/D06 and all service-specific D gates; AT-01 object scope, AT-04 replay. | **Specified/mapped.** No canonical scope schema or independently cross-implemented normalization proof exists. String equality or a scope hash alone is not sufficient. |
+| **AS-06 Graph truncation** | Pinned graph/rule versions; full node/edge inventory; traversal-completion proof; unresolved-edge list; independently recomputed closure and scope intersection. | G0-05 mandate dependencies, G0-07 integrity, G0-08 audit; EP-02 scope/DAG and all EP packages. | D02/D15 and all downstream gates; AT-07 audit continuity. | **Partially specified.** Graph semantics are documented, but no authoritative immutable graph source, completeness watermark or independent closure implementation is evidenced. |
+| **AS-07 Collusion/common mode** | Evaluator/reviewer identities and mandates; privilege/failure-domain map; independent retrieval path; reviewer reconstruction artifacts; external checkpoints. | G0-05 roles, G0-06 privileged access, G0-08 independent audit, G0-09 key separation, G0-13 incident. | D03/D04/D15; AT-03 role separation, AT-07 audit. | **Specified/mapped; critical evidence absent.** Distinct role names do not establish distinct principals, administrators, credentials, recovery keys or legal control. |
+| **AS-08 Canonicalization ambiguity** | Exact canonical serialization/schema version; serializer digest; duplicate/unknown-critical-field handling; independent implementation comparison; signed canonical bytes. | G0-07 integrity, G0-08 audit; EP-05 artifact/source provenance. | D05/D15; AT-02 provenance/integrity. | **Specified/mapped.** No selected canonical standard, pinned serializer implementation or independent conformance evidence exists. |
+| **AS-09 Cross-gate/environment replay** | Gate/audience, exact scope, environment, candidate/artifact/configuration, purpose, issue/expiry and challenge/action binding in authenticated snapshot. | G0-01 scope, G0-05 mandate, G0-06 access; EP-01/02/05/06. | D01/D02/D05/D06/D16; AT-01 scope, AT-04 replay. | **Specified/mapped.** No accepted typed scope/audience contract or operational anti-replay evidence exists. G1/AT and D16 must remain separate audiences. |
+| **AS-10 Stale snapshot reuse** | Snapshot cut-off, freshness rule, change/revocation watermark and pre-action status recheck. | G0-07 integrity, G0-08 audit, G0-10 retention/holds, G0-13 incidents. | D05/D06/D13–D15/D16; AT-07/08/09. | **Specified/mapped.** No event-complete change feed, freshness bound or pre-action check mechanism is operationally evidenced. |
+| **AS-11 Challenge suppression** | Independent challenge intake receipt, append-only sequence, notifications, disposition authority, resolution evidence and reviewer linkage. | G0-05 mandate, G0-08 audit, G0-12 ingestion, G0-13 incident. | D14/D15; AT-07 audit continuity. | **Partially specified.** Challenge states are defined, but there is no independent intake channel, receipt/watermark, escalation mandate or suppression-detection evidence. |
+| **AS-12 Negative-result laundering** | Per-criterion result, adverse evidence references, explicit exclusions/exception mandate, missing/unknown list and independent recomputation. | G0-01/02 scope, G0-05 authority, G0-07 integrity, G0-08 audit, G0-12 redaction/ingestion. | D02/D06/D07–D12; AT-01/02/05/06/07 as applicable. | **Specified/mapped.** No executed independent reconciliation or evidence that evaluator output preserves every failure/unknown exists. |
+| **AS-13 Reference substitution** | Content-addressed immutable references; retained exact bytes; independent replica/checkpoint comparison; stable version resolution. | G0-07 integrity, G0-08 audit, G0-10 retention, G0-11 recovery, G0-14 exit. | D05/D13/D14/D15; AT-02/07/08. | **Specified/mapped.** No evidence store, retention contract, replica consistency proof or recovery test is established. |
+| **AS-14 Audit fork/truncation** | Independent checkpoints/witnesses, monotonic sequence/watermark, cross-domain receipts, consistency proofs and off-boundary audit copy. | G0-07 integrity, G0-08 audit, G0-09 keys, G0-11 recovery, G0-14 exit. | D14/D15; AT-07 audit continuity, AT-08 restore rollback. | **Specified/mapped; critical evidence absent.** No independently administered checkpoint custodian, witness set, checkpoint frequency or recovery proof is selected. |
+| **AS-15 Rule/evaluator downgrade** | Pinned criteria, dependency graph, evaluator and serializer digests/effective intervals; policy release history; downgrade event audit. | G0-05 mandate, G0-07 integrity, G0-08 audit; EP-05 artifact provenance. | D05/D15; AT-02/07. | **Specified/mapped.** No authoritative policy-release history or signed, immutable evaluator/rule build provenance is evidenced. |
+| **AS-16 Pre-action TOCTOU** | Fresh bounded revocation/change status check, trusted time, action ID, validity window and action result receipt. | G0-05 mandate, G0-07 integrity, G0-08 audit, G0-13 incident. | D03–D06/D15/D16 and production activation; AT-03/04/07. | **Specified/mapped.** No revocation SLA, action-bound authorization interface or measured lookup-to-action bound exists. Zero-risk cannot be claimed. |
+
+### 3. Compound attack-path coverage
+
+| Compound path | Non-substitutable control bundle | Mapping | Residual single point / unproven element |
+|---|---|---|---|
+| **AS-01 + AS-03 + AS-14** Omit revocation, exploit feed gap, truncate history. | Independently enumerated decision/mandate inventory **and** complete revocation watermark **and** independent checkpoint/witness history **and** manifest-to-inventory reconciliation. | G0-05/07/08; EP-09; D14; AT-07. | If the authority exposes no complete authenticated event sequence or the witness is controlled by the store admin, completeness remains unprovable. |
+| **AS-04 + AS-10 + AS-16** Roll back time, reuse stale snapshot, race revocation. | Independent trusted time **and** complete change/revocation observation **and** short action-bound freshness check **and** post-action audit receipt. | G0-05/07/08/13; EP-09; D15/D16; AT-03/07. | Time and revocation sources may share the same provider/admin or have unknown propagation delay. |
+| **AS-05 + AS-09** Scope aliasing permits replay. | Typed canonical scope **and** domain-separated gate/audience binding **and** independent canonicalization comparison **and** exact artifact/environment match. | G0-01/03/05/06; EP-01/02/06; D01/D02/D06/D16; AT-01/04. | No canonical schema or independent implementation exists. |
+| **AS-06 + AS-07** Colluding evaluator/reviewer truncate graph. | Independently governed graph source **and** independently recomputed closure **and** distinct principals/administrators **and** raw-input reviewer access. | G0-05/06/08; EP-02; D02/D15; AT-03/07. | If the same authority controls graph publication and reviewer access, the graph's completeness cannot be independently established. |
+| **AS-02 + AS-08 + AS-13** Substitute source, exploit serialization, redirect reference. | Immutable content retention **and** canonical signed bytes **and** pinned serializer/trust anchor **and** independent reference resolution. | G0-07/09/10/11; EP-05/08; D05/D13; AT-02/08. | Digest trust, key custody and object retention remain coupled until separate custody and restore evidence exist. |
+| **AS-11 + AS-12** Suppress challenge and launder failure. | Independent challenge intake receipt **and** immutable adverse-result record **and** authorized exception record **and** reviewer reconciliation. | G0-05/08/12/13; EP-09; D14/D15; AT-06/07. | No independent challenge-intake authority or operational receipt path is evidenced. |
+| **AS-07 + AS-14 + AS-15** One admin controls reviewer, checkpoint and rule release. | Independent role/identity boundary **and** separate key/checkpoint custody **and** externally pinned rule/evaluator provenance **and** independent reconstruction. | G0-05/06/07/08/09; EP-03/05/09; D03/D05/D14/D15; AT-02/03/07. | A common identity provider, privileged administrator or recovery key may collapse nominal separations. |
+
+### 4. Minimum non-substitutable control bundles
+
+The following bundles are minimum conditions for a future assurance claim. No single control, signature, hash or policy statement substitutes for the whole bundle.
+
+**CB-01 — Authority and identity provenance**
+- Pre-existing constituting instrument and independently verifiable issuer mandate (G0-05).
+- Mandate/delegation graph, exact scope, effective period and revocation observations.
+- Identity-to-role binding and privileged access/failure-domain evidence (G0-06).
+- Independent conflict-of-interest and separation-of-duty review.
+- Fail-closed: without this bundle no G0 approval, evaluator/reviewer mandate or downstream authority is valid.
+
+**CB-02 — Complete evidence inventory and immutable provenance**
+- Enumerated source/package/decision inventory with query-coverage and cursor/watermark proof.
+- Intake receipts, immutable version/content digest and source provenance.
+- Independent retrieval and digest/signature verification from separately administered source/object storage.
+- Retention/recovery proof for exact referenced versions.
+- Fail-closed: a self-authored manifest or digest without independently retrievable original bytes cannot prove completeness or identity.
+
+**CB-03 — Trusted chronology and revocation completeness**
+- Authenticated independent time attestations with uncertainty and monotonic ordering.
+- Complete mandate/delegation inventory and authenticated revocation event sequence/watermark.
+- Independently queried status and bounded propagation/freshness guarantee.
+- Fresh pre-action check bound to the exact gate/action and post-action receipt.
+- Fail-closed: unknown time, partial feed, stale watermark or unavailable status means INDETERMINATE.
+
+**CB-04 — Typed scope, canonical form and dependency closure**
+- Versioned typed scope schema with explicit exclusions/null/default semantics.
+- Canonicalization and domain-separated digest with independently compared implementation.
+- Pinned acceptance rules, evaluator/serializer and graph version.
+- Independent graph closure, scope-intersection and completeness calculation.
+- Fail-closed: ambiguous scope, unsupported serializer or incomplete graph means INVALID/INDETERMINATE.
+
+**CB-05 — Independent audit, reviewer and challenge visibility**
+- Distinct principals and administrative failure domains for evaluator, custodian, checkpoint, key, reviewer and challenge intake.
+- Independently witnessed checkpoint history and monotonic sequence/consistency proofs.
+- Reviewer access to raw immutable inputs and ability to reconstruct without evaluator summary.
+- Independent challenge intake/receipt, escalation and immutable resolution.
+- Fail-closed: role labels without privilege separation, self-attested append-only logs or hidden challenge intake do not satisfy the bundle.
+
+**CB-06 — Recovery, hold and disposition continuity**
+- Retention/legal-hold authority and exact object/replica/derivative inventory.
+- Consistent backup and key recovery; independent restore/rollback assessment.
+- Hold propagation and disposition authorization/evidence, including replica/export/backup treatment.
+- Independent deletion/disposition completeness review.
+- Fail-closed: backup success without restore proof, or a deletion receipt without complete inventory/hold check, cannot close this bundle.
+
+**CB-07 — Gate-specific binding and non-escalation**
+- Snapshot bound to exact gate/audience, scope, environment, candidate/artifact/configuration, policy version and validity interval.
+- Distinct decision/authorization from the authority for that gate.
+- Revalidation of upstream status and scope immediately before action.
+- Immutable action receipt and linkage to the snapshot/authorization.
+- Fail-closed: G1/AT acceptance never grants D16; D16 never grants production activation; historical snapshot never becomes a capability token.
+
+### 5. Single points of failure and common-mode dependencies
+
+These are unresolved structural dependencies, not claims that a particular provider or person currently controls them:
+
+1. **Constituting authority (G0-05):** without a pre-existing authenticated instrument there is no valid bootstrap for role mandates. No downstream governance process can self-cure this gap.
+2. **Mandate/revocation authority:** if one source controls issuance, delegation and revocation but provides no authenticated complete inventory/watermark, authority status cannot be established independently.
+3. **Trusted time:** one time provider or host clock used by evaluator, revocation source and checkpoint witness creates a common-mode temporal failure.
+4. **Identity provider and privileged administrator:** separately named evaluator, reviewer and custodian accounts may still share credential reset, directory administration, recovery or impersonation authority.
+5. **Evidence-store/object administrator:** if this principal can modify object bytes, manifests, retention, keys and audit, integrity and completeness become self-attested.
+6. **Checkpoint key/witness:** one key or one witness under the store administrator's control cannot independently prove audit continuity or prevent truncation/fork.
+7. **Authoritative dependency graph/rule publisher:** if the evaluator and reviewer both consume a mutable graph or rule alias from one administrator, agreement does not prove completeness or correct version.
+8. **Challenge intake/escalation:** a single intake channel controlled by the evaluator/custodian can suppress challenges before they appear in the snapshot.
+9. **Backup and recovery key boundary:** one operator controlling backup, encryption key recovery and restore acceptance can conceal missing or rolled-back evidence.
+10. **External source/vendor assertion:** a provider's signed claim may be authentic as a provider statement but does not independently prove the underlying service behavior or completeness of provider-side copies.
+
+Any accepted architecture must identify and mitigate these common-mode dependencies or explicitly report the corresponding assurance property as unproven. No named provider, person, identity system, jurisdiction or trust anchor is selected here.
+
+### 6. Qualitative residual-gap priority
+
+Priorities reflect consequence and dependency reach, not likelihood, numerical scoring or formal risk acceptance.
+
+**Priority A — System-wide gate blockers**
+- G0-05 constituting authority and the validity of all role/mandate chains.
+- Complete revocation/status evidence and trustworthy time.
+- Independent evidence inventory, immutable source retrieval and audit/checkpoint continuity.
+- Independent reviewer/administrator separation and challenge visibility.
+- Correct typed scope and full dependency closure.
+- These gaps can invalidate every downstream G0/G1/EP/D/AT conclusion. No package or gate can be treated as formally accepted while applicable gaps remain.
+
+**Priority B — Broad release and service-boundary blockers**
+- Artifact/build/serializer/rule provenance and downgrade resistance (EP-05/D05).
+- Identity/ACL, secret custody and route-boundary evidence (EP-03/04/06; D03/D04/D06).
+- Lifecycle/recovery/logging design and operational evidence (EP-07/08/09; D13/D14/D15).
+- These gaps affect implementation eligibility and multiple service branches, and must be resolved for the exact release/environment.
+
+**Priority C — Service-specific and candidate-specific blockers**
+- Founder, Reality, Zalo, Council Bridge, Excel Encryption and Excel CSDL authority/configuration branches (D07–D12).
+- Candidate-specific evidence-store capability and AT-01–AT-10 results under a separate bounded G1 authorization.
+- D16 exact staging scope and service-specific independent approvals.
+- These are not lower in security importance; their dependency reach is narrower and must not be used to bypass Priority A/B prerequisites.
+
+**Priority D — Operational lifecycle proof**
+- Retention expiry, legal hold, backup/restore, key recovery, replica/export deletion, incident response, challenge escalation and portability/exit.
+- Required before relevant operational acceptance/activation; policy prose or vendor capability claims alone are not proof.
+
+No residual risk is accepted by this prioritization. Unknown impact, unavailable evidence or unresolved common-mode dependency remains OPEN/INDETERMINATE.
+
+### 7. Package and decision-register coverage summary
+
+| Package / decision area | Principal snapshot threats covered | Required independent evidence beyond policy prose |
+|---|---|---|
+| **EP-01 / D01 topology** | AS-05, AS-09, AS-10, AS-16 | Exact environment/FQDN/edge/certificate/proxy observations, time-bounded source evidence and independently verified scope binding. |
+| **EP-02 / D02 service scope and DAG** | AS-01, AS-05, AS-06, AS-09 | Complete service/consumer inventory, authoritative DAG version, exclusions and independent closure calculation. |
+| **EP-03 / D03 identity and ACL** | AS-03, AS-07, AS-09, AS-16 | Verified principals/SIDs, effective ACL/access results, privilege and recovery-administrator separation. |
+| **EP-04 / D04 secret custody** | AS-02, AS-03, AS-07, AS-10 | Secret version/custody mandate and rotation/revocation/recovery evidence without disclosing secret values. |
+| **EP-05 / D05 artifact provenance** | AS-02, AS-08, AS-13, AS-15 | Independently verified artifact digest, signer, trust anchor, build provenance, serializer/evaluator pin and rollback compatibility. |
+| **EP-06 / D06 edge routes** | AS-05, AS-09, AS-10, AS-16 | Exact route/method/proxy configuration, default-deny positive/negative evidence and current environment binding. |
+| **EP-07 / D15 lifecycle** | AS-03, AS-04, AS-07, AS-10, AS-14, AS-16 | SCM/service identity, bounded lifecycle evidence, independent audit/recovery receipts and rollback/reboot proof. |
+| **EP-08 / D13 data recovery** | AS-02, AS-10, AS-13, AS-14 | Data-owner inventory, SQLite-consistent backup, independently witnessed restore/rollback and exact version retention. |
+| **EP-09 / D14 observability** | AS-01, AS-03, AS-04, AS-11, AS-12, AS-14, AS-16 | Complete event sequence, trusted timestamps, independent checkpoints, redaction tests, challenge/incident linkage and restore evidence. |
+
+D07–D12 remain service-specific approval branches and cannot be inferred from package mapping alone. AT-01–AT-10 are prospective candidate assurance tests: AT-01 object scope; AT-02 provenance/integrity; AT-03 role separation; AT-04 replay; AT-05 quarantine; AT-06 redaction; AT-07 audit continuity; AT-08 restore rollback; AT-09 hold propagation; AT-10 disposition. Their planned coverage is useful but none has been run, and no AT result proves MysticOS service readiness or grants D16.
+
+### 8. Stage 17.8.25.124 disposition
+
+- Mapped all 16 snapshot threats and seven compound attack paths to snapshot fields, governance requirements, evidence packages, deployment decisions and future AT assurance tests.
+- Classified each mapping as specified/mapped versus independently evidenced/operationally accepted; no control was represented as implemented or verified.
+- Defined seven non-substitutable control bundles: authority/identity; evidence inventory/provenance; trusted chronology/revocation; scope/canonicalization/dependency closure; independent audit/reviewer/challenge; recovery/hold/disposition; gate-specific binding/non-escalation.
+- Identified ten common-mode/single-point dependencies, including G0-05 bootstrap, mandate/revocation source, trusted time, identity/privileged administration, evidence-store administration, checkpoint custody, graph/rule publisher, challenge intake, backup/key recovery and provider assertions.
+- Prioritized gaps qualitatively by system-wide, broad release, service/candidate-specific and operational-lifecycle consequence. No numeric score or residual-risk acceptance was assigned.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No provider/vendor or candidate selected, no control implemented or executed, no evidence/snapshot/approval created, no Machine 2 inspection, no source/config/manifest change, no test/gate execution, no service/SCM/network/data operation, no backup/restore and no CI activity occurred.
+
+**Stage 17.8.25.124: SNAPSHOT THREAT-TO-CONTROL COVERAGE AND QUALITATIVE RESIDUAL-GAP PRIORITY RECORDED. SEVEN NON-SUBSTITUTABLE CONTROL BUNDLES AND TEN COMMON-MODE DEPENDENCIES IDENTIFIED. ALL CONTROL COVERAGE REMAINS SPECIFIED/MAPPED ONLY; NO INDEPENDENT OPERATIONAL EVIDENCE OR RISK ACCEPTANCE. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.125
+
+Perform a bounded **independent-control evidence qualification and trust-boundary feasibility audit**. For CB-01–CB-07, specify the minimum evidence artifact, authoritative source class, independent verification method, freshness/retention requirement, failure-domain separation and accountable authority boundary required to move from “specified/mapped” to “independently evidenced.” Identify requirements that cannot be evidenced without first closing G0-05 or authorizing a separate collection/evaluation activity. Do not select providers, identities, jurisdictions, stores or trust anchors; do not collect/create evidence, implement controls, run tests, grant D16 or accept residual risk. Read GitHub main only.
