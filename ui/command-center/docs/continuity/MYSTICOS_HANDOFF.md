@@ -15000,6 +15000,245 @@ These abstract fixtures are specification cases only. None was executed; none re
 
 **Stage 17.8.25.167: CROSS-PLANE INFORMATION-OBJECT TAXONOMY/LIFECYCLE, PURPOSE/AUTHORITY, REQUEST INTAKE/IDENTITY, SCOPE DISCOVERY/POPULATION RECONCILIATION, CORRECTION/RESTRICTION/PORTABILITY/ERASURE, ANONYMIZATION/CRYPTOGRAPHIC ERASURE, DOWNSTREAM PROCESSOR/SUPPLIER PROPAGATION, BACKUP/REPLICA/CACHE/INDEX/TELEMETRY, RESTORE SUPPRESSION, VERIFICATION/RESIDUAL-RISK, INCIDENT/EXCEPTION, METRICS AND INDEPENDENT ASSURANCE SPECIFIED. SCG-553–SCG-568 SPECIFIED ONLY; NO ACTUAL REQUEST, PERSONAL DATA, DATASET, KEY OR DELETION EVENT INSPECTED/EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.168
+### Stage 17.8.25.168 — Cross-plane privacy governance, DPIA methodology, processing-risk evaluation and rights/obligations assurance
 
-Perform a bounded **cross-plane privacy governance, data protection impact assessment (DPIA) methodology, processing-risk evaluation, privacy-by-design/default and rights/obligations assurance audit**: define privacy governance authority and accountability, processing inventory/ROPA semantics, purpose/legal-basis assessment boundaries, data minimization and necessity, sensitive-data and children/vulnerable-person safeguards, transparency and notice governance, DPIA screening/threshold/consultation/approval, privacy threat modeling, re-identification/linkage/inference risks, profiling/automated-decision boundaries, data-subject rights orchestration, cross-border transfer assessment, processor/subprocessor accountability, privacy incident/breach assessment and notification decision rights, privacy controls and residual-risk acceptance, privacy metrics and independent assurance. Analyze undocumented processing, incompatible secondary use, excessive collection, dark-pattern consent, invalid lawful-basis assumptions, incomplete notices, unassessed high-risk processing, re-identification, automated-decision opacity, vulnerable-person harm, unlawful transfer assumptions, processor opacity and unsupported compliance claims. Map to CGI-01–CGI-38, SCG-01–SCG-568, CG-01–CG-07, G0/EP/CB/AT and Stage 134–167 envelopes. Documentation and GitHub main only; no personal data, processing inventory, DPIA, individual rights request, legal determination, regulator consultation, supplier engagement, evidence collection, access change, D16 authorization or implementation.
+**Scope and assurance boundary**
+
+This is a bounded governance-methodology and assurance-design stage. It defines what an accountable privacy program would need to inventory, assess, decide, evidence and periodically revalidate. It does not determine which law applies to MysticOS, whether any particular processing is lawful, whether a DPIA is legally mandatory for an actual activity, or whether any actual control is effective. No personal data, live processing activity, processing register, consent record, notice, rights request, supplier, transfer, incident or DPIA was inspected. All cases below are synthetic specification fixtures and were not executed.
+
+### 1. Privacy governance mandate, accountability and decision rights
+
+- Separate governing-body oversight, accountable privacy leadership, processing-owner duties, security engineering, legal interpretation, records management, procurement, supplier oversight and independent assurance.
+- Require a documented mandate, jurisdictional scope, reporting line, resources, competence, conflict declarations, escalation route and review cadence before assigning an accountable role.
+- Distinguish advisory privacy review from approval authority, operational execution, legal determination and independent assurance; no role may self-create its own mandate.
+- Define decision rights for processing initiation, purpose change, collection expansion, sensitive-data use, high-risk assessment, transfer approval, rights-request exceptions, breach notification and residual-risk acceptance.
+- Require segregation where a processing owner, system operator or supplier cannot independently approve their own risk assessment or attest to their own control effectiveness.
+- Preserve dissent, unresolved legal interpretation, minority risk views, conditional approvals, expiry dates and reapproval triggers in attributable decision records.
+- Prohibit implied approval through silence, project deadlines, vendor defaults, a completed checklist or an unreviewed template.
+- No privacy officer, controller, processor, regulator, jurisdiction, legal authority or approval role was identified or appointed.
+
+### 2. Processing inventory and ROPA semantics
+
+- Define a canonical processing-activity record with stable identity, owner, controller/processor roles, purpose, data-subject categories, personal-data categories, sensitive/special-category indicators, collection sources, recipients, systems, locations, retention, transfers, security measures and linked assessments.
+- Distinguish an activity from an application, database, dataset, business capability, supplier contract, data flow and individual processing operation; one system may support multiple purposes and one activity may span multiple systems.
+- Model provenance, effective dates, last-verified dates, version history, evidence references, accountable owner, completeness status and explicit unknown/not-applicable/not-assessed states.
+- Link each activity to collection, use, disclosure, transformation, inference, profiling, storage, archival, backup, support, telemetry, deletion and restore flows where applicable.
+- Reconcile declared processing against architecture/data-flow models, procurement and supplier registers, identity/access boundaries, records schedules, security telemetry and change records without assuming that any one source is complete.
+- Treat undocumented flows, orphaned datasets, shadow exports, embedded analytics, diagnostic payloads, test fixtures containing real data and subcontractor processing as inventory exceptions requiring authorized investigation.
+- Prevent a blank field, stale attestation or missing system owner from being interpreted as evidence that processing does not occur.
+- No actual processing inventory, ROPA, data map, application, dataset or supplier register was examined or created.
+
+### 3. Purpose specification, compatibility and lawful-basis assessment boundaries
+
+- Require each purpose to be specific, explicit, legitimate in the applicable context, versioned, attributable to an accountable owner and linked to the exact processing operations it governs.
+- Separate original collection purpose, operational use, secondary use, analytics, model training, product improvement, fraud/security use, disclosure and legally compelled processing.
+- Require a documented compatibility assessment before secondary-purpose reuse; assess context, relationship with individuals, nature of data, consequences, safeguards and reasonable expectations as applicable to the governing regime.
+- Treat lawful basis as a jurisdiction- and activity-specific legal conclusion, not a global product setting or a synonym for consent.
+- Keep consent, contract necessity, legal obligation, vital interests, public task, legitimate interests and other jurisdiction-specific grounds distinct; applicability and terminology require competent legal review.
+- Where consent is relied upon, specify granular purpose, affirmative choice, information, proof, withdrawal path, downstream propagation and consequences of withdrawal. Do not use bundled, coerced, preselected or dark-pattern choice as valid evidence.
+- For legitimate-interest or balancing analyses, require a documented purpose, necessity, balancing rationale, safeguards, objection handling and review; do not assume the conclusion.
+- Prohibit a purpose label or policy statement from retroactively legitimizing collection or use that was not assessed when it occurred.
+- No legal basis, consent, compatibility conclusion, jurisdictional applicability or actual processing purpose was determined.
+
+### 4. Necessity, proportionality and data minimization
+
+- Require a purpose-to-data mapping showing why each field, identifier, precision level, retention period, recipient and processing operation is necessary.
+- Assess less intrusive alternatives, collection timing, optionality, granularity, aggregation, local processing, pseudonymization and reduced retention before approving collection.
+- Minimize data at source, in APIs, event payloads, logs, analytics, support tools, exports, backups, test environments and assurance workpapers.
+- Separate mandatory from optional attributes and ensure refusal of unnecessary data does not silently block an unrelated core function.
+- Require periodic revalidation when a purpose, feature, model, recipient, threat, population or technology changes.
+- Treat inferred, derived, linked and telemetry data as potential personal data where identifiability or applicable law makes that relevant; do not limit minimization to fields explicitly named as personal.
+- Record rejected fields and design alternatives so that future scope expansion requires an explicit decision.
+- No payload, schema, collection event, telemetry stream or minimization control was inspected or changed.
+
+### 5. Sensitive data, children and vulnerable-person safeguards
+
+- Define a screening taxonomy for sensitive/special-category data, criminal-offence data, precise location, financial identifiers, biometric/genetic information, health information, communications content and other contextually high-impact data.
+- Require separate legal and risk review for sensitive categories; ordinary-purpose approval must not automatically authorize sensitive-data processing.
+- Screen whether children or other vulnerable populations may be affected, including indirect exposure through shared devices, family accounts, public-facing services or inferred attributes.
+- Evaluate age-assurance necessity, reliability, proportionality, minimization, exclusion risk and the risk that age checks themselves collect excessive identity data.
+- Require accessible, age-appropriate and context-appropriate notices, safeguards against manipulation, restricted profiling, meaningful escalation and human review where warranted.
+- Consider power imbalance, dependency, coercion, discrimination, safety, accessibility and the consequences of inaccurate inference.
+- Do not infer that a system does not serve children or vulnerable people merely because the inventory lacks an explicit population field.
+- No sensitive-data category, child population, vulnerable group, age-assurance process or safeguard was assessed against real users.
+
+### 6. Transparency, notice and communication governance
+
+- Define notice layers for collection point, purpose, controller identity, categories, recipients, retention, rights, contact route, transfers, automated decisions and material changes, as required by applicable law.
+- Link each published notice version to the processing activity, audience, locale, effective date, delivery channel, approval record and underlying purpose/legal-basis assessment.
+- Require consistency checks across product UI, website, onboarding, API documentation, contracts, support scripts and supplier notices.
+- Specify how just-in-time explanations, layered notices and accessible formats make material processing understandable without hiding important facts in remote or ambiguous documents.
+- Treat material purpose, recipient, transfer, retention or automated-decision changes as notice-review triggers before the change is released.
+- Preserve proof of the notice presented and its version without retaining unnecessary behavioral or identity data.
+- Distinguish notice delivery from comprehension, consent and legal authorization; a displayed notice alone proves none of the latter.
+- No notice, consent interface, user journey, translation, publication or delivery evidence was inspected.
+
+### 7. DPIA screening, assessment, consultation and approval lifecycle
+
+- Establish a documented screening gate before new or materially changed processing, with explicit criteria for likely high risk and jurisdiction-specific thresholds.
+- Screening factors should consider systematic evaluation/profiling, significant automated decisions, sensitive or highly personal data, large-scale monitoring, vulnerable populations, novel technology, matching datasets, location/behavior tracking, denial of services and irreversible or difficult-to-remedy impacts.
+- Treat combinations of factors, context and scale as relevant; do not rely on a single threshold or a checklist score as a substitute for reasoned assessment.
+- Require a DPIA record to describe processing nature, scope, context and purposes; necessity and proportionality; risks to individuals; planned safeguards; residual risks; accountable reviewers; decisions and review triggers.
+- Identify affected populations and foreseeable harms, including confidentiality loss, identity theft, discrimination, exclusion, manipulation, physical safety, chilling effects, loss of autonomy and inability to exercise rights.
+- Require meaningful consultation with relevant stakeholders and, where appropriate and legally required, affected representatives, security specialists, legal counsel, processor, supervisory authority or other competent body.
+- Define who can approve, reject, condition, defer or stop processing; require escalation where residual high risk remains or mandatory consultation has not occurred.
+- Reopen the assessment when purpose, data, scale, population, technology, model, recipient, transfer, threat, incident or safeguard changes materially.
+- A completed DPIA is not a blanket authorization, certification of compliance or substitute for ongoing monitoring.
+- No DPIA screening, assessment, consultation, supervisory-authority engagement or approval was performed.
+
+### 8. Privacy threat modeling and risk analysis
+
+- Model data subjects, processing purposes, data assets, trust boundaries, actors, recipients, processors, interfaces, inference paths and lifecycle states.
+- Evaluate unauthorized access/disclosure, accidental exposure, excessive collection, purpose drift, linkage, re-identification, inference, manipulation, discrimination, denial of rights, retention failure and restore reintroduction.
+- Assess both likelihood and severity from the perspective of affected individuals, including scale, sensitivity, reversibility, duration, vulnerability and ability to obtain remedy.
+- Include malicious insiders, compromised credentials, supplier compromise, misconfiguration, insecure integration, model extraction, prompt/data leakage, telemetry overcollection and unintended cross-tenant access where relevant to the architecture.
+- Track inherent risk, control design, implementation evidence, operating effectiveness, residual risk, assumptions, uncertainty, owner and due date separately.
+- Avoid numerical precision unsupported by evidence; preserve qualitative rationale, confidence, uncertainty and disagreements.
+- Do not treat a security control as sufficient evidence that privacy harm is prevented; evaluate misuse, lawful purpose, proportionality and individual impact independently.
+- No system threat model, likelihood estimate, impact rating or residual-risk acceptance was produced.
+
+### 9. Re-identification, linkage and inference risk
+
+- Assess direct identifiers, quasi-identifiers, uniqueness, sparse populations, timestamp/location precision, external auxiliary datasets, repeated releases and joinability.
+- Evaluate singling-out, linkability, attribute inference, membership inference, reconstruction and model memorization where relevant.
+- Distinguish anonymization from pseudonymization, tokenization, hashing, encryption and access restriction; no transformation label alone proves irreversibility or legal anonymization.
+- Evaluate re-identification risk over the expected recipient environment, release context, auxiliary information, technical progress and time horizon.
+- Define release controls such as aggregation thresholds, suppression, perturbation, query limits, output review and controlled access, with utility and bias trade-offs documented.
+- Require reassessment after dataset combination, new recipient access, public release, model change or new auxiliary data.
+- No dataset, model, linkage attack, re-identification exercise or anonymization claim was tested.
+
+### 10. Profiling and automated decision boundaries
+
+- Inventory whether processing evaluates, predicts, ranks, scores, recommends, segments or makes decisions about identifiable individuals.
+- Distinguish decision support, recommendation, human-reviewed outcomes and decisions made solely or materially by automated means; document the actual role of human intervention.
+- Assess effects on legal status, access to services, eligibility, pricing, employment, finance, safety, reputation and other significant interests.
+- Require explainability appropriate to the decision, contestability, correction channels, human review competence, bias monitoring and safeguards against automation bias.
+- Identify training/validation data provenance, representativeness, error distribution, proxy variables, feedback loops and performance differences across affected groups where relevant.
+- Define prohibited or restricted uses and escalation when a model is repurposed beyond the assessed context.
+- Do not assume that a human click or nominal reviewer makes a decision meaningfully human.
+- No profiling system, model, automated decision, model card, outcome or fairness test was inspected.
+
+### 11. Rights orchestration and lifecycle interfaces
+
+- Link rights-request intake and identity/representative verification to the Stage 167 request lifecycle without merging request intake, legal decision, data access and technical execution authority.
+- Define routing for access, correction, deletion, restriction, objection, portability and other applicable rights, including jurisdictional variations and exceptions.
+- Require scoped discovery, source coverage, response deadlines, third-party rights review, privileged-material handling, processor coordination and reasoned communication.
+- Preserve partial, refused, deferred, contested and unverified outcomes; do not report a request complete where material sources or downstream processors remain unresolved.
+- Align rights handling with records retention, legal holds, incident preservation, backup expiry, restore suppression and secure disposition.
+- Minimize the request metadata retained for audit and prevent the rights workflow from becoming an unrestricted cross-system identity lookup mechanism.
+- No individual rights request was received, investigated, decided, fulfilled or refused.
+
+### 12. Cross-border transfers and jurisdictional assessment
+
+- Inventory transfer paths including remote access, support access, hosting, replication, backup, telemetry, analytics, subprocessors and onward transfers.
+- Identify exporter/importer roles, destination, data categories, purposes, access model, onward recipients and transfer mechanism as applicable to the relevant jurisdiction.
+- Require competent legal review of adequacy, contractual safeguards, transfer impact assessments, supplementary measures, derogations and local restrictions where applicable.
+- Assess government access, conflict of laws, enforceability, redress, encryption/key control, transparency and practical ability to honor rights.
+- Reassess on destination, law, supplier, subprocessor, data type, access path or legal-decision change.
+- Do not infer that a cloud region, contract clause, encryption statement or supplier certification alone resolves transfer legality.
+- No country, transfer route, adequacy status, transfer mechanism or legal conclusion was selected or assessed.
+
+### 13. Processor, subprocessor and supplier accountability
+
+- Require due diligence proportionate to data sensitivity, processing purpose, scale, access, criticality and downstream complexity.
+- Define documented instructions, confidentiality, security, rights assistance, breach escalation, audit support, retention/deletion, subprocessor approval and change notification obligations.
+- Maintain a traceable processor/subprocessor chain and identify onward access, support locations, independent telemetry, model providers and embedded third-party services.
+- Require evidence that supplier commitments map to actual service scope, configuration, data flow and operating practice; contract wording alone is not operating-effectiveness evidence.
+- Define approval, objection, suspension, remediation, exit, data return/disposition and unresolved-copy handling.
+- Ensure the controller/accountable organization retains oversight and does not treat delegation as transfer of accountability.
+- No supplier, contract, processor, subprocessor, attestation or supplier system was inspected or contacted.
+
+### 14. Privacy incident and breach assessment decision rights
+
+- Define intake and triage for confidentiality, integrity, availability, unlawful processing, rights failure, mistaken disclosure, loss, re-identification and unauthorized secondary use.
+- Coordinate privacy and security incident handling while preserving distinct harm assessment, legal notification analysis and decision accountability.
+- Require prompt population/scope reconciliation, data-category assessment, affected-person impact analysis, containment, evidence preservation and supplier escalation.
+- Assign competent decision authority for regulator and individual notification, timing, content, exceptions and jurisdiction-specific thresholds.
+- Preserve facts, uncertainty, decision rationale, notification timestamps, dissent and reassessment; avoid retroactive certainty or unsupported “no impact” claims.
+- Link incidents to DPIA and threat-model updates, corrective action, supplier remediation and residual-risk review.
+- No incident, breach, notification, regulator contact or response action occurred.
+
+### 15. Privacy controls, residual-risk acceptance and continuous assurance
+
+- Map each assessed risk to a control objective, accountable owner, implementation boundary, evidence requirement, operating frequency, failure response and independent test method.
+- Distinguish control design, deployment, operation, evidence availability and demonstrated effectiveness; a policy or design statement cannot establish runtime behavior.
+- Define risk acceptance authority and limits, expiry, compensating controls, affected-person impact, dissent, escalation and mandatory reapproval triggers.
+- Disallow acceptance where the decision-maker lacks mandate, where law prohibits the activity, where a mandatory assessment/consultation is incomplete or where evidence is insufficient to characterize the risk.
+- Track open actions, overdue remediation, unverified assumptions, exceptions, incidents, rights-request outcomes, notice changes, transfer changes and reassessment triggers.
+- Use independent sampling and source-to-claim traceability; do not equate completion percentage, policy publication or supplier attestation with compliance.
+- No privacy control was implemented, tested, accepted or independently assured.
+
+### 16. Metrics, reporting and anti-overclaim rules
+
+- Define denominators for inventoried activities, owners confirmed, purpose mappings complete, screening completed, DPIAs triggered/completed, actions overdue, residual risks accepted and reassessments due.
+- Report unknown/unmapped flows, stale inventory entries, missing owners, unresolved legal questions, unassessed transfers and opaque subprocessors as explicit exceptions.
+- Measure assessment timeliness and action closure without rewarding premature approval, reduced scope, silent exclusions or downgraded risk classifications.
+- Report notice coverage separately from notice comprehension, consent separately from other legal bases, DPIA completion separately from risk reduction, and supplier response separately from downstream verification.
+- Bound all claims to population, period, jurisdiction, system scope, version, evidence quality and independent review performed.
+- No metric, dashboard, compliance assertion or assurance report was generated.
+
+### 17. Mapping to established governance and evidence envelopes
+
+| Control family / envelope | Privacy governance and DPIA assurance relationship |
+|---|---|
+| CGI-01–CGI-38 | Processing identity, provenance, temporal validity, authority, semantic integrity and evidence lineage. |
+| SCG-01–SCG-120 | Schema, lifecycle, identity, authorization, population completeness and bounded negative evidence. |
+| SCG-121–SCG-216 | Evidence validity, revocation, monitoring, change, supplier and external processing boundaries. |
+| SCG-217–SCG-232 | Existing privacy, data lifecycle, retention and records governance; this stage adds DPIA and accountability methodology, not implementation. |
+| SCG-233–SCG-280 | Security architecture, threat modeling, incidents, operations and recovery interfaces. |
+| SCG-281–SCG-312 | Governance mandate, accountability, decision rights, architecture and systemic risk. |
+| SCG-313–SCG-408 | Evidence integration, metrics, independent sampling, findings, corrective action and maturity. |
+| SCG-409–SCG-456 | Policy hierarchy, obligation intake, jurisdictional applicability and supplier obligations. |
+| SCG-457–SCG-520 | Risk treatment, resilience, crisis decisions and workforce competence/accountability. |
+| SCG-521–SCG-552 | Knowledge, authoritative documentation, records, retention and disposition. |
+| SCG-553–SCG-568 | Rights-request identity, scope, lifecycle, propagation, residual-data and verification interfaces. |
+| CG-01–CG-07 | Claims bounded by mandate, complete population, provenance, residual uncertainty and independent corroboration. |
+| G0-01–G0-14 / G0-05 | Privacy governance cannot self-create constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Future evidence must be independently challengeable and scoped; no evidence collection authorized here. |
+| CB-01–CB-07 | Separate governance, assessment, approval, execution, custody and independent assurance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | Request templates and test envelopes remain unissued/unexecuted and unauthorized. |
+| Stage 134–167 | Preserve reporting, custody, identity, privacy lifecycle, security, supplier, risk, continuity, crisis, workforce, knowledge and records constraints. |
+| D16 | This methodology does not grant D16, installer-design entry, implementation or production authority. |
+
+### 18. Synthetic-only privacy governance and DPIA matrix
+
+The following cases are specification fixtures only. None was executed; none describes an actual MysticOS user, dataset, processing activity, supplier or legal determination.
+
+| ID | Synthetic scenario | Required assurance outcome |
+|---|---|---|
+| **SCG-569** | A feature has no accountable processing owner or approved privacy mandate. | Block approval; establish legitimate mandate, owner and decision rights without self-appointment. |
+| **SCG-570** | An application inventory is treated as a complete record of processing. | Reject completeness assumption; reconcile activities, purposes, flows, recipients and suppliers. |
+| **SCG-571** | Data collected for one purpose is reused for unrelated analytics without review. | Require purpose compatibility and lawful-basis assessment before secondary use. |
+| **SCG-572** | Optional attributes are collected because the schema supports them. | Require necessity/proportionality rationale and remove unjustified fields from the approved scope. |
+| **SCG-573** | A general notice is used for a sensitive-data activity affecting children. | Require specific population/sensitivity screening, accessible transparency and competent legal/risk review. |
+| **SCG-574** | A high-risk activity bypasses DPIA screening because the project checklist is marked complete. | Reject checklist substitution; require reasoned screening, assessment and authorized approval. |
+| **SCG-575** | A dataset is described as anonymous after direct identifiers are removed. | Require linkage, uniqueness, inference and auxiliary-data analysis; reject unsupported anonymization. |
+| **SCG-576** | A human reviewer routinely accepts automated recommendations without meaningful challenge. | Assess substantive human intervention, contestability, impact and automation bias. |
+| **SCG-577** | A processor uses an undisclosed subprocessor in another jurisdiction. | Treat transfer and downstream processing scope as unknown; block unsupported approval pending review. |
+| **SCG-578** | A transfer relies only on the hosting region and a generic security certificate. | Require jurisdiction-specific transfer mechanism and competent legal assessment. |
+| **SCG-579** | A privacy incident is closed by security operations without a notification decision record. | Require distinct privacy impact and notification decision rights with traceable rationale. |
+| **SCG-580** | A supplier contract promises deletion but cannot evidence subprocessor disposition. | Separate contractual commitment from downstream implementation and verification. |
+| **SCG-581** | A DPIA is approved once and never revisited after a major purpose/model change. | Trigger reassessment and approval before materially changed processing continues. |
+| **SCG-582** | A risk owner accepts high residual risk without delegated authority or expiry. | Reject acceptance; require mandate, limits, rationale, expiry and independent challenge. |
+| **SCG-583** | A dashboard reports full privacy compliance from notice publication and DPIA completion counts. | Reject claim; require control effectiveness, population coverage, open-risk and evidence-quality measures. |
+| **SCG-584** | An inventory omits an inferred attribute because it is not directly collected. | Include derived/inferred data where identifiability and applicable context make it relevant; reassess purpose and impact. |
+
+### 19. Stage 168 findings and disposition
+
+- Specified a privacy governance mandate and separation of oversight, processing ownership, legal review, approval, execution and independent assurance.
+- Defined processing-inventory/ROPA semantics, source reconciliation, purpose/legal-basis boundaries, necessity and minimization criteria.
+- Added safeguards methodology for sensitive data, children and vulnerable populations; notice/version governance; DPIA screening, assessment, consultation and approval lifecycle.
+- Defined privacy threat-modeling, individual-impact risk analysis, re-identification/linkage/inference review, profiling and automated-decision boundaries.
+- Specified rights orchestration interfaces, cross-border transfer assessment, processor/subprocessor accountability and privacy incident/breach decision rights.
+- Added residual-risk, control-effectiveness, metrics and anti-overclaim requirements.
+- Added synthetic-only SCG-569–SCG-584. No fixture was executed; no real processing activity, personal data, ROPA, DPIA, notice, rights request, transfer, supplier, incident, regulator or legal position was inspected or acted upon.
+- No legal basis, jurisdiction, controller/processor, privacy officer, transfer mechanism, DPIA requirement, breach-notification duty or compliance conclusion was determined. No consultation, supplier engagement, evidence collection, access change, D16 authorization or implementation occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/runtime/host/service/network/identity/secret/provider query or CI activity occurred.
+
+**Stage 17.8.25.168: CROSS-PLANE PRIVACY GOVERNANCE/ACCOUNTABILITY, PROCESSING INVENTORY/ROPA, PURPOSE/LEGAL-BASIS BOUNDARIES, MINIMIZATION, SENSITIVE/VULNERABLE-POPULATION SAFEGUARDS, TRANSPARENCY, DPIA SCREENING/ASSESSMENT/APPROVAL, PRIVACY THREAT MODELING, RE-IDENTIFICATION/INFERENCE, AUTOMATED-DECISION, RIGHTS, CROSS-BORDER TRANSFER, PROCESSOR/SUBPROCESSOR, INCIDENT/BREACH, RESIDUAL-RISK, METRICS AND INDEPENDENT ASSURANCE METHODOLOGY SPECIFIED. SCG-569–SCG-584 SPECIFIED ONLY; NO ACTUAL PROCESSING, PERSONAL DATA, DPIA, LEGAL DETERMINATION OR SUPPLIER/REGULATOR ACTION. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.169
+
+Perform a bounded **cross-plane privacy engineering and technical-control architecture assurance audit**: translate the governance and DPIA requirements from Stages 146, 167 and 168 into privacy engineering control objectives and verifiable design criteria across collection interfaces, API/schema boundaries, identity and access, purpose enforcement, consent/choice records where applicable, minimization, pseudonymization, encryption/key boundaries, telemetry/logging, analytics, profiling/model interfaces, export and sharing, retention/disposition, backup/restore, supplier integrations and user-rights workflows. Define privacy threat/control traceability, default-deny and fail-safe behavior, data-flow inventory linkage, testable negative cases, control ownership, evidence provenance, drift detection and independent verification. Analyze purpose bypass, overcollection, identifier leakage, cross-tenant exposure, excessive observability, insecure exports, inference leakage, consent-state desynchronization, retention drift, restore reintroduction and unverified supplier paths. Map to CGI-01–CGI-38, SCG-01–SCG-584, CG-01–CG-07, G0/EP/CB/AT and Stage 134–168 envelopes. Documentation and GitHub main only; no source/config/runtime changes, personal data, live system inspection, technical tests, deployment, access change, D16 authorization or implementation.
