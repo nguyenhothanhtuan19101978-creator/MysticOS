@@ -17346,6 +17346,399 @@ All cases use fictional entities, roles, risks and records. They specify expecte
 
 **STAGE 17.8.25.179: GOVERNANCE ASSURANCE RISK-ACCEPTANCE, RESIDUAL-RISK AND EXCEPTION-CLOSURE AUTHORITY CONTROLS SPECIFIED; DECISION TAXONOMY, CONSTITUTING AUTHORITY/DELEGATION, COMPETENCE, SEGREGATION/CONFLICT, RISK-TREATMENT OPTIONS, RESIDUAL-RISK CATEGORIES/CRITERIA, ACCEPTANCE VALIDITY/EXPIRY/REVOCATION, NON-WAIVABLE PREREQUISITES, CLOSURE TRACEABILITY, DISPUTE/ESCALATION AND SCG-745–SCG-760 SYNTHETIC SCENARIOS DOCUMENTED. NO ACTUAL RISK ACCEPTED OR TREATED; NO EXCEPTION CLOSED OR ADJUDICATED; NO GATE CLOSED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.180
+## Stage 17.8.25.180 — Governance assurance decision-record integrity, authority-chain traceability and cross-register state-reconciliation audit
 
-Perform a bounded **governance assurance decision-record integrity, authority-chain traceability and cross-register state-reconciliation audit**: specify canonical decision identifiers, versioning and immutable history, source/provenance linkage, delegation-chain graph integrity, scope inheritance/limitation rules, conflict detection, derived-status controls and reconciliation of risk, exception, action, validation, closure and gate records. Define controlled handling for orphaned, duplicated, contradictory, expired and superseded decisions. Reconcile with CGI-01–CGI-38, SCG-01–SCG-760, CG-01–CG-07, G0/EP/CB/RQ/AT/D16 and Stage 134–179. Synthetic-only scenarios SCG-761–SCG-776, specification only. Documentation and GitHub main only; no system inspection, evidence collection, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, risk acceptance, closure decision, D16 authorization or implementation.
+**Scope and assurance boundary:** specify canonical decision identities, controlled versioning and immutable history, source/provenance linkage, delegation-chain graph integrity, scope inheritance and limitation rules, conflict detection, derived-status controls, and reconciliation across risk, exception, action, validation, closure and gate records. Define fail-closed handling for orphaned, duplicated, contradictory, expired and superseded decisions. This is documentation-only governance control design. SCG-761–SCG-776 are synthetic specifications only. No register is queried or reconciled, no evidence is collected, and no decision, status, authority, access, gate, risk acceptance, closure, D16 grant or implementation is created or changed.
+
+### 1. Canonical decision-record model
+
+Every governance decision should have a canonical identity independent of its display title, storage location, register row number or current status. The identity must remain stable across permitted versions and references; it must not be recycled after withdrawal, supersession, expiry or closure.
+
+A canonical record should identify at minimum:
+
+- **Decision ID:** globally unique within the governed portfolio namespace; immutable and never reused.
+- **Decision type:** a controlled taxonomy value, such as risk acceptance, treatment selection, exception disposition, validation determination, closure decision, gate decision, authorization or revocation.
+- **Decision subject:** canonical IDs of the risk, exception, control, action, validation, scope and gate objects affected.
+- **Decision scope:** explicit included and excluded boundaries, entities, environments, periods, data/process classes and dependencies as applicable.
+- **Decision authority reference:** canonical reference to the authority record and its mandate/delegation chain, not a free-text role title.
+- **Decision state:** a controlled lifecycle state that is distinct from the record's publication, validity and supersession states.
+- **Version identity:** monotonically managed version or immutable revision identifier, with parent/supersedes links.
+- **Decision time and effective time:** distinguish when a decision was made, when it becomes effective and when it ceases to be effective.
+- **Criteria and basis:** controlled criteria identifier/version, decision rationale and references to the supporting evidence set.
+- **Conditions and obligations:** scope-limited conditions, review triggers, expiry and required follow-up.
+- **Provenance and integrity metadata:** origin, authoring system or process, creation channel, source references and integrity mechanism where defined by an approved policy.
+- **Relationship references:** explicit typed links to predecessor, successor, supporting, challenging, correcting, suspending, revoking and dependent records.
+
+A record missing a mandatory identity, subject, scope, decision type, authority reference or provenance element is **INCOMPLETE — NOT DECISION-READY**. It must not be silently repaired by inventing missing values. A placeholder can preserve a detected gap, but it must remain visibly unresolved.
+
+### 2. Canonical identifiers, namespaces and reference integrity
+
+The identifier design should apply the following rules:
+
+1. Assign one canonical identifier to each logical governance object and a separate immutable identifier to each decision event or record version where the model requires it.
+2. Preserve stable identifiers when display names, folder paths, register positions or descriptions change.
+3. Never derive identity solely from mutable attributes such as title, owner name, date, severity, status or row position.
+4. Use typed references so a risk, exception, control, action, authority, evidence item and decision cannot be confused because their display values happen to match.
+5. Reject ambiguous references that resolve to zero or multiple objects; do not choose the first match or perform fuzzy substitution for a decision dependency.
+6. Maintain explicit aliases only through a controlled mapping with source, target, effective period, rationale and approval basis. Aliases must not erase the original key or redirect historical decisions without trace.
+7. Validate namespace ownership, uniqueness and allowed object-type prefixes/ranges through a separately governed registry design. No namespace owner or identifier scheme is appointed in this stage.
+8. Preserve identifiers through export, import, migration and archival representations; where a target system cannot preserve them, require a traceable crosswalk and reconciliation control.
+9. Treat a missing, malformed, duplicated or type-inconsistent identifier as a reference-integrity failure, not a warning that can be ignored for closure.
+10. Prevent a deleted or retired identifier from being assigned to a new logical object.
+
+The identifier registry itself would require an authorized owner, documented change control, backup/recovery design and independent assurance. This specification does not create a registry or choose its technology.
+
+### 3. Versioning, immutable history and correction semantics
+
+Decision records should use append-only history at the governance level. Changes create new attributable versions or linked events; they do not erase the prior decision or rewrite what was known at the earlier decision time.
+
+The controlled history should distinguish:
+
+- **Draft:** work-in-progress, not an effective decision.
+- **Submitted:** a record presented for decision, not yet approved.
+- **Decided:** an attributable decision event has been recorded.
+- **Effective:** the decision is currently within its approved scope and effective period, subject to all conditions.
+- **Suspended:** operation of the decision is temporarily paused by a competent route; the historical decision remains.
+- **Expired:** the effective period ended or a mandatory expiry condition occurred.
+- **Revoked:** a competent authority withdrew the decision prospectively or as otherwise expressly authorized.
+- **Superseded:** a later decision replaces it for an identified scope and effective period.
+- **Challenged / under review:** a dispute or review is open; its operational effect must be separately decided and recorded.
+- **Withdrawn before decision:** a submitted proposal was withdrawn without becoming an effective decision.
+- **Invalid / not established:** mandatory decision prerequisites were absent or the record cannot be treated as a valid decision.
+- **Archived:** retained for historical traceability, not an indicator of current validity.
+
+Versioning requirements:
+
+- Each version identifies its predecessor, author, time, change rationale and fields or relationships changed.
+- A material change to authority, criteria, subject, scope, conditions, evidence basis or decision outcome requires a new decision event and, where applicable, fresh approval.
+- A clerical correction must be explicitly labelled as a correction, preserve the original value, identify the correction authority and explain why the correction does not alter the decision substance.
+- A substantive correction must not be disguised as clerical maintenance.
+- Backdating is prohibited as a means to make an expired mandate, missing prerequisite or later evidence appear valid at an earlier time.
+- Supersession must state which parts and time periods are replaced; partial supersession must not imply replacement of unrelated scope.
+- Revocation, suspension and expiry must not delete downstream references or rewrite historical status.
+- Conflicting concurrent versions are an integrity incident; no "latest modified wins" rule is acceptable.
+- The history must support reconstruction of what record version, criteria, authority, scope and evidence references were available at the decision time.
+
+Where the underlying storage cannot guarantee technical immutability, any future control design must define compensating tamper-evidence, access segregation, audit history, retention and recovery safeguards. A field labelled immutable is not proof that history cannot be altered.
+
+### 4. Source linkage, provenance and reference lineage
+
+Each decision-critical assertion should be traceable to its source class and lineage. Distinguish source records from summaries, derivative assessments, meeting notes, screenshots, exported views and references to external systems.
+
+The provenance model should record, where applicable:
+
+- Source identifier, source type, origin and authoritative location.
+- Creator or issuing process and the asserted authority for creating the source.
+- Creation, publication, capture, effective and retrieval times where known, with timezone and clock uncertainty where material.
+- Version, revision, content digest or other integrity reference under an approved policy.
+- Custodian and custody transitions for controlled evidence.
+- Collection or acquisition method and authorization reference where required.
+- Transformations, normalization, redaction, extraction, aggregation and derived calculations.
+- Parent/child lineage for copied, summarized or transformed records.
+- Completeness limitations, unavailable portions, conflicting copies and known gaps.
+- Access restrictions, classification, retention and privacy constraints.
+
+Lineage rules:
+
+1. A decision must reference the exact source version or immutable evidence identity relied upon, not merely a folder, URL, dashboard or mutable search result.
+2. A derivative summary must point to its source records and disclose transformations and omissions.
+3. A source's existence does not prove its authenticity, completeness, accuracy or admissibility.
+4. An integrity digest can support change detection but cannot prove source authority, truthful content, lawful acquisition or completeness.
+5. A meeting minute or record of a verbal statement can document that the statement was made; it does not independently establish the truth of the underlying assertion or confer authority.
+6. A reference to evidence that is missing, inaccessible, expired or withdrawn must be marked unavailable and must not continue to provide silent assurance credit.
+7. Evidence lineage and decision lineage must remain separable: a decision's existence does not validate its inputs, and valid evidence does not itself constitute a decision.
+8. Sensitive content should not be duplicated into decision registers when a controlled reference and minimum necessary metadata suffice.
+
+This stage defines lineage requirements only. No source is fetched, examined, authenticated or assigned evidential weight.
+
+### 5. Delegation-chain graph integrity
+
+Represent authority as an explicit, typed and time-bounded relationship graph rather than a textual chain or a role hierarchy inferred from organization charts.
+
+Potential graph objects include:
+- Constituting instrument or source mandate.
+- Authority body or office.
+- Delegator and delegate.
+- Delegation instrument and permitted subdelegation.
+- Decision competence and subject-matter remit.
+- Scope constraints, conditions and validity interval.
+- Quorum, concurrence and conflict/recusal rules.
+- Suspension, amendment, expiry and revocation events.
+
+Potential typed edges include **constitutes**, **appoints**, **delegates**, **subdelegates**, **limits**, **requires-concurrence**, **recuses**, **suspends**, **revokes** and **supersedes**. Each edge requires a source reference, provenance, effective interval, scope and verification state.
+
+Graph integrity rules:
+
+1. Every authority path must terminate in a separately established, pre-existing constituting basis for the decision-making body or office.
+2. A delegation edge cannot confer greater authority than the delegator possessed.
+3. Subdelegation is permitted only where the source mandate expressly allows it and the exact subdelegation scope is documented.
+4. Authority is valid only for the relevant decision time and the full decision scope.
+5. Cycles, self-delegation, dangling edges, contradictory overlapping delegations and unresolved parent nodes are graph defects.
+6. An office cannot validate the instrument that is the sole basis for constituting that same office.
+7. A title, reporting line, signature block, system permission, budget role or prior decision does not establish a constituting or delegation edge.
+8. Revocation or expiry of an upstream mandate must be evaluated for downstream edges and decisions; propagation must respect effective dates and historical validity rather than rewriting past events.
+9. A graph path is not valid merely because all nodes exist; every edge and its scope, time and provenance must independently satisfy the relevant requirements.
+10. Unknown or disputed edges make dependent authority unresolved. No inferred bridge or default parent is allowed.
+
+**G0-05 remains a hard blocker:** no self-constituting loop, newly drafted retrospective authority, role label or decision record can replace an independently authenticated pre-existing constituting instrument. This stage neither identifies nor authenticates such an instrument.
+
+### 6. Scope inheritance, limitation and dependency semantics
+
+Scope must be explicit and non-expansive by default. A decision applies only to the intersection of:
+
+- The authority's valid remit.
+- The decision subject and stated scope.
+- The criteria's approved applicability.
+- The evidence-supported boundary.
+- The effective time interval.
+- Any conditions, exclusions and dependency constraints.
+
+**No implicit scope expansion:** a decision for one environment, service, process, data class, legal entity, user group, period, risk scenario or exception does not automatically apply to another.
+
+**No automatic inheritance:** linked child records do not inherit an approval, acceptance, validation or closure status merely because a parent record is approved. The child requires an explicit relationship and scope-coverage determination.
+
+**Constrained inheritance:** where a governing model permits a child to rely on part of a parent decision, record the exact inherited clauses, scope intersection, conditions, time window, source version and competent approval basis. Inherited scope can only be equal to or narrower than the authorized parent scope; it cannot exceed it.
+
+**Partial applicability:** where only part of a decision's scope remains valid, represent the valid and excluded portions explicitly. Do not display one unqualified ACCEPTED or CLOSED status for a mixed scope.
+
+**Dependency direction:** record whether a relationship is prerequisite, evidence-supporting, constraining, informational or downstream. A link is not proof that the linked object has passed.
+
+**Scope changes:** changes to subject, population, environment, criteria, material dependency or time boundary trigger impact analysis and fresh decision where material. Historical decisions remain bound to their original scope.
+
+**Unknown boundaries:** if the affected scope cannot be bounded, mark scope INDETERMINATE and block any decision that requires complete scope coverage.
+
+### 7. Duplicate, alias, merge and split control
+
+Duplicate detection must distinguish true duplicate records from related but separate decisions. Similar titles, same risk category, same owner, matching dates or repeated text are candidate signals only.
+
+A future duplicate-handling process should:
+- Preserve both original identifiers and histories during investigation.
+- Record the matching rationale, attributes compared, confidence and reviewer.
+- Distinguish exact technical duplication, duplicate representation, overlapping scope, repeated observation and genuinely separate decisions.
+- Require competent approval before consolidating canonical references.
+- Maintain a reversible crosswalk from every retired/alias key to the surviving canonical record.
+- Preserve original decision times, authority, scope, evidence references, conditions and dissent.
+- Reject merge where authority, scope, criteria, legal basis, time interval or outcome materially differs unless the model explicitly preserves the separate decisions.
+- Treat split as a new lineage event: define new child identities, their exact scope allocation and how the original decision applies, if at all.
+- Never let a merge inherit the strongest approval, most favorable status or broadest scope from the candidate records.
+- Keep unresolved candidates in **DUPLICATE SUSPECTED — REVIEW REQUIRED**, not silently merge or delete them.
+
+A duplicate identifier assigned to different objects is a high-severity identity-integrity defect. It requires quarantine of affected references and a controlled repair plan; records must not be guessed into the intended mapping.
+
+### 8. Contradiction detection and conflict resolution
+
+Contradictions may occur between records, within a single record's versions, across authority paths, or between a claimed decision and a prerequisite state.
+
+The conflict model should detect at least:
+
+- Two currently effective decisions with incompatible outcomes for overlapping scope and time.
+- A child record claiming broader scope than its parent authority or decision.
+- An acceptance referencing criteria that were not effective or approved at the decision time.
+- A decision citing an expired, revoked, disputed or unverified authority path.
+- A closure record referencing failed, indeterminate or missing validation.
+- A gate or authorization record claiming passage while a mandatory prerequisite remains open or blocked.
+- A downstream status surviving the expiry or revocation of a mandatory upstream decision.
+- A correction that changes substance without a new decision event.
+- Different registers assigning incompatible states to the same canonical object.
+- A source lineage that points to a different version than the decision record claims.
+- A timestamp order that makes the stated dependency impossible or relies on unsupported backdating.
+- A decision that depends on itself, directly or through a cycle of derived statuses.
+
+Conflict handling should be deterministic and fail-closed:
+1. Preserve every conflicting record and its history.
+2. Create a conflict reference with affected IDs, scope, time, conflicting values and detection basis.
+3. Mark affected derived states **CONFLICT — RECONCILIATION REQUIRED**.
+4. Suspend only the dependent transition that cannot safely proceed, according to an authorized policy; do not silently suspend unrelated historical decisions.
+5. Route the conflict to a competent and unconflicted reviewer.
+6. Resolve by a new attributable decision, a supported correction event, an explicit scope separation or an upheld conflict finding.
+7. Preserve the conflict, resolution rationale and downstream impact map.
+8. Recompute dependent states only after authorized resolution; never retroactively make an unsupported decision valid.
+
+No priority rule such as "latest timestamp", "highest rank", "most senior approver", "greenest status" or "most restrictive record wins" may resolve a substantive conflict unless a valid pre-existing policy expressly defines that rule and its scope. In the absence of such authority, leave the conflict unresolved and dependent state blocked.
+
+### 9. Orphaned records, broken references and graph completeness
+
+An orphan exists when a decision, action, validation, closure or gate record has a missing required parent, subject, authority, criteria, evidence or dependency reference. Not every informational record requires a parent; the schema must distinguish optional from mandatory edges.
+
+Control requirements:
+- Classify orphan type, severity, affected object and whether it blocks a dependent decision.
+- Preserve the orphan record and its original identity.
+- Do not attach it to a likely parent based on naming similarity or contextual guesswork.
+- Record the missing reference as unresolved, including any search/lookup limitation without claiming that an exhaustive search occurred.
+- Identify all downstream records that rely on the orphan.
+- Prevent orphaned approval, acceptance, validation or closure from conferring derived status.
+- Permit repair only through an attributable event with exact source, authority, rationale and before/after mapping.
+- Revalidate dependent references and scope after a repair.
+- Keep the original orphan history visible for audit and recurrence analysis.
+
+A graph can be internally connected yet still incomplete if mandatory nodes or external authorities are absent. Graph completeness must be evaluated against a versioned, approved schema and scope inventory; an absence of detected orphans is not proof of completeness where the inventory itself is unknown.
+
+### 10. Expiry, revocation, suspension and supersession propagation
+
+Decision validity is temporal and scope-bound. Derived states must account for both the record's own status and every mandatory upstream dependency.
+
+| Event | Historical record | Current applicability | Downstream handling |
+|---|---|---|---|
+| Expiry | Retain as historically valid for its prior interval if prerequisites were met then. | No prospective validity beyond expiry. | Reassess dependent active claims; do not auto-renew. |
+| Revocation | Preserve decision and revocation event. | Apply revocation according to its authorized effective scope/time. | Re-evaluate dependent decisions and block unsupported continuations. |
+| Suspension | Preserve decision and suspension basis. | Treat as temporarily non-operative within the stated scope. | Apply explicit hold rules; do not equate suspension with deletion or final revocation. |
+| Supersession | Preserve both old and new decision versions. | New decision governs only the scope/time it expressly replaces. | Re-link dependencies; partial supersession must leave unaffected scope explicit. |
+| Challenge | Preserve challenged decision and challenge history. | Do not assume automatic suspension or unchanged validity. | Apply a separately recorded interim-effect determination by competent authority. |
+| Invalidity finding | Preserve the challenged record and finding. | Do not treat the purported decision as valid within the finding's scope. | Trace and block downstream reliance; assess historical impact separately. |
+
+A propagation rule must be typed and scoped. Expiry of a decision does not automatically invalidate evidence that remains valid for another purpose; revocation of an authority delegation may affect the authority path but must not be confused with revocation of all historical decisions made under it. Temporal and legal effects require a competent, applicable rule and are not determined here.
+
+### 11. Cross-register state model and derived-status controls
+
+The following registers represent different objects and cannot be collapsed into one status:
+
+| Register / object class | Owns which state | Must not imply |
+|---|---|---|
+| Risk | Assessment state, treatment option, residual-risk state, acceptance decision reference and review/expiry. | Treatment implemented, exception closed or gate passed. |
+| Exception | Lifecycle state, classification, root-cause state, linked action set and closure decision reference. | Every linked risk accepted or every control effective. |
+| Action / remediation | Proposed, approved, in-progress, implemented, cancelled or blocked state, with authorization and evidence links. | Implementation effectiveness or independent validation. |
+| Control | Design/mapping state and independently assessed operating-effectiveness state, kept distinct. | Overall project, risk or gate approval. |
+| Validation | Scope, method, evidence, reviewer, outcome and limitations. | Closure or acceptance unless a separate decision says so. |
+| Closure | Recommendation, authority decision, exact scope, time and conditions. | Closure of sibling exceptions, controls, gates or production authorization. |
+| Gate | Its own prerequisite state and decision/evidence basis. | Satisfaction of unrelated gates or authorization beyond its defined scope. |
+| Authorization | Explicit permitted activity, boundary, authority, conditions and effective interval. | Permission outside the stated scope or after expiry. |
+| Evidence | Provenance, custody, integrity, admissibility/limitations and lifecycle. | Truth of every claim or validity of a linked decision. |
+
+Status vocabulary should be controlled and typed. At minimum distinguish **NOT_ASSESSED**, **DRAFT**, **PENDING**, **OPEN**, **IN_PROGRESS**, **BLOCKED**, **FAILED**, **INDETERMINATE**, **PASSED**, **ACCEPTED**, **REJECTED**, **EXPIRED**, **REVOKED**, **SUSPENDED**, **SUPERSEDED**, **CLOSED** and **NOT_AUTHORIZED** only where semantically appropriate to the object class. A term such as PASSED must never be reused for different registers without a type-qualified meaning.
+
+A derived status should be calculated only from:
+- The canonical object's own valid decision/events.
+- The applicable schema and version.
+- Mandatory prerequisite relationships and their current temporal/scope validity.
+- The exact dependency and inheritance rules.
+- Any unresolved conflict, orphan, challenge, expiry, revocation or missing evidence.
+
+**Fail-closed derivation:** unknown, missing, ambiguous, stale or contradictory mandatory inputs produce BLOCKED or INDETERMINATE as defined by the approved type-specific model; they do not default to PASSED, ACCEPTED or CLOSED.
+
+Derived values must identify their source record versions, rule/schema version, calculation time and reason codes. A manually edited dashboard value cannot override the underlying decision/event history. If a manual override is permitted by a pre-existing policy, record the override as a separate authorized decision and preserve the computed value and discrepancy.
+
+### 12. Cross-register reconciliation protocol
+
+A future reconciliation cycle should be defined as a controlled, attributable process rather than an informal comparison of dashboard counts.
+
+**A. Establish the reconciliation perimeter**
+- Identify the authorized register inventory, canonical namespaces, schema versions, scope and time cut-off.
+- Identify excluded records and systems and state whether the inventory is complete or partial.
+- Confirm authority to access the registers and any privacy/classification restrictions before actual inspection.
+- Preserve the query criteria, extraction/version references and limitations.
+
+**B. Build the reference map**
+- Resolve typed canonical identifiers and explicit aliases.
+- Construct subject, authority, evidence, predecessor/successor and prerequisite relationships.
+- Mark missing, ambiguous, duplicate and out-of-scope references.
+- Do not infer relationships from titles or textual similarity.
+
+**C. Recompute only under an approved rule set**
+- Evaluate temporal validity, scope intersection, mandate paths and required prerequisites.
+- Apply typed state-transition rules for each register.
+- Detect contradictions and cycles.
+- Preserve source status alongside any derived result; never overwrite the source record to force agreement.
+
+**D. Classify reconciliation outcomes**
+- **RECONCILED:** all required references and state relationships agree under the approved schema.
+- **RECONCILED WITH QUALIFICATION:** an explicitly bounded non-blocking limitation is recorded and authorized as such.
+- **CONFLICT:** incompatible source states or decisions exist.
+- **ORPHANED:** required references are missing.
+- **DUPLICATE SUSPECTED:** identity or object duplication requires review.
+- **STALE:** a source version or derived state is beyond its permitted freshness interval.
+- **INDETERMINATE:** the inventory, scope, provenance, authority or rule basis is insufficient.
+- **BLOCKED:** a mandatory prerequisite or authorization is absent.
+- **OUT OF SCOPE:** the record is explicitly excluded with an approved rationale.
+
+**E. Issue a discrepancy package**
+- List affected canonical IDs, versions, source register, exact conflicting fields/states, time and scope.
+- Link each discrepancy to its evidence/provenance and authority dependency.
+- Identify downstream decisions and transitions potentially affected.
+- Record severity, owner role category only where already legitimately assigned, due/expiry rules only where authorized, and escalation route.
+- Keep correction proposal, approval and applied event separate.
+
+**F. Close the reconciliation cycle**
+- Require competent review of the discrepancy dispositions and residual limitations.
+- Preserve the reconciliation input inventory, schema/rule versions, outputs, exceptions and approval record.
+- Reconcile all unresolved items to the next cycle without silently dropping prior discrepancies.
+- State clearly that a reconciled register snapshot is not approval of the underlying risks, controls, exceptions, gates or production state.
+
+No actual reconciliation cycle, data extraction or status recomputation is performed by this stage.
+
+### 13. Integrity, access, audit and lifecycle requirements
+
+Any future implementation of these controls would require separately approved governance and technical design for:
+
+- Least-privilege access and distinct capabilities for record creation, decision approval, correction, revocation, schema administration and audit.
+- Attribution of each material event to an authenticated actor or controlled process, without treating authentication as proof of authority.
+- Tamper-evident history, time synchronization policy, retention, archival and recovery.
+- Controlled schema and vocabulary changes with backward compatibility and migration lineage.
+- Data minimization, classification, privacy restrictions and controlled disclosure of sensitive authority/evidence references.
+- Reproducible derived-state calculations using pinned rule/schema versions.
+- Monitoring for missing references, identifier collisions, unauthorized edits, broken lineage, expired mandates and conflicting states.
+- Audit access that preserves segregation and does not allow reviewers to alter the source records they assess.
+- Incident handling for suspected tampering, unauthorized decision alteration, key compromise or loss of critical records.
+- Recovery and reconciliation after backup/restore or migration that preserves identity, ordering, versions and event history.
+
+No technology, storage engine, cryptographic primitive, identity provider, log platform, trusted time source or operational control owner is selected here. A checksum, access log or platform feature is not by itself proof of complete governance integrity.
+
+### 14. Reconciliation with prior governance stages and registers
+
+- **Stage 179:** canonical decision identity and traceability operationalize its authority-chain, risk-acceptance, residual-risk and exception-closure decision requirements. They do not create or validate an authority or accept risk.
+- **Stage 178:** exception lifecycle transitions remain distinct; an exception event cannot be inferred from a risk or gate status.
+- **Stage 177:** blocker propagation and dependency integrity remain fail-closed; a reconciled graph cannot clear a blocker without the prescribed authority and evidence.
+- **Stage 134–176:** retain all prior scope, lifecycle, privacy, portfolio, prioritization and evidence-dependency boundaries; no historical stage is rewritten.
+- **CGI-01–CGI-38:** cross-reference each relevant control objective to canonical decision, evidence and state lineage; mapping is not evidence of design or operating effectiveness.
+- **SCG-01–SCG-760:** preserve identifiers and stage provenance; previously synthetic cases do not become live evidence through cross-reference.
+- **CG-01–CG-07:** remain SPECIFIED/MAPPED only and not independently verified.
+- **G0-01–G0-14:** remain OPEN; G0-05 remains the constituting-authority hard blocker.
+- **G1:** remains UNEVALUATED.
+- **EP-01–EP-09:** remain OPEN; linkage design does not establish evidence provenance, custody or admissibility.
+- **CB-01–CB-07:** remain SPECIFIED/MAPPED only, not independently verified.
+- **RQ-01–RQ-18:** remain request templates only and NOT ISSUED.
+- **AT-01–AT-10:** remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- **D16:** remains NOT GRANTED and cannot be inferred from any reconciled record.
+- **Installer-design entry:** remains BLOCKED. Implementation/install remains NOT AUTHORIZED. Production activation remains BLOCKED.
+
+### 15. Synthetic-only scenario register — SCG-761–SCG-776
+
+All entities, records, authorities, dates and outcomes below are fictional. These cases define expected control behavior only; none is executed or used as evidence.
+
+| Scenario | Synthetic case | Expected governance response |
+|---|---|---|
+| SCG-761 | Two different risks are assigned the same canonical identifier after a register migration. | Identity collision; quarantine affected references, preserve both histories and require an authorized crosswalk without guessing. |
+| SCG-762 | A decision's display title changes and a downstream register treats it as a new decision. | Preserve the stable canonical identity; record title/version change without creating or substituting a decision. |
+| SCG-763 | A substantive scope change is written into the existing decision version as a silent edit. | Reject destructive edit; preserve prior version and require a new attributable decision event and approval where material. |
+| SCG-764 | A clerical correction changes the decision outcome while labelled non-substantive. | Reclassify as substantive; correction cannot bypass fresh decision authority and history preservation. |
+| SCG-765 | A risk acceptance cites a meeting summary but no exact source version or provenance. | Mark source lineage incomplete; no unsupported evidential or acceptance credit. |
+| SCG-766 | A delegate's subdelegation edge exceeds the parent's permitted scope. | Mark delegation path invalid for the excess scope; dependent authority decision BLOCKED. |
+| SCG-767 | A child service inherits a parent's acceptance even though the child's environment is excluded. | Reject automatic inheritance; require exact scope intersection and a valid decision for uncovered scope. |
+| SCG-768 | Similar exception titles are merged despite different authorities, time periods and outcomes. | Preserve separate records; merge prohibited unless a controlled, competent process proves identity and preserves both lineages. |
+| SCG-769 | Two active decisions conflict for overlapping scope and time, and a dashboard selects the later timestamp. | Mark CONFLICT; timestamp precedence is not a substitute for an authorized resolution rule. |
+| SCG-770 | A closure record has no canonical parent exception or traceable closure decision. | Classify ORPHANED; no derived CLOSED state or downstream closure credit. |
+| SCG-771 | An authority delegation expires while a dependent decision remains displayed as currently effective. | Re-evaluate temporal authority path and dependent applicability; preserve history and block unsupported current reliance. |
+| SCG-772 | A superseding decision covers only one region, but the old decision is globally marked superseded. | Correct scope semantics through an attributable event; unaffected old scope remains explicitly unresolved or effective only if valid. |
+| SCG-773 | Risk register says ACCEPTED while exception register says OPEN and action evidence is missing. | Keep register-specific states; identify missing dependency and do not infer closure or treatment effectiveness. |
+| SCG-774 | Gate dashboard reports PASSED while a mandatory prerequisite is OPEN. | Flag contradiction; derived gate state is BLOCKED/INDETERMINATE under its approved rule, not manually green. |
+| SCG-775 | A register export omits archived and revoked decisions but is represented as a complete inventory. | Mark perimeter/inventory incomplete; no completeness claim or conclusive reconciliation. |
+| SCG-776 | A restore or migration reorders event history and loses parent-version references. | Treat lineage integrity as failed; quarantine affected derivations and require controlled recovery/reconciliation before reliance. |
+
+### 16. Stage outcome, limitations and invariant status
+
+- Canonical decision identity, namespace/reference integrity, versioning and immutable-history semantics, source lineage/provenance, delegation-chain graph integrity, scope inheritance/limitation, duplicate and contradiction handling, orphan control, temporal propagation, cross-register state ownership, derived-status rules, reconciliation protocol and SCG-761–SCG-776 are specified as documentary governance controls.
+- These controls are proposals for a future authorized design; no schema, registry, reconciliation process, storage technology, identity provider, authority owner or operating policy is approved or implemented.
+- No repository/source/config/runtime or host was inspected; no register, evidence source, identity system, provider, network, secret or external authority was queried.
+- No evidence was collected or authenticated; no decision was created, modified, accepted, rejected, revoked, suspended, superseded, closed or adjudicated.
+- No risk acceptance, exception closure, gate passage, request issuance, access grant, legal determination, technical test, installation, deployment or production activation occurred.
+- SCG-761–SCG-776 are synthetic specifications only; no scenario or validation was executed.
+- G0-01–G0-14 remain OPEN; G0-05 remains the constituting-authority hard blocker pending independently authenticated pre-existing constituting authority.
+- G1 remains UNEVALUATED. EP-01–EP-09 remain OPEN. CB-01–CB-07 remain SPECIFIED/MAPPED only and not independently verified.
+- RQ-01–RQ-18 remain request templates only and NOT ISSUED. AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- D16 remains NOT GRANTED. Installer-design entry remains BLOCKED. Implementation/install remains NOT AUTHORIZED. Production activation remains BLOCKED.
+- No authority, role holder, jurisdiction, criteria, tolerance, risk owner, reviewer, provider, vendor, store or trust anchor is selected or appointed.
+
+**STAGE 17.8.25.180: GOVERNANCE ASSURANCE DECISION-RECORD INTEGRITY, AUTHORITY-CHAIN TRACEABILITY AND CROSS-REGISTER STATE-RECONCILIATION CONTROLS SPECIFIED; CANONICAL IDENTIFIERS, IMMUTABLE VERSION HISTORY, SOURCE/PROVENANCE LINEAGE, DELEGATION-GRAPH VALIDITY, SCOPE INHERITANCE, DUPLICATE/ORPHAN/CONFLICT HANDLING, TEMPORAL PROPAGATION, REGISTER STATE OWNERSHIP, FAIL-CLOSED DERIVATION AND RECONCILIATION PROTOCOL DOCUMENTED. SCG-761–SCG-776 SYNTHETIC ONLY. NO ACTUAL REGISTER RECONCILIATION, EVIDENCE REVIEW OR DECISION OCCURRED. G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G1 UNEVALUATED; EP-01–EP-09 OPEN; CB-01–CB-07 SPECIFIED/MAPPED ONLY; RQ-01–RQ-18 NOT ISSUED; AT-01–AT-10 NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 NOT GRANTED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.181
+
+Perform a bounded **governance assurance evidence provenance, admissibility-boundary and chain-of-custody control audit**: specify evidence classes and authority boundaries, acquisition/collection authorization prerequisites, provenance and custody events, integrity and authenticity limitations, transformation and derivative lineage, completeness and representativeness, privacy/classification/retention controls, admissibility decision separation and treatment of missing, contaminated, disputed or contradictory evidence. Reconcile with CGI-01–CGI-38, SCG-01–SCG-776, CG-01–CG-07, G0/EP/CB/RQ/AT/D16 and Stage 134–180. Synthetic-only scenarios SCG-777–SCG-792, specification only. Documentation and GitHub main only; no system inspection, evidence collection, source acquisition, request issuance, legal determination, source/config/runtime change, test execution, deployment, access change, evidence admissibility ruling, risk acceptance, closure decision, D16 authorization or implementation.
