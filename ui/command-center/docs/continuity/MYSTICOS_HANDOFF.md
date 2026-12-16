@@ -11560,3 +11560,184 @@ The following are abstract specification fixtures only. None was executed, and n
 
 Perform a bounded **cross-plane security assurance evidence integration, claim aggregation and independent corroboration audit**: specify evidence-to-claim binding, multi-source corroboration, provenance and transformation lineage, independence/common-root analysis, confidence and uncertainty propagation, contradictory-evidence handling, evidence freshness/expiry, claim decomposition and aggregation limits, assurance-case structure, reviewer challenge and reproducible decision records. Analyze unsupported claim promotion, duplicated evidence counted as independent, source/derivative confusion, stale or scope-mismatched evidence, untracked transformations, contradictory observations, missing negative evidence and assurance conclusions that exceed their evidence. Map to CGI-01–CGI-38, SCG-01–SCG-312, CG-01–CG-07, G0/EP/CB/AT and Stage 134–151 envelopes. Documentation and GitHub main only; no source-code inspection, live evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
 
+
+
+---
+
+### Stage 17.8.25.152 — Cross-plane security assurance evidence integration, claim aggregation and independent corroboration audit
+
+**Scope and evidence boundary**
+
+This is a documentation-only, bounded assurance specification. It defines how evidence items support narrowly stated claims across planes and how multiple claims may be assembled into an assurance case without overstating source independence, freshness, completeness or authority. It does not assert that any MysticOS evidence source, control, claim, assurance case, defect or operating result was inspected or verified. The stage is mapped to CGI-01–CGI-38, SCG-01–SCG-312, CG-01–CG-07, G0/EP/CB/AT and Stages 134–151. All new fixtures below are synthetic specification cases only.
+
+### 1. Evidence object and claim identity
+
+Every evidence object MUST have a stable, immutable identity and an explicit version. Its record MUST bind, where applicable: originating source and source instance; source owner/authority as evidenced rather than presumed; collection method and collector identity; acquisition time and trusted-time basis; subject, environment, population and period covered; exact artifact/content digest; format/schema; confidentiality and handling constraints; custody and storage references; transformation history; integrity/authenticity verification status; known limitations; retention/expiry conditions; and supersession or revocation status.
+
+An evidence object MUST distinguish the original source artifact from a copy, extract, normalized representation, translation, summary, screenshot, parsed record, derived metric or analyst interpretation. A derivative MUST retain a typed, directed provenance edge to every input and transformation. A content hash establishes byte identity only; it does not establish source authority, truth, completeness, semantic correctness, time validity or independence.
+
+Every assurance claim MUST have a stable identity, version and atomic statement. It MUST specify the subject, control or property, environment, population, period, criteria, applicable scope, exclusions, preconditions, required assurance level, evidence links, uncertainty, limitations, decision status and accountable decision record. Claims MUST be decomposed when a single sentence combines distinct populations, time periods, control properties, planes or assurance types. A claim MUST NOT be broader than the union of the scopes actually supported by its evidence.
+
+### 2. Evidence-to-claim binding and traceability
+
+The assurance model MUST use explicit typed relationships, at minimum: supports, contradicts, qualifies, derived-from, corroborates, supersedes, invalidates, scoped-to, collected-under and reviewed-by. Each edge MUST identify its direction, version, rationale, creation time, provenance and status. A generic attachment or hyperlink is not a sufficient evidence-to-claim binding.
+
+For each claim, the record MUST show the exact evidence proposition relied upon, the inference rule, assumptions, scope intersection, unresolved gaps and reviewer challenge. Evidence that merely mentions a control or shares a label with a claim MUST NOT count as support without a documented semantic relationship. Evidence may support one proposition while contradicting another; support status MUST be proposition-specific rather than artifact-wide.
+
+Traceability MUST be bidirectional: every claim resolves to its supporting, contradictory and qualifying evidence; every evidence object resolves to the claims and decisions that consume it. Missing links, inaccessible artifacts, orphan evidence, dangling claim references and unresolved version references MUST remain visible as gaps. A complete-looking index MUST NOT be treated as proof that the underlying evidence population is complete.
+
+### 3. Provenance, transformation lineage and semantic preservation
+
+The provenance chain MUST identify source acquisition, transfer, parsing, normalization, filtering, aggregation, redaction, translation, enrichment, export and presentation transformations that can affect interpretation. Each transformation record MUST identify its input versions, output version/digest, method and version, parameters, execution context, actor or service identity, time basis, validation, known loss and reproducibility constraints.
+
+Lossy transformations MUST be labeled. A screenshot, sampled extract, filtered log, dashboard, aggregate metric or human-authored summary MUST NOT silently replace the source record. Where source material cannot be retained or disclosed, the assurance case MUST state the reason, permitted verification method, redaction boundary and residual limitation. Reproduction from retained inputs and transformation specifications MUST be possible where technically and legally permitted; otherwise reproducibility MUST be marked limited rather than implied.
+
+Semantic validity MUST be evaluated independently from byte integrity. Parsing success, schema conformance, signature validity or a matching digest does not alone establish that the content means what the claim asserts. Units, time zones, identity namespaces, status vocabularies, population filters, null semantics, sampling rules and aggregation windows MUST be explicit when they affect the inference.
+
+### 4. Independent corroboration and common-root analysis
+
+Corroboration MUST be evaluated by independence dimensions, not by the number of files, dashboards, witnesses, signatures or systems. The assessment MUST examine shared source systems, upstream data, collection agents, administrators, credentials, identity providers, signing keys, time sources, network paths, software libraries, transformations, storage/custody systems, suppliers, policies and human review chains.
+
+Evidence derived from the same source event or dataset is one underlying observation for independence purposes, even if copied, reformatted, signed by multiple downstream services or displayed in separate products. Multiple outputs from one collection pipeline MUST NOT be counted as independent corroboration. A provider attestation and a consumer dashboard populated from that attestation do not independently corroborate one another.
+
+The assurance record MUST include a common-root map and explain which independence dimensions are demonstrated, shared, unknown or not assessed. Independence MUST NOT be inferred solely from different names, accounts, teams, regions, repositories, vendors or geographic locations. Where common-root analysis is incomplete, the claim MUST be qualified and the evidence MUST NOT be described as independently corroborated.
+
+### 5. Contradictory, missing and negative evidence
+
+Contradictory evidence MUST be retained and linked to the exact proposition, scope and period it challenges. It MUST NOT be discarded, silently averaged, overwritten by a later dashboard or resolved solely by choosing the source with the preferred outcome. Resolution MUST document source authority, provenance, semantic comparability, time alignment, population coverage, plausible explanations, residual disagreement and the competent review decision. If contradiction remains unresolved, the affected claim MUST remain disputed, qualified or NOT_ESTABLISHED according to its criteria.
+
+Absence of an observation is not proof of absence. Negative evidence MUST identify the source universe, acquisition boundary, expected population, search method, time window, access limitations, pagination/snapshot behavior, exclusions and known blind spots. A missing event, empty query result, absent alert or unavailable source MUST NOT be converted into a universal non-occurrence claim unless the acquisition and detection coverage justify that bounded inference.
+
+Evidence gaps MUST be classified separately: not collected, not accessible, not retained, not applicable with rationale, excluded by scope, unavailable, corrupted, invalid, stale, contradictory or unresolved. Unknown MUST remain unknown; it MUST NOT be silently recoded as false, zero, clean or compliant.
+
+### 6. Freshness, expiry, revocation and temporal scope
+
+Freshness MUST be assessed per claim and evidence item against the volatility of the subject, control, population, threat, configuration, source and decision context. The record MUST state the observation period, collection time, trusted-time basis, maximum permitted age where authorized, expiry condition, review trigger and revocation/supersession status. A recently generated report over stale source data is stale evidence.
+
+Evidence MUST be invalidated or re-evaluated when its source is revoked, its integrity or authority is challenged, its scope changes, its collection pipeline changes, a material transformation is corrected, its underlying control or population changes, or a relevant incident reveals a coverage gap. Revocation and invalidation MUST propagate through derivative and claim dependencies; consumers MUST preserve propagation status and unresolved recipients.
+
+A claim MUST NOT inherit the newest timestamp among its evidence items as an overall freshness value. Its temporal coverage is bounded by the evidence that supports each material proposition. Evidence outside the claim's period or environment MUST be excluded or explicitly qualified. Historical evidence may support a historical claim but MUST NOT be promoted to a current operating-effectiveness claim without current evidence.
+
+### 7. Claim decomposition, aggregation and assurance-case structure
+
+Claims MUST be separated into design adequacy, implementation conformance, operating effectiveness, monitoring/continuous validity and outcome assertions. Evidence appropriate to one assurance type MUST NOT automatically prove another. A design document cannot prove deployment; a passing test cannot prove production operation; a point-in-time observation cannot prove continuous effectiveness.
+
+Aggregation MUST preserve logical dependencies and scope. Multiple weak, duplicated or correlated items MUST NOT become strong assurance merely through count or weighted averaging. Conjunctive claims require support for every material subclaim; disjunctive claims MUST state the accepted alternatives and decision rule. Population-level conclusions MUST disclose sampling frame, selection method, sample size, exclusions, error bounds where justified and limits on extrapolation. No scoring formula, numeric confidence threshold or risk appetite is adopted in this stage.
+
+The assurance case MUST contain: top-level claim; context and criteria; decomposed subclaims; argument/inference structure; supporting, contradicting and qualifying evidence; assumptions and defeaters; scope and exclusions; common-root/independence analysis; uncertainty and residual gaps; reviewer challenges and responses; decision authority evidence; versioned graph snapshot; and a reproducible decision record. A diagram or narrative without traceable evidence links is not a complete assurance case.
+
+### 8. Confidence, uncertainty and claim-status ceilings
+
+Confidence MUST be explained qualitatively or quantitatively only where a documented, authorized method supports it. The record MUST separate evidence quality, source reliability, coverage, independence, temporal relevance, semantic validity and inference strength; these dimensions MUST NOT be collapsed into an unexplained score. Unknown parameters and untested assumptions MUST remain visible.
+
+The status of a claim MUST be capped by its weakest material dependency, unresolved contradiction, unverified transformation, scope gap or authority limitation. A claim cannot be VERIFIED when its source authenticity, semantic interpretation, population coverage, required independence or decision authority is unresolved. A claim supported only by synthetic fixtures, proposed controls, policy text or unexecuted test cases MUST remain SPECIFIED, NOT_RUN or NOT_ESTABLISHED as appropriate.
+
+A reviewer may narrow or reject a claim, but MUST NOT silently strengthen it. Any status promotion MUST identify the exact new evidence, changed inference, reviewer and authority basis, effective time, prior status and downstream claims affected. Status history MUST be append-only and preserve dissent.
+
+### 9. Independent review, challenge and decision reproducibility
+
+Reviewers MUST have access to the claim criteria, original evidence or an explicitly bounded substitute, provenance graph, transformations, contradictory material, exclusions and uncertainty. Review MUST challenge source independence, scope, freshness, semantic validity, completeness, sampling, aggregation logic and alternative explanations. A reviewer relying on the same unexamined source or transformation chain cannot be represented as an independent corroborator of that chain.
+
+Decision records MUST capture reviewer identity/role as evidenced, competence and authority basis, conflicts, review scope, questions, objections, responses, unresolved dissent, disposition rationale, evidence snapshot and exact claim versions. Approval, review and evidence collection MUST remain separate decision types. A recorded approval does not retroactively establish evidence truth or operating effectiveness.
+
+Reproducibility MUST bind the decision to immutable evidence and claim versions, graph snapshot, method/tool versions, parameters, criteria and time basis. Re-running an analysis against changed inputs MUST create a new result/version; it MUST NOT rewrite the historical decision. If reproduction is impossible, the reason and consequence for assurance strength MUST be explicit.
+
+### 10. Failure patterns and required dispositions
+
+| Failure pattern | Required disposition |
+|---|---|
+| Copies of one source dataset are counted as independent corroboration | Collapse to one underlying observation for independence; disclose derivative copies. |
+| A dashboard summary replaces the original evidence without lineage | Mark provenance incomplete; restrict or reject the dependent claim. |
+| A valid digest is treated as proof of source authority or truth | Limit the digest conclusion to byte identity; require separate authenticity and semantic evidence. |
+| Evidence supports only one subclaim but is attached to a broad composite claim | Decompose the claim and narrow support to the demonstrated proposition. |
+| Two sources conflict on the same proposition and period | Preserve both; mark claim disputed until documented resolution or qualification. |
+| Empty query results are treated as proof that no event occurred | Require bounded negative-evidence coverage; otherwise retain unknown. |
+| Recent report uses old or stale underlying observations | Assess source observation age; mark the affected claim stale. |
+| A derivative transformation omits filtering or normalization details | Mark lineage/reproducibility incomplete; do not promote dependent assurance. |
+| Multiple independent-looking services share one collector, key or administrator | Record common root; reject unsupported independence. |
+| A sample is extrapolated to an unrepresented population | Restrict claim to sample/frame or obtain justified sampling basis. |
+| Provider evidence is used to assert consumer operating effectiveness | Limit to provider scope; require consumer-specific evidence. |
+| A source is revoked but dependent claims remain current | Propagate invalidation and mark downstream status unresolved until reviewed. |
+| A contradiction is hidden by averaging scores | Preserve the conflict and component results; prohibit aggregate masking. |
+| A reviewer sees only a curated summary and cannot challenge source material | Mark review scope limited; do not describe it as independent evidence review. |
+| A test specification or synthetic fixture is reported as an executed result | Correct status to SPECIFIED / NOT_RUN; no verification claim. |
+| A decision cannot be reproduced because inputs or method versions are missing | Record reproducibility limitation and qualify or reject the decision. |
+
+### 11. Mapping to established controls and stage envelopes
+
+| Control family / envelope | Evidence integration and claim assurance obligation |
+|---|---|
+| CGI-01–CGI-38 | Preserve claim/evidence identity, scope, provenance, time, semantic validity, completeness and authority boundaries. |
+| SCG-01–SCG-20 | Preserve immutable identities, schema integrity, temporal consistency, lineage and version history. |
+| SCG-21–SCG-44 | Bind claims, review, decisions, exceptions and reporting to competent authority and reproducible records. |
+| SCG-45–SCG-72 | Preserve custody, retention, integrity, independent source corroboration and evidence access controls. |
+| SCG-73–SCG-104 | Bind collector/reviewer identity, delegation, privilege, revocation, trusted time and event ordering. |
+| SCG-105–SCG-120 | Bound evidence populations, acquisition coverage, exclusions, pagination, missing records and negative evidence. |
+| SCG-121–SCG-136 | Validate authenticity, semantic meaning, transformations, source/derivative distinction and provenance roots. |
+| SCG-137–SCG-152 | Require competent challenge, conflict disclosure, dissent, bounded exceptions and decision integrity. |
+| SCG-153–SCG-168 | Enforce freshness, drift, monitoring coverage, invalidation and revalidation propagation. |
+| SCG-169–SCG-184 | Preserve incident evidence, contradictory observations, recovery records and post-incident claim effects. |
+| SCG-185–SCG-200 | Bind build/artifact/release evidence and transformations to exact versions and promotion claims. |
+| SCG-201–SCG-216 | Evaluate supplier attestations, fourth-party dependencies, common roots and external assurance limits. |
+| SCG-217–SCG-232 | Respect data purpose, privacy, retention, deletion, records and permitted evidence disclosure. |
+| SCG-233–SCG-248 | Bind threat assumptions, attack-path evidence, trust boundaries and defeaters to claims. |
+| SCG-249–SCG-264 | Distinguish secure-design, code, dependency, test and release evidence and their assurance limits. |
+| SCG-265–SCG-280 | Bind operational telemetry, incident and vulnerability evidence to source coverage, affected populations and time. |
+| SCG-281–SCG-296 | Preserve governance mandate, policy hierarchy, ownership, risk disposition and independent assurance authority. |
+| SCG-297–SCG-312 | Preserve architecture graph dependencies, common roots, inherited-control limits and claim revalidation. |
+| CG-01–CG-07 | Keep conclusions bounded by criteria, evidence sufficiency, uncertainty, authority and independence. |
+| G0-01–G0-14 / G0-05 | Evidence aggregation creates no constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Require independently challengeable evidence provenance, scope, completeness and assurance reasoning. |
+| CB-01–CB-07 | Preserve separation among evidence production, control operation, review, audit and risk acceptance. |
+| AT-01–AT-10 / RQ-01–RQ-18 | No evidence collection, audit, external request, system access or operational activity is authorized or executed. |
+| Stage 134–139 | Preserve decision integrity, custody, trust boundaries, identity/time, completeness and negative-evidence limits. |
+| Stage 140–145 | Preserve semantic validity, independent challenge, drift, recovery, change and supplier evidence boundaries. |
+| Stage 146–150 | Preserve privacy, threat, engineering, operations and governance evidence constraints. |
+| Stage 151 | Preserve architecture dependency graphs, common-root analysis, claim invalidation and revalidation propagation. |
+| D16 | No assurance specification grants D16, installer-design entry or production authority. |
+
+### 12. Synthetic-only evidence integration and assurance conformance matrix
+
+The following fixtures are abstract specification cases only. None was executed, and none describes actual MysticOS evidence, source behavior, control performance, contradiction or audit finding.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-313** | Three dashboards contain copies of the same upstream event stream and are presented as three independent sources. | Treat as one underlying observation; disclose shared provenance. |
+| **SCG-314** | A signed, hash-valid export has no established source identity or acquisition authority. | Integrity may be recorded; authenticity and authority remain NOT_ESTABLISHED. |
+| **SCG-315** | A summary claim combines design approval, deployment and operating effectiveness into one sentence. | Decompose into separate claims; do not transfer evidence across assurance types. |
+| **SCG-316** | A transformation filters records but omits the predicate and tool version. | Mark lineage and reproducibility incomplete; cap dependent claim status. |
+| **SCG-317** | Two comparable sources report contradictory outcomes for the same scope and period. | Preserve both observations; mark claim DISPUTED pending bounded resolution. |
+| **SCG-318** | An empty search result is used to assert universal non-occurrence despite partial source coverage. | Reject universal negative claim; retain bounded unknowns and acquisition limits. |
+| **SCG-319** | A newly generated report summarizes observations outside the authorized freshness window. | Mark evidence stale for current-state claims; historical use remains separately scoped. |
+| **SCG-320** | A provider's compliance report is used to assert a consumer's local configuration and operation. | Limit provider claim to its scope; require consumer-specific evidence. |
+| **SCG-321** | Different evidence products share a collector credential, signing key and administrator. | Record common roots; independent corroboration is not established. |
+| **SCG-322** | A small selected sample is extrapolated to an unrepresented population without a sampling rationale. | Restrict conclusion to observed sample; reject unsupported population inference. |
+| **SCG-323** | A revoked source remains linked to claims marked VERIFIED. | Propagate invalidation; downstream claims become stale or unresolved pending review. |
+| **SCG-324** | A portfolio score averages away one unresolved critical contradiction. | Preserve contradiction and component severity; reject aggregate masking. |
+| **SCG-325** | A reviewer receives only a producer-curated summary and cannot inspect source or lineage. | Record limited review scope; independent corroboration is not established. |
+| **SCG-326** | A test plan and synthetic fixture are described as if executed successfully. | Correct to SPECIFIED / NOT_RUN; prohibit PASS or effectiveness claims. |
+| **SCG-327** | A decision references evidence and analysis versions that were not retained. | Mark decision non-reproducible or limited; qualify or reject dependent assurance. |
+| **SCG-328** | One evidence item supports a narrow control proposition but is attached to a broader cross-plane claim. | Narrow or decompose claim; unsupported portions remain NOT_ESTABLISHED. |
+
+### 13. Stage 152 findings and disposition
+
+- Specified immutable evidence and claim identities, atomic claim scope, typed evidence-to-claim edges and bidirectional traceability.
+- Defined source-versus-derivative distinction, transformation lineage, semantic validity and reproducibility boundaries.
+- Defined independence analysis across upstream sources, collectors, identities, keys, administrators, time, software, transformations, storage, suppliers and review chains.
+- Prohibited counting copies or derivative products of one source observation as independent corroboration.
+- Defined preservation and resolution requirements for contradictions, missing evidence, bounded negative evidence and unknown states.
+- Defined claim-specific freshness, expiry, revocation and invalidation propagation.
+- Separated design, implementation, operating-effectiveness, monitoring and outcome claims; defined aggregation and sampling limits without inventing confidence thresholds or scoring formulas.
+- Defined assurance-case structure, uncertainty propagation, claim-status ceilings, reviewer challenge and reproducible decision records.
+- Added synthetic-only SCG-313–SCG-328. No fixture was executed; no actual evidence source, claim, contradiction, control effectiveness or assurance conclusion was established.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, evidence repository or live evidence population was inspected.
+- No evidence was collected, transformed, corroborated, tested, audited, accepted or externally requested. No policy was adopted, personnel appointed, risk accepted, legal determination made, configuration changed or D16 authority granted.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.152: CROSS-PLANE SECURITY ASSURANCE EVIDENCE INTEGRATION, EVIDENCE-TO-CLAIM TRACEABILITY, PROVENANCE/TRANSFORMATION LINEAGE, INDEPENDENT CORROBORATION, COMMON-ROOT ANALYSIS, CONTRADICTION/NEGATIVE-EVIDENCE HANDLING, FRESHNESS/REVOCATION, CLAIM DECOMPOSITION/AGGREGATION, ASSURANCE-CASE STRUCTURE AND REPRODUCIBLE REVIEW SPECIFIED. SCG-313–SCG-328 SPECIFIED ONLY; NO LIVE EVIDENCE COLLECTION, AUDIT, TEST, CORROBORATION OR ASSURANCE DECISION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.153
+
+Perform a bounded **cross-plane security assurance lifecycle, continuous validity, evidence refresh and claim-status transition governance audit**: specify claim/evidence lifecycle states, activation and suspension criteria, periodic and event-triggered refresh, expiry and revocation propagation, monitoring coverage and blind spots, stale/unknown/degraded states, revalidation queues, ownership and escalation boundaries, restoration criteria, historical status preservation and assurance continuity during incidents or change. Analyze silent status promotion, expired evidence remaining active, missed refresh triggers, incomplete consumer propagation, monitoring gaps, unauthorized reinstatement, stale dashboards and status divergence across planes. Map to CGI-01–CGI-38, SCG-01–SCG-328, CG-01–CG-07, G0/EP/CB/AT and Stage 134–152 envelopes. Documentation and GitHub main only; no source-code inspection, live monitoring, evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
