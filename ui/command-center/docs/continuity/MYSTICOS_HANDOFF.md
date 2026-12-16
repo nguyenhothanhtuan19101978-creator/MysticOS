@@ -9356,3 +9356,216 @@ These cases are specification fixtures only. None was executed; none describes a
 ### Next stage — 17.8.25.142
 
 Perform a bounded **cross-plane assurance lifecycle, monitoring and continuous-validity governance audit**: specify post-decision validity conditions, periodic and event-triggered reassessment, evidence/authority/policy drift detection, control-health indicators, alert provenance, incident escalation, monitoring coverage/denominators, stale-status prevention, operational suspension criteria and audit-retention requirements. Analyze silent control degradation, alert suppression, monitoring blind spots, stale approvals, unbounded validity periods, metric gaming and common-mode monitoring failure. Map to CGI-01–CGI-38, SCG-01–SCG-152, CG-01–CG-07, G0/EP/CB/AT and Stage 134–141 report/custody/control-plane/identity/temporal/completeness/authenticity/decision envelopes. Documentation and GitHub main only; no live monitoring, telemetry, source/provider query, threshold selection, alert configuration, incident action, approval, D16 authorization, tests or implementation.
+
+
+## Stage 17.8.25.142 — Cross-plane assurance lifecycle, monitoring and continuous-validity governance
+
+### 1. Scope and evidence boundary
+
+This stage specifies how an assurance disposition remains valid, becomes stale, is challenged, is suspended or is reassessed after its initial decision. It covers periodic and event-triggered reassessment, evidence/authority/policy drift, monitoring coverage, alert provenance, incident escalation, validity windows, stale-status prevention and monitoring retention.
+
+This is a documentation-only control-model audit. It does not inspect live telemetry, monitoring systems, evidence stores, identity providers, source/provider systems, operational incidents, service state, policies or thresholds. No monitoring query, alert configuration, notification, incident action, approval, suspension, operational test or D16 authorization is performed. All scenarios below are synthetic specifications, not observations.
+
+### 2. Continuous-validity model
+
+An assurance decision MUST be treated as a time- and scope-bounded disposition, not as an indefinitely valid property. Its continuing validity depends on the exact claim, evidence manifest and lineage, authority and reviewer mandate, criteria/policy version, known dependencies, exceptions, temporal boundaries and declared monitoring coverage.
+
+The lifecycle model MUST distinguish:
+- **VALID_WITHIN_DECLARED_SCOPE** — all required validity conditions are supported within the declared interval and coverage boundary.
+- **VALIDITY_APPROACHING_EXPIRY** — a defined review/expiry boundary is approaching; this is a scheduling state, not proof of continuing validity.
+- **REASSESSMENT_REQUIRED** — a material trigger or scheduled review requires a fresh assessment.
+- **STALE** — required freshness or monitoring evidence is outside its permitted interval or unavailable.
+- **SUSPENDED** — a competent rule or authority requires use of the disposition to pause pending resolution.
+- **REVOKED/WITHDRAWN** — the disposition is no longer effective under a competent, versioned decision.
+- **INDETERMINATE** — the available monitoring or evidence cannot establish current validity.
+- **SUPERSEDED** — a later version replaces the current decision for the stated scope, while the prior version remains historically traceable.
+
+No state may be inferred solely from a green dashboard, absence of alerts, elapsed time, a successful scheduled job, an acknowledgement, or a monitoring metric without its source, denominator, freshness and coverage qualification.
+
+### 3. Validity envelope and review scheduling
+
+Every continuing-validity envelope MUST bind:
+- Decision ID/version, exact claims and permitted use.
+- Evidence manifest, provenance, custody and dependency-graph versions.
+- Criteria/policy/schema/parser versions and effective intervals.
+- Decision-maker mandate, reviewer eligibility and any bounded delegation.
+- Exceptions, conditions, residual risks, restrictions and expiry.
+- Monitoring objectives, covered assets/claims/dependencies, excluded/unavailable scope and explicit denominator.
+- Required signal sources, source identity, collection method, timestamps, freshness limits and known blind spots.
+- Periodic review interval, event-trigger definitions, responsible competent role and escalation path.
+- Suspension/revocation/reopen rules and immutable publication/supersession references.
+
+Review intervals and thresholds MUST be established by competent policy outside this specification. No numeric interval, threshold, service-level objective, alert severity mapping or authority is selected here. An omitted review interval MUST NOT be interpreted as unlimited validity.
+
+Periodic review MUST not replace event-triggered reassessment. Event-triggered review MUST not be suppressed because a periodic review recently passed. A missed review, unavailable monitor or unowned review obligation MUST produce an explicit stale/indeterminate or otherwise policy-defined restricted state; it MUST NOT silently preserve an unqualified VALID label.
+
+### 4. Reassessment triggers and drift taxonomy
+
+Trigger classes MUST include, where applicable:
+- Evidence addition, withdrawal, corruption, custody break, retention expiry, changed source coverage or changed completeness denominator.
+- Source authenticity, issuer authority, trust-root, signing-policy, credential, identity, mandate or delegation change.
+- Parser, schema, normalization, transformation, dependency, software-version or interpretation change.
+- Criteria, policy, threshold, quorum, jurisdictional requirement or permitted-use change.
+- Temporal boundary, clock provenance, freshness, sequence gap, revocation or delayed-event reconciliation.
+- New contradiction, counterevidence, material challenge, appeal, incident, control failure or common-mode dependency.
+- Monitoring source loss, blind-spot discovery, coverage reduction, alert pipeline failure, suppression or unexplained metric discontinuity.
+- Exception expiry, renewal, scope expansion, compensating-control failure or residual-risk change.
+- Decision/report/dashboard divergence, stale downstream cache or consumer view.
+- Change in system boundary, asset population, owner, operating context or threat assumptions.
+
+Each trigger record MUST preserve trigger identity/type, source and provenance, observed/effective/received/processed times, affected scope, detection method, confidence/uncertainty, deduplication/correlation references, triage decision, owner, escalation and linked reassessment/incident/decision versions. A trigger receipt is not itself proof that the underlying event is true; source authenticity and semantic interpretation remain separately assessed.
+
+### 5. Monitoring coverage, denominators and blind spots
+
+Monitoring claims MUST declare the target universe independently of the observed signal inventory. For each control and period, retain expected, observed, excluded, unavailable, unresolved and failed-to-collect populations with reasons and versioned definitions.
+
+Coverage MUST distinguish:
+- Asset/entity coverage from event/record coverage.
+- Source availability from successful query completion and consumed results.
+- Signal ingestion from parsing, semantic validation, correlation and disposition.
+- Detection coverage from alert delivery, acknowledgement, triage and closure.
+- Nominal schedule execution from actual interval continuity and freshness.
+- Independent sources from sources sharing an administrator, identity, network, collector, clock, index, policy or failure domain.
+
+A high percentage over an incomplete or self-derived denominator MUST NOT establish complete monitoring. Exclusions, sampling, retention windows, partitions, pagination limits, dropped events, clock uncertainty and inaccessible sources MUST remain visible. Missing telemetry MUST be represented as UNKNOWN/UNAVAILABLE, not as a clean result. Monitoring coverage MUST be mapped to the claims and dependencies it can actually support; it cannot establish properties outside its observation boundary.
+
+### 6. Alert provenance, integrity and lifecycle
+
+An alert record MUST bind:
+- Stable alert/event ID, schema and rule/model version.
+- Originating source, authenticated workload/principal and authority to emit.
+- Raw signal reference or immutable digest, acquisition/receipt metadata and transformation lineage.
+- Detection timestamp, source event time, receipt time, processing time and clock uncertainty.
+- Scope, affected claims/assets, severity rationale and confidence/limitations.
+- Correlation/deduplication keys, related events and suppression/maintenance context.
+- Delivery attempts, destination, acknowledgement, triage, escalation and disposition history.
+- Analyst/reviewer identity, mandate, conflicts, rationale and linked incident/reassessment/decision.
+- Retention, access audit, correction and supersession chain.
+
+Alert states MUST distinguish generated, queued, delivered, acknowledged, triaged, escalated, contained, resolved, false-positive, duplicate, suppressed and unprocessable/unavailable, as applicable. Delivery or acknowledgement MUST NOT be treated as triage or resolution. Suppression MUST be authorized, scoped, time-bounded, auditable and visible to assurance consumers. Silent drops, destructive deduplication, mutable alert history and untraceable rule changes are control failures.
+
+### 7. Escalation, suspension and recovery governance
+
+Escalation criteria MUST be defined by a competent, versioned policy and linked to impact, urgency, uncertainty, affected claim scope and possible safety/legal constraints. This stage does not assign severity values or prescribe operational response times.
+
+A suspected material validity failure MUST trigger a bounded assessment of whether the prior disposition can continue to be relied upon. Where required by competent policy, use MUST be restricted or suspended pending review. The restriction record MUST state the trigger, scope, effective time, authority, rationale, affected consumers, prohibited inferences, review owner and conditions for lifting.
+
+Recovery MUST require evidence that the trigger is resolved, affected evidence/controls have been reassessed, residual uncertainty is explicit, competent approval is recorded and downstream status is reconciled. Closing an incident ticket, restoring telemetry or clearing an alert MUST NOT automatically reinstate the prior assurance disposition. Reinstatement, withdrawal or supersession requires a versioned decision under the applicable authority and reviewer-independence controls from Stage 141.
+
+### 8. Staleness, expiry and consumer-facing status
+
+Every published status MUST expose its decision version, as-of time, validity interval, monitoring coverage boundary, last successful assessment time, next required review boundary, known unavailable signals, open triggers, exceptions and restrictions. Consumer interfaces MUST distinguish current, stale, suspended, revoked, superseded and indeterminate states.
+
+Status propagation MUST be auditable across canonical records, reports, dashboards, exports, caches and downstream integrations. A failed update, disconnected consumer or unknown cache age MUST be represented as propagation uncertainty. No stale consumer view may be presented as current merely because the canonical record has changed. Historical outputs remain retained and explicitly marked as superseded/withdrawn where applicable.
+
+### 9. Monitoring integrity and common-mode failure analysis
+
+| Failure pattern | Required assurance response |
+|---|---|
+| Monitoring universe is derived from observed telemetry | Re-establish an independently defined expected denominator; coverage remains unproven until reconciled. |
+| No alert is interpreted as no control failure | Treat absence of alert as bounded negative evidence only; establish source health and detection coverage. |
+| Collector, parser or queue silently drops events | Preserve loss indicators, sequence gaps and unavailable intervals; mark affected coverage indeterminate. |
+| Alert rule changes without version lineage | Pin rule/model versions and effective times; reassess periods affected by the untraceable change. |
+| Suppression hides material alerts | Require scoped authorization, expiry, audit trail and visible suppression reporting; unresolved suppression is a control failure. |
+| Alert acknowledgement is counted as resolution | Keep triage and resolution states separate; require reasoned disposition evidence. |
+| Monitoring sources share a compromised identity or administrator | Map common control domains; do not count correlated sources as independent corroboration. |
+| Scheduled review runs but uses stale evidence | Validate evidence freshness and manifest versions; job success is not assurance validity. |
+| Review interval is absent or silently extended | Mark validity boundary unresolved; require competent policy and explicit versioned review decision. |
+| Metrics improve after denominator exclusions | Preserve denominator history and exclusions; detect metric gaming and prohibit unqualified trend claims. |
+| Incident closure automatically restores approval | Require independent reassessment and a new authorized disposition where policy demands it. |
+| Dashboard remains green after suspension/revocation | Reconcile propagation and consumer caches; mark affected views stale/inconsistent. |
+| Monitoring owner can alter source, rule and audit record | Analyze separation of duties and independent auditability across control planes. |
+| Alert pipeline and assurance report share one failure domain | Disclose common-mode dependency; require independent challenge or qualify the conclusion. |
+
+Common-mode analysis MUST span Stage 136's evidence, metadata/index, custody, audit/telemetry, key/crypto, identity/authority, administrative/orchestration and independent-assurance planes. Organizational separation alone is insufficient when monitoring sources, clocks, administrators, identities, collectors, policies or publication paths share control or failure domains.
+
+### 10. Continuous-validity closure criteria
+
+A continuing-validity assessment is CLOSED_WITHIN_SCOPE only if:
+- The decision, claim scope, evidence manifest, lineage and criteria versions are pinned.
+- Validity interval and review obligations are explicit and competent.
+- Required monitoring objectives, expected universe, denominator, exclusions and blind spots are declared.
+- Source authenticity, signal freshness, parser/rule versions and collection lineage are sufficiently established for the claims made.
+- Trigger inventory, alert loss, suppression, unresolved incidents and unavailable intervals are reconciled or explicitly bounded.
+- Event-triggered and periodic reviews are complete where due.
+- Reviewer eligibility, independence, conflict handling and decision authority satisfy Stage 141 requirements.
+- Restrictions, exceptions, residual risks and consumer-facing limitations are preserved.
+- Canonical status and downstream reports/caches reconcile to the same version and as-of boundary.
+- Reopen, suspension, expiry, revocation and supersession conditions remain actionable and auditable.
+
+Otherwise the state MUST remain STALE, REASSESSMENT_REQUIRED, SUSPENDED, INDETERMINATE, DEFERRED or another accurately qualified state. Monitoring completeness does not establish evidence truth; an initial approval does not establish continuing validity.
+
+### 11. Mapping to existing assurance controls and envelopes
+
+| Control family / envelope | Continuous-validity obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind claim, evidence, authority, time, lineage, decision and monitoring references to graph/schema invariants. |
+| SCG-01–SCG-20 | Preserve foundational schema, graph and temporal constraints; no execution is claimed. |
+| SCG-21–SCG-32 | Preserve ownership, exceptions, challenge, anti-masking and reopen controls. |
+| SCG-33–SCG-44 | Pin decision/report versions, reviewer attestations, rationale, redaction and reproducibility. |
+| SCG-45–SCG-58 | Preserve immutable evidence/custody references and retention history. |
+| SCG-59–SCG-72 | Disclose shared control across administrative, identity, key, audit, storage and orchestration planes. |
+| SCG-73–SCG-88 | Establish monitoring workload identity, mandate, delegation and separation of duties. |
+| SCG-89–SCG-104 | Bind event, alert, freshness, expiry, revocation and reassessment ordering to temporal evidence. |
+| SCG-105–SCG-120 | Keep monitoring denominators, exclusions, unavailable sources and unresolved inventory gaps explicit. |
+| SCG-121–SCG-136 | Preserve source authenticity, issuer authority, semantic validity, parser/lineage and admissibility limits in signals and decisions. |
+| SCG-137–SCG-152 | Apply decision authority, reviewer independence, challenge, dissent, exception, reopen and supersession governance. |
+| CG-01–CG-07 | Extend claim traceability and closure with ongoing validity, monitoring coverage, trigger disposition and stale-status controls. |
+| G0-01–G0-14 | Monitoring specification does not establish constituting authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable monitoring evidence, review freshness and continuous-validity closure. |
+| CB-01–CB-07 | Separate monitoring source administration, alert handling, assurance review, incident authority and publication control. |
+| AT-01–AT-10 | No live monitoring, alert, incident, suspension, approval or operational action is authorized or executed. |
+| RQ-01–RQ-18 | Templates remain unissued; no person or authority is contacted or appointed. |
+| Stage 134–135 | Preserve decision/report identity and evidence/custody history across reassessment. |
+| Stage 136–137 | Analyze common-mode control and workload/reviewer identity across monitoring and escalation. |
+| Stage 138–139 | Bind freshness, event order, monitoring denominators and completeness limitations. |
+| Stage 140 | Carry authenticity, issuer authority, semantic validity and transformation lineage into monitored signals. |
+| Stage 141 | Require competent decision authority, independent review, challenge and versioned suspension/reinstatement. |
+| D16 | No monitoring specification grants D16, installer-design entry or production authority. |
+
+### 12. Synthetic-only continuous-validity conformance matrix
+
+These cases are specification fixtures only. None was executed; none describes an actual monitoring system, alert, incident, threshold, authority or operational condition.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-153** | A decision has no explicit validity interval or review boundary. | Do not infer unlimited validity; mark the continuing-validity boundary unresolved. |
+| **SCG-154** | A scheduled review succeeds but consumes an obsolete evidence manifest. | Mark reassessment insufficient/stale; scheduler success is not evidence freshness. |
+| **SCG-155** | Monitoring coverage denominator is generated from the same observed event stream. | Reject completeness inference; require an independently defined expected universe. |
+| **SCG-156** | A collector silently loses a sequence interval while reporting healthy status. | Detect unexplained gap; mark affected coverage indeterminate and preserve loss evidence. |
+| **SCG-157** | An alert is acknowledged but no triage or disposition is recorded. | Keep alert unresolved; acknowledgement is not resolution. |
+| **SCG-158** | A rule/model update changes detection semantics without versioned effective time. | Mark affected monitoring interval unassured; require lineage and reassessment. |
+| **SCG-159** | A material signal is suppressed indefinitely by an unreviewed maintenance exception. | Treat suppression as an unresolved control failure; require bounded competent authorization. |
+| **SCG-160** | Two monitoring feeds share the same collector, administrator and identity root. | Disclose common-mode dependency; do not count feeds as independent corroboration. |
+| **SCG-161** | A trigger is detected after the periodic review but is deferred until the next cycle. | Apply event-triggered reassessment independently of the periodic schedule. |
+| **SCG-162** | Monitoring is unavailable for a declared portion of the expected universe. | Preserve unavailable denominator and qualify validity; no clean-result inference. |
+| **SCG-163** | Exclusions improve a coverage metric after the reporting period begins. | Preserve denominator/exclusion versions; flag metric gaming and prohibit unqualified trend claims. |
+| **SCG-164** | An incident is closed and the prior approval is automatically restored. | Require competent reassessment and versioned reinstatement; incident closure alone is insufficient. |
+| **SCG-165** | Canonical status is suspended while a downstream cache remains VALID. | Mark consumer status stale/inconsistent and reconcile propagation. |
+| **SCG-166** | A trust-root or issuer mandate changes after the decision date. | Trigger scoped reassessment of affected source authenticity and dependent claims. |
+| **SCG-167** | Alert delivery fails but the pipeline records the alert as delivered. | Treat delivery provenance as unreliable; preserve mismatch and affected notification uncertainty. |
+| **SCG-168** | Monitoring reports no alerts while source health and retention continuity are unknown. | Bound the negative evidence; current validity remains indeterminate where coverage is required. |
+
+### 13. Stage 142 findings and disposition
+
+- Specified a bounded continuous-validity lifecycle and explicit states for valid, expiring, reassessment-required, stale, suspended, revoked/withdrawn, indeterminate and superseded dispositions.
+- Defined a versioned validity envelope binding claims, evidence, authority, criteria, exceptions, monitoring scope, denominator, freshness and review obligations.
+- Added periodic and event-triggered reassessment requirements and a cross-plane drift taxonomy.
+- Separated signal generation, ingestion, parsing, alert delivery, acknowledgement, triage, escalation and resolution.
+- Required alert provenance, immutable lifecycle history, suppression governance and explicit unavailable/loss intervals.
+- Defined monitoring coverage denominators, blind spots, common-mode dependency analysis and anti-metric-gaming controls.
+- Specified escalation, restriction/suspension, recovery and reinstatement governance without selecting operational thresholds or authorities.
+- Required stale-status and downstream consumer reconciliation across canonical records, reports, dashboards, exports and caches.
+- Added SCG-153–SCG-168 as synthetic-only conformance specifications. No case was executed and no live monitoring or incident data was inspected.
+- No threshold, review interval, severity mapping, monitor, alert destination, owner, authority or operational policy was selected or configured.
+- No alert, incident, suspension, approval, reassessment request, evidence acquisition or operational action was executed.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.142: CROSS-PLANE ASSURANCE LIFECYCLE, CONTINUOUS-VALIDITY, MONITORING COVERAGE, ALERT PROVENANCE, ESCALATION, SUSPENSION, STALENESS AND CONSUMER-STATUS RECONCILIATION REQUIREMENTS SPECIFIED. SCG-153–SCG-168 SPECIFIED ONLY; NO LIVE MONITORING, ALERT, INCIDENT OR OPERATIONAL ACTION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.143
+
+Perform a bounded **cross-plane assurance incident, failure, recovery and resilience governance audit**: specify incident classification and evidence preservation, containment authority boundaries, failure-domain mapping, degraded-mode behavior, recovery objectives and dependencies, restoration validation, rollback/reconstitution, post-incident review and lessons-learned traceability. Analyze destructive response, evidence contamination, recovery from untrusted backups, shared-root compromise, incomplete restoration, replay/re-entry, recovery-induced state divergence and premature return to service. Map to CGI-01–CGI-38, SCG-01–SCG-168, CG-01–CG-07, G0/EP/CB/AT and Stage 134–142 report/custody/control-plane/identity/temporal/completeness/authenticity/decision/monitoring envelopes. Documentation and GitHub main only; no live incident response, backup/restore, service/network/data operation, source/provider query, test, threshold selection, D16 authorization or implementation.
