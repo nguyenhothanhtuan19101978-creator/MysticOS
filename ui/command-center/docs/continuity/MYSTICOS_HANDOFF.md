@@ -19291,3 +19291,15 @@ SCG-1033–SCG-1048 are synthetic-only. No actual register reconciliation, indep
 
 **Next action:** select the next governance-assurance topic only after the remaining documentary mapping gaps are identified; do not derive a new stage from chronology or repeat a domain already specified.
 
+### Stage 17.8.25.198 — Governance assurance identifier namespace, semantic ownership and cross-register mapping integrity audit
+
+Stage 198 addresses a source-grounded semantic collision: Stage 130 defines CG-01–CG-07 as non-substitutable copy-completeness bundles; Stage 131 defines CGI-01–CGI-38 as copy-graph model invariants. Stage 175 later labels CGI as a generic cross-cutting control-family index and CG as generic governance-control groupings. These portfolio labels conflict with the earlier domain-specific definitions.
+
+Stage 198 preserves Stage 175 history but prohibits using its labels to redefine CGI/CG. The canonical copy-graph/copy-completeness meanings remain; any cross-domain relationship requires a separately typed, sourced mapping. No source identifier is renamed or renumbered.
+
+Detailed controls and synthetic scenarios SCG-1049–SCG-1064: [STAGE_17.8.25.198_IDENTIFIER_NAMESPACE_SEMANTIC_OWNERSHIP_RECONCILIATION.md](STAGE_17.8.25.198_IDENTIFIER_NAMESPACE_SEMANTIC_OWNERSHIP_RECONCILIATION.md).
+
+SCG-1049–SCG-1064 are synthetic-only. No operational register, code, system, provider, evidence, person or authority instrument was inspected. No mapping was independently validated, no gate was closed and no authority or implementation was granted. All G0/EP/CB/RQ/AT/D16 states remain unchanged; G0-05 remains the hard blocker; installer-design entry remains BLOCKED; implementation/install remains NOT AUTHORIZED; production activation remains BLOCKED.
+
+**Next action:** perform a source-bounded inventory of the remaining cross-register references and unresolved namespace/mapping exceptions; do not infer mappings from shared prefixes, titles or numeric ranges.
+
