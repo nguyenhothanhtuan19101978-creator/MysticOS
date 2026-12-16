@@ -10071,6 +10071,185 @@ These cases are specification fixtures only. None was executed; none describes a
 
 **Stage 17.8.25.144: CROSS-PLANE CHANGE, CONFIGURATION BASELINE, BUILD/ARTIFACT PROVENANCE, SIGNING AUTHORITY, ENVIRONMENT PROMOTION, ROLLBACK, EMERGENCY-BYPASS AND POST-RELEASE VERIFICATION REQUIREMENTS SPECIFIED. SCG-185–SCG-200 SPECIFIED ONLY; NO BUILD, SIGNING, DEPLOYMENT, RELEASE OR CONFIGURATION CHANGE EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.145
+### Stage 17.8.25.145 — Cross-plane assurance supply-chain, third-party dependency and external-service governance
 
-Perform a bounded **cross-plane assurance supply-chain, third-party dependency and external-service governance audit**: specify supplier/service identity and authority, dependency inventory and provenance, contractual/control-boundary evidence, vulnerability/advisory intake, external change notification, concentration and fourth-party risk, data handling/retention boundaries, exit/portability, continuity and independent validation of supplier attestations. Analyze dependency confusion, typosquatting, compromised maintainer/build systems, transitive trust, opaque subcontracting, stale attestations, shared trust roots and supplier exit failure. Map to CGI-01–CGI-38, SCG-01–SCG-200, CG-01–CG-07, G0/EP/CB/AT and Stage 134–144 report/custody/control-plane/identity/temporal/completeness/authenticity/decision/monitoring/incident/recovery/change-release envelopes. Documentation and GitHub main only; no package install, dependency resolution, vendor/provider contact, vulnerability scan, artifact download, contract/legal review, service access, test, D16 authorization or implementation.
+**Audit boundary:** This is a documentation-only control-design audit based on the existing handoff and its declared assurance envelopes. It does not inspect or resolve the live dependency graph, identify actual suppliers, verify contracts, query external services, or establish that any supplier control is operating.
+
+#### 1. Supplier and service identity, authority and accountability
+
+A supplier, subcontractor, hosted service, package publisher, maintainer organization, support operator and service-account principal MUST be represented as distinct identities where their legal or operational roles differ. A brand, product name, domain, registry namespace, email address, certificate subject or billing account is not sufficient proof of the contracting entity, service operator, control owner or authorized representative.
+
+The supplier/service record MUST bind:
+- Legal/organizational identity and jurisdiction, where independently evidenced.
+- Service/product identity, version/edition, tenant or account boundary and service purpose.
+- Contracting party, service operator, support organization and material subcontractors.
+- Named accountable roles and their independently established mandate, scope and effective interval.
+- Authentication identities, signing identities, workload identities and administrative principals, without treating them as interchangeable.
+- Evidence issuer, collection time, validity interval, revocation source and independent verification method.
+- Applicable service boundary, customer-responsibility boundary, shared-responsibility allocation and unresolved ambiguity.
+
+A supplier's self-description, sales statement, portal badge, public trust page or certificate MUST NOT independently establish authority, service scope or control effectiveness. Unverified identity or authority remains UNKNOWN; it MUST NOT be inferred from commercial relationship, payment, repository access or successful service use.
+
+#### 2. Dependency inventory, provenance and transitive trust
+
+The dependency universe MUST distinguish direct, transitive, optional, development, build-time, test-time, runtime, plugin, action, container/base-image, generated-code, model/data and externally fetched dependencies. It MUST identify package coordinates and ecosystem, immutable version/content digest where available, source origin, publisher/maintainer identity, resolver/registry, lock/manifest reference, acquisition time, license/usage constraints and downstream consumers.
+
+The inventory MUST reconcile declared dependencies with actually resolved and consumed components. Missing manifests, dynamic versions, mutable tags, undeclared downloads, vendored copies, generated artifacts and dependencies embedded in tools or images MUST be recorded as explicit coverage gaps. A lockfile or manifest is evidence of declaration, not proof of what a build consumed or what a runtime loaded.
+
+Provenance MUST follow the full chain from upstream source and maintainer/build system through registry, mirror/cache, package manager, build process, artifact transformation and consuming application. Each transformation MUST preserve predecessor identity and produce a new linked identity when content changes. A package's publisher identity, source repository, release workflow and signing identity MUST be separately assessed.
+
+#### 3. Supplier attestations and independent validation
+
+Every supplier assurance statement MUST be bound to issuer identity and authority, subject/service scope, covered locations/tenants, control objective, assessment method, exclusions, subservice carve-outs, observation period, report date, expiry, exceptions and reliance conditions. The assurance record MUST distinguish:
+- Supplier assertion from independently observed evidence.
+- Design description from operating-effectiveness evidence.
+- Point-in-time assessment from continuous/current status.
+- Certification scope from the specific service, tenant, region and feature actually consumed.
+- Auditor/assessor identity from the authority and independence of that assessor.
+- Unqualified statements from exceptions, qualifications, complementary user controls and subservice dependencies.
+
+Attestation freshness MUST be evaluated against the relevant risk and change cadence; an unexpired document can still be stale after a material service, ownership, region, control, incident or subcontractor change. Customer reliance MUST NOT exceed the attestation's period, scope, evidence basis or stated exclusions. Supplier-provided evidence MUST be challenged through independent sources or tests where authorized; this stage performs no such verification.
+
+#### 4. Contractual and control-boundary evidence
+
+A control-boundary record SHOULD identify the authoritative agreement and version, service description, service-level commitments, security/privacy schedules, data-processing terms, subprocessor disclosures, incident-notification obligations, audit/evidence rights, vulnerability remediation commitments, change-notification duties, continuity commitments, data return/deletion terms, exit assistance and dispute/escalation route.
+
+The record MUST distinguish contractual obligation from technical capability, policy statement, operational performance and independently verified compliance. Conflicts between agreement versions, order forms, public terms, service documentation and actual service behavior MUST remain explicit and unresolved until competent review. No legal interpretation, contract acceptance, negotiation or provider contact is authorized by this audit.
+
+Shared-responsibility matrices MUST allocate each control to supplier, customer, shared or independent party, identify prerequisites and evidence owner, and expose controls with no accountable owner or circular reliance. A supplier's responsibility for an underlying platform does not establish that the customer-side configuration, identity, retention or monitoring control is satisfied.
+
+#### 5. Vulnerability, advisory and external-change intake
+
+An external advisory intake model MUST preserve original issuer, publication/update time, affected product/component and version range, vulnerability identifier, severity methodology, exploitability/known-exploitation context, mitigation, source URL/reference, ingestion time and subsequent revisions. It MUST distinguish a supplier's “not affected” assertion from independently validated applicability.
+
+Applicability assessment MUST reconcile the advisory against the actual consumed dependency/service versions, deployment exposure, transitive reachability, enabled features, compensating controls and uncertainty in inventory coverage. Unresolved version mapping or incomplete dependency inventory MUST remain UNKNOWN, not “not affected.”
+
+Supplier notifications MUST cover material security incidents, vulnerabilities, ownership changes, service discontinuation, region/subprocessor changes, control failures, API/behavior changes, key/trust-root changes, data handling changes and material service degradation. Notification timeliness, receipt, triage, decision authority, remediation, exception expiry and downstream assurance-claim impact MUST be traceable. A vendor status page or mailing-list subscription alone does not prove complete intake or timely response.
+
+#### 6. Concentration, fourth-party and common-mode risk
+
+Risk analysis MUST extend beyond the immediate supplier to material subcontractors, cloud/platform providers, identity providers, DNS/CDN, registries, build services, support providers, telemetry/backup services, signing authorities and other fourth parties that can affect confidentiality, integrity, availability or evidence trust.
+
+The model MUST identify shared regions, administrative planes, ownership groups, control roots, network paths, software components, support channels, key-management systems and failure domains. Multiple suppliers or attestations that depend on the same underlying provider, assessor, registry, identity root or administrative organization MUST NOT be counted as independent resilience or corroboration.
+
+Concentration analysis MUST state the denominator and scope: critical service/dependency set, business or technical function, data class, geography, substitutability, recovery time, migration cost and correlated failure exposure. Unknown subcontractors, undisclosed dependencies or opaque service boundaries remain explicit concentration uncertainty; no numeric risk score or supplier ranking is inferred in this stage.
+
+#### 7. Data handling, residency and retention boundaries
+
+For each external service or supplier-mediated flow, the data-flow envelope MUST identify data categories and sensitivity, purpose, source, controller/processor or equivalent accountable roles where applicable, processing operations, tenant/region/location, onward transfers, subprocessors, access principals, encryption/key custody, telemetry/support copies, backups, retention trigger/period, deletion mechanism and evidence of return or deletion.
+
+The model MUST distinguish primary service data from logs, diagnostics, crash dumps, support bundles, metadata, derived data, caches, replicas, backups and supplier training/analytics use. Data location claims MUST identify the precise service component and copy type; a region selector or contractual statement alone does not prove that all replicas, support access and subprocessors remain within that boundary.
+
+Retention and deletion MUST cover active systems, replicas, caches, backups, exports, support systems and legal/operational holds, with explicit exceptions and deletion-verification limits. No real data is accessed, transferred, classified, retained or deleted by this stage.
+
+#### 8. Continuity, portability and supplier exit
+
+Exit readiness MUST be evidenced rather than assumed from a contractual termination clause. The exit envelope SHOULD specify:
+- Exportable data, schemas, metadata, audit records, configuration and evidence formats.
+- Export completeness, integrity checks, pagination/limits, encryption and custody.
+- Dependency on proprietary APIs, formats, identity federation, keys, licenses and supplier-operated tooling.
+- Data transformation, migration and reconciliation requirements.
+- Alternative provider or self-hosted path, including capability and authorization prerequisites.
+- Transition support, time/cost limits, service overlap, access continuity and failure contingencies.
+- Revocation of supplier credentials, tokens, integrations and support access.
+- Verified data return/deletion and residual-copy/backup limitations.
+- Continuity arrangements for supplier insolvency, acquisition, region loss, service termination or prolonged outage.
+
+A documented export feature is not proof that the complete dataset, metadata, evidence history or operational capability is portable. A nominal alternative supplier is not a viable exit path until its identity, authority, capacity, compatibility and independent trust boundary are established. No migration, export, termination or provider substitution is performed here.
+
+#### 9. Adversarial and common-mode failure analysis
+
+| Failure pattern | Required assurance response |
+|---|---|
+| Dependency name is confused with a similarly named public package | Verify namespace ownership and immutable source/content identity; retain ambiguity as unresolved. |
+| Package publisher or maintainer account is compromised | Reassess release provenance, signing authority, affected versions and downstream consumers; do not rely on package name continuity. |
+| Resolver selects an unintended registry or mirror | Bind the approved source/registry and consumed digest; treat origin ambiguity as a provenance failure. |
+| Lockfile omits a build-time or dynamically fetched dependency | Mark inventory/provenance incomplete; no complete dependency-closure claim. |
+| Transitive dependency changes without direct manifest change | Reconcile resolved graph and rebuild/revalidation requirements under competent authorization. |
+| Supplier attestation excludes the consumed region, feature or subservice | Do not extend assurance beyond the documented scope; reopen dependent claims. |
+| Attestation is stale after ownership, incident or control change | Mark current assurance INDETERMINATE pending updated evidence and independent review. |
+| Supplier's “not affected” advisory statement is uncorrelated to consumed versions | Keep applicability UNKNOWN; require exact inventory and version mapping. |
+| Several suppliers rely on one cloud, identity or registry root | Record common-mode concentration; do not count them as independent fallback. |
+| Subcontractor chain is undisclosed or contractually opaque | Mark fourth-party boundary incomplete and constrain reliance. |
+| Supplier support personnel can access data outside declared tenant controls | Reassess privileged access, location, logging, approval and data-boundary claims. |
+| Region claim ignores backups, telemetry or support access | Mark residency/retention evidence incomplete across copy types and access paths. |
+| Export omits audit history, metadata, keys or configuration | Exit capability is partial; do not claim complete portability. |
+| Termination leaves tokens, replicas or backup copies active | Keep exit closure open until revocation and residual-data disposition are evidenced. |
+| Two independent attestations share assessor or evidence source | Disclose common evidence/control root; corroboration is not independent. |
+| Supplier changes API semantics without notification | Reassess integration behavior, data flows, downstream claims and compatibility evidence. |
+
+#### 10. Mapping to assurance controls and prior stages
+
+| Control family / envelope | Supplier and dependency obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind supplier, dependency, issuer, evidence scope, time, lineage, data boundary, decision and consumer identities. |
+| SCG-01–SCG-20 | Preserve foundational schema, graph identity, temporal consistency and immutable lineage constraints. |
+| SCG-21–SCG-44 | Apply ownership, exception, decision/report versioning, rationale and challenge to supplier reliance. |
+| SCG-45–SCG-72 | Preserve evidence/dependency custody and expose shared storage, administrative, identity and trust roots. |
+| SCG-73–SCG-104 | Establish supplier principals, authority, access mandates, trusted time, notification and revocation sequence. |
+| SCG-105–SCG-120 | Reconcile expected versus observed dependencies, omissions, unavailable suppliers and bounded negative evidence. |
+| SCG-121–SCG-136 | Verify issuer/source authenticity, attestation semantics, transformations and dependency lineage limits. |
+| SCG-137–SCG-152 | Require competent reliance decisions, independent review, challenge, dissent and bounded exceptions. |
+| SCG-153–SCG-168 | Integrate supplier changes, advisory intake, freshness, drift and continuing-validity monitoring. |
+| SCG-169–SCG-184 | Include supplier outage, compromise, recovery, backup trust, continuity and return-to-service constraints. |
+| SCG-185–SCG-200 | Bind external dependencies and supplier changes to change/release provenance, exact artifact/configuration and claim reassessment. |
+| CG-01–CG-07 | Add explicit third-party reliance, residual risk, scope limitation and exit/continuity conditions to claim closure. |
+| G0-01–G0-14 | Supplier documentation creates no constituting authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable supplier identity, provenance, evidence scope and control-boundary records. |
+| CB-01–CB-07 | Separate supplier assertion, customer configuration, dependency resolution, evidence custody and independent validation. |
+| AT-01–AT-10 | No package resolution/install, vendor contact, vulnerability scan, service access, data transfer or provider action is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no supplier, provider, assessor or authority is contacted or appointed. |
+| Stage 134–135 | Preserve supplier-reliance decisions, report versions and evidence/dependency custody. |
+| Stage 136–137 | Analyze shared supplier control planes, identities, access mandates and separation of duties. |
+| Stage 138–139 | Bind advisory/attestation freshness, notification ordering and dependency-universe completeness. |
+| Stage 140–141 | Validate issuer authority, attestation semantics, reliance decisions and independent challenge. |
+| Stage 142–143 | Maintain supplier-control freshness, incident intake, continuity and trusted recovery requirements. |
+| Stage 144 | Bind supplier/dependency changes to change control, build provenance, artifact promotion and post-change verification. |
+| D16 | No supplier assurance specification grants D16, installer-design entry or production authority. |
+
+#### 11. Synthetic-only supplier and dependency conformance matrix
+
+These are specification fixtures only. None was executed; none describes an actual MysticOS dependency, supplier, service, contract, advisory or incident.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-201** | A dependency name resolves from an unapproved namespace with a look-alike publisher. | Keep origin untrusted; require namespace, publisher and immutable content verification. |
+| **SCG-202** | A package release is signed by a key whose publisher mandate is unknown. | Signature validity does not establish publisher authority; provenance remains unresolved. |
+| **SCG-203** | A transitive dependency changes while the direct dependency declaration is unchanged. | Reconcile resolved graph and affected artifact provenance; do not infer dependency stability. |
+| **SCG-204** | A build downloads an undeclared tool or package at execution time. | Mark consumed-input inventory incomplete and reject complete provenance claims. |
+| **SCG-205** | A supplier attestation covers a different region or service feature than the one consumed. | Restrict reliance to the attested scope; affected claims remain unsupported. |
+| **SCG-206** | A supplier's attestation predates a material incident and ownership change. | Treat current control status as stale/indeterminate pending updated independent evidence. |
+| **SCG-207** | A vulnerability advisory is marked “not affected” without exact consumed-version mapping. | Applicability remains UNKNOWN; require dependency/version reconciliation. |
+| **SCG-208** | Two fallback suppliers depend on the same identity and cloud control root. | Record correlated failure and common-mode trust; do not claim independent redundancy. |
+| **SCG-209** | A critical fourth-party processor is omitted from the supplier boundary. | Mark service/data-flow inventory incomplete and constrain assurance reliance. |
+| **SCG-210** | Contract terms and public service documentation specify conflicting data-retention behavior. | Preserve conflict; no retention/compliance claim until competent reconciliation. |
+| **SCG-211** | Supplier support access can reach tenant data but is absent from the declared access model. | Reopen privileged-access, data-location and auditability claims. |
+| **SCG-212** | A region-specific service stores diagnostics and backups in undisclosed locations. | Residency and retention remain unverified across data-copy classes. |
+| **SCG-213** | Supplier's export omits metadata, audit history and configuration needed to reconstruct service state. | Portability is partial; exit-readiness closure is denied. |
+| **SCG-214** | Contract termination completes while supplier credentials and integration tokens remain active. | Exit remains open; require independently evidenced access revocation. |
+| **SCG-215** | Two supplier attestations reuse the same assessor and underlying evidence source. | Disclose shared evidence root; do not count attestations as independent corroboration. |
+| **SCG-216** | Supplier changes API behavior and subprocessor without the required notification being received. | Trigger change/advisory intake failure, downstream impact analysis and claim reassessment. |
+
+#### 12. Stage 145 findings and disposition
+
+- Specified supplier/service identity and authority as separate from product names, domains, commercial relationship and technical access.
+- Defined dependency inventory across direct/transitive and build/runtime/service layers, including declared-versus-consumed reconciliation and immutable provenance.
+- Established bounded supplier-attestation reliance, freshness, scope, exclusions and independent-validation requirements.
+- Defined contractual/control-boundary evidence without interpreting or reviewing any actual contract.
+- Specified vulnerability/advisory intake, applicability mapping, external-change notification and downstream claim reassessment.
+- Added fourth-party, concentration and common-mode analysis across shared providers, assessors, registries, identity roots and administrative planes.
+- Defined data-flow, location, copy-type, support-access, retention and deletion evidence boundaries.
+- Defined exit/portability/continuity requirements, including completeness, integrity, access revocation and residual-copy limitations.
+- Added SCG-201–SCG-216 as synthetic-only conformance specifications. No case was executed and no live supplier/dependency state was inspected.
+- No supplier, provider, package, registry, assessor, jurisdiction, contract term, trust anchor, region, policy value or fallback service was selected or validated.
+- No package install/resolution, vendor/provider contact, vulnerability scan, artifact download, contract/legal review, external service access, data transfer, migration or deletion occurred.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.145: CROSS-PLANE SUPPLIER/SERVICE IDENTITY, DEPENDENCY PROVENANCE, ATTESTATION RELIANCE, CONTRACTUAL CONTROL BOUNDARIES, ADVISORY INTAKE, FOURTH-PARTY/CONCENTRATION RISK, DATA HANDLING, EXIT/PORTABILITY AND CONTINUITY REQUIREMENTS SPECIFIED. SCG-201–SCG-216 SPECIFIED ONLY; NO SUPPLIER, DEPENDENCY OR EXTERNAL SERVICE WAS INSPECTED OR CONTACTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.146
+
+Perform a bounded **cross-plane data governance, privacy, information lifecycle and records-assurance audit**: specify data classification and ownership, purpose limitation, collection minimization, lawful/authorized processing basis as a governance evidence requirement, data lineage and transformation, access/use constraints, retention and disposition, deletion verification, subject/request handling where applicable, data quality and correction, residency/transfer boundaries, sensitive-data exposure controls, records/legal-hold governance, and downstream propagation of corrections/deletions. Analyze purpose creep, shadow copies, derived-data leakage, re-identification, incomplete deletion, retention conflicts, unauthorized secondary use, lineage breaks and common-mode access/administrative roots. Map to CGI-01–CGI-38, SCG-01–SCG-216, CG-01–CG-07, G0/EP/CB/AT and Stage 134–145 envelopes. Documentation and GitHub main only; no personal/production data access, privacy/legal determination, data classification of live records, data export, subject request, deletion, retention mutation, service access, test, D16 authorization or implementation.
