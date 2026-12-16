@@ -8922,3 +8922,210 @@ These are specification fixtures only. None was executed; they do not describe o
 ### Next stage — 17.8.25.140
 
 Perform a bounded **cross-plane evidence authenticity, semantic validity and admissibility assurance audit**: distinguish byte integrity, source authenticity, issuer authority, semantic validity, contextual relevance, admissibility criteria and claim-specific sufficiency; specify source attestation provenance, transformation/normalization lineage, parser and schema version pinning, derived-artifact dependency graphs, conflicting-source treatment, uncertainty and qualified use restrictions. Analyze self-attestation, shared signing roots, lossy transformations, parser differentials, provenance laundering and circular corroboration as common-mode failures. Map to CGI-01–CGI-38, SCG-01–SCG-120, CG-01–CG-07, G0/EP/CB/AT and Stage 134–139 report/custody/control-plane/identity/temporal/completeness envelopes. Documentation and GitHub main only; no source/provider query, evidence acquisition or content inspection, signature/key operation, legal admissibility determination, tests, D16 authorization or implementation.
+
+
+## Stage 17.8.25.140 — Cross-plane evidence authenticity, semantic validity and admissibility assurance
+
+### 1. Scope and assurance objective
+
+This stage specifies a bounded assurance model for determining what a piece of evidence can support, without treating byte integrity, provenance, issuer authority, semantic correctness, contextual relevance, admissibility or claim sufficiency as interchangeable properties.
+
+The audit is documentation-only and derives requirements from the existing assurance model and prior handoff envelopes. It does not inspect evidence content, query a provider/source, validate a live signature, operate a key, identify a trust anchor, make a legal admissibility determination or authorize evidence acquisition. The term *admissibility* below means a claim- and forum/policy-specific criteria category to be determined by competent authority; it is not a legal conclusion made by this stage.
+
+### 2. Non-equivalent evidence properties
+
+Every evidence assessment MUST keep the following dimensions separate and state which are established, unestablished, contradicted, out of scope or not applicable:
+
+1. **Byte integrity:** whether the assessed byte sequence matches a declared digest or other integrity reference under a stated algorithm and verification boundary. This does not establish who created, issued or supplied it.
+2. **Source authenticity:** whether the evidence is attributable to the asserted originating system, source or custodian through a provenance chain that is independently supportable. A filename, URL, metadata field or self-asserted source label is not sufficient by itself.
+3. **Issuer authority:** whether the identified issuer/principal was authorized, within the relevant mandate and time interval, to issue the statement, record or attestation being relied upon. Identity authentication alone does not prove authority.
+4. **Semantic validity:** whether the content means what the claim assumes it means, under the correct schema, parser, encoding, units, field semantics, version and transformation history.
+5. **Contextual relevance:** whether the evidence concerns the right subject, object/version, jurisdiction or operational context, and the relevant time interval and proposition.
+6. **Admissibility criteria:** whether the competent decision-maker's declared procedural, policy, contractual or legal criteria are met for the intended use. The criteria and decision authority must be explicit and independently reviewable.
+7. **Claim-specific sufficiency:** whether the admissible, authentic, semantically valid and relevant evidence is sufficient for the exact proposition, considering dependencies, contradictions, uncertainty and counterevidence.
+
+No dimension may be inferred solely from another. A valid digest does not prove authenticity; a valid signature does not prove issuer authority or semantic truth; a correct parser result does not prove source provenance; an authentic record may be irrelevant or incomplete; and multiple weak artifacts do not become sufficient merely by aggregation.
+
+### 3. Source attestation and provenance requirements
+
+A source-attestation record MUST bind, where applicable:
+- Stable evidence identifier, version, exact byte/digest reference and acquisition receipt.
+- Asserted source and originating system, source namespace/tenant/partition and the boundary of the assertion.
+- Issuer identity, credential/key identifier as a reference (not secret material), issuer role and authority/mandate reference.
+- Attestation purpose, proposition, covered object/version, covered time interval and explicit exclusions.
+- Attestation creation time, acquisition/observation time, effective interval and clock/time provenance with uncertainty.
+- Signature or attestation format, algorithm identifier, canonicalization rules, certificate/credential chain reference and validation-policy version.
+- Trust-root provenance, lifecycle/status evidence, revocation/expiry treatment and the interval for which validation is asserted.
+- Independent verification result, verifier identity/authority, tool/version and reproducible validation inputs.
+- Known dependencies on source administrators, identity providers, signing services, key custodians, timestamps, audit stores and other control planes.
+
+An attestation MUST NOT self-establish its own trust root, issuer mandate, clock correctness or independent verification. A successful cryptographic verification means only that the supplied cryptographic material satisfies the specified verification procedure under the specified trust inputs; it does not establish the truth, completeness or authority of the attested statement.
+
+### 4. Issuer authority and trust-root separation
+
+Issuer identity and issuer authority are separate assertions. Authority evaluation requires an externally established mandate or constituting instrument, scope, effective interval, delegation chain, revocation status and applicable constraints. A principal cannot create its own mandate by signing an assertion that it is authorized.
+
+Trust-root bootstrap MUST be independent of the evidence being evaluated. The same party must not silently define the trust root, issue the evidence, attest its own authority, validate the signature and approve the resulting claim without a disclosed and justified independence exception. Shared roots, shared administrators, common identity infrastructure, common time sources and common key-management control planes MUST be represented as common-mode dependencies rather than counted as independent corroboration.
+
+G0-05 remains the constituting-authority bootstrap blocker. This stage selects no issuer, authority holder, jurisdiction, trust anchor, key, certificate, policy value or reviewer.
+
+### 5. Transformation, normalization and parser lineage
+
+Every derived artifact MUST have a versioned, inspectable dependency record that binds:
+- Parent evidence IDs and exact parent versions/digests.
+- Transformation operation, purpose, parameters and execution boundary.
+- Tool, parser, library, runtime, configuration and schema versions (including relevant defaults).
+- Input/output encoding, canonicalization, normalization, locale, timezone, units and precision rules.
+- Field mapping, dropped/renamed fields, redactions, filtering, aggregation, sorting and deduplication behavior.
+- Error, warning, coercion, fallback, truncation and unsupported-feature behavior.
+- Output digest, execution receipt, operator/workload identity and authority, and time provenance.
+- Reproducibility conditions, nondeterministic inputs and known lossy or irreversible operations.
+
+Raw/source artifacts and derived artifacts MUST remain distinguishable. A transformed artifact cannot silently replace its source or inherit source authenticity as an unqualified property. Lossy normalization MUST preserve the original, identify every material information loss and restrict claims that depend on discarded distinctions. If transformation lineage is missing, contradictory or unverifiable, derived-artifact provenance is INDETERMINATE and dependent claims cannot be upgraded by the transformation's own output.
+
+Parser/schema pinning MUST include version identity and compatibility assumptions. Parser disagreement, schema drift, ambiguous encodings, duplicate-key handling, number precision, timestamp interpretation, Unicode normalization, field coercion and default-value behavior MUST be treated as semantic risks. A successful parse is not proof that the selected parser interpreted the source correctly.
+
+### 6. Derived-artifact dependency graph and claim binding
+
+Evidence lineage MUST be represented as a directed acyclic dependency graph for each derived artifact and claim bundle. Nodes distinguish source artifacts, attestations, identity/authority records, trust inputs, transformations, parsers/schemas, derived artifacts, verification results and claim propositions. Edges distinguish *derived-from*, *attested-by*, *issued-under*, *verified-with*, *normalized-by*, *contradicts*, *supersedes* and *supports*.
+
+The graph MUST:
+- Pin node identity, version and digest where applicable.
+- Preserve edge provenance, time and authority.
+- Detect cycles, self-support, missing parents, dangling references and unversioned dependencies.
+- Identify shared ancestors and shared control-plane dependencies before counting corroboration.
+- Preserve superseded, withdrawn and contradicted artifacts without rewriting history.
+- Bind every claim to the exact evidence nodes, transformations, limitations and reviewer decision version used.
+- Support deterministic reconstruction or explicitly state why reconstruction is not possible.
+
+Circular corroboration is prohibited: an artifact cannot independently corroborate another artifact when both ultimately derive from the same unverified assertion or transformation. A derived summary, dashboard, report and export that share one source ancestor count as one provenance lineage unless genuinely independent source evidence is established.
+
+### 7. Conflicting sources, uncertainty and qualified use
+
+Conflicting evidence MUST be retained and represented, not silently overwritten, averaged or resolved by choosing the newest, most convenient or most authoritative-looking artifact. Conflict assessment records the exact proposition, affected identities/versions, source and issuer authority, temporal scope, semantic interpretation, lineage, uncertainty, counterevidence, resolution rule and decision authority.
+
+Use explicit states:
+- **AUTHENTICITY_ESTABLISHED_WITHIN_SCOPE:** source attribution is supported within a named boundary and trust model.
+- **AUTHENTICITY_UNESTABLISHED:** attribution evidence is absent or insufficient.
+- **ISSUER_AUTHORITY_ESTABLISHED_WITHIN_SCOPE:** mandate and effective scope are independently supported.
+- **ISSUER_AUTHORITY_UNESTABLISHED:** identity may be known, but mandate/scope is not.
+- **SEMANTICS_VALIDATED_WITHIN_VERSION:** interpretation is supported for pinned parser/schema/tool versions and declared context.
+- **SEMANTICS_AMBIGUOUS:** competing interpretations or version/encoding uncertainty remain.
+- **LINEAGE_COMPLETE_WITHIN_SCOPE:** all declared parent and transformation dependencies are bound and reconciled.
+- **LINEAGE_INCOMPLETE:** one or more material dependencies are missing or unverifiable.
+- **CONTEXT_RELEVANT_WITHIN_SCOPE:** subject, object/version, proposition and time boundary align.
+- **CONTEXT_MISMATCH:** material identity, scope or temporal mismatch exists.
+- **CONFLICTED:** material sources or interpretations disagree and no authorized resolution closes the conflict.
+- **ADMISSIBILITY_NOT_ASSESSED:** competent criteria/decision-maker are not established or no assessment occurred.
+- **ADMISSIBILITY_DETERMINATION_RECORDED:** only when a competent authority records a bounded determination against pinned criteria.
+- **SUFFICIENCY_NOT_ESTABLISHED:** evidence does not support the exact claim at the required threshold.
+- **INDETERMINATE:** required provenance, authority, semantic or contextual dependencies cannot be established.
+
+A report MUST qualify any use by claim, scope, version, time, assumptions and unresolved conditions. Uncertainty must not be converted into certainty by prose, confidence labels, majority vote or aggregation. An unresolved material conflict blocks a claim unless a competent authority records a reasoned, bounded disposition that preserves the counterevidence and its limitations.
+
+### 8. Common-mode failure and anti-laundering analysis
+
+| Failure pattern | Required assurance response |
+|---|---|
+| Issuer self-attests its own authority and trust root | Treat authority/trust bootstrap as unestablished; require an independent constituting basis. |
+| Multiple signatures chain to one administrator-controlled root | Disclose common root/control; do not count signatures as independent corroboration. |
+| Valid signature is interpreted as proof of truth | Limit conclusion to cryptographic verification under pinned inputs. |
+| Source label is copied into metadata through export | Preserve asserted-vs-verified provenance distinction; do not upgrade authenticity. |
+| Lossy normalization removes conflicting values or timestamps | Preserve source, enumerate loss and block claims dependent on removed distinctions. |
+| Parser versions disagree on duplicate keys, numbers or timestamps | Mark SEMANTICS_AMBIGUOUS until versioned interpretation is independently resolved. |
+| Derived report cites another report that derives from the same source | Collapse shared ancestry for independence analysis; reject circular corroboration. |
+| Re-exported artifact is presented as an independent source | Detect provenance laundering through parent digest/lineage and shared ancestors. |
+| Trust validation uses a current key status for a historical assertion without interval evidence | Keep historical trust status unresolved; pin status and time semantics. |
+| A validly authenticated issuer exceeds its mandate or effective interval | Mark issuer authority unestablished for the out-of-scope assertion. |
+| Conflicting sources are silently deduplicated or overwritten | Preserve both, mark CONFLICTED and retain the decision trail. |
+| Schema defaults or locale settings alter meaning without a recorded version | Mark semantic lineage incomplete; prohibit unqualified downstream claims. |
+
+Common-mode analysis MUST map source operators, issuer principals, delegation, identity systems, trust roots, key custodians, timestamp services, parsers, schemas, transformation runtimes, libraries, storage, report generators and reviewers across the eight Stage 136 planes. Apparent multiplicity is not independence when the same root assertion, operator, trust service or lossy transformation controls the outputs.
+
+### 9. Claim-specific assurance and closure criteria
+
+A claim-level assurance record MUST identify:
+- Exact proposition, subject/object/version, scope, time interval and intended use.
+- Required evidence properties and the criteria/threshold applicable to each.
+- Supporting, contradicting, superseded and unavailable evidence nodes.
+- Provenance, issuer authority, trust-root, parser/schema and transformation versions.
+- Dependency graph, shared ancestors and common-mode failure analysis.
+- Semantic interpretation, uncertainty, exclusions and unresolved conflicts.
+- Admissibility criteria and competent decision-maker, or explicit ADMISSIBILITY_NOT_ASSESSED state.
+- Sufficiency rationale, counterevidence treatment, reviewer independence and decision version.
+- Exact permitted wording and prohibited stronger inferences.
+
+A claim may be marked CLOSED_WITHIN_SCOPE only when its required dimensions are independently supported, material conflicts are resolved by competent authority, all lineage dependencies are accounted for, admissibility criteria are assessed by the proper decision-maker where required, and a claim-specific sufficiency rationale is recorded. A missing dimension cannot be compensated for by a stronger result in another dimension. No aggregate score may conceal an unestablished mandatory property.
+
+### 10. Mapping to existing assurance controls and envelopes
+
+| Control family / envelope | Authenticity and semantic-assurance obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind evidence identity/version, graph integrity, source and transformation lineage, temporal scope and claim dependencies to existing invariants. |
+| SCG-01–SCG-20 | Preserve schema/graph/temporal specifications; no execution is claimed. |
+| SCG-21–SCG-32 | Apply exception ownership, challenge and anti-masking to provenance gaps, authority gaps and conflicts. |
+| SCG-33–SCG-44 | Pin attestations, trust inputs, transformation dependencies, limitations and reviewer decisions in report envelopes. |
+| SCG-45–SCG-58 | Bind original/derived artifact identity, custody transfer, retention and immutable lineage receipts. |
+| SCG-59–SCG-72 | Map trust roots, key/identity/admin control, audit and storage dependencies across the eight planes. |
+| SCG-73–SCG-88 | Bind issuer identity, mandate, delegation, reviewer eligibility and authorization to the relevant effective interval. |
+| SCG-89–SCG-104 | Preserve event/attestation time, clock uncertainty, sequence and revocation propagation semantics. |
+| SCG-105–SCG-120 | Preserve source universe, acquisition completeness, object reconciliation and bounded negative-evidence claims; completeness does not imply authenticity or semantic validity. |
+| CG-01–CG-07 | Extend proof bundles with source attestation, issuer mandate, pinned parser/schema, transformation DAG, conflict record and claim-specific sufficiency. |
+| G0-01–G0-14 | Trust bootstrap and constituting authority require competent independent evidence; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable provenance, authority, semantic interpretation, reproducibility and claim sufficiency. |
+| CB-01–CB-07 | Separate source issuance, identity/mandate, trust administration, acquisition, transformation, review and independent assurance. |
+| AT-01–AT-10 | No live signature/key operation, evidence acquisition, source query or trust-anchor validation is authorized or executed. |
+| RQ-01–RQ-18 | Request templates remain unissued; no issuer, provider, administrator or trust-service request is sent. |
+| Stage 134 report/decision envelopes | Bind exact claim, evidence dependencies, limitations, reviewer attestation and decision version. |
+| Stage 135 evidence/custody envelopes | Preserve original/derived distinction, immutable receipts, provenance and custody chain. |
+| Stage 136 custody/control-plane envelopes | Disclose common trust-root, key, identity, administrator, audit and transformation control dependencies. |
+| Stage 137 identity/authorization envelopes | Separate authenticated identity from issuer mandate, delegation, policy scope and reviewer authority. |
+| Stage 138 temporal envelopes | Pin attestation validity, issuer mandate, key status, event time, observation time and revocation intervals with uncertainty. |
+| Stage 139 completeness envelopes | Keep completeness, authenticity, semantic validity and sufficiency as independent dimensions; incomplete universes cannot support global claims. |
+| D16 | No evidence-assurance specification grants D16, installer-design entry or production authority. |
+
+### 11. Synthetic-only authenticity and semantic conformance matrix
+
+These cases are specification fixtures only. None was executed; none describes an observed source, signature, issuer, key, parser, dataset or legal determination.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-121** | Evidence digest verifies, but no independent source provenance binds the bytes to the asserted origin. | Byte integrity may be established; source authenticity remains AUTHENTICITY_UNESTABLISHED. |
+| **SCG-122** | Signature verifies under a supplied root whose bootstrap authority is asserted only by the same issuer. | Cryptographic result is bounded to supplied inputs; trust-root and issuer authority remain unestablished. |
+| **SCG-123** | Authenticated issuer signs an assertion outside the mandate's subject scope or effective interval. | Identity authentication does not close authority; mark issuer authority unestablished for that assertion. |
+| **SCG-124** | Export copies an asserted source label into metadata without a verifiable source receipt. | Detect provenance laundering; label remains asserted, not authenticated. |
+| **SCG-125** | Two parsers interpret duplicate keys differently and produce different claim-relevant values. | Mark SEMANTICS_AMBIGUOUS; pin parser/schema and preserve both interpretations. |
+| **SCG-126** | Normalization rounds numeric values and drops precision needed by the claim. | Mark transformation lossy; preserve original and prohibit precision-dependent claim closure. |
+| **SCG-127** | Timezone/locale defaults shift a timestamp across the claim's boundary. | Mark contextual/semantic uncertainty; require explicit source and transformation time semantics. |
+| **SCG-128** | Derived report omits a parent artifact and its transformation receipt. | Mark LINEAGE_INCOMPLETE; dependent claims cannot inherit authenticity. |
+| **SCG-129** | Three reports agree but all derive from one unverified source assertion. | Collapse shared ancestry; circular corroboration does not establish independent support. |
+| **SCG-130** | A current credential status is applied to a historical signature without historical validity/revocation evidence. | Historical trust status remains INDETERMINATE; do not infer validity at signing time. |
+| **SCG-131** | Two authenticated sources make materially conflicting statements about the same object/version and interval. | Preserve both; mark CONFLICTED pending competent, reasoned disposition. |
+| **SCG-132** | A validly issued artifact concerns a different subject or object version than the claim. | Mark CONTEXT_MISMATCH; authenticity does not establish relevance. |
+| **SCG-133** | An evidence package is semantically sound but no competent admissibility criteria or decision-maker is identified. | Mark ADMISSIBILITY_NOT_ASSESSED; make no admissibility claim. |
+| **SCG-134** | An artifact meets admissibility criteria but lacks sufficient evidence for the exact proposition. | Mark SUFFICIENCY_NOT_ESTABLISHED; admissibility does not prove the claim. |
+| **SCG-135** | Reviewer, issuer and trust administrator share one undisclosed control authority. | Independence/common-mode failure remains open; reviewer independence is not established. |
+| **SCG-136** | A derived artifact is reproducible, but its source authenticity and issuer authority are unestablished. | Reproducibility closes neither authenticity nor authority; claim remains bounded/indeterminate. |
+
+### 12. Stage 140 findings and disposition
+
+- Established a non-substitutable assurance taxonomy for byte integrity, source authenticity, issuer authority, semantic validity, contextual relevance, admissibility criteria and claim-specific sufficiency.
+- Specified source-attestation fields and independent trust-root, mandate, credential lifecycle and temporal provenance requirements without operating or validating live cryptographic material.
+- Separated authenticated identity from issuer authority and prohibited self-establishing mandates or trust roots.
+- Defined immutable original/derived artifact distinction and transformation/parser/schema lineage, including lossy normalization, defaults, precision, encoding, locale and timestamp risks.
+- Specified a version-pinned evidence dependency DAG with explicit lineage edges, shared-ancestor analysis, cycle detection and claim binding.
+- Defined conflict retention, uncertainty states, qualified-use restrictions and claim-specific closure criteria; no aggregate score may mask a mandatory unestablished property.
+- Analyzed self-attestation, shared signing roots, parser differentials, provenance laundering, lossy transformations and circular corroboration as common-mode failures.
+- Added SCG-121–SCG-136 as synthetic-only conformance specifications. No case was executed and no live evidence or trust infrastructure was inspected.
+- No source/provider, issuer, principal, mandate, jurisdiction, policy, trust anchor, key, certificate, parser, schema, runtime, reviewer or admissibility rule was selected or validated.
+- No evidence content was inspected; no provider/source query, evidence acquisition, signature/key operation, legal admissibility determination, account access or live reconciliation occurred.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.140: CROSS-PLANE EVIDENCE AUTHENTICITY, ISSUER AUTHORITY, SEMANTIC VALIDITY, TRANSFORMATION LINEAGE, CONTEXTUAL RELEVANCE, ADMISSIBILITY-CRITERIA BOUNDARIES AND CLAIM-SPECIFIC SUFFICIENCY SPECIFIED. SCG-121–SCG-136 SPECIFIED ONLY; NO LIVE EVIDENCE, SIGNATURE, KEY, ISSUER OR TRUST INFRASTRUCTURE ACCESSED; NO LEGAL ADMISSIBILITY DETERMINATION OR TESTS RUN. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.141
+
+Perform a bounded **cross-plane assurance decision, challenge and disposition governance audit**: specify claim-level decision records, evidence-to-decision traceability, reviewer eligibility and independence, challenge/appeal pathways, conflict-of-interest controls, dissent preservation, decision thresholds and rationale versioning, exception/waiver boundaries, reopen triggers, supersession and non-retroactive correction. Analyze rubber-stamping, authority laundering, reviewer collusion, quorum capture, selective challenge, appeal suppression, threshold drift and decision/report divergence as common-mode governance failures. Map to CGI-01–CGI-38, SCG-01–SCG-136, CG-01–CG-07, G0/EP/CB/AT and Stage 134–140 report/custody/control-plane/identity/temporal/completeness/authenticity envelopes. Documentation and GitHub main only; no appointment or selection of decision-makers, reviewer, quorum, authority, jurisdiction, threshold or policy; no request issuance, evidence acquisition, tests, D16 authorization or implementation.
