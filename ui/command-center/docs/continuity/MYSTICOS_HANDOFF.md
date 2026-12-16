@@ -7665,3 +7665,210 @@ These cases are specification fixtures only; none was executed.
 ### Next stage — 17.8.25.135
 
 Perform a bounded **assurance evidence custody, retention and chain-of-custody failure audit**: specify evidence-object identity and versioning, acquisition receipts, custody transfer events, immutable retention/hold interaction, integrity re-verification, access/audit events, evidence loss/corruption handling, lawful redaction and destruction proof boundaries, and independent custody challenge. Map requirements to CGI-01–CGI-38, SCG-01–SCG-44, CG-01–CG-07, G0/EP/CB/AT and the report/decision envelopes from Stage 134. Documentation and GitHub main only; no evidence acquisition, storage mutation, retention/hold action, deletion, provider query, tests, D16 authorization or implementation.
+
+
+## Stage 17.8.25.135 — Assurance evidence custody, retention and chain-of-custody failure audit
+
+**Scope:** documentation-only specification for evidence-object identity, acquisition provenance, custody transitions, retention/hold interaction, integrity re-verification, access audit, loss/corruption response, lawful redaction/destruction boundaries and independent custody challenge. This stage does not assert that any evidence store, custody workflow, retention policy, hold service or destruction verifier exists or is operational.
+
+### 1. Evidence object identity and immutable version model
+
+Every evidence object MUST have a stable logical Evidence ID and immutable Evidence Version. Its identity envelope MUST include:
+
+- Evidence ID, version, object type/classification and schema version.
+- Origin/source system and source-object identity, with source namespace and tenant/account boundary where applicable.
+- Acquisition event ID, acquisition method/class, acquisition principal and authenticated mandate reference.
+- Source event-time, acquisition-time and custody-ingest time as distinct values, including time-zone/clock provenance and uncertainty.
+- Byte length, media/content type, canonical digest algorithm identifier and digest value, plus any separately authorized authenticity/signature verification result.
+- Scope ID/version, related Claim/Exception/Report/Decision IDs and exact immutable versions.
+- Provenance chain, custody location reference, retention class/policy version and hold references.
+- Sensitivity/access classification, permitted purpose/recipient classes, redaction derivatives and current integrity/custody state.
+
+Identity must not depend solely on filename, path, URL, mutable database row ID, provider display name or a digest without authenticated provenance. Duplicate bytes may represent distinct acquisition events or distinct source objects; deduplication must preserve each provenance and custody chain. Conversely, a changed byte sequence creates a new immutable version and must never overwrite the prior version.
+
+Evidence states are typed and non-interchangeable: DISCOVERED, ACQUISITION_AUTHORIZED, ACQUIRED, INGESTED, INTEGRITY_VERIFIED, CUSTODY_QUARANTINED, ACCESS_RESTRICTED, UNDER_HOLD, RETENTION_EXPIRED_PENDING_REVIEW, DESTRUCTION_AUTHORIZED, DESTROYED_FOR_BOUNDED_SCOPE, LOST, CORRUPTED, UNREACHABLE, DISPUTED, SUPERSEDED and UNKNOWN. State transitions require an append-only event with actor, authority, time, reason, prior state, new state and supporting references. A state label alone is not proof that the transition occurred.
+
+### 2. Acquisition receipt and source provenance
+
+An acquisition receipt is an immutable event record, not a statement that the acquired material is complete or true. It MUST bind:
+
+1. Receipt ID/version and unique acquisition event ID.
+2. Exact Evidence ID/version and byte digest/length at the acquisition boundary.
+3. Source identity, source object/version, source partition and source-side event/cursor/watermark references where available.
+4. Acquisition method, tool/build/configuration version, declared query/filter/range and all exclusions.
+5. Acquiring principal, authenticated mandate, purpose and authorization reference.
+6. Requested, started, completed and observed source times as separate fields; partial/failed attempts remain recorded.
+7. Transport/session or source-issued receipt references where available, without treating a provider receipt as independent verification.
+8. Transfer/ingest destination boundary, receipt of bytes, integrity result and any discrepancy.
+9. Known source limitations, unavailable partitions, pagination/cursor gaps, late events, truncation, sampling and provider assertions.
+10. Signer/attestation reference and canonical receipt digest where independently supported.
+
+An acquisition receipt proves only that the stated acquisition event and bytes were recorded at the declared boundary. It does not prove source-universe completeness, absence of omitted records, correctness of source assertions, legal authority, independent custody or successful downstream preservation.
+
+Partial acquisition, pagination interruption, rate limiting, source error, unsupported export, unavailable partition or ambiguous source version MUST create a visible gap/exception. Retrying creates a new acquisition event linked to the prior attempt; it cannot rewrite the failed or partial receipt. Any later reconciliation records the exact interval and partitions covered and leaves unresolved gaps explicit.
+
+### 3. Custody transfer and chain-of-custody events
+
+Custody is an event graph, not a mutable "current owner" field. Every handoff, replication, migration, export, restore, quarantine, access grant/revocation or location change MUST append a custody event containing:
+
+- Custody Event ID/version and predecessor event reference.
+- Exact Evidence ID/version, byte digest and size at transfer boundary.
+- Releasing and receiving principals/organizations, role/mandate versions and authenticated identities.
+- Origin and destination custody domains/locations, with encryption/key custody references where applicable.
+- Purpose, authorization/decision reference, transfer method and declared scope.
+- Initiated, accepted and completed times, acknowledgements and any clock uncertainty.
+- Integrity verification at release and receipt, including tool/version and result.
+- Failed, partial, interrupted or disputed transfer status and incident/exception links.
+- Event signer/attestation, canonical digest and append-only audit-log reference.
+
+A custody transfer is complete only when the receiving boundary acknowledges the exact version/digest and required verification. A sender's "sent" status does not prove receipt. A receiver's acknowledgement does not prove source completeness or semantic correctness. Unacknowledged, mismatched or disputed transfers remain IN_TRANSIT/UNKNOWN or QUARANTINED under the applicable policy; they must not be counted as safely held at either endpoint without evidence.
+
+Replicas, caches, exports and restored copies receive distinct custody/location instances while preserving the same logical evidence lineage and exact byte-version relationship. Transformations, format conversions, redactions and decompressions create derived Evidence IDs/versions with explicit parent references, transformation recipe/tool/version and output digest. Never represent a transformed artifact as byte-identical to its source.
+
+### 4. Integrity verification and re-verification
+
+Integrity verification MUST distinguish:
+- **Byte integrity:** observed bytes match the pinned digest and length.
+- **Authenticity:** source signature, authenticated receipt or other approved provenance check is valid for the relevant identity/time.
+- **Custody continuity:** all mandatory custody transitions are present, ordered and acknowledged.
+- **Semantic validity:** the artifact has the declared meaning, format, completeness and relationship to the proposition under review.
+- **Universe completeness:** all required sources, partitions, intervals and copy locations are accounted for.
+
+These are separate proof obligations. Passing a digest check does not prove authenticity, custody continuity, semantic validity or universe completeness.
+
+Verification records bind the exact Evidence ID/version/digest, verifier identity/mandate, independent tool/build, algorithm/profile version, time, environment assumptions, result and limitations. Re-verification occurs on policy-defined intervals and on triggers such as transfer, migration, restore, suspected compromise, storage error, key rotation, format/tool change, access anomaly, custody dispute or before a decision relying on the artifact. The competent authority must set any interval; this stage invents no TTL or retention period.
+
+A digest mismatch, truncated read, decryption failure, unavailable key, signature revocation, unexpected metadata change or missing verification history places the affected evidence in CORRUPTED, DISPUTED, UNREACHABLE or UNKNOWN as appropriate. Preserve the observed bytes and failure record where authorized; do not overwrite with a "fixed" artifact. Recovery or reacquisition creates a new version/event and must retain the original failure lineage.
+
+### 5. Retention, hold and preservation interaction
+
+Retention and legal/policy hold are separate authority-controlled constraints:
+
+- A retention policy identifies policy ID/version, authorized owner, covered evidence classes, trigger basis, retention start/end computation, permitted exceptions and review/appeal route.
+- A hold identifies hold ID/version, issuing authority/mandate, subject/matter scope, covered evidence/source/copy classes, effective interval, propagation requirements, release/amendment events and verification obligations.
+- The effective preservation obligation is the intersection/combination required by the applicable competent authority; a shorter retention timer cannot override an active hold.
+- Hold propagation must cover authoritative evidence, replicas, exports, derived artifacts, indexes, caches and relevant backup/restore generations to the extent required by the authenticated mandate. Unknown destinations or unverified propagation remain explicit blockers.
+- Retention expiry is a review trigger, not automatic permission to destroy. A separate authorized disposition decision must verify no active hold, preservation duty, appeal, investigation, dependency or unresolved claim requires the evidence.
+- A hold release is prospective only to the extent stated by its authority and effective interval. It does not erase historical hold events or prove that every copy was preserved/released correctly.
+- Conflicting, retroactive, ambiguous, expired or unauthenticated retention/hold instructions cause quarantine/escalation and fail-closed preservation pending competent resolution; no operator chooses the favorable interpretation.
+- Backup immutability, lifecycle lock, object lock or storage retention flags are technical controls, not proof that the hold's full universe and all replicas were covered.
+
+Any policy/hold change creates an append-only version and triggers impact analysis across Evidence, Claim, Exception, Report, Decision, custody locations and backup generations. The exact affected scope and unresolved propagation gaps must be reported.
+
+### 6. Access control and custody audit trail
+
+Every read, export, preview, copy, transformation, metadata edit attempt, permission change, key operation, restore, quarantine, redaction, retention change and destruction attempt MUST produce an append-only access/audit event where the system boundary supports it. The event binds principal, mandate, purpose, target Evidence ID/version, requested operation, authorization decision, time, source/destination, result, bytes/fields exposed and correlation/incident ID.
+
+- Denied and failed access attempts are retained as events; absence of a successful read is not inferred from absence of a log unless log coverage and integrity are independently established.
+- Privileged and break-glass access requires separately authenticated authority, bounded purpose, time limitation, dual control where mandated, and independent review.
+- Audit logs themselves require identity, integrity, custody, retention and access controls; a log cannot establish its own completeness.
+- Log gaps, mutable administrator-controlled logs, shared identities, untrusted clocks or missing principal attribution create explicit custody exceptions.
+- Access to a redacted derivative and access to the authoritative source are different events and must be distinguishable.
+- Metadata correction is append-only; the original observed metadata remains preserved with correction author, reason, authority and effective interval.
+
+### 7. Evidence loss, corruption, unreachability and incident response
+
+Loss/corruption handling begins with an immutable incident/exception record, not an assumption that a replica is equivalent. Record last-known-good Evidence ID/version/digest, last verified custody location/time, detection source, affected scope, possible exposure or alteration interval, current hold/retention state and dependent Claims/Reports/Decisions.
+
+Required controls:
+1. Preserve remaining bytes, logs, receipts, keys/metadata and failure artifacts under authorized containment; do not destroy or overwrite the suspect object.
+2. Quarantine affected versions/locations and suspend reliance where integrity or custody is uncertain.
+3. Enumerate potentially affected replicas, exports, derived artifacts, caches and backup generations only under separate authority; mark unknown/unreachable locations explicitly.
+4. Compare candidate replicas against the exact expected version/digest and independently verify provenance and custody before any recovery reliance.
+5. Reacquisition or reconstruction creates a new Evidence ID/version with source, method, transformation and gap disclosure; it does not erase the loss event.
+6. Recompute dependent claim/report/decision reliance and propagate STALE, CONFLICTED, UNKNOWN or INDETERMINATE states.
+7. Record notification/escalation obligations under the applicable authorized policy; no notification recipient or deadline is invented here.
+8. Close an incident only for a bounded scope after independent review of cause, affected universe, preservation, recovery and residual risk. A successful sample restore is not global custody closure.
+
+If scope cannot be bounded, invalidate the broadest dependent claim that may rely on the affected evidence. Do not infer non-exposure, non-loss or completeness from missing logs or unreachable storage.
+
+### 8. Lawful redaction, transformation and destruction proof boundaries
+
+Redaction and destruction are different operations and require separate authority and evidence.
+
+**Redaction/derivation:**
+- Preserve the source Evidence ID/version and create a derived object with its own ID/version, digest, transformation profile/version, field/path manifest, purpose, recipient class and authority reference.
+- Record whether the transformation is reversible, who controls any mapping/key and whether hidden values remain in metadata, thumbnails, caches, indexes, logs or backups.
+- Redaction cannot silently remove material adverse evidence, unresolved exceptions or mandatory proof dependencies. Where disclosure is restricted, record a protected placeholder and the decision impact.
+- A redacted copy does not authorize deletion of the source or prove that all other copies were redacted.
+
+**Destruction/disposition:**
+- Require a distinct decision binding exact Evidence IDs/versions, copy/location universe, retention/hold checks, authority/mandate, method, target boundary, effective interval and independent reviewer.
+- Record pre-destruction inventory and verification, execution principal/tool/version, target-specific result, postcondition evidence, exceptions, inaccessible copies and residuals.
+- Destruction receipts are claims about a bounded target boundary. A provider or storage receipt alone does not prove global destruction, including replicas, backups, caches, derived objects or undisclosed subprocessors.
+- Cryptographic erasure, key destruction, object deletion, tombstoning and physical media destruction are distinct mechanisms with distinct proof requirements; none is selected or declared sufficient by this specification.
+- A failed, partial, inaccessible or unverifiable destruction leaves the relevant evidence UNKNOWN/UNREACHABLE/INDETERMINATE and the disposition claim open. Never convert "request accepted", "delete queued", "tombstone written" or "not visible in UI" into proof of destruction.
+- Preserve the authorization, execution, exception and reviewer records for the retention period set by competent authority, even when the target evidence is lawfully destroyed.
+
+No real evidence is redacted, transformed, deleted, cryptographically erased or physically destroyed in this stage.
+
+### 9. Independent custody challenge and exception governance
+
+Custody challenge is an immutable record bound to exact Evidence ID/version/digest, acquisition receipt, custody event chain, location, policy/hold version and dependent Claim/Report/Decision versions. It records challenger mandate/independence, disputed custody assertion, raw references examined, challenge time, owner response, independent outcome and unresolved residuals.
+
+The challenger must be outside the relevant acquisition, storage administration, key-control and audit-log failure domains. A reviewer who can rewrite the custody log or control the only decryption key is not independent merely because they hold a different job title.
+
+Challenge outcomes are UPHELD, REJECTED_WITH_EVIDENCE, PARTIALLY_UPHELD, INSUFFICIENT_EVIDENCE or WITHDRAWN_WITH_AUTHORITY. Withdrawal does not erase the challenge history. Unresolved material challenge blocks positive custody assurance for affected scope.
+
+Exception classes include missing acquisition receipt, source-universe gap, digest mismatch, custody handoff gap, identity/version ambiguity, unauthorized access, log-integrity failure, hold-propagation gap, retention-policy conflict, unavailable replica, restore lineage mismatch, redaction leakage, destruction overclaim and reviewer common-mode. Each exception maps to affected CGI/SCG, CG bundle, G0/EP/CB/AT dependencies, severity, accountable role boundary, containment, independent review and explicit closure evidence. No exception can be self-closed by its discoverer or the administrator controlling the affected evidence boundary.
+
+### 10. Mapping to existing assurance controls
+
+| Control family | Custody/retention obligation |
+|---|---|
+| CGI-01–CGI-38 | Pin evidence identity/version, source partition/time, graph lineage, custody/restore relationships, unknown states and deterministic propagation to dependent claims. |
+| SCG-01–SCG-20 | Preserve schema, temporal, graph, migration, restore and common-mode failure outcomes as versioned synthetic references; none is represented as executed. |
+| SCG-21–SCG-32 | Preserve exception ownership, challenge, scope, hold, reopening and anti-masking obligations in custody reporting. |
+| SCG-33–SCG-44 | Bind evidence manifests, reviewer attestations, report/decision digests, redacted views, replay controls and regeneration to exact evidence versions. |
+| CG-01–CG-07 | Pin proof-bundle requirements for source, custody, independence, hold, backup/restore and disposition; unresolved custody leaves block dependent closure. |
+| G0-01–G0-14 | Retention, hold, acquisition, access and destruction authority must be authenticated for the exact scope; G0-05 remains a hard prerequisite. |
+| EP-01–EP-09 | Acquisition provenance, immutable custody, integrity, independent verification, completeness and reproducibility remain OPEN until separately evidenced. |
+| CB-01–CB-07 | Custodian, source owner, reviewer and disposition roles require authenticated mandate and separation of duties; this specification appoints nobody. |
+| AT-01–AT-10 | No custody, retention, access, redaction or destruction operation is authorized or executed by defining its evidence requirements. |
+| RQ-01–RQ-18 | Request templates remain templates; no acquisition, provider disclosure or custody request is issued. |
+| Stage 134 report/decision envelopes | Evidence manifest and custody chain are exact version-pinned dependencies; any material custody event can stale dependent reports and decisions. |
+| D16 | Custody specification, receipts or reviewer challenge do not grant D16 or production authorization. |
+
+### 11. Synthetic-only custody conformance matrix
+
+These cases are specification fixtures only; none was executed.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-45** | Two acquisitions produce identical bytes from different source objects and times. | Preserve distinct acquisition provenance and custody chains; byte deduplication cannot merge identities. |
+| **SCG-46** | Sender records a transfer as complete but receiver never acknowledges the pinned digest. | Transfer remains IN_TRANSIT/UNKNOWN; no custody continuity claim. |
+| **SCG-47** | Evidence digest matches but source signature is revoked or provenance is missing. | Byte integrity may pass; authenticity remains FAILED/UNKNOWN and dependent proof is blocked. |
+| **SCG-48** | A transformed/redacted artifact is presented as the original evidence version. | Reject identity equivalence; require a derived Evidence ID/version and transformation lineage. |
+| **SCG-49** | Retention expiry occurs while an authenticated hold remains active. | Destruction remains prohibited; preserve evidence and record the conflict/hold dependency. |
+| **SCG-50** | Hold propagation is confirmed for primary storage but replica and backup coverage are unknown. | Hold assurance remains INDETERMINATE for the full declared scope; no global pass. |
+| **SCG-51** | Privileged administrator edits or truncates the only custody audit log. | Mark audit integrity/continuity compromised; quarantine dependent claims and require independent reconstruction. |
+| **SCG-52** | A replica has matching bytes but its custody origin and restore lineage are unverified. | Byte match alone cannot establish authorized recovery or custody continuity. |
+| **SCG-53** | Evidence becomes unreachable after last-known-good verification. | Mark UNREACHABLE/UNKNOWN, preserve last verified state and propagate stale/indeterminate reliance. |
+| **SCG-54** | A destruction receipt covers one disclosed destination but undisclosed replicas may remain. | Bounded target receipt only; global destruction claim remains INDETERMINATE. |
+| **SCG-55** | Redaction removes a mandatory adverse finding from a recipient view. | Reject misleading view; retain protected placeholder and blocking effect. |
+| **SCG-56** | Reviewer can alter the custody ledger or controls the only decryption key. | Independence fails; reviewer cannot close custody challenge. |
+| **SCG-57** | Reacquired evidence matches the old digest after a documented loss event. | Create a new acquisition/custody event; retain loss history and independently verify provenance. |
+| **SCG-58** | A delete request is accepted but execution/postcondition evidence is absent. | No destruction proof; keep disposition open and target status UNKNOWN/PENDING. |
+
+### 12. Stage 135 findings and disposition
+
+- Defined immutable Evidence ID/version identity and separated byte integrity, authenticity, custody continuity, semantic validity and universe completeness.
+- Specified acquisition receipts with exact source, scope, time, method, tool, exclusions, partial-failure and provenance references.
+- Defined custody transfer as an append-only event graph requiring receiving acknowledgement of exact bytes/version; replicas and transformations retain distinct custody/derivation identity.
+- Separated retention policy from hold authority, prohibited expiry from acting as automatic destruction authorization and required explicit propagation uncertainty.
+- Specified re-verification triggers and fail-closed treatment for digest, provenance, key, log, availability and custody failures.
+- Defined access/audit events, privileged access boundaries, log-integrity requirements and loss/corruption incident handling with dependent-claim invalidation.
+- Separated lawful redaction/derivation from destruction; defined bounded destruction proof and prohibited inferring global deletion from provider receipts, queued requests or UI absence.
+- Added independent custody challenge and SCG-45–SCG-58 as synthetic-only conformance cases. No case was executed.
+- No evidence object, acquisition receipt, custody event, hold, retention policy, redaction, destruction decision, destruction receipt, reviewer or actual exception was created or validated. No evidence was acquired, transferred, stored, modified or deleted.
+- No retention duration, cryptographic mechanism, custodian, authority, role holder, provider, storage system or legal interpretation was selected.
+- No request was issued, provider queried, graph enumerated, test/gate run, implementation changed or D16 authorization granted.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED; D16 remains NOT GRANTED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, source/config/manifest/runtime change, service/SCM/network/data operation, backup/restore/deletion, CI activity or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.135: ASSURANCE EVIDENCE CUSTODY, RETENTION AND CHAIN-OF-CUSTODY FAILURE CONTROLS SPECIFIED. IMMUTABLE EVIDENCE ID/VERSIONS, ACQUISITION RECEIPTS, APPEND-ONLY CUSTODY TRANSFERS, INTEGRITY/AUTHENTICITY SEPARATION, HOLD/RETENTION INTERACTION, ACCESS AUDIT, LOSS/CORRUPTION RESPONSE, REDACTION/DESTRUCTION BOUNDARIES AND INDEPENDENT CUSTODY CHALLENGE DEFINED. SCG-45–SCG-58 SPECIFIED ONLY; NO EVIDENCE ACQUIRED OR MUTATED, NO DESTRUCTION, NO TESTS RUN. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.136
+
+Perform a bounded **evidence-store and custody-control-plane trust-boundary audit**: specify separation between evidence bytes, metadata/indexes, custody ledger, audit logs, key management and administrative control; trust roots and bootstrap dependencies; privileged/break-glass access; backup/restore of custody metadata; tamper detection and independent checkpoints; cross-domain replication; failure-domain independence; and recovery/reconciliation rules when the control plane is compromised. Map to CGI-01–CGI-38, SCG-01–SCG-58, CG-01–CG-07, G0/EP/CB/AT and Stage 134–135 report/evidence envelopes. Documentation and GitHub main only; no store discovery against live systems, evidence access/acquisition, key operations, backup/restore, hold/retention/deletion, provider query, tests, D16 authorization or implementation.
