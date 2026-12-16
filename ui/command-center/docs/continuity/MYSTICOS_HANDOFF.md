@@ -11741,3 +11741,187 @@ The following fixtures are abstract specification cases only. None was executed,
 ### Next stage — 17.8.25.153
 
 Perform a bounded **cross-plane security assurance lifecycle, continuous validity, evidence refresh and claim-status transition governance audit**: specify claim/evidence lifecycle states, activation and suspension criteria, periodic and event-triggered refresh, expiry and revocation propagation, monitoring coverage and blind spots, stale/unknown/degraded states, revalidation queues, ownership and escalation boundaries, restoration criteria, historical status preservation and assurance continuity during incidents or change. Analyze silent status promotion, expired evidence remaining active, missed refresh triggers, incomplete consumer propagation, monitoring gaps, unauthorized reinstatement, stale dashboards and status divergence across planes. Map to CGI-01–CGI-38, SCG-01–SCG-328, CG-01–CG-07, G0/EP/CB/AT and Stage 134–152 envelopes. Documentation and GitHub main only; no source-code inspection, live monitoring, evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
+
+
+---
+
+### Stage 17.8.25.153 — Cross-plane security assurance lifecycle, continuous validity, evidence refresh and claim-status transition governance
+
+**Scope and evidence boundary**
+
+This is a documentation-only, bounded lifecycle and governance specification. It defines the states and transitions required to keep assurance claims and their supporting evidence valid, current, scoped and revocable over time. It does not establish that MysticOS has a particular monitoring capability, lifecycle implementation, owner, operating process or control result. It does not execute monitoring, evidence refresh, audit, test or revalidation. All new conformance fixtures are synthetic specification cases only.
+
+### 1. Lifecycle entities, identity and state separation
+
+The lifecycle model MUST distinguish at least: evidence object, evidence source, collection obligation, claim, control, assurance case, dependency edge, review decision, exception, refresh obligation and monitoring signal. Each entity MUST have a stable identity, immutable version history, scope, accountable owner field, authority basis, creation/effective time, current state and explicit links to its dependencies. An owner field without verified appointment or authority evidence MUST remain unassigned or unverified.
+
+Evidence lifecycle state MUST be distinct from claim state, assurance-case state, source availability, monitoring health and authorization state. A source being online does not make its evidence current; a valid evidence item does not make every consuming claim valid; a reviewed claim does not grant operational authority. State labels MUST have documented semantics and MUST NOT be treated as interchangeable across planes.
+
+The model MUST retain terminal and non-terminal states separately. At minimum, it MUST distinguish proposed, required, scheduled, collecting, received, validated, accepted-for-limited-use, stale, expired, revoked, invalid, disputed, unavailable, superseded, suspended and retired evidence states where applicable. Claim states MUST distinguish draft, specified, pending-evidence, under-review, supported-with-limitations, verified-within-scope, disputed, stale, suspended, invalidated, rejected, expired and retired. These are specification vocabulary, not assertions that any current system implements them.
+
+### 2. Transition rules and guarded promotion
+
+Every lifecycle transition MUST be explicit, versioned and guarded by preconditions. A transition record MUST identify prior and next state, triggering event, exact entity version, scope, effective time, actor/service identity, authority basis, evidence considered, policy/rule version, rationale, validation outcome and downstream propagation result. Invalid transitions MUST fail closed and preserve the prior state plus the rejected transition attempt.
+
+Promotion MUST require the evidence and criteria appropriate to the destination state. Receipt is not validation; validation is not independent review; review is not acceptance; acceptance for limited use is not a verified claim; and a verified claim is not a production authorization. No automatic status promotion may occur solely because a timer elapsed, a dashboard is green, a source responds successfully, a document exists or an upstream entity changed state.
+
+Claim promotion MUST evaluate every material subclaim, evidence dependency, contradiction, scope boundary, freshness condition, common-root limitation and decision authority. If any required condition is unknown, failed, expired or unresolved, the claim MUST remain at or below the applicable status ceiling. Status transitions MUST be append-only; historical decisions MUST NOT be rewritten to match current state.
+
+### 3. Periodic refresh and event-triggered refresh
+
+Each evidence item and claim MUST have a refresh policy appropriate to its volatility, consequence, threat exposure, source behavior and decision use. The policy MUST identify the authorized refresh interval or trigger, responsible function (if duly appointed), required acquisition scope, permitted method, expected evidence, review path, due time, grace behavior if authorized, and escalation/expiry outcome. This specification adopts no refresh interval or grace period.
+
+Event-triggered refresh MUST be evaluated for material changes including: control or software version changes; identity/key/trust-root changes; policy or exception changes; supplier/provider changes; data population/schema/purpose changes; source, collector or transformation changes; incidents, vulnerabilities or failed controls; revocation or authority changes; time-source or logging changes; recovery-path changes; scope/ownership changes; and newly discovered dependencies or contradictions.
+
+A refresh obligation MUST be generated even when the triggering event is detected after a delay or through retrospective review. The system of record MUST retain the event time, detection time, processing time and resulting effective time separately. Failure to detect or process a trigger MUST be recorded as a coverage or timeliness gap, not silently treated as no change.
+
+### 4. Expiry, revocation and dependency propagation
+
+Expiry MUST be evaluated against the evidence item's actual observation period and authorized validity conditions, not merely its creation or upload timestamp. Expiry of a material evidence dependency MUST cause every dependent claim and assurance case to be traversed through the versioned dependency graph. The resulting state change MUST be claim-specific and preserve unaffected claims where their independent evidence remains sufficient.
+
+Revocation MUST be distinct from ordinary expiry. Revocation may arise from source compromise, authority withdrawal, signature/key compromise, collector misconduct, integrity failure, incorrect interpretation, invalid transformation, superseded criteria or a formal source correction. The revocation record MUST identify reason, scope, effective time, authority, affected versions and required downstream actions. Revoked evidence MUST NOT remain silently eligible for new claim promotion.
+
+Propagation MUST track every known consumer and unresolved or unreachable consumer. A successful update at the source or central registry does not prove that all cached, offline, replicated or downstream consumers received it. Until propagation is reconciled, dependent claims MUST be marked with an explicit propagation-pending or unresolved condition and MUST NOT be represented as universally current.
+
+### 5. Monitoring coverage, blind spots and alert governance
+
+Monitoring specifications MUST enumerate the population and lifecycle events they are intended to cover, including sources, claims, evidence expiry, refresh deadlines, revocation, status transitions, failed acquisitions, missing data, dependency changes and propagation acknowledgements. Coverage MUST identify excluded sources, inaccessible planes, unsupported event types, sampling, ingestion delays, dropped events, suppression, maintenance windows and known blind spots.
+
+Monitoring health MUST be a separate state from assurance validity. A healthy monitor cannot prove the monitored control is effective; a failed monitor cannot be interpreted as evidence that no incident or state change occurred. Missing telemetry MUST create an unknown or coverage-gap condition rather than a green/no-event result. Dashboards MUST expose source observation time, last successful acquisition, processing lag, last reconciliation, coverage denominator, unresolved consumers and data freshness.
+
+Alert rules MUST define provenance, severity rationale, deduplication, suppression, acknowledgement, escalation, timeout and closure evidence. Suppression MUST be bounded, authorized, time-limited and visible in the monitoring coverage record. A cleared alert MUST NOT automatically reinstate a claim; the underlying cause, affected population and required evidence must be reviewed separately.
+
+### 6. Stale, unknown, degraded and suspended states
+
+Stale means the evidence or claim no longer meets its freshness rule for the intended use. Unknown means required information or propagation state cannot be established. Degraded means a defined capability or coverage property is impaired while some bounded function may remain. Suspended means use or reliance is temporarily prohibited pending an authorized resolution. Invalidated means a prior assurance conclusion no longer has adequate support. These states MUST have distinct meanings and transition criteria.
+
+A degraded or unknown state MUST disclose which functions, populations, periods and decisions remain supportable, and which are prohibited. It MUST NOT be silently converted to verified, compliant, healthy or no-risk. A claim may remain valid for a bounded historical period while being stale for current-state use; the historical and current assertions MUST be represented separately.
+
+Suspension MUST identify the scope of prohibited reliance, decision authority, trigger, effective time, review deadline or event, downstream consumers and reinstatement criteria. A suspended claim MUST NOT be used as an active assurance premise unless an explicitly authorized exception defines a narrow use and its limits. Exceptions cannot manufacture missing evidence or erase the suspension record.
+
+### 7. Revalidation queues, ownership and escalation
+
+Every refresh, expiry, revocation, contradiction, incident, dependency change or monitoring gap that affects assurance MUST create or update a traceable revalidation obligation. The queue record MUST include claim/evidence versions, trigger, dependency path, affected population, priority rationale, due condition, required evidence, reviewer/authority requirements, current status and escalation path.
+
+Queue completeness MUST be reconciled against all triggers and dependency edges. Duplicate obligations may be linked or consolidated only if no scope, trigger, deadline, owner or evidence requirement is lost. Unassigned work, overdue work, blocked acquisition, inaccessible consumers and unresolved ownership MUST remain visible; they MUST NOT disappear through queue closure or reassignment.
+
+Ownership and escalation roles MUST be established only through independently evidenced appointment and delegation. This stage does not assign any person, role holder, team or authority. Escalation MUST preserve separation between evidence collection, control operation, review, approval, audit and risk acceptance. No queue item or escalation record by itself authorizes collection or operational intervention.
+
+### 8. Restoration, reinstatement and assurance continuity
+
+Restoration from stale, suspended, revoked, disputed or degraded status MUST require a documented cause analysis and state-specific acceptance criteria. The process MUST identify whether the source itself is trustworthy, whether replacement evidence covers the affected scope and period, whether transformations and common roots remain valid, whether all dependent claims have been re-evaluated, and whether downstream consumers have acknowledged the new state.
+
+Reinstatement MUST be a new, append-only decision with exact evidence versions, reviewer challenge, authority basis, effective time, limitations, unresolved dissent and downstream propagation. A source becoming reachable, a key being rotated, an alert being closed or an expired timer being renewed is not sufficient by itself to reinstate assurance.
+
+During incidents, change windows, partitions or recovery, assurance continuity MUST distinguish preserved historical evidence, unavailable current evidence, degraded monitoring and claims that remain supportable only within bounded scope. Recovery of the primary service MUST NOT imply recovery of monitoring, evidence custody, independent review or revocation propagation. Assurance must remain suspended or qualified where its independent support path is unavailable.
+
+### 9. Cross-plane status consistency and historical integrity
+
+Each plane consuming a shared claim or evidence state MUST identify the authoritative state source, version, synchronization method, maximum permitted staleness if authorized, cache behavior, offline behavior, conflict precedence and acknowledgement evidence. Local replicas MUST NOT independently promote status or suppress a revocation. A plane unable to reconcile the authoritative version MUST expose its local state as stale/unknown and restrict reliance according to approved policy.
+
+Status reconciliation MUST compare entity identity, version, state, scope, effective time, revocation/suspension marker and dependency version. Divergent states MUST be recorded as a consistency incident or unresolved condition. Last-write-wins, newest-timestamp-wins or dashboard consensus MUST NOT silently resolve a conflict where authority, scope or event ordering is uncertain.
+
+Historical state transitions, rejected transitions, evidence snapshots, review decisions, exceptions, alerts, suppressions and propagation acknowledgements MUST be retained under applicable records and custody requirements. Corrections MUST append a superseding record with reason and linkage; deletion or mutation of historical state MUST NOT be used to conceal an earlier status or failed transition.
+
+### 10. Failure patterns and required dispositions
+
+| Failure pattern | Required disposition |
+|---|---|
+| A claim becomes VERIFIED because its scheduled refresh timer ran | Reject automatic promotion; require fresh evidence, review and authority. |
+| Expired evidence remains active in a downstream plane | Mark propagation incomplete; restrict dependent claims and reconcile consumers. |
+| A source is reachable but its content is stale | Keep evidence stale; distinguish availability from freshness. |
+| A monitoring dashboard is green while source coverage is unknown | Mark monitoring coverage unknown; prohibit healthy/no-event inference. |
+| A trigger is detected but no refresh obligation is created | Record lifecycle control gap; reconstruct affected claims and queue obligations. |
+| A revoked source is removed centrally but remains cached offline | Mark downstream status unresolved; apply approved stale/offline behavior. |
+| A claim is reinstated when an alert closes without cause validation | Reject reinstatement; require state-specific evidence and independent review. |
+| A queue item is closed because ownership is missing | Keep it blocked/unassigned and escalate under an established authority path. |
+| A plane silently promotes a local replica ahead of authoritative state | Mark state divergence; prohibit local status promotion until reconciled. |
+| Monitoring suppression hides expiry or revocation events indefinitely | Reject unbounded suppression; record scope, authority, expiry and coverage impact. |
+| A recovery service is restored but evidence custody remains unavailable | Keep affected assurance suspended or qualified; do not infer full assurance continuity. |
+| Historical claim status is overwritten during correction | Reject mutation; append a superseding transition and preserve history. |
+| A degraded claim is displayed as fully verified without its limitations | Correct status presentation and propagate the bounded scope to all consumers. |
+| A refresh interval is invented without authority or risk rationale | Do not adopt the interval; retain the refresh policy as unspecified. |
+| A propagation acknowledgement covers only the registry, not all consumers | Mark propagation partial; retain unknown/unreachable consumers. |
+| A claim remains current after a material dependency change | Invalidate or re-evaluate through transitive dependency closure. |
+
+### 11. Mapping to established controls and stage envelopes
+
+| Control family / envelope | Lifecycle and continuous-validity obligation |
+|---|---|
+| CGI-01–CGI-38 | Preserve identity, version, state, scope, time, provenance, transition integrity and authority. |
+| SCG-01–SCG-20 | Preserve immutable lifecycle records, schema integrity, temporal consistency and state history. |
+| SCG-21–SCG-44 | Bind transition decisions, ownership, escalation, exceptions and reporting to competent authority. |
+| SCG-45–SCG-72 | Preserve custody, retention, integrity and availability of historical evidence and transition records. |
+| SCG-73–SCG-104 | Bind actors, delegation, revocation, trusted time and event-order semantics to state transitions. |
+| SCG-105–SCG-120 | Reconcile lifecycle populations, refresh obligations, missing events and bounded negative evidence. |
+| SCG-121–SCG-136 | Preserve authenticity, semantic validity, transformation lineage and source trust across refresh cycles. |
+| SCG-137–SCG-152 | Require independent challenge, conflict handling, bounded exceptions and authorized reinstatement. |
+| SCG-153–SCG-168 | Govern freshness, drift, monitoring coverage, expiry, refresh and invalidation propagation. |
+| SCG-169–SCG-184 | Preserve lifecycle continuity during incidents, degradation, recovery and post-incident review. |
+| SCG-185–SCG-200 | Trigger refresh/revalidation for build, configuration, artifact, release and rollback changes. |
+| SCG-201–SCG-216 | Reassess supplier/provider evidence, fourth-party changes, revocation and exit/continuity events. |
+| SCG-217–SCG-232 | Apply purpose, retention, deletion, records and privacy constraints to refresh and lifecycle records. |
+| SCG-233–SCG-248 | Refresh claims when threat assumptions, attack paths or trust boundaries materially change. |
+| SCG-249–SCG-264 | Tie engineering, dependency, verification and release changes to claim invalidation/revalidation. |
+| SCG-265–SCG-280 | Govern telemetry coverage, alert lifecycle, vulnerability/incident triggers and affected-population reconciliation. |
+| SCG-281–SCG-296 | Preserve governance mandate, risk escalation, ownership and independent assurance decision rights. |
+| SCG-297–SCG-312 | Propagate architecture dependency changes and common-root invalidation through claims. |
+| SCG-313–SCG-328 | Preserve evidence provenance, corroboration, contradiction, freshness and claim-status ceilings. |
+| CG-01–CG-07 | Keep status and conclusions bounded by criteria, evidence sufficiency, uncertainty, authority and independence. |
+| G0-01–G0-14 / G0-05 | Lifecycle governance creates no constituting authority; G0-05 remains the hard blocker. |
+| EP-01–EP-09 | Require independently challengeable lifecycle evidence, refresh coverage and transition integrity. |
+| CB-01–CB-07 | Preserve separation among collection, control operation, monitoring, review, audit and risk acceptance. |
+| AT-01–AT-10 / RQ-01–RQ-18 | No collection, monitoring access, audit, external request or operational action is authorized or executed. |
+| Stage 134–139 | Preserve decision integrity, custody, trust boundaries, identity/time, completeness and negative-evidence limits. |
+| Stage 140–145 | Preserve semantic validity, challenge, drift, recovery, change and supplier evidence boundaries. |
+| Stage 146–150 | Preserve privacy, threat, engineering, operations and governance constraints. |
+| Stage 151 | Propagate architecture dependency changes and common-root invalidation through lifecycle states. |
+| Stage 152 | Preserve evidence/claim provenance, independence, contradiction, freshness and reproducible status decisions. |
+| D16 | No lifecycle specification grants D16, installer-design entry or production authority. |
+
+### 12. Synthetic-only lifecycle and continuous-validity conformance matrix
+
+The following are abstract specification fixtures only. None was executed, and none describes an actual MysticOS monitoring, refresh, revocation, status or recovery event.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-329** | A scheduled refresh job completes without acquiring or validating new evidence and promotes its claim. | Reject promotion; retain prior state and record the invalid transition. |
+| **SCG-330** | Evidence expires while one offline consumer continues to display the dependent claim as current. | Mark propagation incomplete and consumer state unresolved; restrict reliance. |
+| **SCG-331** | A source endpoint is reachable but returns observations older than the claim's freshness rule. | Source availability does not renew freshness; keep the evidence stale. |
+| **SCG-332** | A dashboard reports healthy monitoring while an entire source population is inaccessible. | Mark coverage unknown/incomplete; prohibit no-event or healthy assurance inference. |
+| **SCG-333** | A material control change is detected but no refresh obligation is enqueued. | Record trigger-processing gap; identify and re-evaluate affected dependent claims. |
+| **SCG-334** | A revoked signing authority is removed from the registry but remains cached by an isolated plane. | Retain unresolved consumer status; require bounded offline policy and propagation reconciliation. |
+| **SCG-335** | An alert is closed administratively and a suspended claim is automatically reinstated. | Reject reinstatement; require cause resolution, new evidence and authorized review. |
+| **SCG-336** | A revalidation item is closed because no owner has been appointed. | Keep blocked/unassigned; escalate without inventing an owner or authority. |
+| **SCG-337** | A local plane advances its claim version beyond the authoritative state during a partition. | Mark state divergence; local promotion is prohibited until reconciliation. |
+| **SCG-338** | A suppression rule hides expiry events with no end time or review record. | Reject unbounded suppression; disclose monitoring blind spot and require bounded authorization. |
+| **SCG-339** | Primary service recovery succeeds while evidence custody and independent review remain unavailable. | Keep affected claims suspended or qualified; do not infer assurance continuity. |
+| **SCG-340** | A correction overwrites the historical record showing that a claim was previously revoked. | Reject mutation; append a linked superseding record and preserve the revocation history. |
+| **SCG-341** | A degraded claim is rendered as fully verified in one consuming plane. | Correct and propagate exact status, scope, limitations and version. |
+| **SCG-342** | A refresh interval is selected without an authorized policy or documented rationale. | Keep interval unspecified; do not treat the proposed interval as adopted. |
+| **SCG-343** | Propagation is acknowledged by the central registry but two known consumers remain unreachable. | Mark propagation partial; preserve unresolved consumer identities and status. |
+| **SCG-344** | A material shared dependency changes but dependent claims remain current because only direct edges were checked. | Traverse transitive dependencies; invalidate or revalidate affected claims. |
+
+### 13. Stage 153 findings and disposition
+
+- Specified distinct lifecycle entities and separate state machines for evidence, claims, assurance cases, monitoring, source availability and authorization.
+- Defined guarded, append-only transitions and prohibited timer-, dashboard- or availability-driven status promotion.
+- Defined periodic and event-triggered refresh obligations without inventing intervals, grace periods or owners.
+- Defined expiry versus revocation and claim-specific propagation through dependent evidence, claims and assurance cases.
+- Specified monitoring coverage denominators, blind spots, missing telemetry, suppression governance and the separation of monitoring health from assurance validity.
+- Defined stale, unknown, degraded, suspended and invalidated states with bounded reliance and explicit restoration criteria.
+- Defined revalidation queues, reconciliation, unassigned/overdue work visibility and escalation boundaries without appointing personnel or granting authority.
+- Defined reinstatement and assurance continuity requirements during incidents, partitions, change and recovery.
+- Defined cross-plane authoritative-state reconciliation, offline/cache behavior and immutable historical transition records.
+- Added synthetic-only SCG-329–SCG-344. No fixture was executed; no actual monitoring, refresh, revocation, status transition or assurance result was established.
+- No source code, configuration, manifest, runtime, host, network, service, identity, secret, cloud account, supplier system, monitoring platform, evidence repository or live assurance population was inspected.
+- No monitoring, evidence collection, refresh, revalidation, audit, test, policy adoption, personnel appointment, risk acceptance, legal determination, external request, configuration change or D16 authorization occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider/legal-system query or CI activity occurred.
+
+**Stage 17.8.25.153: CROSS-PLANE SECURITY ASSURANCE LIFECYCLE, CONTINUOUS VALIDITY, PERIODIC/EVENT-TRIGGERED EVIDENCE REFRESH, EXPIRY/REVOCATION PROPAGATION, MONITORING COVERAGE/BLIND SPOTS, STALE/UNKNOWN/DEGRADED/SUSPENDED STATES, REVALIDATION QUEUES, RESTORATION/REINSTATEMENT, CROSS-PLANE STATUS CONSISTENCY AND HISTORICAL TRANSITION INTEGRITY SPECIFIED. SCG-329–SCG-344 SPECIFIED ONLY; NO LIVE MONITORING, EVIDENCE COLLECTION, REFRESH, AUDIT, TEST OR REVALIDATION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.154
+
+Perform a bounded **cross-plane security assurance metrics, coverage measurement, service-level objectives and management reporting integrity audit**: specify metric definitions and denominators, population completeness, coverage and freshness indicators, leading/lagging measures, alert and revalidation backlog measures, service-level objectives and error-budget governance where authorized, aggregation and segmentation, uncertainty and confidence disclosures, anti-gaming controls, reporting lineage, audience-specific decision limits and escalation thresholds. Analyze denominator drift, survivorship bias, hidden exclusions, stale dashboards, metric substitution, threshold manipulation, double counting, averages that conceal severe outliers, unsupported SLO claims and reports that imply assurance beyond measured coverage. Map to CGI-01–CGI-38, SCG-01–SCG-344, CG-01–CG-07, G0/EP/CB/AT and Stage 134–153 envelopes. Documentation and GitHub main only; no source-code inspection, live telemetry access, metric computation, evidence collection, system access, external/legal determination, audit execution, policy adoption, personnel appointment, risk acceptance, test, configuration change, D16 authorization or implementation.
