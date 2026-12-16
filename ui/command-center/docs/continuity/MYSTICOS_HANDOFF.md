@@ -9832,3 +9832,245 @@ These cases are specification fixtures only. None was executed; none describes a
 ### Next stage — 17.8.25.144
 
 Perform a bounded **cross-plane assurance change, configuration and release governance audit**: specify change classification, request/approval authority, impact and dependency analysis, configuration baseline/version integrity, build/release provenance, artifact promotion, environment separation, rollback readiness, emergency changes, drift detection and post-release verification. Analyze unauthorized changes, poisoned build inputs, compromised signing roots, mutable artifacts, environment substitution, unreviewed emergency bypass, rollback to vulnerable states and release/decision version divergence. Map to CGI-01–CGI-38, SCG-01–SCG-184, CG-01–CG-07, G0/EP/CB/AT and Stage 134–143 report/custody/control-plane/identity/temporal/completeness/authenticity/decision/monitoring/incident-recovery envelopes. Documentation and GitHub main only; no repository build, deployment, release, signing, artifact download, environment access, configuration change, test, D16 authorization or implementation.
+
+
+## Stage 17.8.25.144 — Cross-plane assurance change, configuration and release governance
+
+### 1. Scope and non-operational boundary
+
+This stage specifies governance for changes to source, configuration, dependencies, build inputs, artifacts, release records and deployment descriptions insofar as they affect assurance claims. It defines change authority, impact analysis, baseline integrity, provenance, promotion, environment separation, rollback readiness, emergency-change review, drift detection and post-release verification.
+
+This is a documentation-only audit. No repository build, test, deployment, release, signing, artifact download, environment access, configuration mutation, provider query or operational change is performed. No person, approver, threshold, policy, signing root, environment or release target is selected. All cases are synthetic specifications only; no live MysticOS configuration or release state is asserted.
+
+### 2. Change taxonomy and controlled scope
+
+Changes MUST be classified by affected assurance boundary and risk, including:
+- Source-code, generated-code, build-script and toolchain changes.
+- Runtime, environment, feature-flag, service and deployment configuration changes.
+- Dependency, package, lockfile, compiler, plugin, action and external input changes.
+- Schema, parser, data model, migration, index and evidence-format changes.
+- Identity, privilege, policy, trust-root, key, signing and authorization changes.
+- Monitoring, alert, audit, retention, backup and recovery changes.
+- Infrastructure, network, DNS, storage, orchestration and platform changes.
+- Documentation, criteria, threshold, decision, manifest and release-metadata changes.
+- Emergency, hotfix, rollback, revert, reissue and superseding changes.
+
+A change record MUST identify exact objects and versions, owner/submitter, rationale, intended outcome, affected claims/controls, environments, dependencies, risk, reversibility, validation requirements, planned window where competent policy requires it, and resulting release/decision references. Bundled changes MUST retain component-level identity so that a safe sub-change cannot conceal an unreviewed high-impact change.
+
+### 3. Authority, separation of duties and approval lifecycle
+
+Change submission, technical review, security/assurance review, authorization, implementation, release promotion and post-change verification MUST be distinguishable roles where required by competent policy. The same person or effective control domain MUST NOT be counted as independent merely because separate accounts or workflow steps are used.
+
+Approval MUST bind:
+- Exact change-set digest/version and complete dependency/input manifest.
+- Scope, rationale, impact assessment, criteria and policy versions.
+- Approver identity, authentication context, mandate, delegation and effective interval.
+- Conflict declaration, reviewer independence and required quorum.
+- Conditions, prohibited scope, expiry, compensating controls and rollback constraints.
+- Required pre-release evidence, post-release checks and escalation path.
+
+An approval for one digest, environment, artifact or time interval MUST NOT authorize a modified change set or broader target. Approval, merge, build completion, tag creation or release publication are distinct lifecycle events; none alone proves the others. No self-approval or authority inferred from repository permissions is sufficient without the competent mandate and policy basis.
+
+### 4. Impact, dependency and assurance-claim analysis
+
+Impact analysis MUST traverse direct and transitive dependencies, including shared libraries, generated artifacts, build tooling, configuration inheritance, secrets/identity, schemas, data migrations, monitoring, rollback assets and downstream consumers. It MUST identify:
+- Claims, invariants, proof artifacts, controls and decisions affected.
+- Trust boundaries, privilege changes and new external inputs.
+- Data/evidence compatibility, migration and reversibility constraints.
+- Failure domains, common-mode dependencies and blast-radius uncertainty.
+- Monitoring, alerting, audit, retention and recovery implications.
+- Environment-specific behavior and configuration drift risk.
+- Required regression, security, provenance and independent assurance evidence.
+- Claims that must be reopened, restricted, revalidated or superseded.
+
+An unassessed dependency or unknown impact MUST remain explicit. “No impact” requires a bounded, reproducible rationale; absence from a change summary is not proof of no dependency. Changes to criteria, thresholds, parsers, schemas, evidence acquisition or trust roots MUST trigger review of dependent historical and current claims under the applicable versioning rules.
+
+### 5. Configuration baseline and drift integrity
+
+A configuration baseline MUST be immutable/versioned and bind exact source revision, configuration objects, schema, defaults, overrides, environment bindings, secret/key references (without exposing secret material), feature flags, runtime/toolchain versions and dependency manifests.
+
+The model MUST distinguish:
+- Desired configuration from observed configuration.
+- Declared defaults from effective runtime values.
+- Version-controlled state from external/secret-managed state.
+- Approved drift from unauthorized, unexplained or unavailable drift.
+- Configuration identity from the mutable label or display name.
+- Baseline creation time from effective deployment and observation times.
+
+Drift records MUST include object identity, expected and observed versions/digests, detection source, timestamps/clock uncertainty, scope, classification, authorization reference, impact, remediation disposition and closure evidence. Missing observation MUST be UNKNOWN, not “no drift.” Baseline changes MUST be append-only or versioned; no in-place rewrite may erase the prior approved state. Secret values MUST NOT be copied into assurance records; references and controlled provenance are sufficient.
+
+### 6. Build inputs and provenance requirements
+
+A build provenance envelope MUST bind the source revision/tree, dependency lock and resolved dependency identities, toolchain/compiler versions, build scripts, plugins/actions, environment parameters, declared external inputs, generated-code inputs, build invocation identity, builder workload identity, start/end times and output artifact digests.
+
+The provenance model MUST distinguish declared inputs from actually consumed inputs and record unresolved, dynamic or non-hermetic dependencies. Reproducibility claims MUST specify the exact environment and comparison method; a matching artifact digest does not independently prove source legitimacy or builder authorization.
+
+Build isolation, least privilege, ephemeral credentials, controlled network access, dependency pinning, input allowlisting and independent provenance verification are policy requirements to be evaluated, not configured in this stage. Build logs and attestations MUST have integrity, authenticity, retention and access controls independent enough to resist compromise of the builder being evaluated.
+
+### 7. Artifact identity, signing and promotion
+
+Each artifact MUST have immutable content identity (e.g. digest), media/type, version, source/build provenance, dependency manifest, signer identity and authority, signature/attestation policy version, creation time and custody history. Mutable tags, filenames, registry coordinates or release labels are references, not artifact identity.
+
+Promotion MUST be an explicit, auditable transition of the same verified artifact identity between declared stages/environments. Any rebuild, repackaging, re-signing, configuration injection or transformation creates a new artifact or derivative with its own provenance and relationship to the predecessor. Promotion MUST NOT silently substitute an artifact with the same display version but different digest.
+
+Signing validity MUST be assessed separately from signer authority, key custody, trust-root integrity, revocation state, signing policy and artifact semantics. A valid cryptographic signature does not establish that the signer was authorized, the input source was trustworthy, the artifact is safe, or the artifact corresponds to the approved change. Shared or compromised signing roots are common-mode risks and must not be treated as independent attestations.
+
+### 8. Environment separation and deployment binding
+
+Environment identity MUST be explicit and independently verifiable; names such as development, staging or production are not sufficient identity evidence. The deployment envelope MUST bind:
+- Target environment identity and boundary.
+- Artifact digest and provenance/attestation references.
+- Configuration baseline and external configuration references.
+- Deployment controller/workload identity and mandate.
+- Change approval, release authorization and effective time.
+- Migration, feature-flag and dependency state.
+- Pre/post validation, monitoring readiness and rollback reference.
+- Resulting runtime observation and downstream decision/report versions.
+
+Promotion between environments MUST preserve artifact identity unless a declared transformation creates a new linked artifact. Environment-specific configuration differences MUST be enumerated and approved. Production authorization MUST remain distinct from technical deployment capability and from D16; this stage grants neither.
+
+### 9. Rollback, revert and forward-fix readiness
+
+Rollback planning MUST identify the exact prior artifact/configuration/migration state, its provenance and trust status, data compatibility, irreversible side effects, dependency constraints, identity/key/policy changes, evidence preservation requirements and conditions under which rollback is prohibited.
+
+A rollback target MUST NOT be presumed safe merely because it was previously deployed. It may contain known vulnerabilities, revoked trust material, stale credentials, obsolete schemas, compromised dependencies or incompatible data assumptions. Revert, rollback, restore and forward-fix are distinct operations and MUST have distinct approvals, provenance and validation records.
+
+The change record MUST state rollback decision authority, prerequisites, expected effects, stop conditions, verification and recovery path. If rollback is unavailable or unsafe, this MUST be explicit before approval; an unverified rollback plan cannot be represented as a control. No rollback or deployment is executed here.
+
+### 10. Emergency changes and bypass governance
+
+Emergency changes MUST have a separately defined competent policy basis, narrow scope, explicit reason, named accountable authority, time boundary, minimum necessary access, preserved before/after state and post-change independent review. Emergency status MUST NOT erase provenance, waive constituting authority, bypass non-waivable safety/legal constraints or convert a missing approval into an approval.
+
+Any bypass, skipped review, disabled check, temporary credential, direct environment edit or out-of-band artifact movement MUST be recorded as a first-class event with actor, mandate, exact scope, duration, rationale, affected controls, compensating measures, review deadline and closure evidence. Retrospective review does not automatically legitimize an unauthorized action. Repeated emergency changes, unbounded exceptions and emergency pathways used as normal delivery MUST be flagged as governance failures.
+
+### 11. Post-change verification and assurance claim reconciliation
+
+Post-change verification MUST establish the deployed artifact and effective configuration, not merely the intended release. It MUST bind:
+- Observed artifact digest and provenance to approved change/release records.
+- Effective configuration and runtime/toolchain versions to the approved baseline.
+- Migration and data/schema state to declared compatibility and reconciliation evidence.
+- Identity, privilege, trust-root, key and policy state to approved versions.
+- Monitoring, alert, audit, retention and recovery readiness to the changed scope.
+- Test/validation evidence to exact source, configuration, artifact and environment versions.
+- Residual defects, exceptions, unavailable checks and rollback constraints.
+- Affected assurance claims, decisions, reports and downstream consumers requiring reopen or supersession.
+
+A successful deployment response, health check, green dashboard or passing test suite is not by itself proof of provenance, authorization, semantic correctness or continuing assurance validity. If observed state diverges from the approved envelope, mark the release/configuration inconsistent and restrict dependent claims as required by competent policy.
+
+### 12. Common-mode change and release failure analysis
+
+| Failure pattern | Required assurance response |
+|---|---|
+| Change approval refers to a mutable branch/tag rather than exact content | Bind approval to immutable source/change-set identity and complete dependency manifest. |
+| Approver authority is inferred from repository write permission | Require independently established mandate and scope-specific authorization. |
+| Build consumes undeclared network or mutable dependencies | Mark provenance incomplete; do not claim reproducible or controlled build inputs. |
+| Builder can alter its own logs/attestations | Require independent provenance capture and disclose shared control domain. |
+| Artifact is replaced while retaining the same release label | Detect digest mismatch; reject silent substitution and preserve both identities. |
+| Signature validates but signing authority or key custody is compromised | Keep signer authority/trust unresolved; signature alone is insufficient. |
+| Staging and production labels point to different artifact digests | Mark promotion chain broken; require artifact identity reconciliation. |
+| Environment configuration differs from approved baseline without record | Mark drift unauthorized/unknown; restrict affected assurance claims. |
+| Emergency bypass is undocumented or never expires | Treat as unresolved change-control failure; require bounded review and evidence. |
+| Rollback restores a known-vulnerable or revoked state | Reject rollback safety inference; require risk/compatibility and trust validation. |
+| Migration is irreversible but approval assumes simple rollback | Mark rollback plan inadequate; require explicit forward recovery and data boundary. |
+| Release succeeds but post-release state is not observed | Keep deployment verification pending; intended state is not observed state. |
+| Test results are reused across different source/config/artifact versions | Reject evidence binding; rerun/revalidate under authorized process for exact versions. |
+| Release report omits a configuration override or exception | Detect report divergence; preserve the complete effective configuration envelope. |
+
+Common-mode analysis MUST connect the eight Stage 136 planes to source control, build infrastructure, package/dependency supply chain, signing/key custody, artifact registry, deployment controller, environment configuration, monitoring and release publication. Multiple attestations sharing the same builder, identity, signing root, administrator or mutable input are not independent corroboration.
+
+### 13. Change/release closure criteria
+
+A change/release is CLOSED_WITHIN_SCOPE only if:
+- Exact change set, source revision, dependencies and configuration baseline are immutable and pinned.
+- Submission, review, authorization, implementation, promotion and verification roles satisfy competent separation-of-duties rules.
+- Approver authority, mandate, conflict and effective interval are independently established.
+- Direct/transitive impact, trust-boundary changes, affected claims and unknown dependencies are assessed.
+- Build provenance captures declared and consumed inputs, builder identity and output digest.
+- Artifact identity, signer authority, trust-root and promotion chain are verified within their declared limits.
+- Environment and effective configuration match the approved deployment envelope or have explicit authorized variance.
+- Emergency bypasses, exceptions and drift are enumerated, bounded and dispositioned.
+- Rollback/forward-recovery feasibility and prohibited states are explicit and validated as required.
+- Post-change evidence binds exact artifact/configuration/environment and reconciles affected assurance decisions/reports.
+- Residual risks, unavailable checks and restrictions are visible to downstream consumers.
+
+If any mandatory element is absent, the state remains PROPOSED, DEFERRED, NOT_AUTHORIZED, DEPLOYMENT_UNVERIFIED, DRIFTED or INDETERMINATE as appropriate. Merge, build, signature, promotion or service availability cannot independently close the assurance envelope.
+
+### 14. Mapping to existing assurance controls and envelopes
+
+| Control family / envelope | Change/release obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind claims, source/config/artifact versions, identity, time, lineage, decision and report references. |
+| SCG-01–SCG-20 | Preserve foundational schema, graph and temporal constraints; no execution is claimed. |
+| SCG-21–SCG-32 | Apply ownership, exception lifecycle, challenge and anti-masking to changes and bypasses. |
+| SCG-33–SCG-44 | Pin decision/report versions, attestations, rationale and reproducibility. |
+| SCG-45–SCG-58 | Preserve artifact/evidence custody, retention, transfer and immutable identity. |
+| SCG-59–SCG-72 | Analyze shared administrative, identity, key, audit, storage and orchestration control domains. |
+| SCG-73–SCG-88 | Establish submitter, approver, builder, deployer and reviewer identity/mandate/separation of duties. |
+| SCG-89–SCG-104 | Bind change approval, build, promotion, deployment, expiry and revocation to trusted time/sequence. |
+| SCG-105–SCG-120 | Reconcile expected dependencies, consumed inputs, exclusions and unavailable build/release components. |
+| SCG-121–SCG-136 | Establish source, issuer, build attestation, artifact authenticity and semantic/lineage limits. |
+| SCG-137–SCG-152 | Apply competent approval, independent review, challenge, dissent, exception and supersession controls. |
+| SCG-153–SCG-168 | Integrate drift triggers, monitoring coverage, alert provenance and post-change continuous validity. |
+| SCG-169–SCG-184 | Apply incident preservation, failure-domain, recovery trust, rollback and return-to-service constraints. |
+| CG-01–CG-07 | Extend claim closure with change impact, exact artifact/configuration identity and post-change verification. |
+| G0-01–G0-14 | Change/release specification creates no constituting authority; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable change provenance, validation and release evidence. |
+| CB-01–CB-07 | Separate source/config custody, approval, build, signing, deployment, validation and publication. |
+| AT-01–AT-10 | No build, signing, deployment, environment access, configuration mutation or release is authorized or executed. |
+| RQ-01–RQ-18 | Templates remain unissued; no approver, vendor, provider or authority is contacted or appointed. |
+| Stage 134–135 | Preserve decision/report and evidence/artifact custody references across release versions. |
+| Stage 136–137 | Analyze shared control domains and submitter/approver/builder/deployer identities. |
+| Stage 138–139 | Bind effective times, sequence, dependency universe and completeness of build/release inputs. |
+| Stage 140 | Preserve source authenticity, issuer authority, semantic validity and transformation lineage. |
+| Stage 141 | Require competent, independent change/release decisions, challenge and exception governance. |
+| Stage 142 | Require drift detection, monitoring readiness and continuing validity after change. |
+| Stage 143 | Require incident/recovery readiness, trusted rollback and independently validated return-to-service. |
+| D16 | No change/release specification grants D16, installer-design entry or production authority. |
+
+### 15. Synthetic-only change and release conformance matrix
+
+These cases are specification fixtures only. None was executed; none describes an actual repository, build, artifact, signing key, environment or release.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-185** | Approval references a mutable branch whose content changes after review. | Approval scope is no longer bound; require exact immutable change-set identity and fresh authorization. |
+| **SCG-186** | Change approver has repository access but no independently established mandate. | Change authorization remains NOT_AUTHORIZED. |
+| **SCG-187** | Build consumes an unlisted mutable package from an external source. | Build provenance is incomplete; no controlled-input/reproducibility claim. |
+| **SCG-188** | Builder generates and exclusively controls its own provenance attestation. | Disclose common control; require independent provenance verification. |
+| **SCG-189** | Artifact digest changes while the release tag and displayed version remain unchanged. | Detect substitution; reject promotion continuity and retain both artifact identities. |
+| **SCG-190** | Signature verifies but signer mandate and key custody are unknown. | Cryptographic validity does not establish authorized release provenance. |
+| **SCG-191** | Staging and production refer to different digests under one release label. | Promotion chain is broken; deployment remains unverified. |
+| **SCG-192** | Effective environment configuration contains an unapproved override. | Mark configuration drift; restrict affected claims pending competent disposition. |
+| **SCG-193** | Emergency bypass skips required review and has no expiry or post-review record. | Treat as unresolved unauthorized/exception state; no automatic retrospective approval. |
+| **SCG-194** | Rollback target restores revoked credentials and a known-vulnerable dependency. | Reject safety inference; rollback remains prohibited/unvalidated under competent policy. |
+| **SCG-195** | Database migration is irreversible but the release record claims full rollback readiness. | Rollback claim is unsupported; require explicit forward-recovery and data-impact plan. |
+| **SCG-196** | Tests pass for one source/configuration digest but are attached to another release. | Reject evidence binding; exact-version validation is missing. |
+| **SCG-197** | Deployment API reports success while observed artifact identity is unavailable. | Keep deployment verification pending; do not infer deployed artifact identity. |
+| **SCG-198** | Release report omits an effective configuration exception. | Mark report incomplete/divergent; preserve the exception and issue corrected versioned reporting. |
+| **SCG-199** | Signing key and independent provenance verifier share the same compromised administrative root. | Do not count signature and attestation as independent trust evidence. |
+| **SCG-200** | A post-release change invalidates a dependent assurance claim but the prior decision remains current. | Trigger reassessment/reopen and supersede stale claim/report versions under competent authority. |
+
+### 16. Stage 144 findings and disposition
+
+- Specified change taxonomy, exact change-set identity, authority and separation-of-duties requirements.
+- Defined impact/dependency analysis across claims, controls, trust boundaries, configuration, data, monitoring, recovery and downstream consumers.
+- Required immutable configuration baselines and explicit desired-versus-observed drift records.
+- Defined build provenance over source, dependencies, toolchain, builder identity, declared/consumed inputs and output digest.
+- Separated artifact identity, signature validity, signer authority, trust-root integrity and semantic correctness.
+- Specified same-artifact promotion, environment binding and effective-configuration reconciliation.
+- Defined rollback/revert/forward-fix governance and prohibited assuming a previously deployed state is safe.
+- Bounded emergency-change and bypass governance, including expiry, independent review and anti-normalization controls.
+- Required post-change verification against exact source/configuration/artifact/environment versions and reopening of affected assurance claims.
+- Added SCG-185–SCG-200 as synthetic-only conformance specifications. No case was executed and no live build/release/environment evidence was inspected.
+- No approver, builder, deployer, signing root, artifact, environment, policy, threshold, release target or operational procedure was selected or configured.
+- No repository build, test, signing, artifact download, deployment, release, configuration mutation or production action occurred.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.144: CROSS-PLANE CHANGE, CONFIGURATION BASELINE, BUILD/ARTIFACT PROVENANCE, SIGNING AUTHORITY, ENVIRONMENT PROMOTION, ROLLBACK, EMERGENCY-BYPASS AND POST-RELEASE VERIFICATION REQUIREMENTS SPECIFIED. SCG-185–SCG-200 SPECIFIED ONLY; NO BUILD, SIGNING, DEPLOYMENT, RELEASE OR CONFIGURATION CHANGE EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.145
+
+Perform a bounded **cross-plane assurance supply-chain, third-party dependency and external-service governance audit**: specify supplier/service identity and authority, dependency inventory and provenance, contractual/control-boundary evidence, vulnerability/advisory intake, external change notification, concentration and fourth-party risk, data handling/retention boundaries, exit/portability, continuity and independent validation of supplier attestations. Analyze dependency confusion, typosquatting, compromised maintainer/build systems, transitive trust, opaque subcontracting, stale attestations, shared trust roots and supplier exit failure. Map to CGI-01–CGI-38, SCG-01–SCG-200, CG-01–CG-07, G0/EP/CB/AT and Stage 134–144 report/custody/control-plane/identity/temporal/completeness/authenticity/decision/monitoring/incident/recovery/change-release envelopes. Documentation and GitHub main only; no package install, dependency resolution, vendor/provider contact, vulnerability scan, artifact download, contract/legal review, service access, test, D16 authorization or implementation.
