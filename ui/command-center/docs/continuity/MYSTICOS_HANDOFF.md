@@ -14137,6 +14137,214 @@ These abstract fixtures are specification cases only. None was executed; none re
 
 **Stage 17.8.25.163: CROSS-PLANE CRISIS/INCIDENT TAXONOMY, ACTIVATION AND DECLARATION AUTHORITY, COMMAND/ROLE SEPARATION/SUCCESSION, BOUNDED EMERGENCY DECISIONS, SITUATION REPORTING/DECISION CHRONOLOGY, CRISIS COMMUNICATIONS AND MESSAGE INTEGRITY, STAKEHOLDER NOTIFICATION DECISION PATHS, SUPPLIER/FOURTH-PARTY COORDINATION, INFORMATION CLASSIFICATION/EVIDENCE CUSTODY, DE-ESCALATION/HANDOFF, POST-CRISIS REVIEW AND REPORTING ANTI-GAMING SPECIFIED. SCG-489–SCG-504 SPECIFIED ONLY; NO ACTUAL CRISIS, INCIDENT, EMERGENCY DECISION, COMMUNICATION, NOTIFICATION OR RESPONSE EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
 
-### Next stage — 17.8.25.164
+## Stage 17.8.25.164 — Cross-plane workforce resilience, personnel continuity, critical-role coverage and emergency staffing governance design audit
 
-Perform a bounded **cross-plane security assurance governance workforce resilience, personnel continuity, role coverage, key-person dependency, succession readiness, competence maintenance and emergency staffing governance design audit**: define workforce/service-role population and authority, critical-role taxonomy, coverage and shift/availability models, key-person and segregation-of-duties risk, succession/deputization and handover controls, competence/authorization evidence, training and exercise requirements, fatigue/wellbeing and safe staffing constraints, access lifecycle during emergency staffing changes, contractor/agency/third-party workforce boundaries, personnel unavailability scenarios, knowledge/documentation continuity, workforce data privacy, metrics and independent assurance. Analyze single-person approval bottlenecks, unqualified deputies, stale rosters, shared credentials, emergency privilege persistence, unavailable specialists, fatigue-driven control failure, undocumented tacit knowledge, supplier personnel assumptions and staffing coverage claims without evidence. Map to CGI-01–CGI-38, SCG-01–SCG-504, CG-01–CG-07, G0/EP/CB/AT and Stage 134–163 envelopes. Documentation and GitHub main only; no personnel records, identity systems, rosters, interviews, workforce assessment, access changes, training, scheduling, supplier engagement, evidence collection, operational intervention, D16 authorization or implementation.
+### 1. Scope, authority and evidence boundary
+
+This stage specifies a bounded governance design for workforce resilience and personnel continuity across MysticOS assurance planes. It addresses role coverage, key-person dependency, succession, competence, safe staffing, emergency workforce changes, contractor boundaries and knowledge continuity. It does not assess actual personnel, identify named role holders, approve staffing levels or authorize access or operational changes.
+
+The scope is documentation-only. No personnel records, identity/access systems, HR systems, schedules, rosters, training records, supplier workforce records, interviews, telemetry, source code, configuration, runtime, host, service or organizational population was inspected. No hiring, appointment, delegation, training, scheduling, access grant/revocation, emergency staffing action, supplier engagement, evidence collection, system access, configuration change, D16 authorization or implementation occurred.
+
+Any future workforce decision requires valid constituting authority, competent decision rights, lawful purpose and proportionate evidence. This design cannot appoint a role holder or create authority. G0-05 remains the constituting-authority hard blocker.
+
+### 2. Workforce and service-role population definition
+
+- Define the population boundary across employees, executives, temporary workers, contractors, agency staff, consultants, supplier personnel, managed-service operators and other persons performing material service roles.
+- Distinguish employer, contracting entity, operational controller, data controller/processor role where applicable, access sponsor and accountable service owner; do not infer accountability from payroll or contract labels.
+- Maintain a controlled mapping from business activity and critical service to roles, skills, decision rights, minimum coverage, dependencies and authorized workforce source.
+- Include governance, security, identity/key management, infrastructure, software delivery, data stewardship, evidence custody, incident command, continuity, recovery, supplier liaison and independent assurance functions where relevant.
+- Define inclusion/exclusion criteria, population snapshot, source provenance, owner, effective interval, unknowns and reconciliation method.
+- Do not treat an unlisted role, vacant position, supplier-operated function or dormant account as proof that no operational dependency exists.
+- Separate position/role definition from named person assignment, identity, employment status, access entitlement and actual availability.
+- Protect workforce inventories and sensitive role maps using purpose limitation, minimization and need-to-know access.
+
+### 3. Critical-role taxonomy and coverage requirements
+
+- Define critical roles by business impact, decision authority, service dependency, recovery time sensitivity, scarce competence, security impact and absence of viable substitutes.
+- Distinguish critical role, key person, privileged operator, single approver, specialist, on-call responder, independent reviewer and accountable owner.
+- Specify minimum coverage by function, competency, authority, time window, geography, workload and required independence—not merely headcount.
+- Define primary, deputy and escalation coverage without assuming that a deputy has the same authority or competence as the primary role holder.
+- Model shift coverage, time zones, holidays, concurrent incidents, handover overlap, response latency and maximum sustainable workload.
+- Identify roles requiring two-person control, quorum, independent challenge or conflict separation. Do not weaken those requirements to meet nominal coverage.
+- Treat unfilled, unverified, unavailable or conflicted coverage as a visible gap, not as a satisfied roster slot.
+- Require explicit owner, criteria version, approval, review date and evidence standard for each critical-role classification.
+
+### 4. Key-person dependency and concentration risk
+
+- Identify single-person dependencies in approvals, release, recovery, cryptographic operations, security response, evidence interpretation, legal/compliance review and supplier escalation.
+- Assess concentration by unique competence, authority, credentials, undocumented knowledge, external relationships and access to irreplaceable information.
+- Distinguish key-person dependency from deliberate separation-of-duties controls; do not eliminate concentration by combining incompatible roles.
+- Define mitigation options such as documented procedures, cross-training, supervised practice, approved deputies, independent second coverage, knowledge transfer and resilient supplier arrangements.
+- Evaluate whether nominal backup personnel are actually competent, authorized, independent and available under the same disruption scenario.
+- Include simultaneous absence, regional disruption, conflict of interest, compromised identity, fatigue and supplier workforce unavailability.
+- Preserve residual concentration and uncertainty where redundancy is not feasible; do not claim resilience solely because two names appear in a roster.
+- Link concentration findings to enterprise risk and BIA/dependency models without double-counting the same underlying exposure.
+
+### 5. Succession, deputization and handover governance
+
+- Define succession triggers: planned absence, resignation, termination, incapacity, conflict, loss of access, incident, geographic disruption and sustained unavailability.
+- Separate succession nomination, competence verification, appointment, delegation, access provisioning, acceptance of handover and effective authority.
+- Require a valid mandate, defined scope, limits, duration, prohibited decisions, supervision and revocation conditions for each deputy.
+- Prevent self-appointment, automatic inheritance of privileged authority, indefinite acting roles and authority derived only from possession of credentials.
+- Define handover minimum content: open decisions, current state, assumptions, evidence links, deadlines, dependencies, exceptions, access custody, pending communications and unresolved dissent.
+- Record outgoing/incoming actors, effective time, accepted scope, outstanding tasks and independent witness/approval where required.
+- Ensure revocation and succession propagate to dependent approvals, access, signing authority, crisis command, risk acceptance and evidence attestation.
+- No appointment, succession, delegation or handover was performed.
+
+### 6. Competence, authorization and role fitness
+
+- Define role-specific competence criteria using knowledge, practical skill, experience, training, supervised performance and current authorization.
+- Separate competence evidence from employment title, seniority, certification possession, self-attestation and account entitlement.
+- Require competence verification proportionate to decision consequence, including periodic renewal and reassessment after material procedure, technology or threat changes.
+- Define supervised practice, scope limits, escalation and prohibition on unsupervised execution while competence is unverified.
+- Distinguish role authorization from technical access: neither alone proves the other.
+- Track expired credentials, lapsed training, changed duties, conflicts, restrictions and unresolved performance concerns through controlled processes.
+- Require independent competence assessment for roles that perform assurance, approval or validation of their own operational work.
+- Preserve assessment criteria, assessor competence, evidence, outcome, limitations, validity interval and appeal/correction path.
+- No person or role holder was assessed, certified, appointed or authorized.
+
+### 7. Training, exercises and knowledge transfer
+
+- Define training needs from role responsibilities, threat scenarios, service changes, incident lessons, legal/contractual obligations and continuity objectives.
+- Distinguish awareness completion, knowledge assessment, practical demonstration, supervised exercise and sustained operational competence.
+- Design role-based exercises for incident command, recovery, privileged operations, evidence custody, supplier escalation, communications and independent review.
+- Verify the ability to perform under realistic constraints, including shift handover, degraded communications, unavailable specialists and concurrent demand.
+- Capture attendance, assessment, observed performance, limitations, corrective actions and reassessment; attendance alone is not proof of competence.
+- Maintain controlled runbooks, decision trees, contact procedures, recovery knowledge and rationale so that critical work does not depend on undocumented memory.
+- Define knowledge-owner, reviewer, version, access boundary, review trigger and succession handover for critical documentation.
+- No training, exercise, interview or knowledge-transfer session was conducted.
+
+### 8. Safe staffing, fatigue and sustainable availability
+
+- Define safe staffing and workload criteria for normal operations, on-call response, sustained incidents, recovery, shift work and simultaneous service demands.
+- Consider fatigue, rest periods, maximum duty duration, rotation, cognitive load, stress, psychological safety and the ability to decline unsafe work.
+- Distinguish nominal on-call listing from reachable, rested, competent and authorized availability.
+- Provide escalation and relief paths when staffing falls below safe minimums or a person becomes impaired, unavailable or conflicted.
+- Avoid single-person continuous coverage, repeated emergency extensions and reliance on unpaid or undocumented availability.
+- Ensure staffing optimization does not compromise independent review, dual control, evidence integrity, privacy or security.
+- Define workload and fatigue information as sensitive workforce data with restricted access and retention.
+- No staffing schedule, duty period or fitness assessment was inspected or changed.
+
+### 9. Emergency staffing and privileged-access lifecycle
+
+- Define the emergency staffing request, authorizer, role scope, time limit, competence check, conflict check, access profile and evidence record before activation.
+- Separate emergency role assignment from access grant; each requires its own valid authorization and least-privilege scope.
+- Require unique identities, attributable actions, approved authentication, supervised use where appropriate and prohibition of shared credentials.
+- Define time-bounded elevation, just-in-time access, break-glass controls, session recording where lawful, independent review and automatic expiry/revocation.
+- Reconcile emergency access with role transfer, departure, incident closure, supplier offboarding and return to normal duties.
+- Preserve approval, activation, use, review, extension, revocation and verification records.
+- Prevent emergency access from becoming permanent through repeated extensions, stale exceptions or undocumented role changes.
+- No identity system or access lifecycle was inspected or changed; no access was granted, elevated or revoked.
+
+### 10. Contractor, agency and supplier workforce boundaries
+
+- Define responsibility for competence, supervision, identity proofing, confidentiality, access, safety, incident reporting, continuity and offboarding across employer and contracting boundaries.
+- Distinguish supplier attestation, contractual obligation, training record, verified competence and observed service performance.
+- Identify subcontracting, fourth-party staffing, geographic distribution, key-person concentration and supplier personnel replacement rights.
+- Define notification and approval triggers for material personnel changes affecting privileged access, critical skills, data custody or recovery capability.
+- Ensure internal accountable owners retain oversight of outsourced roles and that supplier personnel cannot self-authorize scope expansion.
+- Address evidence access, audit rights, confidentiality, retention, data transfer and exit/transition boundaries.
+- Treat unverified supplier coverage, inaccessible workforce evidence and undisclosed subcontracting as unknowns, not as satisfactory assurance.
+- No supplier personnel, agreement, roster or workforce evidence was reviewed or contacted.
+
+### 11. Personnel unavailability and workforce continuity scenarios
+
+- Model planned and unplanned absence, simultaneous absence, resignation, termination, incapacity, labor disruption, regional event, communication outage, identity compromise, conflict, specialist scarcity and supplier workforce interruption.
+- Assess whether the service can maintain minimum safe operations, make authorized decisions, preserve evidence and recover within approved business objectives.
+- Include dependencies on one individual for credentials, undocumented procedures, approval, external contacts, signing keys, recovery knowledge or evidence interpretation.
+- Define fallback paths that preserve segregation of duties, safety, privacy, security and legal constraints.
+- Specify when a role gap requires service degradation, suspension, escalation or controlled withdrawal rather than unsafe substitution.
+- Link workforce scenarios to BIA, crisis command, incident response, supplier resilience and risk treatment.
+- No workforce continuity scenario was exercised or evaluated against an actual organization.
+
+### 12. Workforce privacy, records and monitoring
+
+- Define lawful purpose, minimization, access, accuracy, correction, retention and deletion controls for workforce identity, competence, availability, performance, fatigue and health-related information.
+- Avoid collecting sensitive personal information unless necessary, authorized and protected under applicable requirements.
+- Separate operational readiness evidence from personnel performance management and prohibit repurposing without proper authority and transparency.
+- Define retention and legal-hold interfaces for appointment, training, access, handover, incident and assurance records.
+- Ensure reporting uses aggregated or minimized data where individual identity is not required.
+- Preserve source, version, timestamp, owner, access history, correction lineage and evidence confidence for workforce assurance records.
+- No personal or workforce data was accessed, collected or processed.
+
+### 13. Monitoring, metrics and independent assurance
+
+- Define denominators for critical roles, verified primary/deputy coverage, competence currency, succession readiness, single-person dependencies, emergency access expiry and supplier-role visibility.
+- Report unknown, vacant, conflicted, unavailable, stale and unverified coverage separately.
+- Measure time-to-fill, time-to-authorize, handover completeness, competence reassessment, fatigue exceptions and unresolved concentration only with controlled definitions and appropriate privacy safeguards.
+- Do not equate headcount, training completion, certification count, roster duplication or access availability with operational resilience.
+- Detect stale rosters, expired competence, orphaned role assignments, unrevoked access, duplicate identities, incompatible duties and emergency privileges beyond expiry.
+- Require independent sampling and challenge of critical-role coverage and competence evidence; management self-attestation alone is insufficient for high-consequence claims.
+- Preserve metric definition, population snapshot, exclusions, uncertainty, criteria version, source lineage and approver.
+- Prevent gaming through nominal deputies, inflated role counts, hidden vacancies, training attendance, shared accounts, indefinite acting appointments and retrospective evidence completion.
+
+### 14. Mapping to established control and stage envelopes
+
+| Control family / envelope | Workforce-resilience governance requirement |
+|---|---|
+| CGI-01–CGI-38 | Stable role/person/decision identity, provenance, version, time, scope and evidence lineage. |
+| SCG-01–SCG-20 | Workforce record schema, guarded lifecycle transitions, temporal consistency and history. |
+| SCG-21–SCG-104 | Identity, authority, delegation, role separation, succession and revocation. |
+| SCG-105–SCG-120 | Workforce/service-role population completeness, exclusions and bounded negative evidence. |
+| SCG-121–SCG-184 | Competence evidence validity, independent challenge, monitoring, drift and lifecycle propagation. |
+| SCG-185–SCG-216 | Change, supplier, contractor, fourth-party and external workforce dependencies. |
+| SCG-217–SCG-232 | Workforce privacy, classification, records, retention and legal-hold boundaries. |
+| SCG-233–SCG-280 | Critical security, engineering, operations, incident and response role competence. |
+| SCG-281–SCG-312 | Governance oversight, accountability, dependency graphs and concentration risk. |
+| SCG-313–SCG-376 | Evidence provenance, corroboration, freshness, metrics, sampling and independent verification. |
+| SCG-377–SCG-408 | Findings, corrective action, exceptions, maturity and assurance claims. |
+| SCG-409–SCG-440 | Appointment, delegation, policy authority, applicability and controlled exceptions. |
+| SCG-441–SCG-456 | External obligations, contractual workforce flow-down and notification boundaries. |
+| SCG-457–SCG-472 | Enterprise risk, acceptance authority, treatment and register integrity. |
+| SCG-473–SCG-488 | BIA, criticality, recovery objectives, dependency mapping and continuity. |
+| SCG-489–SCG-504 | Crisis command, emergency decisions, communication, notification and handoff. |
+| CG-01–CG-07 | Workforce assurance claims bounded by authority, evidence, uncertainty and independence. |
+| G0-01–G0-14 / G0-05 | Workforce design cannot create constituting authority; G0-05 remains hard blocker. |
+| EP-01–EP-09 | Future assurance requires independently challengeable role, competence, coverage and access evidence. |
+| CB-01–CB-07 | Separate role ownership, operation, evidence custody, competence assessment and independent assurance. |
+| RQ-01–RQ-18 / AT-01–AT-10 | No workforce request, interview, evidence collection, access change, training or test is authorized or executed. |
+| Stage 134–163 | Preserve reporting/custody, identity, authority, risk, BIA, crisis and recovery boundaries. |
+| D16 | Workforce continuity or emergency staffing design does not grant D16, installer-design entry, implementation or production authority. |
+
+### 15. Synthetic-only workforce resilience governance matrix
+
+These abstract fixtures are specification cases only. None was executed; none represents an actual MysticOS employee, contractor, role holder, roster, access grant or workforce decision.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-505** | A critical service has one person who alone can authorize recovery. | Record key-person concentration; require authorized independent deputy/alternative and preserve separation of duties. |
+| **SCG-506** | A deputy is listed but has no demonstrated competence or valid appointment. | Treat coverage as unverified; require competence evidence and mandate before relying on the deputy. |
+| **SCG-507** | A role roster counts a vacant position as available coverage. | Reconcile person/role/availability state; classify vacancy as a coverage gap. |
+| **SCG-508** | One individual holds command, execution, evidence custody and independent closure roles. | Identify incompatible duties; require separation or independently justified compensating oversight. |
+| **SCG-509** | An acting role inherits all privileges indefinitely after the primary holder leaves. | Reject automatic/unbounded inheritance; require scoped appointment, expiry and access review/revocation. |
+| **SCG-510** | Two deputies share one privileged account to provide apparent redundancy. | Reject shared identity; require attributable individual identities and separate authorization. |
+| **SCG-511** | Training attendance is used as proof of recovery competence. | Distinguish attendance from assessed practical competence and observed performance. |
+| **SCG-512** | A specialist is nominally on call but is already beyond safe duty limits. | Mark availability unsafe/unverified; require relief and safe escalation. |
+| **SCG-513** | Emergency access remains active after the staffing emergency ends. | Require expiry/revocation, reconciliation and independent verification of access removal. |
+| **SCG-514** | A supplier replaces a critical privileged operator without notification or competence evidence. | Treat supplier coverage as unknown; invoke authorized change/notification and assurance paths. |
+| **SCG-515** | Critical recovery steps exist only in one person's undocumented memory. | Record knowledge concentration; require controlled documentation and validated transfer. |
+| **SCG-516** | Simultaneous regional disruption removes all primary and deputy personnel from one location. | Expose correlated availability failure; assess geographically and operationally independent coverage. |
+| **SCG-517** | A handover transfers a role but omits open decisions, evidence custody and unresolved dissent. | Reject incomplete handover; require accepted structured handover and traceable custody/decision continuity. |
+| **SCG-518** | Workforce reporting counts nominal headcount but omits competence expiry and conflicts. | Reject misleading coverage metric; disclose competence, availability, authority and conflict dimensions. |
+| **SCG-519** | A workforce dashboard exposes individual fatigue/health details to broad audiences. | Apply purpose limitation, minimization, aggregation and restricted access. |
+| **SCG-520** | An independent assessor validates a role holder's own competence and operational work without challenge. | Require assessor independence and conflict controls proportionate to claim consequence. |
+
+### 16. Stage 164 findings and disposition
+
+- Specified workforce/service-role population boundaries, critical-role taxonomy, coverage models and role-to-service traceability.
+- Defined key-person concentration, succession, deputization, handover, competence and authorization evidence.
+- Specified role-based training/exercise boundaries, knowledge continuity, safe staffing and fatigue constraints.
+- Defined emergency staffing and privileged-access lifecycle without creating access or authority.
+- Specified contractor/agency/supplier workforce boundaries, unavailability scenarios, privacy, records, metrics and independent assurance.
+- Added synthetic-only SCG-505–SCG-520. No fixture was executed; no actual personnel, role, competence, roster, succession, staffing, training, access or supplier-workforce assessment occurred.
+- No personnel records, identity systems, HR systems, schedules, rosters, training records, supplier workforce data, interviews, telemetry, source code, configuration, runtime, host, service or organizational population was inspected.
+- No hiring, appointment, delegation, training, scheduling, access grant/revocation, emergency staffing action, supplier engagement, evidence collection, operational intervention, system access, configuration change, D16 authorization or implementation occurred.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain request templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection, external/host/provider query or CI activity occurred.
+
+**Stage 17.8.25.164: CROSS-PLANE WORKFORCE POPULATION, CRITICAL-ROLE TAXONOMY/COVERAGE, KEY-PERSON CONCENTRATION, SUCCESSION/DEPUTIZATION/HANDOVER, COMPETENCE/AUTHORIZATION, TRAINING/KNOWLEDGE CONTINUITY, SAFE STAFFING/FATIGUE, EMERGENCY STAFFING/PRIVILEGED-ACCESS LIFECYCLE, CONTRACTOR/SUPPLIER WORKFORCE BOUNDARIES, UNAVAILABILITY SCENARIOS, WORKFORCE PRIVACY, METRICS AND INDEPENDENT ASSURANCE SPECIFIED. SCG-505–SCG-520 SPECIFIED ONLY; NO ACTUAL PERSONNEL, ROLE, COMPETENCE, ROSTER, STAFFING, ACCESS OR SUPPLIER-WORKFORCE ASSESSMENT EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.165
+
+Perform a bounded **cross-plane organizational knowledge governance, critical information asset inventory, knowledge capture/transfer, records of decision, operational documentation integrity, retention and institutional-memory continuity design audit**: define knowledge domains and ownership, critical knowledge asset taxonomy, authoritative-source hierarchy, controlled documentation lifecycle, tacit/explicit knowledge risk, provenance/versioning, decision rationale and institutional memory, runbook/procedure validation, access and classification, retention/disposition, legal-hold interfaces, knowledge transfer and succession, searchability/discoverability, stale/conflicting content detection, supplier-held knowledge and exit/transition obligations, metrics and independent assurance. Analyze undocumented operational dependencies, contradictory runbooks, copied procedures with divergent versions, unowned documents, obsolete recovery instructions, missing decision rationale, knowledge loss after personnel departure, inaccessible supplier documentation, retention conflicts, uncontrolled exports and search indexes treated as authoritative records. Map to CGI-01–CGI-38, SCG-01–SCG-520, CG-01–CG-07, G0/EP/CB/AT and Stage 134–164 envelopes. Documentation and GitHub main only; no actual knowledge repository, personnel records, operational documents, interviews, supplier engagement, evidence collection, records disposition, access changes, D16 authorization or implementation.
