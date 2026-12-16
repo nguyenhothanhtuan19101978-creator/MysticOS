@@ -19279,3 +19279,15 @@ All prior invariants remain unchanged: G0-01–G0-14 OPEN; G0-05 HARD BLOCKER; G
 
 **Next action:** select the next governance-assurance domain only from a remaining documented gap and under a separately bounded instruction. Stage 196 grants no organizational change, consultation, workforce, adoption, transition, delivery or implementation authority.
 
+### Stage 17.8.25.197 — Governance assurance stage portfolio overlap, boundary, supersession and traceability reconciliation audit
+
+Stage 197 defines a controlled documentary method for identifying exact-duplicate candidates, partial overlaps, complementary specializations, shared prerequisites, conflicts and supersession candidates without destructive consolidation. It applies Stage 175–180 portfolio/backlog/state-integrity rules to Stages 189–196.
+
+Key boundary disposition: Stage 191 remains the broad organizational-change/restructuring/continuity specification; Stage 196 is retained as a focused adoption, capability-transfer and sustained-use specialization. Their shared terms constitute partial overlap, not proven exact duplication or supersession. Stage 192 already specifies organizational culture, ethical conduct, speak-up safeguards and conduct risk; no duplicate culture/ethics Stage 197 is created. Stage 189/190/193/194/195 retain their respective primary authority for role architecture, capacity, financial stewardship, benefits and project/programme delivery.
+
+Detailed controls and synthetic cases SCG-1033–SCG-1048: [STAGE_17.8.25.197_STAGE_PORTFOLIO_OVERLAP_BOUNDARY_RECONCILIATION.md](STAGE_17.8.25.197_STAGE_PORTFOLIO_OVERLAP_BOUNDARY_RECONCILIATION.md).
+
+SCG-1033–SCG-1048 are synthetic-only. No actual register reconciliation, independent audit, control-effectiveness review, authority decision, evidence collection, gate closure or operational change occurred. All G0/EP/CB/RQ/AT/D16 invariants remain unchanged; G0-05 remains the hard blocker; installer-design entry remains BLOCKED; implementation/install remains NOT AUTHORIZED; production activation remains BLOCKED.
+
+**Next action:** select the next governance-assurance topic only after the remaining documentary mapping gaps are identified; do not derive a new stage from chronology or repeat a domain already specified.
+
