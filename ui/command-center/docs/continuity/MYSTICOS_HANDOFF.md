@@ -9129,3 +9129,230 @@ These cases are specification fixtures only. None was executed; none describes a
 ### Next stage — 17.8.25.141
 
 Perform a bounded **cross-plane assurance decision, challenge and disposition governance audit**: specify claim-level decision records, evidence-to-decision traceability, reviewer eligibility and independence, challenge/appeal pathways, conflict-of-interest controls, dissent preservation, decision thresholds and rationale versioning, exception/waiver boundaries, reopen triggers, supersession and non-retroactive correction. Analyze rubber-stamping, authority laundering, reviewer collusion, quorum capture, selective challenge, appeal suppression, threshold drift and decision/report divergence as common-mode governance failures. Map to CGI-01–CGI-38, SCG-01–SCG-136, CG-01–CG-07, G0/EP/CB/AT and Stage 134–140 report/custody/control-plane/identity/temporal/completeness/authenticity envelopes. Documentation and GitHub main only; no appointment or selection of decision-makers, reviewer, quorum, authority, jurisdiction, threshold or policy; no request issuance, evidence acquisition, tests, D16 authorization or implementation.
+
+
+## Stage 17.8.25.141 — Cross-plane assurance decision, challenge and disposition governance
+
+### 1. Scope and governance boundary
+
+This stage specifies the governance controls required to convert a bounded claim/evidence assessment into a traceable assurance decision, including challenge, dissent, exception handling, appeal/reconsideration, reopening and supersession. It defines decision-record properties and failure controls; it does not establish who has authority to decide, appoint reviewers, set quorum, select a jurisdiction, define policy thresholds or issue any operational approval.
+
+A decision record is an auditable statement that a named competent authority made a bounded disposition under a pinned mandate and criteria. A workflow state, majority vote, signature, meeting minute, automated score or report status does not independently establish authority or correctness. Where authority, mandate, criteria or reviewer eligibility is unestablished, the decision state MUST remain NOT_AUTHORIZED, NOT_ASSESSED or INDETERMINATE as applicable.
+
+### 2. Claim-to-decision traceability envelope
+
+Every assurance decision MUST bind:
+- Stable decision ID, immutable version, status, creation/approval/effective times and supersession relation.
+- Exact claim ID/version, proposition, subject/object/version, scope, time boundary and intended use.
+- Evidence manifest/version and exact evidence node IDs/digests, including supporting, contradicting, unavailable, excluded and superseded items.
+- Evidence properties assessed under Stage 140: integrity, authenticity, issuer authority, semantic validity, contextual relevance, admissibility criteria and claim-specific sufficiency.
+- Dependency/lineage graph version, shared ancestors, common-mode risks, acquisition/custody references and unresolved gaps.
+- Applicable criteria/policy/threshold versions, source of authority, effective interval and any interpretation guidance.
+- Decision-maker identity, role, mandate/delegation chain, eligibility, conflict declaration and authorization evidence.
+- Reviewer/challenger identities, roles, independence basis, scope of review and recorded limitations.
+- Quorum rule/version and participation record where quorum is legitimately required; no quorum may be inferred from attendance count alone.
+- Decision outcome, rationale, alternatives considered, counterevidence, dissent, conditions, exceptions and prohibited inferences.
+- Challenge/appeal history, response deadlines as defined by competent policy, disposition, reopen triggers and closure evidence.
+- Report/export versions and cryptographic/integrity references sufficient to bind the rendered decision to the canonical record.
+
+No decision may refer only to a mutable dashboard, current file path, unversioned evidence bundle or aggregate status. Decision-to-report consistency MUST be independently checkable against the canonical decision version and its evidence/criteria dependencies.
+
+### 3. Decision lifecycle and state semantics
+
+Use explicit, non-collapsing states:
+- **DRAFT:** prepared but not approved; no authorization effect.
+- **SUBMITTED_FOR_REVIEW:** complete package submitted to an identified review process; submission does not prove reviewer eligibility.
+- **REVIEW_IN_PROGRESS:** review has begun under a pinned scope; no outcome implied.
+- **CHALLENGED:** a material challenge is recorded and awaits disposition.
+- **DISPUTED:** material disagreement or unresolved dissent remains.
+- **CONDITIONALLY_DISPOSITIONED:** a competent authority records a bounded outcome subject to explicit conditions; conditions are not silently treated as satisfied.
+- **APPROVED_WITHIN_SCOPE:** competent authority and required independent controls are established and the exact bounded claim is approved under pinned criteria.
+- **REJECTED_WITHIN_SCOPE:** competent authority records a reasoned rejection for the stated scope; this does not prove the opposite proposition.
+- **DEFERRED:** decision is withheld pending named missing evidence, authority or resolution.
+- **EXCEPTION_GRANTED_WITHIN_SCOPE:** only when competent authority grants a specific, time-bounded, non-transferable exception under an established exception policy.
+- **REOPENED:** a previously dispositioned decision is reopened by a valid trigger and authorized process; the prior version remains immutable.
+- **SUPERSEDED:** a new decision version replaces the current operational reference while preserving prior versions and their historical validity intervals.
+- **WITHDRAWN:** a competent authority withdraws the decision prospectively or within a specified scope; historical record remains.
+- **NOT_AUTHORIZED / NOT_ASSESSED / INDETERMINATE:** authority, assessment or evidence basis is missing or unresolved.
+
+State transitions MUST be explicit, guarded by authority and criteria, timestamped and recorded as append-only events. No transition may be inferred from document presence, elapsed time, silence, a green status indicator or successful report generation.
+
+### 4. Reviewer eligibility, independence and conflict-of-interest controls
+
+Reviewer eligibility MUST be evaluated against an independently established mandate, competence/scope, effective interval, access authorization, required independence, conflict-of-interest policy and any recusal constraints. Authentication proves control of an identity credential only within its assurance model; it does not prove competence, independence or mandate.
+
+The decision record MUST disclose:
+- Direct and indirect participation in evidence creation, acquisition, transformation, custody, source administration, trust administration or claim authorship.
+- Financial, organizational, familial, contractual, supervisory or other interests defined by the competent conflict policy.
+- Shared management, identity, key, audit, reporting, funding and operational control dependencies.
+- Prior decisions or incentives that could bias review, including self-review or approval of one's own work.
+- Recusal, replacement and independent-review rationale, without exposing protected personal information beyond authorized need.
+
+Separation of duties is substantive, not a count of different usernames. Multiple identities controlled by one principal, common administrators, shared signing authority or common incentives may create one effective control domain. Independence claims MUST identify the threat model and evidence for separation. Where independence cannot be established, record the limitation and prohibit claims requiring independent review.
+
+### 5. Challenge, appeal and dissent preservation
+
+A challenge mechanism MUST permit an eligible participant to identify a specific proposition, evidence node, criterion, authority, procedure, conflict or reasoning defect and link it to supporting material. The challenge record MUST preserve:
+- Challenger identity/role and eligibility basis (or a protected anonymous channel with controlled verification, if a competent policy provides one).
+- Challenged decision and exact version, issue category, proposition and affected scope.
+- Grounds, supporting/counterevidence references, uncertainty and requested remedy.
+- Receipt time, acknowledgement, routing, access restrictions and procedural status.
+- Response, decision authority, rationale, evidence considered and any independent review.
+- Dissenting view verbatim or as a faithful, attributed, versioned record, subject to lawful confidentiality constraints.
+- Closure rationale, residual disagreement, appeal route and reopening trigger.
+
+A challenge cannot be silently discarded, merged into an unrelated issue or marked resolved solely because a response was sent. A response must address each material ground. Appeal is a distinct review path with defined scope and independence; it is not merely resubmission to the same decision-maker without a recorded reason. Dissent is preserved even when the final outcome is unanimous after resolution; historical disagreement must not be rewritten as agreement.
+
+### 6. Decision thresholds, rationale and policy versioning
+
+Thresholds, quorum, voting rules, evidence standards, deadlines and escalation criteria are policy decisions belonging to competent authority. This stage defines control requirements only and selects no values.
+
+Each decision MUST pin the exact criteria and threshold version applied, its authority source, effective interval and interpretation. Any change to criteria MUST be versioned, reasoned and prospective unless a competent authority explicitly establishes a lawful correction rule. Threshold changes MUST NOT be applied retroactively to make an earlier decision appear compliant. Reassessment under new criteria creates a new decision version linked to, but not overwriting, the historical decision.
+
+Rationale MUST explain how each material claim requirement was treated, how counterevidence and uncertainty affected the outcome, why alternatives were accepted/rejected, and which conditions or exceptions remain. A numerical score or vote count cannot replace a reasoned claim-specific disposition. Threshold drift, selective application and post hoc criteria changes MUST be detectable through policy/version lineage.
+
+### 7. Exception and waiver governance
+
+An exception/waiver MUST NOT waive constituting authority, conceal missing evidence, convert an unverified claim into a verified one, erase a conflict, manufacture reviewer independence or bypass a mandatory legal/safety constraint. Only a competent authority under an independently established policy may grant a permissible exception.
+
+A valid exception record MUST state:
+- Exception ID/version and exact requirement/control affected.
+- Reason, risk assessment, alternatives and why ordinary compliance is unavailable.
+- Scope, systems/claims/subjects affected, start/end/effective interval and non-transferability.
+- Granting authority and mandate, independent review, conflict declaration and approval trace.
+- Compensating controls, monitoring, owner, expiry and revocation/review triggers.
+- Explicit residual risk, prohibited uses and claims that remain unestablished.
+- Challenge/appeal route and evidence required to close or renew the exception.
+
+Exceptions MUST be enumerated, time-bounded and reviewed. Expiry MUST NOT silently extend. Repeated renewals, broad scope, retrospective approval, self-approved waivers and exception stacking MUST be flagged for independent challenge. An exception changes a permitted process only within its authority; it does not alter underlying evidence truth or assurance status.
+
+### 8. Reopen, correction, withdrawal and supersession
+
+Reopen triggers MUST include, as applicable: newly discovered material evidence; source/issuer authority change; credential or trust-root compromise/revocation; parser/schema/lineage defect; changed temporal boundary; newly identified common-mode dependency; material challenge/appeal; conflict-of-interest discovery; threshold/policy correction; custody/integrity failure; or divergence between canonical decision and published report.
+
+A reopen event MUST bind the trigger, discovery time, affected claim and decision versions, initiating authority, scope, impact assessment and immediate restrictions. The earlier decision remains preserved and labelled with its historical status; it is not edited to simulate that the new information was previously known.
+
+Correction MUST distinguish clerical correction, evidence correction, policy correction and substantive disposition change. Every correction creates an immutable event and, where material, a new version with before/after references and rationale. Withdrawal and supersession MUST state prospective/retrospective effect only where a competent rule authorizes it. Downstream reports and consumers MUST be notified through an auditable process; no silent replacement or stale-current-pointer ambiguity is permitted.
+
+### 9. Decision/report divergence and publication controls
+
+The canonical decision record is authoritative only if its own provenance, authority and integrity are established. Each rendered report/export MUST bind the decision ID/version, claim/evidence manifest versions, policy/criteria version, publication time and renderer/schema version. Reconciliation MUST detect:
+- Report refers to a different decision version than the canonical record.
+- Summary omits a condition, dissent, challenge, exception or material counterevidence.
+- Dashboard status is newer/older than the published decision.
+- Superseded or withdrawn decision remains presented as current.
+- A report is regenerated with changed data but retains an old decision identifier.
+- Redaction or access filtering changes the apparent outcome without a disclosure record.
+
+Public or downstream summaries MUST preserve scope and limitations and must not promote DRAFT, DEFERRED, DISPUTED, NOT_AUTHORIZED or INDETERMINATE into approval language. Corrections propagate as new versioned publications; prior outputs remain traceable and are marked superseded/withdrawn as appropriate.
+
+### 10. Common-mode governance failure analysis
+
+| Failure pattern | Required assurance response |
+|---|---|
+| Reviewer rubber-stamps without claim/evidence traceability | Require issue-by-issue review record and evidence/criteria references; no approval inferred from signature alone. |
+| Decision-maker's authority is asserted only in the decision itself | Authority remains unestablished; require independent mandate and delegation provenance. |
+| Multiple reviewers are controlled by one principal or supervisor | Disclose effective control domain; do not count identities as independent reviewers. |
+| Quorum is captured through conflicted or ineligible participants | Recompute only under pinned competent quorum rules; preserve invalid participation and defer if unmet. |
+| Material challenge is selectively omitted from the agenda or record | Preserve challenge receipt and routing history; mark disposition incomplete. |
+| Appeal returns to the same conflicted decision-maker without safeguards | Mark independence unresolved; require authorized independent path or record why unavailable. |
+| Dissent is rewritten as consensus in the final report | Preserve attributed dissent and report divergence; issue corrected version. |
+| Threshold is changed after outcome is known | Preserve prior criteria; flag retroactive threshold drift and require a new authorized decision. |
+| Waiver is self-approved, indefinite or broader than its mandate | Exception invalid/unestablished; do not treat control as satisfied. |
+| Reopen trigger is suppressed to protect a prior approval | Preserve discovery and suppression evidence; reopen under competent authority. |
+| New decision overwrites historical decision | Reject destructive update; retain append-only version/supersession chain. |
+| Dashboard/report differs from canonical disposition | Mark publication inconsistent; prevent stale or stronger approval claims. |
+| Exception stacking masks multiple mandatory failures | Evaluate cumulative residual risk and mandatory non-waivable constraints; do not aggregate away gaps. |
+
+Common-mode analysis MUST map decision authority, appointing/constituting authority, reviewer pool, management chains, identity and access systems, policy authors, evidence custodians, reporting pipelines, challenge channels and publication administrators across the eight Stage 136 planes. Separation by organizational chart alone is insufficient when control, incentives or infrastructure are shared.
+
+### 11. Decision closure criteria and auditability
+
+A decision is CLOSED_WITHIN_SCOPE only if:
+- The exact claim, evidence manifest, dependency graph and criteria versions are pinned.
+- Decision-maker authority and mandate are independently established for the decision scope and time.
+- Required reviewer eligibility, independence, conflicts and quorum are established under the competent rules.
+- Material evidence, counterevidence, uncertainty and challenges are accounted for.
+- Dissent, appeal and exception states are faithfully preserved and resolved or explicitly remain open with bounded consequences.
+- Rationale addresses every mandatory criterion and explains conditions, limitations and prohibited inferences.
+- Reopen triggers, expiry/review dates and downstream publication controls are defined.
+- Canonical decision and rendered reports reconcile to the same immutable versions.
+- Independent challenge of the decision record and its lineage is complete where required.
+
+If any mandatory element is absent, the state remains DEFERRED, DISPUTED, NOT_AUTHORIZED or INDETERMINATE. A recorded approval does not close unrelated G0/EP/CB/AT gates or grant D16.
+
+### 12. Mapping to existing assurance controls and envelopes
+
+| Control family / envelope | Decision-governance obligation |
+|---|---|
+| CGI-01–CGI-38 | Bind claim, evidence, identity/authority, time, lineage, decision version and report references to graph/schema invariants. |
+| SCG-01–SCG-20 | Preserve foundational schema, graph and temporal constraints; no execution is claimed. |
+| SCG-21–SCG-32 | Apply ownership, exception lifecycle, challenge, anti-masking and reopen controls. |
+| SCG-33–SCG-44 | Pin canonical decision/report versions, reviewer attestations, rationale, redaction and reproducibility. |
+| SCG-45–SCG-58 | Preserve immutable evidence/custody references and audit trails used by decisions. |
+| SCG-59–SCG-72 | Disclose shared administrative, identity, key, audit, storage and orchestration control domains. |
+| SCG-73–SCG-88 | Establish decision-maker/reviewer identity, mandate, delegation, eligibility and separation of duties. |
+| SCG-89–SCG-104 | Bind decision, challenge, expiry, revocation and reopen events to trusted time/sequence evidence. |
+| SCG-105–SCG-120 | Keep completeness limitations and unresolved inventory gaps visible in decision rationale. |
+| SCG-121–SCG-136 | Preserve authenticity, authority, semantic, lineage and admissibility limitations in claim decisions. |
+| CG-01–CG-07 | Add claim-to-decision traceability, reviewer independence, challenge disposition, dissent and versioned closure evidence. |
+| G0-01–G0-14 | Decision authority depends on competent constituting instruments; G0-05 remains blocking. |
+| EP-01–EP-09 | Require independently challengeable decision records, reproducibility, reviewer independence and closure evidence. |
+| CB-01–CB-07 | Separate decision authority, evidence custody, policy administration, reviewer, challenge channel and publication control. |
+| AT-01–AT-10 | No live appointment, approval, challenge request, exception grant, source access or operational action is authorized or executed. |
+| RQ-01–RQ-18 | Templates remain unissued; no person or authority is contacted or appointed. |
+| Stage 134 report/decision envelopes | Preserve canonical decision identity/version, rationale, reviewer attestations and report consistency. |
+| Stage 135 evidence/custody envelopes | Keep immutable evidence/custody history supporting each decision version. |
+| Stage 136 custody/control-plane envelopes | Analyze common-mode control over decision, evidence, audit and publication planes. |
+| Stage 137 identity/authorization envelopes | Separate identity authentication, mandate, reviewer eligibility and authorization. |
+| Stage 138 temporal envelopes | Pin effective intervals, decision/challenge/reopen ordering, expiry and revocation propagation. |
+| Stage 139 completeness envelopes | Carry denominator, exclusions, unavailable sources and unresolved inventory gaps into decision scope. |
+| Stage 140 authenticity/semantic envelopes | Carry provenance, issuer authority, parser/lineage, conflict and admissibility limitations into claim disposition. |
+| D16 | No governance specification grants D16, installer-design entry or production authority. |
+
+### 13. Synthetic-only decision-governance conformance matrix
+
+These cases are specification fixtures only. None was executed; none describes an actual authority, reviewer, decision, policy, quorum, appeal or exception.
+
+| ID | Synthetic scenario | Required outcome |
+|---|---|---|
+| **SCG-137** | A signed approval contains no independently verifiable mandate for the decision-maker. | Keep NOT_AUTHORIZED; signature does not establish decision authority. |
+| **SCG-138** | Reviewer approves a claim but the review record omits the evidence manifest and criteria version. | Decision traceability is incomplete; do not close assurance. |
+| **SCG-139** | Two reviewer accounts are controlled by the same effective principal. | Count as one control domain for independence analysis; disclose common control. |
+| **SCG-140** | A conflicted participant is counted toward quorum under an undocumented rule. | Quorum is unestablished; defer pending competent rule and eligibility review. |
+| **SCG-141** | A material challenge is received but omitted from the decision packet. | Mark disposition incomplete/challenged; preserve receipt and routing evidence. |
+| **SCG-142** | Appeal is assigned to the original decision-maker despite a recorded conflict. | Appeal independence remains unestablished; do not mark appeal closed. |
+| **SCG-143** | Final report rewrites a recorded dissent as unanimous agreement. | Detect divergence; preserve dissent and issue a corrected versioned report. |
+| **SCG-144** | Evidence threshold is lowered after results are known and applied to the old decision. | Flag retroactive threshold drift; retain old criteria and require a new authorized decision. |
+| **SCG-145** | Exception is approved by its beneficiary without independent authority or expiry. | Exception is unestablished/invalid within the assurance model; mandatory control remains open. |
+| **SCG-146** | Multiple narrow waivers cumulatively bypass a mandatory non-waivable requirement. | Detect exception stacking; prohibit aggregate waiver of mandatory constraints. |
+| **SCG-147** | New evidence triggers reopening, but the prior approval is overwritten in place. | Reject destructive mutation; preserve prior decision and append reopen/new version. |
+| **SCG-148** | A decision is superseded but an older dashboard still displays it as current. | Mark publication stale/inconsistent; reconcile consumer views and retain history. |
+| **SCG-149** | A challenge is marked resolved solely because an acknowledgement was sent. | Challenge remains open until each material ground has a reasoned disposition. |
+| **SCG-150** | Reviewer eligibility expires before the effective decision time. | Reviewer eligibility is not established for that decision; reopen/defer as competent policy requires. |
+| **SCG-151** | A report omits an exception condition while retaining the canonical decision identifier. | Detect report/decision divergence; prohibit unqualified approval representation. |
+| **SCG-152** | A decision is procedurally complete but a mandatory evidence property remains INDETERMINATE. | Claim cannot close; procedural completion does not cure evidence insufficiency. |
+
+### 14. Stage 141 findings and disposition
+
+- Specified an immutable claim-to-decision traceability envelope binding exact claims, evidence manifests, dependency graphs, criteria, authority, reviewers, rationale, challenges, dissent, exceptions and report versions.
+- Defined explicit decision lifecycle states and prohibited inferring approval from silence, elapsed time, document presence, signatures or dashboard indicators.
+- Separated identity authentication from decision authority, reviewer eligibility, competence, independence and conflict-of-interest assessment.
+- Specified challenge and appeal records, material-ground response requirements, dissent preservation and independent appeal controls.
+- Required pinned decision thresholds, quorum and policy versions; prohibited retroactive threshold drift and post hoc criteria substitution.
+- Defined bounded exception/waiver requirements, non-waivable boundaries, expiry, revocation and exception-stacking analysis.
+- Defined reopen triggers, immutable corrections, withdrawal, supersession and downstream publication reconciliation.
+- Analyzed rubber-stamping, authority laundering, reviewer collusion, quorum capture, selective challenge, appeal suppression, dissent erasure, threshold drift and decision/report divergence.
+- Added SCG-137–SCG-152 as synthetic-only conformance specifications. No case was executed and no real decision, authority, reviewer or policy was inspected.
+- No decision-maker, reviewer, quorum, authority holder, jurisdiction, threshold, policy, exception or appointment was selected, validated or created.
+- No request was issued, evidence acquired, challenge/appeal filed, exception granted, approval made, account accessed or operational decision executed.
+- No tests/gates, implementation, source/config/manifest/runtime, service/SCM/network/data, backup/restore or CI activity occurred. D16 remains NOT GRANTED.
+- G0-01–G0-14 remain OPEN; G1 remains unevaluated; EP-01–EP-09 remain OPEN; CB-01–CB-07 remain SPECIFIED/MAPPED only; RQ-01–RQ-18 remain templates, not issued; AT-01–AT-10 remain NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- G0-05 constituting-authority bootstrap remains the hard blocker. Installer-design entry remains **BLOCKED**; implementation/install remains **NOT AUTHORIZED**; production activation remains **BLOCKED**.
+- No Machine 2 inspection or external/host/provider/legal-system query occurred.
+
+**Stage 17.8.25.141: CROSS-PLANE ASSURANCE DECISION, REVIEWER INDEPENDENCE, CHALLENGE/APPEAL, DISSENT, THRESHOLD VERSIONING, EXCEPTION/WAIVER, REOPEN/SUPERSESSION AND DECISION/REPORT CONSISTENCY REQUIREMENTS SPECIFIED. SCG-137–SCG-152 SPECIFIED ONLY; NO REAL AUTHORITY, REVIEWER, DECISION, POLICY OR OPERATIONAL APPROVAL CREATED; NO CHALLENGE, APPEAL OR EXCEPTION EXECUTED. NO GATE CLOSED. INSTALLER-DESIGN ENTRY: BLOCKED. IMPLEMENTATION/INSTALL: NOT AUTHORIZED. PRODUCTION ACTIVATION: BLOCKED.**
+
+### Next stage — 17.8.25.142
+
+Perform a bounded **cross-plane assurance lifecycle, monitoring and continuous-validity governance audit**: specify post-decision validity conditions, periodic and event-triggered reassessment, evidence/authority/policy drift detection, control-health indicators, alert provenance, incident escalation, monitoring coverage/denominators, stale-status prevention, operational suspension criteria and audit-retention requirements. Analyze silent control degradation, alert suppression, monitoring blind spots, stale approvals, unbounded validity periods, metric gaming and common-mode monitoring failure. Map to CGI-01–CGI-38, SCG-01–SCG-152, CG-01–CG-07, G0/EP/CB/AT and Stage 134–141 report/custody/control-plane/identity/temporal/completeness/authenticity/decision envelopes. Documentation and GitHub main only; no live monitoring, telemetry, source/provider query, threshold selection, alert configuration, incident action, approval, D16 authorization, tests or implementation.
