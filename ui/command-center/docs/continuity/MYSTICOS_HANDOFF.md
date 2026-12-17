@@ -5,6 +5,82 @@
 Resume work after moving to another machine without repeating completed work,
 losing local changes, or weakening approved architecture and evidence requirements.
 
+## Current continuity checkpoint — 2026-12-17 — MysticOS source-based assessment and next priorities
+
+### Repository identity and evidence boundary
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Branch reviewed: `main`.
+- Exact GitHub `main` HEAD at this assessment: `b4a15b8977a1db47c6eabfc10022bab35dfdcc8e` (2026-12-17 14:06:27 UTC), commit `docs(continuity): add Stage 331 Stage 263-193 cross-audit`.
+- The Stage 331 commit changed one continuity Markdown artifact; it did not change runtime source.
+- This is a source/documentation review, not a fresh execution of ESLint, TypeScript, Vitest, build, architecture scan, deployment, host inspection or production runtime verification. Historical machine-supplied test results remain SHA- and date-bound.
+- Reviewed source/configuration at the inspected `main` state included the root README, command-center package manifest, Development Protocol, Production API Route Inventory, Reality Evidence Contract, verifier README, application bootstrap, communication bootstrap, Reality Proof providers/exchange, Vite configuration, Mystic Number Lab durable-run persistence, lottery capture Worker/runtime/XOSOMB Worker, SQLite checkpoint archive provider, TypeScript/Vitest configuration and verification scripts.
+
+### Product and architecture assessment
+
+MysticOS has a substantial modular TypeScript application foundation and a clear direction across Command Center/AI workflows, Council/governance, identity/access, Reality Proof/evidence, Mystic Number Lab/Lottery Evidence Capture, Excel services and operational tooling. Repository presence must not be represented as proof that every capability is integrated, enabled or production-approved; the root README explicitly preserves that distinction.
+
+The strongest source-backed engineering themes are:
+
+- Evidence integrity and trust separation: artifact integrity, runtime attestation, target binding and freshness are distinct dimensions; producer-supplied flags and hashes alone are not treated as trusted runtime authority.
+- Durable state discipline: Mystic Number Lab documents request identity, leases, fencing, append-only snapshots, idempotent replay and artifact-to-snapshot integrity. Its IndexedDB durability is bounded to the browser profile/origin and is not server-side or cross-device persistence.
+- Capture/recovery safety: at this `main` SHA, `LotteryEvidenceCaptureWorker.capture()` uses `lottery-worker.capture` plus `capture.worker.direct`; direct checkpoint recovery uses `checkpoint.recovery`; runtime capture uses `lottery-worker.runtime-capture` plus `capture.worker.runtime`; and `XosombCaptureExecutionWorker.execute()` uses `xosomb.capture` plus `capture.xosomb.direct`. These are source-inspection findings only; no tests were run in this assessment.
+- Build provenance direction: the package `build` script runs TypeScript/Vite and then build-integrity and build-provenance generation/verification steps. This is stronger than treating a successful Vite build alone as release evidence.
+
+Assessment boundary: the repository is a technically ambitious internal platform foundation with meaningful trust, persistence and governance primitives. It is not established here as a fully integrated, independently verified or production-operational Enterprise AI Operating System. The largest gap is proving a bounded, end-to-end vertical slice across application composition, trusted identity, evidence capture/verification, durable decision/evidence records, operations and recovery.
+
+### Production and verification blockers
+
+- `docs/PRODUCTION_API_ROUTE_INVENTORY.md` remains **inventory-only; no production routes approved**. It says browser/public API routes are denied pending separate route-by-route review; internal Node services remain loopback-only; Vite-only middleware is not a production service boundary.
+- The Reality Proof verifier README says the verifier is not production-ready until its deployment checklist is satisfied. Documented gaps include deployment-level SSRF/network egress protection, rate limiting, TLS, service identity/authorization beyond a shared bearer token, key/secret rotation, monitoring, and persistent/shared nonce-store requirements for multi-worker or multi-host operation.
+- `MysticOSApplicationBootstrap.ts` has conditional Reality Proof provider wiring: the HTTP provider is passed only when the development or production server-bridge environment flag is enabled; otherwise the default `bootCommunication()` path is retained. This is conditional integration, not evidence that the required production verifier configuration, trusted keys, endpoint, route approval or runtime are present.
+- `REALITY_EVIDENCE_CONTRACT.md` contains a stale/overbroad statement that the application bootstrap calls `bootCommunication()` without a verification provider. The current source has the conditional provider branch described above. Reconcile this contract document against exact source and configuration before relying on that statement; do not infer that the conditional production bridge is deployed.
+- `vitest.config.ts` excludes 18 named `tests/spatial/reality` modules. A default `vitest run` therefore does not establish execution of those excluded modules or full inventory coverage.
+- `tsconfig.app.json` does not enable TypeScript `strict`; ESLint uses the recommended TypeScript configuration rather than a type-aware strict configuration. Treat these as improvement opportunities requiring an incremental compatibility plan, not as proof of an existing build failure.
+- `scripts/verify.ps1` runs whitespace check, changed-file Prettier, TypeScript project build, bare Vite build and Vitest. It does not run ESLint or `architecture:scan`; it also does not invoke the package `build` script's full build-integrity/provenance chain. Report these gates separately and only when actually run.
+- The dated 2026-12-11 quiescence checkpoint below records source state at SHA `467df0d...`. Its list of missing Worker/runtime/XOSOMB wrappers and its archive-restore nested-participant description must not be treated as current without revalidation. Current source inspection confirms the Worker/runtime/XOSOMB wrappers above; `SqliteLotteryEvidenceCaptureAuditCheckpointArchiveProvider.restoreCanonicalEntries()` currently calls its internal `appendCore()`, not the public `append()`. This observation requires a fresh policy/test audit before declaring the historical manifest-v2 compatibility blocker either active or resolved. Do not change manifest identities, auto-migrate or bypass policy based on this spot check.
+
+### Delivery cadence observation
+
+A GitHub commit-search snapshot of the 100 latest returned commits on 2026-12-17 showed documentation-only commit messages (`docs(...)` / `docs:`). The inspected Stage 331 commit also adds only one Markdown file. This demonstrates a very active documentation/cross-audit stream, not equivalent runtime feature delivery, integration coverage or production readiness. Use it as a planning signal to balance governance documentation with implementation, integration and observed runtime evidence; it is not a quality score or proof that no code work exists outside the sampled commit window.
+
+### Priority sequence for the next engineering cycle
+
+1. Preserve the current authorization boundary and finish the already queued Stage 332 documentary cross-audit as a separate bounded task; do not confuse completion of that audit with implementation or production approval.
+2. Reconcile stale architecture/continuity statements against current source SHA, particularly the Reality Evidence Contract and the 2026-12-11 quiescence/restore checkpoint. Retain historical records but explicitly mark superseded source observations.
+3. Select one useful vertical slice and trace it end-to-end: Founder-authenticated request → Council workflow → trusted evidence capture and independent verification → durable decision/evidence record → exact read-back/audit → bounded recovery and operator observability.
+4. Close the selected slice's operation/quiescence boundaries and recovery compatibility with adversarial tests. Do not broaden to unrelated subsystems until the slice is complete.
+5. Define one evidence-backed release gate that separately reports targeted tests, excluded test inventory, ESLint, TypeScript, production build/provenance, architecture scan, route/security review and runtime/deployment evidence. Introduce stricter TypeScript rules incrementally after measuring compatibility.
+6. Only after the chosen slice has complete source, test, integration and operational evidence should production-route and deployment approval be reconsidered.
+
+### Stage 331 checkpoint and next audit
+
+- Stage 331 is **COMMITTED · VERIFIED ON `main`**.
+- Commit: `b4a15b8977a1db47c6eabfc10022bab35dfdcc8e`.
+- Artifact blob: `7689014591ac1b2ec57d14c9816860b1d59b2c6e`.
+- Artifact: 191 lines / 24,619 characters; [Stage 331 — Stage 263 ↔ canonical Stage 193 cross-audit](STAGE_17.8.25.331_STAGE_263_STAGE_193_FINANCIAL_STEWARDSHIP_BUDGETARY_CONTROL_PROCUREMENT_PAYMENT_ASSET_ACCOUNTABILITY_CROSS_AUDIT.md).
+- Verified in that audit: 30/30 controls, 16/16 synthetic fixtures SCG-969–SCG-984, canonical extraction boundary and authorization invariants. No actual financial transaction, procurement, payment, asset or accounting/legal determination was performed.
+- Next queued documentary task: **Stage 332 — Stage 264 ↔ canonical Stage 194**. Its extraction offsets and dated-heading boundary must be rechecked against the pinned canonical handoff before writing; do not infer them from the prior audit alone.
+
+### Authorization invariants — unchanged
+
+- G0-01–G0-14: OPEN; G0-05: HARD BLOCKER pending independently authenticated pre-existing constituting authority.
+- G1: UNEVALUATED.
+- EP-01–EP-09: OPEN.
+- CB-01–CB-07: SPECIFIED/MAPPED ONLY; not independently verified.
+- RQ-01–RQ-18: NOT ISSUED.
+- AT-01–AT-10: NOT_RUN / BLOCKED_NOT_AUTHORIZED.
+- D16: NOT GRANTED.
+- Installer-design entry: BLOCKED.
+- Implementation/install: NOT AUTHORIZED.
+- Production activation: BLOCKED.
+
+No authority, permission, policy state, route, scheduler, live capture, service exposure, production composition, deployment or operational state was changed by this assessment.
+
+**Resume phrase:** "Continue MysticOS from the 2026-12-17 source-based assessment checkpoint in MYSTICOS_HANDOFF.md. Preserve all local/untracked data, revalidate SHA-bound historical findings against current main, complete Stage 332 as a separate documentary task, then prioritize one end-to-end vertical slice. All G0/EP/CB/RQ/AT/D16 and production blockers remain unchanged."
+
+---
+
 ## Current continuity checkpoint — 2026-12-11 — Recovery orchestration verification and quiescence audit
 
 ### Repository and local verification
