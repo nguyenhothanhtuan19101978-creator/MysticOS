@@ -23,7 +23,7 @@ The canonical handoff blob was fetched by its exact pinned SHA. Stage 143 is the
 | Stage 280 authenticity/semantic-validity cross-audit | ui/command-center/docs/continuity/STAGE_17.8.25.280_STAGE_210_STAGE_140_EVIDENCE_AUTHENTICITY_SEMANTIC_VALIDITY_CROSS_AUDIT.md | 0f1ebc3b4c431c060902aef6832fa5287b89acb4 | 31,924 chars |
 | Stage 279 completeness/negative-evidence cross-audit | ui/command-center/docs/continuity/STAGE_17.8.25.279_STAGE_209_STAGE_139_DATA_COMPLETENESS_NEGATIVE_EVIDENCE_CROSS_AUDIT.md | 4c7a24617aac1ede978b8ed26a54624e3d607019 | 36,937 chars |
 | Stage 278 temporal-assurance cross-audit | ui/command-center/docs/continuity/STAGE_17.8.25.278_STAGE_208_STAGE_138_TEMPORAL_ASSURANCE_CROSS_AUDIT.md | d77b48678952902c8f1b6a4192951ad65fe2811e | 23,536 chars |
-| Stage 277 identity/authorization cross-audit | ui/command-center/docs/continuity/STAGE_17.8.25.277_STAGE_207_CROSS_PLANE_IDENTITY_AUTHORIZATION_CROSS_AUDIT.md | 000071e46bd163721ba5c095cceb5f6127bcba51 | 47,367 chars |
+| Stage 277 identity/authorization cross-audit | ui/command-center/docs/continuity/STAGE_17.8.25.277_STAGE_207_STAGE_137_CROSS_PLANE_IDENTITY_AUTHORIZATION_CROSS_AUDIT.md | 000071e46bd163721ba5c095cceb5f6127bcba51 | 47,367 chars |
 | Stage 276 trust-boundary/custody cross-audit | ui/command-center/docs/continuity/STAGE_17.8.25.276_STAGE_206_STAGE_136_EVIDENCE_STORE_CUSTODY_CONTROL_PLANE_TRUST_BOUNDARY_CROSS_AUDIT.md | 2611d2464763a31d70117f99e6519e9e0b760e00 | 46,400 chars |
 | Canonical Stage 143 section | MYSTICOS_HANDOFF.md, pinned blob above | be2e4bafb79ec7c005d4344e785cec6adf81c536 | 28,806 chars |
 
