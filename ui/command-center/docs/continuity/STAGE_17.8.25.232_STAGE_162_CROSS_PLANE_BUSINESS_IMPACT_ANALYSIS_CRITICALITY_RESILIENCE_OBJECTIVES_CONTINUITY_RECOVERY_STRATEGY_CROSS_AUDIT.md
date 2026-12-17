@@ -6,8 +6,8 @@ Repository: `nguyenhothanhtuan19101978-creator/MysticOS`
 Branch: `main`  
 Canonical source: `ui/command-center/docs/continuity/MYSTICOS_HANDOFF.md`  
 Pinned handoff blob: `be2e4bafb79ec7c005d4344e785cec6adf81c536`  
-Exact Stage 162 section: offsets 1,847,999–1,874,448; length 26,449 characters.  
-Next Stage 163 section begins at offset 1,874,448.
+Exact Stage 162 section: offsets 1,847,999–1,873,925; length 25,926 characters.  
+Next Stage 163 section begins at offset 1,873,925.
 
 The canonical Stage 162 section was extracted from the pinned handoff between its exact heading and the following Stage 163 heading. Its scope, evidence boundary, governance requirements, cross-plane mappings, synthetic fixtures and disposition are treated as the controlling task specification. This document is a bounded documentary cross-audit, not a BIA or operational resilience assessment.
 
