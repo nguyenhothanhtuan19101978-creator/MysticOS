@@ -164,6 +164,94 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
     }
   }, 15000);
 
+  it("waits for the MysticOS command surface when login controls render first", async () => {
+    const target = await startHtmlServer(`
+      <!doctype html>
+      <html>
+        <head>
+          <title>MysticOS Delayed Command Surface</title>
+          <style>
+            html, body { margin: 0; padding: 0; }
+          </style>
+        </head>
+        <body>
+          <div id="root">
+            <div data-mysticos-spatial-shell="true">
+              <canvas style="position:fixed;left:0;top:0;width:10px;height:10px"></canvas>
+            </div>
+            <button>Đăng nhập bằng QR</button>
+            <button>Đăng nhập bằng Zalo</button>
+          </div>
+          <script>
+            setTimeout(() => {
+              const spatialShell = document.querySelector(
+                '[data-mysticos-spatial-shell="true"]',
+              );
+              const spatialSurface = document.createElement("div");
+              spatialSurface.setAttribute("data-spatial-surface", "command");
+              Object.assign(spatialSurface.style, {
+                position: "fixed",
+                left: "120px",
+                top: "10px",
+                width: "100px",
+                height: "100px",
+                backgroundColor: "rgb(255, 0, 255)",
+                zIndex: "10000",
+              });
+
+              const commandSurface = document.createElement("section");
+              commandSurface.setAttribute("data-command-surface", "true");
+              commandSurface.innerHTML = "<h2>CONSTITUTION DECISION</h2>";
+              spatialSurface.appendChild(commandSurface);
+              spatialShell.appendChild(spatialSurface);
+            }, 800);
+          </script>
+        </body>
+      </html>
+    `);
+
+    const runtime = runtimeFor(target.url);
+
+    try {
+      await runtime.start();
+
+      const page = runtime.page();
+      const provider = new PlaywrightBrowserScreenshotProvider({ runtime });
+      const evidence = await provider.capture();
+
+      const capturedPixel = await page.evaluate(async (imageData) => {
+        const image = new Image();
+        image.src = imageData;
+
+        await new Promise<void>((resolve, reject) => {
+          image.onload = () => resolve();
+          image.onerror = () =>
+            reject(new Error("SCREENSHOT_PNG_DECODE_FAILED"));
+        });
+
+        const canvas = document.createElement("canvas");
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("SCREENSHOT_DECODE_CONTEXT_MISSING");
+
+        context.drawImage(image, 0, 0);
+        return Array.from(context.getImageData(150, 50, 1, 1).data);
+      }, evidence.imageData);
+
+      expect(evidence.imageData).toMatch(/^data:image\/png;base64,/);
+      expect(capturedPixel).toEqual([255, 0, 255, 255]);
+      expect(
+        await page.locator(
+          '[data-mysticos-spatial-shell="true"] [data-command-surface="true"] h2',
+        ).isVisible(),
+      ).toBe(true);
+    } finally {
+      await runtime.stop();
+      await target.close();
+    }
+  }, 15000);
+
   it("captures content from an owned browser runtime", async () => {
     const target = await startHtmlServer(
       "<!doctype html><html><body><main><h1>MysticOS Browser Reality</h1><p>Autonomous Evidence</p><button>Inspect</button></main></body></html>",
