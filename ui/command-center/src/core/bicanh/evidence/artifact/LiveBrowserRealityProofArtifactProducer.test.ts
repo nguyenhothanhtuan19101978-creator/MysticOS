@@ -71,6 +71,8 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
     expect(capture.screenshot.title).toBe(artifact.title);
     expect(capture.screenshot.capturedAt).toBe(artifact.capturedAt);
     expect(capture.screenshot.viewport).toEqual(artifact.viewport);
+    expect(capture.runtimeObservation.source.url).toBe(artifact.url);
+    expect(capture.runtimeObservation.source.title).toBe(artifact.title);
 
     expect(artifact.version).toBe("1.0");
     expect(artifact.valid).toBe(true);

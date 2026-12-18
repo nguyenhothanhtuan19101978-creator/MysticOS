@@ -146,7 +146,7 @@ function passingRealityInspection(): RealityInspectionReport {
 }
 
 async function createHarness(
-  tamper: "signature" | "screenshot" | null = null,
+  tamper: "signature" | "screenshot" | "runtime" | null = null,
 ): Promise<Harness> {
   const directory = mkdtempSync(join(tmpdir(), "mysticos-reality-proof-http-"));
   const databasePath = join(directory, "nonces.sqlite");
@@ -233,6 +233,7 @@ async function createHarness(
     if (tamper && pathname.endsWith("/attest") && response.ok) {
       const body = (await response.json()) as {
         attestation?: { signature?: string };
+        runtimeObservation?: { runtime?: { userAgent?: string } };
         screenshot?: {
           imageData?: string;
           url?: string;
@@ -243,6 +244,9 @@ async function createHarness(
       };
       if (tamper === "signature" && body.attestation) {
         body.attestation.signature = "intentionally-invalid-signature";
+      }
+      if (tamper === "runtime" && body.runtimeObservation?.runtime) {
+        body.runtimeObservation.runtime.userAgent = "tampered-runtime-observation";
       }
       if (tamper === "screenshot" && body.screenshot) {
         body.screenshot.imageData = createRealityProofTestScreenshot({
@@ -349,6 +353,17 @@ describe("Reality Proof HTTP attestation integration", () => {
     try {
       await expect(harness.verify()).rejects.toThrow(
         "Reality Proof screenshot digest mismatch",
+      );
+    } finally {
+      await harness.close();
+    }
+  }, 45_000);
+
+  it("rejects runtime observations altered in transit after a successful verifier response", async () => {
+    const harness = await createHarness("runtime");
+    try {
+      await expect(harness.verify()).rejects.toThrow(
+        "Reality Proof runtime observation digest mismatch",
       );
     } finally {
       await harness.close();
