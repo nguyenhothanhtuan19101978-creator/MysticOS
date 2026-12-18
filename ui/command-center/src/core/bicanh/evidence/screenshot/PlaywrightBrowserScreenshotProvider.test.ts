@@ -236,15 +236,17 @@ describe("PlaywrightBrowserScreenshotProvider", () => {
         if (!context) throw new Error("SCREENSHOT_DECODE_CONTEXT_MISSING");
 
         context.drawImage(image, 0, 0);
-        return Array.from(context.getImageData(150, 50, 1, 1).data);
+        return Array.from(context.getImageData(150, 100, 1, 1).data);
       }, evidence.imageData);
 
       expect(evidence.imageData).toMatch(/^data:image\/png;base64,/);
       expect(capturedPixel).toEqual([255, 0, 255, 255]);
       expect(
-        await page.locator(
-          '[data-mysticos-spatial-shell="true"] [data-command-surface="true"] h2',
-        ).isVisible(),
+        await page
+          .locator(
+            '[data-mysticos-spatial-shell="true"] [data-command-surface="true"] h2',
+          )
+          .isVisible(),
       ).toBe(true);
     } finally {
       await runtime.stop();

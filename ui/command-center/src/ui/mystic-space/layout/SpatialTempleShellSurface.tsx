@@ -45,6 +45,7 @@ export function SpatialTempleShellSurface() {
        */}
 
       <div
+        data-command-surface="true"
         data-command-surface-layer="true"
 
         style={{
