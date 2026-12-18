@@ -111,11 +111,21 @@ export class CouncilBicanhRealityAssessmentInvocation {
      *
      * If no provider exists, verification returns null and fails closed.
      */
-    const proof = bundleWasProvided
-      ? resourceMatchesBundle
-        ? ((await this.realityProofVerificationProvider?.verify()) ?? null)
-        : null
-      : bundle.realityProofVerification;
+    let proofVerificationFailed = false;
+    let proof = bundle.realityProofVerification;
+
+    if (bundleWasProvided) {
+      proof = null;
+
+      if (resourceMatchesBundle) {
+        try {
+          proof = (await this.realityProofVerificationProvider?.verify()) ?? null;
+        } catch {
+          // A verifier outage must not abort Council assessment or authorize OBSERVED.
+          proofVerificationFailed = true;
+        }
+      }
+    }
 
     /*
      * Reality Inspection is necessary but not sufficient.
@@ -181,6 +191,7 @@ export class CouncilBicanhRealityAssessmentInvocation {
           resourceMatchesBundle,
           findingAssessment: finding.assessment,
           proofPresent: proof !== null && proof !== undefined,
+          proofVerificationFailed,
           proofVerified: proof?.verified === true,
           proofTargetUrlValid: proof?.targetUrlValid === true,
           proofIntegrityValid: proof?.integrityValid === true,
