@@ -29,6 +29,27 @@ describe("CouncilBicanhRealityAssessmentInvocation — Reality Proof authority",
     expect(result.severity).toBe("WARNING");
   });
 
+  it("returns PARTIAL when independent Reality Proof verification rejects", async () => {
+    const invocation = new CouncilBicanhRealityAssessmentInvocation({
+      async verify() {
+        throw new Error("REALITY_PROOF_VERIFIER_UNAVAILABLE");
+      },
+    });
+
+    const bundle = createObservableBundleWithRejectedRealityProof();
+    const result = await invocation.invoke({
+      requester: "COUNCIL",
+      checkpoint: "REALITY-PROOF-VERIFIER-ERROR",
+      resource: bundle.resource,
+      evidenceBundle: bundle,
+      realityInspection: createPassingRealityInspection(),
+      securityContext: createTestSecurityContext(),
+    });
+
+    expect(result.assessment).toBe("PARTIAL");
+    expect(result.severity).toBe("WARNING");
+  });
+
   it("does not promote a lifecycle result without a verified-attestation marker", async () => {
     const invocation = new CouncilBicanhRealityAssessmentInvocation({
       async verify() {
