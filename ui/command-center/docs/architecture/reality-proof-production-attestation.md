@@ -70,3 +70,55 @@ No baseline value may be invented to make verification pass. Use `npm run realit
 ## 6. Rollout rule
 
 This contract is a design gate, not a claim that the production verifier exists. Keep the feature branch and PR in Draft until the protocol, server composition root, signature verification, tests, and deployment configuration are implemented and verified. Do not modify Founder Decision Records or relax the authority gate as part of this work.
+
+## 7. Operational checkpoint — 2026-12-18
+
+### Reviewed local baseline candidate
+
+The operator reviewed the 2026-12-18 11:39 capture and confirmed that the PNG displayed the complete Reality surface. The paired candidate artifacts were:
+
+- JSON: `baseline-candidate-20261218-113907-084.json`
+- PNG: `baseline-candidate-20261218-113907-084.png`
+- Capture target: `http://127.0.0.1:5174/`
+- Reported viewport: `1280x720`
+- Reported state: `OBSERVED`, confidence `HIGH`
+- Reported proof flags: screenshot present, PNG signature valid, viewport valid, browser Reality reachable, evidence accepted.
+- Operator-reported SHA-256 of JSON: `489E3AD9F28A73095CDEA831B86B0EA885DD451985F9A6E0D2D60358AE92A77C`
+- Operator-reported SHA-256 of PNG: `7C7082139433CEB9C6E67FA8D320C098EF96AA786C37491554DF8DC75C18CA23`
+- Independently reviewed candidate target fingerprint: `3848ab59dc8230b51e75fb3022bdbfb5104246ac3a66c1f9e50a2365d4c37144`
+
+These values record the operator-reviewed candidate and its reported hashes; they are not proof that the production verifier has been provisioned or activated. The artifact metadata's Boolean proof fields remain claims. The current attestation signs the canonical full artifact digest, but the artifact contract does not include the raw PNG bytes; therefore the signature does not cryptographically bind or prove the screenshot pixels. The visual confirmation is an operator review, not a cryptographic screenshot attestation.
+
+### Bootstrap and environment state
+
+Source inspection of `tools/environment-bootstrap/bootstrap.mjs` confirms that Reality Proof configuration is all-or-nothing across these eight variables:
+
+- `MYSTICOS_REALITY_TARGET_URL`
+- `MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS`
+- `MYSTICOS_REALITY_PRIVATE_KEY_PEM`
+- `MYSTICOS_REALITY_ACCESS_TOKEN`
+- `MYSTICOS_REALITY_NONCE_DB_PATH`
+- `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`
+- `MYSTICOS_REALITY_PUBLIC_KEY_PEM`
+- `MYSTICOS_REALITY_COUNCIL_BRIDGE_ALLOWED_ORIGINS`
+
+When none is present, bootstrap explicitly continues in fail-closed development mode and logs that Council evidence is not authoritative. When any are present, all eight are required; the bootstrap validates target/host binding, fingerprint format, token length, RSA public/private key pairing, exact allowed origins, and distinct verifier/bridge ports. Its `check` mode is documented in code as a read-only preflight: it starts no services and changes no files.
+
+The operator's environment inspection reported all eight variables absent from PROCESS, USER, and MACHINE scopes. The subsequent PowerShell session was exited; process-scoped values from that session must not be treated as persistent configuration. No claim is made here that signing keys, token, or a persistent nonce database have been provisioned.
+
+### Persistent nonce storage
+
+`SqliteRealityProofNonceStore` rejects an empty path and `:memory:`, enables WAL and a busy timeout, creates the challenge table/index, and consumes a challenge using a conditional atomic update. Production still requires a persistent access-controlled database path and operational backup/worker-sharing policy. This implementation detail does not establish that a database file exists in the current environment.
+
+### Current disposition and remaining blockers
+
+- Baseline visual review: operator-confirmed for the 11:39 PNG.
+- Candidate fingerprint: calculated from that reviewed baseline; not provisioned as a production trust anchor.
+- Runtime signing material and bearer token: not provisioned.
+- Persistent SQLite nonce database: existence and operational readiness unverified.
+- Target, hostname allowlist, and Council bridge origins: not provisioned persistently.
+- Verifier and Council bridge deployment, authenticated TLS reverse proxy, network egress/SSRF controls, rate limiting, rotation, monitoring, and production runtime exercise: not verified.
+- Production Reality Proof authority: **NOT READY; fail-closed behavior must remain in force**.
+
+Do not generate replacement credentials merely to make bootstrap pass. Resume only after the deployment owner provisions the complete trust configuration through an approved secret-management channel, then perform the read-only bootstrap preflight and controlled service verification. No Founder Decision Records, approval records, or authority gates are changed by this checkpoint.
+
