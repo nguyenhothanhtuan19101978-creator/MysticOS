@@ -253,7 +253,7 @@ describe("RealityProofAttestationService", () => {
           },
           producer: {
             async produceCapture() {
-              return { artifact, screenshot };
+              return { artifact, screenshot, runtimeObservation };
             },
           },
         }),
@@ -275,7 +275,7 @@ describe("RealityProofAttestationService", () => {
           },
           producer: {
             async produceCapture() {
-              return { artifact, screenshot };
+              return { artifact, screenshot, runtimeObservation };
             },
           },
         }),
