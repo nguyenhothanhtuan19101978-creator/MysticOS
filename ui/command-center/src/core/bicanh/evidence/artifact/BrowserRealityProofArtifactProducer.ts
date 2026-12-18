@@ -1,4 +1,3 @@
-
 import { BrowserScreenshotRealityInterpreter } from "../interpretation/BrowserScreenshotRealityInterpreter.js";
 import { BrowserScreenshotRealityObserver } from "../observation/BrowserScreenshotRealityObserver.js";
 import { BrowserRealityEvidenceAssembler } from "../assembly/BrowserRealityEvidenceAssembler.js";
@@ -30,9 +29,7 @@ export interface LiveBrowserRealityProofArtifactProducerOptions {
   ) => void | Promise<void>;
 }
 
-export class LiveBrowserRealityProofArtifactProducer
-  implements BrowserRealityProofArtifactProducer
-{
+export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityProofArtifactProducer {
   private readonly runtime: PlaywrightBrowserRuntimeOwner;
 
   private captureQueue: Promise<void> = Promise.resolve();
@@ -41,8 +38,7 @@ export class LiveBrowserRealityProofArtifactProducer
 
   private readonly targetUrl: string;
 
-  private readonly onScreenshotCaptured:
-    LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
+  private readonly onScreenshotCaptured: LiveBrowserRealityProofArtifactProducerOptions["onScreenshotCaptured"];
 
   private readonly interpreter = new BrowserScreenshotRealityInterpreter();
 

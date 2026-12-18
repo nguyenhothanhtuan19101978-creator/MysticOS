@@ -218,8 +218,8 @@ describe("RealityProofAttestationService", () => {
           },
           producer: {
             async produceCapture() {
-          return { artifact, screenshot };
-        },
+              return { artifact, screenshot };
+            },
           },
         }),
     ).toThrow("Reality Proof target host is not allowlisted");
@@ -243,8 +243,8 @@ describe("RealityProofAttestationService", () => {
           },
           producer: {
             async produceCapture() {
-          return { artifact, screenshot };
-        },
+              return { artifact, screenshot };
+            },
           },
         }),
     ).toThrow(
@@ -265,8 +265,8 @@ describe("RealityProofAttestationService", () => {
           },
           producer: {
             async produceCapture() {
-          return { artifact, screenshot };
-        },
+              return { artifact, screenshot };
+            },
           },
         }),
     ).toThrow(

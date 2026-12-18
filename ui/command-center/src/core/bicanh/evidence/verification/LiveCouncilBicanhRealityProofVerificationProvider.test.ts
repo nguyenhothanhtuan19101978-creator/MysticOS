@@ -1,34 +1,17 @@
-
 import { generateKeyPairSync } from "node:crypto";
-import {
-  beforeEach,
-  describe,
-  expect,
-  it,
-  vi,
-} from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import type {
-  BrowserRealityProofArtifact,
-} from "../artifact/BrowserRealityProofArtifactContract";
+import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract";
 
-import type {
-  BrowserRealityProofFingerprint,
-} from "../fingerprint/BrowserRealityProofFingerprintContract";
+import type { BrowserRealityProofFingerprint } from "../fingerprint/BrowserRealityProofFingerprintContract";
 
-import type {
-  DurableRealityProofVerification,
-} from "./DurableRealityProofVerificationContract";
+import type { DurableRealityProofVerification } from "./DurableRealityProofVerificationContract";
 
-import {
-  LiveCouncilBicanhRealityProofVerificationProvider,
-} from "./LiveCouncilBicanhRealityProofVerificationProvider";
+import { LiveCouncilBicanhRealityProofVerificationProvider } from "./LiveCouncilBicanhRealityProofVerificationProvider";
 import { signRealityProofAttestation } from "./RealityProofAttestation";
 import { createRealityProofTestScreenshot } from "./testing/createRealityProofTestScreenshot.js";
 
-import type {
-  RealityProofVerificationHistory,
-} from "./RealityProofVerificationHistoryContract";
+import type { RealityProofVerificationHistory } from "./RealityProofVerificationHistoryContract";
 
 const TARGET_URL = "http://127.0.0.1:5173/";
 const TEST_FINGERPRINT = "a".repeat(64);
@@ -94,10 +77,7 @@ const verification: DurableRealityProofVerification = {
   fingerprint: TEST_FINGERPRINT,
   expectedFingerprint: TEST_FINGERPRINT,
   verifiedAt: "2026-10-08T00:01:00.000Z",
-  reasons: [
-    "TARGET_URL_VALID",
-    "REALITY_PROOF_VERIFIED",
-  ],
+  reasons: ["TARGET_URL_VALID", "REALITY_PROOF_VERIFIED"],
 };
 
 const TEST_NOW = Date.parse("2026-10-08T00:01:00.000Z");
@@ -107,9 +87,7 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
 
-const produce = vi.fn<
-  () => Promise<BrowserRealityProofArtifact>
->();
+const produce = vi.fn<() => Promise<BrowserRealityProofArtifact>>();
 
 const challenge = {
   kind: "MYSTICOS_REALITY_PROOF_CHALLENGE" as const,
@@ -152,11 +130,10 @@ const attestationOptions = {
   now: () => TEST_NOW,
 };
 
-const fingerprintArtifact = vi.fn<
-  (
-    artifact: BrowserRealityProofArtifact,
-  ) => BrowserRealityProofFingerprint
->();
+const fingerprintArtifact =
+  vi.fn<
+    (artifact: BrowserRealityProofArtifact) => BrowserRealityProofFingerprint
+  >();
 
 const verify = vi.fn<
   (
@@ -170,35 +147,29 @@ const verify = vi.fn<
   }
 >();
 
-describe(
-  "LiveCouncilBicanhRealityProofVerificationProvider",
-  () => {
-    beforeEach(() => {
-      vi.clearAllMocks();
+describe("LiveCouncilBicanhRealityProofVerificationProvider", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
 
-      produce.mockResolvedValue(artifact);
+    produce.mockResolvedValue(artifact);
 
-      fingerprintArtifact.mockReturnValue(fingerprint);
+    fingerprintArtifact.mockReturnValue(fingerprint);
 
-      verify.mockReturnValue({
+    verify.mockReturnValue({
+      verification: {
+        ...verification,
 
-        verification: {
+        reasons: [
+          ...verification.reasons,
 
-          ...verification,
+          "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+        ],
+      },
 
-          reasons: [
-
-            ...verification.reasons,
-
-            "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-
-          ],
-
-        },
-
-        history: {
-          kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-          entries: [{
+      history: {
+        kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+        entries: [
+          {
             verificationId: "test-verification",
             proofFingerprint: verification.fingerprint,
             state: "VERIFIED",
@@ -207,332 +178,314 @@ describe(
               ...verification.reasons,
               "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
             ],
-          }],
-        },
-      });
+          },
+        ],
+      },
+    });
+  });
+
+  it("produces and verifies browser Reality Proof with the configured expected fingerprint and target URL", async () => {
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
     });
 
-    it(
-      "produces and verifies browser Reality Proof with the configured expected fingerprint and target URL",
-      async () => {
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: {
-              fingerprint: fingerprintArtifact,
-            },
-            verificationLifecycle: {
-              verify,
-            },
-          });
+    const result = await provider.verify(TARGET_URL);
 
-        const result = await provider.verify(TARGET_URL);
+    expect(produce).toHaveBeenCalledTimes(1);
 
-        expect(produce).toHaveBeenCalledTimes(1);
+    expect(fingerprintArtifact).toHaveBeenCalledWith(artifact);
 
-        expect(fingerprintArtifact).toHaveBeenCalledWith(
-          artifact,
-        );
-
-        expect(verify).toHaveBeenCalledWith(
-          artifact,
-          TEST_FINGERPRINT,
-          TARGET_URL,
-          { attestationCapability: { kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY" } },
-        );
-
-        expect(result).toEqual({
-          ...verification,
-          reasons: [
-            ...verification.reasons,
-            "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-          ],
-        });
+    expect(verify).toHaveBeenCalledWith(
+      artifact,
+      TEST_FINGERPRINT,
+      TARGET_URL,
+      {
+        attestationCapability: {
+          kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY",
+        },
       },
     );
 
-    it(
-      "ignores a caller-supplied resource and verifies only the configured target",
-      async () => {
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: { fingerprint: fingerprintArtifact },
-            verificationLifecycle: { verify },
-          });
+    expect(result).toEqual({
+      ...verification,
+      reasons: [
+        ...verification.reasons,
+        "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+      ],
+    });
+  });
 
-        const result = await provider.verify("http://attacker.example/forged-target");
+  it("ignores a caller-supplied resource and verifies only the configured target", async () => {
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: { fingerprint: fingerprintArtifact },
+      verificationLifecycle: { verify },
+    });
 
-        expect(result?.verified).toBe(true);
-        expect(attestationExchange.issueChallenge).toHaveBeenCalledTimes(1);
-        expect(attestationExchange.captureAndAttest).toHaveBeenCalledWith(challenge.nonce);
-        expect(verify).toHaveBeenCalledWith(
-          artifact,
-          TEST_FINGERPRINT,
-          TARGET_URL,
-          { attestationCapability: { kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY" } },
-        );
-      },
+    const result = await provider.verify(
+      "http://attacker.example/forged-target",
     );
 
-    it(
-      "rejects a lifecycle result that claims verified despite a fingerprint mismatch",
-      async () => {
-        verify.mockReturnValue({
-          verification: {
-            ...verification,
-            verified: true,
-            fingerprint: TEST_FINGERPRINT,
-            expectedFingerprint: "different-expected-fingerprint",
+    expect(result?.verified).toBe(true);
+    expect(attestationExchange.issueChallenge).toHaveBeenCalledTimes(1);
+    expect(attestationExchange.captureAndAttest).toHaveBeenCalledWith(
+      challenge.nonce,
+    );
+    expect(verify).toHaveBeenCalledWith(
+      artifact,
+      TEST_FINGERPRINT,
+      TARGET_URL,
+      {
+        attestationCapability: {
+          kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY",
+        },
+      },
+    );
+  });
+
+  it("rejects a lifecycle result that claims verified despite a fingerprint mismatch", async () => {
+    verify.mockReturnValue({
+      verification: {
+        ...verification,
+        verified: true,
+        fingerprint: TEST_FINGERPRINT,
+        expectedFingerprint: "different-expected-fingerprint",
+      },
+      history: {
+        kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+        entries: [],
+      },
+    });
+
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: { fingerprint: fingerprintArtifact },
+      verificationLifecycle: { verify },
+    });
+
+    await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+      "Reality Proof lifecycle returned an inconsistent verified result",
+    );
+  });
+
+  it("returns null when no external expected fingerprint is configured", async () => {
+    const original = process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+
+    delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+
+    try {
+      const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+        targetUrl: TARGET_URL,
+        fingerprintAuthority: {
+          fingerprint: () => {
+            throw new Error(
+              "Fingerprint authority must not be invoked without verification authority",
+            );
           },
-          history: {
-            kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-            entries: [],
+        },
+        verificationLifecycle: {
+          verify: () => {
+            throw new Error(
+              "Verification lifecycle must not start without verification authority",
+            );
           },
-        });
+        },
+      });
 
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: { fingerprint: fingerprintArtifact },
-            verificationLifecycle: { verify },
-          });
+      const result = await provider.verify(TARGET_URL);
 
-        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
-          "Reality Proof lifecycle returned an inconsistent verified result",
-        );
-      },
-    );
-
-    it(
-      "returns null when no external expected fingerprint is configured",
-      async () => {
-        const original =
-          process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
-
+      expect(result).toBeNull();
+    } finally {
+      if (original === undefined) {
         delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
+      } else {
+        process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT = original;
+      }
+    }
+  });
 
-        try {
-          const provider =
-            new LiveCouncilBicanhRealityProofVerificationProvider({
-              targetUrl: TARGET_URL,
-fingerprintAuthority: {
-                fingerprint: () => {
-                  throw new Error(
-                    "Fingerprint authority must not be invoked without verification authority",
-                  );
-                },
-              },
-              verificationLifecycle: {
-                verify: () => {
-                  throw new Error(
-                    "Verification lifecycle must not start without verification authority",
-                  );
-                },
-              },
-            });
-
-          const result = await provider.verify(TARGET_URL);
-
-          expect(result).toBeNull();
-        } finally {
-          if (original === undefined) {
-            delete process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT;
-          } else {
-            process.env.MYSTICOS_REALITY_EXPECTED_FINGERPRINT =
-              original;
-          }
-        }
-      },
+  it("rejects unsafe configured target URLs before issuing a challenge", () => {
+    expect(
+      () =>
+        new LiveCouncilBicanhRealityProofVerificationProvider({
+          targetUrl: "file:///etc/passwd",
+          expectedFingerprint: TEST_FINGERPRINT,
+          ...attestationOptions,
+        }),
+    ).toThrow(
+      "Reality Proof configured target must be HTTP(S) without credentials",
     );
+    expect(attestationExchange.issueChallenge).not.toHaveBeenCalled();
+  });
 
-    it(
-      "rejects unsafe configured target URLs before issuing a challenge",
-      () => {
-        expect(
-          () =>
-            new LiveCouncilBicanhRealityProofVerificationProvider({
-              targetUrl: "file:///etc/passwd",
-              expectedFingerprint: TEST_FINGERPRINT,
-              ...attestationOptions,
-            }),
-        ).toThrow("Reality Proof configured target must be HTTP(S) without credentials");
-        expect(attestationExchange.issueChallenge).not.toHaveBeenCalled();
-      },
+  it("fails closed when the trusted attestation exchange or public key is missing", async () => {
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      fingerprintAuthority: { fingerprint: fingerprintArtifact },
+      verificationLifecycle: { verify },
+    });
+
+    expect(await provider.verify(TARGET_URL)).toBeNull();
+    expect(fingerprintArtifact).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects a challenge bound to a different target before capture", async () => {
+    attestationExchange.issueChallenge.mockResolvedValueOnce({
+      ...challenge,
+      targetUrl: "https://other.example.test/",
+    });
+
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: { fingerprint: fingerprintArtifact },
+      verificationLifecycle: { verify },
+    });
+
+    await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+      "Reality Proof challenge is malformed, expired, or bound to another target",
     );
+    expect(attestationExchange.captureAndAttest).not.toHaveBeenCalled();
+    expect(fingerprintArtifact).not.toHaveBeenCalled();
+  });
 
-    it(
-      "fails closed when the trusted attestation exchange or public key is missing",
-      async () => {
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            fingerprintAuthority: { fingerprint: fingerprintArtifact },
-            verificationLifecycle: { verify },
-          });
-
-        expect(await provider.verify(TARGET_URL)).toBeNull();
-        expect(fingerprintArtifact).not.toHaveBeenCalled();
-        expect(verify).not.toHaveBeenCalled();
-      },
+  it("rejects an attestation with an invalid signature before fingerprint verification", async () => {
+    const validExchangeResult = await attestationExchange.captureAndAttest(
+      challenge.nonce,
     );
-
-    it(
-      "rejects a challenge bound to a different target before capture",
-      async () => {
-        attestationExchange.issueChallenge.mockResolvedValueOnce({
-          ...challenge,
-          targetUrl: "https://other.example.test/",
-        });
-
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: { fingerprint: fingerprintArtifact },
-            verificationLifecycle: { verify },
-          });
-
-        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
-          "Reality Proof challenge is malformed, expired, or bound to another target",
-        );
-        expect(attestationExchange.captureAndAttest).not.toHaveBeenCalled();
-        expect(fingerprintArtifact).not.toHaveBeenCalled();
+    attestationExchange.captureAndAttest.mockResolvedValueOnce({
+      ...validExchangeResult,
+      attestation: {
+        ...validExchangeResult.attestation,
+        signature: "invalid-signature",
       },
-    );
+    });
 
-    it(
-      "rejects an attestation with an invalid signature before fingerprint verification",
-      async () => {
-        const validExchangeResult = await attestationExchange.captureAndAttest(challenge.nonce);
-        attestationExchange.captureAndAttest.mockResolvedValueOnce({
-          ...validExchangeResult,
-          attestation: {
-            ...validExchangeResult.attestation,
-            signature: "invalid-signature",
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: { fingerprint: fingerprintArtifact },
+      verificationLifecycle: { verify },
+    });
+
+    await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+      "Reality Proof attestation signature is invalid",
+    );
+    expect(fingerprintArtifact).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects a screenshot altered in transit before fingerprint verification", async () => {
+    const validExchangeResult = await attestationExchange.captureAndAttest(
+      challenge.nonce,
+    );
+    attestationExchange.captureAndAttest.mockResolvedValueOnce({
+      ...validExchangeResult,
+      screenshot: {
+        ...validExchangeResult.screenshot,
+        imageData: createRealityProofTestScreenshot({
+          url: TARGET_URL,
+          title: artifact.title,
+          capturedAt: artifact.capturedAt,
+          width: artifact.viewport.width,
+          height: artifact.viewport.height,
+          colorType: 6,
+        }).imageData,
+      },
+    });
+
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: { fingerprint: fingerprintArtifact },
+      verificationLifecycle: { verify },
+    });
+
+    await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+      "Reality Proof screenshot digest mismatch",
+    );
+    expect(fingerprintArtifact).not.toHaveBeenCalled();
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("does not derive the expected fingerprint from the captured artifact", async () => {
+    const provider = new LiveCouncilBicanhRealityProofVerificationProvider({
+      targetUrl: TARGET_URL,
+      expectedFingerprint: TEST_FINGERPRINT,
+      ...attestationOptions,
+      fingerprintAuthority: {
+        fingerprint: fingerprintArtifact,
+      },
+      verificationLifecycle: {
+        verify,
+      },
+    });
+
+    verify.mockReturnValue({
+      verification: {
+        ...verification,
+        fingerprint: "b".repeat(64),
+        verified: false,
+        expectedFingerprint: TEST_FINGERPRINT,
+        reasons: [
+          "INTEGRITY_INVALID",
+          "REALITY_PROOF_REJECTED",
+          "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+        ],
+      },
+      history: {
+        kind: "REALITY_PROOF_VERIFICATION_HISTORY",
+        entries: [
+          {
+            verificationId: "test-rejected-verification",
+            proofFingerprint: "b".repeat(64),
+            state: "REJECTED",
+            verifiedAt: verification.verifiedAt,
+            reasons: [
+              "INTEGRITY_INVALID",
+              "REALITY_PROOF_REJECTED",
+              "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
+            ],
           },
-        });
+        ],
+      },
+    });
 
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: { fingerprint: fingerprintArtifact },
-            verificationLifecycle: { verify },
-          });
+    fingerprintArtifact.mockReturnValue({
+      ...fingerprint,
+      fingerprint: "b".repeat(64),
+    });
+    await provider.verify(TARGET_URL);
 
-        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
-          "Reality Proof attestation signature is invalid",
-        );
-        expect(fingerprintArtifact).not.toHaveBeenCalled();
-        expect(verify).not.toHaveBeenCalled();
+    expect(verify).toHaveBeenCalledWith(
+      artifact,
+      TEST_FINGERPRINT,
+      TARGET_URL,
+      {
+        attestationCapability: {
+          kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY",
+        },
       },
     );
 
-    it(
-      "rejects a screenshot altered in transit before fingerprint verification",
-      async () => {
-        const validExchangeResult =
-          await attestationExchange.captureAndAttest(challenge.nonce);
-        attestationExchange.captureAndAttest.mockResolvedValueOnce({
-          ...validExchangeResult,
-          screenshot: {
-            ...validExchangeResult.screenshot,
-            imageData: createRealityProofTestScreenshot({
-              url: TARGET_URL,
-              title: artifact.title,
-              capturedAt: artifact.capturedAt,
-              width: artifact.viewport.width,
-              height: artifact.viewport.height,
-              colorType: 6,
-            }).imageData,
-          },
-        });
-
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint: TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: { fingerprint: fingerprintArtifact },
-            verificationLifecycle: { verify },
-          });
-
-        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
-          "Reality Proof screenshot digest mismatch",
-        );
-        expect(fingerprintArtifact).not.toHaveBeenCalled();
-        expect(verify).not.toHaveBeenCalled();
-      },
-    );
-
-    it(
-      "does not derive the expected fingerprint from the captured artifact",
-      async () => {
-        const provider =
-          new LiveCouncilBicanhRealityProofVerificationProvider({
-            targetUrl: TARGET_URL,
-            expectedFingerprint:
-              TEST_FINGERPRINT,
-            ...attestationOptions,
-            fingerprintAuthority: {
-              fingerprint: fingerprintArtifact,
-            },
-            verificationLifecycle: {
-              verify,
-            },
-          });
-
-        verify.mockReturnValue({
-          verification: {
-            ...verification,
-            fingerprint: "b".repeat(64),
-            verified: false,
-            expectedFingerprint: TEST_FINGERPRINT,
-            reasons: ["INTEGRITY_INVALID", "REALITY_PROOF_REJECTED", "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
-          },
-          history: {
-            kind: "REALITY_PROOF_VERIFICATION_HISTORY",
-            entries: [{
-              verificationId: "test-rejected-verification",
-              proofFingerprint: "b".repeat(64),
-              state: "REJECTED",
-              verifiedAt: verification.verifiedAt,
-              reasons: [
-                "INTEGRITY_INVALID",
-                "REALITY_PROOF_REJECTED",
-                "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-              ],
-            }],
-          },
-        });
-
-        fingerprintArtifact.mockReturnValue({ ...fingerprint, fingerprint: "b".repeat(64) });
-        await provider.verify(TARGET_URL);
-
-        expect(verify).toHaveBeenCalledWith(
-          artifact,
-          TEST_FINGERPRINT,
-          TARGET_URL,
-          { attestationCapability: { kind: "REALITY_PROOF_ATTESTATION_VERIFICATION_CAPABILITY" } },
-        );
-
-        expect(verify.mock.calls[0][1]).toBe(TEST_FINGERPRINT);
-        expect(verify.mock.calls[0][1]).not.toBe("b".repeat(64));
-      },
-    );
-  },
-);
-
-
-
-
+    expect(verify.mock.calls[0][1]).toBe(TEST_FINGERPRINT);
+    expect(verify.mock.calls[0][1]).not.toBe("b".repeat(64));
+  });
+});

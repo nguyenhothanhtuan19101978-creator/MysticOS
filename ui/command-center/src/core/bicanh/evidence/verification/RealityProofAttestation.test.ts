@@ -15,7 +15,6 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
 
 const now = Date.parse("2026-10-12T10:00:00.000Z");
 
-
 const screenshotImageData = createRealityProofTestScreenshot().imageData;
 const artifact: BrowserRealityProofArtifact = {
   kind: "BROWSER_REALITY_PROOF_ARTIFACT",
@@ -100,7 +99,8 @@ describe("RealityProofAttestation", () => {
     expect(() =>
       verifyRealityProofAttestation(artifact, signed(), {
         ...options,
-        screenshotImageData: createRealityProofTestScreenshot({ colorType: 6 }).imageData,
+        screenshotImageData: createRealityProofTestScreenshot({ colorType: 6 })
+          .imageData,
       }),
     ).toThrow("Reality Proof screenshot digest mismatch");
   });
@@ -119,7 +119,8 @@ describe("RealityProofAttestation", () => {
       screenshotImageData.slice("data:image/png;base64,".length),
       "base64",
     );
-    corrupted[corrupted.length - 1] = (corrupted[corrupted.length - 1] ?? 0) ^ 1;
+    corrupted[corrupted.length - 1] =
+      (corrupted[corrupted.length - 1] ?? 0) ^ 1;
 
     expect(() =>
       verifyRealityProofAttestation(artifact, signed(), {
@@ -143,7 +144,10 @@ describe("RealityProofAttestation", () => {
     expect(() =>
       verifyRealityProofAttestation(artifact, signed(), {
         ...options,
-        screenshotImageData: createRealityProofTestScreenshot({ width: 640, height: 360 }).imageData,
+        screenshotImageData: createRealityProofTestScreenshot({
+          width: 640,
+          height: 360,
+        }).imageData,
       }),
     ).toThrow("Reality Proof screenshot dimensions do not match artifact");
   });

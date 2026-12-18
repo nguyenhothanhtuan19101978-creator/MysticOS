@@ -1,4 +1,3 @@
-
 import { createServer, type Server } from "node:http";
 
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -101,9 +100,7 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
 
     const stopSpy = vi
       .spyOn(PlaywrightBrowserRuntimeOwner.prototype, "stop")
-      .mockImplementation(async function (
-        this: PlaywrightBrowserRuntimeOwner,
-      ) {
+      .mockImplementation(async function (this: PlaywrightBrowserRuntimeOwner) {
         // Perform real cleanup first to avoid leaking the browser.
         await originalStop.call(this);
 

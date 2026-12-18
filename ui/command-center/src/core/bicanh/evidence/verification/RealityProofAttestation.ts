@@ -158,9 +158,7 @@ function inspectRealityProofPng(imageData: string): {
     png.length < 57 ||
     png.length > MAX_REALITY_PROOF_PNG_BYTES ||
     png.toString("base64") !== encoded ||
-    !png.subarray(0, 8).equals(
-      Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
-    )
+    !png.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
   ) {
     throw new Error("Reality Proof screenshot PNG is invalid");
   }
@@ -208,7 +206,9 @@ function inspectRealityProofPng(imageData: string): {
         (png[dataStart + 11] ?? 1) !== 0 ||
         (png[dataStart + 12] ?? 1) > 1
       ) {
-        throw new Error("Reality Proof screenshot PNG dimensions or format are invalid");
+        throw new Error(
+          "Reality Proof screenshot PNG dimensions or format are invalid",
+        );
       }
       hasHeader = true;
     } else if (chunkType === "IHDR") {
@@ -225,11 +225,7 @@ function inspectRealityProofPng(imageData: string): {
     }
 
     if (chunkType === "IEND") {
-      if (
-        chunkLength !== 0 ||
-        !hasImageData ||
-        nextOffset !== png.length
-      ) {
+      if (chunkLength !== 0 || !hasImageData || nextOffset !== png.length) {
         throw new Error("Reality Proof screenshot PNG end marker is invalid");
       }
       hasEnd = true;
@@ -260,7 +256,9 @@ function screenshotDigestForArtifact(
     screenshot.width !== artifact.viewport.width ||
     screenshot.height !== artifact.viewport.height
   ) {
-    throw new Error("Reality Proof screenshot dimensions do not match artifact");
+    throw new Error(
+      "Reality Proof screenshot dimensions do not match artifact",
+    );
   }
   return screenshot.digest;
 }
