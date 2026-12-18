@@ -57,7 +57,9 @@ function parseAttestedResult(value: unknown): RealityProofAttestedResult {
     typeof value.attestation.payload.screenshotDigest !== "string" ||
     !/^[a-f0-9]{64}$/i.test(value.attestation.payload.screenshotDigest) ||
     typeof value.attestation.payload.runtimeObservationDigest !== "string" ||
-    !/^[a-f0-9]{64}$/i.test(value.attestation.payload.runtimeObservationDigest) ||
+    !/^[a-f0-9]{64}$/i.test(
+      value.attestation.payload.runtimeObservationDigest,
+    ) ||
     typeof value.attestation.signature !== "string"
   ) {
     throw new Error(

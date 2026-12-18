@@ -26,7 +26,14 @@ const runtimeObservation = {
   source: { url: challenge.targetUrl, route: "/", title: "test" },
   document: { readyState: "complete", hasBody: true, bodyChildCount: 1 },
   runtime: { userAgent: "test-agent", online: true },
-  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  rendering: {
+    hasRenderableSurface: true,
+    reality3D: {
+      canvasPresent: false,
+      ready: false,
+      livingScenePresent: false,
+    },
+  },
   health: { errors: [], warnings: [] },
 };
 

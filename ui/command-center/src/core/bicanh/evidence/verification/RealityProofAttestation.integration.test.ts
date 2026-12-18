@@ -246,7 +246,8 @@ async function createHarness(
         body.attestation.signature = "intentionally-invalid-signature";
       }
       if (tamper === "runtime" && body.runtimeObservation?.runtime) {
-        body.runtimeObservation.runtime.userAgent = "tampered-runtime-observation";
+        body.runtimeObservation.runtime.userAgent =
+          "tampered-runtime-observation";
       }
       if (tamper === "screenshot" && body.screenshot) {
         body.screenshot.imageData = createRealityProofTestScreenshot({

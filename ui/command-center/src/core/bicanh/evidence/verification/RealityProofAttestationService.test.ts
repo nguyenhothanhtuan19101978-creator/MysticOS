@@ -43,9 +43,20 @@ const artifact: BrowserRealityProofArtifact = {
 const runtimeObservation = {
   capturedAt: "2026-10-12T10:00:00.000Z",
   source: { url: artifact.url, route: "/", title: artifact.title },
-  document: { readyState: "complete" as const, hasBody: true, bodyChildCount: 1 },
+  document: {
+    readyState: "complete" as const,
+    hasBody: true,
+    bodyChildCount: 1,
+  },
   runtime: { userAgent: "test-agent", online: true },
-  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  rendering: {
+    hasRenderableSurface: true,
+    reality3D: {
+      canvasPresent: false,
+      ready: false,
+      livingScenePresent: false,
+    },
+  },
   health: { errors: [] as string[], warnings: [] as string[] },
 };
 
@@ -92,7 +103,11 @@ function setup() {
     pruneExpired,
   };
   const producer = {
-    produceCapture: vi.fn(async () => ({ artifact, screenshot, runtimeObservation })),
+    produceCapture: vi.fn(async () => ({
+      artifact,
+      screenshot,
+      runtimeObservation,
+    })),
   };
   const service = new RealityProofAttestationService({
     targetUrl: artifact.url,

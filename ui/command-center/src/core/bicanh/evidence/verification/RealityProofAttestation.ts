@@ -112,28 +112,62 @@ export function digestRealityProofArtifact(
   return createHash("sha256").update(canonicalJson(artifact)).digest("hex");
 }
 
-export function isEvidenceRuntimeSnapshot(value: unknown): value is EvidenceRuntimeSnapshot {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+export function isEvidenceRuntimeSnapshot(
+  value: unknown,
+): value is EvidenceRuntimeSnapshot {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    return false;
   const x = value as Record<string, unknown>;
-  const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-  if (!record(x.source) || !record(x.document) || !record(x.runtime) || !record(x.rendering) || !record(x.health)) return false;
-  const source=x.source, doc=x.document, runtime=x.runtime, rendering=x.rendering, health=x.health;
+  const record = (v: unknown): v is Record<string, unknown> =>
+    typeof v === "object" && v !== null && !Array.isArray(v);
+  if (
+    !record(x.source) ||
+    !record(x.document) ||
+    !record(x.runtime) ||
+    !record(x.rendering) ||
+    !record(x.health)
+  )
+    return false;
+  const source = x.source,
+    doc = x.document,
+    runtime = x.runtime,
+    rendering = x.rendering,
+    health = x.health;
   if (!record(rendering.reality3D)) return false;
-  const reality3D=rendering.reality3D;
-  return typeof x.capturedAt === "string" && Number.isFinite(Date.parse(x.capturedAt)) &&
-    typeof source.url === "string" && source.url.length > 0 && source.url.length <= 4096 &&
-    typeof source.route === "string" && source.route.length <= 2048 &&
-    typeof source.title === "string" && source.title.length <= 1024 &&
-    ["loading","interactive","complete"].includes(String(doc.readyState)) && typeof doc.hasBody === "boolean" &&
-    Number.isSafeInteger(doc.bodyChildCount) && Number(doc.bodyChildCount) >= 0 &&
-    typeof runtime.userAgent === "string" && runtime.userAgent.length <= 1024 && typeof runtime.online === "boolean" &&
-    typeof rendering.hasRenderableSurface === "boolean" && typeof reality3D.canvasPresent === "boolean" &&
-    typeof reality3D.ready === "boolean" && typeof reality3D.livingScenePresent === "boolean" &&
-    Array.isArray(health.errors) && health.errors.length <= 128 && health.errors.every(v => typeof v === "string" && v.length <= 2048) &&
-    Array.isArray(health.warnings) && health.warnings.length <= 128 && health.warnings.every(v => typeof v === "string" && v.length <= 2048);
+  const reality3D = rendering.reality3D;
+  return (
+    typeof x.capturedAt === "string" &&
+    Number.isFinite(Date.parse(x.capturedAt)) &&
+    typeof source.url === "string" &&
+    source.url.length > 0 &&
+    source.url.length <= 4096 &&
+    typeof source.route === "string" &&
+    source.route.length <= 2048 &&
+    typeof source.title === "string" &&
+    source.title.length <= 1024 &&
+    ["loading", "interactive", "complete"].includes(String(doc.readyState)) &&
+    typeof doc.hasBody === "boolean" &&
+    Number.isSafeInteger(doc.bodyChildCount) &&
+    Number(doc.bodyChildCount) >= 0 &&
+    typeof runtime.userAgent === "string" &&
+    runtime.userAgent.length <= 1024 &&
+    typeof runtime.online === "boolean" &&
+    typeof rendering.hasRenderableSurface === "boolean" &&
+    typeof reality3D.canvasPresent === "boolean" &&
+    typeof reality3D.ready === "boolean" &&
+    typeof reality3D.livingScenePresent === "boolean" &&
+    Array.isArray(health.errors) &&
+    health.errors.length <= 128 &&
+    health.errors.every((v) => typeof v === "string" && v.length <= 2048) &&
+    Array.isArray(health.warnings) &&
+    health.warnings.length <= 128 &&
+    health.warnings.every((v) => typeof v === "string" && v.length <= 2048)
+  );
 }
 
-export function digestRealityProofRuntimeObservation(snapshot: EvidenceRuntimeSnapshot): string {
+export function digestRealityProofRuntimeObservation(
+  snapshot: EvidenceRuntimeSnapshot,
+): string {
   return createHash("sha256").update(canonicalJson(snapshot)).digest("hex");
 }
 
@@ -335,8 +369,17 @@ export function signRealityProofAttestation(
     throw new Error("Reality Proof artifact has failed proof checks");
   }
 
-  if (!isEvidenceRuntimeSnapshot(input.runtimeObservation)) throw new Error("Reality Proof runtime observation is malformed");
-  if (input.runtimeObservation.source.url !== artifact.url || input.runtimeObservation.source.title !== artifact.title || Date.parse(input.runtimeObservation.capturedAt) < Date.parse(artifact.capturedAt)) throw new Error("Reality Proof runtime observation does not match artifact capture");
+  if (!isEvidenceRuntimeSnapshot(input.runtimeObservation))
+    throw new Error("Reality Proof runtime observation is malformed");
+  if (
+    input.runtimeObservation.source.url !== artifact.url ||
+    input.runtimeObservation.source.title !== artifact.title ||
+    Date.parse(input.runtimeObservation.capturedAt) <
+      Date.parse(artifact.capturedAt)
+  )
+    throw new Error(
+      "Reality Proof runtime observation does not match artifact capture",
+    );
 
   const payload: RealityProofAttestationPayload = {
     kind: "MYSTICOS_REALITY_PROOF_ATTESTATION",
@@ -345,8 +388,13 @@ export function signRealityProofAttestation(
     targetUrl: input.targetUrl,
     capturedAt: input.capturedAt ?? artifact.capturedAt,
     artifactDigest: digestRealityProofArtifact(artifact),
-    screenshotDigest: screenshotDigestForArtifact(artifact, input.screenshotImageData),
-    runtimeObservationDigest: digestRealityProofRuntimeObservation(input.runtimeObservation),
+    screenshotDigest: screenshotDigestForArtifact(
+      artifact,
+      input.screenshotImageData,
+    ),
+    runtimeObservationDigest: digestRealityProofRuntimeObservation(
+      input.runtimeObservation,
+    ),
     verifierVersion: input.verifierVersion,
   };
 
@@ -409,10 +457,27 @@ export function verifyRealityProofAttestation(
   if (payload.artifactDigest !== digestRealityProofArtifact(artifact)) {
     throw new Error("Reality Proof artifact digest mismatch");
   }
-  if (payload.screenshotDigest !== screenshotDigestForArtifact(artifact, options.screenshotImageData)) throw new Error("Reality Proof screenshot digest mismatch");
-  if (!isEvidenceRuntimeSnapshot(options.runtimeObservation)) throw new Error("Reality Proof runtime observation is malformed");
-  if (options.runtimeObservation.source.url !== artifact.url || options.runtimeObservation.source.title !== artifact.title || Date.parse(options.runtimeObservation.capturedAt) < Date.parse(artifact.capturedAt)) throw new Error("Reality Proof runtime observation does not match artifact capture");
-  if (payload.runtimeObservationDigest !== digestRealityProofRuntimeObservation(options.runtimeObservation)) throw new Error("Reality Proof runtime observation digest mismatch");
+  if (
+    payload.screenshotDigest !==
+    screenshotDigestForArtifact(artifact, options.screenshotImageData)
+  )
+    throw new Error("Reality Proof screenshot digest mismatch");
+  if (!isEvidenceRuntimeSnapshot(options.runtimeObservation))
+    throw new Error("Reality Proof runtime observation is malformed");
+  if (
+    options.runtimeObservation.source.url !== artifact.url ||
+    options.runtimeObservation.source.title !== artifact.title ||
+    Date.parse(options.runtimeObservation.capturedAt) <
+      Date.parse(artifact.capturedAt)
+  )
+    throw new Error(
+      "Reality Proof runtime observation does not match artifact capture",
+    );
+  if (
+    payload.runtimeObservationDigest !==
+    digestRealityProofRuntimeObservation(options.runtimeObservation)
+  )
+    throw new Error("Reality Proof runtime observation digest mismatch");
   if (!Number.isFinite(options.maxAgeMs) || options.maxAgeMs < 0) {
     throw new Error("Reality Proof maximum age must be a non-negative number");
   }

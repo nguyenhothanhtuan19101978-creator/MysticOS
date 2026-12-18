@@ -259,6 +259,10 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       throw new Error("REALITY_ARTIFACT_NOT_PRODUCED");
     }
 
-    return { artifact, screenshot: capturedScreenshot, runtimeObservation: capturedRuntimeObservation };
+    return {
+      artifact,
+      screenshot: capturedScreenshot,
+      runtimeObservation: capturedRuntimeObservation,
+    };
   }
 }

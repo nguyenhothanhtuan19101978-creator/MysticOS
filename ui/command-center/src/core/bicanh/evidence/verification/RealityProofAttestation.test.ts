@@ -15,10 +15,25 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
 
 const runtimeObservation = {
   capturedAt: "2026-10-12T10:00:00.000Z",
-  source: { url: "https://mysticos.example.test/", route: "/", title: "MysticOS test target" },
-  document: { readyState: "complete" as const, hasBody: true, bodyChildCount: 1 },
+  source: {
+    url: "https://mysticos.example.test/",
+    route: "/",
+    title: "MysticOS test target",
+  },
+  document: {
+    readyState: "complete" as const,
+    hasBody: true,
+    bodyChildCount: 1,
+  },
   runtime: { userAgent: "test-agent", online: true },
-  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  rendering: {
+    hasRenderableSurface: true,
+    reality3D: {
+      canvasPresent: false,
+      ready: false,
+      livingScenePresent: false,
+    },
+  },
   health: { errors: [] as string[], warnings: [] as string[] },
 };
 

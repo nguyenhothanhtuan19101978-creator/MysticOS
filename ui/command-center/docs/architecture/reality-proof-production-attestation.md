@@ -126,7 +126,6 @@ Do not generate replacement credentials merely to make bootstrap pass. Resume on
 
 The follow-on protocol revision is V3: the request-scoped `EvidenceRuntimeSnapshot` travels with the artifact and screenshot, is bound to the artifact target URL/title, and is covered by `runtimeObservationDigest`. The verifier and consumer reject malformed snapshots, mismatched target metadata, and digest mismatches. V2 envelopes are no longer accepted by this verifier. The V1 target fingerprint and artifact contract are unchanged.
 
-
 The source implementation now carries a request-scoped screenshot alongside its artifact through the signed attestation path:
 
 - `produceCapture()` returns the artifact and the exact `RealBrowserScreenshot` from one Playwright capture. The producer serializes its shared runtime/page capture lifecycle; the existing `produce()` method remains available for artifact-only consumers such as the Vite Reality Inspection handler.
