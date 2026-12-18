@@ -3,7 +3,57 @@ import type { DurableRealityProofVerification } from "./DurableRealityProofVerif
 
 export interface HttpCouncilBicanhRealityProofVerificationProviderOptions {
   readonly endpoint?: string;
+  readonly requestTimeoutMs?: number;
   readonly fetchImpl?: typeof fetch;
+}
+
+const MAX_RESPONSE_BYTES = 64 * 1024;
+
+async function readBoundedJson(response: Response): Promise<unknown> {
+  if (!response.body) {
+    throw new Error("Reality Proof endpoint returned an empty response.");
+  }
+
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (!Number.isSafeInteger(length) || length < 0 || length > MAX_RESPONSE_BYTES) {
+      await response.body.cancel();
+      throw new Error("Reality Proof verification response exceeded the size limit.");
+    }
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const part = await reader.read();
+      if (part.done) break;
+      totalBytes += part.value.byteLength;
+      if (totalBytes > MAX_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Error("Reality Proof verification response exceeded the size limit.");
+      }
+      chunks.push(part.value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+  } catch {
+    throw new Error("Reality Proof endpoint returned malformed JSON.");
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -53,6 +103,7 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
   implements CouncilBicanhRealityProofVerificationProvider
 {
   private readonly endpoint: string;
+  private readonly requestTimeoutMs: number;
   private readonly fetchImpl: typeof fetch;
 
   constructor(
@@ -60,6 +111,14 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
   ) {
     this.endpoint =
       options.endpoint ?? "/__mysticos/council/reality-proof-verification";
+    this.requestTimeoutMs = options.requestTimeoutMs ?? 45_000;
+    if (
+      !Number.isSafeInteger(this.requestTimeoutMs) ||
+      this.requestTimeoutMs < 1_000 ||
+      this.requestTimeoutMs > 120_000
+    ) {
+      throw new Error("Reality Proof browser request timeout must be between 1000 and 120000 ms.");
+    }
     this.fetchImpl = options.fetchImpl ?? fetch;
 
     const endpoint = new URL(this.endpoint, "http://localhost");
@@ -84,6 +143,7 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
       cache: "no-store",
       credentials: "same-origin",
       redirect: "error",
+      signal: AbortSignal.timeout(this.requestTimeoutMs),
       body: JSON.stringify({}),
     });
 
@@ -101,6 +161,6 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
       throw new Error("Reality Proof endpoint did not return JSON.");
     }
 
-    return parseVerification(await response.json());
+    return parseVerification(await readBoundedJson(response));
   }
 }
