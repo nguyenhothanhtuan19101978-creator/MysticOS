@@ -1,13 +1,14 @@
 ﻿# Reality Proof — Current Status Checkpoint
 
 **Checkpoint date:** 2026-12-18
-**Repository:** `T:\mysticos\ui\command-center`
+**Repository:** `nguyenhothanhtuan19101978-creator/MysticOS/ui/command-center`
 **Branch:** `main`
-**Last confirmed commit:** `c7112665b4f25f10d880bbb9400960ae399b0733` — `style(reality-proof): format HTTP council verifier`
+**Reviewed runtime-source baseline:** `c7112665b4f25f10d880bbb9400960ae399b0733`
+**Personal-project disposition commits:** `a103a81a679625e85c7aa7a2464973b9ad6e3735` and `2750b7a66009b2090f92cd428918d4bbd6eb973e`
 
 ## Verified Git state
 
-GitHub `main` resolves to `c7112665b4f25f10d880bbb9400960ae399b0733` at this checkpoint. The Reality Proof source, bridge, verifier and package scripts were read from that branch. This is a remote source-state check only: it does not establish the Windows working-tree state, process environment, or status of already-running local services.
+Reality Proof source, bridge, verifier and package scripts were read from `main` at `c7112665b4f25f10d880bbb9400960ae399b0733`. The personal-project disposition and this checkpoint refresh were then committed to `main` in the two commits listed above. This is a remote source-state check only: it does not establish the Windows working-tree state, process environment, or status of already-running local services.
 
 Do not use the October 2026 branch/untracked-file snapshot below as current local Git evidence.
 
