@@ -69,7 +69,7 @@ No baseline value may be invented to make verification pass. Use `npm run realit
 
 ## 6. Rollout rule
 
-This contract is a design gate, not a claim that the production verifier exists. Keep the feature branch and PR in Draft until the protocol, server composition root, signature verification, tests, and deployment configuration are implemented and verified. Do not modify Founder Decision Records or relax the authority gate as part of this work.
+This contract is an authority gate, not a claim that the production verifier is ready. Keep Reality Proof fail-closed and do not promote production evidence to `OBSERVED` until the required protocol, server composition root, signature verification, acceptance tests, and deployment configuration are implemented and independently verified. Do not modify Founder Decision Records or relax the authority gate as part of this work.
 
 ## 7. Operational checkpoint — 2026-12-18
 
