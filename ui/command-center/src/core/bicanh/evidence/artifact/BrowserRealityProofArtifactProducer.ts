@@ -9,10 +9,12 @@ import { DefaultBrowserRealityProofArtifactBuilder } from "./BrowserRealityProof
 import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactContract.js";
 import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 import type { RealityEvidence } from "../RealityEvidenceContract.js";
+import type { EvidenceRuntimeSnapshot } from "../runtime/EvidenceRuntimeContract.js";
 
 export interface BrowserRealityProofCapture {
   readonly artifact: BrowserRealityProofArtifact;
   readonly screenshot: RealBrowserScreenshot;
+  readonly runtimeObservation: EvidenceRuntimeSnapshot;
 }
 
 export interface BrowserRealityProofArtifactProducer {
@@ -92,6 +94,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
     let operationError: unknown;
     let artifact: BrowserRealityProofArtifact | undefined;
     let capturedScreenshot: RealBrowserScreenshot | undefined;
+    let capturedRuntimeObservation: EvidenceRuntimeSnapshot | undefined;
 
     console.log("=== REALITY PRODUCER: RUNTIME START ===", {
       targetHost: (() => {
@@ -145,6 +148,7 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       });
 
       const runtimeEvidence = await this.screenshotProvider.captureRuntime();
+      capturedRuntimeObservation = runtimeEvidence;
 
       console.log("=== REALITY PRODUCER: RUNTIME EVIDENCE COMPLETE ===", {
         elapsedMs: Date.now() - startedAt,
@@ -251,10 +255,10 @@ export class LiveBrowserRealityProofArtifactProducer implements BrowserRealityPr
       throw operationError;
     }
 
-    if (!artifact || !capturedScreenshot) {
+    if (!artifact || !capturedScreenshot || !capturedRuntimeObservation) {
       throw new Error("REALITY_ARTIFACT_NOT_PRODUCED");
     }
 
-    return { artifact, screenshot: capturedScreenshot };
+    return { artifact, screenshot: capturedScreenshot, runtimeObservation: capturedRuntimeObservation };
   }
 }

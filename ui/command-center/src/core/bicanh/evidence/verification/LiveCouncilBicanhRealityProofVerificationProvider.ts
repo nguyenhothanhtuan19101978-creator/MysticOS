@@ -153,6 +153,9 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
     // Require screenshot metadata to remain attached to the artifact whose
     // PNG digest is covered by the signed attestation.
     if (
+      attested.runtimeObservation.source.url !== this.targetUrl ||
+      attested.runtimeObservation.source.url !== attested.artifact.url ||
+      attested.runtimeObservation.source.title !== attested.artifact.title ||
       attested.screenshot.mimeType !== "image/png" ||
       attested.screenshot.url !== attested.artifact.url ||
       attested.screenshot.title !== attested.artifact.title ||
@@ -174,6 +177,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
         expectedNonce: challenge.nonce,
         expectedTargetUrl: this.targetUrl,
         screenshotImageData: attested.screenshot.imageData,
+        runtimeObservation: attested.runtimeObservation,
         maxAgeMs: this.attestationMaxAgeMs,
         nowMs: this.now?.() ?? Date.now(),
       },

@@ -2,6 +2,7 @@ import type {
   RealityProofAttestedResult,
   RealityProofChallenge,
 } from "./RealityProofAttestationService.js";
+import { isEvidenceRuntimeSnapshot } from "./RealityProofAttestation.js";
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:5174/__mysticos/reality-proof";
 const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
@@ -39,6 +40,7 @@ function parseAttestedResult(value: unknown): RealityProofAttestedResult {
     !isRecord(value) ||
     !isRecord(value.artifact) ||
     value.artifact.kind !== "BROWSER_REALITY_PROOF_ARTIFACT" ||
+    !isEvidenceRuntimeSnapshot(value.runtimeObservation) ||
     !isRecord(value.screenshot) ||
     typeof value.screenshot.imageData !== "string" ||
     value.screenshot.mimeType !== "image/png" ||
@@ -51,9 +53,11 @@ function parseAttestedResult(value: unknown): RealityProofAttestedResult {
     !isRecord(value.attestation) ||
     !isRecord(value.attestation.payload) ||
     value.attestation.payload.kind !== "MYSTICOS_REALITY_PROOF_ATTESTATION" ||
-    value.attestation.payload.version !== 2 ||
+    value.attestation.payload.version !== 3 ||
     typeof value.attestation.payload.screenshotDigest !== "string" ||
     !/^[a-f0-9]{64}$/i.test(value.attestation.payload.screenshotDigest) ||
+    typeof value.attestation.payload.runtimeObservationDigest !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(value.attestation.payload.runtimeObservationDigest) ||
     typeof value.attestation.signature !== "string"
   ) {
     throw new Error(

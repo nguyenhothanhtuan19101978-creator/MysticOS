@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
 import type { RealBrowserScreenshot } from "../screenshot/PlaywrightBrowserScreenshotProvider.js";
+import type { EvidenceRuntimeSnapshot } from "../runtime/EvidenceRuntimeContract.js";
 import {
   signRealityProofAttestation,
   type SignedRealityProofAttestation,
@@ -24,6 +25,7 @@ export interface RealityProofArtifactProducer {
   produceCapture(): Promise<{
     readonly artifact: BrowserRealityProofArtifact;
     readonly screenshot: RealBrowserScreenshot;
+    readonly runtimeObservation: EvidenceRuntimeSnapshot;
   }>;
 }
 
@@ -50,6 +52,7 @@ export interface RealityProofChallenge {
 export interface RealityProofAttestedResult {
   readonly artifact: BrowserRealityProofArtifact;
   readonly screenshot: RealBrowserScreenshot;
+  readonly runtimeObservation: EvidenceRuntimeSnapshot;
   readonly attestation: SignedRealityProofAttestation;
 }
 
@@ -142,7 +145,7 @@ export class RealityProofAttestationService {
     }
 
     const capture = await this.options.producer.produceCapture();
-    const { artifact, screenshot } = capture;
+    const { artifact, screenshot, runtimeObservation } = capture;
     if (artifact.url !== this.options.targetUrl) {
       throw new Error(
         "Reality Proof artifact target does not match configured target",
@@ -165,12 +168,13 @@ export class RealityProofAttestationService {
       nonce,
       targetUrl: this.options.targetUrl,
       screenshotImageData: screenshot.imageData,
+      runtimeObservation,
       capturedAt: artifact.capturedAt,
       verifierVersion: this.options.verifierVersion,
       privateKey: this.options.privateKey,
     });
 
-    return { artifact, screenshot, attestation };
+    return { artifact, screenshot, runtimeObservation, attestation };
   }
 
   private now(): number {

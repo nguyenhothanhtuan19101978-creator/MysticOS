@@ -4,17 +4,19 @@ import {
   verify as cryptoVerify,
 } from "node:crypto";
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import type { EvidenceRuntimeSnapshot } from "../runtime/EvidenceRuntimeContract.js";
 
 export const MAX_REALITY_PROOF_PNG_BYTES = 8 * 1024 * 1024;
 
 export interface RealityProofAttestationPayload {
   readonly kind: "MYSTICOS_REALITY_PROOF_ATTESTATION";
-  readonly version: 2;
+  readonly version: 3;
   readonly nonce: string;
   readonly targetUrl: string;
   readonly capturedAt: string;
   readonly artifactDigest: string;
   readonly screenshotDigest: string;
+  readonly runtimeObservationDigest: string;
   readonly verifierVersion: string;
 }
 
@@ -28,6 +30,7 @@ export interface VerifyRealityProofAttestationOptions {
   readonly expectedNonce: string;
   readonly expectedTargetUrl: string;
   readonly screenshotImageData: string;
+  readonly runtimeObservation: EvidenceRuntimeSnapshot;
   readonly maxAgeMs: number;
   readonly nowMs?: number;
   readonly maxFutureSkewMs?: number;
@@ -107,6 +110,29 @@ export function digestRealityProofArtifact(
   artifact: BrowserRealityProofArtifact,
 ): string {
   return createHash("sha256").update(canonicalJson(artifact)).digest("hex");
+}
+
+export function isEvidenceRuntimeSnapshot(value: unknown): value is EvidenceRuntimeSnapshot {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const x = value as Record<string, unknown>;
+  const record = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+  if (!record(x.source) || !record(x.document) || !record(x.runtime) || !record(x.rendering) || !record(x.health)) return false;
+  const source=x.source, doc=x.document, runtime=x.runtime, rendering=x.rendering, health=x.health;
+  if (!record(rendering.reality3D)) return false;
+  const reality3D=rendering.reality3D;
+  return typeof x.capturedAt === "string" && Number.isFinite(Date.parse(x.capturedAt)) &&
+    typeof source.url === "string" && typeof source.route === "string" && typeof source.title === "string" &&
+    ["loading","interactive","complete"].includes(String(doc.readyState)) && typeof doc.hasBody === "boolean" &&
+    Number.isSafeInteger(doc.bodyChildCount) && Number(doc.bodyChildCount) >= 0 &&
+    typeof runtime.userAgent === "string" && typeof runtime.online === "boolean" &&
+    typeof rendering.hasRenderableSurface === "boolean" && typeof reality3D.canvasPresent === "boolean" &&
+    typeof reality3D.ready === "boolean" && typeof reality3D.livingScenePresent === "boolean" &&
+    Array.isArray(health.errors) && health.errors.every(v => typeof v === "string") &&
+    Array.isArray(health.warnings) && health.warnings.every(v => typeof v === "string");
+}
+
+export function digestRealityProofRuntimeObservation(snapshot: EvidenceRuntimeSnapshot): string {
+  return createHash("sha256").update(canonicalJson(snapshot)).digest("hex");
 }
 
 const PNG_CRC_TABLE = new Uint32Array(256);
@@ -277,6 +303,7 @@ export function signRealityProofAttestation(
     readonly nonce: string;
     readonly targetUrl: string;
     readonly screenshotImageData: string;
+    readonly runtimeObservation: EvidenceRuntimeSnapshot;
     readonly capturedAt?: string;
     readonly verifierVersion: string;
     readonly privateKey: string;
@@ -306,17 +333,18 @@ export function signRealityProofAttestation(
     throw new Error("Reality Proof artifact has failed proof checks");
   }
 
+  if (!isEvidenceRuntimeSnapshot(input.runtimeObservation)) throw new Error("Reality Proof runtime observation is malformed");
+  if (input.runtimeObservation.source.url !== artifact.url || input.runtimeObservation.source.title !== artifact.title) throw new Error("Reality Proof runtime observation does not match artifact");
+
   const payload: RealityProofAttestationPayload = {
     kind: "MYSTICOS_REALITY_PROOF_ATTESTATION",
-    version: 2,
+    version: 3,
     nonce: input.nonce,
     targetUrl: input.targetUrl,
     capturedAt: input.capturedAt ?? artifact.capturedAt,
     artifactDigest: digestRealityProofArtifact(artifact),
-    screenshotDigest: screenshotDigestForArtifact(
-      artifact,
-      input.screenshotImageData,
-    ),
+    screenshotDigest: screenshotDigestForArtifact(artifact, input.screenshotImageData),
+    runtimeObservationDigest: digestRealityProofRuntimeObservation(input.runtimeObservation),
     verifierVersion: input.verifierVersion,
   };
 
@@ -342,11 +370,12 @@ export function verifyRealityProofAttestation(
   const { payload } = attestation;
   if (
     payload.kind !== "MYSTICOS_REALITY_PROOF_ATTESTATION" ||
-    payload.version !== 2 ||
+    payload.version !== 3 ||
     !payload.nonce ||
     !payload.targetUrl ||
     !/^[a-f0-9]{64}$/i.test(payload.artifactDigest) ||
     !/^[a-f0-9]{64}$/i.test(payload.screenshotDigest) ||
+    !/^[a-f0-9]{64}$/i.test(payload.runtimeObservationDigest) ||
     !payload.verifierVersion ||
     !Number.isFinite(Date.parse(payload.capturedAt))
   ) {
@@ -378,12 +407,10 @@ export function verifyRealityProofAttestation(
   if (payload.artifactDigest !== digestRealityProofArtifact(artifact)) {
     throw new Error("Reality Proof artifact digest mismatch");
   }
-  if (
-    payload.screenshotDigest !==
-    screenshotDigestForArtifact(artifact, options.screenshotImageData)
-  ) {
-    throw new Error("Reality Proof screenshot digest mismatch");
-  }
+  if (payload.screenshotDigest !== screenshotDigestForArtifact(artifact, options.screenshotImageData)) throw new Error("Reality Proof screenshot digest mismatch");
+  if (!isEvidenceRuntimeSnapshot(options.runtimeObservation)) throw new Error("Reality Proof runtime observation is malformed");
+  if (options.runtimeObservation.source.url !== artifact.url || options.runtimeObservation.source.title !== artifact.title) throw new Error("Reality Proof runtime observation does not match artifact");
+  if (payload.runtimeObservationDigest !== digestRealityProofRuntimeObservation(options.runtimeObservation)) throw new Error("Reality Proof runtime observation digest mismatch");
   if (!Number.isFinite(options.maxAgeMs) || options.maxAgeMs < 0) {
     throw new Error("Reality Proof maximum age must be a non-negative number");
   }
