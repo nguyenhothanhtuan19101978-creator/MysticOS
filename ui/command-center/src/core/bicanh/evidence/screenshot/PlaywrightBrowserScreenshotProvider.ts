@@ -320,6 +320,22 @@ const WAIT_FOR_RENDERABLE_SURFACE_SCRIPT = `
     return true;
   };
 
+  const mysticSpatialShell = document.querySelector(
+    '[data-mysticos-spatial-shell="true"]',
+  );
+  if (mysticSpatialShell) {
+    const commandSurface = mysticSpatialShell.querySelector(
+      '[data-spatial-surface="command"] [data-command-surface="true"]',
+    );
+    return Boolean(
+      commandSurface &&
+        isVisibleInViewport(commandSurface) &&
+        Array.from(commandSurface.querySelectorAll("h1,h2")).some(
+          isVisibleInViewport,
+        ),
+    );
+  }
+
   const visibleTextExists = Array.from(
     document.querySelectorAll(
       "h1,h2,h3,h4,h5,h6,p,button,a,input,textarea,select,[role='button'],[role='status'],[aria-label]",
@@ -504,6 +520,22 @@ const WAIT_FOR_VISIBLE_CONTENT_SCRIPT = `
 
     return true;
   };
+
+  const mysticSpatialShell = document.querySelector(
+    '[data-mysticos-spatial-shell="true"]',
+  );
+  if (mysticSpatialShell) {
+    const commandSurface = mysticSpatialShell.querySelector(
+      '[data-spatial-surface="command"] [data-command-surface="true"]',
+    );
+    return Boolean(
+      commandSurface &&
+        isVisibleInViewport(commandSurface) &&
+        Array.from(commandSurface.querySelectorAll("h1,h2")).some(
+          isVisibleInViewport,
+        ),
+    );
+  }
 
   const visibleTextExists = Array.from(
     document.querySelectorAll(selector),
