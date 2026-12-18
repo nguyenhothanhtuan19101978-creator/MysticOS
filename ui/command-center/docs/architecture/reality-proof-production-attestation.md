@@ -124,10 +124,13 @@ Do not generate replacement credentials merely to make bootstrap pass. Resume on
 
 ## 8. Implementation checkpoint — 2026-12-19
 
+The follow-on protocol revision is V3: the request-scoped `EvidenceRuntimeSnapshot` travels with the artifact and screenshot, is bound to the artifact target URL/title, and is covered by `runtimeObservationDigest`. The verifier and consumer reject malformed snapshots, mismatched target metadata, and digest mismatches. V2 envelopes are no longer accepted by this verifier. The V1 target fingerprint and artifact contract are unchanged.
+
+
 The source implementation now carries a request-scoped screenshot alongside its artifact through the signed attestation path:
 
 - `produceCapture()` returns the artifact and the exact `RealBrowserScreenshot` from one Playwright capture. The producer serializes its shared runtime/page capture lifecycle; the existing `produce()` method remains available for artifact-only consumers such as the Vite Reality Inspection handler.
-- Attestation payload version 2 signs both the canonical artifact digest and the SHA-256 digest of the decoded PNG bytes. The consumer independently decodes and hashes the returned PNG before issuing the runtime verification capability.
+- Attestation payload version 3 signs the canonical artifact digest, the SHA-256 digest of the decoded PNG bytes, and the canonical runtime-observation digest. The consumer independently validates and hashes the received runtime snapshot and PNG before issuing the runtime verification capability.
 - PNG validation checks the Base64 data URL, byte limit, PNG signature, chunk framing, CRCs, IHDR format/dimensions, IDAT presence, and terminal IEND marker. The configured PNG byte ceiling is 8 MiB.
 - The verifier HTTP handler bounds the serialized response to the Base64 image budget plus a fixed 1 MiB envelope allowance. The HTTP exchange enforces a 12 MiB response ceiling and rejects invalid envelope versions/shapes.
 - `BrowserRealityProofArtifactContract`, `Sha256BrowserRealityProofTargetFingerprint`, and the approved V1 target-baseline normalization remain unchanged.

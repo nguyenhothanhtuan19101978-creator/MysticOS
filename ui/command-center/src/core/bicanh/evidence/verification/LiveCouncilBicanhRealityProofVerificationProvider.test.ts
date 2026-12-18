@@ -55,6 +55,15 @@ const artifact: BrowserRealityProofArtifact = {
   },
 };
 
+const runtimeObservation = {
+  capturedAt: "2026-10-08T00:00:00.000Z",
+  source: { url: TARGET_URL, route: "/", title: "MysticOS Browser Reality" },
+  document: { readyState: "complete" as const, hasBody: true, bodyChildCount: 1 },
+  runtime: { userAgent: "test-agent", online: true },
+  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  health: { errors: [] as string[], warnings: [] as string[] },
+};
+
 const screenshot = createRealityProofTestScreenshot({
   url: artifact.url,
   title: artifact.title,
@@ -111,10 +120,12 @@ const attestationExchange = {
     return {
       artifact: capturedArtifact,
       screenshot: capturedScreenshot,
+      runtimeObservation,
       attestation: signRealityProofAttestation(capturedArtifact, {
         nonce,
         targetUrl: TARGET_URL,
         screenshotImageData: capturedScreenshot.imageData,
+        runtimeObservation,
         capturedAt: capturedArtifact.capturedAt,
         verifierVersion: "test-verifier/1",
         privateKey,

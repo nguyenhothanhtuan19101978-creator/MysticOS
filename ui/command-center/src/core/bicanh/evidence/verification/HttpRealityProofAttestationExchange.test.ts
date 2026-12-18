@@ -21,8 +21,17 @@ const challenge = {
 };
 
 const screenshotImageData = createRealityProofTestScreenshot().imageData;
+const runtimeObservation = {
+  capturedAt: "2026-10-12T10:00:00.000Z",
+  source: { url: challenge.targetUrl, route: "/", title: "test" },
+  document: { readyState: "complete", hasBody: true, bodyChildCount: 1 },
+  runtime: { userAgent: "test-agent", online: true },
+  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  health: { errors: [], warnings: [] },
+};
 
 const attestedResult = {
+  runtimeObservation,
   artifact: {
     kind: "BROWSER_REALITY_PROOF_ARTIFACT",
     version: "1.0",
@@ -39,12 +48,13 @@ const attestedResult = {
   attestation: {
     payload: {
       kind: "MYSTICOS_REALITY_PROOF_ATTESTATION",
-      version: 2,
+      version: 3,
       nonce: challenge.nonce,
       targetUrl: challenge.targetUrl,
       capturedAt: "2026-10-12T10:00:00.000Z",
       artifactDigest: "a".repeat(64),
       screenshotDigest: "b".repeat(64),
+      runtimeObservationDigest: "c".repeat(64),
       verifierVersion: "test-verifier/1",
     },
     signature: "test-signature",

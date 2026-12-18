@@ -13,6 +13,15 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   publicKeyEncoding: { type: "spki", format: "pem" },
 });
 
+const runtimeObservation = {
+  capturedAt: "2026-10-12T10:00:00.000Z",
+  source: { url: "https://mysticos.example.test/", route: "/", title: "test" },
+  document: { readyState: "complete" as const, hasBody: true, bodyChildCount: 1 },
+  runtime: { userAgent: "test-agent", online: true },
+  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  health: { errors: [] as string[], warnings: [] as string[] },
+};
+
 const now = Date.parse("2026-10-12T10:00:00.000Z");
 
 const screenshotImageData = createRealityProofTestScreenshot().imageData;
@@ -48,6 +57,7 @@ function signed() {
     nonce: "one-time-nonce",
     targetUrl: artifact.url,
     screenshotImageData,
+    runtimeObservation,
     capturedAt: artifact.capturedAt,
     verifierVersion: "test-verifier/1",
     privateKey,
@@ -59,6 +69,7 @@ const options = {
   expectedNonce: "one-time-nonce",
   expectedTargetUrl: artifact.url,
   screenshotImageData,
+  runtimeObservation,
   maxAgeMs: 60_000,
   nowMs: now,
 };
@@ -167,6 +178,7 @@ describe("RealityProofAttestation", () => {
         nonce: "one-time-nonce",
         targetUrl: "https://other.example.test/",
         screenshotImageData,
+        runtimeObservation,
         capturedAt: artifact.capturedAt,
         verifierVersion: "test-verifier/1",
         privateKey,
@@ -186,6 +198,7 @@ describe("RealityProofAttestation", () => {
         nonce: "one-time-nonce",
         targetUrl: artifact.url,
         screenshotImageData,
+        runtimeObservation,
         capturedAt: artifact.capturedAt,
         verifierVersion: "test-verifier/1",
         privateKey,

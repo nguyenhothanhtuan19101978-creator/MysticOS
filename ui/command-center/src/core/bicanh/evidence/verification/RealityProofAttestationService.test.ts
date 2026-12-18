@@ -40,6 +40,15 @@ const artifact: BrowserRealityProofArtifact = {
   },
 };
 
+const runtimeObservation = {
+  capturedAt: "2026-10-12T10:00:00.000Z",
+  source: { url: artifact.url, route: "/", title: artifact.title },
+  document: { readyState: "complete" as const, hasBody: true, bodyChildCount: 1 },
+  runtime: { userAgent: "test-agent", online: true },
+  rendering: { hasRenderableSurface: true, reality3D: { canvasPresent: false, ready: false, livingScenePresent: false } },
+  health: { errors: [] as string[], warnings: [] as string[] },
+};
+
 const screenshot = createRealityProofTestScreenshot({
   url: artifact.url,
   title: artifact.title,
@@ -83,7 +92,7 @@ function setup() {
     pruneExpired,
   };
   const producer = {
-    produceCapture: vi.fn(async () => ({ artifact, screenshot })),
+    produceCapture: vi.fn(async () => ({ artifact, screenshot, runtimeObservation })),
   };
   const service = new RealityProofAttestationService({
     targetUrl: artifact.url,
@@ -141,7 +150,7 @@ describe("RealityProofAttestationService", () => {
       },
       producer: {
         async produceCapture() {
-          return { artifact, screenshot };
+          return { artifact, screenshot, runtimeObservation };
         },
       },
       now: () => Date.parse("2026-10-12T10:00:00.000Z"),
@@ -191,6 +200,7 @@ describe("RealityProofAttestationService", () => {
           return {
             artifact: { ...artifact, url: "https://attacker.example.test/" },
             screenshot,
+            runtimeObservation,
           };
         },
       },
@@ -218,7 +228,7 @@ describe("RealityProofAttestationService", () => {
           },
           producer: {
             async produceCapture() {
-              return { artifact, screenshot };
+              return { artifact, screenshot, runtimeObservation };
             },
           },
         }),
