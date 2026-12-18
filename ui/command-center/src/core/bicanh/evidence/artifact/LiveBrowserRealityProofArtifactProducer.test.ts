@@ -62,9 +62,16 @@ describe("LiveBrowserRealityProofArtifactProducer", () => {
       allowedTargetHosts: ["127.0.0.1"],
     });
 
-    const artifact = await producer.produce();
+    const capture = await producer.produceCapture();
+    const artifact = capture.artifact;
 
     expect(artifact.kind).toBe("BROWSER_REALITY_PROOF_ARTIFACT");
+    expect(capture.screenshot.mimeType).toBe("image/png");
+    expect(capture.screenshot.imageData).toMatch(/^data:image\/png;base64,/);
+    expect(capture.screenshot.url).toBe(artifact.url);
+    expect(capture.screenshot.title).toBe(artifact.title);
+    expect(capture.screenshot.capturedAt).toBe(artifact.capturedAt);
+    expect(capture.screenshot.viewport).toEqual(artifact.viewport);
 
     expect(artifact.version).toBe("1.0");
     expect(artifact.valid).toBe(true);

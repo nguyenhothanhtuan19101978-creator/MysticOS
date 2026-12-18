@@ -1,8 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { RealityProofAttestationService } from "./RealityProofAttestationService.js";
+import { MAX_REALITY_PROOF_PNG_BYTES } from "./RealityProofAttestation.js";
 
 const MAX_REQUEST_BYTES = 8 * 1024;
+const MAX_RESPONSE_BYTES =
+  Math.ceil(MAX_REALITY_PROOF_PNG_BYTES / 3) * 4 + 1024 * 1024;
 
 export class RealityProofAttestationNodeHandler {
   private readonly service: RealityProofAttestationService;
@@ -98,8 +101,17 @@ export class RealityProofAttestationNodeHandler {
   }
 
   private respond(res: ServerResponse, status: number, body: unknown): void {
+    let serialized = JSON.stringify(body) ?? "null";
+    if (Buffer.byteLength(serialized, "utf8") > MAX_RESPONSE_BYTES) {
+      status = 500;
+      serialized = JSON.stringify({
+        error: "Reality Proof attestation response exceeded the size limit",
+      });
+    }
+
     res.statusCode = status;
     res.setHeader("Content-Type", "application/json; charset=utf-8");
-    res.end(JSON.stringify(body));
+    res.setHeader("Content-Length", String(Buffer.byteLength(serialized, "utf8")));
+    res.end(serialized);
   }
 }

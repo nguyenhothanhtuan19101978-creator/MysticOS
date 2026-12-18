@@ -4,7 +4,7 @@ import type {
 } from "./RealityProofAttestationService.js";
 
 const DEFAULT_BASE_URL = "http://127.0.0.1:5174/__mysticos/reality-proof";
-const MAX_RESPONSE_BYTES = 1024 * 1024;
+const MAX_RESPONSE_BYTES = 12 * 1024 * 1024;
 
 export interface HttpRealityProofAttestationExchangeOptions {
   readonly baseUrl?: string;
@@ -39,8 +39,21 @@ function parseAttestedResult(value: unknown): RealityProofAttestedResult {
     !isRecord(value) ||
     !isRecord(value.artifact) ||
     value.artifact.kind !== "BROWSER_REALITY_PROOF_ARTIFACT" ||
+    !isRecord(value.screenshot) ||
+    typeof value.screenshot.imageData !== "string" ||
+    value.screenshot.mimeType !== "image/png" ||
+    typeof value.screenshot.url !== "string" ||
+    typeof value.screenshot.title !== "string" ||
+    typeof value.screenshot.capturedAt !== "string" ||
+    !isRecord(value.screenshot.viewport) ||
+    typeof value.screenshot.viewport.width !== "number" ||
+    typeof value.screenshot.viewport.height !== "number" ||
     !isRecord(value.attestation) ||
     !isRecord(value.attestation.payload) ||
+    value.attestation.payload.kind !== "MYSTICOS_REALITY_PROOF_ATTESTATION" ||
+    value.attestation.payload.version !== 2 ||
+    typeof value.attestation.payload.screenshotDigest !== "string" ||
+    !/^[a-f0-9]{64}$/i.test(value.attestation.payload.screenshotDigest) ||
     typeof value.attestation.signature !== "string"
   ) {
     throw new Error(
@@ -54,6 +67,21 @@ function parseAttestedResult(value: unknown): RealityProofAttestedResult {
 async function readBoundedText(response: Response): Promise<string> {
   if (!response.body) {
     throw new Error("Reality Proof verifier returned an empty response");
+  }
+
+  const declaredLength = response.headers.get("content-length");
+  if (declaredLength !== null) {
+    const length = Number(declaredLength);
+    if (
+      !Number.isSafeInteger(length) ||
+      length < 0 ||
+      length > MAX_RESPONSE_BYTES
+    ) {
+      await response.body.cancel();
+      throw new Error(
+        "Reality Proof verifier response exceeded the size limit",
+      );
+    }
   }
 
   const reader = response.body.getReader();

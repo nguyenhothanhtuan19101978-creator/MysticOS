@@ -18,6 +18,7 @@ import { LiveCouncilBicanhRealityProofVerificationProvider } from "./LiveCouncil
 import { RealityProofAttestationNodeHandler } from "./RealityProofAttestationNodeHandler.js";
 import { RealityProofAttestationService } from "./RealityProofAttestationService.js";
 import { SqliteRealityProofNonceStore } from "./SqliteRealityProofNonceStore.js";
+import { createRealityProofTestScreenshot } from "./testing/createRealityProofTestScreenshot.js";
 
 const ACCESS_TOKEN = "reality-proof-integration-test-token-48chars";
 const SIGNATURE_REASON = "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID";
@@ -138,7 +139,9 @@ function passingRealityInspection(): RealityInspectionReport {
   } as RealityInspectionReport;
 }
 
-async function createHarness(tamperAttestation = false): Promise<Harness> {
+async function createHarness(
+  tamper: "signature" | "screenshot" | null = null,
+): Promise<Harness> {
   const directory = mkdtempSync(join(tmpdir(), "mysticos-reality-proof-http-"));
   const databasePath = join(directory, "nonces.sqlite");
   const nonceStore = new SqliteRealityProofNonceStore(databasePath);
@@ -205,7 +208,7 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
     targetUrl,
     allowedTargetHosts: ["127.0.0.1"],
     privateKey,
-    verifierVersion: "reality-proof-integration-test/1",
+    verifierVersion: "reality-proof-integration-test/2",
     nonceStore,
     producer,
   });
@@ -224,12 +227,29 @@ async function createHarness(tamperAttestation = false): Promise<Harness> {
           : input.url;
     const pathname = new URL(requestedUrl).pathname;
 
-    if (tamperAttestation && pathname.endsWith("/attest") && response.ok) {
+    if (tamper && pathname.endsWith("/attest") && response.ok) {
       const body = (await response.json()) as {
         attestation?: { signature?: string };
+        screenshot?: {
+          imageData?: string;
+          url?: string;
+          title?: string;
+          capturedAt?: string;
+          viewport?: { width?: number; height?: number };
+        };
       };
-      if (body.attestation) {
+      if (tamper === "signature" && body.attestation) {
         body.attestation.signature = "intentionally-invalid-signature";
+      }
+      if (tamper === "screenshot" && body.screenshot) {
+        body.screenshot.imageData = createRealityProofTestScreenshot({
+          url: body.screenshot.url ?? "",
+          title: body.screenshot.title ?? "",
+          capturedAt: body.screenshot.capturedAt ?? "",
+          width: body.screenshot.viewport?.width ?? 1280,
+          height: body.screenshot.viewport?.height ?? 720,
+          colorType: 6,
+        }).imageData;
       }
       return new Response(JSON.stringify(body), {
         status: response.status,
@@ -310,11 +330,33 @@ describe("Reality Proof HTTP attestation integration", () => {
   }, 45_000);
 
   it("rejects a signature altered in transit even when the HTTP verifier responds successfully", async () => {
-    const harness = await createHarness(true);
+    const harness = await createHarness("signature");
     try {
       await expect(harness.verify()).rejects.toThrow();
     } finally {
       await harness.close();
     }
   }, 45_000);
+
+  it("rejects screenshot bytes altered in transit after a successful verifier response", async () => {
+    const harness = await createHarness("screenshot");
+    try {
+      await expect(harness.verify()).rejects.toThrow(
+        "Reality Proof screenshot digest mismatch",
+      );
+    } finally {
+      await harness.close();
+    }
+  }, 45_000);
+
+  it("keeps concurrent capture responses bound to their own screenshots", async () => {
+    const harness = await createHarness();
+    try {
+      const results = await Promise.all([harness.verify(), harness.verify()]);
+      expect(results).toHaveLength(2);
+      expect(results.every((result) => result?.verified === true)).toBe(true);
+    } finally {
+      await harness.close();
+    }
+  }, 90_000);
 });

@@ -89,6 +89,37 @@ describe("RealityProofAttestationNodeHandler", () => {
     expect(service.issueChallenge).toHaveBeenCalledTimes(1);
   });
 
+  it("rejects a serialized screenshot response that exceeds the bounded response size", async () => {
+    const service = {
+      issueChallenge: vi.fn(),
+      captureAndAttest: vi.fn(async () => ({
+        artifact: { kind: "BROWSER_REALITY_PROOF_ARTIFACT" },
+        screenshot: { imageData: "x".repeat(12 * 1024 * 1024) },
+        attestation: { payload: {}, signature: "test" },
+      })),
+    };
+    const handler = new RealityProofAttestationNodeHandler(
+      service as never,
+      ACCESS_TOKEN,
+    );
+    const res = response();
+    await handler.handle(
+      request({
+        url: "/attest",
+        authorization: `Bearer ${ACCESS_TOKEN}`,
+        body: JSON.stringify({ nonce: "one-time-nonce" }),
+      }),
+      res as never,
+    );
+    expect(res.statusCode).toBe(500);
+    expect(JSON.parse(res.body)).toEqual({
+      error: "Reality Proof attestation response exceeded the size limit",
+    });
+    expect(res.headers.get("content-length")).toBe(
+      String(Buffer.byteLength(res.body, "utf8")),
+    );
+  });
+
   it("rejects too-short configured access tokens", () => {
     expect(
       () => new RealityProofAttestationNodeHandler({} as never, "short"),

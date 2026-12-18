@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import type { BrowserRealityProofArtifact } from "../artifact/BrowserRealityProofArtifactContract.js";
+import type { RealBrowserScreenshot } from "../screenshot/PlaywrightBrowserScreenshotProvider.js";
 import {
   signRealityProofAttestation,
   type SignedRealityProofAttestation,
@@ -20,7 +21,10 @@ export interface RealityProofNonceStore {
 }
 
 export interface RealityProofArtifactProducer {
-  produce(): Promise<BrowserRealityProofArtifact>;
+  produceCapture(): Promise<{
+    readonly artifact: BrowserRealityProofArtifact;
+    readonly screenshot: RealBrowserScreenshot;
+  }>;
 }
 
 export interface RealityProofAttestationServiceOptions {
@@ -45,6 +49,7 @@ export interface RealityProofChallenge {
 
 export interface RealityProofAttestedResult {
   readonly artifact: BrowserRealityProofArtifact;
+  readonly screenshot: RealBrowserScreenshot;
   readonly attestation: SignedRealityProofAttestation;
 }
 
@@ -136,22 +141,36 @@ export class RealityProofAttestationService {
       );
     }
 
-    const artifact = await this.options.producer.produce();
+    const capture = await this.options.producer.produceCapture();
+    const { artifact, screenshot } = capture;
     if (artifact.url !== this.options.targetUrl) {
       throw new Error(
         "Reality Proof artifact target does not match configured target",
+      );
+    }
+    if (
+      screenshot.mimeType !== "image/png" ||
+      screenshot.url !== artifact.url ||
+      screenshot.title !== artifact.title ||
+      screenshot.capturedAt !== artifact.capturedAt ||
+      screenshot.viewport.width !== artifact.viewport.width ||
+      screenshot.viewport.height !== artifact.viewport.height
+    ) {
+      throw new Error(
+        "Reality Proof screenshot metadata does not match its artifact",
       );
     }
 
     const attestation = signRealityProofAttestation(artifact, {
       nonce,
       targetUrl: this.options.targetUrl,
+      screenshotImageData: screenshot.imageData,
       capturedAt: artifact.capturedAt,
       verifierVersion: this.options.verifierVersion,
       privateKey: this.options.privateKey,
     });
 
-    return { artifact, attestation };
+    return { artifact, screenshot, attestation };
   }
 
   private now(): number {

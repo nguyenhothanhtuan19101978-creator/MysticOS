@@ -24,6 +24,7 @@ import {
   LiveCouncilBicanhRealityProofVerificationProvider,
 } from "./LiveCouncilBicanhRealityProofVerificationProvider";
 import { signRealityProofAttestation } from "./RealityProofAttestation";
+import { createRealityProofTestScreenshot } from "./testing/createRealityProofTestScreenshot.js";
 
 import type {
   RealityProofVerificationHistory,
@@ -71,6 +72,14 @@ const artifact: BrowserRealityProofArtifact = {
   },
 };
 
+const screenshot = createRealityProofTestScreenshot({
+  url: artifact.url,
+  title: artifact.title,
+  capturedAt: artifact.capturedAt,
+  width: artifact.viewport.width,
+  height: artifact.viewport.height,
+});
+
 const fingerprint: BrowserRealityProofFingerprint = {
   algorithm: "SHA-256",
   fingerprint: TEST_FINGERPRINT,
@@ -114,11 +123,20 @@ const attestationExchange = {
   issueChallenge: vi.fn(async () => challenge),
   captureAndAttest: vi.fn(async (nonce: string) => {
     const capturedArtifact = await produce();
+    const capturedScreenshot = {
+      ...screenshot,
+      url: capturedArtifact.url,
+      title: capturedArtifact.title,
+      capturedAt: capturedArtifact.capturedAt,
+      viewport: capturedArtifact.viewport,
+    };
     return {
       artifact: capturedArtifact,
+      screenshot: capturedScreenshot,
       attestation: signRealityProofAttestation(capturedArtifact, {
         nonce,
         targetUrl: TARGET_URL,
+        screenshotImageData: capturedScreenshot.imageData,
         capturedAt: capturedArtifact.capturedAt,
         verifierVersion: "test-verifier/1",
         privateKey,
@@ -414,6 +432,43 @@ fingerprintAuthority: {
 
         await expect(provider.verify(TARGET_URL)).rejects.toThrow(
           "Reality Proof attestation signature is invalid",
+        );
+        expect(fingerprintArtifact).not.toHaveBeenCalled();
+        expect(verify).not.toHaveBeenCalled();
+      },
+    );
+
+    it(
+      "rejects a screenshot altered in transit before fingerprint verification",
+      async () => {
+        const validExchangeResult =
+          await attestationExchange.captureAndAttest(challenge.nonce);
+        attestationExchange.captureAndAttest.mockResolvedValueOnce({
+          ...validExchangeResult,
+          screenshot: {
+            ...validExchangeResult.screenshot,
+            imageData: createRealityProofTestScreenshot({
+              url: TARGET_URL,
+              title: artifact.title,
+              capturedAt: artifact.capturedAt,
+              width: artifact.viewport.width,
+              height: artifact.viewport.height,
+              colorType: 6,
+            }).imageData,
+          },
+        });
+
+        const provider =
+          new LiveCouncilBicanhRealityProofVerificationProvider({
+            targetUrl: TARGET_URL,
+            expectedFingerprint: TEST_FINGERPRINT,
+            ...attestationOptions,
+            fingerprintAuthority: { fingerprint: fingerprintArtifact },
+            verificationLifecycle: { verify },
+          });
+
+        await expect(provider.verify(TARGET_URL)).rejects.toThrow(
+          "Reality Proof screenshot digest mismatch",
         );
         expect(fingerprintArtifact).not.toHaveBeenCalled();
         expect(verify).not.toHaveBeenCalled();

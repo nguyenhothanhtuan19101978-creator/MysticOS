@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { HttpRealityProofAttestationExchange } from "./HttpRealityProofAttestationExchange.js";
+import { createRealityProofTestScreenshot } from "./testing/createRealityProofTestScreenshot.js";
 
 const BASE_URL = "http://127.0.0.1:5174/__mysticos/reality-proof";
 const TOKEN = "server-only-test-token-".repeat(2);
@@ -19,20 +20,31 @@ const challenge = {
   expiresAt: "2026-10-12T10:00:30.000Z",
 };
 
+const screenshotImageData = createRealityProofTestScreenshot().imageData;
+
 const attestedResult = {
   artifact: {
     kind: "BROWSER_REALITY_PROOF_ARTIFACT",
     version: "1.0",
     url: challenge.targetUrl,
   },
+  screenshot: {
+    imageData: screenshotImageData,
+    mimeType: "image/png",
+    url: challenge.targetUrl,
+    title: "test",
+    capturedAt: "2026-10-12T10:00:00.000Z",
+    viewport: { width: 1280, height: 720 },
+  },
   attestation: {
     payload: {
       kind: "MYSTICOS_REALITY_PROOF_ATTESTATION",
-      version: 1,
+      version: 2,
       nonce: challenge.nonce,
       targetUrl: challenge.targetUrl,
       capturedAt: "2026-10-12T10:00:00.000Z",
       artifactDigest: "a".repeat(64),
+      screenshotDigest: "b".repeat(64),
       verifierVersion: "test-verifier/1",
     },
     signature: "test-signature",
@@ -84,6 +96,27 @@ describe("HttpRealityProofAttestationExchange", () => {
     expect(JSON.parse(String(init?.body))).toEqual({ nonce: challenge.nonce });
     expect(new Headers(init?.headers).get("content-type")).toBe(
       "application/json",
+    );
+  });
+
+  it("rejects an attestation response whose declared length exceeds the bounded limit", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response("{}", {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Length": String(12 * 1024 * 1024 + 1),
+        },
+      }),
+    );
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.captureAndAttest(challenge.nonce)).rejects.toThrow(
+      "Reality Proof verifier returned malformed or oversized JSON",
     );
   });
 

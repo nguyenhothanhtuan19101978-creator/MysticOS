@@ -70,7 +70,7 @@ const service = new RealityProofAttestationService({
   privateKey: config.privateKey,
   verifierVersion:
     process.env.MYSTICOS_REALITY_VERIFIER_VERSION?.trim() ||
-    "mysticos-reality-verifier/1",
+    "mysticos-reality-verifier/2",
   nonceStore,
   producer,
 });

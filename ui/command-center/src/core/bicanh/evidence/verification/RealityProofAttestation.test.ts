@@ -5,6 +5,7 @@ import {
   signRealityProofAttestation,
   verifyRealityProofAttestation,
 } from "./RealityProofAttestation.js";
+import { createRealityProofTestScreenshot } from "./testing/createRealityProofTestScreenshot.js";
 
 const { privateKey, publicKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -13,6 +14,9 @@ const { privateKey, publicKey } = generateKeyPairSync("rsa", {
 });
 
 const now = Date.parse("2026-10-12T10:00:00.000Z");
+
+
+const screenshotImageData = createRealityProofTestScreenshot().imageData;
 const artifact: BrowserRealityProofArtifact = {
   kind: "BROWSER_REALITY_PROOF_ARTIFACT",
   version: "1.0",
@@ -44,6 +48,7 @@ function signed() {
   return signRealityProofAttestation(artifact, {
     nonce: "one-time-nonce",
     targetUrl: artifact.url,
+    screenshotImageData,
     capturedAt: artifact.capturedAt,
     verifierVersion: "test-verifier/1",
     privateKey,
@@ -54,6 +59,7 @@ const options = {
   publicKey,
   expectedNonce: "one-time-nonce",
   expectedTargetUrl: artifact.url,
+  screenshotImageData,
   maxAgeMs: 60_000,
   nowMs: now,
 };
@@ -90,6 +96,58 @@ describe("RealityProofAttestation", () => {
     ).toThrow("Reality Proof artifact digest mismatch");
   });
 
+  it("rejects a screenshot changed after signing", () => {
+    expect(() =>
+      verifyRealityProofAttestation(artifact, signed(), {
+        ...options,
+        screenshotImageData: createRealityProofTestScreenshot({ colorType: 6 }).imageData,
+      }),
+    ).toThrow("Reality Proof screenshot digest mismatch");
+  });
+
+  it("rejects malformed PNG evidence", () => {
+    expect(() =>
+      verifyRealityProofAttestation(artifact, signed(), {
+        ...options,
+        screenshotImageData: "data:image/png;base64,YWJj",
+      }),
+    ).toThrow("Reality Proof screenshot PNG is invalid");
+  });
+
+  it("rejects a PNG chunk with an invalid CRC", () => {
+    const corrupted = Buffer.from(
+      screenshotImageData.slice("data:image/png;base64,".length),
+      "base64",
+    );
+    corrupted[corrupted.length - 1] = (corrupted[corrupted.length - 1] ?? 0) ^ 1;
+
+    expect(() =>
+      verifyRealityProofAttestation(artifact, signed(), {
+        ...options,
+        screenshotImageData: `data:image/png;base64,${corrupted.toString("base64")}`,
+      }),
+    ).toThrow("Reality Proof screenshot PNG chunk is invalid");
+  });
+
+  it("rejects screenshot data beyond the configured PNG byte budget", () => {
+    const oversized = `data:image/png;base64,${"A".repeat(11_184_816)}`;
+    expect(() =>
+      verifyRealityProofAttestation(artifact, signed(), {
+        ...options,
+        screenshotImageData: oversized,
+      }),
+    ).toThrow("Reality Proof screenshot PNG is malformed or oversized");
+  });
+
+  it("rejects screenshot dimensions that do not match the artifact", () => {
+    expect(() =>
+      verifyRealityProofAttestation(artifact, signed(), {
+        ...options,
+        screenshotImageData: createRealityProofTestScreenshot({ width: 640, height: 360 }).imageData,
+      }),
+    ).toThrow("Reality Proof screenshot dimensions do not match artifact");
+  });
+
   it("rejects a stale attestation", () => {
     expect(() =>
       verifyRealityProofAttestation(artifact, signed(), {
@@ -104,6 +162,7 @@ describe("RealityProofAttestation", () => {
       signRealityProofAttestation(artifact, {
         nonce: "one-time-nonce",
         targetUrl: "https://other.example.test/",
+        screenshotImageData,
         capturedAt: artifact.capturedAt,
         verifierVersion: "test-verifier/1",
         privateKey,
@@ -122,6 +181,7 @@ describe("RealityProofAttestation", () => {
       signRealityProofAttestation(failedArtifact, {
         nonce: "one-time-nonce",
         targetUrl: artifact.url,
+        screenshotImageData,
         capturedAt: artifact.capturedAt,
         verifierVersion: "test-verifier/1",
         privateKey,

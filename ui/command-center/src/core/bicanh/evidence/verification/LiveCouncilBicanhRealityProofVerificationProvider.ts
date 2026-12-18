@@ -148,8 +148,22 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
       challenge.nonce,
     );
 
-    // This call verifies the cryptographic attestation and issues a runtime
-    // capability bound to the exact artifact object and configured target.
+    // Require screenshot metadata to remain attached to the artifact whose
+    // PNG digest is covered by the signed attestation.
+    if (
+      attested.screenshot.mimeType !== "image/png" ||
+      attested.screenshot.url !== attested.artifact.url ||
+      attested.screenshot.title !== attested.artifact.title ||
+      attested.screenshot.capturedAt !== attested.artifact.capturedAt ||
+      attested.screenshot.viewport.width !== attested.artifact.viewport.width ||
+      attested.screenshot.viewport.height !== attested.artifact.viewport.height
+    ) {
+      throw new Error(
+        "Reality Proof screenshot metadata does not match its artifact",
+      );
+    }
+
+    // Independently hash the received PNG bytes before issuing a capability.
     const attestationCapability = verifyRealityProofAttestationCapability(
       attested.artifact,
       attested.attestation,
@@ -157,6 +171,7 @@ export class LiveCouncilBicanhRealityProofVerificationProvider implements Counci
         publicKey: attestationPublicKey,
         expectedNonce: challenge.nonce,
         expectedTargetUrl: this.targetUrl,
+        screenshotImageData: attested.screenshot.imageData,
         maxAgeMs: this.attestationMaxAgeMs,
         nowMs: this.now?.() ?? Date.now(),
       },

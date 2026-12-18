@@ -8,7 +8,7 @@ Authority rule: missing, stale, malformed, unsigned, or unverifiable evidence MU
 
 - `vite.config.ts` registers `/__mysticos/council/reality-inspection` using Vite's `configureServer` hook. That is a development-server integration, not proof of a deployed production service.
 - `CouncilRealityInspectionNodeHandler` calls an artifact producer and serializes its artifact. It does not independently attest the artifact's origin.
-- `LiveBrowserRealityProofArtifactProducer` uses Playwright to capture screenshot, content, and runtime data, but the returned `BrowserRealityProofArtifact` carries metadata and Boolean proof flags rather than the screenshot bytes or complete runtime snapshot.
+- `LiveBrowserRealityProofArtifactProducer` uses Playwright to capture screenshot, content, and runtime data. Its artifact-only `produce()` contract remains metadata-focused; the attestation path uses the request-scoped `produceCapture()` result to transport the exact PNG separately without adding image bytes to the stable artifact or target fingerprint.
 - `CouncilRealityInspectionHttpProvider` can validate payload shape and reject known synthetic markers. These checks are useful input validation, but a remote server can forge ordinary-looking JSON and set every Boolean to true.
 - `Sha256BrowserRealityProofFingerprint` hashes serialized artifact JSON, including per-capture values such as `proofId` and `capturedAt`. It is an artifact digest, not a stable deployment identity or a trust anchor.
 - `Sha256BrowserRealityProofTargetFingerprint` now defines `MYSTICOS_REALITY_TARGET_FINGERPRINT_V1`: canonicalizes the approved target snapshot and omits only the volatile `proofId` and `capturedAt` fields. The signed canonical artifact digest remains per-capture and covers those fields. The expected baseline must still be provisioned from an independently reviewed artifact.
@@ -122,3 +122,16 @@ The operator's environment inspection reported all eight variables absent from P
 
 Do not generate replacement credentials merely to make bootstrap pass. Resume only after the deployment owner provisions the complete trust configuration through an approved secret-management channel, then perform the read-only bootstrap preflight and controlled service verification. No Founder Decision Records, approval records, or authority gates are changed by this checkpoint.
 
+## 8. Implementation checkpoint — 2026-12-19
+
+The source implementation now carries a request-scoped screenshot alongside its artifact through the signed attestation path:
+
+- `produceCapture()` returns the artifact and the exact `RealBrowserScreenshot` from one Playwright capture. The producer serializes its shared runtime/page capture lifecycle; the existing `produce()` method remains available for artifact-only consumers such as the Vite Reality Inspection handler.
+- Attestation payload version 2 signs both the canonical artifact digest and the SHA-256 digest of the decoded PNG bytes. The consumer independently decodes and hashes the returned PNG before issuing the runtime verification capability.
+- PNG validation checks the Base64 data URL, byte limit, PNG signature, chunk framing, CRCs, IHDR format/dimensions, IDAT presence, and terminal IEND marker. The configured PNG byte ceiling is 8 MiB.
+- The verifier HTTP handler bounds the serialized response to the Base64 image budget plus a fixed 1 MiB envelope allowance. The HTTP exchange enforces a 12 MiB response ceiling and rejects invalid envelope versions/shapes.
+- `BrowserRealityProofArtifactContract`, `Sha256BrowserRealityProofTargetFingerprint`, and the approved V1 target-baseline normalization remain unchanged.
+
+The corresponding unit and integration test sources cover altered screenshot bytes, malformed PNGs, dimension mismatch, oversized responses, real Playwright capture, and concurrent requests through the shared producer.
+
+This checkpoint records source changes only. Prettier, ESLint, TypeScript, Vitest, and local end-to-end verification have not been run from the repository working tree in this session. The implementation must not be treated as gate-verified or production-ready until those checks pass. The deployment configuration and operational blockers recorded above remain in force; Reality Proof authority stays **NOT READY** and fail-closed.

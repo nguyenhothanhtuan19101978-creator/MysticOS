@@ -11,8 +11,14 @@ import type { BrowserRealityProofArtifact } from "./BrowserRealityProofArtifactC
 import type { ScreenshotEvidence } from "../screenshot/ScreenshotEvidenceContract.js";
 import type { RealityEvidence } from "../RealityEvidenceContract.js";
 
+export interface BrowserRealityProofCapture {
+  readonly artifact: BrowserRealityProofArtifact;
+  readonly screenshot: RealBrowserScreenshot;
+}
+
 export interface BrowserRealityProofArtifactProducer {
   produce(): Promise<BrowserRealityProofArtifact>;
+  produceCapture(): Promise<BrowserRealityProofCapture>;
 }
 
 export interface LiveBrowserRealityProofArtifactProducerOptions {
@@ -28,6 +34,8 @@ export class LiveBrowserRealityProofArtifactProducer
   implements BrowserRealityProofArtifactProducer
 {
   private readonly runtime: PlaywrightBrowserRuntimeOwner;
+
+  private captureQueue: Promise<void> = Promise.resolve();
 
   private readonly screenshotProvider: PlaywrightBrowserScreenshotProvider;
 
@@ -68,12 +76,26 @@ export class LiveBrowserRealityProofArtifactProducer
     });
   }
 
-  async produce(): Promise<BrowserRealityProofArtifact> {
+  produce(): Promise<BrowserRealityProofArtifact> {
+    return this.produceCapture().then(({ artifact }) => artifact);
+  }
+
+  produceCapture(): Promise<BrowserRealityProofCapture> {
+    const capture = this.captureQueue.then(() => this.produceCaptureInternal());
+    this.captureQueue = capture.then(
+      () => undefined,
+      () => undefined,
+    );
+    return capture;
+  }
+
+  private async produceCaptureInternal(): Promise<BrowserRealityProofCapture> {
     const startedAt = Date.now();
 
     let operationFailed = false;
     let operationError: unknown;
     let artifact: BrowserRealityProofArtifact | undefined;
+    let capturedScreenshot: RealBrowserScreenshot | undefined;
 
     console.log("=== REALITY PRODUCER: RUNTIME START ===", {
       targetHost: (() => {
@@ -108,6 +130,7 @@ export class LiveBrowserRealityProofArtifactProducer
       });
 
       const screenshot = await this.screenshotProvider.capture();
+      capturedScreenshot = screenshot;
 
       await this.onScreenshotCaptured?.(screenshot);
 
@@ -232,10 +255,10 @@ export class LiveBrowserRealityProofArtifactProducer
       throw operationError;
     }
 
-    if (!artifact) {
+    if (!artifact || !capturedScreenshot) {
       throw new Error("REALITY_ARTIFACT_NOT_PRODUCED");
     }
 
-    return artifact;
+    return { artifact, screenshot: capturedScreenshot };
   }
 }

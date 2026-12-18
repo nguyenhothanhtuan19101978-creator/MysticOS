@@ -5,6 +5,7 @@ import {
   RealityProofAttestationService,
   type RealityProofNonceStore,
 } from "./RealityProofAttestationService.js";
+import { createRealityProofTestScreenshot } from "./testing/createRealityProofTestScreenshot.js";
 
 const { privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -38,6 +39,14 @@ const artifact: BrowserRealityProofArtifact = {
     evidenceAccepted: true,
   },
 };
+
+const screenshot = createRealityProofTestScreenshot({
+  url: artifact.url,
+  title: artifact.title,
+  capturedAt: artifact.capturedAt,
+  width: artifact.viewport.width,
+  height: artifact.viewport.height,
+});
 
 function setup() {
   let now = Date.parse("2026-10-12T10:00:00.000Z");
@@ -73,7 +82,9 @@ function setup() {
     },
     pruneExpired,
   };
-  const producer = { produce: vi.fn(async () => artifact) };
+  const producer = {
+    produceCapture: vi.fn(async () => ({ artifact, screenshot })),
+  };
   const service = new RealityProofAttestationService({
     targetUrl: artifact.url,
     allowedTargetHosts: ["mysticos.example.test"],
@@ -103,7 +114,7 @@ describe("RealityProofAttestationService", () => {
     const result = await service.captureAndAttest(challenge.nonce);
     expect(result.artifact.url).toBe(challenge.targetUrl);
     expect(result.attestation.payload.nonce).toBe(challenge.nonce);
-    expect(producer.produce).toHaveBeenCalledTimes(1);
+    expect(producer.produceCapture).toHaveBeenCalledTimes(1);
   });
 
   it("prunes expired challenges before issuing a new one", async () => {
@@ -129,8 +140,8 @@ describe("RealityProofAttestationService", () => {
         },
       },
       producer: {
-        async produce() {
-          return artifact;
+        async produceCapture() {
+          return { artifact, screenshot };
         },
       },
       now: () => Date.parse("2026-10-12T10:00:00.000Z"),
@@ -149,7 +160,7 @@ describe("RealityProofAttestationService", () => {
     await expect(service.captureAndAttest(challenge.nonce)).rejects.toThrow(
       "Reality Proof challenge is unknown, expired, or already consumed",
     );
-    expect(producer.produce).toHaveBeenCalledTimes(1);
+    expect(producer.produceCapture).toHaveBeenCalledTimes(1);
   });
 
   it("rejects an expired challenge", async () => {
@@ -176,8 +187,11 @@ describe("RealityProofAttestationService", () => {
         },
       },
       producer: {
-        async produce() {
-          return { ...artifact, url: "https://attacker.example.test/" };
+        async produceCapture() {
+          return {
+            artifact: { ...artifact, url: "https://attacker.example.test/" },
+            screenshot,
+          };
         },
       },
       now: () => Date.parse("2026-10-12T10:00:00.000Z"),
@@ -203,9 +217,9 @@ describe("RealityProofAttestationService", () => {
             },
           },
           producer: {
-            async produce() {
-              return artifact;
-            },
+            async produceCapture() {
+          return { artifact, screenshot };
+        },
           },
         }),
     ).toThrow("Reality Proof target host is not allowlisted");
@@ -228,9 +242,9 @@ describe("RealityProofAttestationService", () => {
             },
           },
           producer: {
-            async produce() {
-              return artifact;
-            },
+            async produceCapture() {
+          return { artifact, screenshot };
+        },
           },
         }),
     ).toThrow(
@@ -250,9 +264,9 @@ describe("RealityProofAttestationService", () => {
             },
           },
           producer: {
-            async produce() {
-              return artifact;
-            },
+            async produceCapture() {
+          return { artifact, screenshot };
+        },
           },
         }),
     ).toThrow(
