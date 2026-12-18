@@ -14,7 +14,7 @@ This document defines the trust boundary and records the implemented verifier pr
 
 The following findings were traced in the current repository source:
 
-- `MysticOSApplicationBootstrap.ts` calls `bootCommunication()` without a Reality Proof verification provider.
+- `MysticOSApplicationBootstrap.ts` conditionally injects `HttpCouncilBicanhRealityProofVerificationProvider` when either the development bridge flag is enabled in a development build or the server bridge flag is enabled in a production build. Otherwise it calls `bootCommunication()` without a provider. This source-level wiring does not establish that a production verifier endpoint, proxy, trusted configuration, target baseline, or deployment is present or operational.
 - `bootCommunication.ts` defaults `realityProofVerificationProvider` to `null` and passes an absent provider into evidence invocations as `undefined`.
 - `LiveCouncilBicanhRealityProofVerificationProvider` returns `null` when `MYSTICOS_REALITY_EXPECTED_FINGERPRINT`, the trusted attestation exchange, or the separately provisioned public key is missing. With all inputs present, it validates a one-time target-bound challenge and verifies the signed full artifact digest, nonce, target, capture timestamp, and freshness before fingerprint/lifecycle evaluation.
 - `DefaultBrowserRealityProofVerificationGate` checks artifact shape, a SHA-256 fingerprint, and exact target URL equality. Its `proofValid` check includes artifact-provided flags such as `screenshotPresent`, `browserRealityReachable`, and `evidenceAccepted`; those flags are not independent attestation by themselves.
