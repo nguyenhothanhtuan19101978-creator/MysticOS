@@ -17,9 +17,15 @@ async function readBoundedJson(response: Response): Promise<unknown> {
   const declaredLength = response.headers.get("content-length");
   if (declaredLength !== null) {
     const length = Number(declaredLength);
-    if (!Number.isSafeInteger(length) || length < 0 || length > MAX_RESPONSE_BYTES) {
+    if (
+      !Number.isSafeInteger(length) ||
+      length < 0 ||
+      length > MAX_RESPONSE_BYTES
+    ) {
       await response.body.cancel();
-      throw new Error("Reality Proof verification response exceeded the size limit.");
+      throw new Error(
+        "Reality Proof verification response exceeded the size limit.",
+      );
     }
   }
 
@@ -34,7 +40,9 @@ async function readBoundedJson(response: Response): Promise<unknown> {
       totalBytes += part.value.byteLength;
       if (totalBytes > MAX_RESPONSE_BYTES) {
         await reader.cancel();
-        throw new Error("Reality Proof verification response exceeded the size limit.");
+        throw new Error(
+          "Reality Proof verification response exceeded the size limit.",
+        );
       }
       chunks.push(part.value);
     }
@@ -50,7 +58,9 @@ async function readBoundedJson(response: Response): Promise<unknown> {
   }
 
   try {
-    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes)) as unknown;
+    return JSON.parse(
+      new TextDecoder("utf-8", { fatal: true }).decode(bytes),
+    ) as unknown;
   } catch {
     throw new Error("Reality Proof endpoint returned malformed JSON.");
   }
@@ -93,15 +103,15 @@ function parseVerification(
         value.expectedFingerprint.toLowerCase() ||
       !value.reasons.includes("REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"))
   ) {
-    throw new Error("Reality Proof response contains inconsistent verified state.");
+    throw new Error(
+      "Reality Proof response contains inconsistent verified state.",
+    );
   }
 
   return value as unknown as DurableRealityProofVerification;
 }
 
-export class HttpCouncilBicanhRealityProofVerificationProvider
-  implements CouncilBicanhRealityProofVerificationProvider
-{
+export class HttpCouncilBicanhRealityProofVerificationProvider implements CouncilBicanhRealityProofVerificationProvider {
   private readonly endpoint: string;
   private readonly requestTimeoutMs: number;
   private readonly fetchImpl: typeof fetch;
@@ -117,7 +127,9 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
       this.requestTimeoutMs < 1_000 ||
       this.requestTimeoutMs > 120_000
     ) {
-      throw new Error("Reality Proof browser request timeout must be between 1000 and 120000 ms.");
+      throw new Error(
+        "Reality Proof browser request timeout must be between 1000 and 120000 ms.",
+      );
     }
     this.fetchImpl = options.fetchImpl ?? fetch;
 
@@ -128,11 +140,15 @@ export class HttpCouncilBicanhRealityProofVerificationProvider
       endpoint.hash ||
       endpoint.pathname !== "/__mysticos/council/reality-proof-verification"
     ) {
-      throw new Error("Reality Proof browser endpoint must be a same-origin path.");
+      throw new Error(
+        "Reality Proof browser endpoint must be a same-origin path.",
+      );
     }
   }
 
-  async verify(_untrustedResource?: string): Promise<DurableRealityProofVerification | null> {
+  async verify(
+    _untrustedResource?: string,
+  ): Promise<DurableRealityProofVerification | null> {
     void _untrustedResource;
     const response = await this.fetchImpl(this.endpoint, {
       method: "POST",

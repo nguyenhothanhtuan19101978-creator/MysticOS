@@ -1,4 +1,3 @@
-
 import { describe, expect, it, vi } from "vitest";
 import { HttpCouncilBicanhRealityProofVerificationProvider } from "./HttpCouncilBicanhRealityProofVerificationProvider.js";
 
@@ -14,15 +13,10 @@ const validVerification = {
   fingerprint: FINGERPRINT,
   expectedFingerprint: FINGERPRINT,
   verifiedAt: "2026-10-13T10:00:00.000Z",
-  reasons: [
-    "REALITY_PROOF_ATTESTATION_SIGNATURE_VALID",
-  ],
+  reasons: ["REALITY_PROOF_ATTESTATION_SIGNATURE_VALID"],
 };
 
-function jsonResponse(
-  body: unknown,
-  status = 200,
-): Response {
+function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -33,22 +27,21 @@ function jsonResponse(
 }
 
 function createProvider(response: Response) {
-  const fetchImpl = vi.fn<typeof fetch>()
-    .mockResolvedValue(response);
+  const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response);
 
   return {
     fetchImpl,
-    provider:
-      new HttpCouncilBicanhRealityProofVerificationProvider({
-        fetchImpl,
-      }),
+    provider: new HttpCouncilBicanhRealityProofVerificationProvider({
+      fetchImpl,
+    }),
   };
 }
 
 describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
   it("sends a same-origin target-independent POST without caching or credentials", async () => {
-    const { provider, fetchImpl } =
-      createProvider(jsonResponse(validVerification));
+    const { provider, fetchImpl } = createProvider(
+      jsonResponse(validVerification),
+    );
 
     await expect(
       provider.verify("http://attacker.example/forged-target"),
@@ -63,9 +56,9 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     expect(init?.cache).toBe("no-store");
     expect(init?.credentials).toBe("same-origin");
     expect(init?.redirect).toBe("error");
-    expect(
-      new Headers(init?.headers).get("content-type"),
-    ).toBe("application/json");
+    expect(new Headers(init?.headers).get("content-type")).toBe(
+      "application/json",
+    );
 
     expect(JSON.parse(String(init?.body))).toEqual({});
   });
@@ -88,9 +81,9 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
   });
 
   it("applies a bounded request timeout and rejects invalid timeout configuration", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
-      jsonResponse(validVerification),
-    );
+    const fetchImpl = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(jsonResponse(validVerification));
     const provider = new HttpCouncilBicanhRealityProofVerificationProvider({
       fetchImpl,
       requestTimeoutMs: 5_000,
@@ -112,9 +105,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
   it("returns null when the verifier has no result", async () => {
     const { provider } = createProvider(jsonResponse(null));
 
-    await expect(
-      provider.verify(),
-    ).resolves.toBeNull();
+    await expect(provider.verify()).resolves.toBeNull();
   });
 
   it("rejects malformed verification responses", async () => {
@@ -125,9 +116,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      provider.verify(),
-    ).rejects.toThrow(
+    await expect(provider.verify()).rejects.toThrow(
       "Reality Proof verification response is malformed.",
     );
   });
@@ -140,9 +129,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      provider.verify(),
-    ).rejects.toThrow(
+    await expect(provider.verify()).rejects.toThrow(
       "Reality Proof response contains inconsistent verified state.",
     );
   });
@@ -155,9 +142,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      provider.verify(),
-    ).rejects.toThrow(
+    await expect(provider.verify()).rejects.toThrow(
       "Reality Proof response contains inconsistent verified state.",
     );
   });
@@ -167,9 +152,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       jsonResponse({ error: "unavailable" }, 503),
     );
 
-    await expect(
-      httpFailure.provider.verify(),
-    ).rejects.toThrow(
+    await expect(httpFailure.provider.verify()).rejects.toThrow(
       "Reality Proof verification endpoint returned HTTP 503.",
     );
 
@@ -180,9 +163,7 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
       }),
     );
 
-    await expect(
-      htmlFailure.provider.verify(),
-    ).rejects.toThrow(
+    await expect(htmlFailure.provider.verify()).rejects.toThrow(
       "Reality Proof endpoint did not return JSON.",
     );
   });
@@ -204,8 +185,6 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
         new HttpCouncilBicanhRealityProofVerificationProvider({
           endpoint: "https://evil.example/collect",
         }),
-    ).toThrow(
-      "Reality Proof browser endpoint must be a same-origin path.",
-    );
+    ).toThrow("Reality Proof browser endpoint must be a same-origin path.");
   });
 });
