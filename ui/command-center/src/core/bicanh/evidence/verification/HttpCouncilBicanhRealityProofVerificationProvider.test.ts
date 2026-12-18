@@ -70,6 +70,45 @@ describe("HttpCouncilBicanhRealityProofVerificationProvider", () => {
     expect(JSON.parse(String(init?.body))).toEqual({});
   });
 
+  it("bounds the verifier response body before parsing JSON", async () => {
+    const oversized = new Response(
+      new ReadableStream<Uint8Array>({
+        start(controller) {
+          controller.enqueue(new Uint8Array(64 * 1024 + 1));
+          controller.close();
+        },
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+    const { provider } = createProvider(oversized);
+
+    await expect(provider.verify()).rejects.toThrow(
+      "Reality Proof verification response exceeded the size limit.",
+    );
+  });
+
+  it("applies a bounded request timeout and rejects invalid timeout configuration", async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(
+      jsonResponse(validVerification),
+    );
+    const provider = new HttpCouncilBicanhRealityProofVerificationProvider({
+      fetchImpl,
+      requestTimeoutMs: 5_000,
+    });
+
+    await provider.verify();
+    expect(fetchImpl.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+
+    expect(
+      () =>
+        new HttpCouncilBicanhRealityProofVerificationProvider({
+          requestTimeoutMs: 500,
+        }),
+    ).toThrow(
+      "Reality Proof browser request timeout must be between 1000 and 120000 ms.",
+    );
+  });
+
   it("returns null when the verifier has no result", async () => {
     const { provider } = createProvider(jsonResponse(null));
 
