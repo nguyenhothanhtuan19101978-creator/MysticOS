@@ -26,10 +26,12 @@ const servers: ReturnType<typeof createRealityProofCouncilBridgeServer>[] = [];
 async function startServer(
   verify: () => Promise<DurableRealityProofVerification | null>,
   allowedOrigins = new Set([ALLOWED_ORIGIN]),
+  maxConcurrentRequests = 2,
 ) {
   const server = createRealityProofCouncilBridgeServer({
     allowedOrigins,
     verify,
+    maxConcurrentRequests,
   });
   servers.push(server);
   server.listen(0, "127.0.0.1");
@@ -249,6 +251,72 @@ describe("Reality Proof Council server bridge", () => {
     });
     expect(response.status).toBe(400);
     expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("releases concurrency after a client disconnects during verification", async () => {
+    let completeVerification!: (
+      value: DurableRealityProofVerification | null,
+    ) => void;
+    const pendingVerification =
+      new Promise<DurableRealityProofVerification | null>((resolve) => {
+        completeVerification = resolve;
+      });
+
+    let signalStarted!: () => void;
+    const verificationStarted = new Promise<void>((resolve) => {
+      signalStarted = resolve;
+    });
+
+    const verify = vi.fn(async () => {
+      signalStarted();
+      return pendingVerification;
+    });
+    const baseUrl = await startServer(verify, new Set([ALLOWED_ORIGIN]), 1);
+    const address = new URL(baseUrl);
+    const socket = createConnection({
+      host: address.hostname,
+      port: Number(address.port),
+    });
+
+    try {
+      await once(socket, "connect");
+      socket.write(
+        "POST " +
+          REALITY_PROOF_COUNCIL_BRIDGE_PATH +
+          " HTTP/1.1\r\n" +
+          "Host: 127.0.0.1\r\n" +
+          "Origin: " +
+          ALLOWED_ORIGIN +
+          "\r\n" +
+          "Content-Type: application/json\r\n" +
+          "Content-Length: 2\r\n" +
+          "Connection: keep-alive\r\n\r\n" +
+          "{}",
+      );
+
+      await verificationStarted;
+      socket.destroy();
+      await once(socket, "close");
+      completeVerification(validVerification);
+
+      const nextResponse = await fetch(
+        baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+        {
+          method: "POST",
+          headers: {
+            Origin: ALLOWED_ORIGIN,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({}),
+        },
+      );
+
+      expect(nextResponse.status).toBe(200);
+      await expect(nextResponse.json()).resolves.toEqual(validVerification);
+      expect(verify).toHaveBeenCalledTimes(2);
+    } finally {
+      socket.destroy();
+    }
   });
 
   it("fails closed when no verification result exists", async () => {
