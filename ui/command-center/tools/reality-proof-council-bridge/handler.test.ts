@@ -182,6 +182,39 @@ describe("Reality Proof Council server bridge", () => {
       socket.destroy();
     }
   });
+  it("drops TCP connections above the accepted-socket limit", async () => {
+    const baseUrl = await startServer(async () => validVerification);
+    const server = servers[servers.length - 1]!;
+    const address = new URL(baseUrl);
+    const sockets = Array.from({ length: 9 }, () =>
+      createConnection({
+        host: address.hostname,
+        port: Number(address.port),
+      }),
+    );
+
+    try {
+      await Promise.all(
+        sockets.slice(0, 8).map((socket) => once(socket, "connect")),
+      );
+
+      const excessSocket = sockets[8]!;
+      const excessClosed = once(excessSocket, "close");
+      await once(excessSocket, "connect");
+      await excessClosed;
+
+      const connectionCount = await new Promise<number>((resolve, reject) => {
+        server.getConnections((error, count) => {
+          if (error) reject(error);
+          else resolve(count);
+        });
+      });
+
+      expect(connectionCount).toBe(8);
+    } finally {
+      sockets.forEach((socket) => socket.destroy());
+    }
+  });
   it("configures bounded request and header timeouts", () => {
     const server = createRealityProofCouncilBridgeServer({
       allowedOrigins: new Set([ALLOWED_ORIGIN]),
