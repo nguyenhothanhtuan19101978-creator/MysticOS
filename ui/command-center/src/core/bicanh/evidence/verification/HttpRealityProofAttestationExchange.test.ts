@@ -116,6 +116,34 @@ describe("HttpRealityProofAttestationExchange", () => {
     );
   });
 
+  it("cancels the upstream response stream when the byte limit is exceeded", async () => {
+    let streamCancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(12 * 1024 * 1024 + 1));
+      },
+      cancel() {
+        streamCancelled = true;
+      },
+    });
+    const response = new Response(body, {
+      status: 201,
+      headers: { "Content-Type": "application/json" },
+    });
+    expect(response.headers.get("content-length")).toBeNull();
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(response);
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.issueChallenge()).rejects.toThrow(
+      "Reality Proof verifier returned malformed or oversized JSON",
+    );
+    expect(streamCancelled).toBe(true);
+  });
+
   it("enforces the streamed response limit without relying on Content-Length", async () => {
     const json = JSON.stringify(challenge);
     const padding = new Uint8Array(
