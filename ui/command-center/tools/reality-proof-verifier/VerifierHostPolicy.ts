@@ -13,3 +13,40 @@ export function assertLoopbackVerifierHost(host: string): void {
     );
   }
 }
+
+/**
+ * Validate the target against the explicit hostname allowlist before
+ * initializing persistent resources such as the nonce database.
+ */
+export function assertRealityProofTargetHost(
+  targetUrl: string,
+  allowedTargetHosts: string[],
+): void {
+  let target: URL;
+  try {
+    target = new URL(targetUrl);
+  } catch {
+    throw new Error("MYSTICOS_REALITY_TARGET_URL must be a valid absolute URL");
+  }
+
+  if (
+    (target.protocol !== "http:" && target.protocol !== "https:") ||
+    target.username !== "" ||
+    target.password !== "" ||
+    target.hash !== "" ||
+    !target.hostname
+  ) {
+    throw new Error(
+      "MYSTICOS_REALITY_TARGET_URL must use HTTP(S) without credentials or a fragment",
+    );
+  }
+
+  const allowedHosts = new Set(
+    allowedTargetHosts.map((host) => host.trim().toLowerCase()).filter(Boolean),
+  );
+  if (!allowedHosts.has(target.hostname.toLowerCase())) {
+    throw new Error(
+      "MYSTICOS_REALITY_TARGET_URL hostname must be included in MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS",
+    );
+  }
+}

@@ -4,7 +4,10 @@ import { LiveBrowserRealityProofArtifactProducer } from "../../src/core/bicanh/e
 import { RealityProofAttestationNodeHandler } from "../../src/core/bicanh/evidence/verification/RealityProofAttestationNodeHandler.js";
 import { RealityProofAttestationService } from "../../src/core/bicanh/evidence/verification/RealityProofAttestationService.js";
 import { SqliteRealityProofNonceStore } from "../../src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.js";
-import { assertLoopbackVerifierHost } from "./VerifierHostPolicy.js";
+import {
+  assertLoopbackVerifierHost,
+  assertRealityProofTargetHost,
+} from "./VerifierHostPolicy.js";
 import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 
 function required(name: string): string {
@@ -45,6 +48,7 @@ function loadConfig() {
       "MYSTICOS_REALITY_ALLOWED_TARGET_HOSTS must list approved hostnames",
     );
   }
+  assertRealityProofTargetHost(targetUrl, allowedTargetHosts);
 
   return {
     targetUrl,
