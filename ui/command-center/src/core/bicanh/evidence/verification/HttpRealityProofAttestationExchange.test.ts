@@ -199,6 +199,26 @@ describe("HttpRealityProofAttestationExchange", () => {
     );
   });
 
+  it.each(["application/jsonp", "application/jsonx"])(
+    "rejects JSON-prefixed non-JSON MIME type %s",
+    async (contentType) => {
+      const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
+        new Response(JSON.stringify(challenge), {
+          status: 201,
+          headers: { "Content-Type": contentType },
+        }),
+      );
+      const exchange = new HttpRealityProofAttestationExchange({
+        baseUrl: BASE_URL,
+        accessToken: TOKEN,
+        fetchImpl,
+      });
+
+      await expect(exchange.issueChallenge()).rejects.toThrow(
+        "Reality Proof verifier response was not JSON",
+      );
+    },
+  );
   it("rejects unexpected HTTP status without exposing the remote response body", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response("private-server-error-details", {
