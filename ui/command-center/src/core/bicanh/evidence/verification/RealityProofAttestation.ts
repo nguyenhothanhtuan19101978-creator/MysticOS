@@ -243,6 +243,15 @@ function inspectRealityProofPng(imageData: string): {
     const dataStart = offset + 8;
     const crcOffset = dataStart + chunkLength;
     const nextOffset = crcOffset + 4;
+    if (
+      /^[A-Za-z]{4}$/.test(chunkType) &&
+      (chunkType.charCodeAt(0) & 0x20) === 0 &&
+      !["IHDR", "PLTE", "IDAT", "IEND"].includes(chunkType)
+    ) {
+      throw new Error(
+        "Reality Proof screenshot PNG contains unsupported critical chunk",
+      );
+    }
 
     if (
       chunkLength > MAX_REALITY_PROOF_PNG_BYTES ||

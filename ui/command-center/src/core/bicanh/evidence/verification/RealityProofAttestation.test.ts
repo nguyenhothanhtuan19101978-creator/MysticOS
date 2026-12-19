@@ -156,6 +156,43 @@ describe("RealityProofAttestation", () => {
     ).toThrow("Reality Proof screenshot PNG chunk is invalid");
   });
 
+  it("rejects a PNG containing an unknown critical chunk", () => {
+    const prefix = "data:image/png;base64,";
+    const png = Buffer.from(screenshotImageData.slice(prefix.length), "base64");
+    const unknownChunk = Buffer.alloc(12);
+    unknownChunk.writeUInt32BE(0, 0);
+    unknownChunk.write("ABCD", 4, "ascii");
+    let crc = 0xffffffff;
+    for (const byte of unknownChunk.subarray(4, 8)) {
+      crc ^= byte;
+      for (let bit = 0; bit < 8; bit += 1) {
+        crc = (crc & 1) === 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+      }
+    }
+    unknownChunk.writeUInt32BE((crc ^ 0xffffffff) >>> 0, 8);
+    const firstChunkEnd = 8 + 12 + png.readUInt32BE(8);
+    const pngWithUnknownCriticalChunk = Buffer.concat([
+      png.subarray(0, firstChunkEnd),
+      unknownChunk,
+      png.subarray(firstChunkEnd),
+    ]);
+    const imageData = prefix + pngWithUnknownCriticalChunk.toString("base64");
+
+    expect(() =>
+      signRealityProofAttestation(artifact, {
+        nonce: "one-time-nonce",
+        targetUrl: artifact.url,
+        screenshotImageData: imageData,
+        runtimeObservation,
+        capturedAt: artifact.capturedAt,
+        verifierVersion: "test-verifier/1",
+        privateKey,
+      }),
+    ).toThrow(
+      "Reality Proof screenshot PNG contains unsupported critical chunk",
+    );
+  });
+
   it("rejects screenshot data beyond the configured PNG byte budget", () => {
     const oversized = `data:image/png;base64,${"A".repeat(11_184_816)}`;
     expect(() =>
