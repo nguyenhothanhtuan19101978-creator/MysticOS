@@ -69,33 +69,68 @@ async function readRequestBody(
     }
   }
 
-  const chunks: Buffer[] = [];
-  let size = 0;
-  let tooLarge = false;
+  return new Promise((resolve) => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    let settled = false;
 
-  for await (const chunk of req) {
-    const part = Buffer.from(chunk);
-    size += part.byteLength;
-    if (size > MAX_REALITY_PROOF_COUNCIL_REQUEST_BYTES) {
-      tooLarge = true;
-      continue;
-    }
-    if (!tooLarge) chunks.push(part);
-  }
-
-  if (tooLarge) return { kind: "too-large" };
-  if (size === 0) return { kind: "invalid" };
-
-  try {
-    return {
-      kind: "body",
-      value: JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown,
+    const cleanup = () => {
+      req.off("data", onData);
+      req.off("end", onEnd);
+      req.off("error", onError);
+      req.off("aborted", onAborted);
     };
-  } catch {
-    return { kind: "invalid" };
-  }
-}
 
+    const finish = (
+      result:
+        | { readonly kind: "body"; readonly value: unknown }
+        | { readonly kind: "too-large" }
+        | { readonly kind: "invalid" },
+    ) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(result);
+    };
+
+    const onData = (chunk: Buffer | string) => {
+      const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      size += part.byteLength;
+
+      if (size > MAX_REALITY_PROOF_COUNCIL_REQUEST_BYTES) {
+        finish({ kind: "too-large" });
+        req.resume();
+        return;
+      }
+
+      chunks.push(part);
+    };
+
+    const onEnd = () => {
+      if (size === 0) {
+        finish({ kind: "invalid" });
+        return;
+      }
+
+      try {
+        const decoded = new TextDecoder("utf-8", { fatal: true }).decode(
+          Buffer.concat(chunks),
+        );
+        finish({ kind: "body", value: JSON.parse(decoded) as unknown });
+      } catch {
+        finish({ kind: "invalid" });
+      }
+    };
+
+    const onError = () => finish({ kind: "invalid" });
+    const onAborted = () => finish({ kind: "invalid" });
+
+    req.on("data", onData);
+    req.once("end", onEnd);
+    req.once("error", onError);
+    req.once("aborted", onAborted);
+  });
+}
 /**
  * Node-only HTTP endpoint consumed by HttpCouncilBicanhRealityProofVerificationProvider.
  * Keep this module and the verifier credentials out of browser imports.

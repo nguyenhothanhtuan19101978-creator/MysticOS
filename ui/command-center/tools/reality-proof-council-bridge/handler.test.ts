@@ -1,5 +1,5 @@
 import { once } from "node:events";
-import type { AddressInfo } from "node:net";
+import { createConnection, type AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DurableRealityProofVerification } from "../../src/core/bicanh/evidence/verification/DurableRealityProofVerificationContract.js";
 import {
@@ -176,6 +176,51 @@ describe("Reality Proof Council server bridge", () => {
     });
     expect(response.status).toBe(200);
     expect(verify).toHaveBeenCalledOnce();
+  });
+
+  it("responds 413 before a chunked upload is completed", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const address = new URL(baseUrl);
+    const socket = createConnection({
+      host: address.hostname,
+      port: Number(address.port),
+    });
+
+    try {
+      await once(socket, "connect");
+      const responsePromise = new Promise<string>((resolve, reject) => {
+        let received = "";
+        socket.setTimeout(4000, () =>
+          reject(new Error("HTTP response timeout")),
+        );
+        socket.on("data", (chunk) => {
+          received += chunk.toString("latin1");
+          if (received.includes("\r\n\r\n")) resolve(received);
+        });
+        socket.once("error", reject);
+      });
+
+      socket.write(
+        "POST " +
+          REALITY_PROOF_COUNCIL_BRIDGE_PATH +
+          " HTTP/1.1\r\n" +
+          "Host: 127.0.0.1\r\n" +
+          "Origin: " +
+          ALLOWED_ORIGIN +
+          "\r\n" +
+          "Content-Type: application/json\r\n" +
+          "Transfer-Encoding: chunked\r\n" +
+          "Connection: close\r\n\r\n",
+      );
+      socket.write("2328\r\n" + "x".repeat(9000) + "\r\n");
+
+      const response = await responsePromise;
+      expect(response.startsWith("HTTP/1.1 413")).toBe(true);
+      expect(verify).not.toHaveBeenCalled();
+    } finally {
+      socket.destroy();
+    }
   });
 
   it("rejects a body larger than the request limit", async () => {
