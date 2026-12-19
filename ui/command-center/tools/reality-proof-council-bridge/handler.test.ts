@@ -45,6 +45,7 @@ async function rawPost(
   baseUrl: string,
   headers: string,
   requestTarget = REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+  body = "",
 ): Promise<string> {
   const address = new URL(baseUrl);
   const socket = createConnection({
@@ -72,7 +73,8 @@ async function rawPost(
           " HTTP/1.1\r\n" +
           "Host: 127.0.0.1\r\n" +
           headers +
-          "Connection: close\r\n\r\n",
+          "Connection: close\r\n\r\n" +
+          body,
       );
     });
   } finally {
@@ -94,6 +96,28 @@ afterEach(async () => {
 });
 
 describe("Reality Proof Council server bridge", () => {
+  it("rejects duplicate Host hidden beyond the parser header-count limit", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const paddingHeaders = Array.from({ length: 1996 }, () => "A:b\r\n").join(
+      "",
+    );
+    const response = await rawPost(
+      baseUrl,
+      "Origin: " +
+        ALLOWED_ORIGIN +
+        "\r\n" +
+        "Content-Type: application/json\r\n" +
+        "Content-Length: 2\r\n" +
+        paddingHeaders +
+        "Host: evil.example\r\n",
+      undefined,
+      "{}",
+    );
+
+    expect(response).toMatch(/^HTTP\/1\.1 400/);
+    expect(verify).not.toHaveBeenCalled();
+  });
   it("rejects request headers larger than the configured 16 KiB limit", async () => {
     const verify = vi.fn(async () => validVerification);
     const baseUrl = await startServer(verify);
@@ -167,6 +191,7 @@ describe("Reality Proof Council server bridge", () => {
     expect(server.requestTimeout).toBe(30_000);
     expect(server.headersTimeout).toBe(10_000);
     expect(server.connectionsCheckingInterval).toBe(1_000);
+    expect(server.maxHeadersCount).toBe(0);
   });
 
   it("returns a verified result only after the injected verifier completes", async () => {
