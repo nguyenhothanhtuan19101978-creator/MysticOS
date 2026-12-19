@@ -156,7 +156,7 @@ export function createRealityProofCouncilBridgeServer(
 
   let inFlight = 0;
 
-  return createServer(async (req, res) => {
+  const server = createServer(async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Vary", "Origin");
@@ -266,4 +266,8 @@ export function createRealityProofCouncilBridgeServer(
       inFlight -= 1;
     }
   });
+  server.requestTimeout = 30_000;
+  server.headersTimeout = 10_000;
+  server.connectionsCheckingInterval = 1_000;
+  return server;
 }

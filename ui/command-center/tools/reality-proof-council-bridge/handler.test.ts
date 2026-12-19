@@ -93,6 +93,69 @@ afterEach(async () => {
 });
 
 describe("Reality Proof Council server bridge", () => {
+  it("returns 408 when a request body exceeds the receive deadline", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const server = createRealityProofCouncilBridgeServer({
+      allowedOrigins: new Set([ALLOWED_ORIGIN]),
+      verify,
+    });
+    server.requestTimeout = 100;
+    server.headersTimeout = 50;
+    server.connectionsCheckingInterval = 10;
+    servers.push(server);
+    server.listen(0, "127.0.0.1");
+    await once(server, "listening");
+    const address = server.address() as AddressInfo;
+    const socket = createConnection({
+      host: "127.0.0.1",
+      port: address.port,
+    });
+
+    try {
+      await once(socket, "connect");
+      const responsePromise = new Promise<string>((resolve, reject) => {
+        let received = "";
+        socket.setTimeout(3000, () =>
+          reject(new Error("408 response timeout")),
+        );
+        socket.on("data", (chunk) => {
+          received += chunk.toString("latin1");
+        });
+        socket.once("end", () => resolve(received));
+        socket.once("error", reject);
+      });
+
+      socket.write(
+        "POST " +
+          REALITY_PROOF_COUNCIL_BRIDGE_PATH +
+          " HTTP/1.1\r\n" +
+          "Host: 127.0.0.1\r\n" +
+          "Origin: " +
+          ALLOWED_ORIGIN +
+          "\r\n" +
+          "Content-Type: application/json\r\n" +
+          "Content-Length: 100\r\n" +
+          "Connection: close\r\n\r\n{",
+      );
+
+      const response = await responsePromise;
+      expect(response).toMatch(/^HTTP\/1\.1 408/);
+      expect(verify).not.toHaveBeenCalled();
+    } finally {
+      socket.destroy();
+    }
+  });
+  it("configures bounded request and header timeouts", () => {
+    const server = createRealityProofCouncilBridgeServer({
+      allowedOrigins: new Set([ALLOWED_ORIGIN]),
+      verify: async () => validVerification,
+    });
+
+    expect(server.requestTimeout).toBe(30_000);
+    expect(server.headersTimeout).toBe(10_000);
+    expect(server.connectionsCheckingInterval).toBe(1_000);
+  });
+
   it("returns a verified result only after the injected verifier completes", async () => {
     const verify = vi.fn(async () => validVerification);
     const baseUrl = await startServer(verify);
