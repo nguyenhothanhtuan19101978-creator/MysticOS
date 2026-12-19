@@ -249,7 +249,7 @@ export class HttpRealityProofAttestationExchange {
 
     const contentType =
       response.headers.get("content-type")?.toLowerCase() ?? "";
-    if (!contentType.startsWith("application/json")) {
+    if (contentType.split(";")[0].trim() !== "application/json") {
       try {
         await response.body?.cancel();
       } catch {
