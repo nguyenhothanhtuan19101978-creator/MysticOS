@@ -230,6 +230,7 @@ function inspectRealityProofPng(imageData: string): {
   let height = 0;
   let hasHeader = false;
   let hasImageData = false;
+  let hasPalette = false;
   let imageDataClosed = false;
   let hasEnd = false;
 
@@ -262,6 +263,24 @@ function inspectRealityProofPng(imageData: string): {
       throw new Error("Reality Proof screenshot PNG chunk is invalid");
     }
 
+    if (chunkType === "PLTE") {
+      if (hasPalette) {
+        throw new Error(
+          "Reality Proof screenshot PNG contains multiple PLTE chunks",
+        );
+      }
+      if (hasImageData) {
+        throw new Error(
+          "Reality Proof screenshot PNG PLTE chunk must precede IDAT",
+        );
+      }
+      if (chunkLength < 3 || chunkLength > 768 || chunkLength % 3 !== 0) {
+        throw new Error(
+          "Reality Proof screenshot PNG PLTE chunk length is invalid",
+        );
+      }
+      hasPalette = true;
+    }
     if (!hasHeader) {
       if (chunkType !== "IHDR" || chunkLength !== 13) {
         throw new Error("Reality Proof screenshot PNG header is invalid");

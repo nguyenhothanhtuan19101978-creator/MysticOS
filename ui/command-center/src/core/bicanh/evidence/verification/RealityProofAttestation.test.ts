@@ -67,11 +67,27 @@ const artifact: BrowserRealityProofArtifact = {
   },
 };
 
-function signed() {
+function createPngChunk(type: string, data: Buffer): Buffer {
+  const chunk = Buffer.alloc(12 + data.length);
+  chunk.writeUInt32BE(data.length, 0);
+  chunk.write(type, 4, "ascii");
+  data.copy(chunk, 8);
+  const crcEnd = 8 + data.length;
+  let crc = 0xffffffff;
+  for (const byte of chunk.subarray(4, crcEnd)) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      crc = (crc & 1) === 1 ? 0xedb88320 ^ (crc >>> 1) : crc >>> 1;
+    }
+  }
+  chunk.writeUInt32BE((crc ^ 0xffffffff) >>> 0, crcEnd);
+  return chunk;
+}
+function signed(imageData = screenshotImageData) {
   return signRealityProofAttestation(artifact, {
     nonce: "one-time-nonce",
     targetUrl: artifact.url,
-    screenshotImageData,
+    screenshotImageData: imageData,
     runtimeObservation,
     capturedAt: artifact.capturedAt,
     verifierVersion: "test-verifier/1",
@@ -155,6 +171,72 @@ describe("RealityProofAttestation", () => {
       }),
     ).toThrow("Reality Proof screenshot PNG chunk is invalid");
   });
+
+  it("accepts a valid PLTE chunk before IDAT", () => {
+    const prefix = "data:image/png;base64,";
+    const png = Buffer.from(screenshotImageData.slice(prefix.length), "base64");
+    const ihdrEnd = 8 + 12 + png.readUInt32BE(8);
+    const palette = createPngChunk("PLTE", Buffer.from([0x12, 0x34, 0x56]));
+    const withPalette = Buffer.concat([
+      png.subarray(0, ihdrEnd),
+      palette,
+      png.subarray(ihdrEnd),
+    ]);
+    expect(() => signed(prefix + withPalette.toString("base64"))).not.toThrow();
+  });
+
+  it("rejects duplicate PLTE chunks", () => {
+    const prefix = "data:image/png;base64,";
+    const png = Buffer.from(screenshotImageData.slice(prefix.length), "base64");
+    const ihdrEnd = 8 + 12 + png.readUInt32BE(8);
+    const palette = createPngChunk("PLTE", Buffer.from([0x12, 0x34, 0x56]));
+    const duplicated = Buffer.concat([
+      png.subarray(0, ihdrEnd),
+      palette,
+      palette,
+      png.subarray(ihdrEnd),
+    ]);
+    expect(() => signed(prefix + duplicated.toString("base64"))).toThrow(
+      "Reality Proof screenshot PNG contains multiple PLTE chunks",
+    );
+  });
+
+  it("rejects a PLTE chunk after IDAT", () => {
+    const prefix = "data:image/png;base64,";
+    const png = Buffer.from(screenshotImageData.slice(prefix.length), "base64");
+    const ihdrEnd = 8 + 12 + png.readUInt32BE(8);
+    const idatEnd = ihdrEnd + 12 + png.readUInt32BE(ihdrEnd);
+    const palette = createPngChunk("PLTE", Buffer.from([0x12, 0x34, 0x56]));
+    const misplaced = Buffer.concat([
+      png.subarray(0, idatEnd),
+      palette,
+      png.subarray(idatEnd),
+    ]);
+    expect(() => signed(prefix + misplaced.toString("base64"))).toThrow(
+      "Reality Proof screenshot PNG PLTE chunk must precede IDAT",
+    );
+  });
+
+  it.each([0, 2, 771])(
+    "rejects PLTE chunks with invalid length %i",
+    (length) => {
+      const prefix = "data:image/png;base64,";
+      const png = Buffer.from(
+        screenshotImageData.slice(prefix.length),
+        "base64",
+      );
+      const ihdrEnd = 8 + 12 + png.readUInt32BE(8);
+      const palette = createPngChunk("PLTE", Buffer.alloc(length));
+      const malformed = Buffer.concat([
+        png.subarray(0, ihdrEnd),
+        palette,
+        png.subarray(ihdrEnd),
+      ]);
+      expect(() => signed(prefix + malformed.toString("base64"))).toThrow(
+        "Reality Proof screenshot PNG PLTE chunk length is invalid",
+      );
+    },
+  );
 
   it("rejects a PNG containing an unknown critical chunk", () => {
     const prefix = "data:image/png;base64,";
