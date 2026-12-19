@@ -116,6 +116,34 @@ describe("HttpRealityProofAttestationExchange", () => {
     );
   });
 
+  it("enforces the streamed response limit without relying on Content-Length", async () => {
+    const json = JSON.stringify(challenge);
+    const padding = new Uint8Array(
+      12 * 1024 * 1024 + 1 - Buffer.byteLength(json),
+    ).fill(0x20);
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(json));
+        controller.enqueue(padding);
+        controller.close();
+      },
+    });
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
+      new Response(body, {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const exchange = new HttpRealityProofAttestationExchange({
+      baseUrl: BASE_URL,
+      accessToken: TOKEN,
+      fetchImpl,
+    });
+
+    await expect(exchange.issueChallenge()).rejects.toThrow(
+      "Reality Proof verifier returned malformed or oversized JSON",
+    );
+  });
   it("rejects an attestation response whose declared length exceeds the bounded limit", async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValueOnce(
       new Response("{}", {
