@@ -38,6 +38,41 @@ async function startServer(
   return "http://127.0.0.1:" + address.port;
 }
 
+async function rawPost(baseUrl: string, headers: string): Promise<string> {
+  const address = new URL(baseUrl);
+  const socket = createConnection({
+    host: address.hostname,
+    port: Number(address.port),
+  });
+
+  try {
+    await once(socket, "connect");
+    return await new Promise<string>((resolve, reject) => {
+      let received = "";
+      socket.setTimeout(3000, () =>
+        reject(new Error("Raw HTTP response timeout")),
+      );
+      socket.on("data", (chunk) => {
+        received += chunk.toString("latin1");
+        if (received.includes("\r\n\r\n")) {
+          resolve(received.split("\r\n", 1)[0] ?? "");
+        }
+      });
+      socket.once("error", reject);
+      socket.end(
+        "POST " +
+          REALITY_PROOF_COUNCIL_BRIDGE_PATH +
+          " HTTP/1.1\r\n" +
+          "Host: 127.0.0.1\r\n" +
+          headers +
+          "Connection: close\r\n\r\n",
+      );
+    });
+  } finally {
+    socket.destroy();
+  }
+}
+
 afterEach(async () => {
   await Promise.all(
     servers
@@ -116,6 +151,48 @@ describe("Reality Proof Council server bridge", () => {
     expect(malformed.status).toBe(400);
     expect(verify).not.toHaveBeenCalled();
   });
+
+  it("rejects duplicate Origin headers before verification", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const response = await rawPost(
+      baseUrl,
+      "Origin: " +
+        ALLOWED_ORIGIN +
+        "\r\n" +
+        "Origin: https://evil.example.test\r\n" +
+        "Content-Type: application/json\r\n" +
+        "Content-Length: 0\r\n",
+    );
+    expect(response).toMatch(/^HTTP\/1\.1 403/);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["application/json", "text/plain"],
+    ["text/plain", "application/json"],
+  ])(
+    "rejects duplicate Content-Type headers (%s then %s)",
+    async (first, second) => {
+      const verify = vi.fn(async () => validVerification);
+      const baseUrl = await startServer(verify);
+      const response = await rawPost(
+        baseUrl,
+        "Origin: " +
+          ALLOWED_ORIGIN +
+          "\r\n" +
+          "Content-Type: " +
+          first +
+          "\r\n" +
+          "Content-Type: " +
+          second +
+          "\r\n" +
+          "Content-Length: 0\r\n",
+      );
+      expect(response).toMatch(/^HTTP\/1\.1 415/);
+      expect(verify).not.toHaveBeenCalled();
+    },
+  );
 
   it("rejects any browser-supplied target selector", async () => {
     const verify = vi.fn(async () => validVerification);

@@ -184,7 +184,11 @@ export function createRealityProofCouncilBridgeServer(
       return;
     }
 
-    if (!allowedOrigin(req.headers.origin, options.allowedOrigins)) {
+    const originValues = req.headersDistinct.origin;
+    if (
+      (originValues !== undefined && originValues.length !== 1) ||
+      !allowedOrigin(req.headers.origin, options.allowedOrigins)
+    ) {
       sendJson(res, 403, { error: "Origin is not allowed" });
       return;
     }
@@ -195,7 +199,14 @@ export function createRealityProofCouncilBridgeServer(
       return;
     }
 
-    const contentType = req.headers["content-type"] ?? "";
+    const contentTypeValues = req.headersDistinct["content-type"];
+    if (!contentTypeValues || contentTypeValues.length !== 1) {
+      sendJson(res, 415, {
+        error: "Exactly one JSON content type is required",
+      });
+      return;
+    }
+    const contentType = contentTypeValues[0] ?? "";
     if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
       sendJson(res, 415, { error: "JSON content type required" });
       return;
