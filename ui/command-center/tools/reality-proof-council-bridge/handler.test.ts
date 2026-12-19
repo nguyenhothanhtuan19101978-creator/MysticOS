@@ -253,6 +253,56 @@ describe("Reality Proof Council server bridge", () => {
     expect(verify).not.toHaveBeenCalled();
   });
 
+  it("does not verify an incomplete request body after client aborts", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const address = new URL(baseUrl);
+    const socket = createConnection({
+      host: address.hostname,
+      port: Number(address.port),
+    });
+
+    try {
+      await once(socket, "connect");
+      socket.write(
+        "POST " +
+          REALITY_PROOF_COUNCIL_BRIDGE_PATH +
+          " HTTP/1.1\r\n" +
+          "Host: 127.0.0.1\r\n" +
+          "Origin: " +
+          ALLOWED_ORIGIN +
+          "\r\n" +
+          "Content-Type: application/json\r\n" +
+          "Content-Length: 100\r\n" +
+          "Connection: close\r\n\r\n" +
+          "{",
+      );
+
+      socket.destroy();
+      await once(socket, "close");
+      await new Promise((resolve) => setTimeout(resolve, 25));
+
+      expect(verify).not.toHaveBeenCalled();
+
+      const response = await fetch(
+        baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+        {
+          method: "POST",
+          headers: {
+            Origin: ALLOWED_ORIGIN,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({}),
+        },
+      );
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual(validVerification);
+      expect(verify).toHaveBeenCalledOnce();
+    } finally {
+      socket.destroy();
+    }
+  });
   it("releases concurrency after a client disconnects during verification", async () => {
     let completeVerification!: (
       value: DurableRealityProofVerification | null,
