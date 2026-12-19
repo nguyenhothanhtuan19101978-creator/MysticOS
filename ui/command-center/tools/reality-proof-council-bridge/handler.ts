@@ -1,4 +1,8 @@
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import {
+  createServer,
+  type IncomingMessage,
+  type ServerResponse,
+} from "node:http";
 import type { DurableRealityProofVerification } from "../../src/core/bicanh/evidence/verification/DurableRealityProofVerificationContract.js";
 import { handleLocalServiceHealth } from "../service-health/LocalServiceHealth.js";
 
@@ -13,11 +17,7 @@ export interface RealityProofCouncilBridgeOptions {
   readonly maxConcurrentRequests?: number;
 }
 
-function sendJson(
-  res: ServerResponse,
-  status: number,
-  body: unknown,
-): void {
+function sendJson(res: ServerResponse, status: number, body: unknown): void {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json; charset=utf-8");
   res.setHeader("Cache-Control", "no-store");
@@ -29,7 +29,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function allowedOrigin(originHeader: string | undefined, allowed: ReadonlySet<string>): boolean {
+function allowedOrigin(
+  originHeader: string | undefined,
+  allowed: ReadonlySet<string>,
+): boolean {
   if (!originHeader) return false;
 
   try {
@@ -48,7 +51,11 @@ function allowedOrigin(originHeader: string | undefined, allowed: ReadonlySet<st
 
 async function readRequestBody(
   req: IncomingMessage,
-): Promise<{ readonly kind: "body"; readonly value: unknown } | { readonly kind: "too-large" } | { readonly kind: "invalid" }> {
+): Promise<
+  | { readonly kind: "body"; readonly value: unknown }
+  | { readonly kind: "too-large" }
+  | { readonly kind: "invalid" }
+> {
   const declaredLength = req.headers["content-length"];
   if (declaredLength !== undefined) {
     const length = Number(declaredLength);
@@ -105,7 +112,9 @@ export function createRealityProofCouncilBridgeServer(
     throw new Error("Reality Proof bridge concurrency must be between 1 and 8");
   }
   if (options.allowedOrigins.size === 0) {
-    throw new Error("Reality Proof bridge requires at least one allowed origin");
+    throw new Error(
+      "Reality Proof bridge requires at least one allowed origin",
+    );
   }
 
   let inFlight = 0;
@@ -152,7 +161,7 @@ export function createRealityProofCouncilBridgeServer(
     }
 
     const contentType = req.headers["content-type"] ?? "";
-    if (!contentType.toLowerCase().startsWith("application/json")) {
+    if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
       sendJson(res, 415, { error: "JSON content type required" });
       return;
     }
@@ -167,7 +176,9 @@ export function createRealityProofCouncilBridgeServer(
       !isRecord(parsed.value) ||
       Object.keys(parsed.value).length !== 0
     ) {
-      sendJson(res, 400, { error: "An empty verification request object is required" });
+      sendJson(res, 400, {
+        error: "An empty verification request object is required",
+      });
       return;
     }
 
@@ -181,7 +192,9 @@ export function createRealityProofCouncilBridgeServer(
     try {
       const result = await options.verify();
       if (result === null) {
-        sendJson(res, 503, { error: "Reality Proof verification is unavailable" });
+        sendJson(res, 503, {
+          error: "Reality Proof verification is unavailable",
+        });
         return;
       }
       sendJson(res, 200, result);

@@ -2,7 +2,10 @@ import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DurableRealityProofVerification } from "../../src/core/bicanh/evidence/verification/DurableRealityProofVerificationContract.js";
-import { createRealityProofCouncilBridgeServer, REALITY_PROOF_COUNCIL_BRIDGE_PATH } from "./handler.js";
+import {
+  createRealityProofCouncilBridgeServer,
+  REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+} from "./handler.js";
 
 const ALLOWED_ORIGIN = "https://app.example.test";
 const FINGERPRINT = "a".repeat(64);
@@ -24,7 +27,10 @@ async function startServer(
   verify: () => Promise<DurableRealityProofVerification | null>,
   allowedOrigins = new Set([ALLOWED_ORIGIN]),
 ) {
-  const server = createRealityProofCouncilBridgeServer({ allowedOrigins, verify });
+  const server = createRealityProofCouncilBridgeServer({
+    allowedOrigins,
+    verify,
+  });
   servers.push(server);
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
@@ -34,12 +40,14 @@ async function startServer(
 
 afterEach(async () => {
   await Promise.all(
-    servers.splice(0).map(
-      (server) =>
-        new Promise<void>((resolve, reject) =>
-          server.close((error) => (error ? reject(error) : resolve())),
-        ),
-    ),
+    servers
+      .splice(0)
+      .map(
+        (server) =>
+          new Promise<void>((resolve, reject) =>
+            server.close((error) => (error ? reject(error) : resolve())),
+          ),
+      ),
   );
 });
 
@@ -83,15 +91,18 @@ describe("Reality Proof Council server bridge", () => {
     const verify = vi.fn(async () => validVerification);
     const baseUrl = await startServer(verify);
 
-    const crossOrigin = await fetch(baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH, {
-      method: "POST",
-      headers: {
-        Origin: ALLOWED_ORIGIN,
-        "Content-Type": "application/json",
-        "Sec-Fetch-Site": "cross-site",
+    const crossOrigin = await fetch(
+      baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+      {
+        method: "POST",
+        headers: {
+          Origin: ALLOWED_ORIGIN,
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "cross-site",
+        },
+        body: JSON.stringify({ resource: "https://app.example.test/" }),
       },
-      body: JSON.stringify({ resource: "https://app.example.test/" }),
-    });
+    );
     expect(crossOrigin.status).toBe(403);
 
     const malformed = await fetch(baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH, {
@@ -132,6 +143,39 @@ describe("Reality Proof Council server bridge", () => {
       body: JSON.stringify({}),
     });
     expect(response.status).toBe(503);
+  });
+
+  it.each(["application/jsonp", "application/jsonx"])(
+    "rejects non-JSON MIME type %s before verification",
+    async (contentType) => {
+      const verify = vi.fn(async () => validVerification);
+      const baseUrl = await startServer(verify);
+      const response = await fetch(
+        baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+        {
+          method: "POST",
+          headers: { Origin: ALLOWED_ORIGIN, "Content-Type": contentType },
+          body: JSON.stringify({}),
+        },
+      );
+      expect(response.status).toBe(415);
+      expect(verify).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts application/json with a charset parameter", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const response = await fetch(baseUrl + REALITY_PROOF_COUNCIL_BRIDGE_PATH, {
+      method: "POST",
+      headers: {
+        Origin: ALLOWED_ORIGIN,
+        "Content-Type": "application/json; charset=utf-8",
+      },
+      body: JSON.stringify({}),
+    });
+    expect(response.status).toBe(200);
+    expect(verify).toHaveBeenCalledOnce();
   });
 
   it("rejects a body larger than the request limit", async () => {
