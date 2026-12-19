@@ -273,6 +273,7 @@ export function createRealityProofCouncilBridgeServer(
     },
   );
   server.maxHeadersCount = 0;
+  server.maxConnections = 8;
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;
   server.connectionsCheckingInterval = 1_000;

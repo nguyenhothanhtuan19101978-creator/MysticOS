@@ -192,6 +192,7 @@ describe("Reality Proof Council server bridge", () => {
     expect(server.headersTimeout).toBe(10_000);
     expect(server.connectionsCheckingInterval).toBe(1_000);
     expect(server.maxHeadersCount).toBe(0);
+    expect(server.maxConnections).toBe(8);
   });
 
   it("returns a verified result only after the injected verifier completes", async () => {
