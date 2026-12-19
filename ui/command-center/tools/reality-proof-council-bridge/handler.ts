@@ -10,6 +10,7 @@ export const REALITY_PROOF_COUNCIL_BRIDGE_PATH =
   "/__mysticos/council/reality-proof-verification";
 
 export const MAX_REALITY_PROOF_COUNCIL_REQUEST_BYTES = 8 * 1024;
+export const MAX_REALITY_PROOF_COUNCIL_HEADER_BYTES = 16 * 1024;
 
 export interface RealityProofCouncilBridgeOptions {
   readonly allowedOrigins: ReadonlySet<string>;
@@ -156,116 +157,121 @@ export function createRealityProofCouncilBridgeServer(
 
   let inFlight = 0;
 
-  const server = createServer(async (req, res) => {
-    res.setHeader("Cache-Control", "no-store");
-    res.setHeader("X-Content-Type-Options", "nosniff");
-    res.setHeader("Vary", "Origin");
+  const server = createServer(
+    { maxHeaderSize: MAX_REALITY_PROOF_COUNCIL_HEADER_BYTES },
+    async (req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.setHeader("X-Content-Type-Options", "nosniff");
+      res.setHeader("Vary", "Origin");
 
-    const hostValues = req.headersDistinct.host;
-    if (!hostValues || hostValues.length !== 1) {
-      sendJson(res, 400, { error: "Exactly one Host header is required" });
-      return;
-    }
+      const hostValues = req.headersDistinct.host;
+      if (!hostValues || hostValues.length !== 1) {
+        sendJson(res, 400, { error: "Exactly one Host header is required" });
+        return;
+      }
 
-    const requestTarget = req.url ?? "";
-    if (!requestTarget.startsWith("/") || requestTarget.startsWith("//")) {
-      sendJson(res, 400, { error: "Origin-form request target required" });
-      return;
-    }
+      const requestTarget = req.url ?? "";
+      if (!requestTarget.startsWith("/") || requestTarget.startsWith("//")) {
+        sendJson(res, 400, { error: "Origin-form request target required" });
+        return;
+      }
 
-    if (handleLocalServiceHealth(req, res, () => true)) return;
+      if (handleLocalServiceHealth(req, res, () => true)) return;
 
-    let requestUrl: URL;
-    try {
-      requestUrl = new URL(req.url ?? "/", "http://localhost");
-    } catch {
-      sendJson(res, 400, { error: "Invalid request URL" });
-      return;
-    }
+      let requestUrl: URL;
+      try {
+        requestUrl = new URL(req.url ?? "/", "http://localhost");
+      } catch {
+        sendJson(res, 400, { error: "Invalid request URL" });
+        return;
+      }
 
-    if (
-      requestUrl.pathname !== REALITY_PROOF_COUNCIL_BRIDGE_PATH ||
-      requestUrl.search ||
-      requestUrl.hash
-    ) {
-      sendJson(res, 404, { error: "Not Found" });
-      return;
-    }
+      if (
+        requestUrl.pathname !== REALITY_PROOF_COUNCIL_BRIDGE_PATH ||
+        requestUrl.search ||
+        requestUrl.hash
+      ) {
+        sendJson(res, 404, { error: "Not Found" });
+        return;
+      }
 
-    if (req.method !== "POST") {
-      res.setHeader("Allow", "POST");
-      sendJson(res, 405, { error: "Method Not Allowed" });
-      return;
-    }
+      if (req.method !== "POST") {
+        res.setHeader("Allow", "POST");
+        sendJson(res, 405, { error: "Method Not Allowed" });
+        return;
+      }
 
-    const originValues = req.headersDistinct.origin;
-    if (
-      (originValues !== undefined && originValues.length !== 1) ||
-      !allowedOrigin(req.headers.origin, options.allowedOrigins)
-    ) {
-      sendJson(res, 403, { error: "Origin is not allowed" });
-      return;
-    }
+      const originValues = req.headersDistinct.origin;
+      if (
+        (originValues !== undefined && originValues.length !== 1) ||
+        !allowedOrigin(req.headers.origin, options.allowedOrigins)
+      ) {
+        sendJson(res, 403, { error: "Origin is not allowed" });
+        return;
+      }
 
-    const fetchSite = req.headers["sec-fetch-site"];
-    if (fetchSite !== undefined && fetchSite !== "same-origin") {
-      sendJson(res, 403, { error: "Same-origin request required" });
-      return;
-    }
+      const fetchSite = req.headers["sec-fetch-site"];
+      if (fetchSite !== undefined && fetchSite !== "same-origin") {
+        sendJson(res, 403, { error: "Same-origin request required" });
+        return;
+      }
 
-    const contentTypeValues = req.headersDistinct["content-type"];
-    if (!contentTypeValues || contentTypeValues.length !== 1) {
-      sendJson(res, 415, {
-        error: "Exactly one JSON content type is required",
-      });
-      return;
-    }
-    const contentType = contentTypeValues[0] ?? "";
-    if (contentType.split(";")[0].trim().toLowerCase() !== "application/json") {
-      sendJson(res, 415, { error: "JSON content type required" });
-      return;
-    }
-
-    const parsed = await readRequestBody(req);
-    if (parsed.kind === "too-large") {
-      sendJson(res, 413, { error: "Request body too large" });
-      return;
-    }
-    if (
-      parsed.kind !== "body" ||
-      !isRecord(parsed.value) ||
-      Object.keys(parsed.value).length !== 0
-    ) {
-      sendJson(res, 400, {
-        error: "An empty verification request object is required",
-      });
-      return;
-    }
-
-    if (inFlight >= maxConcurrentRequests) {
-      res.setHeader("Retry-After", "5");
-      sendJson(res, 503, { error: "Reality Proof verification is busy" });
-      return;
-    }
-
-    inFlight += 1;
-    try {
-      const result = await options.verify();
-      if (result === null) {
-        sendJson(res, 503, {
-          error: "Reality Proof verification is unavailable",
+      const contentTypeValues = req.headersDistinct["content-type"];
+      if (!contentTypeValues || contentTypeValues.length !== 1) {
+        sendJson(res, 415, {
+          error: "Exactly one JSON content type is required",
         });
         return;
       }
-      sendJson(res, 200, result);
-    } catch {
-      if (!res.writableEnded) {
-        sendJson(res, 503, { error: "Reality Proof verification failed" });
+      const contentType = contentTypeValues[0] ?? "";
+      if (
+        contentType.split(";")[0].trim().toLowerCase() !== "application/json"
+      ) {
+        sendJson(res, 415, { error: "JSON content type required" });
+        return;
       }
-    } finally {
-      inFlight -= 1;
-    }
-  });
+
+      const parsed = await readRequestBody(req);
+      if (parsed.kind === "too-large") {
+        sendJson(res, 413, { error: "Request body too large" });
+        return;
+      }
+      if (
+        parsed.kind !== "body" ||
+        !isRecord(parsed.value) ||
+        Object.keys(parsed.value).length !== 0
+      ) {
+        sendJson(res, 400, {
+          error: "An empty verification request object is required",
+        });
+        return;
+      }
+
+      if (inFlight >= maxConcurrentRequests) {
+        res.setHeader("Retry-After", "5");
+        sendJson(res, 503, { error: "Reality Proof verification is busy" });
+        return;
+      }
+
+      inFlight += 1;
+      try {
+        const result = await options.verify();
+        if (result === null) {
+          sendJson(res, 503, {
+            error: "Reality Proof verification is unavailable",
+          });
+          return;
+        }
+        sendJson(res, 200, result);
+      } catch {
+        if (!res.writableEnded) {
+          sendJson(res, 503, { error: "Reality Proof verification failed" });
+        }
+      } finally {
+        inFlight -= 1;
+      }
+    },
+  );
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;
   server.connectionsCheckingInterval = 1_000;

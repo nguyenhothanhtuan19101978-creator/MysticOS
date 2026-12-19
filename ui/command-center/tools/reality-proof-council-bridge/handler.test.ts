@@ -5,6 +5,7 @@ import type { DurableRealityProofVerification } from "../../src/core/bicanh/evid
 import {
   createRealityProofCouncilBridgeServer,
   REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+  MAX_REALITY_PROOF_COUNCIL_HEADER_BYTES,
 } from "./handler.js";
 
 const ALLOWED_ORIGIN = "https://app.example.test";
@@ -93,6 +94,18 @@ afterEach(async () => {
 });
 
 describe("Reality Proof Council server bridge", () => {
+  it("rejects request headers larger than the configured 16 KiB limit", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const response = await rawPost(
+      baseUrl,
+      "X-Padding: " + "a".repeat(16 * 1024) + "\r\n",
+    );
+
+    expect(MAX_REALITY_PROOF_COUNCIL_HEADER_BYTES).toBe(16 * 1024);
+    expect(response).toMatch(/^HTTP\/1\.1 431/);
+    expect(verify).not.toHaveBeenCalled();
+  });
   it("returns 408 when a request body exceeds the receive deadline", async () => {
     const verify = vi.fn(async () => validVerification);
     const server = createRealityProofCouncilBridgeServer({
