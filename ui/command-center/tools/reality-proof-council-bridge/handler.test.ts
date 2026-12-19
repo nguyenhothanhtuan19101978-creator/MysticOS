@@ -38,7 +38,11 @@ async function startServer(
   return "http://127.0.0.1:" + address.port;
 }
 
-async function rawPost(baseUrl: string, headers: string): Promise<string> {
+async function rawPost(
+  baseUrl: string,
+  headers: string,
+  requestTarget = REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+): Promise<string> {
   const address = new URL(baseUrl);
   const socket = createConnection({
     host: address.hostname,
@@ -61,7 +65,7 @@ async function rawPost(baseUrl: string, headers: string): Promise<string> {
       socket.once("error", reject);
       socket.end(
         "POST " +
-          REALITY_PROOF_COUNCIL_BRIDGE_PATH +
+          requestTarget +
           " HTTP/1.1\r\n" +
           "Host: 127.0.0.1\r\n" +
           headers +
@@ -149,6 +153,44 @@ describe("Reality Proof Council server bridge", () => {
       body: JSON.stringify({ resource: " " }),
     });
     expect(malformed.status).toBe(400);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it("rejects duplicate Host headers before verification", async () => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const response = await rawPost(
+      baseUrl,
+      "Host: evil.example\r\n" +
+        "Origin: " +
+        ALLOWED_ORIGIN +
+        "\r\n" +
+        "Content-Type: application/json\r\n" +
+        "Content-Length: 0\r\n",
+    );
+
+    expect(response.startsWith("HTTP/1.1 400")).toBe(true);
+    expect(verify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "http://evil.example" + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+    "http://127.0.0.1" + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+    "//evil.example" + REALITY_PROOF_COUNCIL_BRIDGE_PATH,
+  ])("rejects non-origin-form request target %s", async (requestTarget) => {
+    const verify = vi.fn(async () => validVerification);
+    const baseUrl = await startServer(verify);
+    const response = await rawPost(
+      baseUrl,
+      "Origin: " +
+        ALLOWED_ORIGIN +
+        "\r\n" +
+        "Content-Type: application/json\r\n" +
+        "Content-Length: 0\r\n",
+      requestTarget,
+    );
+
+    expect(response.startsWith("HTTP/1.1 400")).toBe(true);
     expect(verify).not.toHaveBeenCalled();
   });
 

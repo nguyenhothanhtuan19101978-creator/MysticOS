@@ -159,6 +159,18 @@ export function createRealityProofCouncilBridgeServer(
     res.setHeader("X-Content-Type-Options", "nosniff");
     res.setHeader("Vary", "Origin");
 
+    const hostValues = req.headersDistinct.host;
+    if (!hostValues || hostValues.length !== 1) {
+      sendJson(res, 400, { error: "Exactly one Host header is required" });
+      return;
+    }
+
+    const requestTarget = req.url ?? "";
+    if (!requestTarget.startsWith("/") || requestTarget.startsWith("//")) {
+      sendJson(res, 400, { error: "Origin-form request target required" });
+      return;
+    }
+
     if (handleLocalServiceHealth(req, res, () => true)) return;
 
     let requestUrl: URL;
