@@ -216,4 +216,31 @@ describe("HttpRealityProofAttestationExchange", () => {
       "Reality Proof verifier request returned HTTP 500",
     );
   });
+  it.each([
+    "https://verifier.example.test/__mysticos/reality-proof",
+    "https://localhost/__mysticos/reality-proof",
+    "https://127.0.0.1:5174/__mysticos/reality-proof",
+    "http://localhost/__mysticos/reality-proof",
+    "http://[::1]:5174/__mysticos/reality-proof",
+  ])(
+    "accepts secure or loopback verifier URL %s without following redirects",
+    async (baseUrl) => {
+      const fetchImpl = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(jsonResponse(challenge, 201));
+      const exchange = new HttpRealityProofAttestationExchange({
+        baseUrl,
+        accessToken: TOKEN,
+        fetchImpl,
+      });
+
+      await expect(exchange.issueChallenge()).resolves.toEqual(challenge);
+      const [requestedUrl, init] = fetchImpl.mock.calls[0];
+      expect(String(requestedUrl)).toBe(`${baseUrl}/challenge`);
+      expect(init?.redirect).toBe("error");
+      expect(new Headers(init?.headers).get("authorization")).toBe(
+        `Bearer ${TOKEN}`,
+      );
+    },
+  );
 });
