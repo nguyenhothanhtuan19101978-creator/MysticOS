@@ -1,4 +1,5 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -140,6 +141,57 @@ describe("SqliteRealityProofNonceStore failure recovery", () => {
           new SqliteRealityProofNonceStore(join(parentPath, "nonces.sqlite")),
       ).toThrow();
     } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
+describe("SqliteRealityProofNonceStore runtime failure", () => {
+  it("rejects issue when SQLite storage fails after initialization", async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "mysticos-nonce-issue-failure-"),
+    );
+    const databasePath = join(directory, "nonces.sqlite");
+    const store = new SqliteRealityProofNonceStore(databasePath);
+
+    try {
+      const administrator = new DatabaseSync(databasePath);
+      try {
+        administrator.exec("DROP TABLE reality_proof_challenges");
+      } finally {
+        administrator.close();
+      }
+
+      await expect(
+        store.issue("nonce-runtime-issue-failure", 10_000),
+      ).rejects.toThrow("Reality Proof challenge could not be persisted");
+    } finally {
+      store.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("rejects consume when SQLite storage fails after initialization", async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "mysticos-nonce-consume-failure-"),
+    );
+    const databasePath = join(directory, "nonces.sqlite");
+    const store = new SqliteRealityProofNonceStore(databasePath);
+
+    try {
+      await store.issue("nonce-runtime-consume-failure", 10_000);
+
+      const administrator = new DatabaseSync(databasePath);
+      try {
+        administrator.exec("DROP TABLE reality_proof_challenges");
+      } finally {
+        administrator.close();
+      }
+
+      await expect(
+        store.consume("nonce-runtime-consume-failure", 1_000),
+      ).rejects.toThrow();
+    } finally {
+      store.close();
       rmSync(directory, { recursive: true, force: true });
     }
   });
