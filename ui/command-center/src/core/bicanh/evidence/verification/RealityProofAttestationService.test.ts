@@ -151,6 +151,42 @@ describe("RealityProofAttestationService", () => {
 
     expect(pruneExpired).toHaveBeenCalledWith(nextNow);
   });
+  it("fails closed when nonce pruning fails", async () => {
+    const { service, store, pruneExpired } = setup();
+    const issue = vi.spyOn(store, "issue");
+    pruneExpired.mockRejectedValue(new Error("nonce database unavailable"));
+
+    await expect(service.issueChallenge()).rejects.toThrow(
+      "nonce database unavailable",
+    );
+    expect(issue).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when challenge persistence fails", async () => {
+    const { service, store, pruneExpired } = setup();
+    vi.spyOn(store, "issue").mockRejectedValue(
+      new Error("nonce persistence unavailable"),
+    );
+
+    await expect(service.issueChallenge()).rejects.toThrow(
+      "nonce persistence unavailable",
+    );
+    expect(pruneExpired).toHaveBeenCalledOnce();
+  });
+
+  it("does not capture evidence when nonce consumption fails", async () => {
+    const { service, store, producer } = setup();
+    const challenge = await service.issueChallenge();
+    vi.spyOn(store, "consume").mockRejectedValue(
+      new Error("nonce database unavailable"),
+    );
+
+    await expect(service.captureAndAttest(challenge.nonce)).rejects.toThrow(
+      "nonce database unavailable",
+    );
+    expect(producer.produceCapture).not.toHaveBeenCalled();
+  });
+
   it("canonicalizes the configured target URL in its challenge", async () => {
     const configuredService = new RealityProofAttestationService({
       targetUrl: "https://mysticos.example.test",
