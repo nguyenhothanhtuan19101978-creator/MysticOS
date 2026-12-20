@@ -195,6 +195,27 @@ describe("SqliteRealityProofNonceStore runtime failure", () => {
       rmSync(directory, { recursive: true, force: true });
     }
   });
+  it("rejects pruneExpired when SQLite storage fails after initialization", async () => {
+    const directory = mkdtempSync(
+      join(tmpdir(), "mysticos-nonce-prune-failure-"),
+    );
+    const databasePath = join(directory, "nonces.sqlite");
+    const store = new SqliteRealityProofNonceStore(databasePath);
+
+    try {
+      const administrator = new DatabaseSync(databasePath);
+      try {
+        administrator.exec("DROP TABLE reality_proof_challenges");
+      } finally {
+        administrator.close();
+      }
+
+      await expect(store.pruneExpired(1_000)).rejects.toThrow();
+    } finally {
+      store.close();
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
 });
 describe("SqliteRealityProofNonceStore process restart", () => {
   it("persists issued and consumed nonce state across verifier process restarts", () => {
