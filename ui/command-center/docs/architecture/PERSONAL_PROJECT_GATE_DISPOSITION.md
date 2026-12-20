@@ -168,7 +168,7 @@ The completed encrypted record was present in the persistent store and measured 
 - The additional logon-session SID ACE on the key file remains an ACL-hygiene follow-up; it was not modified during this run.
 - This process-restart test does not verify the separate Reality Proof SQLite nonce database across verifier restart. That remains an independent open item in §6.2.
 
-**Runtime conclusion:** local Reality Proof browser capture, attestation signature verification, fingerprint binding, single-use nonce replay rejection, and the HTTPS Council Bridge verification path all passed in this execution. This is local runtime evidence, not a production-readiness approval.
+**Runtime conclusion:** local Reality Proof browser capture, attestation signature verification, fingerprint binding, single-use nonce replay rejection, the HTTPS Council Bridge verification path, and Council Reality Inspection file-backed durable idempotency (including same-host process-restart replay) passed in this execution. This is local runtime evidence, not a production-readiness approval.
 
 ## 6. Remaining boundaries and change control
 
