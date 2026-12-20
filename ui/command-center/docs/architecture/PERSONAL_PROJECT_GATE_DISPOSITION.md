@@ -89,7 +89,7 @@ The approved \`npm run dev\` path started the integrated local runtime successfu
 - Excel password service became ready on dynamically allocated loopback port \`61698\`.
 - Vite 8.1.5 became ready on \`http://127.0.0.1:5174/\`.
 
-The runtime log also reported that durable idempotency was not configured for the separate Vite \`council-reality-inspection\` plugin; operation-key requests for that inspection path therefore fail closed. This warning is distinct from the Reality Proof Council bridge attestation route tested below and is not recorded as a pass for that separate idempotency feature. Zalo OAuth remained disabled because its callback hostname and app credentials were not configured.
+The first integrated launch reported that durable idempotency was not configured for the separate Vite council-reality-inspection plugin because its two environment variables had not yet been loaded into that parent PowerShell session. After loading the previously provisioned encryption key and persistent store directory before npm run dev, the subsequent runtime no longer emitted that warning; live first-use, same-process replay, and process-restart replay evidence is recorded in §5.5. This path is distinct from the Reality Proof verifier's SQLite nonce store and the Council Bridge attestation route. Zalo OAuth remained disabled because its callback hostname and app credentials were not configured.
 
 ### 5.3 Live verifier signature and replay
 
@@ -130,6 +130,44 @@ Observed response and checks:
 
 The HTTPS Council Bridge request was repeated after correcting a PowerShell-only timestamp assertion error; the second request independently returned HTTP 200 and all eight response checks passed. The first HTTP 200 was not treated as sufficient evidence by itself.
 
+### 5.5 Council Reality Inspection durable idempotency — live and process-restart verification
+
+This is a separate runtime capability from Reality Proof attestation nonce consumption in §5.3. The verifier's SQLite nonce database and the Council Reality Inspection encrypted file store have different purposes, formats, and replay semantics.
+
+The local Vite runtime was provisioned with both required settings before startup:
+
+- MYSTICOS_REALITY_IDEMPOTENCY_STORE_DIR resolved to %LOCALAPPDATA%/MysticOS/council-reality-idempotency/records.
+- MYSTICOS_REALITY_IDEMPOTENCY_ENCRYPTION_KEY was loaded from the existing local-only %LOCALAPPDATA%/MysticOS/reality-proof/reality-idempotency-key.ps1. Its format was verified as 32 bytes represented by 64 lowercase hexadecimal characters. The key value is not recorded here.
+- The store directory ACL was inspected and granted FullControl to SYSTEM and the current account, with no inherited entries. The key file also granted FullControl to SYSTEM and the current account; an additional logon-session SID ACE with ReadAndExecute was observed but was not mapped to the active token. No ACL was changed. The per-record NTFS ACL was not separately inspected in this run.
+
+The live endpoint was POST http://127.0.0.1:5174/__mysticos/council/reality-inspection, with a newly generated 64-character lowercase SHA-256 operation identity and an empty JSON body.
+
+**First operation and same-process replay (2026-12-20):**
+
+| Check | First request | Repeated request |
+|---|---|---|
+| HTTP status | **200** | **200** |
+| X-Council-Operation-Mode | DURABLE_IDEMPOTENT | DURABLE_IDEMPOTENT |
+| X-Council-Operation-Replayed | false | true |
+| Operation identity acknowledgement | Exact match | Exact match |
+| Artifact response | Valid | Same serialized artifact and same proofId |
+
+The completed encrypted record was present in the persistent store and measured **1,867 bytes**.
+
+**Process-restart persistence (2026-12-20):**
+
+- The integrated runtime's old service tree was stopped through its console control path. The six monitored loopback ports were confirmed free before restart.
+- The same previously provisioned encryption key and store directory were loaded into the new parent PowerShell process before starting npm run dev. The completed operation record was confirmed present before replay.
+- The exact same operation identity was submitted after the new Vite process became reachable. The response was HTTP **200**, declared DURABLE_IDEMPOTENT, set X-Council-Operation-Replayed: true, and echoed the exact operation identity. The returned artifact had valid=true and a non-empty proofId.
+- The encrypted record's SHA-256 hash and byte length were unchanged across the post-restart replay; its size remained **1,867 bytes**. This demonstrates same-host process-restart recovery with the same local key and persistent directory, not cross-host recovery.
+
+**Boundaries retained:**
+
+- The filesystem adapter is single-host. Multi-host/distributed reservation, shared storage coordination, key rotation, backup/restore recovery, and automatic resolution of abandoned IN_PROGRESS records are not established by this test. The implementation intentionally fails closed for unresolved IN_PROGRESS records rather than automatically recapturing.
+- The endpoint is registered through Vite's development-server middleware. This local test does not deploy or authorize a production endpoint.
+- The additional logon-session SID ACE on the key file remains an ACL-hygiene follow-up; it was not modified during this run.
+- This process-restart test does not verify the separate Reality Proof SQLite nonce database across verifier restart. That remains an independent open item in §6.2.
+
 **Runtime conclusion:** local Reality Proof browser capture, attestation signature verification, fingerprint binding, single-use nonce replay rejection, and the HTTPS Council Bridge verification path all passed in this execution. This is local runtime evidence, not a production-readiness approval.
 
 ## 6. Remaining boundaries and change control
@@ -137,8 +175,8 @@ The HTTPS Council Bridge request was repeated after correcting a PowerShell-only
 The following items remain open and must not be inferred as passing from this live run:
 
 1. **Per-process secret isolation:** the integrated bootstrap's child-process environment inheritance means this run did not establish least-privilege confinement of the private key and bearer token to only the verifier process. This requires a separate engineering hardening change and verification.
-2. **Nonce durability across restart:** a persistent SQLite path was configured and live replay was rejected, but a verifier shutdown/restart recovery test was not performed in this run.
-3. **Council Reality Inspection idempotency:** the Vite plugin explicitly reported that durable idempotency is not configured; its operation-key path remains fail-closed.
+2. **Reality Proof verifier nonce durability across restart:** a persistent SQLite path was configured and live nonce replay was rejected, but a verifier shutdown/restart recovery test was not performed. The Council Reality Inspection file-store restart test in §5.5 is a separate mechanism and does not close this item.
+3. **Council Reality Inspection idempotency:** **local single-host live and process-restart replay PASS (2026-12-20)** as recorded in §5.5. Cross-host/distributed idempotency, production deployment, key rotation, backup/restore recovery, and record-file NTFS ACL inspection remain unverified.
 4. **Production readiness:** authenticated external routing, TLS beyond the local Caddy profile, network egress/SSRF controls, service identity, rate limiting, key/secret rotation, monitoring, and deployment-specific persistence/backup/restore controls remain separate work.
 5. **Zalo OAuth:** remains disabled pending an HTTPS callback hostname and app credentials.
 
