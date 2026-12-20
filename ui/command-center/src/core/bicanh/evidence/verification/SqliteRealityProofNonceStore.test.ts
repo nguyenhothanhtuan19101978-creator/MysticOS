@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -63,6 +63,87 @@ describe("SqliteRealityProofNonceStore", () => {
   });
 });
 
+describe("SqliteRealityProofNonceStore failure recovery", () => {
+  it("rejects old challenges after a missing database is recreated", async () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-nonce-missing-"));
+    const databasePath = join(directory, "nonces.sqlite");
+    const first = new SqliteRealityProofNonceStore(databasePath);
+    try {
+      await first.issue("nonce-before-database-loss", 10_000);
+    } finally {
+      first.close();
+    }
+
+    try {
+      rmSync(databasePath, { force: true });
+      const recovered = new SqliteRealityProofNonceStore(databasePath);
+      try {
+        expect(
+          await recovered.consume("nonce-before-database-loss", 1_000),
+        ).toBe(false);
+        await recovered.issue("nonce-after-database-loss", 10_000);
+        expect(
+          await recovered.consume("nonce-after-database-loss", 1_000),
+        ).toBe(true);
+      } finally {
+        recovered.close();
+      }
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("fails initialization when the database file is corrupt", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-nonce-corrupt-"));
+    const databasePath = join(directory, "nonces.sqlite");
+    const storeModuleUrl = pathToFileURL(
+      resolve(
+        process.cwd(),
+        "src/core/bicanh/evidence/verification/SqliteRealityProofNonceStore.ts",
+      ),
+    ).href;
+
+    try {
+      writeFileSync(databasePath, "not a SQLite database");
+      const result = spawnSync(
+        process.execPath,
+        [
+          "--import",
+          "tsx",
+          "--input-type=module",
+          "-e",
+          `
+            import { SqliteRealityProofNonceStore } from ${JSON.stringify(storeModuleUrl)};
+            try {
+              new SqliteRealityProofNonceStore(${JSON.stringify(databasePath)});
+              process.exitCode = 1;
+            } catch {}
+          `,
+        ],
+        { cwd: process.cwd(), encoding: "utf8" },
+      );
+
+      expect(result.error).toBeUndefined();
+      expect(result.status).toBe(0);
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+
+  it("fails initialization when the database parent path is not a directory", () => {
+    const directory = mkdtempSync(join(tmpdir(), "mysticos-nonce-denied-"));
+    const parentPath = join(directory, "database-parent");
+    try {
+      writeFileSync(parentPath, "blocking file");
+      expect(
+        () =>
+          new SqliteRealityProofNonceStore(join(parentPath, "nonces.sqlite")),
+      ).toThrow();
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  });
+});
 describe("SqliteRealityProofNonceStore process restart", () => {
   it("persists issued and consumed nonce state across verifier process restarts", () => {
     const directory = mkdtempSync(join(tmpdir(), "mysticos-reality-restart-"));
