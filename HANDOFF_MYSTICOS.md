@@ -77,3 +77,51 @@ The current next action is P0.1: safely synchronize the active machine with orig
 
 Production remains BLOCKED. Do not enable live capture, routes, schedulers or research ingestion. Do not create cloud resources or incur costs without explicit authorization. Work directly on main; no branches/PRs; do not run GitHub Actions CI.
 
+## End-of-day handoff — 2026-12-22 — MysticOS-Release-Signer Stage 412.53
+
+### Verified repository state
+
+- Primary project repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- This handoff document is updated on `main`; exact parent HEAD: `afdbea36338c57a58b9df217dbc1d1e8116dacd3`.
+- Release-signer verification repository: `nguyenhothanhtuan19101978-creator/MysticOS-Release-Signer`, branch `main`.
+- Release-signer latest verified evidence commit: `506f324db4fbb50d1b0f340031bace4ee94c560f`.
+- Stage 412.53 implementation/test commit: `1de8221127105802724c054069cf1119aff35bae`.
+- Stage 412.53 evidence artifact: `docs/OFFLINE_TEST_HARNESS_ROOT_ACCEPTANCE_STATE_V2_STAGE_412_53_ENUM_REGISTRY_PROXY_APPLY_CONSTRUCT_PARITY.md`.
+- Test: `tests/test_m18r_enum_registry_proxy_apply_construct_parity.mjs`.
+
+### Work completed today
+
+Stage 412.53 — enum registry callable Proxy `apply` / `construct` parity — is **DONE**.
+
+Windows owner-provided execution result:
+- 1 test, 1 passed.
+- 0 failed, 0 cancelled, 0 skipped, 0 todo.
+- Both production and independent reference decoders accepted the valid enum row without invoking callable Proxy `apply` or `construct` traps.
+- Marker: `STAGE_412_53_ENUM_REGISTRY_PROXY_APPLY_CONSTRUCT_PARITY=PASS`.
+
+The evidence document was updated on Release-Signer `main` and fetched back for verification:
+- Evidence commit: `506f324db4fbb50d1b0f340031bace4ee94c560f`.
+- Evidence status: `EXECUTED — Windows targeted test 1/1 PASS`.
+- No production decoder, signer/helper, cryptographic, collection-root or acceptance-state behavior was changed in Stage 412.53.
+
+### Next action
+
+Resume with **Stage 412.54** in `MysticOS-Release-Signer`:
+1. Fetch the latest `main` HEAD and tree before inspecting or editing.
+2. Inspect production and reference decoder behavior plus prior enum-row Proxy trap coverage; choose only a distinct, applicable, evidence-supported gap.
+3. Keep the scope bounded; do not duplicate prior traps or modify production without a demonstrated parity defect.
+4. Commit directly to `main`, verify the pushed files, then request targeted Windows execution evidence.
+5. After a passing Windows log, update the existing Stage 412.54 evidence document on the latest `main` and verify it.
+
+### Global acceptance and safety boundaries
+
+- G5 remains **PARTIAL**; G6/G7 remain **OPEN**.
+- V22.5 remains **NOT ACCEPTED**; helper remains **NOT TRUSTED**.
+- No collection roots have been calculated.
+- Stage 412.53 is a narrow test characterization only. It does not establish complete decoder equivalence, release acceptance, signer/helper trust, or global gate closure.
+- Continue direct work on `main`; no branch, pull request or GitHub Actions CI.
+- Preserve existing data and local work. Do not rerun gates already evidenced as passing unless a relevant change requires it.
+- For the next Windows targeted test, use `git pull --ff-only origin main`, run only the named test, and preserve the actual terminal output.
+
+**Resume phrase:** "Continue MysticOS-Release-Signer from Stage 412.53 DONE. Start Stage 412.54 by fetching the latest main HEAD/tree and inspecting the exact remaining applicable enum-row Proxy behavior. Keep G5 PARTIAL, G6/G7 OPEN, V22.5 NOT ACCEPTED, helper NOT TRUSTED, and collection roots uncalculated."
+
