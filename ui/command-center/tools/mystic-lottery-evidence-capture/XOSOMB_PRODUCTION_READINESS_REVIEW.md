@@ -920,3 +920,15 @@ Created `P1_M1_MINIMUM_WINDOWS_WRITER_FENCING_IMPLEMENTATION_CONTRACT.md` on `ma
 This is a documentation/contract milestone only. No source runtime, service, Job Object, ACL, process, registry, task, firewall, storage or production setting was changed. No Windows integration test was run by this documentation update.
 
 **P1 remains OPEN / NOT PASS. Production readiness remains BLOCKED.** The implementation sequence is P1-A → P1-B → P1-C; final acceptance requires witnessed Windows 10 Pro build 19045 integration on M1. No live capture, scheduler, endpoint or research ingestion is authorized.
+
+## P1-A1 — Windows supervisor fencing protocol source slice (2026-12-24)
+
+Added `WindowsSupervisorWriterFenceProtocol.ts` and its focused test file `WindowsSupervisorWriterFenceProtocol.test.ts` on `main`.
+
+The typed protocol fixes a canonical request/attestation schema and request-bound Ed25519 verifier. It binds the coordinator freeze identity, exact old/new process identities and launch generation, one-time challenge, zero active application leases, writer-scope inventory, protected-store identity, Job Object evidence, every delegated-writer fencing result, observed termination timestamps and evidence-bundle digest. The trusted public key must match the configured SPKI SHA-256 fingerprint. Refusals, incomplete scope results, mismatched requests/digests, invalid authority pins and invalid signatures fail closed.
+
+Ten focused unit-test cases are present for the positive path and core rejection paths. They are **authored but not yet run on M1**; this record does not claim test or gate PASS.
+
+**Integration limitation confirmed from current source:** `LotteryEvidenceCaptureQuiescenceCoordinator.waitForDrain()` currently transitions `FREEZING → FROZEN` and issues its capability immediately after application lease count reaches zero. The new protocol verifier is not wired into that method. Therefore current `FROZEN` remains application-lease quiescence only; it does not prove Windows process or delegated-writer fencing. P1-C must move capability issuance behind the verified OS-fencing result while preserving schema-v3 state/leases/receipts.
+
+No service, Job Object, process, ACL, registry, task, firewall, Data Root or production runtime setting was modified. P1-A2/A3, P1-B and P1-C remain **OPEN / NOT PASS**. Production readiness remains **BLOCKED**.
