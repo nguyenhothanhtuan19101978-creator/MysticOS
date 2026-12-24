@@ -91,7 +91,8 @@
     "mysticos:diagnose": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Diagnose",
     "mysticos:health": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Health",
     "mysticos:deploy": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/mysticos-deployment.ps1 -Action Deploy",
-    "test:mystic-number-lab:durable-browser": "tsx tools/mystic-number-lab/verify-durable-run-persistence-browser.ts"
+    "test:mystic-number-lab:durable-browser": "tsx tools/mystic-number-lab/verify-durable-run-persistence-browser.ts",
+    "build:lottery-capture-worker": "node ./node_modules/vite/bin/vite.js build --config tools/mystic-lottery-evidence-capture/lottery-capture-worker.vite.config.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.8",
