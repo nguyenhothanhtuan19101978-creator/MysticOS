@@ -224,3 +224,45 @@ This slice does not:
 Preserve all existing leases, receipts, manifests, audit/archive records, immutable evidence objects and recovery candidate data. Never infer stale ownership from PID absence, timeout or heartbeat alone. Never turn an incomplete fencing result into success.
 
 **Disposition:** .36-B records the source-level integration gaps and reconciles them to the existing .31b design. It is a design/source-audit artifact only. Adapter/runtime implementation requires a separate explicit approval and its own implementation slice. Production remains **BLOCKED**.
+
+
+## 8. Current-main implementation reconciliation — 2026-12-24
+
+This addendum supersedes the coordinator-integration status in the historical source baseline above. It does not change the original audit's process-topology finding.
+
+### 8.1 Coordinator integration now present in source
+
+The current main source has moved beyond the original .36-B observation that protected entry points did not call the coordinator:
+
+- LotteryEvidenceCaptureWorker.ts (blob 9be0ae1556ba91398b7f4ffc8ff75f482180ac45) wraps direct capture in lottery-worker.capture plus capture.worker.direct; checkpoint recovery has its own checkpoint.recovery operation.
+- LotteryEvidenceCaptureWorkerRuntime.ts (blob b3d75a50c1c76715b5ad03d737d39a714395eb0c) requires the canonical dependency and wraps runtime capture in lottery-worker.runtime-capture plus capture.worker.runtime, before generation-pinned Worker execution.
+- XosombCaptureExecutionWorker.ts (blob 993e53f8b7cf6083b748894c356dbabce82e6959) wraps the complete XOSOMB execution in xosomb.capture plus capture.xosomb.direct.
+- src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.ts (blob 82d0561e7cb2c628fd7c83ed78a1240226000378) requires the canonical coordinator, rejects execution outside the owning XOSOMB operation, and nests immutable publication in object.publish.
+- LotteryEvidenceCaptureQuiescenceSourceCoverage.test.ts (blob 08bd742a86c92e7e7640a09c7a586a1889206702) contains source-symbol ownership maps for all 29 participant IDs and eight operation policies.
+
+These facts are source observations at the current main revision. The current turn did not execute the TypeScript tests or full MysticOS gates; no new TypeScript gate PASS is claimed.
+
+### 8.2 Production process composition remains absent
+
+The coordinator integration above is library/runtime code, not a production process boundary:
+
+- openLotteryEvidenceCaptureQuiescenceHost() explicitly opens only the control-plane database; its documented behavior constructs no evidence adapters and registers no route, scheduler or worker.
+- The current repository search locates Worker construction in the runtime factory, tests and process fixtures; it does not establish an application-owned production composition root that constructs the real persistence adapters, Worker/WorkerRuntime and XOSOMB Worker together.
+- The production XOSOMB adapter is a dependency-injected class. No production callsite constructing the adapter and its owning Worker was established by the bounded repository search.
+- WindowsSupervisorServiceHost.ServiceMain() performs prior-session recovery and creates a new WindowsJobSession; it does not call the launch API, start a Node process or expose a broker. Its Job Object remains empty until an approved launch path is implemented.
+
+This is a bounded GitHub source finding, not proof that an external or manually launched M1 process does not exist.
+
+### 8.3 Consequence for the next P1-A2 increment
+
+Do not infer a worker executable from LotteryEvidenceCaptureWorker or XosombCaptureExecutionWorker: they are TypeScript classes executed in-process, not executable images. Do not create a generic pipe endpoint that accepts arbitrary paths or command lines. A controlled launch broker requires, before implementation can be accepted:
+
+1. one production composition/entrypoint that constructs the canonical coordinator before protected adapters and owns the actual writer runtime;
+2. an explicit worker process identity distinct from the supervisor signing/authority boundary, or a reviewed restricted-token design;
+3. the exact executable identity (path plus file identity/hash/signature policy) and a closed argument/environment/scope contract;
+4. the actual coordinator caller token SID and pipe ACL policy;
+5. a deployment-owned configuration and key-provisioning contract, with missing or mismatched values failing closed.
+
+The current source does not establish items 1–4. The dedicated supervisor virtual account approval does not determine the coordinator/worker identity or client SID. No values are to be guessed.
+
+**Disposition:** application-level coordinator wrappers are now present in source; production process composition, controlled launch broker, SCM service integration, signed evidence and complete delegated-writer fencing remain open. P1-A2 and P1 remain OPEN / NOT PASS; production remains BLOCKED. No M1 service, process, ACL, registry or runtime configuration was changed.
