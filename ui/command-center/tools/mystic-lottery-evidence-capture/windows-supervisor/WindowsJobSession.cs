@@ -16,14 +16,17 @@ public sealed class WindowsJobSession : IDisposable
     private const uint WaitTimeout = 0x00000102;
     private readonly object gate = new();
     private readonly SafeJobHandle job;
+    private readonly WindowsProcessIncarnationRegistry registry;
+    private readonly Guid sessionId = Guid.NewGuid();
     private readonly List<AdmittedProcess> processes = [];
     private bool launchClosed;
     private bool disposed;
     private long launchGeneration;
 
-    public WindowsJobSession()
+    public WindowsJobSession(WindowsProcessIncarnationRegistry registry)
     {
         EnsureWindows();
+        this.registry = registry ?? throw new ArgumentNullException(nameof(registry));
         job = Native.CreateJobObjectW(IntPtr.Zero, null);
         if (job.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
         var limits = new JobObjectExtendedLimitInformation
@@ -40,8 +43,11 @@ public sealed class WindowsJobSession : IDisposable
             job.Dispose();
             throw new Win32Exception(error);
         }
+        try { this.registry.RecordJobSessionStarted(sessionId); }
+        catch { job.Dispose(); throw; }
     }
 
+    public Guid SessionId => sessionId;
     public long LaunchGeneration { get { lock (gate) return launchGeneration; } }
 
     public AdmittedProcess LaunchSuspendedThenResume(string applicationPath, string arguments, string? workingDirectory = null)
@@ -52,6 +58,8 @@ public sealed class WindowsJobSession : IDisposable
         {
             ThrowIfUnavailable();
             if (launchClosed) throw new InvalidOperationException("Writer launch gate is closed.");
+            var generation = registry.ReserveLaunchGeneration(sessionId);
+            launchGeneration = generation;
 
             var commandLine = new StringBuilder(Quote(applicationPath) +
                 (string.IsNullOrWhiteSpace(arguments) ? string.Empty : " " + arguments));
@@ -62,6 +70,8 @@ public sealed class WindowsJobSession : IDisposable
 
             var process = new SafeKernelHandle(info.Process);
             using var thread = new SafeKernelHandle(info.Thread);
+            AdmittedProcess? record = null;
+            var admissionRecorded = false;
             var admitted = false;
             try
             {
@@ -69,11 +79,12 @@ public sealed class WindowsJobSession : IDisposable
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Job assignment failed; worker remains suspended.");
                 if (!Native.GetProcessTimes(process, out var creation, out _, out _, out _))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not bind process incarnation.");
-                var generation = checked(++launchGeneration);
-                var record = new AdmittedProcess(info.ProcessId, creation.Value, generation, process);
+                record = new AdmittedProcess(info.ProcessId, creation.Value, generation, process);
+                processes.Add(record);
+                registry.RecordProcessAdmitted(sessionId, record);
+                admissionRecorded = true;
                 if (Native.ResumeThread(thread) == uint.MaxValue)
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
-                processes.Add(record);
                 admitted = true;
                 return record;
             }
@@ -81,8 +92,20 @@ public sealed class WindowsJobSession : IDisposable
             {
                 if (!admitted)
                 {
-                    Native.TerminateProcess(process, 0xE001);
-                    Native.WaitForSingleObject(process, 10_000);
+                    if (!Native.TerminateProcess(process, 0xE001))
+                    {
+                        var error = Marshal.GetLastWin32Error();
+                        process.Dispose();
+                        throw new Win32Exception(error, "Failed to terminate an unadmitted worker.");
+                    }
+                    if (Native.WaitForSingleObject(process, 10_000) != WaitObject0)
+                    {
+                        process.Dispose();
+                        throw new InvalidOperationException("Unadmitted worker termination was not observed.");
+                    }
+                    if (record is not null) processes.Remove(record);
+                    if (admissionRecorded && record is not null)
+                        registry.RecordProcessLaunchAborted(sessionId, record);
                     process.Dispose();
                 }
             }
@@ -120,8 +143,11 @@ public sealed class WindowsJobSession : IDisposable
                 if (Native.WaitForSingleObject(process.Handle, 0) != WaitObject0)
                     throw new InvalidOperationException("A retained process handle is not signaled.");
             }
-            return new FenceObservation(job.DangerousGetHandle().ToInt64().ToString("X"),
-                launchGeneration, processes.Select(p => p.Snapshot()).ToArray(), DateTimeOffset.UtcNow);
+            var observedAt = DateTimeOffset.UtcNow;
+            var snapshots = processes.Select(p => p.Snapshot()).ToArray();
+            registry.RecordFenceObservation(sessionId, launchGeneration, snapshots, observedAt);
+            return new FenceObservation(sessionId, job.DangerousGetHandle().ToInt64().ToString("X"),
+                launchGeneration, snapshots, observedAt);
         }
     }
 
@@ -161,7 +187,7 @@ public sealed class AdmittedProcess
     internal ProcessSnapshot Snapshot() => new(ProcessId, CreationFileTime, LaunchGeneration);
 }
 public sealed record ProcessSnapshot(uint ProcessId, long CreationFileTime, long LaunchGeneration);
-public sealed record FenceObservation(string JobObjectHandleValue, long ClosedLaunchGeneration,
+public sealed record FenceObservation(Guid JobSessionId, string JobObjectHandleValue, long ClosedLaunchGeneration,
     IReadOnlyList<ProcessSnapshot> Processes, DateTimeOffset ObservedAt);
 
 public sealed class SafeKernelHandle : SafeHandleZeroOrMinusOneIsInvalid
