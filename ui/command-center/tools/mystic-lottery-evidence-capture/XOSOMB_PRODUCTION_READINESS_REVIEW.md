@@ -483,3 +483,14 @@ Operator-supplied read-only output now provides the missing process identity and
 Next evidence must be read-only and path-specific: obtain the full loaded-module paths for those exact PIDs/names using a trusted Windows-native inspection method, then verify file existence, signer and hash at the resolved paths. Do not load, unload, replace, register, or repair any module; do not restart/terminate service hosts.
 
 No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS** pending writer inventory/fencing proof; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 full DLL path query limitation (2026-12-24)
+
+The operator's latest read-only query reports `POWERSHELL_64BIT=False`. `Get-Process -Id <PID> -Module` failed for all four target service-host PIDs (8784, 3652, 15732, 3516) with `Cannot enumerate the modules of the "svchost" process.` No module paths were returned.
+
+This is an explicit module-enumeration failure from a 32-bit PowerShell process on the previously confirmed 64-bit Windows 10 installation. It does not contradict Tasklist's earlier module-name inventory and does not establish that the modules are absent. The full loaded-module paths, signatures and hashes remain unverified.
+
+Next bounded read-only step: repeat the exact four-module path query from a native 64-bit PowerShell process (launch through the `Sysnative` alias from this 32-bit process). If enumeration still fails, retain the error and do not escalate to process injection, remote-memory manipulation, service restart, or third-party driver installation.
+
+No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS**; production readiness remains **BLOCKED**.
