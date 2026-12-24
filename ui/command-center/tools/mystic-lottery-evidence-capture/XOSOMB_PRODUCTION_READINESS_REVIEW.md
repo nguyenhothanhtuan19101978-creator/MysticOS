@@ -559,3 +559,19 @@ This is an **incomplete verification attempt**, not a finding that protected sys
 No repair command was run and no service was started, stopped or reconfigured. No registry, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** The SFC verification gap is recorded separately from the delegated-writer inventory and required witnessed process-fencing integration proof. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 TrustedInstaller read-only status (2026-12-24)
+
+Operator-supplied CIM and Service Control Manager output reports:
+- Service: `TrustedInstaller` / Windows Modules Installer
+- State: `RUNNING`; PID `3388`
+- Start mode: `DEMAND_START` / Manual
+- Service account: `LocalSystem`
+- Type: `WIN32_OWN_PROCESS`
+- Image path: `C:\Windows\servicing\TrustedInstaller.exe`
+- SCM exit codes: `0`; `QueryServiceConfig` succeeded.
+
+This establishes that TrustedInstaller was running when inspected. It does **not** explain why the preceding `sfc.exe /verifyonly` attempt reported “Windows Resource Protection could not start the repair service”; that attempt remains incomplete. Do not infer that the service was stopped or that SFC can now succeed.
+
+Inspection was read-only. No service, process, registry, ACL, firewall, storage or production setting was changed. P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.
