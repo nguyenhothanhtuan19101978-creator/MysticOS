@@ -904,3 +904,10 @@ No service, Job Object, process, ACL, registry, task, firewall, Data Root or pro
 Added the isolated .NET 8 x64 helper project under `windows-supervisor/` in the evidence-capture tool directory. The adapter implements suspended process creation, Job Object assignment before resume, retained process-handle creation-time capture, serialized launch-gate closure, Job Object termination/completion wait and a manually invoked Windows smoke mode. Breakaway flags are not enabled; handle inheritance is disabled.
 
 This is source-only progress. The durable incarnation registry, service host, signed evidence persistence, child/delegated-writer reconciliation, crash recovery and full Windows acceptance matrix remain unimplemented. No M1 service/configuration/ACL/registry change was made. The helper has not yet been built or executed on M1. **P1-A2 OPEN / UNVERIFIED; P1 OPEN / NOT PASS; production BLOCKED.**
+
+
+## P1-A2 durable incarnation registry source progress — 2026-12-24
+
+The Windows supervisor source now includes an append-only, hash-chained process-incarnation journal bound to a host ID derived from read-only Windows MachineGuid. Launch generations are persisted before process creation; process admission is flushed before the suspended worker is resumed; fence observations are persisted only after Job Object completion and retained process-handle checks. The explicit Windows smoke mode now reopens the journal and checks persistence across supervisor-instance changes.
+
+This source slice is committed on `main`, but the updated project has **not yet been rebuilt or smoke-tested on M1**. It does not provide a production service host, launch-broker IPC, signed fencing evidence, crash recovery, delegated-writer reconciliation or a production journal path/ACL. `Flush(true)` does not establish NTFS directory-entry or host-power-loss durability. P1 remains **OPEN / NOT PASS** and production remains **BLOCKED**.
