@@ -469,3 +469,17 @@ The operator supplied the output of a read-only `Get-Process` inspection for PID
 This output does **not** establish that the processes have no loaded modules. It establishes only that this particular PowerShell enumeration returned no module rows and no process path. The cause (API/access behavior, process state, or another environmental limitation) is not determined. The earlier filtered module query is likewise not evidence of absence. ServiceDll path inconsistency remains unresolved.
 
 No process/service was stopped or restarted; no registry, ACL, firewall, storage, or production setting was changed. **P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
+
+
+## P1 — Machine 1 CIM + Tasklist service-host cross-check (2026-12-24)
+
+Operator-supplied read-only output now provides the missing process identity and loaded-module-name evidence:
+
+- CIM resolves PID 8784 to `C:\Windows\system32\svchost.exe -k ClipboardSvcGroup -p -s cbdhsvc`; PID 3652 to `C:\Windows\system32\svchost.exe -k UnistackSvcGroup -s CDPUserSvc`; PID 15732 to `C:\Windows\system32\svchost.exe -k UnistackSvcGroup`; PID 3516 to `C:\Windows\system32\svchost.exe -k UnistackSvcGroup -s WpnUserService`. All report parent PID 668.
+- Tasklist `/m` lists `cbdhsvc.dll` in PID 8784, `cdpusersvc.dll` in PID 3652, `aphostservice.dll` in PID 15732, and `wpnuserservice.dll` in PID 3516. These correspond by filename (case-insensitive) to the four template ServiceDll basenames previously read from Registry.
+- This resolves the earlier ambiguity about whether the corresponding module names appear in the four service-host processes: they do. It does **not** resolve their full loaded file paths, file hashes, signatures, or component-store ownership. The earlier `Test-Path=False` findings concern the exact expected `C:\Windows\System32` paths; Tasklist `/m` reports module names only and does not prove those modules were loaded from those paths.
+- Earlier PowerShell `Get-Process.Modules` enumeration returned no rows, while Tasklist now supplies module names. Record the former as an enumeration limitation, not as evidence that modules were absent.
+
+Next evidence must be read-only and path-specific: obtain the full loaded-module paths for those exact PIDs/names using a trusted Windows-native inspection method, then verify file existence, signer and hash at the resolved paths. Do not load, unload, replace, register, or repair any module; do not restart/terminate service hosts.
+
+No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS** pending writer inventory/fencing proof; production readiness remains **BLOCKED**.
