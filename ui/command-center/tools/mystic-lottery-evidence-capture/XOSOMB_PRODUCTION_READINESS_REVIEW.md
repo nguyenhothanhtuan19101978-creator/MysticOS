@@ -784,3 +784,45 @@ The check opened all three SQLite files with read-only connections, enabled SQLi
 This establishes a successful read-only reopen and the checked schema/integrity properties at the time of the operator run. It is not a crash/power-loss test, does not establish NTFS directory-entry durability, and does not validate backup/restore or cross-host behavior. The earlier bootstrap result still reports `directoryEntrySync=not-provided` and `hostPowerLossDurability=not-proven`.
 
 P1 remains OPEN / NOT PASS; production readiness remains BLOCKED. No worker, scheduler, endpoint, research ingestion, or live capture was activated.
+
+
+## Machine 1 — offline baseline backup, checksum and isolated restore drill (2026-12-24)
+
+The operator supplied successful results for a bounded offline backup of the three initialized SQLite persistence databases and the empty object-store directory. The backup destination was:
+
+`C:\\MysticOS-Backup\\M1\\capture-baseline`
+
+Reported backup results:
+- `COORDINATOR_BACKUP=PASS`
+- `LEDGER_BACKUP=PASS`
+- `AUDIT_BACKUP=PASS`
+- `OBJECT_STORE_EMPTY_COPY=PASS`
+- `M1_OFFLINE_BACKUP=PASS`
+- Backup manifest SHA-256: `e3135a3ed47991cbf58926137a26f02d372670076da801a9b7af751f79153206`
+
+A separate read-only re-verification reported:
+- `COORDINATOR_BACKUP_REVERIFY=PASS`
+- `LEDGER_BACKUP_REVERIFY=PASS`
+- `AUDIT_BACKUP_REVERIFY=PASS`
+- `DATABASE_CHECKSUM_FILE=CREATED`
+- `M1_BACKUP_CHECKSUMS=PASS`
+- SHA-256 of `DATABASE_SHA256SUMS.txt`: `C4368623452985E83934D64E7733229F76075022D3467B34EB5C441F4FCA914E`
+
+The first restore-drill attempt stopped during checksum-file parsing because the script expected a different line format. It did not reach the database restore phase. The checksum file was inspected read-only; its actual format contains the header `M1_CAPTURE_DATABASE_SHA256_V1`, three SHA-256 / relative-path rows, and `OBJECT_STORE=EMPTY`. No checksum file or backup artifact was changed to accommodate the parser.
+
+After correcting the parser to the observed format, the operator supplied the following isolated restore-drill results:
+- `COORDINATOR_RESTORE_VERIFY=PASS`
+- `LEDGER_RESTORE_VERIFY=PASS`
+- `AUDIT_RESTORE_VERIFY=PASS`
+- `OBJECT_STORE_RESTORE=PASS`
+- `RESTORE_MANIFEST_AND_CHECKSUMS=PASS`
+- `M1_RESTORE_DRILL=PASS`
+
+Restored scratch location:
+`C:\\MysticOS-Backup\\M1\\restore-drill-20261224-175755`
+
+The drill copied the backup database files into a separate scratch tree, verified file SHA-256 values, SQLite `integrity_check`, `foreign_key_check`, schema and logical-content digests, copied the manifest/checksum artifacts, and confirmed the restored object-store directory remained empty. The operator-reported PASS markers establish the result within this isolated offline test boundary. The scratch tree was not connected to the MysticOS runtime, and the original Data Root and backup set were not used as restore destinations.
+
+**Scope limitations:** this is not a coordinated live-runtime backup, a cross-host failover test, a process-fencing test, or a host-power-loss / NTFS directory-entry durability test. The backup was taken while the scoped preflight reported zero matching processes, running services and running tasks; that point-in-time scoped scan is not proof that every external or delegated writer was absent. The earlier object-store capability report remains `directoryEntrySync=not-provided` and `hostPowerLossDurability=not-proven`.
+
+**Disposition:** M1 offline baseline backup, checksum verification and isolated restore drill are **PASS within the reported test boundary**. They do not close P1 Windows process/delegated-writer fencing or P2 durability acceptance. Production readiness remains **BLOCKED**. No service, scheduler, endpoint, research ingestion or live capture was activated by these steps.
