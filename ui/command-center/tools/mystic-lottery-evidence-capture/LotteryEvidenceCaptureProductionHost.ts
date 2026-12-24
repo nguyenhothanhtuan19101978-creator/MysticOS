@@ -436,12 +436,12 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
   private closePromise: Promise<void> | null = null;
   private resolveDrain: (() => void) | null = null;
 
-  private readonly coordinatorHost: LotteryEvidenceCaptureQuiescenceHost;
-  private readonly ledger: SqliteLotteryEvidenceCaptureAttemptLedger;
-  private readonly audit: SqliteLotteryEvidenceCaptureAuditSink;
-  private readonly immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore;
-  private readonly lotteryWorker: LotteryEvidenceCaptureWorker;
-  private readonly xosombWorker: XosombCaptureExecutionWorker;
+  readonly coordinatorHost: LotteryEvidenceCaptureQuiescenceHost;
+  readonly ledger: SqliteLotteryEvidenceCaptureAttemptLedger;
+  readonly audit: SqliteLotteryEvidenceCaptureAuditSink;
+  readonly immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore;
+  readonly lotteryWorker: LotteryEvidenceCaptureWorker;
+  readonly xosombWorker: XosombCaptureExecutionWorker;
 
   constructor(
     coordinatorHost: LotteryEvidenceCaptureQuiescenceHost,
