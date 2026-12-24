@@ -244,24 +244,26 @@ Các smoke test Job Object đã có log PASS trước đây chỉ xác minh Job 
 Người dùng đã **cho phép cài .NET 8 SDK x64 trên M1**.
 - Phạm vi được duyệt hiện tại: cài SDK và xác minh SDK/runtime/architecture.
 - Trợ lý đã cung cấp lệnh cài qua `winget` với package `Microsoft.DotNet.SDK.8`, scope machine, architecture x64.
-- Tại thời điểm lập checkpoint này, CHƯA có output cho thấy lệnh cài đã được chạy hoặc cài đặt thành công.
-- Không ghi nhận SDK là installed cho tới khi có output `dotnet --list-sdks` xác nhận.
-- Chưa có chấp thuận thực hiện build/publish trong checkpoint cài SDK này.
+- Người dùng đã chạy lệnh cài và cung cấp output terminal xác nhận cài đặt thành công.
+- Installer: `Microsoft.DotNet.SDK.8`, version `8.0.428`, package x64; installer hash verified; package báo `Successfully installed`.
+- `dotnet --list-sdks`: `8.0.428 [C:\\Program Files\\dotnet\\sdk]`.
+- `dotnet --list-runtimes`: `Microsoft.NETCore.App 8.0.14` và `8.0.34` tại `C:\\Program Files\\dotnet\\shared\\Microsoft.NETCore.App`.
+- Marker do người dùng cung cấp: `DOTNET8_SDK_X64_INSTALL=PASS`.
+- Kết luận: .NET 8 SDK x64 đã cài và xác minh PASS trên M1.
+- Chấp thuận hiện tại chỉ bao gồm cài đặt/xác minh SDK. Chưa có chấp thuận build/publish.
 - Chưa được phép đăng ký/khởi chạy service, tạo worker account, cấp logon rights, tạo credential, thay ACL hoặc thay đổi Data Root.
 
 ### Việc tiếp theo khi tiếp tục
 
-1. Trên M1, mở PowerShell Run as Administrator và chạy khối lệnh cài .NET 8 SDK x64 đã cung cấp.
-2. Gửi output thực tế; xác minh SDK 8.x xuất hiện trong `dotnet --list-sdks`, runtime 8.x và kiến trúc x64.
-3. Nếu cài thất bại, dừng ở lỗi thực tế; không tự cài SDK major khác hoặc thay đổi PATH/registry ngoài phạm vi.
-4. Sau khi xác minh SDK, xin xác nhận phạm vi riêng trước khi build native supervisor. Build nếu được duyệt chỉ tạo artifact local; không publish/install/start service.
-5. Trước mọi tích hợp runtime, phải hoàn tất broker, worker token, named pipe/client authentication, deployment manifest và M1 acceptance.
+1. SDK 8.0.428 x64 đã được cài và xác minh PASS; không cần chạy lại installer.
+2. Bước tiếp theo là xin chấp thuận phạm vi riêng để build native supervisor tại chỗ. Nếu được duyệt, chỉ build local và kiểm tra artifact; không publish/install/start service.
+3. Trước mọi tích hợp runtime, phải hoàn tất broker, worker token, named pipe/client authentication, deployment manifest và M1 acceptance.
 
 ### Trạng thái tổng thể / Resume
 
 - Node production composition: source/gates đã PASS theo bằng chứng nêu trên.
 - Native supervisor: source tồn tại; build artifact chưa có trên M1.
-- .NET 8 SDK: được phép cài, nhưng chưa có bằng chứng đã cài.
+- .NET 8 SDK: `8.0.428` x64 — INSTALLED / VERIFIED PASS; runtimes `8.0.14` và `8.0.34`.
 - Windows service: chưa cài, chưa chạy.
 - Worker account/credential/logon right/ACL: chưa tạo/chưa thay đổi.
 - Native broker, worker token và named pipe/client authentication: chưa triển khai.
@@ -269,4 +271,4 @@ Người dùng đã **cho phép cài .NET 8 SDK x64 trên M1**.
 - Không bật live capture, scheduler, route hoặc research ingestion.
 - Tiếp tục trực tiếp trên `main`; không tạo branch/PR; không chạy GitHub Actions CI.
 
-**Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-24. Trước hết chạy và xác minh cài .NET 8 SDK x64 đã được phê duyệt trên M1. Không build/publish/service/account/credential/ACL nếu chưa có chấp thuận phạm vi riêng. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED; phân biệt token PowerShell PID 5856 với supervisor token."
+**Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-24. .NET 8 SDK 8.0.428 x64 đã cài và xác minh PASS trên M1. Hỏi chấp thuận riêng trước khi build native supervisor; không publish/install/start service hoặc tạo account/credential/ACL. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED; phân biệt token PowerShell PID 5856 với supervisor token."
