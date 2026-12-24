@@ -34,7 +34,7 @@ type SupervisorCommand =
       readonly input: Record<string, unknown>;
     };
 
-interface EntryPointOptions {
+export interface LotteryEvidenceCaptureSupervisorEntryPointOptions {
   readonly args?: readonly string[];
   readonly input?: Readable;
   readonly output?: Writable;
@@ -254,7 +254,7 @@ async function handleCommand(
  * supervisor. This process does not create a listener, HTTP route or named pipe.
  */
 export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
-  options: EntryPointOptions = {},
+  options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {},
 ): Promise<number> {
   const args = options.args ?? process.argv.slice(2);
   const input = options.input ?? process.stdin;
