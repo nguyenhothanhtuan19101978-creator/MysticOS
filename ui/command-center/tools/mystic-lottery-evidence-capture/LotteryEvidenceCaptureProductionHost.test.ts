@@ -40,9 +40,11 @@ async function createConfig(): Promise<LotteryEvidenceCaptureProductionConfig> {
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map((directory) =>
-      rm(directory, { recursive: true, force: true, maxRetries: 3 }),
-    ),
+    temporaryDirectories
+      .splice(0)
+      .map((directory) =>
+        rm(directory, { recursive: true, force: true, maxRetries: 3 }),
+      ),
   );
 });
 
@@ -64,9 +66,9 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
         hostPowerLossDurability: "not-proven",
       });
 
-      await expect(host.captureLotteryEvidence({}, "test-lottery")).rejects.toThrow(
-        "Invalid evidence capture request",
-      );
+      await expect(
+        host.captureLotteryEvidence({}, "test-lottery"),
+      ).rejects.toThrow("Invalid evidence capture request");
       await expect(
         host.executeXosombCapture(
           {
@@ -97,7 +99,9 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
           auditDatabase: "../outside/audit.sqlite",
         },
       }),
-    ).toThrow("auditDatabase must not contain absolute, dot or traversal path segments");
+    ).toThrow(
+      "auditDatabase must not contain absolute, dot or traversal path segments",
+    );
 
     expect(() =>
       parseLotteryEvidenceCaptureProductionConfig({
@@ -117,7 +121,9 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
           auditDatabase: "audit/../audit/events.sqlite",
         },
       }),
-    ).toThrow("auditDatabase must not contain absolute, dot or traversal path segments");
+    ).toThrow(
+      "auditDatabase must not contain absolute, dot or traversal path segments",
+    );
 
     expect(() =>
       parseLotteryEvidenceCaptureProductionConfig({
@@ -150,8 +156,8 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
   it("requires all Data Root subdirectories to be pre-provisioned", async () => {
     const config = await createConfig();
     await rm(join(config.dataRoot, "audit"), { recursive: true, force: true });
-    expect(() =>
-      resolveLotteryEvidenceCaptureProductionConfig(config),
-    ).toThrow("auditDatabase parent directories must already exist");
+    expect(() => resolveLotteryEvidenceCaptureProductionConfig(config)).toThrow(
+      "auditDatabase parent directories must already exist",
+    );
   });
 });

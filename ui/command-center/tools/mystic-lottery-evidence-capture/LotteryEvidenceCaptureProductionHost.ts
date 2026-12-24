@@ -1,46 +1,29 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { existsSync, lstatSync, realpathSync, statSync } from "node:fs";
 import {
-  existsSync,
-  lstatSync,
-  realpathSync,
-  statSync,
-} from "node:fs";
-import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
-import {
-  FileSystemLotteryEvidenceCaptureImmutableStore,
-} from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
-import {
-  LotteryEvidenceCaptureHttpsTransport,
-} from "./LotteryEvidenceCaptureHttpsTransport.js";
+  dirname,
+  isAbsolute,
+  join,
+  parse,
+  relative,
+  resolve,
+  sep,
+} from "node:path";
+import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
+import { LotteryEvidenceCaptureHttpsTransport } from "./LotteryEvidenceCaptureHttpsTransport.js";
 import {
   openLotteryEvidenceCaptureQuiescenceHost,
   type LotteryEvidenceCaptureQuiescenceHost,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
-import {
-  SqliteLotteryEvidenceCaptureAttemptLedger,
-} from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
-import {
-  SqliteLotteryEvidenceCaptureAuditSink,
-} from "./SqliteLotteryEvidenceCaptureAuditSink.js";
-import {
-  LotteryEvidenceCaptureWorker,
-} from "./LotteryEvidenceCaptureWorker.js";
-import {
-  MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS,
-} from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
-import {
-  validateLotteryEvidenceCaptureResolvedAddresses,
-} from "./LotteryEvidenceCaptureNetworkPolicy.js";
-import {
-  XosombLotteryEvidenceCaptureHttpsTransport,
-} from "./XosombLotteryEvidenceCaptureHttpsTransport.js";
-import {
-  XosombCaptureExecutionWorker,
-} from "./XosombCaptureExecutionWorker.js";
-import {
-  XosombCaptureExecutionAdapter,
-} from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
+import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
+import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
+import { MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
+import { validateLotteryEvidenceCaptureResolvedAddresses } from "./LotteryEvidenceCaptureNetworkPolicy.js";
+import { XosombLotteryEvidenceCaptureHttpsTransport } from "./XosombLotteryEvidenceCaptureHttpsTransport.js";
+import { XosombCaptureExecutionWorker } from "./XosombCaptureExecutionWorker.js";
+import { XosombCaptureExecutionAdapter } from "../../src/features/mystic-number-lab/ingestion/xosomb/XosombCaptureExecutionAdapter.js";
 
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const MAX_RESPONSE_BYTES = 64 * 1024 * 1024;
@@ -132,7 +115,9 @@ function requireRelativePath(value: unknown, label: string): string {
     /^[A-Za-z]:/.test(normalized) ||
     normalized.split(sep).some((part) => part === "." || part === "..")
   ) {
-    throw new Error(label + " must not contain absolute, dot or traversal path segments");
+    throw new Error(
+      label + " must not contain absolute, dot or traversal path segments",
+    );
   }
   return normalized;
 }
@@ -192,18 +177,18 @@ export function parseLotteryEvidenceCaptureProductionConfig(
       "objectStoreDirectory",
     ])
   ) {
-    throw new Error("Production config paths contain missing or unknown fields");
+    throw new Error(
+      "Production config paths contain missing or unknown fields",
+    );
   }
 
   const limits = requireRecord(root.limits, "Production config limits");
   if (
-    !hasExactKeys(limits, [
-      "maxResponseBytes",
-      "timeoutMs",
-      "leaseDurationMs",
-    ])
+    !hasExactKeys(limits, ["maxResponseBytes", "timeoutMs", "leaseDurationMs"])
   ) {
-    throw new Error("Production config limits contain missing or unknown fields");
+    throw new Error(
+      "Production config limits contain missing or unknown fields",
+    );
   }
 
   const identity = requireRecord(root.identity, "Production config identity");
@@ -280,7 +265,9 @@ function assertRealDirectory(path: string, label: string): string {
       current = join(current, component);
       const componentStat = lstatSync(current);
       if (!componentStat.isDirectory() || componentStat.isSymbolicLink()) {
-        throw new Error(label + " path contains a non-directory or reparse point");
+        throw new Error(
+          label + " path contains a non-directory or reparse point",
+        );
       }
     }
   } catch (error) {
@@ -323,7 +310,9 @@ function assertExistingDirectoryTree(
       throw new Error(label + " parent directories must already exist");
     }
     if (!stat.isDirectory() || stat.isSymbolicLink()) {
-      throw new Error(label + " parent path contains a non-directory or reparse point");
+      throw new Error(
+        label + " parent path contains a non-directory or reparse point",
+      );
     }
   }
 }
@@ -380,7 +369,11 @@ export function resolveLotteryEvidenceCaptureProductionConfig(
     assertExistingDirectoryTree(dataRoot, dirname(path), label);
     assertDatabaseFile(path, label);
   }
-  assertExistingDirectoryTree(dataRoot, objectStoreDirectory, "objectStoreDirectory");
+  assertExistingDirectoryTree(
+    dataRoot,
+    objectStoreDirectory,
+    "objectStoreDirectory",
+  );
   assertRealDirectory(objectStoreDirectory, "objectStoreDirectory");
 
   const databasePaths = [
@@ -389,10 +382,14 @@ export function resolveLotteryEvidenceCaptureProductionConfig(
     auditDatabase,
   ];
   const normalized = databasePaths.map((path) =>
-    resolve(path).replace(/[\\/]+/g, "\\").toLowerCase(),
+    resolve(path)
+      .replace(/[\\/]+/g, "\\")
+      .toLowerCase(),
   );
   if (new Set(normalized).size !== normalized.length) {
-    throw new Error("Coordinator, attempt and audit databases must be distinct files");
+    throw new Error(
+      "Coordinator, attempt and audit databases must be distinct files",
+    );
   }
 
   return Object.freeze({
@@ -405,9 +402,7 @@ export function resolveLotteryEvidenceCaptureProductionConfig(
   });
 }
 
-function assertDistinctExistingDatabaseFiles(
-  paths: readonly string[],
-): void {
+function assertDistinctExistingDatabaseFiles(paths: readonly string[]): void {
   for (let left = 0; left < paths.length; left += 1) {
     for (let right = left + 1; right < paths.length; right += 1) {
       const leftPath = paths[left]!;
@@ -422,7 +417,9 @@ function assertDistinctExistingDatabaseFiles(
             leftInfo.ino === rightInfo.ino) ||
           realpathSync(leftPath) === realpathSync(rightPath)
         ) {
-          throw new Error("Protected SQLite database paths resolve to the same file");
+          throw new Error(
+            "Protected SQLite database paths resolve to the same file",
+          );
         }
       }
     }
@@ -512,7 +509,9 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
 
   private assertOpen(): void {
     if (this.closed || this.closing) {
-      throw new Error("Lottery Evidence Capture production host is closing or closed");
+      throw new Error(
+        "Lottery Evidence Capture production host is closing or closed",
+      );
     }
   }
 

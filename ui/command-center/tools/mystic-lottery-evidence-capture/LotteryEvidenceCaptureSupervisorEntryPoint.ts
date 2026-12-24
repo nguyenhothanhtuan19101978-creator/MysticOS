@@ -244,7 +244,8 @@ async function handleCommand(
       ok: false,
       error: {
         code: publicFailureCode(error),
-        message: "Capture request failed; inspect protected supervisor diagnostics.",
+        message:
+          "Capture request failed; inspect protected supervisor diagnostics.",
       },
     };
   }
