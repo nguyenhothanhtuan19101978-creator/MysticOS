@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
@@ -98,6 +99,14 @@ public sealed class WindowsJobSession : IDisposable
                 throw new InvalidOperationException(
                     $"Job session {session.JobSessionId} requires manual recovery review: {session.RecoveryBlockReason}");
 
+            if (session.WasStarted && session.LimitFlags != RequiredJobLimitFlags)
+            {
+                const string reason = "The journaled Job Object limit flags are not the required kill-on-close/no-breakaway policy.";
+                registry.RecordJobSessionRecoveryBlocked(
+                    session.JobSessionId, session.JobObjectName, reason);
+                throw new InvalidDataException(reason);
+            }
+
             var expectedName = BuildJobObjectName(registry.HostId, session.JobSessionId);
             if (!StringComparer.Ordinal.Equals(session.JobObjectName, expectedName))
             {
@@ -157,6 +166,19 @@ public sealed class WindowsJobSession : IDisposable
                     ? "terminated-and-signaled"
                     : "reserved-session-terminated-and-signaled";
             }
+
+            var processWait = Stopwatch.StartNew();
+            foreach (var admitted in registry.ReadJobSessionAdmittedProcesses(session.JobSessionId))
+            {
+                var remaining = timeout - processWait.Elapsed;
+                if (remaining <= TimeSpan.Zero ||
+                    !WaitForProcessIncarnationExit(admitted.ProcessId, admitted.CreationFileTime, remaining))
+                    throw new TimeoutException(
+                        $"Admitted process incarnation {admitted.ProcessId}/{admitted.CreationFileTime} remains alive after Job Object recovery.");
+            }
+
+            if (StringComparer.Ordinal.Equals(disposition, "object-absent-after-owner-exit"))
+                disposition = "object-absent-after-owner-exit-processes-verified";
 
             var observedAt = DateTimeOffset.UtcNow;
             registry.RecordJobSessionCrashRecovered(
