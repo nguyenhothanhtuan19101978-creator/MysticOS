@@ -182,3 +182,18 @@ The success attestation schema binds the exact canonical request and SHA-256 req
 **Critical integration boundary:** the current `LotteryEvidenceCaptureQuiescenceCoordinator.waitForDrain()` implementation changes `FREEZING → FROZEN` and issues its capability as soon as the active lease count reaches zero. This new verifier is not called by that method. Until P1-C changes this control flow, the existing FROZEN capability is only the application-lease drain result and is **not** OS process/delegated-writer fencing evidence. Do not use it as proof of P1.
 
 No Windows service, Job Object, process, ACL, registry, task, firewall, Data Root or runtime composition was changed. P1-A2/A3, P1-B and P1-C remain open. Production readiness remains BLOCKED.
+
+
+## 10. P1-A2 native Job Object adapter — source slice (2026-12-24)
+
+Added an isolated Windows-native .NET 8 x64 helper project at `windows-supervisor/`:
+
+- `MysticOS.WindowsSupervisor.csproj`
+- `WindowsJobSession.cs`
+- `Program.cs`
+
+The initial adapter creates a private Job Object with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` and does not enable either breakaway flag. It serializes launch and gate closure under one lock; creates workers suspended with handle inheritance disabled; assigns the process to the Job Object; captures creation FILETIME from the retained process handle; and only then resumes the primary thread. Assignment/identity/resume failures terminate the still-suspended or contained process and return failure. Fence observation closes admission, terminates the Job Object when it is not already signaled, waits for Job Object completion and checks every retained process handle.
+
+The explicit `--windows-job-smoke` mode is a host-only integration probe; it is never run as part of normal application startup. No NuGet dependencies, Windows service installation, service-control operation, ACL change, registry change or runtime activation is included.
+
+**This is an A2 foundation slice, not completion of P1-A2.** It does not yet provide the durable incarnation registry, a production service host, a signed evidence bundle, child/delegated writer reconciliation, launch-broker IPC, restart/crash recovery or the full required Windows acceptance matrix. The smoke probe has not yet been built or run on M1. Treat all host behavior as UNVERIFIED until the M1 build and explicit smoke run succeed. P1 remains OPEN / NOT PASS; production remains BLOCKED.
