@@ -18,9 +18,6 @@ import {
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import {
-  isSameLotteryEvidenceCaptureQuiescenceDatabaseFile,
-} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
-import {
   SqliteLotteryEvidenceCaptureAttemptLedger,
 } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import {
