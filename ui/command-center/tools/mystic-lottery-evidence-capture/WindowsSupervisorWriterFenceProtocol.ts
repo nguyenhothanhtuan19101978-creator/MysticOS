@@ -169,13 +169,6 @@ function isCanonicalUtcTimestamp(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 }
 
-function exactString(value: unknown, field: string): string {
-  if (typeof value !== "string" || value.length === 0 || value.length > 1_024) {
-    throw new Error(field + " is invalid");
-  }
-  return value;
-}
-
 function requireRecord(value: unknown, field: string, keys: readonly string[]): Record<string, unknown> {
   if (!isRecord(value) || !hasExactKeys(value, keys)) {
     throw new Error(field + " has an invalid shape");
@@ -219,7 +212,7 @@ function validateRequest(value: unknown): asserts value is WindowsSupervisorWrit
     coordinator.mode !== "FREEZING" ||
     !isSha256(coordinator.participantManifestSha256) ||
     !isSha256(coordinator.leaseInventorySha256) ||
-    !isSafeNonNegativeInteger(coordinator.activeLeaseCount)
+    coordinator.activeLeaseCount !== 0
   ) {
     throw new Error("coordinator fencing identity is invalid");
   }
@@ -538,11 +531,13 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
       return invalid("request_digest_mismatch");
     }
 
-    const authority = input.trustedAuthorities.find(
+    const matchingAuthorities = input.trustedAuthorities.filter(
       (candidate) =>
         candidate.authorityId === payload.authorityId && candidate.keyId === payload.keyId,
     );
-    if (!authority) return invalid("authority_not_trusted");
+    if (matchingAuthorities.length === 0) return invalid("authority_not_trusted");
+    if (matchingAuthorities.length !== 1) return invalid("authority_ambiguous");
+    const authority = matchingAuthorities[0];
 
     if (!isSha256(authority.publicKeySha256)) {
       return invalid("authority_fingerprint_invalid");
@@ -563,21 +558,33 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
       return invalid("signature_encoding_invalid");
     }
     const signature = Buffer.from(signatureBase64, "base64");
+    const canonicalPayload = serializeWindowsSupervisorWriterFenceAttestation(payload);
     if (
       signature.length !== 64 ||
-      !verifySignature(
-        null,
-        Buffer.from(serializeWindowsSupervisorWriterFenceAttestation(payload), "utf8"),
-        publicKey,
-        signature,
-      )
+      !verifySignature(null, Buffer.from(canonicalPayload, "utf8"), publicKey, signature)
     ) {
       return invalid("signature_invalid");
     }
+    const verifiedPayload = JSON.parse(
+      canonicalPayload,
+    ) as WindowsSupervisorWriterFenceAttestationPayload;
+    const freezeJson = <T>(value: T): T => {
+      if (value && typeof value === "object" && !Object.isFrozen(value)) {
+        for (const child of Object.values(value as Record<string, unknown>)) {
+          freezeJson(child);
+        }
+        Object.freeze(value);
+      }
+      return value;
+    };
+    const verifiedAttestation = Object.freeze({
+      payload: freezeJson(verifiedPayload),
+      signatureBase64,
+    });
     return {
       valid: true,
       decision: "FENCED_COMPLETE",
-      attestation: attestation as unknown as WindowsSupervisorWriterFenceAttestation,
+      attestation: verifiedAttestation,
     };
   } catch {
     return invalid("attestation_validation_failed");
