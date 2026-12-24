@@ -575,3 +575,16 @@ Operator-supplied CIM and Service Control Manager output reports:
 This establishes that TrustedInstaller was running when inspected. It does **not** explain why the preceding `sfc.exe /verifyonly` attempt reported “Windows Resource Protection could not start the repair service”; that attempt remains incomplete. Do not infer that the service was stopped or that SFC can now succeed.
 
 Inspection was read-only. No service, process, registry, ACL, firewall, storage or production setting was changed. P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.
+
+
+## P1 — Machine 1 servicing event and CBS log metadata (2026-12-24)
+
+Operator-supplied read-only inspection returned two Service Control Manager Event ID 7040 records for Windows Modules Installer:
+- 2026-12-24 17:27:17: start type changed from demand start to auto start.
+- 2026-12-24 17:32:05: start type changed from auto start to demand start.
+
+At the later inspection, CIM/SCM reported `TrustedInstaller` RUNNING with start type Manual / demand start. These records establish that its configured start type changed twice in the inspected four-hour window; the supplied event output does not identify the initiating actor or establish why either change occurred.
+
+CBS log metadata at inspection: `C:\Windows\Logs\CBS\CBS.log`, 7,623,828 bytes, last modified 2026-12-24 17:33:00. No CBS content has yet been examined, so no SFC/servicing failure cause is established.
+
+No configuration or service state was changed during this inspection. P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.
