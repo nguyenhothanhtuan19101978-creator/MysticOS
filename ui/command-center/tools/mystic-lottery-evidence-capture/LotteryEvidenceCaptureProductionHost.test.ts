@@ -96,7 +96,7 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
           auditDatabase: "../outside/audit.sqlite",
         },
       }),
-    ).toThrow("auditDatabase must remain inside the configured Data Root");
+    ).toThrow("auditDatabase must not contain absolute, dot or traversal path segments");
 
     expect(() =>
       parseLotteryEvidenceCaptureProductionConfig({
