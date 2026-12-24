@@ -436,14 +436,28 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
   private closePromise: Promise<void> | null = null;
   private resolveDrain: (() => void) | null = null;
 
+  private readonly coordinatorHost: LotteryEvidenceCaptureQuiescenceHost;
+  private readonly ledger: SqliteLotteryEvidenceCaptureAttemptLedger;
+  private readonly audit: SqliteLotteryEvidenceCaptureAuditSink;
+  private readonly immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore;
+  private readonly lotteryWorker: LotteryEvidenceCaptureWorker;
+  private readonly xosombWorker: XosombCaptureExecutionWorker;
+
   constructor(
-    private readonly coordinatorHost: LotteryEvidenceCaptureQuiescenceHost,
-    private readonly ledger: SqliteLotteryEvidenceCaptureAttemptLedger,
-    private readonly audit: SqliteLotteryEvidenceCaptureAuditSink,
-    private readonly immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore,
-    private readonly lotteryWorker: LotteryEvidenceCaptureWorker,
-    private readonly xosombWorker: XosombCaptureExecutionWorker,
-  ) {}
+    coordinatorHost: LotteryEvidenceCaptureQuiescenceHost,
+    ledger: SqliteLotteryEvidenceCaptureAttemptLedger,
+    audit: SqliteLotteryEvidenceCaptureAuditSink,
+    immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore,
+    lotteryWorker: LotteryEvidenceCaptureWorker,
+    xosombWorker: XosombCaptureExecutionWorker,
+  ) {
+    this.coordinatorHost = coordinatorHost;
+    this.ledger = ledger;
+    this.audit = audit;
+    this.immutableStore = immutableStore;
+    this.lotteryWorker = lotteryWorker;
+    this.xosombWorker = xosombWorker;
+  }
 
   getStatus(): LotteryEvidenceCaptureProductionStatus {
     this.assertOpen();
