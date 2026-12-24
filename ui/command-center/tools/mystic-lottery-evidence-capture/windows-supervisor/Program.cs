@@ -5,6 +5,24 @@ using MysticOS.WindowsSupervisor;
 if (args.Length == 1 && args[0] == "--service")
     return WindowsSupervisorServiceHost.Run();
 
+if (args.Length == 3 && args[0] == "--job-crash-owner-probe")
+{
+    var registry = new WindowsProcessIncarnationRegistry(args[1]);
+    var session = new WindowsJobSession(registry);
+    var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+    var commandInterpreter = Path.Combine(systemDirectory, "cmd.exe");
+    var worker = session.LaunchSuspendedThenResume(
+        commandInterpreter, "/c timeout /t 30 /nobreak > nul", systemDirectory);
+    File.WriteAllText(args[2], JsonSerializer.Serialize(new
+    {
+        processId = worker.ProcessId,
+        creationFileTime = worker.CreationFileTime,
+        jobSessionId = session.SessionId
+    }));
+    Environment.Exit(0); // Simulate abrupt supervisor termination; KILL_ON_JOB_CLOSE owns cleanup.
+    return 0;
+}
+
 if (args.Length == 2 && args[0] == "--job-child-probe")
 {
     var inJob = WindowsJobSession.IsCurrentProcessInJob();
@@ -66,6 +84,8 @@ if (!OperatingSystem.IsWindows())
 var journalPath = Path.Combine(Path.GetTempPath(), $"mysticos-incarnation-{Guid.NewGuid():N}.jsonl");
 var probePath = Path.Combine(Path.GetTempPath(), $"mysticos-job-probe-{Guid.NewGuid():N}.json");
 var childProbePath = probePath + ".child";
+var crashJournalPath = Path.Combine(Path.GetTempPath(), $"mysticos-crash-recovery-{Guid.NewGuid():N}.jsonl");
+var crashMarkerPath = crashJournalPath + ".owner.json";
 var hostId = string.Empty;
 var bootSessionId = string.Empty;
 var supervisorInstanceId = Guid.Empty;
@@ -133,6 +153,47 @@ try
     }
 
     Console.WriteLine("WINDOWS_INCARNATION_REGISTRY_DURABILITY=PASS");
+
+    var ownerExecutable = Environment.ProcessPath
+        ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
+    var ownerStart = new ProcessStartInfo(ownerExecutable)
+    {
+        UseShellExecute = false
+    };
+    ownerStart.ArgumentList.Add("--job-crash-owner-probe");
+    ownerStart.ArgumentList.Add(crashJournalPath);
+    ownerStart.ArgumentList.Add(crashMarkerPath);
+    using (var owner = Process.Start(ownerStart)
+        ?? throw new InvalidOperationException("Could not start the crash-recovery owner probe."))
+    {
+        if (!owner.WaitForExit(15_000))
+            throw new TimeoutException("The crash-recovery owner probe did not exit.");
+        if (owner.ExitCode != 0 || !File.Exists(crashMarkerPath))
+            throw new InvalidOperationException("The crash-recovery owner probe did not produce evidence.");
+    }
+
+    using (var crashMarker = JsonDocument.Parse(File.ReadAllText(crashMarkerPath)))
+    {
+        var marker = crashMarker.RootElement;
+        var workerProcessId = marker.GetProperty("processId").GetUInt32();
+        var workerCreationFileTime = marker.GetProperty("creationFileTime").GetInt64();
+        var abandonedSessionId = marker.GetProperty("jobSessionId").GetGuid();
+
+        using var crashRegistry = new WindowsProcessIncarnationRegistry(crashJournalPath);
+        var recovered = WindowsJobSession.RecoverUnfencedSessions(
+            crashRegistry, TimeSpan.FromSeconds(15));
+        if (recovered.Count != 1 || recovered[0].JobSessionId != abandonedSessionId)
+            throw new InvalidOperationException("The abandoned Job Object session was not recovered exactly once.");
+        if (!WindowsJobSession.WaitForProcessIncarnationExit(
+                workerProcessId, workerCreationFileTime, TimeSpan.FromSeconds(15)))
+            throw new TimeoutException("The worker from the crashed supervisor incarnation is still running.");
+
+        var crashSnapshot = crashRegistry.ReadSnapshot();
+        if (!crashSnapshot.EventKinds.Contains("job-session-crash-recovered"))
+            throw new InvalidOperationException("Crash recovery was not persisted in the incarnation journal.");
+    }
+
+    Console.WriteLine("WINDOWS_JOB_CRASH_RECOVERY=PASS");
     return 0;
 }
 catch (Exception error)
@@ -145,4 +206,6 @@ finally
     try { if (File.Exists(journalPath)) File.Delete(journalPath); } catch { }
     try { if (File.Exists(probePath)) File.Delete(probePath); } catch { }
     try { if (File.Exists(childProbePath)) File.Delete(childProbePath); } catch { }
+    try { if (File.Exists(crashJournalPath)) File.Delete(crashJournalPath); } catch { }
+    try { if (File.Exists(crashMarkerPath)) File.Delete(crashMarkerPath); } catch { }
 }
