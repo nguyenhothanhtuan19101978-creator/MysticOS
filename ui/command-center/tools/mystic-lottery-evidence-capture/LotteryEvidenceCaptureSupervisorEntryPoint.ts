@@ -114,16 +114,18 @@ function parseCommand(value: unknown): SupervisorCommand {
       "input",
     ]) &&
     typeof item.captureAttemptId === "string" &&
-    ATTEMPT_ID_PATTERN.test(item.captureAttemptId) &&
-    record(item.input)
+    ATTEMPT_ID_PATTERN.test(item.captureAttemptId)
   ) {
-    return {
-      protocolVersion: PROTOCOL_VERSION,
-      requestId: item.requestId,
-      type: "xosomb.capture",
-      captureAttemptId: item.captureAttemptId,
-      input: item.input,
-    };
+    const input = record(item.input);
+    if (input) {
+      return {
+        protocolVersion: PROTOCOL_VERSION,
+        requestId: item.requestId,
+        type: "xosomb.capture",
+        captureAttemptId: item.captureAttemptId,
+        input,
+      };
+    }
   }
 
   throw new Error("BROKER_REQUEST_SCHEMA_REJECTED");
