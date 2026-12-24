@@ -219,3 +219,10 @@ Added `windows-supervisor/WindowsProcessIncarnationRegistry.cs` and connected it
 Extended the explicit Windows smoke mode to query the configured Job Object limit flags, verify kill-on-job-close and the absence of both breakaway flags, launch a contained process that creates a child, verify both processes report Job membership, and require a direct `CREATE_BREAKAWAY_FROM_JOB` attempt to be denied. The admitted worker is awaited through its retained process handle before fence observation.
 
 **M1 verification pending:** source is committed; no PASS is claimed for the new no-breakaway/child-inheritance checks until the updated Release build and Windows smoke run succeed on M1. No Windows service or host configuration was changed.
+
+
+## 13. P1-A2 M1 acceptance result — Job Object containment probe (2026-12-24)
+
+The operator ran the updated Release build and `--windows-job-smoke` on M1 (Windows 10 Pro x64). Reported result: build PASS with zero warnings/errors; Job Object assignment, suspended launch, no-breakaway policy, child inheritance, launch-gate closure, Job Object termination observation, retained process identity and incarnation-registry durability all PASS.
+
+This closes the M1 verification of the durable incarnation-registry and Job Object containment-probe source slices. It does **not** satisfy the full P1-A2 contract. Production service hosting, launch-broker IPC, full failure/race/handle-lifetime acceptance, durable crash recovery/reconstruction, signed fence evidence and delegated-writer reconciliation remain unimplemented or unverified. P1 remains OPEN / NOT PASS; production remains BLOCKED.
