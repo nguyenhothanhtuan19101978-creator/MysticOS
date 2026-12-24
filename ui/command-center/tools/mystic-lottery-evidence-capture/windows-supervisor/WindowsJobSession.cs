@@ -12,8 +12,12 @@ public sealed class WindowsJobSession : IDisposable
     private const uint CreateSuspended = 0x00000004;
     private const uint JobObjectExtendedLimitInformation = 9;
     private const uint KillOnJobClose = 0x00002000;
+    private const uint BreakawayOk = 0x00000800;
+    private const uint SilentBreakawayOk = 0x00001000;
+    private const uint CreateBreakawayFromJob = 0x01000000;
     private const uint WaitObject0 = 0;
     private const uint WaitTimeout = 0x00000102;
+    private const uint WaitFailed = 0xFFFFFFFF;
     private readonly object gate = new();
     private readonly SafeJobHandle job;
     private readonly WindowsProcessIncarnationRegistry registry;
@@ -49,6 +53,68 @@ public sealed class WindowsJobSession : IDisposable
 
     public Guid SessionId => sessionId;
     public long LaunchGeneration { get { lock (gate) return launchGeneration; } }
+
+    public bool VerifyContainmentPolicy()
+    {
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (!Native.QueryInformationJobObject(job, JobObjectExtendedLimitInformation,
+                    out var information, (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            var flags = information.BasicLimitInformation.LimitFlags;
+            return (flags & KillOnJobClose) != 0 &&
+                (flags & (BreakawayOk | SilentBreakawayOk)) == 0;
+        }
+    }
+
+    public bool WaitForProcessExit(AdmittedProcess process, TimeSpan timeout)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+        if (timeout < TimeSpan.Zero || timeout.TotalMilliseconds > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            if (!processes.Contains(process))
+                throw new InvalidOperationException("The process is not owned by this Job session.");
+            var result = Native.WaitForSingleObject(process.Handle, (uint)timeout.TotalMilliseconds);
+            if (result == WaitObject0) return true;
+            if (result == WaitTimeout) return false;
+            if (result == WaitFailed) throw new Win32Exception(Marshal.GetLastWin32Error());
+            throw new InvalidOperationException("Unexpected process wait result.");
+        }
+    }
+
+    public static bool IsCurrentProcessInJob()
+    {
+        EnsureWindows();
+        if (!Native.IsProcessInJob(Native.GetCurrentProcess(), IntPtr.Zero, out var inJob))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        return inJob;
+    }
+
+    public static bool VerifyBreakawayIsDenied()
+    {
+        EnsureWindows();
+        if (!IsCurrentProcessInJob()) return false;
+        var applicationPath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe");
+        var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+        var commandLine = new StringBuilder(Quote(applicationPath) + " /c exit 0");
+        if (Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
+                false, CreateBreakawayFromJob, IntPtr.Zero,
+                Environment.GetFolderPath(Environment.SpecialFolder.System),
+                ref startup, out var information))
+        {
+            using var process = new SafeKernelHandle(information.Process);
+            using var thread = new SafeKernelHandle(information.Thread);
+            Native.TerminateProcess(process, 0xE003);
+            Native.WaitForSingleObject(process, 10_000);
+            return false;
+        }
+        return Marshal.GetLastWin32Error() == 5;
+    }
 
     public AdmittedProcess LaunchSuspendedThenResume(string applicationPath, string arguments, string? workingDirectory = null)
     {
@@ -244,6 +310,15 @@ internal static class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetInformationJobObject(SafeJobHandle job, uint infoClass,
         ref JobObjectExtendedLimitInformation info, uint length);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool QueryInformationJobObject(SafeJobHandle job, uint infoClass,
+        out JobObjectExtendedLimitInformation info, uint length);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool IsProcessInJob(IntPtr process, IntPtr job, [MarshalAs(UnmanagedType.Bool)] out bool result);
+    [DllImport("kernel32.dll")]
+    internal static extern IntPtr GetCurrentProcess();
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool CreateProcessW(string applicationName, StringBuilder commandLine,
