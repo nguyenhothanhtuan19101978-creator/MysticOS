@@ -169,4 +169,45 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     expect(fake.executeXosombCapture).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalledTimes(1);
   });
+
+  it("rejects a reused request ID before dispatching the second command", async () => {
+    const configPath = await createConfigFile();
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const chunks: Buffer[] = [];
+    output.on("data", (chunk: Buffer | string) =>
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
+    );
+    const fake = createHost();
+    const options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {
+      args: ["--config", configPath],
+      input,
+      output,
+      openHost: () => fake.host,
+    };
+
+    input.end(
+      command("same-id", "health") +
+        command("same-id", "lottery.capture", {
+          captureAttemptId: "attempt-1",
+          request: {},
+        }),
+    );
+
+    await expect(
+      runLotteryEvidenceCaptureSupervisorEntryPoint(options),
+    ).resolves.toBe(2);
+    const messages = Buffer.concat(chunks)
+      .toString("utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(messages.at(-1)).toMatchObject({
+      type: "fatal",
+      errorCode: "BROKER_REQUEST_ID_REUSED",
+    });
+    expect(fake.captureLotteryEvidence).not.toHaveBeenCalled();
+    expect(fake.executeXosombCapture).not.toHaveBeenCalled();
+    expect(fake.close).toHaveBeenCalledTimes(1);
+  });
 });
