@@ -699,3 +699,18 @@ A focused GitHub source search on `main` found adapter construction in test/proc
 No recursive disk-wide search, file content inspection, directory creation, service launch, ACL change, or production activation was performed. Do not treat the source module directory as the protected runtime store.
 
 **P1 remains OPEN / NOT PASS.** The next valid input for a host-specific protected-path inventory is an operator-confirmed existing runtime configuration or an explicitly approved Data Root. Until then, do not scan arbitrary user-data volumes or create a substitute store. Production readiness remains **BLOCKED**.
+
+
+## Machine 1 — operator-selected Data Root (2026-12-24)
+
+The operator explicitly confirms retaining the proposed M1 Data Root despite the previously recorded storage and ACL risks:
+
+- Selected path: `F:\MysticOS-Data\capture`.
+- The selected volume is F:, an NTFS partition on the HDD for which the operator previously reported a bad-sector region on the same physical Disk 1 (including a hidden DATA partition).
+- Earlier root ACL inspection reported `Authenticated Users` with Modify rights on `F:\`. This is inherited/root-level evidence, not a fresh inspection of the selected target directory's effective ACL.
+- The operator's risk acceptance records the path choice only. It does not prove disk health, target-directory ACL isolation, existing path ownership, free capacity, absence of reparse points, or safe durability.
+- The selected path is **not yet verified as an existing directory** and has not been created by this record. No data has been initialized, migrated, or written there.
+
+**Operational boundary:** treat `F:\MysticOS-Data\capture` as the operator-selected candidate Data Root for subsequent read-only validation. Before any directory creation or runtime use, verify the selected volume/path and effective ACLs, inspect existing contents without modification, and obtain a separate explicit authorization for any required creation or ACL changes. Do not run repair, format, partition, mount, ACL, service, or production activation operations.
+
+**P1 remains OPEN / NOT PASS.** Selecting a path does not establish process/delegated-writer fencing. Production readiness remains **BLOCKED**.
