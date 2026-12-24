@@ -285,17 +285,17 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
     [System.Runtime.InteropServices.DllImport("kernel32.dll")]
     private static extern ulong GetTickCount64();
 
-    private sealed record JournalEntry(long Sequence, string Kind, string Payload, string PreviousHash, string Hash);
-    private sealed record RegistryHeader(int SchemaVersion, string HostId);
-    private sealed record BootSessionRecord(string BootSessionId, long BootTimeUtcTicks);
-    private sealed record SupervisorStartedRecord(Guid SupervisorInstanceId, DateTimeOffset StartedAtUtc);
-    private sealed record LaunchReservedRecord(Guid JobSessionId, long Generation, DateTimeOffset ReservedAtUtc);
-    private sealed record JobSessionRecord(Guid JobSessionId, Guid SupervisorInstanceId, DateTimeOffset StartedAtUtc);
-    private sealed record ProcessAdmissionRecord(Guid JobSessionId, Guid SupervisorInstanceId,
+    public sealed record JournalEntry(long Sequence, string Kind, string Payload, string PreviousHash, string Hash);
+    public sealed record RegistryHeader(int SchemaVersion, string HostId);
+    public sealed record BootSessionRecord(string BootSessionId, long BootTimeUtcTicks);
+    public sealed record SupervisorStartedRecord(Guid SupervisorInstanceId, DateTimeOffset StartedAtUtc);
+    public sealed record LaunchReservedRecord(Guid JobSessionId, long Generation, DateTimeOffset ReservedAtUtc);
+    public sealed record JobSessionRecord(Guid JobSessionId, Guid SupervisorInstanceId, DateTimeOffset StartedAtUtc);
+    public sealed record ProcessAdmissionRecord(Guid JobSessionId, Guid SupervisorInstanceId,
         uint ProcessId, long CreationFileTime, long LaunchGeneration, DateTimeOffset AdmittedAtUtc);
-    private sealed record ProcessLaunchAbortedRecord(Guid JobSessionId, uint ProcessId,
+    public sealed record ProcessLaunchAbortedRecord(Guid JobSessionId, uint ProcessId,
         long CreationFileTime, long LaunchGeneration, DateTimeOffset AbortedAtUtc);
-    private sealed record JobFenceRecord(Guid JobSessionId, Guid SupervisorInstanceId,
+    public sealed record JobFenceRecord(Guid JobSessionId, Guid SupervisorInstanceId,
         long ClosedLaunchGeneration, ProcessSnapshot[] Processes, DateTimeOffset ObservedAtUtc);
 }
 
