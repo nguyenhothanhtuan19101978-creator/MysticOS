@@ -254,6 +254,40 @@ describe("WindowsSupervisorWriterFenceProtocol", () => {
     });
   });
 
+  it("rejects a fence request that still reports active operation leases", () => {
+    const f = fixture();
+    const activeLeaseRequest: WindowsSupervisorWriterFenceRequest = {
+      ...f.request,
+      coordinator: { ...f.request.coordinator, activeLeaseCount: 1 },
+    };
+    const result = verifyWindowsSupervisorWriterFenceResponse({
+      expectedRequest: activeLeaseRequest,
+      response: f.response(),
+      trustedAuthorities: [f.authority],
+    });
+
+    expect(result).toMatchObject({
+      valid: false,
+      decision: "FENCING_INCOMPLETE",
+      reasonCode: "attestation_validation_failed",
+    });
+  });
+
+  it("rejects a trusted key whose configured fingerprint does not match the key material", () => {
+    const f = fixture();
+    const result = verifyWindowsSupervisorWriterFenceResponse({
+      expectedRequest: f.request,
+      response: f.response(),
+      trustedAuthorities: [{ ...f.authority, publicKeySha256: "0".repeat(64) }],
+    });
+
+    expect(result).toMatchObject({
+      valid: false,
+      decision: "FENCING_INCOMPLETE",
+      reasonCode: "authority_fingerprint_mismatch",
+    });
+  });
+
   it("rejects non-canonical or invalid process-incarnation input", () => {
     const f = fixture();
     const invalidRequest: WindowsSupervisorWriterFenceRequest = {
