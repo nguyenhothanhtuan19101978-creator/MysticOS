@@ -184,6 +184,11 @@ try
             crashRegistry, TimeSpan.FromSeconds(15));
         if (recovered.Count != 1 || recovered[0].JobSessionId != abandonedSessionId)
             throw new InvalidOperationException("The abandoned Job Object session was not recovered exactly once.");
+        if (recovered[0].Disposition is not ("object-absent-after-owner-exit-processes-verified" or
+            "terminated-and-signaled"))
+            throw new InvalidOperationException("Crash recovery did not produce a recognized Job Object closure result.");
+        if (crashRegistry.ReadUnfencedJobSessions().Count != 0)
+            throw new InvalidOperationException("A recovered Job Object session remains unresolved in the journal.");
         if (!WindowsJobSession.WaitForProcessIncarnationExit(
                 workerProcessId, workerCreationFileTime, TimeSpan.FromSeconds(15)))
             throw new TimeoutException("The worker from the crashed supervisor incarnation is still running.");
