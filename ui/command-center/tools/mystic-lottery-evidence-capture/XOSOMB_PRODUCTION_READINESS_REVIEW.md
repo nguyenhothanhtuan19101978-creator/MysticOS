@@ -436,3 +436,18 @@ Operator-supplied read-only `sc.exe` output distinguishes the per-user service i
 The instance/template SCM results explain the blank instance StartName and show that OneSyncSvc differs from the other three templates. They do not prove the effective token/impersonation behavior of the running host process or effective access to any protected path. The DLL identity/path discrepancy must be resolved before claiming module verification. No service, process, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: read the raw ServiceDll registry values (including their original type and unexpanded contents) for the four templates and instances, test exact path existence, and search only the relevant Windows system directories for those exact DLL filenames. Do not modify service configuration or copy/replace any binaries. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 ServiceDll path resolution checkpoint (2026-12-24)
+
+Operator-supplied read-only registry/path checks resolved the four unsuffixed template `Parameters\ServiceDll` values to literal paths:
+- `cbdhsvc` → `C:\Windows\System32\cbdhsvc.dll`
+- `CDPUserSvc` → `C:\Windows\System32\CDPUserSvc.dll`
+- `OneSyncSvc` → `C:\Windows\System32\APHostService.dll`
+- `WpnUserService` → `C:\Windows\System32\WpnUserService.dll`
+
+All four exact paths returned `Test-Path = False`. Exact-name searches in `C:\Windows\System32` and `C:\Windows\SysWOW64` returned no matching files. The four suffixed instance Parameters lookups reported `SERVICE_DLL_NOT_REGISTERED_OR_UNREADABLE`; this does not distinguish absent instance Parameters keys from access/read errors. No DLL signature was verified.
+
+This leaves a material inconsistency between the template registry values and the files present at the expected paths. It is not evidence by itself of tampering, maliciousness, or a broken running service: the search was limited to two directories, and no component-store, servicing, file-redirection, or runtime module-load evidence was collected. Do not repair, restore, copy, register, or replace files based on this observation.
+
+**P1 disposition remains OPEN / NOT PASS.** Further investigation, if authorized, should first establish OS build/architecture and inspect the service host's actually loaded module paths and Windows component-store ownership using read-only methods. Do not terminate or restart service hosts. No service, process, registry, ACL, firewall, storage or production setting was changed. Production readiness remains **BLOCKED**.
