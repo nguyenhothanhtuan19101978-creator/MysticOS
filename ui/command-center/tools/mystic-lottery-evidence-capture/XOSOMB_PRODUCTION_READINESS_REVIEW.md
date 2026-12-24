@@ -765,3 +765,22 @@ The reported SQLite integrity check passed for all three database files. The boo
 This was an offline persistence initialization only. It did not start a service, worker, scheduler, endpoint, research ingestion, or live capture; it did not create archive/recovery stores, configure signing keys, or establish external archive/key custody. No production composition root was activated.
 
 **P1 remains OPEN / NOT PASS:** creating the stores does not fence old process incarnations or inventoried delegated writers. Production readiness remains **BLOCKED**. The four stores being initialized and SQLite integrity passing are not production authorization or a production-readiness pass.
+
+### Machine 1 — read-only persistence reopen verification (2026-12-24)
+
+The operator supplied the following output from a separate read-only verification against the four initialized persistence locations:
+
+- `COORDINATOR_READONLY_REOPEN=PASS`
+- `COORDINATOR_INTEGRITY_SCHEMA=PASS`
+- `LEDGER_READONLY_REOPEN=PASS`
+- `LEDGER_INTEGRITY_SCHEMA=PASS`
+- `AUDIT_READONLY_REOPEN=PASS`
+- `AUDIT_INTEGRITY_SCHEMA=PASS`
+- `OBJECT_STORE_EMPTY=PASS`
+- `M1_READONLY_PERSISTENCE_VERIFY=PASS`
+
+The check opened all three SQLite files with read-only connections, enabled SQLite query-only mode, and reported integrity/schema checks passing. It also reported the coordinator at schema version 3, mode OPEN, epoch 0, with no operation leases, and the object-store directory empty. No data was intentionally written by this verification step.
+
+This establishes a successful read-only reopen and the checked schema/integrity properties at the time of the operator run. It is not a crash/power-loss test, does not establish NTFS directory-entry durability, and does not validate backup/restore or cross-host behavior. The earlier bootstrap result still reports `directoryEntrySync=not-provided` and `hostPowerLossDurability=not-proven`.
+
+P1 remains OPEN / NOT PASS; production readiness remains BLOCKED. No worker, scheduler, endpoint, research ingestion, or live capture was activated.
