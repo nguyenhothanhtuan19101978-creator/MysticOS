@@ -125,3 +125,148 @@ Resume with **Stage 412.54** in `MysticOS-Release-Signer`:
 
 **Resume phrase:** "Continue MysticOS-Release-Signer from Stage 412.53 DONE. Start Stage 412.54 by fetching the latest main HEAD/tree and inspecting the exact remaining applicable enum-row Proxy behavior. Keep G5 PARTIAL, G6/G7 OPEN, V22.5 NOT ACCEPTED, helper NOT TRUSTED, and collection roots uncalculated."
 
+## Tạm nghỉ / Handoff — 2026-12-24 — LotteryEvidenceCapture P1-A2 (M1)
+
+### Trạng thái repository tại checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Nhánh: `main`.
+- HEAD đã đọc trực tiếp từ GitHub: `f86c16e41787c9e0563d97a19d809535a9e62d97`.
+- Commit: `Format Lottery evidence capture production host`.
+- Checkpoint này chỉ cập nhật tài liệu; không thay đổi mã nguồn runtime, cấu hình triển khai hoặc trạng thái máy M1.
+- Tài liệu cũ về MysticOS-Release-Signer Stage 412.53 ở phía trên là lịch sử riêng, không phải trạng thái hiện tại của P1-A2.
+
+### Công việc đã hoàn tất trong Node production composition
+
+Các thành phần đã được triển khai và push lên `main`:
+
+- `ui/command-center/tools/mystic-lottery-evidence-capture/LotteryEvidenceCaptureProductionHost.ts`
+- `LotteryEvidenceCaptureSupervisorEntryPoint.ts`
+- `LotteryEvidenceCaptureProductionHost.test.ts`
+- `LotteryEvidenceCaptureSupervisorEntryPoint.test.ts`
+- `lottery-capture-worker.vite.config.mjs`
+- Script `build:lottery-capture-worker`
+- Tài liệu `P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md`
+
+Kiến trúc Node đã chốt:
+- Một tiến trình headless Node 24.18.x ESM.
+- JSONL v1 qua stdin/stdout kế thừa.
+- Chỉ hỗ trợ `health`, `lottery.capture`, `xosomb.capture`.
+- Không HTTP server, scheduler hoặc background loop.
+- Hai worker path dùng chung quiescence coordinator, SQLite attempt ledger/audit sink và immutable object store.
+- Node không tự tạo named pipe; native broker chịu trách nhiệm pipe, xác thực client và relay.
+
+Gate đã có bằng chứng PASS trong phiên trước:
+- Prettier: PASS.
+- ESLint: PASS.
+- Vitest: 2 files / 7 tests PASS.
+- Vite worker build: PASS (`worker.mjs` 303.98 kB; gzip 64.19 kB).
+- TypeScript: PASS ở lần kiểm chứng trước.
+- Commit `f86c16e4` đã push thành công lên `origin/main` (từ `0e608636`).
+
+Giới hạn còn mở:
+- `directoryEntrySync: not-provided`.
+- `hostPowerLossDurability: not-proven`.
+- Không được suy rộng các gate Node thành native broker hoặc production acceptance.
+
+### M1 — kết quả kiểm kê gần nhất do người vận hành cung cấp
+
+Máy M1:
+- Windows 10 Pro x64, AMD64, build 19045.
+- .NET Runtime `Microsoft.NETCore.App 8.0.14` x64 đã có.
+- Node.js `v24.18.0` tại `C:\\Program Files\\nodejs\\node.exe`.
+- Thư mục native supervisor source tồn tại:
+  `tools/mystic-lottery-evidence-capture/windows-supervisor`.
+- Worker bundle tồn tại:
+  `dist/lottery-capture-worker/worker.mjs`.
+- Project tồn tại:
+  `tools/mystic-lottery-evidence-capture/windows-supervisor/MysticOS.WindowsSupervisor.csproj` (411 bytes).
+- Không có .NET 8 SDK trong kết quả `dotnet --list-sdks` (phần SDK trống).
+- Chưa có `bin\\Release\\net8.0-windows`, `bin\\Debug\\net8.0-windows` hoặc `obj`.
+- Không tìm thấy `MysticOS.WindowsSupervisor.exe` trong phạm vi kiểm kê.
+- Thư mục `tools/mystic-lottery-evidence-capture/deployment` chưa tồn tại.
+
+Dịch vụ và tiến trình:
+- Truy vấn Windows Services: `NO_MATCHING_SERVICE`.
+- Truy vấn Processes: `NO_MATCHING_PROCESS`.
+- `sc.exe` truy vấn chính xác báo lỗi 1060: service chưa được cài đặt.
+- Đây là bằng chứng không có service/process tương ứng tại thời điểm kiểm tra; không chứng minh executable không tồn tại ngoài phạm vi đã quét.
+
+Token evidence:
+- PowerShell PID 5856 chạy dưới `ADMIN\\Admin`, TokenUser SID `S-1-5-21-3186558592-541748550-4220945294-1002`.
+- Đây chỉ là token của PowerShell người vận hành, KHÔNG phải token của supervisor service.
+- Chưa có TokenUser, TokenGroups và privilege state của tiến trình supervisor vì service chưa được cài/khởi chạy.
+- Không được dùng SID trên làm supervisor SID, worker SID hoặc client SID.
+
+### P1-A2 — quyết định và chính sách
+
+ID-01 đã được người dùng chốt:
+- M1 là Windows standalone, không AD/domain; loại gMSA.
+- Chọn dedicated local service account cho worker, khác identity của `NT SERVICE\\MysticOSSupervisor`.
+- Tên dự kiến `MysticOSLotteryWorker` chỉ là tên đề xuất; tài khoản chưa được tạo và SID thật chưa được xác minh.
+- Chưa cấp logon right, tạo credential, thay ACL hoặc sửa cấu hình Windows.
+
+ID-02 đến ID-07 vẫn là DRAFT, chưa được phê duyệt:
+- ID-02: worker là local standard user riêng, không thuộc Administrators, noninteractive.
+- ID-03: phân biệt TokenUser SID của supervisor với service SID/group SID; worker không được truy cập journal hoặc điều khiển service.
+- ID-04: client SID allowlist phải là SID cụ thể được duyệt; xác thực token client thực tế, không dựa PID/path/pipe name. Client SID hiện chưa xác định.
+- ID-05: phương án đang xem xét là `LogonUserW` với `LOGON32_LOGON_BATCH`; batch logon right và các deny logon rights chưa được áp dụng.
+- ID-06: nhóm/privilege tối thiểu, Medium Integrity; chưa thay đổi token, group hoặc privilege trên M1.
+- ID-07: phương án credential đang xem xét là DPAPI LocalMachine ciphertext trong secret file riêng, NTFS DACL chỉ SYSTEM + supervisor; chưa tạo secret hoặc thay ACL. DPAPI LocalMachine không tự ràng buộc ciphertext vào riêng supervisor SID.
+
+### Native supervisor / token launch — trạng thái source review
+
+Source đã đọc trên GitHub:
+- `Program.cs`: SHA `29a210b73de9c152e8ac0124efeb8e260efeb512`.
+- `WindowsJobSession.cs`: SHA `7194ef1b18691292a2b3c2efc1f4832f793da2ed`.
+- `WindowsSupervisorServiceHost.cs`: SHA `20cce084717d0673b57c1bf541ace49858da0fa3`.
+- `WindowsProcessIncarnationRegistry.cs`: SHA `e8a22de58a47961eafeed7a6ebd46d473ce19714`.
+- `MysticOS.WindowsSupervisor.csproj`: SHA `62904b85ddbba7dd98981af6e2bef4847d4151a4`.
+
+Các sự thật source:
+- `LaunchSuspendedThenResume` hiện gọi `CreateProcessW`, dùng security context của supervisor; chưa tạo worker process bằng worker token riêng.
+- Job Object có kill-on-close và không cho breakaway.
+- Service host kiểm tra `WindowsIdentity.GetCurrent().Name`, nhưng chưa đọc/kiểm tra TokenUser SID, TokenGroups hoặc token privileges.
+- Service host hiện crash-recovers journal, tạo Job Object rỗng rồi chờ stop/shutdown; chưa launch Node hoặc có broker/pipe.
+- Chưa có `CreateProcessAsUserW`, `CreateProcessWithTokenW`, `LogonUserW`, named pipe, worker token provider hoặc pipe authentication trong source hiện tại.
+
+API launch:
+- Chưa chọn API cuối cùng.
+- Đánh giá sơ bộ: xem xét `CreateProcessWithTokenW` trước; API này cần `SeImpersonatePrivilege` ở caller.
+- `CreateProcessAsUserW` cần primary token và thường cần supervisor-side `SeIncreaseQuotaPrivilege`, có thể cần `SeAssignPrimaryTokenPrivilege`.
+- `CreateProcessWithLogonW` không phù hợp với chính sách BATCH/noninteractive đang đề xuất.
+- Không thêm privilege cho supervisor nếu chưa có bằng chứng và phê duyệt riêng.
+
+Các smoke test Job Object đã có log PASS trước đây chỉ xác minh Job Object/process registry behaviors; không chứng minh service runtime, worker token, named pipe, broker hoặc tích hợp M1.
+
+### Quyết định mới nhất — cài .NET 8 SDK x64
+
+Người dùng đã **cho phép cài .NET 8 SDK x64 trên M1**.
+- Phạm vi được duyệt hiện tại: cài SDK và xác minh SDK/runtime/architecture.
+- Trợ lý đã cung cấp lệnh cài qua `winget` với package `Microsoft.DotNet.SDK.8`, scope machine, architecture x64.
+- Tại thời điểm lập checkpoint này, CHƯA có output cho thấy lệnh cài đã được chạy hoặc cài đặt thành công.
+- Không ghi nhận SDK là installed cho tới khi có output `dotnet --list-sdks` xác nhận.
+- Chưa có chấp thuận thực hiện build/publish trong checkpoint cài SDK này.
+- Chưa được phép đăng ký/khởi chạy service, tạo worker account, cấp logon rights, tạo credential, thay ACL hoặc thay đổi Data Root.
+
+### Việc tiếp theo khi tiếp tục
+
+1. Trên M1, mở PowerShell Run as Administrator và chạy khối lệnh cài .NET 8 SDK x64 đã cung cấp.
+2. Gửi output thực tế; xác minh SDK 8.x xuất hiện trong `dotnet --list-sdks`, runtime 8.x và kiến trúc x64.
+3. Nếu cài thất bại, dừng ở lỗi thực tế; không tự cài SDK major khác hoặc thay đổi PATH/registry ngoài phạm vi.
+4. Sau khi xác minh SDK, xin xác nhận phạm vi riêng trước khi build native supervisor. Build nếu được duyệt chỉ tạo artifact local; không publish/install/start service.
+5. Trước mọi tích hợp runtime, phải hoàn tất broker, worker token, named pipe/client authentication, deployment manifest và M1 acceptance.
+
+### Trạng thái tổng thể / Resume
+
+- Node production composition: source/gates đã PASS theo bằng chứng nêu trên.
+- Native supervisor: source tồn tại; build artifact chưa có trên M1.
+- .NET 8 SDK: được phép cài, nhưng chưa có bằng chứng đã cài.
+- Windows service: chưa cài, chưa chạy.
+- Worker account/credential/logon right/ACL: chưa tạo/chưa thay đổi.
+- Native broker, worker token và named pipe/client authentication: chưa triển khai.
+- P1-A2: **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+- Không bật live capture, scheduler, route hoặc research ingestion.
+- Tiếp tục trực tiếp trên `main`; không tạo branch/PR; không chạy GitHub Actions CI.
+
+**Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-24. Trước hết chạy và xác minh cài .NET 8 SDK x64 đã được phê duyệt trên M1. Không build/publish/service/account/credential/ACL nếu chưa có chấp thuận phạm vi riêng. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED; phân biệt token PowerShell PID 5856 với supervisor token."
