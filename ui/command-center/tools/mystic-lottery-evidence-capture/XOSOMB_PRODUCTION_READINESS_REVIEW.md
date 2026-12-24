@@ -356,3 +356,16 @@ This reconciles service PID presence and classifies the three path exceptions by
 **P1 disposition remains OPEN / NOT PASS.** This evidence narrows the current service inventory but does not establish a complete delegated-writer inventory or demonstrate supervisor fencing. No Data Root is approved; production readiness remains **BLOCKED**.
 
 **Next bounded investigation:** read-only mapping of service-hosted processes to their hosted service names and service DLL registrations, followed by signature verification of the three Defender executables. Do not change services, registry, ACLs, firewall, storage or production configuration.
+
+## P1 — Machine 1 service-host, Service DLL and Defender signature checkpoint (2026-12-24)
+
+Operator-supplied read-only Windows 10 Pro output reports:
+
+- 79 running `svchost.exe` processes and 85 running services whose reported PID maps to one of those processes.
+- The sample host mapping showed PID 876 hosting `BrokerInfrastructure`, `DcomLaunch`, `PlugPlay`, `Power` and `SystemEventsBroker`; PID 1020 hosting `RpcEptMapper` and `RpcSs`; and PID 436 hosting `LSM`. These are sample rows, not a complete per-host mapping in the recorded output.
+- 204 service `ServiceDll` registrations were returned. The displayed sample was `AJRouter` → `C:\\Windows\\System32\\AJRouter.dll`, `AppIDSvc` → `C:\\Windows\\System32\\appidsvc.dll`, and `Appinfo` → `C:\\Windows\\System32\\appinfo.dll`. The full 204-row mapping has not been reviewed or retained in this checkpoint.
+- Authenticode verification returned `Valid` for all three previously identified Windows Defender executables: `MpDefenderCoreService.exe`, `NisSrv.exe` and `MsMpEng.exe`; each reported signer subject was Microsoft Windows / Microsoft Corporation.
+
+The signature results support the identity of those three Defender binaries at the time of inspection. They do not verify the remaining service executables or all Service DLLs. The 79/85/204 counts are inventory counts, not proof that each hosted component has been checked for access to protected paths. No service, process, registry value, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** The next bounded step is to retain and review the complete service-to-host and ServiceDll mapping, then identify non-Windows/non-Microsoft service modules and their configured image paths for read-only signature/path review. This still does not replace the required delegated-writer access inventory or witnessed supervisor-fencing integration test. No Data Root is approved; production readiness remains **BLOCKED**.
