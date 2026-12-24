@@ -460,3 +460,12 @@ Operator-supplied read-only check reports Windows 10 Pro, version 10.0.19045, bu
 This is a bounded negative observation, not proof that the services have no DLL modules or that the registry-referenced DLLs are not loaded under another module name/path. The output does not include the complete module lists, service-to-process mapping at the exact sampling instant, or loaded module paths. Thus the four missing expected ServiceDll paths remain unresolved. Do not infer tampering or repair Windows based on this check.
 
 No service or process was stopped/restarted; no registry, ACL, firewall, storage, or production setting was changed. **P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
+
+
+## P1 — Machine 1 full service-host module enumeration checkpoint (2026-12-24)
+
+The operator supplied the output of a read-only `Get-Process` inspection for PIDs 8784, 3652, 15732 and 3516. All four still resolved as `svchost`. For each process, `$p.Path` was blank and the subsequent `$p.Modules | Select-Object ModuleName,FileName` emitted no rows. No exception text was emitted.
+
+This output does **not** establish that the processes have no loaded modules. It establishes only that this particular PowerShell enumeration returned no module rows and no process path. The cause (API/access behavior, process state, or another environmental limitation) is not determined. The earlier filtered module query is likewise not evidence of absence. ServiceDll path inconsistency remains unresolved.
+
+No process/service was stopped or restarted; no registry, ACL, firewall, storage, or production setting was changed. **P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
