@@ -21,7 +21,9 @@ function fixture() {
     authorityId: "m1-host-supervisor",
     keyId: "m1-supervisor-ed25519-v1",
     publicKeyPem,
-    publicKeySha256: digest(publicKey.export({ type: "spki", format: "der" }).toString("hex")),
+    publicKeySha256: createHash("sha256")
+      .update(publicKey.export({ type: "spki", format: "der" }))
+      .digest("hex"),
   };
   const request: WindowsSupervisorWriterFenceRequest = {
     protocolId: "mysticos.windows-writer-fencing",
@@ -155,14 +157,23 @@ describe("WindowsSupervisorWriterFenceProtocol", () => {
 
   it("rejects a modified evidence digest after signing", () => {
     const f = fixture();
-    const payload = f.signedPayload();
+    const signed = f.response();
     const tampered = {
-      ...payload,
-      evidence: { ...payload.evidence, sha256: "f".repeat(64) },
+      ...signed,
+      attestation: {
+        ...signed.attestation,
+        payload: {
+          ...signed.attestation.payload,
+          evidence: {
+            ...signed.attestation.payload.evidence,
+            sha256: "f".repeat(64),
+          },
+        },
+      },
     };
     const result = verifyWindowsSupervisorWriterFenceResponse({
       expectedRequest: f.request,
-      response: f.response(tampered),
+      response: tampered,
       trustedAuthorities: [f.authority],
     });
 
