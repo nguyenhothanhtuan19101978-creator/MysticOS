@@ -29,3 +29,15 @@
 The M1 Windows build and `--windows-job-smoke` must pass before this source slice is considered host-verified. The smoke mode uses a temporary journal outside the protected Data Root and deletes it after the check when possible.
 
 **P1-A2 remains OPEN / NOT PASS. Production readiness remains BLOCKED.**
+
+
+## Follow-on Job Object acceptance probes — source added, M1 verification pending
+
+The explicit Windows smoke mode now also:
+- queries the live Job Object limit flags and requires kill-on-job-close while both breakaway flags remain disabled;
+- launches a contained probe process that checks its own Job membership;
+- asks that contained process to start a child and checks the child is also in a Job;
+- attempts `CREATE_BREAKAWAY_FROM_JOB` from the contained process and requires Windows to deny it;
+- waits for the admitted worker through its retained process handle before completing the fence observation.
+
+These are source-level additions only. They are not host-verified until the updated M1 Release build and smoke mode pass.
