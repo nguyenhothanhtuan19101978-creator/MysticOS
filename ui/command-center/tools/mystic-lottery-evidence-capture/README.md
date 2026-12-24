@@ -391,3 +391,17 @@ Operator-supplied Machine 2 local verification:
 The implementation gates were completed on `e1362ef5f2661408404ede24248229dd71a5e0e8`. The subsequent source formatting commit `c7bfc827f451aa423f0e25dd90d9aadcb1b18d6e` introduced no logic changes and was pushed to `origin/main`. Exact source/test blob SHAs, commit metadata, verification scope and qualifications are recorded in [P5_DO_3c_37_6_READ_ONLY_DIAGNOSTIC_FREEZE_CAPABILITY_CUTOVER_IMPLEMENTATION_RECORD.md](./P5_DO_3c_37_6_READ_ONLY_DIAGNOSTIC_FREEZE_CAPABILITY_CUTOVER_IMPLEMENTATION_RECORD.md).
 
 A coordinator freeze remains an explicit operational action and must be held for the full diagnostic; this change does not itself freeze external/uncoordinated writers or provide OS-level fencing. No real coordinator/evidence database was migrated or modified; no production composition, endpoint, scheduler, live capture or activation was enabled. Production remains **BLOCKED**.
+
+
+## P1-A2 — Node production composition and supervisor protocol
+
+The minimum headless production composition now exists in source:
+
+- \`LotteryEvidenceCaptureProductionHost.ts\` opens one canonical coordinator, one SQLite attempt ledger, one append-only audit sink and one filesystem immutable store, then constructs both the Lottery Evidence Capture Worker and XOSOMB Worker over those shared resources.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.ts\` exposes the fixed \`--config <absolute-path>\` Node entrypoint and JSON-lines v1 protocol on inherited stdin/stdout. Only \`health\`, \`lottery.capture\` and \`xosomb.capture\` are accepted; unknown fields/commands and malformed frames fail closed.
+- \`lottery-capture-worker.vite.config.mjs\` plus \`npm run build:lottery-capture-worker\` produce the Node 24 ESM bundle at \`dist/lottery-capture-worker/worker.mjs\`.
+- The production host intentionally does not enable the pointer-based WorkerRuntime, checkpoint signing or independent recovery anchor without their verified recovery/trust material and separately provisioned keys/providers.
+
+See [P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md](./P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md) for the exact config/protocol and native broker contract.
+
+**Broker status:** Node-side composition and command protocol are implemented; the native Windows named-pipe broker is not. The current SCM host still creates an empty Job Object. Native broker acceptance requires a fixed signed Node/bundle/config profile, authenticated pipe client SID, a separately approved least-privilege worker token/SID, standard-handle pipe wiring, and M1 end-to-end tests. The approved supervisor identity \`NT SERVICE\\MysticOSSupervisor\` does not supply those identities. No worker SID or ACL is guessed or provisioned. P1-A2 remains OPEN / NOT PASS; production remains BLOCKED.
