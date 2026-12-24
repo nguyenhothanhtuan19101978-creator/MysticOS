@@ -681,3 +681,21 @@ The two unmatched names are retained as unresolved registry-to-SCM mappings. The
 This reconciliation is a name-mapping result only. It does not establish service runtime identity, effective token permissions, protected-path access, open handles, delegated execution, or process fencing. No service, process, registry, ACL, firewall, storage or production setting was changed.
 
 **P1 remains OPEN / NOT PASS.** The next evidence must focus on actual access paths to MysticOS protected database/object locations and every process or delegated writer that can reach them, followed by witnessed Windows process-incarnation fencing. SFC remains deferred and is not a MysticOS blocker. Production readiness remains **BLOCKED**.
+
+
+## Machine 1 — capture source directory versus runtime data root (2026-12-24)
+
+Operator-supplied read-only PowerShell evidence reconciled the M1 checkout location:
+
+- `D:\MysticOs-Máy 1\ui\command-center` does not exist on the inspected host.
+- `F:\MysticOS-D-Backup\MysticOS-Máy 1\ui\command-center` exists.
+- Its `tools\mystic-lottery-evidence-capture` source directory exists.
+- The six conventional runtime-store directory names `coordinator`, `ledger`, `audit`, `archive`, `recovery`, and `objects` do not exist directly beneath that source directory.
+
+This establishes only that those six directories are not present at that source-relative location. It does not establish that no runtime data exists elsewhere on M1, and it does not select or authorize a Data Root.
+
+A focused GitHub source search on `main` found adapter construction in test/process fixtures and recovery-target code, but no verified production composition root. The readiness review and roadmap continue to state that no production service/route/scheduler composition is enabled. The repository therefore does not provide a production path configuration from which to infer M1 runtime DB/object locations.
+
+No recursive disk-wide search, file content inspection, directory creation, service launch, ACL change, or production activation was performed. Do not treat the source module directory as the protected runtime store.
+
+**P1 remains OPEN / NOT PASS.** The next valid input for a host-specific protected-path inventory is an operator-confirmed existing runtime configuration or an explicitly approved Data Root. Until then, do not scan arbitrary user-data volumes or create a substitute store. Production readiness remains **BLOCKED**.
