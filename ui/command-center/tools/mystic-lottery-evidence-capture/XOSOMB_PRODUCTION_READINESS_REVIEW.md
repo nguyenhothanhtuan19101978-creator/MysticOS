@@ -548,3 +548,14 @@ This is positive evidence that DISM did not detect component-store corruption at
 No service, process, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** The delegated-writer inventory and witnessed Windows integration proof that the old process incarnation and every inventoried delegated writer cannot continue writing before freeze-owner takeover/admission recovery remain outstanding. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 SFC verify-only attempt (2026-12-24)
+
+Operator-supplied output reports that `sfc.exe /verifyonly` did not start its required repair service and exited with code 1: “Windows Resource Protection could not start the repair service.”
+
+This is an **incomplete verification attempt**, not a finding that protected system files are corrupt and not a clean SFC result. No SFC scan/verification conclusion is available. The preceding DISM `CheckHealth` and `ScanHealth` results reported no component-store corruption; those results do not substitute for SFC protected-file verification.
+
+No repair command was run and no service was started, stopped or reconfigured. No registry, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** The SFC verification gap is recorded separately from the delegated-writer inventory and required witnessed process-fencing integration proof. No Data Root is approved; production readiness remains **BLOCKED**.
