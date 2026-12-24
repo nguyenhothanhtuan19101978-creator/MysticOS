@@ -381,3 +381,15 @@ Operator-supplied read-only Windows 10 Pro output reports:
 This narrows the service-module path exceptions found by the supplied scan to the three verified Defender executables. It does not validate every in-root service binary or DLL signature, enumerate every non-service delegated writer, or prove access denial to a future protected Data Root. No configuration or running service was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: complete a read-only review of non-Microsoft service identities and binary/module metadata (including service command lines and DLL paths), then reconcile any non-service scheduled-task, broker, child-process or external-writer paths. No Data Root is approved; production readiness remains **BLOCKED**.
+
+## P1 — Machine 1 service identity inventory checkpoint (2026-12-24)
+
+Operator-supplied read-only Windows 10 Pro output reports:
+
+- Total services enumerated: **288** (this query included services beyond the running-only subset used in the earlier checkpoint).
+- StartName grouping: `LocalSystem` 176, `NT AUTHORITY\\LocalService` 70, `NT AUTHORITY\\NetworkService` 22, and **20 services with an empty StartName**.
+- The query's `NON-BUILTIN_SERVICE_COUNT=0` excludes empty StartName values and excludes `NT SERVICE\\...` virtual service accounts by design. The separate virtual-account count was 0.
+
+**Interpretation:** no explicit non-builtin or `NT SERVICE\\...` account was returned by these filters, but the 20 blank-account services remain unresolved and must not be classified as built-in or harmless. Their service names, state, PID and executable configuration were not included in the supplied output. This is not a complete service identity clearance. No service configuration or account was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** Next bounded step: enumerate the 20 services with empty StartName and inspect their service configuration (name, state, start mode, PID, PathName, service type and associated registry ImagePath/ServiceDll where applicable), read-only. No Data Root is approved; production readiness remains **BLOCKED**.
