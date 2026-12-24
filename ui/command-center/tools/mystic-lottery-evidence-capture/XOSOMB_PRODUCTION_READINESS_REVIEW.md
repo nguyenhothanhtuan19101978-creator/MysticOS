@@ -588,3 +588,16 @@ At the later inspection, CIM/SCM reported `TrustedInstaller` RUNNING with start 
 CBS log metadata at inspection: `C:\Windows\Logs\CBS\CBS.log`, 7,623,828 bytes, last modified 2026-12-24 17:33:00. No CBS content has yet been examined, so no SFC/servicing failure cause is established.
 
 No configuration or service state was changed during this inspection. P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.
+
+
+## Machine 1 Windows verification scope decision — SFC deferred (2026-12-24)
+
+**Operator-directed scope closure:** stop further investigation of SFC, TrustedInstaller and CBS.log. Record Windows file verification as **“SFC chưa hoàn tất / tạm hoãn”**. This is a deferred, incomplete check and is **not a MysticOS blocker**. Do not continue CBS extraction, retry SFC, or alter TrustedInstaller configuration as part of the current MysticOS work.
+
+Retain the actual evidence without promotion:
+- DISM `CheckHealth` and `ScanHealth` both completed and reported no component-store corruption.
+- `sfc.exe /verifyonly` exited 1 with “Windows Resource Protection could not start the repair service”; no SFC verification conclusion.
+- TrustedInstaller was observed RUNNING (PID 3388, Manual/demand start); two SCM Event ID 7040 records showed its start type changed demand→auto and then auto→demand. The initiating actor/cause was not established.
+- CBS.log metadata was recorded, but its contents were not inspected.
+
+**Disposition:** the SFC gap is explicitly deferred and does not block the next MysticOS engineering step. This does not close or weaken the separate P1 Windows process/delegated-writer fencing acceptance criteria. Continue P1 only against its own source-backed inventory and witnessed fencing evidence. No Windows service, process, registry, ACL, firewall, storage or production setting was changed.
