@@ -507,3 +507,28 @@ The operator reran module enumeration in native 64-bit PowerShell (`POWERSHELL_6
 This resolves the previous apparent file/path discrepancy: the earlier path checks were run in a 32-bit PowerShell process, whereas the native 64-bit module query successfully reports the expected loaded paths. The earlier 32-bit `Test-Path` and module enumeration results must not be treated as authoritative evidence of file absence. The loaded path results establish module-to-path association at sampling time, but do not establish file signature validity, hash integrity, Microsoft component ownership, or effective service-token access.
 
 Next read-only step: verify existence, Authenticode status/signer, SHA-256 and file version for these exact four paths. No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS**; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 loaded per-user service DLL signature and hash verification (2026-12-24)
+
+Operator-supplied read-only output from native 64-bit PowerShell on Windows 10 Pro 64-bit, build 19045, verifies the four exact DLL paths previously resolved from the running service hosts:
+
+| Service host PID | Loaded module | Resolved path | File version | Authenticode |
+|---:|---|---|---|---|
+| 8784 | `cbdhsvc.dll` | `C:\\Windows\\System32\\cbdhsvc.dll` | 10.0.19041.1 | Valid — Microsoft Windows |
+| 3652 | `cdpusersvc.dll` | `C:\\Windows\\System32\\cdpusersvc.dll` | 10.0.19041.1 | Valid — Microsoft Windows |
+| 15732 | `aphostservice.dll` | `C:\\Windows\\System32\\aphostservice.dll` | 10.0.19041.4355 | Valid — Microsoft Windows |
+| 3516 | `wpnuserservice.dll` | `C:\\Windows\\System32\\wpnuserservice.dll` | 10.0.19041.1 | Valid — Microsoft Windows |
+
+All four signatures report signer subject `CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`. Operator-reported SHA-256 values:
+
+- `cbdhsvc.dll`: `35BFE32BEEE67C741B139296B1D6B2F703CC2660E9ADEB6C872F94EE3A51C930`
+- `cdpusersvc.dll`: `6FC61EFF7D217BBC0B6A01BEA8842081AD742BD80FC0E5132E72041830171B6A`
+- `aphostservice.dll`: `7DBA4F1FAE4182544F9FC0D1CF1E755A2EC76664835AD6DE9792994F435F89BF`
+- `wpnuserservice.dll`: `8F571F1D23DE5D0C223338BDD341892CCBC62FDE443499AC373B6A621F58A332`
+
+This establishes that the four files at the resolved System32 paths had valid Microsoft Windows Authenticode signatures and the recorded hashes/versions at inspection time. It resolves the earlier apparent missing-file result: the earlier existence/search checks were run from 32-bit PowerShell on 64-bit Windows and were affected by WOW64 filesystem redirection; they must not be treated as evidence that the native System32 files were absent. The native 64-bit loaded-module path check and subsequent signature/hash check are the authoritative observations in this sequence.
+
+This is bounded evidence for these four DLLs only. It does not establish full Windows integrity, effective service-token permissions, absence of other delegated writers, or successful process fencing. No service, process, registry value, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** The required delegated-writer inventory and witnessed Windows integration proof that the old process incarnation and every inventoried delegated writer cannot continue writing before freeze-owner takeover/admission recovery are still outstanding. No Data Root is approved; production readiness remains **BLOCKED**.
