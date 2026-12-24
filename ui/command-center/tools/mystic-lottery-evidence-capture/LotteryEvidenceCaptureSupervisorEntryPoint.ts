@@ -12,6 +12,7 @@ const PROTOCOL_VERSION = 1;
 const MAX_FRAME_BYTES = 8 * 1024 * 1024;
 const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const ATTEMPT_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+const MAX_SESSION_REQUESTS = 65_536;
 
 type SupervisorCommand =
   | {
@@ -277,6 +278,7 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
       throw new Error("COORDINATOR_ADMISSION_NOT_OPEN");
     }
 
+    const seenRequestIds = new Set<string>();
     await writeJsonLine(output, {
       protocolVersion: PROTOCOL_VERSION,
       type: "ready",
@@ -301,8 +303,24 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
           type: "fatal",
           errorCode: publicFailureCode(error),
         });
+        input.destroy();
         return 2;
       }
+      if (
+        seenRequestIds.has(command.requestId) ||
+        seenRequestIds.size >= MAX_SESSION_REQUESTS
+      ) {
+        await writeJsonLine(output, {
+          protocolVersion: PROTOCOL_VERSION,
+          type: "fatal",
+          errorCode: seenRequestIds.has(command.requestId)
+            ? "BROKER_REQUEST_ID_REUSED"
+            : "BROKER_SESSION_REQUEST_LIMIT",
+        });
+        input.destroy();
+        return 2;
+      }
+      seenRequestIds.add(command.requestId);
       await writeJsonLine(output, await handleCommand(host, command));
     }
     return 0;
@@ -316,6 +334,7 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
     } catch {
       // The parent pipe may already be closed; exit remains fail-closed.
     }
+    input.destroy();
     return 1;
   } finally {
     await host?.close();
