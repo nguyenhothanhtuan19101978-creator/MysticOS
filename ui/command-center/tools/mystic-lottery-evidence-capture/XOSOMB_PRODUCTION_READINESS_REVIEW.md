@@ -923,3 +923,14 @@ The explicit Windows smoke mode now queries the live Job Object limit flags and 
 Operator-supplied M1 Windows 10 Pro x64 output confirms the updated .NET Release build succeeded with zero warnings/errors. The smoke test passed Job Object assignment, suspended process launch, no-breakaway policy, child-process Job inheritance, launch-gate closure, termination observation, retained process identity and durable incarnation-registry reopen verification.
 
 This evidence verifies the specific Job Object/registry probe slice only. It does not establish the production supervisor service, broker coverage, crash recovery, signed fencing attestation, complete delegated-writer control or end-to-end coordinator gating. P1 remains **OPEN / NOT PASS**; production remains **BLOCKED**.
+
+
+## P1-A2 — dedicated Windows service-host source slice (2026-12-24)
+
+The operator approved the dedicated virtual service account identity `NT SERVICE\\MysticOSSupervisor`. The Windows-native helper now has an SCM service entry mode. It validates the effective service identity, requires an already-provisioned non-reparse journal directory under `%ProgramData%\\MysticOS\\Supervisor`, opens the durable incarnation registry, creates/verifies its private Job Object policy, reports service lifecycle state, and on STOP/SHUTDOWN closes admission and records a fence only after the existing Job Object completion and retained-handle checks.
+
+This is source-only. The service has **not** been installed, configured, or started on M1. No service account, service SID configuration, ProgramData directory, ACL, registry, signing key or runtime setting was changed. The host refuses to create its journal directory, leaving deployment provisioning explicit and separately reviewable.
+
+Authenticated launch-broker IPC, the exact coordinator client SID, worker executable/scope allowlist, supervisor crash recovery, signed fencing evidence and delegated-writer reconciliation remain unimplemented. The service-host source has not yet been built or exercised through SCM on M1. The previously passing manual Job Object smoke does not verify this service-host path.
+
+**P1-A2 remains OPEN / NOT PASS. P1 remains OPEN / NOT PASS. Production readiness remains BLOCKED.**
