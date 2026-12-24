@@ -17,8 +17,8 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
 {
     var parentInJob = WindowsJobSession.IsCurrentProcessInJob();
     var breakawayDenied = WindowsJobSession.VerifyBreakawayIsDenied();
-    var probePath = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(args[1]));
-    var childMarker = probePath + ".child";
+    var descendantProbePath = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(args[1]));
+    var childMarker = descendantProbePath + ".child";
     var executable = Environment.ProcessPath
         ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
     var start = new ProcessStartInfo(executable)
