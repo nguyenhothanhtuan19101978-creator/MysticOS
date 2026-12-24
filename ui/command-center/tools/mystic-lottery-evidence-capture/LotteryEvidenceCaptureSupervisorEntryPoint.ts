@@ -123,7 +123,7 @@ function parseCommand(value: unknown): SupervisorCommand {
         requestId: item.requestId,
         type: "xosomb.capture",
         captureAttemptId: item.captureAttemptId,
-        input,
+        input: input as Record<string, unknown>,
       };
     }
   }
