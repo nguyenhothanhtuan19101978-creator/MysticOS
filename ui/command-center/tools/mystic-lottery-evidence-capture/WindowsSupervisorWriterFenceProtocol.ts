@@ -106,6 +106,7 @@ export interface WindowsSupervisorWriterFenceTrustedAuthority {
   readonly authorityId: string;
   readonly keyId: string;
   readonly publicKeyPem: string;
+  readonly publicKeySha256: string;
 }
 
 export type WindowsSupervisorWriterFenceVerification =
@@ -135,6 +136,16 @@ function hasExactKeys(value: Record<string, unknown>, expected: readonly string[
 
 function isIdentifier(value: unknown): value is string {
   return typeof value === "string" && IDENTIFIER_PATTERN.test(value);
+}
+
+function isBoundedIdentityText(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= 256 &&
+    value.trim() === value &&
+    !/[\\u0000-\\u001f\\u007f]/.test(value)
+  );
 }
 
 function isSha256(value: unknown): value is string {
@@ -227,7 +238,7 @@ function validateRequest(value: unknown): asserts value is WindowsSupervisorWrit
     !FILETIME_PATTERN.test(oldOwner.processCreationFileTime) ||
     /^0+$/.test(oldOwner.processCreationFileTime) ||
     !isIdentifier(oldOwner.processInstanceId) ||
-    !isIdentifier(oldOwner.serviceIdentity) ||
+    !isBoundedIdentityText(oldOwner.serviceIdentity) ||
     !isSafePositiveInteger(oldOwner.launchGeneration)
   ) {
     throw new Error("old process incarnation identity is invalid");
@@ -243,6 +254,8 @@ function validateRequest(value: unknown): asserts value is WindowsSupervisorWrit
     !isIdentifier(newOwner.hostId) ||
     !isIdentifier(newOwner.bootSessionId) ||
     !isIdentifier(newOwner.processInstanceId) ||
+    newOwner.hostId !== oldOwner.hostId ||
+    newOwner.bootSessionId !== oldOwner.bootSessionId ||
     typeof newOwner.challenge !== "string" ||
     !CHALLENGE_PATTERN.test(newOwner.challenge)
   ) {
@@ -528,9 +541,15 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
     );
     if (!authority) return invalid("authority_not_trusted");
 
+    if (!isSha256(authority.publicKeySha256)) {
+      return invalid("authority_fingerprint_invalid");
+    }
     const publicKey = createPublicKey(authority.publicKeyPem);
     if (publicKey.asymmetricKeyType !== "ed25519") {
       return invalid("authority_key_type_invalid");
+    }
+    if (publicKeyFingerprint(publicKey) !== authority.publicKeySha256) {
+      return invalid("authority_fingerprint_mismatch");
     }
     const signatureBase64 = attestation.signatureBase64;
     if (
@@ -552,13 +571,6 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
     ) {
       return invalid("signature_invalid");
     }
-    if (
-      publicKeyFingerprint(publicKey) !==
-      publicKeyFingerprint(createPublicKey(authority.publicKeyPem))
-    ) {
-      return invalid("authority_fingerprint_invalid");
-    }
-
     return {
       valid: true,
       decision: "FENCED_COMPLETE",
