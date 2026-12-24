@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Text;
 using Microsoft.Win32.SafeHandles;
 
+#pragma warning disable CS0649 // Win32 fills these interop structure fields.
+
 namespace MysticOS.WindowsSupervisor;
 
 public sealed class WindowsJobSession : IDisposable
