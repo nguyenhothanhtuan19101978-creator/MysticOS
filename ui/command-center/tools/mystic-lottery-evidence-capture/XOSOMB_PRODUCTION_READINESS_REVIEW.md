@@ -735,3 +735,33 @@ This confirms the target directory exists and the displayed ACL is protected fro
 No database, audit store, archive, recovery state or object data has been initialized or written. No runtime, service, scheduler, endpoint or live capture has been enabled. The Data Root's creation and ACL setup do not satisfy P1 process/delegated-writer fencing or the production durability requirements.
 
 **P1 remains OPEN / NOT PASS. Production readiness remains BLOCKED.** Treat this path as the operator-selected and ACL-initialized M1 Data Root, subject to the explicitly accepted F: storage risk; do not infer that production deployment or live capture is authorized.
+
+## Machine 1 — offline persistence initialization (2026-12-24)
+
+Following the operator's explicit confirmation, the M1 operator ran the bounded offline bootstrap against the selected Data Root `F:\\MysticOS-Data\\capture`. The operator supplied the following terminal output:
+
+- `COORDINATOR_SCHEMA=PASS`
+- `LEDGER_SCHEMA=INITIALIZED`
+- `AUDIT_SCHEMA=INITIALIZED`
+- `OBJECT_STORE_DIRECTORY=CREATED`
+- `OBJECT_STORE_DIRECTORY_SYNC=not-provided`
+- `HOST_POWER_LOSS_DURABILITY=not-proven`
+- `SQLITE_INTEGRITY=3/3 PASS`
+- `M1_PERSISTENCE_BOOTSTRAP=PASS`
+
+The four initialized persistence locations are:
+
+| Component | Path | Reported result |
+|---|---|---|
+| Quiescence coordinator | `F:\\MysticOS-Data\\capture\\coordinator\\coordinator.sqlite` | Schema initialized; coordinator schema check passed |
+| Attempt ledger | `F:\\MysticOS-Data\\capture\\ledger\\attempts.sqlite` | Schema initialized |
+| Audit sink | `F:\\MysticOS-Data\\capture\\audit\\audit.sqlite` | Schema initialized |
+| Immutable object store | `F:\\MysticOS-Data\\capture\\objects` | Empty directory created; no evidence object was published |
+
+The reported SQLite integrity check passed for all three database files. The bootstrap closed the audit sink, attempt ledger and coordinator host after initialization. The object store was constructed and its declared durability capabilities were inspected; no object write was performed.
+
+**Durability limitation remains explicit:** the object-store implementation reports `directoryEntrySync=not-provided` and `hostPowerLossDurability=not-proven`. This initialization therefore does not prove NTFS directory-entry durability, host-power-loss durability, or resilience of the operator-selected HDD. The previously accepted F: bad-sector risk remains.
+
+This was an offline persistence initialization only. It did not start a service, worker, scheduler, endpoint, research ingestion, or live capture; it did not create archive/recovery stores, configure signing keys, or establish external archive/key custody. No production composition root was activated.
+
+**P1 remains OPEN / NOT PASS:** creating the stores does not fence old process incarnations or inventoried delegated writers. Production readiness remains **BLOCKED**. The four stores being initialized and SQLite integrity passing are not production authorization or a production-readiness pass.
