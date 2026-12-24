@@ -212,3 +212,10 @@ Added `windows-supervisor/WindowsProcessIncarnationRegistry.cs` and connected it
 **Durability boundary:** the journal path is explicit and must be absolute; its parent directory must already exist. No production path, ACL or service identity is selected. `Flush(true)` is not proof of NTFS directory-entry or host-power-loss durability. Boot identity uses a rounded UTC estimate and may conservatively fail closed after a material clock adjustment.
 
 **Verification pending:** the updated project has not yet been rebuilt or smoke-tested on M1. This is a source implementation slice only, not the complete P1-A2 service host/broker/recovery implementation. P1 remains OPEN / NOT PASS; production remains BLOCKED.
+
+
+## 12. P1-A2 Job Object policy and child-inheritance probes — source slice (2026-12-24)
+
+Extended the explicit Windows smoke mode to query the configured Job Object limit flags, verify kill-on-job-close and the absence of both breakaway flags, launch a contained process that creates a child, verify both processes report Job membership, and require a direct `CREATE_BREAKAWAY_FROM_JOB` attempt to be denied. The admitted worker is awaited through its retained process handle before fence observation.
+
+**M1 verification pending:** source is committed; no PASS is claimed for the new no-breakaway/child-inheritance checks until the updated Release build and Windows smoke run succeed on M1. No Windows service or host configuration was changed.
