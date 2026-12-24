@@ -78,7 +78,7 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
         "test-xosomb",
       ),
     ).rejects.toThrow(
-      "Authorization must be evaluated against the trusted current date",
+      "XOSOMB authorization must be evaluated against the trusted current date",
     );
 
     expect(host.getStatus().activeLeaseCount).toBe(0);
