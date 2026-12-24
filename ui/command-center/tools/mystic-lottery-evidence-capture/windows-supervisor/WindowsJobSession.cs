@@ -109,8 +109,10 @@ public sealed class WindowsJobSession : IDisposable
         {
             using var process = new SafeKernelHandle(information.Process);
             using var thread = new SafeKernelHandle(information.Thread);
-            Native.TerminateProcess(process, 0xE003);
-            Native.WaitForSingleObject(process, 10_000);
+            if (!Native.TerminateProcess(process, 0xE003))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Unexpected breakaway process could not be terminated.");
+            if (Native.WaitForSingleObject(process, 10_000) != WaitObject0)
+                throw new InvalidOperationException("Unexpected breakaway process termination was not observed.");
             return false;
         }
         return Marshal.GetLastWin32Error() == 5;
