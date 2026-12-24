@@ -847,3 +847,62 @@ No global object-list tracking was enabled, no reboot was requested, no addition
 The operator also reported `M_CHECKHEALTH_EXIT=740`; this record does not treat that code as a completed DISM health assessment or as evidence relevant to P1. No DISM repair or service change is authorized by this inventory.
 
 **P1 remains OPEN / NOT PASS.** Actual protected-path access and delegated-writer inventory, followed by witnessed Windows process-incarnation fencing, remain outstanding. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
+
+
+## Machine 1 — Windows service and delegated-process boundary inventory (2026-12-24)
+
+The operator supplied the following read-only M1 results for the selected Data Root `F:\\MysticOS-Data\\capture`. These are point-in-time inventory observations, not evidence that every process opened or wrote the protected path.
+
+### Data Root ACL and service identities
+
+The target directory ACL check reported:
+
+| Principal | Explicit Allow ACEs | Rights |
+|---|---:|---|
+| `NT AUTHORITY\\SYSTEM` | 1 | FullControl |
+| `BUILTIN\\Administrators` | 1 | FullControl |
+| `ADMIN\\Admin` | 1 | FullControl |
+| `NT AUTHORITY\\LOCAL SERVICE` | 0 | No direct Allow ACE reported |
+| `NT AUTHORITY\\NETWORK SERVICE` | 0 | No direct Allow ACE reported |
+
+The earlier ACL read-back reported the target ACL as protected from inheritance. The current identity check confirms the displayed direct Allow entries, not a complete effective-access evaluation for every possible token. In particular, absence of a direct ACE for LocalService or NetworkService is not proof of absolute denial through all groups, privileges, brokers or alternate paths. No ACL changes were made.
+
+### LocalSystem service and child-process census
+
+The operator's service inventory reported 174 total LocalSystem services, of which 62 were running across 56 distinct process IDs. Shared-host examples included PID 876 (`BrokerInfrastructure`, `DcomLaunch`, `PlugPlay`, `Power`, `SystemEventsBroker`), with five services in one `svchost.exe` process.
+
+A direct-child snapshot of those 56 process IDs reported 35 child processes across 12 parent PIDs. PID 876 had 21 observed children, including WMI provider host, COM surrogates, RuntimeBroker instances, Windows shell processes, Search and update-related workers. PID 3844 had three observed children: two `UltraViewer_Desktop.exe` processes and one `uv_x64.exe`. Other observed parent groups included taskhostw, sihost, ctfmon, Intel DSA, and Defender-related processes.
+
+This is a direct-child snapshot only. It is not a complete descendant tree, token/handle inventory, or proof that the children inherit the parent's effective access. Process metadata queries returned unavailable executable-path/owner fields for the two priority parent processes and unavailable owner fields for the listed children. Treat unavailable metadata as an evidence gap, not as absence of identity or access.
+
+### UltraViewer delegated execution boundary
+
+The SCM service configuration and binary inspection reported:
+
+- Service `UltraViewService` is Running, Automatic, and configured as `LocalSystem`.
+- Service image: `C:\\Program Files (x86)\\UltraViewer\\UltraViewer_Service.exe`.
+- The service image exists and its Authenticode status was `Valid`; signer: DUC FABULOUS CO., LTD; file version `1.0.0.0`.
+- Child PID 6540 (`UltraViewer_Desktop.exe`) resolved to `C:\\Program Files (x86)\\UltraViewer\\UltraViewer_Desktop.exe`; Authenticode status `Valid`, same publisher, file version `6.06.0084`.
+- Child PID 8136 (`UltraViewer_Desktop.exe`) and PID 8396 (`uv_x64.exe`) did not yield executable paths in the supplied query; their binary identities and signatures remain unverified.
+
+Because the service runs as LocalSystem and the Data Root grants SYSTEM FullControl, UltraViewer is included as a third-party delegated-execution boundary requiring explicit treatment in the P1 fencing inventory. This does **not** establish that UltraViewer has accessed or written the Data Root. A valid signature establishes publisher identity for the inspected file, not benign behavior, least privilege, or fencing compliance. No UltraViewer process or service was stopped, modified or reconfigured.
+
+### Other host inventory evidence and limitations
+
+The operator's earlier read-only snapshots in this inventory sequence reported:
+
+- 96 direct child processes of `services.exe`, mapped to 102 service records; 19 direct children were non-`svchost.exe`.
+- 148 enabled scheduled tasks with 150 actions; the scanned executable/argument strings had no direct matches for the selected MysticOS/Lottery/XOSOMB/EvidenceCapture/Node-related patterns. This string scan does not rule out indirect launch, COM activation, scripts, brokers or delegated execution.
+- 69 scheduled-task COM Handler actions across 58 unique CLSIDs. A binary audit found 48 unique registered binaries; all existed and reported Authenticode `Valid`. File existence/signature does not prove that a COM handler cannot access the Data Root.
+- The scoped MysticOS process/service/task preflight had previously reported zero direct matches at its sampled time. This is not proof that every external or delegated writer was absent.
+- `openfiles` did not provide a usable local/remote handle inventory on this host. No global object-list tracking was enabled and no utility was installed.
+
+### P1 disposition
+
+This inventory identifies a concrete third-party LocalSystem boundary (UltraViewer), Windows broker/service-host boundaries, and material metadata/handle visibility gaps. It does not enumerate every descendant, delegated broker, remote writer, inherited handle, or process capable of reaching the protected paths. It also does not provide supervisor-owned process-incarnation identity, launch serialization, writer-admission closure, or witnessed OS-level fencing.
+
+**P1 Windows process/delegated-writer fencing remains OPEN / NOT PASS.** The required next evidence is a bounded, reviewed inventory of all actual protected-path writers and delegated execution paths, followed by witnessed Windows integration evidence proving that the old supervisor incarnation and every inventoried delegated writer cannot write before takeover or admission recovery. PID absence, service state, signature validity, ACL snapshots, process counts and timeouts are insufficient on their own.
+
+The M1 offline backup/checksum/isolated restore drill remains PASS only within its previously recorded test boundary. The object-store directory-entry sync remains `not-provided`, and host-power-loss durability remains `not-proven`. No production composition root, service, scheduler, endpoint, live capture or research ingestion was enabled by this inventory.
+
+**Production readiness remains BLOCKED.** No production or live-capture authorization is implied by this documentation update.
