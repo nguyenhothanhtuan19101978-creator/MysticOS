@@ -3,6 +3,7 @@ import {
   existsSync,
   lstatSync,
   realpathSync,
+  statSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
@@ -16,6 +17,9 @@ import {
   type LotteryEvidenceCaptureQuiescenceHost,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
+import {
+  isSameLotteryEvidenceCaptureQuiescenceDatabaseFile,
+} from "./LotteryEvidenceCaptureQuiescenceCoordinator.js";
 import {
   SqliteLotteryEvidenceCaptureAttemptLedger,
 } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
@@ -387,12 +391,18 @@ function assertDistinctExistingDatabaseFiles(
     for (let right = left + 1; right < paths.length; right += 1) {
       const leftPath = paths[left]!;
       const rightPath = paths[right]!;
-      if (
-        existsSync(leftPath) &&
-        existsSync(rightPath) &&
-        realpathSync(leftPath) === realpathSync(rightPath)
-      ) {
-        throw new Error("Protected SQLite database paths resolve to the same file");
+      if (existsSync(leftPath) && existsSync(rightPath)) {
+        const leftInfo = statSync(leftPath, { bigint: true });
+        const rightInfo = statSync(rightPath, { bigint: true });
+        if (
+          (leftInfo.dev !== 0n &&
+            leftInfo.ino !== 0n &&
+            leftInfo.dev === rightInfo.dev &&
+            leftInfo.ino === rightInfo.ino) ||
+          realpathSync(leftPath) === realpathSync(rightPath)
+        ) {
+          throw new Error("Protected SQLite database paths resolve to the same file");
+        }
       }
     }
   }
@@ -447,13 +457,22 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
   private runOperation<T>(work: () => Promise<T>): Promise<T> {
     this.assertOpen();
     this.activeOperations += 1;
-    return work().finally(() => {
-      this.activeOperations -= 1;
-      if (this.closing && this.activeOperations === 0) {
-        this.resolveDrain?.();
-        this.resolveDrain = null;
-      }
-    });
+    let operation: Promise<T>;
+    try {
+      operation = Promise.resolve(work());
+    } catch (error) {
+      this.releaseOperation();
+      return Promise.reject(error);
+    }
+    return operation.finally(() => this.releaseOperation());
+  }
+
+  private releaseOperation(): void {
+    this.activeOperations -= 1;
+    if (this.closing && this.activeOperations === 0) {
+      this.resolveDrain?.();
+      this.resolveDrain = null;
+    }
   }
 
   private assertOpen(): void {
