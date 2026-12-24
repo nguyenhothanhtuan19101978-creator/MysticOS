@@ -18,10 +18,19 @@ public sealed class WindowsJobSession : IDisposable
     private const uint WaitObject0 = 0;
     private const uint WaitTimeout = 0x00000102;
     private const uint WaitFailed = 0xFFFFFFFF;
+    private const uint JobObjectQuery = 0x0004;
+    private const uint JobObjectTerminate = 0x0008;
+    private const uint Synchronize = 0x00100000;
+    private const uint ProcessQueryLimitedInformation = 0x00001000;
+    private const uint ErrorFileNotFound = 2;
+    private const uint ErrorInvalidParameter = 87;
+    private const uint ErrorAlreadyExists = 183;
+    private const uint RequiredJobLimitFlags = KillOnJobClose;
     private readonly object gate = new();
     private readonly SafeJobHandle job;
     private readonly WindowsProcessIncarnationRegistry registry;
     private readonly Guid sessionId = Guid.NewGuid();
+    private readonly string jobObjectName;
     private readonly List<AdmittedProcess> processes = [];
     private bool launchClosed;
     private bool disposed;
@@ -31,13 +40,30 @@ public sealed class WindowsJobSession : IDisposable
     {
         EnsureWindows();
         this.registry = registry ?? throw new ArgumentNullException(nameof(registry));
-        job = Native.CreateJobObjectW(IntPtr.Zero, null);
-        if (job.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        jobObjectName = BuildJobObjectName(registry.HostId, sessionId);
+        registry.RecordJobSessionReserved(sessionId, jobObjectName);
+
+        job = Native.CreateJobObjectW(IntPtr.Zero, jobObjectName);
+        if (job.IsInvalid)
+        {
+            var error = Marshal.GetLastWin32Error();
+            registry.RecordJobSessionReservationAborted(sessionId, jobObjectName, "create-failed");
+            throw new Win32Exception(error);
+        }
+
+        var createError = Marshal.GetLastWin32Error();
+        if (createError == ErrorAlreadyExists)
+        {
+            job.Dispose();
+            registry.RecordJobSessionReservationAborted(sessionId, jobObjectName, "name-collision");
+            throw new InvalidOperationException("The generated Job Object name already exists.");
+        }
+
         var limits = new JobObjectExtendedLimitInformation
         {
             BasicLimitInformation = new JobObjectBasicLimitInformation
             {
-                LimitFlags = KillOnJobClose
+                LimitFlags = RequiredJobLimitFlags
             }
         };
         if (!Native.SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref limits,
@@ -47,12 +73,131 @@ public sealed class WindowsJobSession : IDisposable
             job.Dispose();
             throw new Win32Exception(error);
         }
-        try { this.registry.RecordJobSessionStarted(sessionId); }
+
+        try { this.registry.RecordJobSessionStarted(sessionId, jobObjectName, RequiredJobLimitFlags); }
         catch { job.Dispose(); throw; }
     }
 
+
     public Guid SessionId => sessionId;
+    public string JobObjectName => jobObjectName;
     public long LaunchGeneration { get { lock (gate) return launchGeneration; } }
+
+    public static IReadOnlyList<JobSessionRecoveryObservation> RecoverUnfencedSessions(
+        WindowsProcessIncarnationRegistry registry, TimeSpan timeout)
+    {
+        EnsureWindows();
+        ArgumentNullException.ThrowIfNull(registry);
+        if (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+
+        var recovered = new List<JobSessionRecoveryObservation>();
+        foreach (var session in registry.ReadUnfencedJobSessions())
+        {
+            if (session.RecoveryBlocked)
+                throw new InvalidOperationException(
+                    $"Job session {session.JobSessionId} requires manual recovery review: {session.RecoveryBlockReason}");
+
+            var expectedName = BuildJobObjectName(registry.HostId, session.JobSessionId);
+            if (!StringComparer.Ordinal.Equals(session.JobObjectName, expectedName))
+            {
+                const string reason = "The journal Job Object name does not match its host/session identity.";
+                registry.RecordJobSessionRecoveryBlocked(
+                    session.JobSessionId, session.JobObjectName, reason);
+                throw new InvalidDataException(reason);
+            }
+
+            using var oldJob = Native.OpenJobObjectW(
+                JobObjectQuery | JobObjectTerminate | Synchronize, false, session.JobObjectName);
+            string disposition;
+            if (oldJob.IsInvalid)
+            {
+                var error = Marshal.GetLastWin32Error();
+                if (error != ErrorFileNotFound)
+                    throw new Win32Exception(error, "Could not open the previous supervisor Job Object.");
+
+                disposition = "object-absent-after-owner-exit";
+            }
+            else
+            {
+                if (session.WasStarted)
+                {
+                    if (!Native.QueryInformationJobObject(oldJob, JobObjectExtendedLimitInformation,
+                            out var information, (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
+                        throw new Win32Exception(Marshal.GetLastWin32Error());
+
+                    var observedFlags = information.BasicLimitInformation.LimitFlags;
+                    if (observedFlags != session.LimitFlags ||
+                        (observedFlags & RequiredJobLimitFlags) != RequiredJobLimitFlags ||
+                        (observedFlags & (BreakawayOk | SilentBreakawayOk)) != 0)
+                    {
+                        const string reason = "The abandoned Job Object containment policy differs from its journaled policy.";
+                        registry.RecordJobSessionRecoveryBlocked(
+                            session.JobSessionId, session.JobObjectName, reason);
+                        throw new InvalidDataException(reason);
+                    }
+                }
+
+                var wait = Native.WaitForSingleObject(oldJob, 0);
+                if (wait != WaitObject0)
+                {
+                    if (!Native.TerminateJobObject(oldJob, 0xE004))
+                        throw new Win32Exception(Marshal.GetLastWin32Error(),
+                            "Could not terminate the abandoned Job Object.");
+                    wait = Native.WaitForSingleObject(oldJob, (uint)timeout.TotalMilliseconds);
+                }
+
+                if (wait == WaitTimeout)
+                    throw new TimeoutException("The abandoned Job Object did not become signaled before timeout.");
+                if (wait != WaitObject0)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "The abandoned Job Object completion wait failed.");
+
+                disposition = session.WasStarted
+                    ? "terminated-and-signaled"
+                    : "reserved-session-terminated-and-signaled";
+            }
+
+            var observedAt = DateTimeOffset.UtcNow;
+            registry.RecordJobSessionCrashRecovered(
+                session.JobSessionId, session.JobObjectName, disposition, observedAt);
+            recovered.Add(new JobSessionRecoveryObservation(
+                session.JobSessionId, session.JobObjectName, disposition, observedAt));
+        }
+
+        return recovered;
+    }
+
+    public static bool WaitForProcessIncarnationExit(
+        uint processId, long creationFileTime, TimeSpan timeout)
+    {
+        EnsureWindows();
+        if (timeout < TimeSpan.Zero || timeout.TotalMilliseconds > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+
+        using var process = Native.OpenProcess(
+            Synchronize | ProcessQueryLimitedInformation, false, processId);
+        if (process.IsInvalid)
+        {
+            var error = Marshal.GetLastWin32Error();
+            if (error == ErrorInvalidParameter) return true;
+            throw new Win32Exception(error, "Could not reopen the admitted process incarnation.");
+        }
+
+        if (!Native.GetProcessTimes(process, out var creation, out _, out _, out _))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        if (creation.Value != creationFileTime) return true;
+
+        var wait = Native.WaitForSingleObject(process, (uint)timeout.TotalMilliseconds);
+        if (wait == WaitObject0) return true;
+        if (wait == WaitTimeout) return false;
+        if (wait == WaitFailed) throw new Win32Exception(Marshal.GetLastWin32Error());
+        throw new InvalidOperationException("Unexpected process-incarnation wait result.");
+    }
+
+    private static string BuildJobObjectName(string hostId, Guid sessionId) =>
+        $@"Local\MysticOSSupervisor.Job.{hostId}.{sessionId:N}";
 
     public bool VerifyContainmentPolicy()
     {
@@ -255,6 +400,8 @@ public sealed class AdmittedProcess
     internal ProcessSnapshot Snapshot() => new(ProcessId, CreationFileTime, LaunchGeneration);
 }
 public sealed record ProcessSnapshot(uint ProcessId, long CreationFileTime, long LaunchGeneration);
+public sealed record JobSessionRecoveryObservation(
+    Guid JobSessionId, string JobObjectName, string Disposition, DateTimeOffset ObservedAt);
 public sealed record FenceObservation(Guid JobSessionId, string JobObjectHandleValue, long ClosedLaunchGeneration,
     IReadOnlyList<ProcessSnapshot> Processes, DateTimeOffset ObservedAt);
 
@@ -308,6 +455,12 @@ internal static class Native
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     internal static extern SafeJobHandle CreateJobObjectW(IntPtr attributes, string? name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern SafeJobHandle OpenJobObjectW(uint desiredAccess,
+        [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, string name);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern SafeKernelHandle OpenProcess(uint desiredAccess,
+        [MarshalAs(UnmanagedType.Bool)] bool inheritHandle, uint processId);
     [DllImport("kernel32.dll", SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool SetInformationJobObject(SafeJobHandle job, uint infoClass,
