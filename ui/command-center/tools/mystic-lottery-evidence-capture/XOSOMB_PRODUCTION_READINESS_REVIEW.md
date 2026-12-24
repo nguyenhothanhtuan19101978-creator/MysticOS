@@ -393,3 +393,17 @@ Operator-supplied read-only Windows 10 Pro output reports:
 **Interpretation:** no explicit non-builtin or `NT SERVICE\\...` account was returned by these filters, but the 20 blank-account services remain unresolved and must not be classified as built-in or harmless. Their service names, state, PID and executable configuration were not included in the supplied output. This is not a complete service identity clearance. No service configuration or account was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: enumerate the 20 services with empty StartName and inspect their service configuration (name, state, start mode, PID, PathName, service type and associated registry ImagePath/ServiceDll where applicable), read-only. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 empty-StartName per-user service review (2026-12-24)
+
+Operator-supplied read-only Windows 10 Pro output enumerated all 20 services whose `Win32_Service.StartName` was empty. All 20 names have the per-user service-instance suffix `_6e032`; their display names identify Windows per-user services (Agent Activation Runtime, GameDVR/Broadcast, Bluetooth User Support, Capture, Clipboard, Connected Devices Platform, ConsentUX, CredentialEnrollmentManager, DeviceAssociationBroker, DevicePicker, DevicesFlow, LxssManagerUser, Messaging, OneSync, PimIndexMaintenance, PrintWorkflow, Udk, Unistore, UserData and Windows Push Notifications).
+
+- All 20 reported executable command lines point to `C:\\Windows\\System32\\svchost.exe` or, for the stopped CredentialEnrollmentManager instance, `C:\\Windows\\System32\\CredentialEnrollmentManager.exe`.
+- Four instances were running: `cbdhsvc_6e032` (PID 8784), `CDPUserSvc_6e032` (PID 3652), `OneSyncSvc_6e032` (PID 15732) and `WpnUserService_6e032` (PID 3516). The other 16 were stopped with PID 0.
+- The listed instances use Manual or Auto start modes. The supplied `ServiceType=Unknown` values are retained as reported and are not interpreted as proof of an unknown executable or service implementation.
+- The instance suffix and display names are consistent with Windows per-user service instances, which explains why a blank StartName appeared in this inventory. However, the output does not establish the effective security token/owner of the four running service processes, their template-service configuration, service SID settings, loaded modules, or access to any eventual protected Data Root.
+
+This narrows the 20 blank-StartName entries to Windows per-user service instances by their names and reported image paths. It does not establish that their runtime tokens cannot write to protected paths, and it does not complete the delegated-writer inventory. No service, process, account, registry value, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** Next bounded step: read-only resolve the four running instance PIDs to process owner, parent process, command line and loaded modules; then inspect the corresponding unsuffixed per-user service template configuration and service SID settings. Do not stop or reconfigure these Windows services. No Data Root is approved; production readiness remains **BLOCKED**.
