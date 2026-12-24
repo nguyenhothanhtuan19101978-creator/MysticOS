@@ -226,3 +226,16 @@ Extended the explicit Windows smoke mode to query the configured Job Object limi
 The operator ran the updated Release build and `--windows-job-smoke` on M1 (Windows 10 Pro x64). Reported result: build PASS with zero warnings/errors; Job Object assignment, suspended launch, no-breakaway policy, child inheritance, launch-gate closure, Job Object termination observation, retained process identity and incarnation-registry durability all PASS.
 
 This closes the M1 verification of the durable incarnation-registry and Job Object containment-probe source slices. It does **not** satisfy the full P1-A2 contract. Production service hosting, launch-broker IPC, full failure/race/handle-lifetime acceptance, durable crash recovery/reconstruction, signed fence evidence and delegated-writer reconciliation remain unimplemented or unverified. P1 remains OPEN / NOT PASS; production remains BLOCKED.
+
+
+## 14. P1-A2 dedicated Windows service-host source slice — 2026-12-24
+
+The operator approved the dedicated virtual service account identity `NT SERVICE\\MysticOSSupervisor` for the supervisor host. Added `WindowsSupervisorServiceHost.cs` and a `--service` entry mode in `Program.cs`.
+
+The host registers with the Windows Service Control Manager, validates that its effective account name is exactly the dedicated virtual service account, requires the pre-provisioned journal directory under `%ProgramData%\\MysticOS\\Supervisor` to exist and not be a reparse point, opens the durable incarnation registry, creates and verifies its private no-breakaway Job Object, and reports SCM lifecycle states. On STOP/SHUTDOWN it closes launch admission, terminates the owned Job Object, waits for completion/retained process handles through the existing adapter, and records the fence observation. Startup fails closed if identity, journal path, registry or Job Object policy validation fails.
+
+**Deployment boundary:** this is source only. No Windows service was created, installed, started, stopped or reconfigured. No virtual account, service SID type, ProgramData directory, ACL, registry, signing key or runtime configuration was provisioned. The service host deliberately refuses to create its journal directory; deployment must separately provision and review its ownership/ACL before installation.
+
+**Remaining P1-A2 work:** authenticated launch-broker IPC and a reviewed coordinator client identity are not implemented. No production worker allowlist or launch policy exists, so this host currently owns an empty Job Object session and cannot admit production workers. Broker authorization must not be guessed from the service account decision; it requires the exact coordinator/client SID and a bounded executable/scope policy. Crash recovery, signed fence evidence, child/delegated-writer reconciliation and the full Windows acceptance matrix also remain open.
+
+This source slice has not yet been built or exercised as an SCM service on M1. Existing manual Job Object smoke results remain valid only for the previously tested probe. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.**
