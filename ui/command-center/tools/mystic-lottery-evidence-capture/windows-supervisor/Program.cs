@@ -5,7 +5,7 @@ using MysticOS.WindowsSupervisor;
 if (args.Length == 2 && args[0] == "--job-child-probe")
 {
     var inJob = WindowsJobSession.IsCurrentProcessInJob();
-    File.WriteAllText(args[1], JsonSerializer.Serialize(new
+    File.WriteAllText(probePath, JsonSerializer.Serialize(new
     {
         processId = Environment.ProcessId,
         isInJob = inJob
@@ -17,7 +17,8 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
 {
     var parentInJob = WindowsJobSession.IsCurrentProcessInJob();
     var breakawayDenied = WindowsJobSession.VerifyBreakawayIsDenied();
-    var childMarker = args[1] + ".child";
+    var probePath = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(args[1]));
+    var childMarker = probePath + ".child";
     var executable = Environment.ProcessPath
         ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
     var start = new ProcessStartInfo(executable)
@@ -80,8 +81,9 @@ try
 
         var executable = Environment.ProcessPath
             ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
+        var probeToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(probePath));
         var worker = session.LaunchSuspendedThenResume(
-            executable, $"--job-descendant-probe \\"{probePath}\\"");
+            executable, $"--job-descendant-probe {probeToken}");
         if (!session.WaitForProcessExit(worker, TimeSpan.FromSeconds(15)))
             throw new TimeoutException("The admitted Job Object probe did not exit.");
         if (!File.Exists(probePath))
