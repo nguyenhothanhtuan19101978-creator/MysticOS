@@ -906,3 +906,17 @@ This inventory identifies a concrete third-party LocalSystem boundary (UltraView
 The M1 offline backup/checksum/isolated restore drill remains PASS only within its previously recorded test boundary. The object-store directory-entry sync remains `not-provided`, and host-power-loss durability remains `not-proven`. No production composition root, service, scheduler, endpoint, live capture or research ingestion was enabled by this inventory.
 
 **Production readiness remains BLOCKED.** No production or live-capture authorization is implied by this documentation update.
+
+## P1 — M1 minimum Windows writer-fencing implementation contract (2026-12-24)
+
+Created `P1_M1_MINIMUM_WINDOWS_WRITER_FENCING_IMPLEMENTATION_CONTRACT.md` on `main` to convert the existing .36 supervisor design and .36-B source reconciliation into one bounded implementation sequence:
+
+- **P1-A:** dedicated MysticOS Windows Supervisor, durable process-incarnation identity, serialized controlled launch, supervisor-owned no-breakaway Job Object and signed fail-closed fencing evidence.
+- **P1-B:** UltraViewer is optional and excluded from MysticOS protected writer windows. The contract requires service-process, descendant and handle reconciliation plus an enforceable no-restart/no-relaunch exclusion for the entire window. No UltraViewer service/configuration change is authorized by this documentation update.
+- **P1-C:** integrate a typed OS-fencing result into the existing quiescence freeze path. The coordinator may issue its opaque freeze capability only after application lease drain and verified request-bound `FENCED_COMPLETE`.
+
+**Host trust boundary:** M1's Data Root grants SYSTEM FullControl. A Job Object cannot contain unrelated LocalSystem services, and the current ACL cannot distinguish them. The minimum same-host profile therefore explicitly assumes the Windows kernel, supervisor and LocalSystem/administrator host boundary are trusted. This is a residual assumption, not proof that every LocalSystem process is harmless or unable to write. If protection against an arbitrary/compromised LocalSystem process is required, same-host P1 cannot pass; a separately controlled VM/host boundary is required.
+
+This is a documentation/contract milestone only. No source runtime, service, Job Object, ACL, process, registry, task, firewall, storage or production setting was changed. No Windows integration test was run by this documentation update.
+
+**P1 remains OPEN / NOT PASS. Production readiness remains BLOCKED.** The implementation sequence is P1-A → P1-B → P1-C; final acceptance requires witnessed Windows 10 Pro build 19045 integration on M1. No live capture, scheduler, endpoint or research ingestion is authorized.
