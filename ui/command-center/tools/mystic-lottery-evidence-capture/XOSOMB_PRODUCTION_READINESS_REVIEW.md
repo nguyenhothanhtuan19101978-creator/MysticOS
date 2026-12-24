@@ -951,3 +951,14 @@ The supervisor now reserves a host/session-bound named Job Object in the hash-ch
 Operator-supplied M1 Windows 10 Pro output now verifies this crash-recovery source slice: Release build succeeded with 0 warnings and 0 errors; all prior Job Object/registry smoke markers passed; and the extended `WINDOWS_JOB_CRASH_RECOVERY=PASS` marker passed. This is host verification of the supervisor-owned Job Object crash-recovery probe, not SCM service integration. No service was installed/configured/started/stopped/reconfigured, and no service account, ProgramData directory, ACL, registry or production runtime setting was changed.
 
 This slice verifies only recovery for processes admitted through the supervisor-owned Job Object. It does not close external/delegated-writer paths, SCM integration, signed fencing evidence or P1-C coordinator gating. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
+
+
+## P1-A2 — current-main coordinator integration and launch-boundary reconciliation (2026-12-24)
+
+Current source inspection confirms the application coordinator wrappers are implemented for direct capture, runtime capture, XOSOMB execution and nested XOSOMB object publication. The source-coverage test contains source-symbol maps for all 29 participants and eight operation policies. These are source-state findings; this update does not claim a fresh TypeScript test or full feature-suite execution.
+
+Production composition remains absent in the reviewed source. The canonical quiescence bootstrap opens only the control-plane database and explicitly constructs no evidence adapters or registers no route, scheduler or Worker. The Worker runtime factory is library code; the reviewed repository does not establish an application composition root constructing the real persistence adapters and Worker runtime as an M1-owned process. The native supervisor SCM host recovers previous Job Objects and creates a new empty Job Object session; it does not yet launch the Node coordinator/runtime or expose an authenticated launch broker.
+
+This blocks a safe broker implementation until the exact production entrypoint, worker process identity, executable file-identity policy, bounded args/environment/scope, and coordinator client token SID are established. The approved NT SERVICE\MysticOSSupervisor identity is the supervisor identity only; it does not determine the worker identity or coordinator SID. No arbitrary executable relay or guessed SID is accepted.
+
+The M1 Release build and Job Object crash-recovery smoke remain PASS for the native supervisor slice only. No service installation/SCM runtime test, production composition, route, scheduler, live capture, ACL, registry or runtime configuration change was performed. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
