@@ -38,7 +38,7 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
     using var childResult = JsonDocument.Parse(File.ReadAllText(childMarker));
     var childPid = childResult.RootElement.GetProperty("processId").GetInt32();
     var childInJob = childResult.RootElement.GetProperty("isInJob").GetBoolean();
-    File.WriteAllText(probePath, JsonSerializer.Serialize(new
+    File.WriteAllText(descendantProbePath, JsonSerializer.Serialize(new
     {
         parentProcessId = Environment.ProcessId,
         parentInJob,
