@@ -897,3 +897,10 @@ Ten focused unit-test cases are present for the positive path and core rejection
 **Integration limitation confirmed from current source:** `LotteryEvidenceCaptureQuiescenceCoordinator.waitForDrain()` currently transitions `FREEZING → FROZEN` and issues its capability immediately after application lease count reaches zero. The new protocol verifier is not wired into that method. Therefore current `FROZEN` remains application-lease quiescence only; it does not prove Windows process or delegated-writer fencing. P1-C must move capability issuance behind the verified OS-fencing result while preserving schema-v3 state/leases/receipts.
 
 No service, Job Object, process, ACL, registry, task, firewall, Data Root or production runtime setting was modified. P1-A2/A3, P1-B and P1-C remain **OPEN / NOT PASS**. Production readiness remains **BLOCKED**.
+
+
+### P1-A2 — initial Windows-native Job Object source slice (2026-12-24)
+
+Added the isolated .NET 8 x64 helper project under `windows-supervisor/` in the evidence-capture tool directory. The adapter implements suspended process creation, Job Object assignment before resume, retained process-handle creation-time capture, serialized launch-gate closure, Job Object termination/completion wait and a manually invoked Windows smoke mode. Breakaway flags are not enabled; handle inheritance is disabled.
+
+This is source-only progress. The durable incarnation registry, service host, signed evidence persistence, child/delegated-writer reconciliation, crash recovery and full Windows acceptance matrix remain unimplemented. No M1 service/configuration/ACL/registry change was made. The helper has not yet been built or executed on M1. **P1-A2 OPEN / UNVERIFIED; P1 OPEN / NOT PASS; production BLOCKED.**
