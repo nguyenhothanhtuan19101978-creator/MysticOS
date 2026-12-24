@@ -197,3 +197,18 @@ The initial adapter creates a private Job Object with `JOB_OBJECT_LIMIT_KILL_ON_
 The explicit `--windows-job-smoke` mode is a host-only integration probe; it is never run as part of normal application startup. No NuGet dependencies, Windows service installation, service-control operation, ACL change, registry change or runtime activation is included.
 
 **This is an A2 foundation slice, not completion of P1-A2.** It does not yet provide the durable incarnation registry, a production service host, a signed evidence bundle, child/delegated writer reconciliation, launch-broker IPC, restart/crash recovery or the full required Windows acceptance matrix. The smoke probe has not yet been built or run on M1. Treat all host behavior as UNVERIFIED until the M1 build and explicit smoke run succeed. P1 remains OPEN / NOT PASS; production remains BLOCKED.
+
+
+## 11. P1-A2 durable process-incarnation registry — source slice (2026-12-24)
+
+Added `windows-supervisor/WindowsProcessIncarnationRegistry.cs` and connected it to `WindowsJobSession`.
+
+- The append-only JSONL journal uses monotonic sequence numbers and a SHA-256 hash chain; reopening verifies the complete journal and rejects truncated, malformed, unknown or discontinuous records.
+- The journal host ID is derived from read-only Windows `MachineGuid`; the raw value is not persisted. Boot-session identity is derived from `GetTickCount64` and a rounded UTC boot-time estimate. A changed identity is recorded as a new boot-session event.
+- Every supervisor open receives a new instance UUID. Launch generations are reserved and flushed before process creation. Process admission is flushed after Job Object assignment and handle-derived creation FILETIME capture, but before `ResumeThread`.
+- Launch-abort records are written after termination is observed. A `job-fenced` record is written only after Job Object completion and all retained process handles are signaled.
+- The smoke mode reopens the journal and checks host/boot identity, supervisor-instance change, launch generation, admission and fence records.
+
+**Durability boundary:** the journal path is explicit and must be absolute; its parent directory must already exist. No production path, ACL or service identity is selected. `Flush(true)` is not proof of NTFS directory-entry or host-power-loss durability. Boot identity uses a rounded UTC estimate and may conservatively fail closed after a material clock adjustment.
+
+**Verification pending:** the updated project has not yet been rebuilt or smoke-tested on M1. This is a source implementation slice only, not the complete P1-A2 service host/broker/recovery implementation. P1 remains OPEN / NOT PASS; production remains BLOCKED.
