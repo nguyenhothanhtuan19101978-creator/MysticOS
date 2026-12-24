@@ -1,0 +1,170 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+
+namespace MysticOS.WindowsSupervisor;
+
+public static class WindowsSupervisorServiceHost
+{
+    public const string ServiceName = "MysticOSSupervisor";
+    private const uint ServiceWin32OwnProcess = 0x00000010;
+    private const uint ServiceStartPending = 0x00000002;
+    private const uint ServiceRunning = 0x00000004;
+    private const uint ServiceStopPending = 0x00000003;
+    private const uint ServiceStopped = 0x00000001;
+    private const uint ServiceAcceptStop = 0x00000001;
+    private const uint ServiceAcceptShutdown = 0x00000004;
+    private const uint ServiceControlStop = 0x00000001;
+    private const uint ServiceControlShutdown = 0x00000005;
+    private const uint ServiceControlInterrogate = 0x00000004;
+    private static readonly ServiceMainCallback ServiceMainRoot = ServiceMain;
+    private static readonly HandlerExCallback HandlerRoot = Handler;
+    private static readonly ManualResetEvent StopRequested = new(false);
+    private static IntPtr statusHandle;
+    private static ServiceStatus status;
+
+    public static int Run()
+    {
+        if (!OperatingSystem.IsWindows())
+            return 3;
+
+        var table = new[]
+        {
+            new ServiceTableEntry { ServiceName = ServiceName, ServiceProc = ServiceMainRoot },
+            new ServiceTableEntry { ServiceName = null, ServiceProc = null }
+        };
+
+        if (!Native.StartServiceCtrlDispatcherW(table))
+        {
+            var error = Marshal.GetLastWin32Error();
+            Console.Error.WriteLine($"WINDOWS_SERVICE_DISPATCHER=FAILED:{error}");
+            return error == 1063 ? 2 : 1;
+        }
+
+        return 0;
+    }
+
+    private static void ServiceMain(uint argumentCount, IntPtr arguments)
+    {
+        statusHandle = Native.RegisterServiceCtrlHandlerExW(ServiceName, HandlerRoot, IntPtr.Zero);
+        if (statusHandle == IntPtr.Zero)
+            return;
+
+        SetStatus(ServiceStartPending, 0, 30_000, 1);
+        try
+        {
+            var identity = WindowsIdentity.GetCurrent().Name;
+            if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
+                throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
+
+            var journalDirectory = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "MysticOS", "Supervisor");
+            EnsureExistingPrivateDirectory(journalDirectory);
+            var journalPath = Path.Combine(journalDirectory, "incarnations.jsonl");
+
+            using var registry = new WindowsProcessIncarnationRegistry(journalPath);
+            using var session = new WindowsJobSession(registry);
+            if (!session.VerifyContainmentPolicy())
+                throw new InvalidOperationException("The supervisor Job Object policy is not compliant.");
+
+            SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
+            StopRequested.WaitOne();
+
+            SetStatus(ServiceStopPending, 0, 30_000, 1);
+            session.CloseLaunchGate();
+            session.TerminateAndObserve(TimeSpan.FromSeconds(25));
+            SetStatus(ServiceStopped, 0, 0, 0);
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"WINDOWS_SUPERVISOR_SERVICE=FAILED:{error.GetType().Name}:{error.Message}");
+            SetStatus(ServiceStopped, 0, 0, error is Win32Exception win32 ? (uint)win32.NativeErrorCode : 1);
+        }
+    }
+
+    private static uint Handler(uint control, uint eventType, IntPtr eventData, IntPtr context)
+    {
+        switch (control)
+        {
+            case ServiceControlStop:
+            case ServiceControlShutdown:
+                StopRequested.Set();
+                return 0;
+            case ServiceControlInterrogate:
+                if (statusHandle != IntPtr.Zero)
+                    Native.SetServiceStatus(statusHandle, ref status);
+                return 0;
+            default:
+                return 120;
+        }
+    }
+
+    private static void SetStatus(uint state, uint acceptedControls, uint waitHint, uint win32ExitCode)
+    {
+        status = new ServiceStatus
+        {
+            ServiceType = ServiceWin32OwnProcess,
+            CurrentState = state,
+            ControlsAccepted = acceptedControls,
+            Win32ExitCode = win32ExitCode,
+            ServiceSpecificExitCode = 0,
+            CheckPoint = state is ServiceStartPending or ServiceStopPending ? status.CheckPoint + 1 : 0,
+            WaitHint = waitHint
+        };
+        if (statusHandle != IntPtr.Zero && !Native.SetServiceStatus(statusHandle, ref status))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    private static void EnsureExistingPrivateDirectory(string path)
+    {
+        if (!Directory.Exists(path))
+            throw new DirectoryNotFoundException("The supervisor journal directory must be provisioned before service installation.");
+
+        var info = new DirectoryInfo(path);
+        if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
+            throw new UnauthorizedAccessException("The supervisor journal directory must not be a reparse point.");
+    }
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate void ServiceMainCallback(uint argumentCount, IntPtr arguments);
+
+    [UnmanagedFunctionPointer(CallingConvention.Winapi)]
+    private delegate uint HandlerExCallback(uint control, uint eventType, IntPtr eventData, IntPtr context);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct ServiceTableEntry
+    {
+        [MarshalAs(UnmanagedType.LPWStr)]
+        public string? ServiceName;
+        [MarshalAs(UnmanagedType.FunctionPtr)]
+        public ServiceMainCallback? ServiceProc;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct ServiceStatus
+    {
+        public uint ServiceType;
+        public uint CurrentState;
+        public uint ControlsAccepted;
+        public uint Win32ExitCode;
+        public uint ServiceSpecificExitCode;
+        public uint CheckPoint;
+        public uint WaitHint;
+    }
+
+    private static class Native
+    {
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool StartServiceCtrlDispatcherW([In] ServiceTableEntry[] serviceTable);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        internal static extern IntPtr RegisterServiceCtrlHandlerExW(
+            string serviceName, HandlerExCallback handler, IntPtr context);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool SetServiceStatus(IntPtr serviceStatusHandle, ref ServiceStatus serviceStatus);
+    }
+}
