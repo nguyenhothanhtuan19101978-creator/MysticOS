@@ -532,3 +532,19 @@ This establishes that the four files at the resolved System32 paths had valid Mi
 This is bounded evidence for these four DLLs only. It does not establish full Windows integrity, effective service-token permissions, absence of other delegated writers, or successful process fencing. No service, process, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** The required delegated-writer inventory and witnessed Windows integration proof that the old process incarnation and every inventoried delegated writer cannot continue writing before freeze-owner takeover/admission recovery are still outstanding. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 Windows Component Store health check (2026-12-24)
+
+Operator-supplied read-only DISM output from Machine 1 reports:
+
+- Windows image version: `10.0.19045.7943`.
+- DISM tool version: `10.0.19041.3636`.
+- `DISM /Online /Cleanup-Image /CheckHealth`: completed successfully; “No component store corruption detected.”
+- `DISM /Online /Cleanup-Image /ScanHealth`: completed successfully; “No component store corruption detected.”
+
+This is positive evidence that DISM did not detect component-store corruption at inspection time. Both commands are diagnostic only; no repair operation was run. This result does not prove that every Windows file is intact, validate all service binaries, establish effective service-token permissions, enumerate all delegated writers, or demonstrate process-incarnation fencing. It is consistent with the previously recorded valid Microsoft Authenticode signatures and hashes for the four loaded per-user service DLLs, but does not independently verify those files.
+
+No service, process, registry value, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** The delegated-writer inventory and witnessed Windows integration proof that the old process incarnation and every inventoried delegated writer cannot continue writing before freeze-owner takeover/admission recovery remain outstanding. No Data Root is approved; production readiness remains **BLOCKED**.
