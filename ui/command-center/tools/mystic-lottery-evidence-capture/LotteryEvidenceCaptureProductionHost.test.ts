@@ -107,6 +107,23 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
         },
       }),
     ).toThrow("auditDatabase must be a non-empty relative path");
+
+    expect(() =>
+      parseLotteryEvidenceCaptureProductionConfig({
+        ...config,
+        paths: {
+          ...config.paths,
+          auditDatabase: "audit/../audit/events.sqlite",
+        },
+      }),
+    ).toThrow("auditDatabase must not contain absolute, dot or traversal path segments");
+
+    expect(() =>
+      parseLotteryEvidenceCaptureProductionConfig({
+        ...config,
+        dataRoot: "relative-data-root",
+      }),
+    ).toThrow("Production config schema is invalid or unsupported");
   });
 
   it("rejects unknown configuration fields and unsafe lease timing", async () => {
