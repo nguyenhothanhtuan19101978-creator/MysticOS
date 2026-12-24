@@ -407,3 +407,18 @@ Operator-supplied read-only Windows 10 Pro output enumerated all 20 services who
 This narrows the 20 blank-StartName entries to Windows per-user service instances by their names and reported image paths. It does not establish that their runtime tokens cannot write to protected paths, and it does not complete the delegated-writer inventory. No service, process, account, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: read-only resolve the four running instance PIDs to process owner, parent process, command line and loaded modules; then inspect the corresponding unsuffixed per-user service template configuration and service SID settings. Do not stop or reconfigure these Windows services. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 per-user service runtime identity checkpoint (2026-12-24)
+
+Operator-supplied read-only Windows 10 Pro output resolved the four running per-user service instance PIDs identified in the preceding checkpoint:
+
+- PIDs 8784 (`cbdhsvc`), 3652 (`CDPUserSvc`), 15732 (`OneSyncSvc`) and 3516 (`WpnUserService`) all reported process owner `ADMIN\\Admin`, parent `services.exe` PID 668, and image `C:\\Windows\\system32\\svchost.exe`.
+- Their command lines identify the expected service host groups: `ClipboardSvcGroup` for cbdhsvc and `UnistackSvcGroup` for the other three. The command line did not include `-s OneSyncSvc` for PID 15732.
+- The unsuffixed template registry query reported `ObjectName=LocalSystem` and `ServiceSidType=1` for `cbdhsvc`, `CDPUserSvc` and `WpnUserService`; their ServiceDll values were respectively `cbdhsvc.dll`, `CDPUserSvc.dll` and `WpnUserService.dll` under `C:\\Windows\\System32`.
+- The `OneSyncSvc` template query returned blank `ObjectName` and `ServiceSidType`, with `APHostService.dll` as its reported ServiceDll. This template needs further read-only resolution; do not infer its effective token from the blank registry values.
+- The process-owner result (`ADMIN\\Admin`) differs from the template `ObjectName=LocalSystem` values for three services. These are distinct observations (process owner vs. template registry configuration); the output alone does not resolve per-service impersonation, service SID/token details, or effective access rights.
+
+This checkpoint narrows process ancestry, process ownership and template image/DLL metadata for the four running per-user instances. It does not establish their effective per-service access tokens or whether they can write to a future protected Data Root. No service, process, registry value, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** Next bounded step: inspect the actual service instance and template configuration via read-only SCM queries (including service SID configuration and required privileges) and verify signatures of the four referenced System32 DLLs. Resolve the OneSyncSvc blank template fields without modifying them. No Data Root is approved; production readiness remains **BLOCKED**.
