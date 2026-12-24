@@ -826,3 +826,24 @@ The drill copied the backup database files into a separate scratch tree, verifie
 **Scope limitations:** this is not a coordinated live-runtime backup, a cross-host failover test, a process-fencing test, or a host-power-loss / NTFS directory-entry durability test. The backup was taken while the scoped preflight reported zero matching processes, running services and running tasks; that point-in-time scoped scan is not proof that every external or delegated writer was absent. The earlier object-store capability report remains `directoryEntrySync=not-provided` and `hostPowerLossDurability=not-proven`.
 
 **Disposition:** M1 offline baseline backup, checksum verification and isolated restore drill are **PASS within the reported test boundary**. They do not close P1 Windows process/delegated-writer fencing or P2 durability acceptance. Production readiness remains **BLOCKED**. No service, scheduler, endpoint, research ingestion or live capture was activated by these steps.
+
+
+## Machine 1 — scoped process inventory and open-files query limitation (2026-12-24)
+
+The operator supplied a read-only scoped inventory from the selected Data Root `F:\\MysticOS-Data\\capture`:
+
+- Data Root exists; coordinator, ledger and audit SQLite files exist; object-store directory exists.
+- The inventory ran in 32-bit PowerShell on 64-bit Windows and reported 206 processes, 288 services and 244 scheduled tasks.
+- Matches for the scoped patterns (`MysticOS`, `Lottery`, `XOSOMB`, `EvidenceCapture`, and the selected Data Root path) were 0 processes, 0 services and 0 tasks.
+- A separate preflight confirmed native 64-bit PowerShell is available. `handle.exe` was not found; `openfiles.exe` and Resource Monitor are present.
+
+The operator then ran `openfiles /query /fo csv /v`. Windows reported that the global `maintain objects list` flag must be enabled to see locally opened files. The query also returned `Access is denied` for remote open files. Therefore:
+- Local open-file/handle inventory was **not obtained**.
+- Remote open-file inventory was **not obtained**.
+- The result does not establish absence of local handles, remote handles, processes with inherited access, brokered/delegated writers, or external services.
+
+No global object-list tracking was enabled, no reboot was requested, no additional utility was installed, and no process, service, task, registry, ACL, firewall, storage or production setting was changed. Do not interpret the zero-match name/path scan as proof that all writers are absent or fenced.
+
+The operator also reported `M_CHECKHEALTH_EXIT=740`; this record does not treat that code as a completed DISM health assessment or as evidence relevant to P1. No DISM repair or service change is authorized by this inventory.
+
+**P1 remains OPEN / NOT PASS.** Actual protected-path access and delegated-writer inventory, followed by witnessed Windows process-incarnation fencing, remain outstanding. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
