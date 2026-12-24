@@ -12,7 +12,6 @@ public sealed class WindowsJobSession : IDisposable
     private const uint KillOnJobClose = 0x00002000;
     private const uint WaitObject0 = 0;
     private const uint WaitTimeout = 0x00000102;
-    private const uint Infinite = 0xFFFFFFFF;
     private readonly object gate = new();
     private readonly SafeJobHandle job;
     private readonly List<AdmittedProcess> processes = [];
@@ -69,7 +68,7 @@ public sealed class WindowsJobSession : IDisposable
                 if (!Native.GetProcessTimes(process, out var creation, out _, out _, out _))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not bind process incarnation.");
                 var generation = checked(++launchGeneration);
-                var record = new AdmittedProcess(info.ProcessId, creation, generation, process);
+                var record = new AdmittedProcess(info.ProcessId, creation.Value, generation, process);
                 if (Native.ResumeThread(thread) == uint.MaxValue)
                     throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
                 processes.Add(record);
@@ -106,9 +105,11 @@ public sealed class WindowsJobSession : IDisposable
         {
             ThrowIfDisposed();
             launchClosed = true;
-            if (!Native.TerminateJobObject(job, 0xE002))
+            var wait = Native.WaitForSingleObject(job, 0);
+            if (wait != WaitObject0 && !Native.TerminateJobObject(job, 0xE002))
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "Job termination request failed.");
-            var wait = Native.WaitForSingleObject(job, (uint)timeout.TotalMilliseconds);
+            if (wait != WaitObject0)
+                wait = Native.WaitForSingleObject(job, (uint)timeout.TotalMilliseconds);
             if (wait == WaitTimeout) throw new TimeoutException("Job Object did not become signaled before timeout.");
             if (wait != WaitObject0) throw new Win32Exception(Marshal.GetLastWin32Error(), "Job Object completion wait failed.");
 
