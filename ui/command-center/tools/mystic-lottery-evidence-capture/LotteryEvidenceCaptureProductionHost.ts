@@ -129,11 +129,10 @@ function requireRelativePath(value: unknown, label: string): string {
   }
   const normalized = value.replace(/[\\/]+/g, sep);
   if (
-    normalized === "." ||
-    normalized === ".." ||
-    normalized.startsWith(".." + sep)
+    /^[A-Za-z]:/.test(normalized) ||
+    normalized.split(sep).some((part) => part === "." || part === "..")
   ) {
-    throw new Error(label + " must remain inside the configured Data Root");
+    throw new Error(label + " must not contain absolute, dot or traversal path segments");
   }
   return normalized;
 }
@@ -177,7 +176,9 @@ export function parseLotteryEvidenceCaptureProductionConfig(
     ]) ||
     root.schemaVersion !== 1 ||
     typeof root.dataRoot !== "string" ||
-    !root.dataRoot.trim()
+    root.dataRoot.trim() !== root.dataRoot ||
+    !isAbsolute(root.dataRoot) ||
+    /^(?:\\\\|\/\/)/.test(root.dataRoot)
   ) {
     throw new Error("Production config schema is invalid or unsupported");
   }
