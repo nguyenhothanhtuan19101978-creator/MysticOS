@@ -107,6 +107,7 @@ Allowed request envelopes (exact keys only):
 
 - \`requestId\`: ASCII identifier, at most 64 characters.
 - \`captureAttemptId\`: ASCII identifier, at most 100 characters; durable idempotency remains owned by the existing Worker/ledger.
+- `requestId` must be unique for the lifetime of one Node pipe session. Reuse is fatal before the duplicate command is dispatched; a session is capped at 65,536 requests.
 - Maximum request frame: 8 MiB.
 - UTF-8 decoding is fatal on malformed sequences.
 - Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
