@@ -170,7 +170,8 @@ public sealed class WindowsJobSession : IDisposable
             }
 
             var processWait = Stopwatch.StartNew();
-            foreach (var admitted in registry.ReadJobSessionAdmittedProcesses(session.JobSessionId))
+            var verifiedProcesses = registry.ReadJobSessionAdmittedProcesses(session.JobSessionId);
+            foreach (var admitted in verifiedProcesses)
             {
                 var remaining = timeout - processWait.Elapsed;
                 if (remaining <= TimeSpan.Zero ||
@@ -184,7 +185,7 @@ public sealed class WindowsJobSession : IDisposable
 
             var observedAt = DateTimeOffset.UtcNow;
             registry.RecordJobSessionCrashRecovered(
-                session.JobSessionId, session.JobObjectName, disposition, observedAt);
+                session.JobSessionId, session.JobObjectName, disposition, verifiedProcesses, observedAt);
             recovered.Add(new JobSessionRecoveryObservation(
                 session.JobSessionId, session.JobObjectName, disposition, observedAt));
         }
