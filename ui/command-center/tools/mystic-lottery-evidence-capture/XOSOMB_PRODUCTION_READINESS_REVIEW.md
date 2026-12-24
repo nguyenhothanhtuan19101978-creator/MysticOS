@@ -962,3 +962,14 @@ Production composition remains absent in the reviewed source. The canonical quie
 This blocks a safe broker implementation until the exact production entrypoint, worker process identity, executable file-identity policy, bounded args/environment/scope, and coordinator client token SID are established. The approved NT SERVICE\MysticOSSupervisor identity is the supervisor identity only; it does not determine the worker identity or coordinator SID. No arbitrary executable relay or guessed SID is accepted.
 
 The M1 Release build and Job Object crash-recovery smoke remain PASS for the native supervisor slice only. No service installation/SCM runtime test, production composition, route, scheduler, live capture, ACL, registry or runtime configuration change was performed. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
+
+
+## P1-A2 — Node production composition and native broker status (2026-12-24)
+
+A minimum headless Node production composition is now source-defined. It constructs the general Lottery Evidence Capture Worker and XOSOMB execution Worker in one process and shares the canonical coordinator, durable attempt ledger, append-only audit sink and content-addressed filesystem object store. A strict JSON-lines v1 entrypoint is intended for supervisor-owned inherited stdin/stdout pipes; the Vite Node 24 profile emits \`dist/lottery-capture-worker/worker.mjs\`.
+
+This source slice is not a live-capture enablement. No capture runs at startup; there is no route, scheduler or listener. The pointer-based generation runtime, checkpoint-signing archive and independent anchor are deliberately not enabled without their verified pointer/trust/key/provider prerequisites. The file store continues to report directory-entry sync and host-power-loss durability as not provided/not proven.
+
+The Node-side command contract and native broker launch/admission/stop contract are recorded in [P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md](./P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md). The native Windows service code does not yet implement the broker: no named-pipe server/client-token authentication, fixed release-manifest verification, child stdio relay or distinct worker-token launch is implemented. Running Node under the current supervisor token would collapse the supervisor/worker trust boundary and is not accepted as the final profile.
+
+Exact client and worker SIDs, token provider, executable/bundle/config release digests and Data Root writer ACL are still deployment inputs requiring explicit review and approval. No identity, service, ACL, registry, pipe, process or M1 runtime configuration was provisioned/changed. The new TS source and tests still require local targeted gates and M1 bundle validation. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.**
