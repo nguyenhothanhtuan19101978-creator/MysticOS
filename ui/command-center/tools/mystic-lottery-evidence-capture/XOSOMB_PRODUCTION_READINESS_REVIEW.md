@@ -451,3 +451,12 @@ All four exact paths returned `Test-Path = False`. Exact-name searches in `C:\Wi
 This leaves a material inconsistency between the template registry values and the files present at the expected paths. It is not evidence by itself of tampering, maliciousness, or a broken running service: the search was limited to two directories, and no component-store, servicing, file-redirection, or runtime module-load evidence was collected. Do not repair, restore, copy, register, or replace files based on this observation.
 
 **P1 disposition remains OPEN / NOT PASS.** Further investigation, if authorized, should first establish OS build/architecture and inspect the service host's actually loaded module paths and Windows component-store ownership using read-only methods. Do not terminate or restart service hosts. No service, process, registry, ACL, firewall, storage or production setting was changed. Production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 service-host module check (2026-12-24)
+
+Operator-supplied read-only check reports Windows 10 Pro, version 10.0.19045, build 19045, 64-bit. The four previously inventoried per-user service PIDs (8784, 3652, 15732, 3516) still resolved to processes named `svchost` during this check. Module enumeration produced no matching rows for `cbdh`, `CDP`, `APHost`, or `WpnUser`; no module-enumeration access error was shown.
+
+This is a bounded negative observation, not proof that the services have no DLL modules or that the registry-referenced DLLs are not loaded under another module name/path. The output does not include the complete module lists, service-to-process mapping at the exact sampling instant, or loaded module paths. Thus the four missing expected ServiceDll paths remain unresolved. Do not infer tampering or repair Windows based on this check.
+
+No service or process was stopped/restarted; no registry, ACL, firewall, storage, or production setting was changed. **P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
