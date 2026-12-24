@@ -165,3 +165,20 @@ Mocks and synthetic signatures may test the protocol verifier, but cannot close 
 Out of scope for this contract: stopping or reconfiguring services, changing ACLs, installing a service, provisioning signing keys, enabling live capture/scheduler/endpoint/research ingestion, production composition activation, filesystem durability remediation, cloud archive setup or production approval.
 
 **Current disposition:** implementation contract established; runtime implementation and Windows evidence remain OPEN. Production readiness remains BLOCKED.
+
+## 9. P1-A1 source implementation — 2026-12-24
+
+Added the platform-neutral protocol boundary:
+
+- `WindowsSupervisorWriterFenceProtocol.ts`
+- `WindowsSupervisorWriterFenceProtocol.test.ts`
+
+The request schema binds the coordinator database identity, freeze ID/epoch and FREEZING mode, participant-manifest and lease-inventory digests, zero active-lease count, old process incarnation (including decimal handle-derived Windows FILETIME), new coordinator identity and 32-byte one-time challenge, complete delegated-writer scope IDs/inventory digest, and protected-store identity digest.
+
+The success attestation schema binds the exact canonical request and SHA-256 request digest; supervisor host/boot identity; Job Object and launch-gate generations; containment-policy and admitted/terminated process inventory digests; a FENCED result for every required delegated-writer scope; ordered termination timestamps; and the evidence bundle reference/digest. The verifier requires a trusted Ed25519 authority/key ID and matching SHA-256 SPKI fingerprint. It rejects refusal responses, schema extensions/malformed values, non-zero active lease counts, request/challenge mismatches, incomplete writer-scope results, digest/fingerprint mismatches and invalid signatures. The returned verified payload is detached from the input object and frozen.
+
+**Focused tests authored:** 10 cases. They have not yet been executed on M1; no test PASS is claimed by this source update.
+
+**Critical integration boundary:** the current `LotteryEvidenceCaptureQuiescenceCoordinator.waitForDrain()` implementation changes `FREEZING → FROZEN` and issues its capability as soon as the active lease count reaches zero. This new verifier is not called by that method. Until P1-C changes this control flow, the existing FROZEN capability is only the application-lease drain result and is **not** OS process/delegated-writer fencing evidence. Do not use it as proof of P1.
+
+No Windows service, Job Object, process, ACL, registry, task, firewall, Data Root or runtime composition was changed. P1-A2/A3, P1-B and P1-C remain open. Production readiness remains BLOCKED.
