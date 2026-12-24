@@ -41,3 +41,19 @@ The explicit Windows smoke mode now also:
 - waits for the admitted worker through its retained process handle before completing the fence observation.
 
 These are source-level additions only. They are not host-verified until the updated M1 Release build and smoke mode pass.
+
+
+## M1 verification result — durable registry and Job Object containment (2026-12-24)
+
+Operator supplied the M1 Windows 10 Pro x64 Release build and smoke output:
+- Build succeeded with 0 warnings and 0 errors.
+- `WINDOWS_JOB_OBJECT_ASSIGNMENT=PASS`
+- `WINDOWS_SUSPENDED_LAUNCH=PASS`
+- `WINDOWS_JOB_NO_BREAKAWAY_POLICY=PASS`
+- `WINDOWS_JOB_CHILD_INHERITANCE=PASS`
+- `WINDOWS_LAUNCH_GATE_CLOSE=PASS`
+- `WINDOWS_JOB_TERMINATION_OBSERVED=PASS`
+- `WINDOWS_PROCESS_HANDLE_IDENTITY=PASS`
+- `WINDOWS_INCARNATION_REGISTRY_DURABILITY=PASS`
+
+**Disposition:** the durable-registry and tested Job Object primitive/containment probe slice is verified on M1. This does not complete P1-A2: production Windows service host, launch-broker IPC, durable crash recovery/reconstruction, signed fencing evidence and delegated-writer reconciliation remain open. P1 remains OPEN / NOT PASS; production remains BLOCKED.
