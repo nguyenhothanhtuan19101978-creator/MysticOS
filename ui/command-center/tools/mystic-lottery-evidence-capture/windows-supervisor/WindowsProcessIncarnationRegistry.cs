@@ -86,6 +86,118 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
         Append("job-session-started", new JobSessionRecord(jobSessionId, SupervisorInstanceId, DateTimeOffset.UtcNow));
     }
 
+    public void RecordJobSessionReserved(Guid jobSessionId, string jobObjectName)
+    {
+        EnsureWritable();
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobObjectName);
+        Append("job-session-reserved", new JobSessionReservationRecord(
+            jobSessionId, SupervisorInstanceId, jobObjectName, DateTimeOffset.UtcNow));
+    }
+
+    public void RecordJobSessionStarted(Guid jobSessionId, string jobObjectName, uint limitFlags)
+    {
+        EnsureWritable();
+        ArgumentException.ThrowIfNullOrWhiteSpace(jobObjectName);
+        Append("job-session-started-v2", new JobSessionStartedRecord(
+            jobSessionId, SupervisorInstanceId, jobObjectName, limitFlags, DateTimeOffset.UtcNow));
+    }
+
+    public void RecordJobSessionReservationAborted(Guid jobSessionId, string jobObjectName, string reason)
+    {
+        EnsureWritable();
+        Append("job-session-reservation-aborted", new JobSessionReservationAbortedRecord(
+            jobSessionId, jobObjectName, reason, DateTimeOffset.UtcNow));
+    }
+
+    public void RecordJobSessionCrashRecovered(
+        Guid jobSessionId, string jobObjectName, string disposition, DateTimeOffset observedAt)
+    {
+        EnsureWritable();
+        Append("job-session-crash-recovered", new JobSessionCrashRecoveredRecord(
+            jobSessionId, jobObjectName, disposition, observedAt));
+    }
+
+    public void RecordJobSessionRecoveryBlocked(Guid jobSessionId, string jobObjectName, string reason)
+    {
+        EnsureWritable();
+        Append("job-session-recovery-blocked", new JobSessionRecoveryBlockedRecord(
+            jobSessionId, jobObjectName, reason, DateTimeOffset.UtcNow));
+    }
+
+    public IReadOnlyList<UnfencedJobSession> ReadUnfencedJobSessions()
+    {
+        ThrowIfDisposed();
+        var unresolved = new Dictionary<Guid, UnfencedJobSession>();
+        foreach (var entry in entries)
+        {
+            switch (entry.Kind)
+            {
+                case "job-session-reserved":
+                {
+                    var reservation = DeserializePayload<JobSessionReservationRecord>(entry.Payload);
+                    if (!unresolved.TryAdd(reservation.JobSessionId, new UnfencedJobSession(
+                            reservation.JobSessionId, reservation.JobObjectName, false, 0, false, null)))
+                        throw new InvalidDataException("A Job Object session ID was reserved more than once.");
+                    break;
+                }
+                case "job-session-started-v2":
+                {
+                    var started = DeserializePayload<JobSessionStartedRecord>(entry.Payload);
+                    if (!unresolved.TryGetValue(started.JobSessionId, out var reservation) ||
+                        !StringComparer.Ordinal.Equals(reservation.JobObjectName, started.JobObjectName))
+                        throw new InvalidDataException("A Job Object start record has no matching reservation.");
+                    unresolved[started.JobSessionId] = reservation with
+                    {
+                        WasStarted = true,
+                        LimitFlags = started.LimitFlags
+                    };
+                    break;
+                }
+                case "job-session-started":
+                {
+                    var legacy = DeserializePayload<JobSessionRecord>(entry.Payload);
+                    unresolved[legacy.JobSessionId] = new UnfencedJobSession(
+                        legacy.JobSessionId, string.Empty, true, 0, false, null);
+                    break;
+                }
+                case "job-session-recovery-blocked":
+                {
+                    var blocked = DeserializePayload<JobSessionRecoveryBlockedRecord>(entry.Payload);
+                    if (unresolved.TryGetValue(blocked.JobSessionId, out var previous))
+                        unresolved[blocked.JobSessionId] = previous with
+                        {
+                            RecoveryBlocked = true,
+                            RecoveryBlockReason = blocked.Reason
+                        };
+                    else
+                        unresolved[blocked.JobSessionId] = new UnfencedJobSession(
+                            blocked.JobSessionId, blocked.JobObjectName, true, 0, true, blocked.Reason);
+                    break;
+                }
+                case "job-session-reservation-aborted":
+                {
+                    var aborted = DeserializePayload<JobSessionReservationAbortedRecord>(entry.Payload);
+                    unresolved.Remove(aborted.JobSessionId);
+                    break;
+                }
+                case "job-fenced":
+                {
+                    var fenced = DeserializePayload<JobFenceRecord>(entry.Payload);
+                    unresolved.Remove(fenced.JobSessionId);
+                    break;
+                }
+                case "job-session-crash-recovered":
+                {
+                    var recovered = DeserializePayload<JobSessionCrashRecoveredRecord>(entry.Payload);
+                    unresolved.Remove(recovered.JobSessionId);
+                    break;
+                }
+            }
+        }
+
+        return unresolved.Values.OrderBy(session => session.JobSessionId).ToArray();
+    }
+
     public void RecordProcessAdmitted(Guid jobSessionId, AdmittedProcess process)
     {
         EnsureWritable();
@@ -171,6 +283,11 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
                     case "process-admitted":
                     case "process-launch-aborted":
                     case "job-fenced":
+                    case "job-session-reserved":
+                    case "job-session-started-v2":
+                    case "job-session-reservation-aborted":
+                    case "job-session-crash-recovered":
+                    case "job-session-recovery-blocked":
                         break;
                     default:
                         throw new InvalidDataException($"Unknown incarnation journal event: {entry.Kind}");
@@ -289,6 +406,16 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
     public sealed record SupervisorStartedRecord(Guid SupervisorInstanceId, DateTimeOffset StartedAtUtc);
     public sealed record LaunchReservedRecord(Guid JobSessionId, long Generation, DateTimeOffset ReservedAtUtc);
     public sealed record JobSessionRecord(Guid JobSessionId, Guid SupervisorInstanceId, DateTimeOffset StartedAtUtc);
+    public sealed record JobSessionReservationRecord(
+        Guid JobSessionId, Guid SupervisorInstanceId, string JobObjectName, DateTimeOffset ReservedAtUtc);
+    public sealed record JobSessionStartedRecord(
+        Guid JobSessionId, Guid SupervisorInstanceId, string JobObjectName, uint LimitFlags, DateTimeOffset StartedAtUtc);
+    public sealed record JobSessionReservationAbortedRecord(
+        Guid JobSessionId, string JobObjectName, string Reason, DateTimeOffset AbortedAtUtc);
+    public sealed record JobSessionCrashRecoveredRecord(
+        Guid JobSessionId, string JobObjectName, string Disposition, DateTimeOffset ObservedAtUtc);
+    public sealed record JobSessionRecoveryBlockedRecord(
+        Guid JobSessionId, string JobObjectName, string Reason, DateTimeOffset BlockedAtUtc);
     public sealed record ProcessAdmissionRecord(Guid JobSessionId, Guid SupervisorInstanceId,
         uint ProcessId, long CreationFileTime, long LaunchGeneration, DateTimeOffset AdmittedAtUtc);
     public sealed record ProcessLaunchAbortedRecord(Guid JobSessionId, uint ProcessId,
@@ -300,3 +427,11 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
 public sealed record RegistrySnapshot(string HostId, string BootSessionId,
     Guid SupervisorInstanceId, long LastLaunchGeneration, IReadOnlyList<string> EventKinds,
     int AdmittedProcessCount, int FenceObservationCount);
+
+public sealed record UnfencedJobSession(
+    Guid JobSessionId,
+    string JobObjectName,
+    bool WasStarted,
+    uint LimitFlags,
+    bool RecoveryBlocked,
+    string? RecoveryBlockReason);
