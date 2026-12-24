@@ -664,3 +664,20 @@ The result establishes file existence for the enumerated registry paths at inspe
 No service, process, registry, ACL, firewall, storage or production setting was changed.
 
 **P1 remains OPEN / NOT PASS.** Continue with actual MysticOS protected-path writer inventory and witnessed Windows process/delegated-writer fencing evidence. SFC remains deferred and is not a MysticOS blocker. Production readiness remains **BLOCKED**.
+
+
+## Machine 1 — ServiceDll registry-to-SCM identity reconciliation (2026-12-24)
+
+Operator-supplied read-only PowerShell output compared all 225 ServiceDll registry registrations with 288 current `Win32_Service` names:
+
+- Exact registry-name / SCM-name matches: 204.
+- Per-user template-to-instance matches using the observed five-hex-suffix pattern: 19.
+- Unmatched registry names: 2 — `HomeGroupListener` and `HomeGroupProvider`.
+
+The 19 template-instance matches explain the corresponding name differences as per-user service instances (examples: `AarSvc_6e032`, `BcastDVRUserService_6e032`, `BluetoothUserService_6e032`). Together, the three categories account for all 225 registrations.
+
+The two unmatched names are retained as unresolved registry-to-SCM mappings. Their presence alone does not establish orphaned services, active services, or MysticOS delegated writers. No assumption is made about whether these legacy HomeGroup entries are enabled, loadable, or capable of accessing any future protected evidence path.
+
+This reconciliation is a name-mapping result only. It does not establish service runtime identity, effective token permissions, protected-path access, open handles, delegated execution, or process fencing. No service, process, registry, ACL, firewall, storage or production setting was changed.
+
+**P1 remains OPEN / NOT PASS.** The next evidence must focus on actual access paths to MysticOS protected database/object locations and every process or delegated writer that can reach them, followed by witnessed Windows process-incarnation fencing. SFC remains deferred and is not a MysticOS blocker. Production readiness remains **BLOCKED**.
