@@ -341,3 +341,18 @@ Repository branch reviewed: `main`, head `42396191f7c46e5e479a6dfe2b8817d014573a
 **P1 disposition: OPEN / NOT PASS.** These scoped searches do not prove a complete delegated-writer inventory; they do not identify all service actions, task COM handlers, child/broker processes, open handles, external services or processes with access to protected paths. No supervisor-owned process-incarnation boundary, Job Object containment, launch serialization/drain, signed fencing evidence or witnessed Windows fencing integration test has been demonstrated. The P1 exit criteria remain unmet.
 
 **Next bounded investigation:** obtain a complete read-only inventory of running Windows services (service name, state, start account, PID, executable path and command line where available), then reconcile service-hosted processes and service DLL/host relationships. Keep all changes/deployment actions separately gated. Do not select or create a Data Root until the storage decision is explicitly authorized. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
+
+## P1 — Machine 1 service/process reconciliation (2026-12-24)
+
+Operator-supplied read-only Windows 10 Pro output reports:
+
+- Running service inventory count: 107.
+- Service PID/process reconciliation returned no mismatches; every running service PID in this query matched a process returned by the process inventory.
+- The executable-path exception query (outside `C:\\Windows` and `C:\\Program Files`) returned exactly three services, all under the Windows Defender Platform directory `C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18.26110.10-0\\`: `MDCoreSvc` (LocalSystem, PID 2284, `MpDefenderCoreService.exe`), `WdNisSvc` (LocalService, PID 8272, `NisSrv.exe`), and `WinDefend` (LocalSystem, PID 3872, `MsMpEng.exe`).
+- The prior running-service account filter returned no non-builtin service accounts.
+
+This reconciles service PID presence and classifies the three path exceptions by their reported service names and executable paths. The executables' digital signatures, loaded service DLLs, shared service-host mappings, child/broker processes, open handles and access to any eventual protected Data Root have not been verified. The Defender path exceptions are not evidence of MysticOS writers. No service or process was stopped, started, reconfigured or modified.
+
+**P1 disposition remains OPEN / NOT PASS.** This evidence narrows the current service inventory but does not establish a complete delegated-writer inventory or demonstrate supervisor fencing. No Data Root is approved; production readiness remains **BLOCKED**.
+
+**Next bounded investigation:** read-only mapping of service-hosted processes to their hosted service names and service DLL registrations, followed by signature verification of the three Defender executables. Do not change services, registry, ACLs, firewall, storage or production configuration.
