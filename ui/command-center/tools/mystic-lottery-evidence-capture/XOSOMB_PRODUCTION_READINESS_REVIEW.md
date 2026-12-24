@@ -601,3 +601,21 @@ Retain the actual evidence without promotion:
 - CBS.log metadata was recorded, but its contents were not inspected.
 
 **Disposition:** the SFC gap is explicitly deferred and does not block the next MysticOS engineering step. This does not close or weaken the separate P1 Windows process/delegated-writer fencing acceptance criteria. Continue P1 only against its own source-backed inventory and witnessed fencing evidence. No Windows service, process, registry, ACL, firewall, storage or production setting was changed.
+
+
+## Machine 1 — Full ServiceDll registry inventory (2026-12-24)
+
+Operator-supplied read-only PowerShell inventory reports:
+- 225 ServiceDll registry registrations.
+- 214 unique expanded DLL path strings.
+- 189 rows for which `Test-Path -LiteralPath` returned false.
+- 0 paths classified outside `C:\Windows` and `C:\Program Files`.
+- 21 registry service names with no direct exact-name match in the current `Win32_Service` map.
+
+Sample rows included `AarSvc` with an existing path but no exact SCM name match, and `AJRouter`, `AppIDSvc`, `Appinfo`, and `AppReadiness` with `Test-Path=false`. These are operator-reported results, not independently re-executed.
+
+**Evidence qualification:** the 189 false `Test-Path` results are not yet proof that 189 service DLL binaries are absent. The inventory has not yet validated each raw registry value, expanded path, filesystem view, path normalization, component/feature state, or alternative resolved file location. Earlier Machine 1 work already demonstrated that a 32-bit PowerShell filesystem view can mislead System32 path checks; this new inventory must retain its own 64-bit execution context and validate path resolution before any missing-binary conclusion.
+
+Likewise, 21 exact-name SCM misses are unresolved mappings, not automatically orphan services. Windows per-user service templates and instantiated services may use different names (including per-user suffixes); those relationships must be reconciled before classification.
+
+No service, process, registry, ACL, firewall, storage or production setting was changed. This inventory does not establish writer ownership, delegated writer completeness, or OS-level fencing. P1 remains OPEN / NOT PASS; production remains BLOCKED.
