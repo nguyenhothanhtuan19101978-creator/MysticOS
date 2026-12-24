@@ -326,7 +326,11 @@ if (
   process.argv[1] &&
   resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))
 ) {
-  void runLotteryEvidenceCaptureSupervisorEntryPoint().then((exitCode) => {
-    process.exitCode = exitCode;
-  });
+  void runLotteryEvidenceCaptureSupervisorEntryPoint()
+    .then((exitCode) => {
+      process.exitCode = exitCode;
+    })
+    .catch(() => {
+      process.exitCode = 1;
+    });
 }
