@@ -205,6 +205,33 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
             process.ProcessId, process.CreationFileTime, process.LaunchGeneration, DateTimeOffset.UtcNow));
     }
 
+    public IReadOnlyList<ProcessSnapshot> ReadJobSessionAdmittedProcesses(Guid jobSessionId)
+    {
+        ThrowIfDisposed();
+        var admitted = new Dictionary<(uint ProcessId, long CreationFileTime, long LaunchGeneration), ProcessSnapshot>();
+        foreach (var entry in entries)
+        {
+            if (entry.Kind == "process-admitted")
+            {
+                var record = DeserializePayload<ProcessAdmissionRecord>(entry.Payload);
+                if (record.JobSessionId == jobSessionId)
+                {
+                    var key = (record.ProcessId, record.CreationFileTime, record.LaunchGeneration);
+                    admitted[key] = new ProcessSnapshot(record.ProcessId, record.CreationFileTime, record.LaunchGeneration);
+                }
+            }
+            else if (entry.Kind == "process-launch-aborted")
+            {
+                var record = DeserializePayload<ProcessLaunchAbortedRecord>(entry.Payload);
+                if (record.JobSessionId == jobSessionId)
+                    admitted.Remove((record.ProcessId, record.CreationFileTime, record.LaunchGeneration));
+            }
+        }
+
+        return admitted.Values.OrderBy(process => process.LaunchGeneration).ToArray();
+    }
+
+
     public void RecordProcessLaunchAborted(Guid jobSessionId, AdmittedProcess process)
     {
         EnsureWritable();
