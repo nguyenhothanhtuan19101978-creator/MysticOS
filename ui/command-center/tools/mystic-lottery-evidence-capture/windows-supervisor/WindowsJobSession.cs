@@ -384,7 +384,7 @@ public sealed class WindowsJobSession : IDisposable
             var observedAt = DateTimeOffset.UtcNow;
             var snapshots = processes.Select(p => p.Snapshot()).ToArray();
             registry.RecordFenceObservation(sessionId, launchGeneration, snapshots, observedAt);
-            return new FenceObservation(sessionId, job.DangerousGetHandle().ToInt64().ToString("X"),
+            return new FenceObservation(sessionId, jobObjectName,
                 launchGeneration, snapshots, observedAt);
         }
     }
@@ -427,7 +427,7 @@ public sealed class AdmittedProcess
 public sealed record ProcessSnapshot(uint ProcessId, long CreationFileTime, long LaunchGeneration);
 public sealed record JobSessionRecoveryObservation(
     Guid JobSessionId, string JobObjectName, string Disposition, DateTimeOffset ObservedAt);
-public sealed record FenceObservation(Guid JobSessionId, string JobObjectHandleValue, long ClosedLaunchGeneration,
+public sealed record FenceObservation(Guid JobSessionId, string JobObjectName, long ClosedLaunchGeneration,
     IReadOnlyList<ProcessSnapshot> Processes, DateTimeOffset ObservedAt);
 
 public sealed class SafeKernelHandle : SafeHandleZeroOrMinusOneIsInvalid
