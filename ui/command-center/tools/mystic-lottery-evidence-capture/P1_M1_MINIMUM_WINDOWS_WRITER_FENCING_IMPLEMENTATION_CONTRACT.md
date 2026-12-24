@@ -271,3 +271,21 @@ The missing P1-A2 boundary is now narrower and explicit: no production compositi
 A controlled launch broker must not be implemented as an arbitrary executable/command-line relay. Its accepted request must map to a concrete source-owned production entrypoint, exact executable file identity, bounded arguments/environment and writer scope, authenticated coordinator client token SID, and separately reviewed worker identity/restricted-token boundary. Those inputs are not established by the current repository source or by the approved supervisor service account. No SID, executable path, worker identity or command line is inferred here.
 
 **Next dependency:** define and approve the non-activated production writer composition/entrypoint and its process identity contract. Only after that source boundary exists can the launch broker and service-to-coordinator IPC be implemented without inventing an allowlist. No route, scheduler, live capture, service installation, M1 configuration, ACL, registry or runtime activation is part of this source reconciliation. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.**
+
+
+## 18. P1-A2 Node production composition and broker contract — 2026-12-24
+
+A minimum non-activated Node composition now exists on main:
+
+- one process composes \`LotteryEvidenceCaptureWorker\` and \`XosombCaptureExecutionWorker\`;
+- both share the canonical coordinator, SQLite attempt ledger, append-only audit sink and immutable object store;
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.ts\` provides strict JSON-lines v1 over inherited stdin/stdout;
+- \`npm run build:lottery-capture-worker\` builds the fixed Node 24 ESM worker bundle.
+
+The composition intentionally leaves pointer-based generation refresh, checkpoint signing and independent-anchor advancement disabled because the trusted recovery pointer, archive/key material and external anchor provider are not included in this minimal source profile. It does not create directories, start capture automatically, register routes/schedulers or modify the Data Root.
+
+The exact request envelopes, configuration schema, launch profile, named-pipe admission sequence and stop/drain protocol are specified in [P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md](./P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md).
+
+**Native broker remains OPEN:** the current SCM service still owns an empty Job Object. It does not yet authenticate named-pipe clients, verify the fixed Node/bundle/config release identities, pipe stdin/stdout to the child or launch under a separate worker token. The supervisor identity \`NT SERVICE\\MysticOSSupervisor\` is not the worker identity. The client SID, worker SID/token provider and Data Root writer ACE have not been approved/provisioned. The existing \`CreateProcessW\` path uses the supervisor token and is not accepted as the final trust boundary.
+
+No service installation, token/account provisioning, ACL, registry, pipe listener, process or runtime configuration was changed. The new TypeScript sources and tests have not yet passed local M1 Prettier/ESLint/TypeScript/Vitest and bundle gates in this milestone. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.**
