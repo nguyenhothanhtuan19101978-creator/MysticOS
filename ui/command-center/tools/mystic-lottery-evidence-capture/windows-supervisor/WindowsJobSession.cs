@@ -144,12 +144,24 @@ public sealed class WindowsJobSession : IDisposable
     }
 }
 
-public sealed record AdmittedProcess(uint ProcessId, long CreationFileTime, long LaunchGeneration, SafeKernelHandle Handle)
+public sealed class AdmittedProcess
 {
+    internal AdmittedProcess(uint processId, long creationFileTime, long launchGeneration, SafeKernelHandle handle)
+    {
+        ProcessId = processId;
+        CreationFileTime = creationFileTime;
+        LaunchGeneration = launchGeneration;
+        Handle = handle;
+    }
+
+    public uint ProcessId { get; }
+    public long CreationFileTime { get; }
+    public long LaunchGeneration { get; }
+    internal SafeKernelHandle Handle { get; }
     internal ProcessSnapshot Snapshot() => new(ProcessId, CreationFileTime, LaunchGeneration);
 }
 public sealed record ProcessSnapshot(uint ProcessId, long CreationFileTime, long LaunchGeneration);
-public sealed record FenceObservation(string JobObjectHandleId, long ClosedLaunchGeneration,
+public sealed record FenceObservation(string JobObjectHandleValue, long ClosedLaunchGeneration,
     IReadOnlyList<ProcessSnapshot> Processes, DateTimeOffset ObservedAt);
 
 public sealed class SafeKernelHandle : SafeHandleZeroOrMinusOneIsInvalid
