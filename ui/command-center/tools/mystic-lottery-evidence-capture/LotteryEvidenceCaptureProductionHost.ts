@@ -5,7 +5,7 @@ import {
   realpathSync,
   statSync,
 } from "node:fs";
-import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import {
   FileSystemLotteryEvidenceCaptureImmutableStore,
 } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
@@ -262,16 +262,39 @@ export function parseLotteryEvidenceCaptureProductionConfig(
 }
 
 function assertRealDirectory(path: string, label: string): string {
-  let stat;
+  const absolutePath = resolve(path);
+  const parsedPath = parse(absolutePath);
+  const components = absolutePath
+    .slice(parsedPath.root.length)
+    .split(sep)
+    .filter(Boolean);
+  let current = parsedPath.root;
+
   try {
-    stat = lstatSync(path);
-  } catch {
-    throw new Error(label + " must already exist");
+    const rootStat = lstatSync(current);
+    if (!rootStat.isDirectory() || rootStat.isSymbolicLink()) {
+      throw new Error(label + " path root is not a real directory");
+    }
+    for (const component of components) {
+      current = join(current, component);
+      const componentStat = lstatSync(current);
+      if (!componentStat.isDirectory() || componentStat.isSymbolicLink()) {
+        throw new Error(label + " path contains a non-directory or reparse point");
+      }
+    }
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes("is not a real directory") ||
+        error.message.includes("reparse point"))
+    ) {
+      throw error;
+    }
+    throw new Error(label + " and every parent directory must already exist", {
+      cause: error,
+    });
   }
-  if (!stat.isDirectory() || stat.isSymbolicLink()) {
-    throw new Error(label + " must be a real directory, not a reparse point");
-  }
-  return realpathSync(path);
+  return realpathSync(absolutePath);
 }
 
 function assertExistingDirectoryTree(
