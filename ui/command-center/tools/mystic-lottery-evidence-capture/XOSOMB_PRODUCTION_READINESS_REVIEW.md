@@ -369,3 +369,15 @@ Operator-supplied read-only Windows 10 Pro output reports:
 The signature results support the identity of those three Defender binaries at the time of inspection. They do not verify the remaining service executables or all Service DLLs. The 79/85/204 counts are inventory counts, not proof that each hosted component has been checked for access to protected paths. No service, process, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** The next bounded step is to retain and review the complete service-to-host and ServiceDll mapping, then identify non-Windows/non-Microsoft service modules and their configured image paths for read-only signature/path review. This still does not replace the required delegated-writer access inventory or witnessed supervisor-fencing integration test. No Data Root is approved; production readiness remains **BLOCKED**.
+
+## P1 — Machine 1 nonstandard service module scan (2026-12-24)
+
+Operator-supplied read-only Windows 10 Pro output reports:
+
+- Service DLL registrations outside `C:\\Windows` and `C:\\Program Files`: **0**.
+- Service executable paths outside those standard roots: **3** — `MDCoreSvc`, `WdNisSvc` and `WinDefend`, all under the Windows Defender Platform directory recorded in the preceding checkpoint.
+- All three executable signatures were previously reported as Authenticode `Valid`, signed by Microsoft Windows / Microsoft Corporation.
+
+This narrows the service-module path exceptions found by the supplied scan to the three verified Defender executables. It does not validate every in-root service binary or DLL signature, enumerate every non-service delegated writer, or prove access denial to a future protected Data Root. No configuration or running service was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** Next bounded step: complete a read-only review of non-Microsoft service identities and binary/module metadata (including service command lines and DLL paths), then reconcile any non-service scheduled-task, broker, child-process or external-writer paths. No Data Root is approved; production readiness remains **BLOCKED**.
