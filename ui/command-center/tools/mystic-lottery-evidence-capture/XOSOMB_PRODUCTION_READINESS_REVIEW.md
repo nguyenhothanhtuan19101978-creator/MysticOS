@@ -494,3 +494,16 @@ This is an explicit module-enumeration failure from a 32-bit PowerShell process 
 Next bounded read-only step: repeat the exact four-module path query from a native 64-bit PowerShell process (launch through the `Sysnative` alias from this 32-bit process). If enumeration still fails, retain the error and do not escalate to process injection, remote-memory manipulation, service restart, or third-party driver installation.
 
 No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS**; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 native 64-bit loaded DLL path resolution (2026-12-24)
+
+The operator reran module enumeration in native 64-bit PowerShell (`POWERSHELL_64BIT=True`) on the confirmed 64-bit Windows 10 Pro build 19045 host. All four target service-host modules now resolve to full paths:
+- PID 8784 / `cbdhsvc.dll` → `C:\Windows\System32\cbdhsvc.dll`
+- PID 3652 / `cdpusersvc.dll` → `C:\Windows\System32\cdpusersvc.dll`
+- PID 15732 / `aphostservice.dll` → `C:\Windows\System32\aphostservice.dll`
+- PID 3516 / `wpnuserservice.dll` → `C:\Windows\System32\wpnuserservice.dll`
+
+This resolves the previous apparent file/path discrepancy: the earlier path checks were run in a 32-bit PowerShell process, whereas the native 64-bit module query successfully reports the expected loaded paths. The earlier 32-bit `Test-Path` and module enumeration results must not be treated as authoritative evidence of file absence. The loaded path results establish module-to-path association at sampling time, but do not establish file signature validity, hash integrity, Microsoft component ownership, or effective service-token access.
+
+Next read-only step: verify existence, Authenticode status/signer, SHA-256 and file version for these exact four paths. No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS**; production readiness remains **BLOCKED**.
