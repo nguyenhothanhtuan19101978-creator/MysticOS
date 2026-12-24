@@ -916,3 +916,10 @@ This source slice is committed on `main`, but the updated project has **not yet 
 ## P1-A2 Job Object no-breakaway and child-inheritance probes — source progress (2026-12-24)
 
 The explicit Windows smoke mode now queries the live Job Object limit flags and tests a contained worker's own Job membership, child-process Job inheritance and denial of `CREATE_BREAKAWAY_FROM_JOB`. The updated source has not yet been rebuilt or run on M1; these checks remain unverified pending operator output. No service installation, service-control action, ACL, registry, task or runtime change was made. P1 remains **OPEN / NOT PASS**; production remains **BLOCKED**.
+
+
+## P1-A2 M1 Job Object containment verification — 2026-12-24
+
+Operator-supplied M1 Windows 10 Pro x64 output confirms the updated .NET Release build succeeded with zero warnings/errors. The smoke test passed Job Object assignment, suspended process launch, no-breakaway policy, child-process Job inheritance, launch-gate closure, termination observation, retained process identity and durable incarnation-registry reopen verification.
+
+This evidence verifies the specific Job Object/registry probe slice only. It does not establish the production supervisor service, broker coverage, crash recovery, signed fencing attestation, complete delegated-writer control or end-to-end coordinator gating. P1 remains **OPEN / NOT PASS**; production remains **BLOCKED**.
