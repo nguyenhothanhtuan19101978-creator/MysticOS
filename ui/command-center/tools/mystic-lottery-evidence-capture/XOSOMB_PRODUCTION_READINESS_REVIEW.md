@@ -422,3 +422,17 @@ Operator-supplied read-only Windows 10 Pro output resolved the four running per-
 This checkpoint narrows process ancestry, process ownership and template image/DLL metadata for the four running per-user instances. It does not establish their effective per-service access tokens or whether they can write to a future protected Data Root. No service, process, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: inspect the actual service instance and template configuration via read-only SCM queries (including service SID configuration and required privileges) and verify signatures of the four referenced System32 DLLs. Resolve the OneSyncSvc blank template fields without modifying them. No Data Root is approved; production readiness remains **BLOCKED**.
+
+
+## P1 — Machine 1 per-user service SCM configuration checkpoint (2026-12-24)
+
+Operator-supplied read-only `sc.exe` output distinguishes the per-user service instances from their unsuffixed templates:
+
+- The four instances (`cbdhsvc_6e032`, `CDPUserSvc_6e032`, `OneSyncSvc_6e032`, `WpnUserService_6e032`) are reported as `USER_SHARE_PROCESS INSTANCE`, with blank instance `SERVICE_START_NAME`, `SERVICE_SID_TYPE: NONE` and no configured required-privilege list.
+- Their unsuffixed templates are reported as `USER_SHARE_PROCESS TEMPLATE`. `cbdhsvc`, `CDPUserSvc` and `WpnUserService` specify LocalSystem, unrestricted service SID and SeImpersonatePrivilege; WpnUserService also lists SeCreateGlobalPrivilege. `OneSyncSvc` reports blank start name, SID type NONE and no required privileges.
+- All four instance command lines use Windows `svchost.exe` under the expected ClipboardSvcGroup or UnistackSvcGroup.
+- The four attempted DLL signature checks did **not** verify signatures: `Get-AuthenticodeSignature` returned FileNotFound for the supplied paths `C:\\Windows\\System32\\cbdhsvc.dll`, `CDPUserSvc.dll`, `APHostService.dll` and `WpnUserService.dll`. The prior registry-derived paths and these file-not-found results are unresolved; no signature status or publisher identity is inferred.
+
+The instance/template SCM results explain the blank instance StartName and show that OneSyncSvc differs from the other three templates. They do not prove the effective token/impersonation behavior of the running host process or effective access to any protected path. The DLL identity/path discrepancy must be resolved before claiming module verification. No service, process, registry value, ACL, firewall, storage or production setting was changed.
+
+**P1 disposition remains OPEN / NOT PASS.** Next bounded step: read the raw ServiceDll registry values (including their original type and unexpanded contents) for the four templates and instances, test exact path existence, and search only the relevant Windows system directories for those exact DLL filenames. Do not modify service configuration or copy/replace any binaries. No Data Root is approved; production readiness remains **BLOCKED**.
