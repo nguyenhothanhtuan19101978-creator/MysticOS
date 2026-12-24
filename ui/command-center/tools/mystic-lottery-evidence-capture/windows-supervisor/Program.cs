@@ -1,4 +1,52 @@
+using System.Diagnostics;
+using System.Text.Json;
 using MysticOS.WindowsSupervisor;
+
+if (args.Length == 2 && args[0] == "--job-child-probe")
+{
+    var inJob = WindowsJobSession.IsCurrentProcessInJob();
+    File.WriteAllText(args[1], JsonSerializer.Serialize(new
+    {
+        processId = Environment.ProcessId,
+        isInJob = inJob
+    }));
+    return inJob ? 0 : 4;
+}
+
+if (args.Length == 2 && args[0] == "--job-descendant-probe")
+{
+    var parentInJob = WindowsJobSession.IsCurrentProcessInJob();
+    var breakawayDenied = WindowsJobSession.VerifyBreakawayIsDenied();
+    var childMarker = args[1] + ".child";
+    var executable = Environment.ProcessPath
+        ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
+    var start = new ProcessStartInfo(executable)
+    {
+        UseShellExecute = false
+    };
+    start.ArgumentList.Add("--job-child-probe");
+    start.ArgumentList.Add(childMarker);
+
+    using var child = Process.Start(start)
+        ?? throw new InvalidOperationException("Could not launch the Job Object child probe.");
+    if (!child.WaitForExit(10_000))
+        throw new TimeoutException("The Job Object child probe did not exit.");
+    if (child.ExitCode != 0 || !File.Exists(childMarker))
+        throw new InvalidOperationException("The Job Object child probe did not report success.");
+
+    using var childResult = JsonDocument.Parse(File.ReadAllText(childMarker));
+    var childPid = childResult.RootElement.GetProperty("processId").GetInt32();
+    var childInJob = childResult.RootElement.GetProperty("isInJob").GetBoolean();
+    File.WriteAllText(args[1], JsonSerializer.Serialize(new
+    {
+        parentProcessId = Environment.ProcessId,
+        parentInJob,
+        breakawayDenied,
+        childProcessId = childPid,
+        childInJob
+    }));
+    return parentInJob && breakawayDenied && childInJob ? 0 : 5;
+}
 
 if (args.Length != 1 || args[0] != "--windows-job-smoke")
 {
@@ -12,6 +60,8 @@ if (!OperatingSystem.IsWindows())
 }
 
 var journalPath = Path.Combine(Path.GetTempPath(), $"mysticos-incarnation-{Guid.NewGuid():N}.jsonl");
+var probePath = Path.Combine(Path.GetTempPath(), $"mysticos-job-probe-{Guid.NewGuid():N}.json");
+var childProbePath = probePath + ".child";
 var hostId = string.Empty;
 var bootSessionId = string.Empty;
 var supervisorInstanceId = Guid.Empty;
@@ -25,9 +75,27 @@ try
         supervisorInstanceId = registry.SupervisorInstanceId;
 
         using var session = new WindowsJobSession(registry);
-        var systemDirectory = Environment.GetFolderPath(Environment.SpecialFolder.System);
+        if (!session.VerifyContainmentPolicy())
+            throw new InvalidOperationException("The Job Object breakaway/kill-on-close policy is not as required.");
+
+        var executable = Environment.ProcessPath
+            ?? throw new InvalidOperationException("Supervisor apphost path is unavailable.");
         var worker = session.LaunchSuspendedThenResume(
-            Path.Combine(systemDirectory, "cmd.exe"), "/c exit 0", systemDirectory);
+            executable, $"--job-descendant-probe \\"{probePath}\\"");
+        if (!session.WaitForProcessExit(worker, TimeSpan.FromSeconds(15)))
+            throw new TimeoutException("The admitted Job Object probe did not exit.");
+        if (!File.Exists(probePath))
+            throw new InvalidOperationException("The Job Object descendant probe did not produce evidence.");
+
+        using var probe = JsonDocument.Parse(File.ReadAllText(probePath));
+        var probeRoot = probe.RootElement;
+        if (!probeRoot.GetProperty("parentInJob").GetBoolean() ||
+            !probeRoot.GetProperty("breakawayDenied").GetBoolean() ||
+            !probeRoot.GetProperty("childInJob").GetBoolean() ||
+            probeRoot.GetProperty("parentProcessId").GetInt32() != worker.ProcessId ||
+            probeRoot.GetProperty("childProcessId").GetInt32() < 1)
+            throw new InvalidOperationException("Job Object child inheritance or no-breakaway probe failed.");
+
         session.CloseLaunchGate();
         var observation = session.TerminateAndObserve(TimeSpan.FromSeconds(15));
         if (observation.Processes.Count != 1 ||
@@ -38,6 +106,8 @@ try
 
         Console.WriteLine("WINDOWS_JOB_OBJECT_ASSIGNMENT=PASS");
         Console.WriteLine("WINDOWS_SUSPENDED_LAUNCH=PASS");
+        Console.WriteLine("WINDOWS_JOB_NO_BREAKAWAY_POLICY=PASS");
+        Console.WriteLine("WINDOWS_JOB_CHILD_INHERITANCE=PASS");
         Console.WriteLine("WINDOWS_LAUNCH_GATE_CLOSE=PASS");
         Console.WriteLine("WINDOWS_JOB_TERMINATION_OBSERVED=PASS");
         Console.WriteLine("WINDOWS_PROCESS_HANDLE_IDENTITY=PASS");
@@ -67,6 +137,7 @@ catch (Exception error)
 }
 finally
 {
-    try { if (File.Exists(journalPath)) File.Delete(journalPath); }
-    catch { /* A leftover smoke journal is harmless and remains outside protected storage. */ }
+    try { if (File.Exists(journalPath)) File.Delete(journalPath); } catch { }
+    try { if (File.Exists(probePath)) File.Delete(probePath); } catch { }
+    try { if (File.Exists(childProbePath)) File.Delete(childProbePath); } catch { }
 }
