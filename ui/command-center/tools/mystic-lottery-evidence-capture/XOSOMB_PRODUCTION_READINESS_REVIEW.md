@@ -628,3 +628,20 @@ The operator-supplied follow-up explicitly reports `POWERSHELL_64BIT=False`. For
 Because the process was 32-bit on 64-bit Windows, the `System32` path may have been redirected to `SysWOW64`. Therefore, these four false results are not valid evidence that the native 64-bit System32 files are missing. The initial 189 false results and the sample cross-check remain unqualified until the inventory is rerun from a native 64-bit process or explicitly accesses the native System32 view (for example, through `Sysnative` when launched from a 32-bit process).
 
 No files or configuration were changed. Do not classify these DLLs as missing or initiate repair based on this 32-bit result.
+
+
+## Machine 1 — Native System32 ServiceDll path verification (2026-12-24)
+
+The operator reran the five-sample path check from 32-bit PowerShell using `C:\Windows\Sysnative`, which accesses the native 64-bit System32 directory. The process remained 32-bit (`POWERSHELL_64BIT=False`), but all five files resolved successfully:
+
+| ServiceDll | Native path existence | Length |
+|---|---:|---:|
+| AJRouter.dll | True | 26,112 bytes |
+| appidsvc.dll | True | 85,504 bytes |
+| appinfo.dll | True | 218,112 bytes |
+| AppReadiness.dll | True | 749,568 bytes |
+| AarSvc.dll | True | 461,824 bytes |
+
+This confirms that the earlier false results for the first four samples were caused by the 32-bit process's `System32` filesystem view, not missing native System32 files. The AarSvc.dll size also differs between the earlier redirected view (352,256 bytes) and native System32 (461,824 bytes), reinforcing that the two views must not be conflated.
+
+This validates the five named paths only. It does not independently resolve all 189 earlier false results or all 225 ServiceDll registry entries, nor does it establish that these Windows services are MysticOS delegated writers. No repair or configuration changes were made.
