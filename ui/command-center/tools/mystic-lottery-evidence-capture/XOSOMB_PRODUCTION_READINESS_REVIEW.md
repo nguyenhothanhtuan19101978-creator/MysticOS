@@ -911,3 +911,8 @@ This is source-only progress. The durable incarnation registry, service host, si
 The Windows supervisor source now includes an append-only, hash-chained process-incarnation journal bound to a host ID derived from read-only Windows MachineGuid. Launch generations are persisted before process creation; process admission is flushed before the suspended worker is resumed; fence observations are persisted only after Job Object completion and retained process-handle checks. The explicit Windows smoke mode now reopens the journal and checks persistence across supervisor-instance changes.
 
 This source slice is committed on `main`, but the updated project has **not yet been rebuilt or smoke-tested on M1**. It does not provide a production service host, launch-broker IPC, signed fencing evidence, crash recovery, delegated-writer reconciliation or a production journal path/ACL. `Flush(true)` does not establish NTFS directory-entry or host-power-loss durability. P1 remains **OPEN / NOT PASS** and production remains **BLOCKED**.
+
+
+## P1-A2 Job Object no-breakaway and child-inheritance probes — source progress (2026-12-24)
+
+The explicit Windows smoke mode now queries the live Job Object limit flags and tests a contained worker's own Job membership, child-process Job inheritance and denial of `CREATE_BREAKAWAY_FROM_JOB`. The updated source has not yet been rebuilt or run on M1; these checks remain unverified pending operator output. No service installation, service-control action, ACL, registry, task or runtime change was made. P1 remains **OPEN / NOT PASS**; production remains **BLOCKED**.
