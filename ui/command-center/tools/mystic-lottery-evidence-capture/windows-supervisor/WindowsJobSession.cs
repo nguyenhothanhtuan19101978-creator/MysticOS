@@ -116,6 +116,8 @@ public sealed class WindowsJobSession : IDisposable
                 throw new InvalidDataException(reason);
             }
 
+            // KILL_ON_JOB_CLOSE can destroy the named object after its members exit.
+            // If the name is gone, recovery must still verify every journaled process incarnation.
             using var oldJob = Native.OpenJobObjectW(
                 JobObjectQuery | JobObjectTerminate | Synchronize, false, session.JobObjectName);
             string disposition;
