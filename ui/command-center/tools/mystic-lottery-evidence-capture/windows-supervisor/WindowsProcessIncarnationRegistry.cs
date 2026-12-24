@@ -49,10 +49,11 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
                     throw new InvalidDataException("The journal belongs to a different Windows host identity.");
             }
 
-            var currentBootSessionId = ReadBootSessionId(HostId);
+            var bootTimeUtcTicks = GetBootTimeUtcTicks();
+            var currentBootSessionId = ReadBootSessionId(HostId, bootTimeUtcTicks);
             if (!StringComparer.Ordinal.Equals(BootSessionId, currentBootSessionId))
             {
-                Append("boot-session", new BootSessionRecord(currentBootSessionId, GetBootTimeUtcTicks()));
+                Append("boot-session", new BootSessionRecord(currentBootSessionId, bootTimeUtcTicks));
                 BootSessionId = currentBootSessionId;
             }
 
@@ -247,12 +248,9 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
             $"MysticOS.WindowsSupervisor.HostId.v1:{machineGuid}")));
     }
 
-    private static string ReadBootSessionId(string hostId)
-    {
-        var bootTicks = GetBootTimeUtcTicks();
-        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
+    private static string ReadBootSessionId(string hostId, long bootTicks) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
             $"MysticOS.WindowsSupervisor.BootSession.v1:{hostId}:{bootTicks}")));
-    }
 
     private static long GetBootTimeUtcTicks()
     {
