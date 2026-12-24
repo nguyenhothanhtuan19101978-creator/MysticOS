@@ -132,14 +132,14 @@ The integration must preserve schema-v3 data and existing lease/receipt records.
 
 ## 7. Required implementation and test sequence
 
-| Slice | Deliverable | Required targeted evidence | Gate |
-|---|---|---|---|
-| P1-A1 | Typed supervisor protocol, canonical request/attestation schema, strict verifier | malformed/mismatched request, signature, digest, challenge replay and fail-closed tests | Contract/unit PASS |
-| P1-A2 | Windows service host, durable incarnation registry, controlled launch broker and Job Object adapter | real Windows suspended launch, assignment failure, no-breakaway, PID reuse, child inheritance, launch/close race, handle-lifetime tests | Windows integration PASS |
-| P1-A3 | Durable fence evidence and crash recovery | supervisor crash at each protocol phase; no false success; evidence replay/reconstruction tests | Windows integration PASS |
-| P1-B1 | UltraViewer exclusion adapter/runbook | stop + descendant/handle reconciliation + enforced no-restart window + restart only after close | M1 witnessed PASS |
-| P1-C1 | Coordinator freeze hook and typed capability gate | lease drain precedes OS fence; no capability on refusal; state/lease preservation; two-takeover race | Targeted unit/integration PASS |
-| P1-C2 | End-to-end M1 acceptance | real coordinator + supervisor + actual Windows service identity + Job Object + UltraViewer exclusion + stale writer attempt | M1 witnessed PASS |
+| Slice | Deliverable                                                                                         | Required targeted evidence                                                                                                              | Gate                           |
+| ----- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| P1-A1 | Typed supervisor protocol, canonical request/attestation schema, strict verifier                    | malformed/mismatched request, signature, digest, challenge replay and fail-closed tests                                                 | Contract/unit PASS             |
+| P1-A2 | Windows service host, durable incarnation registry, controlled launch broker and Job Object adapter | real Windows suspended launch, assignment failure, no-breakaway, PID reuse, child inheritance, launch/close race, handle-lifetime tests | Windows integration PASS       |
+| P1-A3 | Durable fence evidence and crash recovery                                                           | supervisor crash at each protocol phase; no false success; evidence replay/reconstruction tests                                         | Windows integration PASS       |
+| P1-B1 | UltraViewer exclusion adapter/runbook                                                               | stop + descendant/handle reconciliation + enforced no-restart window + restart only after close                                         | M1 witnessed PASS              |
+| P1-C1 | Coordinator freeze hook and typed capability gate                                                   | lease drain precedes OS fence; no capability on refusal; state/lease preservation; two-takeover race                                    | Targeted unit/integration PASS |
+| P1-C2 | End-to-end M1 acceptance                                                                            | real coordinator + supervisor + actual Windows service identity + Job Object + UltraViewer exclusion + stale writer attempt             | M1 witnessed PASS              |
 
 Do not split this into additional micro-inventory stages. Each slice must close its complete boundary before moving to the next.
 

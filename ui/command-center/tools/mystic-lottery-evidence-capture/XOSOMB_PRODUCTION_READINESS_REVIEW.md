@@ -29,20 +29,20 @@ This is targeted test evidence, not a full repository build, production deployme
 
 ## Controls implemented and supported by current tests
 
-| Area | Review result | Evidence boundary |
-|---|---|---|
-| Authorization gate | Implemented | Exact origin/path/method/media type, source registry and permission-evidence binding are validated. Fixtures are synthetic. |
-| Trusted authorization date | Implemented | Evaluation date derives from the runtime clock in `Asia/Ho_Chi_Minh`; caller-supplied backdating is rejected. |
-| Redirect handling | Implemented | XOSOMB transport authorizes initial and redirected URLs before DNS and enforces redirect limits. |
-| DNS policy | Implemented | A and AAAA are resolved independently; the complete answer set is checked and a selected address is pinned. |
-| DNS cancellation | Implemented | Per-host resolver instances receive the overall deadline AbortSignal and call `Resolver.cancel()`. |
-| Socket peer | Implemented | Shared HTTPS hop observes `response.socket.remoteAddress` and rejects a peer that differs from the validated pin. |
-| TLS identity | Tested at shared-hop boundary | Original hostname is retained for SNI/certificate verification; deterministic local certificate tests replace OpenSSL-generated fixtures. |
-| Response bounds | Implemented | Overall deadline and streaming byte ceiling are enforced; compressed content encodings are rejected for XOSOMB. |
-| Evidence integrity | Implemented | Exact response bytes are hashed; manifest remains `pending_review`; storage key is content-addressed. |
-| Attempt idempotency | Implemented | Stable attempt ID, request fingerprint, lease fencing, stored-state audit replay and audited retry are implemented. |
-| Audit persistence | Implemented | SQLite append-only event table, idempotency, chronological hash chain and signed Merkle checkpoint primitives exist. |
-| Orphan inventory | Implemented | Read-only comparison reports orphaned and missing object keys; it does not delete or re-hash objects. |
+| Area                       | Review result                 | Evidence boundary                                                                                                                         |
+| -------------------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Authorization gate         | Implemented                   | Exact origin/path/method/media type, source registry and permission-evidence binding are validated. Fixtures are synthetic.               |
+| Trusted authorization date | Implemented                   | Evaluation date derives from the runtime clock in `Asia/Ho_Chi_Minh`; caller-supplied backdating is rejected.                             |
+| Redirect handling          | Implemented                   | XOSOMB transport authorizes initial and redirected URLs before DNS and enforces redirect limits.                                          |
+| DNS policy                 | Implemented                   | A and AAAA are resolved independently; the complete answer set is checked and a selected address is pinned.                               |
+| DNS cancellation           | Implemented                   | Per-host resolver instances receive the overall deadline AbortSignal and call `Resolver.cancel()`.                                        |
+| Socket peer                | Implemented                   | Shared HTTPS hop observes `response.socket.remoteAddress` and rejects a peer that differs from the validated pin.                         |
+| TLS identity               | Tested at shared-hop boundary | Original hostname is retained for SNI/certificate verification; deterministic local certificate tests replace OpenSSL-generated fixtures. |
+| Response bounds            | Implemented                   | Overall deadline and streaming byte ceiling are enforced; compressed content encodings are rejected for XOSOMB.                           |
+| Evidence integrity         | Implemented                   | Exact response bytes are hashed; manifest remains `pending_review`; storage key is content-addressed.                                     |
+| Attempt idempotency        | Implemented                   | Stable attempt ID, request fingerprint, lease fencing, stored-state audit replay and audited retry are implemented.                       |
+| Audit persistence          | Implemented                   | SQLite append-only event table, idempotency, chronological hash chain and signed Merkle checkpoint primitives exist.                      |
+| Orphan inventory           | Implemented                   | Read-only comparison reports orphaned and missing object keys; it does not delete or re-hash objects.                                     |
 
 ## Blocking items before any live capture
 
@@ -146,31 +146,31 @@ Required before production:
 
 **Production readiness: BLOCKED.** B1 and B2 are hard governance/activation blockers. B4–B6 remain operational assurance blockers to close and verify before production. B3 process-crash recovery is verified, but does not close B4 host/power-loss durability. The offline E2E result does not change these gates. Do not enable live capture, scheduler, endpoint, or research ingestion as part of this milestone.
 
-
 ## 3c.17b Machine 1 verification (2026-12-03)
 
 The adversarial archive contract and SQLite historical-checkpoint regression passed on Machine 1:
+
 - 2 test files passed.
 - 26 tests passed, 0 failed.
 - Duration: 7.68s.
 
 This remains deterministic in-memory/test-level verification. Production readiness remains BLOCKED pending independent archive provider, trust/key governance, off-host retention/replication, recovery evidence and remaining governance/operational controls.
 
-
 ## P5.DO.3c.17c provider selection and deployment boundary
 
 Implemented on `main`:
+
 - Added a provider-neutral candidate assessment helper with an explicit minimum-retention policy and evidence references for append-only controls, retention lock, off-host replication, independent IAM, immutable audit logs, export, restore drill, encryption at rest, TLS in transit, out-of-band trusted public keys and signing-key separation.
 - The assessment rejects missing capabilities/evidence, invalid metadata, a provider administration domain equal to the application administration domain, and retention below policy.
 - The result can indicate eligibility for formal review only. `productionActivationAllowed` is always `false`; no local assessment can approve production activation.
 
 Not implemented / still requiring separate approval:
+
 - No provider/vendor has been selected, and no cloud SDK, endpoint, credential, private key, trust material or network adapter has been added.
 - No provider-specific WORM/retention lock, IAM separation, audit log, replication, restore/export, key custody or trusted timestamp evidence has been reviewed or tested.
 - No production publisher, runtime loader, composition root, scheduler, endpoint, live capture or research ingestion has been enabled.
 
 Machine 1 verified `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.ts` on 2026-12-03: **1 test file / 4 tests passed / 0 failed**, duration **3.43s**. This is local unit-test evidence for the fail-closed screening helper only. It does not validate any real provider, WORM/retention lock, independent IAM, off-host replication, restore/export, key custody or trusted timestamp. B5 remains open and production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unaffected.
-
 
 ## P5.DO.3c.17c Machine 1 verification (2026-12-03)
 
@@ -180,7 +180,6 @@ Machine 1 verified `LotteryEvidenceCaptureAuditCheckpointArchiveDeployment.test.
 
 The result verifies only the provider-neutral candidate screening logic. It is not evidence of an actual provider's controls or deployment behavior. Production readiness remains **BLOCKED**.
 
-
 ## P5.DO.3c.18 provider security review
 
 A documentation-level long-list comparison is recorded in `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_SECURITY_REVIEW.md` for Amazon S3 Object Lock, Azure Blob immutable storage and Google Cloud Storage Bucket Lock.
@@ -189,13 +188,11 @@ This research does not establish a configured provider or close B5. No vendor is
 
 B5 remains **BLOCKED**. B1/B2 and B4/B6 remain unchanged. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
 
-
 ## P5.DO.3c.18a requirements baseline
 
 Created `XOSOMB_INDEPENDENT_ARCHIVE_REQUIREMENTS_BASELINE.md` to capture operator decisions required before provider selection: existing cloud account boundary, separate archive administration, retention, residency, RPO/RTO, budget, expected volume, key custody, timestamp requirements and operational ownership.
 
 All environment-specific values remain TBD pending operator/governance input. The baseline is documentation-only and does not close B5. No cloud resources or production integrations were created. Production readiness remains **BLOCKED**.
-
 
 ## P5.DO.3c.18b — provider evidence intake scaffold
 
@@ -203,13 +200,11 @@ Created `XOSOMB_INDEPENDENT_ARCHIVE_PROVIDER_EVIDENCE_REGISTER.md` with a common
 
 No candidate-specific evidence or approved operator baseline has been supplied. All candidate controls remain TBD; no provider is scored, ranked, selected or approved. This documentation-only preparation does not close B5 or change any production gate. No cloud resource or production integration was created or enabled. Production readiness remains **BLOCKED**.
 
-
 ## P5.DO.3c.18b operator input — cloud tenancy status (2026-12-04)
 
 The operator confirmed that MysticOS currently has no AWS, Azure or Google Cloud account. This is now recorded as a confirmed environment fact in the archive requirements baseline and provider evidence register. No tenant-specific provider evidence is available; all candidate controls remain TBD.
 
 No account or billable resource is authorized or created by this update. Provider selection and account creation remain gated on approved ownership/admin separation, data residency, retention, recovery objectives, budget and operational ownership. B5 remains open. Production readiness remains **BLOCKED**.
-
 
 ## P5.DO.3c.18b operator ownership decision — 2026-12-04
 
@@ -219,13 +214,11 @@ Before any account creation or production use, the design must document and test
 
 No provider is selected; no cloud account or resource is created; no expenditure is authorized. B5 remains open and production readiness remains BLOCKED. B1/B2 and B4/B6 are unchanged.
 
-
 ## P5.DO.3c.18c — personal archive account governance and recovery design
 
 Created `XOSOMB_PERSONAL_ARCHIVE_ACCOUNT_GOVERNANCE_AND_RECOVERY_PLAN.md` defining the sole personal-owner boundary, separation from MysticOS application administration, owner-controlled primary/backup authentication and recovery, least-privilege workload access, and continuity scenarios including device loss, contact-channel compromise, MFA loss, incapacity/death and provider suspension.
 
 This is a governance design only. No provider-specific recovery capability has been validated, no owner recovery method has been approved or drilled, and no cloud account/resource, credential, MFA factor, recovery code, key or billable service was created. B5 remains open; production readiness remains BLOCKED. B1/B2 and B4/B6 are unchanged.
-
 
 ## P5.DO.3c.18d — archive retention and recovery policy baseline
 
@@ -233,20 +226,17 @@ Created `XOSOMB_ARCHIVE_RETENTION_AND_RECOVERY_POLICY.md` defining per-data-clas
 
 All retention durations, legal/data-residency decisions, recovery objectives, topology and cost approvals remain TBD and untested. This documentation-only milestone creates no cloud resources, keys, credentials or runtime integration and does not close B5. Production readiness remains **BLOCKED**; B1/B2 and B4/B6 are unchanged.
 
-
 ## P5.DO.3c.18e — provider selection approval gate
 
 Created `XOSOMB_ARCHIVE_PROVIDER_SELECTION_APPROVAL_GATE.md` with 20 decision fields, mandatory provider evidence, fail-closed selection rules and G0–G6 approval stages. Personal ownership and no existing cloud tenancy are confirmed; provider, residency, retention, RPO/RTO, budget, key custody, operations and provider-specific evidence remain pending.
 
 The gate explicitly does not authorize provider selection, account creation, payment, cloud resource provisioning or production integration. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
 
-
 ## P5.DO.3c.19 — owner requirements decision
 
 Owner direction is recorded: non-Vietnam storage regions acceptable; personal sole account ownership; provider-default encryption, TLS and private-only access mandatory; simplest major-provider option and recurring USD 0/month target; no paid upgrade or unapproved charge. The minimal profile is checkpoint/trust material only, 5 GB initial ceiling, one region, no paid replication/compute, no automatic expiry, owner-controlled export and fail-closed pause before quota overrun.
 
 Public Free Tier review does not prove strict zero-charge operation for any candidate. Google Cloud Storage has the closest recurring allowance but requires billing and can bill overages on paid billing; AWS/Azure options reviewed are time-limited. No provider/account/resource/billing is approved. Numeric retention, volume/growth, legal hold, trusted timestamp and RPO/RTO remain TBD. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
-
 
 ## P5.DO.3c.20 — Free Tier and zero-billing feasibility
 
@@ -255,7 +245,6 @@ Created `XOSOMB_FREE_TIER_ZERO_BILLING_FEASIBILITY_REVIEW.md` comparing official
 No candidate passes the strict zero-charge gate. Google Cloud Storage is closest to recurring free storage but requires Cloud Billing and paid-account overages are possible. AWS Free account plan and Azure free-account paths are time-limited; continued use/overages may require paid service. Public terms do not prove account-specific no-charge behavior.
 
 Provider selection, account creation, billing activation and payment remain unauthorized. B5 remains open; B1/B2, B4 and B6 remain unresolved. Production readiness remains **BLOCKED**.
-
 
 ## P5.DO.3c.21 — personal cloud drive alternatives
 
@@ -273,26 +262,21 @@ ChatGPT's Google Drive connector is unavailable in this environment (`DISABLED_B
 
 Read-only searches on GitHub `main` for common Google Drive integration identifiers found only conceptual references in the legacy Plugin SDK and generic architecture blueprint. No direct Drive endpoint/library match was returned. This is not a complete audit: local ignored files, environment configuration, deployment secrets, OAuth grants, runtime traffic and owner Drive contents were not inspected. Do not conclude Drive is unused or that historical data has been migrated. A read-only Machine 1 local audit remains necessary. No Drive files were accessed or changed. B5 remains open and production readiness remains **BLOCKED**.
 
-
-
 ## P5.DO.3c.23 — free dual-provider archive design recorded (2026-12-04)
 
 Created `XOSOMB_FREE_DUAL_PROVIDER_CHECKPOINT_ARCHIVE_DESIGN.md` to evaluate a personal GitHub Private repository with checkpoint packages in GitHub Releases as the proposed primary owner-controlled archive/index, plus a manually copied secondary package in a separate new private Google Drive folder. The design keeps all historical MysticOS Drive application-data folders untouched, prohibits use of `appDataFolder`, and requires a local verified copy, synthetic-only proof-of-concept, exact-byte/hash/signature/sequence checks and a zero-charge stop condition.
 
 This does not establish account-specific GitHub/Drive quota, private visibility, immutable-release availability, restore capability or successful upload/download. No repository, release, Drive folder, account connection, OAuth grant, file transfer, automation or billing action was performed or authorized. GitHub and personal Drive remain owner-controlled services, not independent WORM custody; B5 remains open. This proposal does not close B1/B2, B4 or B6 and does not authorize live capture, scheduler, production publisher or research ingestion. Production readiness remains **BLOCKED**.
 
-
 ## P5.DO.3c.24 — synthetic dual-provider POC execution gate (2026-12-04)
 
 Execution plan: `XOSOMB_SYNTHETIC_DUAL_PROVIDER_POC_EXECUTION_PLAN.md`. Plan-only; no external destinations or accounts were created or accessed. Repository and Drive-folder creation each require explicit owner approval, followed by zero-cost/private-access verification. The POC is synthetic-only, manually operated and fail-closed. No real checkpoint, historical MysticOS Drive data, production key, OAuth, automation, paid feature or billing is in scope. POC execution is NOT STARTED; B5 remains open and production readiness remains **BLOCKED**.
-
 
 ## P5.DO.3c.28 — Recovery Acceptance & Operational Safety Gate (2026-12-06)
 
 Created `P5_DO_3c_28_RECOVERY_ACCEPTANCE_AND_OPERATIONAL_SAFETY_GATE.md` to consolidate the local recovery activation acceptance evidence and operator response for `ambiguous-commit`, `committed-but-unresolvable`, CAS conflict, restore abandonment, startup `recovery-required`, and Worker drain/close conditions.
 
 The baseline source review and Machine 2 results supplied by the operator are recorded with provenance. The milestone defines a fail-closed runbook, evidence record template, and G1–G9 acceptance matrix. G1–G4 are supported by source review and supplied local regression/typecheck results; G5 is documented pending owner/operator review. Independent anchor authority, independently administered archive custody/WORM, witnessed measured RPO/RTO, and production operations remain open. No production activation, live capture, scheduler, endpoint, cloud resource, external transfer, billing, or key-custody change was performed or authorized. Production readiness remains **BLOCKED**.
-
 
 ## P5.DO.3c.28 — read-only recovery diagnostic implementation update (2026-12-06)
 
@@ -304,7 +288,6 @@ The tests currently cover refusal without the quiescence attestation, empty-poin
 
 G5 policy is owner-confirmed; G5 diagnostic validation remains pending. G6 independent anchor authority, G7 independent archive custody/WORM, G8 measured RPO/RTO, and G9 production operations remain open. No production activation, live capture, scheduler, endpoint, cloud resource, external transfer, billing or key-custody change is authorized. Production readiness remains **BLOCKED**.
 
-
 ## P1 dual-host Machine 2 preparation checkpoint — 2026-12-14
 
 Repository baseline reviewed: `5547718e8aa152cb7115581045b618da387aa817`.
@@ -315,7 +298,6 @@ All six directories were verified with protected DACLs containing exactly SYSTEM
 
 Limitations: BUSADMIN\\pc is also the interactive account, so ACLs do not separate manual writes from task writes. The scoped task/process search is not a complete delegated-writer inventory. No M2 scheduled task, service, database, capture, or production runtime was created or activated. Machine 1 inventory is pending the operator's return to that host. P1 and production readiness remain **BLOCKED** pending M1/M2 reconciliation, complete writer/process inventory, supervisor fencing and Windows integration evidence.
 
-
 ## P1/P2 — Machine 2 storage power-loss assessment (2026-12-14)
 
 Operator-confirmed environment: M2 is a desktop PC, has no internal battery, and does not use an external UPS. Read-only Windows evidence identifies KIOXIA KXG60ZNV256G NVMe (firmware AGHA4101) on Microsoft stornvme 10.0.26100.9818; T: is NTFS 3.1, Healthy, and NOT Dirty. The exact PhysicalDisk advanced-property query returned IsDeviceCacheEnabled=True and IsPowerProtected=False. Temperature was 29°C and wear 0; power-on hours and read/write error counters were unavailable. NVMe Identify Controller and firmware-specific PLP evidence were not collected.
@@ -323,7 +305,6 @@ Operator-confirmed environment: M2 is a desktop PC, has no internal battery, and
 The application stores reviewed use WAL and synchronous=FULL; this does not prove hardware flush persistence during sudden power loss. The immutable object store provides file-content sync and same-directory hard-link publication but does not provide directory-entry sync. The repository's existing process-crash tests therefore do not prove host power-loss durability.
 
 **B4 disposition: OPEN / NOT VERIFIED.** This is an evidence record, not an owner acceptance of residual risk. No UPS, battery, PLP, or power-loss test is present to close the gap. No cache/driver/power-policy change, database initialization, production runtime, capture, scheduler, route, external resource, or billing action was performed. Production readiness remains BLOCKED.
-
 
 ## P1 — Machine 1 delegated-writer inventory checkpoint (2026-12-24)
 
@@ -394,7 +375,6 @@ Operator-supplied read-only Windows 10 Pro output reports:
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: enumerate the 20 services with empty StartName and inspect their service configuration (name, state, start mode, PID, PathName, service type and associated registry ImagePath/ServiceDll where applicable), read-only. No Data Root is approved; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 empty-StartName per-user service review (2026-12-24)
 
 Operator-supplied read-only Windows 10 Pro output enumerated all 20 services whose `Win32_Service.StartName` was empty. All 20 names have the per-user service-instance suffix `_6e032`; their display names identify Windows per-user services (Agent Activation Runtime, GameDVR/Broadcast, Bluetooth User Support, Capture, Clipboard, Connected Devices Platform, ConsentUX, CredentialEnrollmentManager, DeviceAssociationBroker, DevicePicker, DevicesFlow, LxssManagerUser, Messaging, OneSync, PimIndexMaintenance, PrintWorkflow, Udk, Unistore, UserData and Windows Push Notifications).
@@ -407,7 +387,6 @@ Operator-supplied read-only Windows 10 Pro output enumerated all 20 services who
 This narrows the 20 blank-StartName entries to Windows per-user service instances by their names and reported image paths. It does not establish that their runtime tokens cannot write to protected paths, and it does not complete the delegated-writer inventory. No service, process, account, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: read-only resolve the four running instance PIDs to process owner, parent process, command line and loaded modules; then inspect the corresponding unsuffixed per-user service template configuration and service SID settings. Do not stop or reconfigure these Windows services. No Data Root is approved; production readiness remains **BLOCKED**.
-
 
 ## P1 — Machine 1 per-user service runtime identity checkpoint (2026-12-24)
 
@@ -423,7 +402,6 @@ This checkpoint narrows process ancestry, process ownership and template image/D
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: inspect the actual service instance and template configuration via read-only SCM queries (including service SID configuration and required privileges) and verify signatures of the four referenced System32 DLLs. Resolve the OneSyncSvc blank template fields without modifying them. No Data Root is approved; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 per-user service SCM configuration checkpoint (2026-12-24)
 
 Operator-supplied read-only `sc.exe` output distinguishes the per-user service instances from their unsuffixed templates:
@@ -437,10 +415,10 @@ The instance/template SCM results explain the blank instance StartName and show 
 
 **P1 disposition remains OPEN / NOT PASS.** Next bounded step: read the raw ServiceDll registry values (including their original type and unexpanded contents) for the four templates and instances, test exact path existence, and search only the relevant Windows system directories for those exact DLL filenames. Do not modify service configuration or copy/replace any binaries. No Data Root is approved; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 ServiceDll path resolution checkpoint (2026-12-24)
 
 Operator-supplied read-only registry/path checks resolved the four unsuffixed template `Parameters\ServiceDll` values to literal paths:
+
 - `cbdhsvc` → `C:\Windows\System32\cbdhsvc.dll`
 - `CDPUserSvc` → `C:\Windows\System32\CDPUserSvc.dll`
 - `OneSyncSvc` → `C:\Windows\System32\APHostService.dll`
@@ -452,7 +430,6 @@ This leaves a material inconsistency between the template registry values and th
 
 **P1 disposition remains OPEN / NOT PASS.** Further investigation, if authorized, should first establish OS build/architecture and inspect the service host's actually loaded module paths and Windows component-store ownership using read-only methods. Do not terminate or restart service hosts. No service, process, registry, ACL, firewall, storage or production setting was changed. Production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 service-host module check (2026-12-24)
 
 Operator-supplied read-only check reports Windows 10 Pro, version 10.0.19045, build 19045, 64-bit. The four previously inventoried per-user service PIDs (8784, 3652, 15732, 3516) still resolved to processes named `svchost` during this check. Module enumeration produced no matching rows for `cbdh`, `CDP`, `APHost`, or `WpnUser`; no module-enumeration access error was shown.
@@ -461,7 +438,6 @@ This is a bounded negative observation, not proof that the services have no DLL 
 
 No service or process was stopped/restarted; no registry, ACL, firewall, storage, or production setting was changed. **P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
 
-
 ## P1 — Machine 1 full service-host module enumeration checkpoint (2026-12-24)
 
 The operator supplied the output of a read-only `Get-Process` inspection for PIDs 8784, 3652, 15732 and 3516. All four still resolved as `svchost`. For each process, `$p.Path` was blank and the subsequent `$p.Modules | Select-Object ModuleName,FileName` emitted no rows. No exception text was emitted.
@@ -469,7 +445,6 @@ The operator supplied the output of a read-only `Get-Process` inspection for PID
 This output does **not** establish that the processes have no loaded modules. It establishes only that this particular PowerShell enumeration returned no module rows and no process path. The cause (API/access behavior, process state, or another environmental limitation) is not determined. The earlier filtered module query is likewise not evidence of absence. ServiceDll path inconsistency remains unresolved.
 
 No process/service was stopped or restarted; no registry, ACL, firewall, storage, or production setting was changed. **P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.**
-
 
 ## P1 — Machine 1 CIM + Tasklist service-host cross-check (2026-12-24)
 
@@ -484,7 +459,6 @@ Next evidence must be read-only and path-specific: obtain the full loaded-module
 
 No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS** pending writer inventory/fencing proof; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 full DLL path query limitation (2026-12-24)
 
 The operator's latest read-only query reports `POWERSHELL_64BIT=False`. `Get-Process -Id <PID> -Module` failed for all four target service-host PIDs (8784, 3652, 15732, 3516) with `Cannot enumerate the modules of the "svchost" process.` No module paths were returned.
@@ -495,10 +469,10 @@ Next bounded read-only step: repeat the exact four-module path query from a nati
 
 No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS**; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 native 64-bit loaded DLL path resolution (2026-12-24)
 
 The operator reran module enumeration in native 64-bit PowerShell (`POWERSHELL_64BIT=True`) on the confirmed 64-bit Windows 10 Pro build 19045 host. All four target service-host modules now resolve to full paths:
+
 - PID 8784 / `cbdhsvc.dll` → `C:\Windows\System32\cbdhsvc.dll`
 - PID 3652 / `cdpusersvc.dll` → `C:\Windows\System32\cdpusersvc.dll`
 - PID 15732 / `aphostservice.dll` → `C:\Windows\System32\aphostservice.dll`
@@ -508,17 +482,16 @@ This resolves the previous apparent file/path discrepancy: the earlier path chec
 
 Next read-only step: verify existence, Authenticode status/signer, SHA-256 and file version for these exact four paths. No service/process/configuration changes were made. **P1 remains OPEN / NOT PASS**; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 loaded per-user service DLL signature and hash verification (2026-12-24)
 
 Operator-supplied read-only output from native 64-bit PowerShell on Windows 10 Pro 64-bit, build 19045, verifies the four exact DLL paths previously resolved from the running service hosts:
 
-| Service host PID | Loaded module | Resolved path | File version | Authenticode |
-|---:|---|---|---|---|
-| 8784 | `cbdhsvc.dll` | `C:\\Windows\\System32\\cbdhsvc.dll` | 10.0.19041.1 | Valid — Microsoft Windows |
-| 3652 | `cdpusersvc.dll` | `C:\\Windows\\System32\\cdpusersvc.dll` | 10.0.19041.1 | Valid — Microsoft Windows |
-| 15732 | `aphostservice.dll` | `C:\\Windows\\System32\\aphostservice.dll` | 10.0.19041.4355 | Valid — Microsoft Windows |
-| 3516 | `wpnuserservice.dll` | `C:\\Windows\\System32\\wpnuserservice.dll` | 10.0.19041.1 | Valid — Microsoft Windows |
+| Service host PID | Loaded module        | Resolved path                               | File version    | Authenticode              |
+| ---------------: | -------------------- | ------------------------------------------- | --------------- | ------------------------- |
+|             8784 | `cbdhsvc.dll`        | `C:\\Windows\\System32\\cbdhsvc.dll`        | 10.0.19041.1    | Valid — Microsoft Windows |
+|             3652 | `cdpusersvc.dll`     | `C:\\Windows\\System32\\cdpusersvc.dll`     | 10.0.19041.1    | Valid — Microsoft Windows |
+|            15732 | `aphostservice.dll`  | `C:\\Windows\\System32\\aphostservice.dll`  | 10.0.19041.4355 | Valid — Microsoft Windows |
+|             3516 | `wpnuserservice.dll` | `C:\\Windows\\System32\\wpnuserservice.dll` | 10.0.19041.1    | Valid — Microsoft Windows |
 
 All four signatures report signer subject `CN=Microsoft Windows, O=Microsoft Corporation, L=Redmond, S=Washington, C=US`. Operator-reported SHA-256 values:
 
@@ -532,7 +505,6 @@ This establishes that the four files at the resolved System32 paths had valid Mi
 This is bounded evidence for these four DLLs only. It does not establish full Windows integrity, effective service-token permissions, absence of other delegated writers, or successful process fencing. No service, process, registry value, ACL, firewall, storage or production setting was changed.
 
 **P1 disposition remains OPEN / NOT PASS.** The required delegated-writer inventory and witnessed Windows integration proof that the old process incarnation and every inventoried delegated writer cannot continue writing before freeze-owner takeover/admission recovery are still outstanding. No Data Root is approved; production readiness remains **BLOCKED**.
-
 
 ## P1 — Machine 1 Windows Component Store health check (2026-12-24)
 
@@ -549,7 +521,6 @@ No service, process, registry value, ACL, firewall, storage or production settin
 
 **P1 disposition remains OPEN / NOT PASS.** The delegated-writer inventory and witnessed Windows integration proof that the old process incarnation and every inventoried delegated writer cannot continue writing before freeze-owner takeover/admission recovery remain outstanding. No Data Root is approved; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 SFC verify-only attempt (2026-12-24)
 
 Operator-supplied output reports that `sfc.exe /verifyonly` did not start its required repair service and exited with code 1: “Windows Resource Protection could not start the repair service.”
@@ -560,10 +531,10 @@ No repair command was run and no service was started, stopped or reconfigured. N
 
 **P1 disposition remains OPEN / NOT PASS.** The SFC verification gap is recorded separately from the delegated-writer inventory and required witnessed process-fencing integration proof. No Data Root is approved; production readiness remains **BLOCKED**.
 
-
 ## P1 — Machine 1 TrustedInstaller read-only status (2026-12-24)
 
 Operator-supplied CIM and Service Control Manager output reports:
+
 - Service: `TrustedInstaller` / Windows Modules Installer
 - State: `RUNNING`; PID `3388`
 - Start mode: `DEMAND_START` / Manual
@@ -576,10 +547,10 @@ This establishes that TrustedInstaller was running when inspected. It does **not
 
 Inspection was read-only. No service, process, registry, ACL, firewall, storage or production setting was changed. P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.
 
-
 ## P1 — Machine 1 servicing event and CBS log metadata (2026-12-24)
 
 Operator-supplied read-only inspection returned two Service Control Manager Event ID 7040 records for Windows Modules Installer:
+
 - 2026-12-24 17:27:17: start type changed from demand start to auto start.
 - 2026-12-24 17:32:05: start type changed from auto start to demand start.
 
@@ -589,12 +560,12 @@ CBS log metadata at inspection: `C:\Windows\Logs\CBS\CBS.log`, 7,623,828 bytes, 
 
 No configuration or service state was changed during this inspection. P1 remains OPEN / NOT PASS; production readiness remains BLOCKED.
 
-
 ## Machine 1 Windows verification scope decision — SFC deferred (2026-12-24)
 
 **Operator-directed scope closure:** stop further investigation of SFC, TrustedInstaller and CBS.log. Record Windows file verification as **“SFC chưa hoàn tất / tạm hoãn”**. This is a deferred, incomplete check and is **not a MysticOS blocker**. Do not continue CBS extraction, retry SFC, or alter TrustedInstaller configuration as part of the current MysticOS work.
 
 Retain the actual evidence without promotion:
+
 - DISM `CheckHealth` and `ScanHealth` both completed and reported no component-store corruption.
 - `sfc.exe /verifyonly` exited 1 with “Windows Resource Protection could not start the repair service”; no SFC verification conclusion.
 - TrustedInstaller was observed RUNNING (PID 3388, Manual/demand start); two SCM Event ID 7040 records showed its start type changed demand→auto and then auto→demand. The initiating actor/cause was not established.
@@ -602,10 +573,10 @@ Retain the actual evidence without promotion:
 
 **Disposition:** the SFC gap is explicitly deferred and does not block the next MysticOS engineering step. This does not close or weaken the separate P1 Windows process/delegated-writer fencing acceptance criteria. Continue P1 only against its own source-backed inventory and witnessed fencing evidence. No Windows service, process, registry, ACL, firewall, storage or production setting was changed.
 
-
 ## Machine 1 — Full ServiceDll registry inventory (2026-12-24)
 
 Operator-supplied read-only PowerShell inventory reports:
+
 - 225 ServiceDll registry registrations.
 - 214 unique expanded DLL path strings.
 - 189 rows for which `Test-Path -LiteralPath` returned false.
@@ -620,7 +591,6 @@ Likewise, 21 exact-name SCM misses are unresolved mappings, not automatically or
 
 No service, process, registry, ACL, firewall, storage or production setting was changed. This inventory does not establish writer ownership, delegated writer completeness, or OS-level fencing. P1 remains OPEN / NOT PASS; production remains BLOCKED.
 
-
 ## Machine 1 — ServiceDll path cross-check was run under 32-bit PowerShell (2026-12-24)
 
 The operator-supplied follow-up explicitly reports `POWERSHELL_64BIT=False`. For four sample registry values under `C:\Windows\System32` (AJRouter.dll, appidsvc.dll, appinfo.dll, AppReadiness.dll), both `Test-Path` and `.NET File.Exists` returned false. AarSvc.dll returned true and was observed at `C:\Windows\System32\AarSvc.dll` (352,256 bytes).
@@ -629,23 +599,21 @@ Because the process was 32-bit on 64-bit Windows, the `System32` path may have b
 
 No files or configuration were changed. Do not classify these DLLs as missing or initiate repair based on this 32-bit result.
 
-
 ## Machine 1 — Native System32 ServiceDll path verification (2026-12-24)
 
 The operator reran the five-sample path check from 32-bit PowerShell using `C:\Windows\Sysnative`, which accesses the native 64-bit System32 directory. The process remained 32-bit (`POWERSHELL_64BIT=False`), but all five files resolved successfully:
 
-| ServiceDll | Native path existence | Length |
-|---|---:|---:|
-| AJRouter.dll | True | 26,112 bytes |
-| appidsvc.dll | True | 85,504 bytes |
-| appinfo.dll | True | 218,112 bytes |
-| AppReadiness.dll | True | 749,568 bytes |
-| AarSvc.dll | True | 461,824 bytes |
+| ServiceDll       | Native path existence |        Length |
+| ---------------- | --------------------: | ------------: |
+| AJRouter.dll     |                  True |  26,112 bytes |
+| appidsvc.dll     |                  True |  85,504 bytes |
+| appinfo.dll      |                  True | 218,112 bytes |
+| AppReadiness.dll |                  True | 749,568 bytes |
+| AarSvc.dll       |                  True | 461,824 bytes |
 
 This confirms that the earlier false results for the first four samples were caused by the 32-bit process's `System32` filesystem view, not missing native System32 files. The AarSvc.dll size also differs between the earlier redirected view (352,256 bytes) and native System32 (461,824 bytes), reinforcing that the two views must not be conflated.
 
 This validates the five named paths only. It does not independently resolve all 189 earlier false results or all 225 ServiceDll registry entries, nor does it establish that these Windows services are MysticOS delegated writers. No repair or configuration changes were made.
-
 
 ## Machine 1 — Full ServiceDll native filesystem cross-check (2026-12-24)
 
@@ -665,7 +633,6 @@ No service, process, registry, ACL, firewall, storage or production setting was 
 
 **P1 remains OPEN / NOT PASS.** Continue with actual MysticOS protected-path writer inventory and witnessed Windows process/delegated-writer fencing evidence. SFC remains deferred and is not a MysticOS blocker. Production readiness remains **BLOCKED**.
 
-
 ## Machine 1 — ServiceDll registry-to-SCM identity reconciliation (2026-12-24)
 
 Operator-supplied read-only PowerShell output compared all 225 ServiceDll registry registrations with 288 current `Win32_Service` names:
@@ -681,7 +648,6 @@ The two unmatched names are retained as unresolved registry-to-SCM mappings. The
 This reconciliation is a name-mapping result only. It does not establish service runtime identity, effective token permissions, protected-path access, open handles, delegated execution, or process fencing. No service, process, registry, ACL, firewall, storage or production setting was changed.
 
 **P1 remains OPEN / NOT PASS.** The next evidence must focus on actual access paths to MysticOS protected database/object locations and every process or delegated writer that can reach them, followed by witnessed Windows process-incarnation fencing. SFC remains deferred and is not a MysticOS blocker. Production readiness remains **BLOCKED**.
-
 
 ## Machine 1 — capture source directory versus runtime data root (2026-12-24)
 
@@ -700,7 +666,6 @@ No recursive disk-wide search, file content inspection, directory creation, serv
 
 **P1 remains OPEN / NOT PASS.** The next valid input for a host-specific protected-path inventory is an operator-confirmed existing runtime configuration or an explicitly approved Data Root. Until then, do not scan arbitrary user-data volumes or create a substitute store. Production readiness remains **BLOCKED**.
 
-
 ## Machine 1 — operator-selected Data Root (2026-12-24)
 
 The operator explicitly confirms retaining the proposed M1 Data Root despite the previously recorded storage and ACL risks:
@@ -714,7 +679,6 @@ The operator explicitly confirms retaining the proposed M1 Data Root despite the
 **Operational boundary:** treat `F:\MysticOS-Data\capture` as the operator-selected candidate Data Root for subsequent read-only validation. Before any directory creation or runtime use, verify the selected volume/path and effective ACLs, inspect existing contents without modification, and obtain a separate explicit authorization for any required creation or ACL changes. Do not run repair, format, partition, mount, ACL, service, or production activation operations.
 
 **P1 remains OPEN / NOT PASS.** Selecting a path does not establish process/delegated-writer fencing. Production readiness remains **BLOCKED**.
-
 
 ## Machine 1 — Data Root creation and ACL read-back (2026-12-24)
 
@@ -751,12 +715,12 @@ Following the operator's explicit confirmation, the M1 operator ran the bounded 
 
 The four initialized persistence locations are:
 
-| Component | Path | Reported result |
-|---|---|---|
-| Quiescence coordinator | `F:\\MysticOS-Data\\capture\\coordinator\\coordinator.sqlite` | Schema initialized; coordinator schema check passed |
-| Attempt ledger | `F:\\MysticOS-Data\\capture\\ledger\\attempts.sqlite` | Schema initialized |
-| Audit sink | `F:\\MysticOS-Data\\capture\\audit\\audit.sqlite` | Schema initialized |
-| Immutable object store | `F:\\MysticOS-Data\\capture\\objects` | Empty directory created; no evidence object was published |
+| Component              | Path                                                          | Reported result                                           |
+| ---------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
+| Quiescence coordinator | `F:\\MysticOS-Data\\capture\\coordinator\\coordinator.sqlite` | Schema initialized; coordinator schema check passed       |
+| Attempt ledger         | `F:\\MysticOS-Data\\capture\\ledger\\attempts.sqlite`         | Schema initialized                                        |
+| Audit sink             | `F:\\MysticOS-Data\\capture\\audit\\audit.sqlite`             | Schema initialized                                        |
+| Immutable object store | `F:\\MysticOS-Data\\capture\\objects`                         | Empty directory created; no evidence object was published |
 
 The reported SQLite integrity check passed for all three database files. The bootstrap closed the audit sink, attempt ledger and coordinator host after initialization. The object store was constructed and its declared durability capabilities were inspected; no object write was performed.
 
@@ -785,7 +749,6 @@ This establishes a successful read-only reopen and the checked schema/integrity 
 
 P1 remains OPEN / NOT PASS; production readiness remains BLOCKED. No worker, scheduler, endpoint, research ingestion, or live capture was activated.
 
-
 ## Machine 1 — offline baseline backup, checksum and isolated restore drill (2026-12-24)
 
 The operator supplied successful results for a bounded offline backup of the three initialized SQLite persistence databases and the empty object-store directory. The backup destination was:
@@ -793,6 +756,7 @@ The operator supplied successful results for a bounded offline backup of the thr
 `C:\\MysticOS-Backup\\M1\\capture-baseline`
 
 Reported backup results:
+
 - `COORDINATOR_BACKUP=PASS`
 - `LEDGER_BACKUP=PASS`
 - `AUDIT_BACKUP=PASS`
@@ -801,6 +765,7 @@ Reported backup results:
 - Backup manifest SHA-256: `e3135a3ed47991cbf58926137a26f02d372670076da801a9b7af751f79153206`
 
 A separate read-only re-verification reported:
+
 - `COORDINATOR_BACKUP_REVERIFY=PASS`
 - `LEDGER_BACKUP_REVERIFY=PASS`
 - `AUDIT_BACKUP_REVERIFY=PASS`
@@ -811,6 +776,7 @@ A separate read-only re-verification reported:
 The first restore-drill attempt stopped during checksum-file parsing because the script expected a different line format. It did not reach the database restore phase. The checksum file was inspected read-only; its actual format contains the header `M1_CAPTURE_DATABASE_SHA256_V1`, three SHA-256 / relative-path rows, and `OBJECT_STORE=EMPTY`. No checksum file or backup artifact was changed to accommodate the parser.
 
 After correcting the parser to the observed format, the operator supplied the following isolated restore-drill results:
+
 - `COORDINATOR_RESTORE_VERIFY=PASS`
 - `LEDGER_RESTORE_VERIFY=PASS`
 - `AUDIT_RESTORE_VERIFY=PASS`
@@ -827,7 +793,6 @@ The drill copied the backup database files into a separate scratch tree, verifie
 
 **Disposition:** M1 offline baseline backup, checksum verification and isolated restore drill are **PASS within the reported test boundary**. They do not close P1 Windows process/delegated-writer fencing or P2 durability acceptance. Production readiness remains **BLOCKED**. No service, scheduler, endpoint, research ingestion or live capture was activated by these steps.
 
-
 ## Machine 1 — scoped process inventory and open-files query limitation (2026-12-24)
 
 The operator supplied a read-only scoped inventory from the selected Data Root `F:\\MysticOS-Data\\capture`:
@@ -838,6 +803,7 @@ The operator supplied a read-only scoped inventory from the selected Data Root `
 - A separate preflight confirmed native 64-bit PowerShell is available. `handle.exe` was not found; `openfiles.exe` and Resource Monitor are present.
 
 The operator then ran `openfiles /query /fo csv /v`. Windows reported that the global `maintain objects list` flag must be enabled to see locally opened files. The query also returned `Access is denied` for remote open files. Therefore:
+
 - Local open-file/handle inventory was **not obtained**.
 - Remote open-file inventory was **not obtained**.
 - The result does not establish absence of local handles, remote handles, processes with inherited access, brokered/delegated writers, or external services.
@@ -848,7 +814,6 @@ The operator also reported `M_CHECKHEALTH_EXIT=740`; this record does not treat 
 
 **P1 remains OPEN / NOT PASS.** Actual protected-path access and delegated-writer inventory, followed by witnessed Windows process-incarnation fencing, remain outstanding. Production readiness remains **BLOCKED**; no live capture, scheduler, endpoint or research ingestion is authorized.
 
-
 ## Machine 1 — Windows service and delegated-process boundary inventory (2026-12-24)
 
 The operator supplied the following read-only M1 results for the selected Data Root `F:\\MysticOS-Data\\capture`. These are point-in-time inventory observations, not evidence that every process opened or wrote the protected path.
@@ -857,13 +822,13 @@ The operator supplied the following read-only M1 results for the selected Data R
 
 The target directory ACL check reported:
 
-| Principal | Explicit Allow ACEs | Rights |
-|---|---:|---|
-| `NT AUTHORITY\\SYSTEM` | 1 | FullControl |
-| `BUILTIN\\Administrators` | 1 | FullControl |
-| `ADMIN\\Admin` | 1 | FullControl |
-| `NT AUTHORITY\\LOCAL SERVICE` | 0 | No direct Allow ACE reported |
-| `NT AUTHORITY\\NETWORK SERVICE` | 0 | No direct Allow ACE reported |
+| Principal                       | Explicit Allow ACEs | Rights                       |
+| ------------------------------- | ------------------: | ---------------------------- |
+| `NT AUTHORITY\\SYSTEM`          |                   1 | FullControl                  |
+| `BUILTIN\\Administrators`       |                   1 | FullControl                  |
+| `ADMIN\\Admin`                  |                   1 | FullControl                  |
+| `NT AUTHORITY\\LOCAL SERVICE`   |                   0 | No direct Allow ACE reported |
+| `NT AUTHORITY\\NETWORK SERVICE` |                   0 | No direct Allow ACE reported |
 
 The earlier ACL read-back reported the target ACL as protected from inheritance. The current identity check confirms the displayed direct Allow entries, not a complete effective-access evaluation for every possible token. In particular, absence of a direct ACE for LocalService or NetworkService is not proof of absolute denial through all groups, privileges, brokers or alternate paths. No ACL changes were made.
 

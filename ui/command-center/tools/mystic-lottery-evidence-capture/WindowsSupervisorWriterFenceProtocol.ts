@@ -1,4 +1,8 @@
-import { createHash, createPublicKey, verify as verifySignature } from "node:crypto";
+import {
+  createHash,
+  createPublicKey,
+  verify as verifySignature,
+} from "node:crypto";
 import type { KeyObject } from "node:crypto";
 
 export const WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_ID =
@@ -9,7 +13,8 @@ const SHA256_PATTERN = /^[a-f0-9]{64}$/;
 const IDENTIFIER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,255}$/;
 const FILETIME_PATTERN = /^[0-9]{1,20}$/;
 const CHALLENGE_PATTERN = /^[A-Za-z0-9_-]{43}$/;
-const SIGNATURE_PATTERN = /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
+const SIGNATURE_PATTERN =
+  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;
 
 export interface WindowsSupervisorWriterFenceRequest {
   readonly protocolId: typeof WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_ID;
@@ -125,7 +130,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function hasExactKeys(value: Record<string, unknown>, expected: readonly string[]): boolean {
+function hasExactKeys(
+  value: Record<string, unknown>,
+  expected: readonly string[],
+): boolean {
   const actual = Object.keys(value).sort();
   const canonical = [...expected].sort();
   return (
@@ -169,14 +177,20 @@ function isCanonicalUtcTimestamp(value: unknown): value is string {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === value;
 }
 
-function requireRecord(value: unknown, field: string, keys: readonly string[]): Record<string, unknown> {
+function requireRecord(
+  value: unknown,
+  field: string,
+  keys: readonly string[],
+): Record<string, unknown> {
   if (!isRecord(value) || !hasExactKeys(value, keys)) {
     throw new Error(field + " has an invalid shape");
   }
   return value;
 }
 
-function validateRequest(value: unknown): asserts value is WindowsSupervisorWriterFenceRequest {
+function validateRequest(
+  value: unknown,
+): asserts value is WindowsSupervisorWriterFenceRequest {
   const request = requireRecord(value, "request", [
     "protocolId",
     "protocolVersion",
@@ -190,7 +204,8 @@ function validateRequest(value: unknown): asserts value is WindowsSupervisorWrit
   ]);
   if (
     request.protocolId !== WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_ID ||
-    request.protocolVersion !== WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_VERSION ||
+    request.protocolVersion !==
+      WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_VERSION ||
     !isIdentifier(request.requestId)
   ) {
     throw new Error("request protocol identity is invalid");
@@ -255,14 +270,17 @@ function validateRequest(value: unknown): asserts value is WindowsSupervisorWrit
     typeof newOwner.challenge !== "string" ||
     !CHALLENGE_PATTERN.test(newOwner.challenge)
   ) {
-    throw new Error("new coordinator identity or one-time challenge is invalid");
+    throw new Error(
+      "new coordinator identity or one-time challenge is invalid",
+    );
   }
 
   if (
     !Array.isArray(request.delegatedWriterScopeIds) ||
     request.delegatedWriterScopeIds.length === 0 ||
     !request.delegatedWriterScopeIds.every(isIdentifier) ||
-    new Set(request.delegatedWriterScopeIds).size !== request.delegatedWriterScopeIds.length
+    new Set(request.delegatedWriterScopeIds).size !==
+      request.delegatedWriterScopeIds.length
   ) {
     throw new Error("delegated writer scope inventory is invalid");
   }
@@ -294,7 +312,8 @@ function validateAttestationPayload(
   ]);
   if (
     payload.protocolId !== WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_ID ||
-    payload.protocolVersion !== WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_VERSION ||
+    payload.protocolVersion !==
+      WINDOWS_SUPERVISOR_WRITER_FENCE_PROTOCOL_VERSION ||
     !isIdentifier(payload.authorityId) ||
     !isIdentifier(payload.keyId) ||
     !isIdentifier(payload.attestationId) ||
@@ -313,7 +332,9 @@ function validateAttestationPayload(
     supervisor.hostId !== payload.request.oldOwner.hostId ||
     supervisor.bootSessionId !== payload.request.oldOwner.bootSessionId
   ) {
-    throw new Error("supervisor host or boot session does not match the old owner");
+    throw new Error(
+      "supervisor host or boot session does not match the old owner",
+    );
   }
 
   const job = requireRecord(payload.job, "job", [
@@ -335,12 +356,14 @@ function validateAttestationPayload(
     throw new Error("Job Object or process inventory evidence is invalid");
   }
 
-  const delegatedWriters = requireRecord(payload.delegatedWriters, "delegatedWriters", [
-    "inventorySha256",
-    "results",
-  ]);
+  const delegatedWriters = requireRecord(
+    payload.delegatedWriters,
+    "delegatedWriters",
+    ["inventorySha256", "results"],
+  );
   if (
-    delegatedWriters.inventorySha256 !== payload.request.delegatedWriterInventorySha256 ||
+    delegatedWriters.inventorySha256 !==
+      payload.request.delegatedWriterInventorySha256 ||
     !Array.isArray(delegatedWriters.results)
   ) {
     throw new Error("delegated writer inventory digest or results are invalid");
@@ -349,19 +372,24 @@ function validateAttestationPayload(
   if (
     results.length !== payload.request.delegatedWriterScopeIds.length ||
     !results.every((entry) => {
-      if (!isRecord(entry) || !hasExactKeys(entry, ["scopeId", "decision"])) return false;
+      if (!isRecord(entry) || !hasExactKeys(entry, ["scopeId", "decision"]))
+        return false;
       return isIdentifier(entry.scopeId) && entry.decision === "FENCED";
     })
   ) {
     throw new Error("delegated writer fencing results are incomplete");
   }
-  const resultIds = results.map((entry) => (entry as { scopeId: string }).scopeId).sort();
+  const resultIds = results
+    .map((entry) => (entry as { scopeId: string }).scopeId)
+    .sort();
   const requiredIds = [...payload.request.delegatedWriterScopeIds].sort();
   if (
     new Set(resultIds).size !== resultIds.length ||
     resultIds.some((scopeId, index) => scopeId !== requiredIds[index])
   ) {
-    throw new Error("delegated writer results do not match the required scope inventory");
+    throw new Error(
+      "delegated writer results do not match the required scope inventory",
+    );
   }
 
   const termination = requireRecord(payload.termination, "termination", [
@@ -371,12 +399,16 @@ function validateAttestationPayload(
   if (
     !isCanonicalUtcTimestamp(termination.requestedAt) ||
     !isCanonicalUtcTimestamp(termination.observedAt) ||
-    Date.parse(termination.observedAt as string) < Date.parse(termination.requestedAt as string)
+    Date.parse(termination.observedAt as string) <
+      Date.parse(termination.requestedAt as string)
   ) {
     throw new Error("termination observation timestamps are invalid");
   }
 
-  const evidence = requireRecord(payload.evidence, "evidence", ["reference", "sha256"]);
+  const evidence = requireRecord(payload.evidence, "evidence", [
+    "reference",
+    "sha256",
+  ]);
   if (
     typeof evidence.reference !== "string" ||
     evidence.reference.length === 0 ||
@@ -444,7 +476,9 @@ export function serializeWindowsSupervisorWriterFenceAttestation(
     keyId: payload.keyId,
     attestationId: payload.attestationId,
     decision: payload.decision,
-    request: JSON.parse(serializeWindowsSupervisorWriterFenceRequest(payload.request)),
+    request: JSON.parse(
+      serializeWindowsSupervisorWriterFenceRequest(payload.request),
+    ),
     requestSha256: payload.requestSha256,
     supervisor: {
       hostId: payload.supervisor.hostId,
@@ -455,14 +489,19 @@ export function serializeWindowsSupervisorWriterFenceAttestation(
       launchGeneration: payload.job.launchGeneration,
       closedLaunchGateGeneration: payload.job.closedLaunchGateGeneration,
       containmentPolicySha256: payload.job.containmentPolicySha256,
-      admittedProcessInventorySha256: payload.job.admittedProcessInventorySha256,
-      terminatedProcessInventorySha256: payload.job.terminatedProcessInventorySha256,
+      admittedProcessInventorySha256:
+        payload.job.admittedProcessInventorySha256,
+      terminatedProcessInventorySha256:
+        payload.job.terminatedProcessInventorySha256,
     },
     delegatedWriters: {
       inventorySha256: payload.delegatedWriters.inventorySha256,
       results: [...payload.delegatedWriters.results]
         .sort((left, right) => left.scopeId.localeCompare(right.scopeId))
-        .map((result) => ({ scopeId: result.scopeId, decision: result.decision })),
+        .map((result) => ({
+          scopeId: result.scopeId,
+          decision: result.decision,
+        })),
     },
     termination: {
       requestedAt: payload.termination.requestedAt,
@@ -516,7 +555,10 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
     }
 
     const attestation = input.response.attestation;
-    if (!isRecord(attestation) || !hasExactKeys(attestation, ["payload", "signatureBase64"])) {
+    if (
+      !isRecord(attestation) ||
+      !hasExactKeys(attestation, ["payload", "signatureBase64"])
+    ) {
       return invalid("attestation_shape_invalid");
     }
     validateAttestationPayload(attestation.payload);
@@ -527,15 +569,20 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
     ) {
       return invalid("request_binding_mismatch");
     }
-    if (payload.requestSha256 !== sha256WindowsSupervisorWriterFenceRequest(input.expectedRequest)) {
+    if (
+      payload.requestSha256 !==
+      sha256WindowsSupervisorWriterFenceRequest(input.expectedRequest)
+    ) {
       return invalid("request_digest_mismatch");
     }
 
     const matchingAuthorities = input.trustedAuthorities.filter(
       (candidate) =>
-        candidate.authorityId === payload.authorityId && candidate.keyId === payload.keyId,
+        candidate.authorityId === payload.authorityId &&
+        candidate.keyId === payload.keyId,
     );
-    if (matchingAuthorities.length === 0) return invalid("authority_not_trusted");
+    if (matchingAuthorities.length === 0)
+      return invalid("authority_not_trusted");
     if (matchingAuthorities.length !== 1) return invalid("authority_ambiguous");
     const authority = matchingAuthorities[0];
 
@@ -553,15 +600,22 @@ export function verifyWindowsSupervisorWriterFenceResponse(input: {
     if (
       typeof signatureBase64 !== "string" ||
       !SIGNATURE_PATTERN.test(signatureBase64) ||
-      Buffer.from(signatureBase64, "base64").toString("base64") !== signatureBase64
+      Buffer.from(signatureBase64, "base64").toString("base64") !==
+        signatureBase64
     ) {
       return invalid("signature_encoding_invalid");
     }
     const signature = Buffer.from(signatureBase64, "base64");
-    const canonicalPayload = serializeWindowsSupervisorWriterFenceAttestation(payload);
+    const canonicalPayload =
+      serializeWindowsSupervisorWriterFenceAttestation(payload);
     if (
       signature.length !== 64 ||
-      !verifySignature(null, Buffer.from(canonicalPayload, "utf8"), publicKey, signature)
+      !verifySignature(
+        null,
+        Buffer.from(canonicalPayload, "utf8"),
+        publicKey,
+        signature,
+      )
     ) {
       return invalid("signature_invalid");
     }

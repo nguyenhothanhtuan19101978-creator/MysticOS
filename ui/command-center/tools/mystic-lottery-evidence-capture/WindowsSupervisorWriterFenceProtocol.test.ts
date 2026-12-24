@@ -16,7 +16,9 @@ function digest(value: string): string {
 
 function fixture() {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
-  const publicKeyPem = publicKey.export({ type: "spki", format: "pem" }).toString();
+  const publicKeyPem = publicKey
+    .export({ type: "spki", format: "pem" })
+    .toString();
   const authority: WindowsSupervisorWriterFenceTrustedAuthority = {
     authorityId: "m1-host-supervisor",
     keyId: "m1-supervisor-ed25519-v1",
@@ -99,16 +101,17 @@ function fixture() {
     return payload;
   }
 
-  function response(
-    payload = signedPayload(),
-  ) {
+  function response(payload = signedPayload()) {
     return {
       decision: "FENCED_COMPLETE" as const,
       attestation: {
         payload,
         signatureBase64: sign(
           null,
-          Buffer.from(serializeWindowsSupervisorWriterFenceAttestation(payload), "utf8"),
+          Buffer.from(
+            serializeWindowsSupervisorWriterFenceAttestation(payload),
+            "utf8",
+          ),
           privateKey,
         ).toString("base64"),
       },
