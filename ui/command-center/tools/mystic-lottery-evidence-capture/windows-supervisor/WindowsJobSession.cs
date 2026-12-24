@@ -1,0 +1,232 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+
+namespace MysticOS.WindowsSupervisor;
+
+public sealed class WindowsJobSession : IDisposable
+{
+    private const uint CreateSuspended = 0x00000004;
+    private const uint JobObjectExtendedLimitInformation = 9;
+    private const uint KillOnJobClose = 0x00002000;
+    private const uint WaitObject0 = 0;
+    private const uint WaitTimeout = 0x00000102;
+    private const uint Infinite = 0xFFFFFFFF;
+    private readonly object gate = new();
+    private readonly SafeJobHandle job;
+    private readonly List<AdmittedProcess> processes = [];
+    private bool launchClosed;
+    private bool disposed;
+    private long launchGeneration;
+
+    public WindowsJobSession()
+    {
+        EnsureWindows();
+        job = Native.CreateJobObjectW(IntPtr.Zero, null);
+        if (job.IsInvalid) throw new Win32Exception(Marshal.GetLastWin32Error());
+        var limits = new JobObjectExtendedLimitInformation
+        {
+            BasicLimitInformation = new JobObjectBasicLimitInformation
+            {
+                LimitFlags = KillOnJobClose
+            }
+        };
+        if (!Native.SetInformationJobObject(job, JobObjectExtendedLimitInformation, ref limits,
+                (uint)Marshal.SizeOf<JobObjectExtendedLimitInformation>()))
+        {
+            var error = Marshal.GetLastWin32Error();
+            job.Dispose();
+            throw new Win32Exception(error);
+        }
+    }
+
+    public long LaunchGeneration { get { lock (gate) return launchGeneration; } }
+
+    public AdmittedProcess LaunchSuspendedThenResume(string applicationPath, string arguments, string? workingDirectory = null)
+    {
+        EnsureWindows();
+        ArgumentException.ThrowIfNullOrWhiteSpace(applicationPath);
+        lock (gate)
+        {
+            ThrowIfUnavailable();
+            if (launchClosed) throw new InvalidOperationException("Writer launch gate is closed.");
+
+            var commandLine = new StringBuilder(Quote(applicationPath) +
+                (string.IsNullOrWhiteSpace(arguments) ? string.Empty : " " + arguments));
+            var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
+            if (!Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
+                    false, CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out var info))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+
+            var process = new SafeKernelHandle(info.Process);
+            using var thread = new SafeKernelHandle(info.Thread);
+            var admitted = false;
+            try
+            {
+                if (!Native.AssignProcessToJobObject(job, process))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Job assignment failed; worker remains suspended.");
+                if (!Native.GetProcessTimes(process, out var creation, out _, out _, out _))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not bind process incarnation.");
+                var generation = checked(++launchGeneration);
+                var record = new AdmittedProcess(info.ProcessId, creation, generation, process);
+                if (Native.ResumeThread(thread) == uint.MaxValue)
+                    throw new Win32Exception(Marshal.GetLastWin32Error(), "Worker resume failed.");
+                processes.Add(record);
+                admitted = true;
+                return record;
+            }
+            finally
+            {
+                if (!admitted)
+                {
+                    Native.TerminateProcess(process, 0xE001);
+                    Native.WaitForSingleObject(process, 10_000);
+                    process.Dispose();
+                }
+            }
+        }
+    }
+
+    public void CloseLaunchGate()
+    {
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            launchClosed = true;
+        }
+    }
+
+    public FenceObservation TerminateAndObserve(TimeSpan timeout)
+    {
+        EnsureWindows();
+        if (timeout <= TimeSpan.Zero || timeout.TotalMilliseconds > uint.MaxValue - 1)
+            throw new ArgumentOutOfRangeException(nameof(timeout));
+        lock (gate)
+        {
+            ThrowIfDisposed();
+            launchClosed = true;
+            if (!Native.TerminateJobObject(job, 0xE002))
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Job termination request failed.");
+            var wait = Native.WaitForSingleObject(job, (uint)timeout.TotalMilliseconds);
+            if (wait == WaitTimeout) throw new TimeoutException("Job Object did not become signaled before timeout.");
+            if (wait != WaitObject0) throw new Win32Exception(Marshal.GetLastWin32Error(), "Job Object completion wait failed.");
+
+            foreach (var process in processes)
+            {
+                if (Native.WaitForSingleObject(process.Handle, 0) != WaitObject0)
+                    throw new InvalidOperationException("A retained process handle is not signaled.");
+            }
+            return new FenceObservation(job.DangerousGetHandle().ToInt64().ToString("X"),
+                launchGeneration, processes.Select(p => p.Snapshot()).ToArray(), DateTimeOffset.UtcNow);
+        }
+    }
+
+    private static string Quote(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    private void ThrowIfUnavailable() { ThrowIfDisposed(); if (launchClosed) throw new InvalidOperationException("Launch gate closed."); }
+    private void ThrowIfDisposed() { if (disposed) throw new ObjectDisposedException(nameof(WindowsJobSession)); }
+    private static void EnsureWindows() { if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Windows Job Objects require Windows."); }
+
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            if (disposed) return;
+            launchClosed = true;
+            disposed = true;
+            job.Dispose(); // KILL_ON_JOB_CLOSE is the final containment backstop.
+            foreach (var process in processes) process.Handle.Dispose();
+            processes.Clear();
+        }
+    }
+}
+
+public sealed record AdmittedProcess(uint ProcessId, long CreationFileTime, long LaunchGeneration, SafeKernelHandle Handle)
+{
+    internal ProcessSnapshot Snapshot() => new(ProcessId, CreationFileTime, LaunchGeneration);
+}
+public sealed record ProcessSnapshot(uint ProcessId, long CreationFileTime, long LaunchGeneration);
+public sealed record FenceObservation(string JobObjectHandleId, long ClosedLaunchGeneration,
+    IReadOnlyList<ProcessSnapshot> Processes, DateTimeOffset ObservedAt);
+
+public sealed class SafeKernelHandle : SafeHandleZeroOrMinusOneIsInvalid
+{
+    public SafeKernelHandle() : base(true) { }
+    internal SafeKernelHandle(IntPtr handle) : base(true) => SetHandle(handle);
+    protected override bool ReleaseHandle() => Native.CloseHandle(handle);
+}
+internal sealed class SafeJobHandle : SafeHandleZeroOrMinusOneIsInvalid
+{
+    public SafeJobHandle() : base(true) { }
+    protected override bool ReleaseHandle() => Native.CloseHandle(handle);
+}
+
+[StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+internal struct StartupInfo
+{
+    public int Size;
+    public string? Reserved;
+    public string? Desktop;
+    public string? Title;
+    public int X, Y, XSize, YSize, XCountChars, YCountChars, FillAttribute, Flags;
+    public short ShowWindow, Reserved2;
+    public IntPtr Reserved2Pointer, StdInput, StdOutput, StdError;
+}
+[StructLayout(LayoutKind.Sequential)]
+internal struct ProcessInformation { public IntPtr Process; public IntPtr Thread; public uint ProcessId; public uint ThreadId; }
+[StructLayout(LayoutKind.Sequential)]
+internal struct FileTime { public uint Low; public uint High; public long Value => ((long)High << 32) | Low; }
+[StructLayout(LayoutKind.Sequential)]
+internal struct IoCounters { public ulong ReadOperationCount, WriteOperationCount, OtherOperationCount, ReadTransferCount, WriteTransferCount, OtherTransferCount; }
+[StructLayout(LayoutKind.Sequential)]
+internal struct JobObjectBasicLimitInformation
+{
+    public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
+    public uint LimitFlags;
+    public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
+    public uint ActiveProcessLimit;
+    public UIntPtr Affinity;
+    public uint PriorityClass, SchedulingClass;
+}
+[StructLayout(LayoutKind.Sequential)]
+internal struct JobObjectExtendedLimitInformation
+{
+    public JobObjectBasicLimitInformation BasicLimitInformation;
+    public IoCounters IoInfo;
+    public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
+}
+internal static class Native
+{
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    internal static extern SafeJobHandle CreateJobObjectW(IntPtr attributes, string? name);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool SetInformationJobObject(SafeJobHandle job, uint infoClass,
+        ref JobObjectExtendedLimitInformation info, uint length);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool CreateProcessW(string applicationName, StringBuilder commandLine,
+        IntPtr processAttributes, IntPtr threadAttributes, [MarshalAs(UnmanagedType.Bool)] bool inheritHandles,
+        uint creationFlags, IntPtr environment, string? currentDirectory, ref StartupInfo startup,
+        out ProcessInformation processInformation);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool AssignProcessToJobObject(SafeJobHandle job, SafeKernelHandle process);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern uint ResumeThread(SafeKernelHandle thread);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool GetProcessTimes(SafeKernelHandle process, out FileTime creation,
+        out FileTime exit, out FileTime kernel, out FileTime user);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool TerminateJobObject(SafeJobHandle job, uint exitCode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    internal static extern uint WaitForSingleObject(SafeHandle handle, uint milliseconds);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool TerminateProcess(SafeKernelHandle process, uint exitCode);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool CloseHandle(IntPtr handle);
+}
