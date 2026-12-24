@@ -5,7 +5,7 @@ using MysticOS.WindowsSupervisor;
 if (args.Length == 2 && args[0] == "--job-child-probe")
 {
     var inJob = WindowsJobSession.IsCurrentProcessInJob();
-    File.WriteAllText(probePath, JsonSerializer.Serialize(new
+    File.WriteAllText(args[1], JsonSerializer.Serialize(new
     {
         processId = Environment.ProcessId,
         isInJob = inJob
@@ -38,7 +38,7 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
     using var childResult = JsonDocument.Parse(File.ReadAllText(childMarker));
     var childPid = childResult.RootElement.GetProperty("processId").GetInt32();
     var childInJob = childResult.RootElement.GetProperty("isInJob").GetBoolean();
-    File.WriteAllText(args[1], JsonSerializer.Serialize(new
+    File.WriteAllText(probePath, JsonSerializer.Serialize(new
     {
         parentProcessId = Environment.ProcessId,
         parentInJob,
