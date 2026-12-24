@@ -64,6 +64,11 @@ public static class WindowsSupervisorServiceHost
             var journalPath = Path.Combine(journalDirectory, "incarnations.jsonl");
 
             using var registry = new WindowsProcessIncarnationRegistry(journalPath);
+            var recoveredSessions = WindowsJobSession.RecoverUnfencedSessions(
+                registry, TimeSpan.FromSeconds(25));
+            if (recoveredSessions.Count > 0)
+                Console.Error.WriteLine($"WINDOWS_SUPERVISOR_CRASH_RECOVERY=PASS:{recoveredSessions.Count}");
+
             using var session = new WindowsJobSession(registry);
             if (!session.VerifyContainmentPolicy())
                 throw new InvalidOperationException("The supervisor Job Object policy is not compliant.");
