@@ -1,0 +1,193 @@
+# P1-A2 — Node production composition and Windows broker contract
+
+**Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
+**Date:** 2026-12-24  
+**Production:** **BLOCKED**  
+**Host changes:** none. No service, process, ACL, registry, firewall, scheduled task, Data Root or key material was provisioned or modified.
+
+## 1. Decision
+
+Use one supervisor-owned Node process for the minimum Lottery Evidence Capture profile. That process composes both existing execution paths:
+
+- \`LotteryEvidenceCaptureWorker\` for the general authorized Lottery Evidence Capture flow;
+- \`XosombCaptureExecutionWorker\` plus its nested-only \`XosombCaptureExecutionAdapter\` for the XOSOMB flow.
+
+Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and filesystem content-addressed immutable object store. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
+
+The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. It accepts a fixed JSON-lines command protocol on inherited stdin/stdout. Only the native supervisor is intended to create those handles and own the process in its Job Object.
+
+This is a composition boundary, not authorization to enable live capture or deploy a Windows service.
+
+## 2. Source implementation
+
+The following source files are now on \`main\`:
+
+- \`LotteryEvidenceCaptureProductionHost.ts\`: strict configuration parsing, Data Root/path checks, canonical coordinator bootstrap, shared adapter construction, both Worker instances and graceful in-process drain/close.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.ts\`: \`--config <absolute-path>\` entrypoint, startup readiness frame and fixed JSON-lines protocol.
+- \`LotteryEvidenceCaptureProductionHost.test.ts\`: synthetic composition, startup, close, configuration and fail-closed path tests.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.test.ts\`: protocol dispatch, command allowlist, unknown-field rejection and host-close tests.
+- \`lottery-capture-worker.vite.config.mjs\`: Node 24 ESM bundle profile.
+- \`package.json\`: \`build:lottery-capture-worker\` script.
+
+The intended build output is:
+
+\`\`\`text
+ui/command-center/dist/lottery-capture-worker/worker.mjs
+\`\`\`
+
+The native runtime must use the installed x64 Node 24.18.x executable and this fixed bundle. The bundle path, Node executable path, release SHA-256 values and protected config path must come from a separately approved deployment manifest; none are inferred or embedded as M1 absolute paths in the source.
+
+## 3. Minimal host configuration
+
+Schema version 1 requires exactly these fields; unknown keys are rejected:
+
+\`\`\`json
+{
+  "schemaVersion": 1,
+  "dataRoot": "<pre-provisioned absolute Data Root>",
+  "paths": {
+    "coordinatorDatabase": "control/quiescence.sqlite",
+    "attemptLedgerDatabase": "state/attempts.sqlite",
+    "auditDatabase": "audit/events.sqlite",
+    "objectStoreDirectory": "objects"
+  },
+  "limits": {
+    "maxResponseBytes": 67108864,
+    "timeoutMs": 30000,
+    "leaseDurationMs": 60000
+  },
+  "identity": {
+    "workerVersion": "capture-worker-v1",
+    "policyVersion": "capture-policy-v1"
+  }
+}
+\`\`\`
+
+Values above are an example of the schema only, not an approved M1 configuration. Deployment must select and review actual limits and directories.
+
+The host:
+- requires the Data Root, object-store root and database parent directories to exist already;
+- rejects relative-path traversal, absolute child paths and observed reparse points in the configured directory chains;
+- requires the coordinator, attempt and audit database paths to be distinct;
+- requires the coordinator to be in \`OPEN\` mode before the host is returned;
+- does not create Data Root directories or mutate ACLs;
+- does not include checkpoint signing or independent recovery anchoring without their separately provisioned trusted keys/providers;
+- does not start the pointer-based \`LotteryEvidenceCaptureWorkerRuntime\`, whose verified live-pointer/recovery-pair prerequisites are not part of this minimal profile.
+
+The object-store durability API must continue to report \`directoryEntrySync: not-provided\` and \`hostPowerLossDurability: not-proven\`. Process-crash tests do not upgrade those claims.
+
+## 4. Node command protocol v1
+
+Transport: one request per UTF-8 JSON line, one response per UTF-8 JSON line. The parent owns the pipes. The Node process processes requests sequentially and never accepts executable names, paths, shell commands, environment overrides, participant IDs or operation kinds from a request.
+
+Startup frame:
+
+\`\`\`json
+{
+  "protocolVersion": 1,
+  "type": "ready",
+  "processId": 1234,
+  "supportedOperations": ["health", "lottery.capture", "xosomb.capture"],
+  "coordinator": {
+    "mode": "OPEN",
+    "epoch": 1,
+    "schemaVersion": 3,
+    "participantManifestDigest": "<64-lowercase-hex>"
+  }
+}
+\`\`\`
+
+Allowed request envelopes (exact keys only):
+
+\`\`\`json
+{"protocolVersion":1,"requestId":"health-001","type":"health"}
+{"protocolVersion":1,"requestId":"lottery-001","type":"lottery.capture","captureAttemptId":"attempt-001","request":{}}
+{"protocolVersion":1,"requestId":"xosomb-001","type":"xosomb.capture","captureAttemptId":"attempt-002","input":{}}
+\`\`\`
+
+- \`requestId\`: ASCII identifier, at most 64 characters.
+- \`captureAttemptId\`: ASCII identifier, at most 100 characters; durable idempotency remains owned by the existing Worker/ledger.
+- Maximum request frame: 8 MiB.
+- UTF-8 decoding is fatal on malformed sequences.
+- Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
+- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are not sent over stdout.
+- EOF is the graceful-stop signal. The host rejects new calls once closing starts, waits for all admitted capture promises to settle, then closes the ledger, audit database and coordinator.
+- The Node process does not open a named pipe. Native Windows code owns pipe creation, client authentication, request framing and child-handle lifetime.
+
+## 5. Native broker contract
+
+The native service broker is the only supported launcher and transport owner.
+
+### 5.1 Immutable launch profile
+
+The broker may start only this profile:
+
+\`\`\`text
+Image:       <approved Node 24.18.x x64 node.exe>
+Arguments:   "<approved worker.mjs>" --config "<approved config.json>"
+Working dir: <approved command-center deployment directory>
+Environment: minimal, source-controlled allowlist; no caller-supplied variables
+Job:         current supervisor-owned Job Object, kill-on-close, no breakaway
+I/O:         inherited stdin/stdout/stderr handles only; no arbitrary handle inheritance
+\`\`\`
+
+The broker must verify the executable, bundle and config against a signed deployment manifest and SHA-256 values before launch. No \`cmd.exe\`, PowerShell, npm, shell expansion or caller-provided executable/argument string is permitted. The Node executable, bundle and config are immutable launch-profile inputs, never fields in a request message.
+
+### 5.2 Caller and worker security principals
+
+Two principals must be resolved and recorded before native broker implementation can be accepted:
+
+1. **Broker client principal** — the exact Windows SID(s) permitted to connect to the broker pipe and submit the two capture operations.
+2. **Worker principal** — a least-privilege token for the Node process, distinct from the supervisor authority identity and unable to read the supervisor journal or signing-key material.
+
+The approved \`NT SERVICE\\MysticOSSupervisor\` identity is the supervisor identity only. It does not identify either principal above. The current M1 Data Root ACL does not grant this supervisor SID a writer ACE, and no worker SID/ACE is approved. Do not infer, create or silently grant a worker SID.
+
+The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProcessW\` with the supervisor process token and does not establish a separate worker security principal. Running Node under that same supervisor token is **not accepted as the default broker design**, because it would collapse the supervisor authority and worker trust boundary.
+
+A separately reviewed token-provider/deployment design is therefore a prerequisite to \`CreateProcessAsUserW\` (or equivalent), not a detail to guess in the broker. It must define token acquisition, expected user SID, enabled/restricted groups and privileges, logon/profile behavior, Data Root ACL, config read access, Node/bundle read access and supervisor-key/journal denial.
+
+### 5.3 Named-pipe admission and process launch sequence
+
+After those principals and their ACLs are approved, the broker sequence is fixed:
+
+1. Open one versioned local named pipe with a DACL containing only the approved client SID(s), SYSTEM and the required service identity. No broad \`Everyone\`, \`Authenticated Users\`, \`Users\` or interactive-user ACE.
+2. For every connection, obtain the client PID from the pipe, open its process/token and compare the effective token user SID (and required integrity/restriction properties) to the explicit client allowlist. A pipe name or PID alone is not authentication.
+3. Accept only the fixed JSON-lines v1 envelopes above. Enforce frame limits, UTF-8 validation, exact field allowlists, serialized admission and bounded in-flight operations.
+4. Ensure the coordinator is OPEN and the child is ready with the expected protocol version and participant-manifest digest before forwarding any capture request.
+5. Create Node suspended using the approved worker token. Assign the process to the supervisor Job Object, verify handle-derived process incarnation and Job Object membership, persist admission evidence, then resume its primary thread.
+6. The service owns the pipe ends and child stdin/stdout/stderr handles. Worker code receives only the intended standard streams; it never receives the Job Object handle, journal handle, service-control handle, signing-key handle or pipe-server handle.
+7. Forward authenticated caller requests to the single Node process. Never spawn one Node process per request.
+8. On STOP/SHUTDOWN, close broker admission first, wait for current dispatches, close child stdin (EOF), drain Node responses and wait for the exact process handle. If the bounded drain fails, close/terminate the Job Object and record the failed/incomplete outcome; never report a successful application drain.
+9. Keep all pipe, process and Job Object handles private to the service. A failed token, SID, image, digest, assignment, readiness or protocol check fails closed before the worker can run.
+
+### 5.4 Current native gap
+
+The current Windows service host creates an empty Job Object and waits for STOP/SHUTDOWN. The current Job Object launch method supports suspended launch and handle-derived process identity, but it does not yet provide:
+- a separately provisioned worker token and verified worker SID;
+- named-pipe creation, client process/token authentication and pipe DACL;
+- child standard-handle pipe wiring and graceful JSON-lines relay;
+- signed deployment-manifest verification for Node, bundle and config;
+- a broker end-to-end M1 test covering launch, admission, dispatch, EOF drain, stop race and crash recovery.
+
+Therefore the JSON-lines endpoint and composition root are implemented, while the **native broker is not implemented or accepted**. This is an explicit blocker, not a PASS.
+
+## 6. Acceptance gates
+
+Source-level acceptance:
+- focused Prettier, ESLint and TypeScript project checks;
+- \`LotteryEvidenceCaptureProductionHost.test.ts\`;
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.test.ts\`;
+- Vite production bundle build;
+- static checks that only the fixed entrypoint and two operation types are reachable.
+
+M1 Windows acceptance (required before P1-A2 PASS):
+- validate approved Node/bundle/config identities and Data Root profile;
+- launch the worker suspended under the approved separate worker token;
+- prove Job Object assignment and exact process incarnation before resume;
+- prove Node ready handshake and both command dispatches through the native authenticated broker;
+- prove rejected SID, wrong image/hash, malformed/oversized frame and unknown command cause no Worker side effect;
+- prove close-admission/launch race, EOF drain and process-handle termination;
+- prove supervisor crash recovery leaves no live admitted worker;
+- verify the worker cannot read supervisor key/journal and only the approved Data Root scope is writable.
+
+No service installation, identity provisioning, ACL modification or live capture is authorized by this source/design milestone. P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.
