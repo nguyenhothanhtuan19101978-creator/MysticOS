@@ -266,3 +266,18 @@ Do not infer a worker executable from LotteryEvidenceCaptureWorker or XosombCapt
 The current source does not establish items 1–4. The dedicated supervisor virtual account approval does not determine the coordinator/worker identity or client SID. No values are to be guessed.
 
 **Disposition:** application-level coordinator wrappers are now present in source; production process composition, controlled launch broker, SCM service integration, signed evidence and complete delegated-writer fencing remain open. P1-A2 and P1 remain OPEN / NOT PASS; production remains BLOCKED. No M1 service, process, ACL, registry or runtime configuration was changed.
+
+
+## 9. Current-main production Node composition and broker disposition — 2026-12-24
+
+The prior Section 8 finding that production composition was absent is superseded by the new source files:
+
+- \`LotteryEvidenceCaptureProductionHost.ts\` creates the canonical host dependencies and composes the existing Lottery and XOSOMB Workers in one headless Node process.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.ts\` defines a fixed JSON-lines v1 command boundary over inherited stdin/stdout.
+- \`lottery-capture-worker.vite.config.mjs\` and the package script define the Node 24 ESM bundle.
+
+This closes the source-level "no production composition/entrypoint" gap. It does not close the native process broker. The SCM service still creates an empty Job Object and does not create/authenticate a named pipe, verify a signed launch profile, connect child standard handles or launch Node under a separate worker token.
+
+The broker contract is now fixed in [P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md](./P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md). The implementation is blocked on explicit client SID and worker token/SID provider, approved executable/bundle/config hashes, and a Data Root writer-access policy. The current approved \`NT SERVICE\\MysticOSSupervisor\` is only the supervisor identity; it does not authorize Node to run under that same token. No SID/ACE, executable digest or command path has been invented.
+
+The Node source/tests and bundle have not yet passed local M1 gates in this milestone. No service, pipe listener, account, ACL, registry, process or live capture was provisioned or activated. **P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.**
