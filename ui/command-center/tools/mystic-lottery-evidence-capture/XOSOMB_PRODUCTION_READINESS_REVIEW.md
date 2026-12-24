@@ -714,3 +714,24 @@ The operator explicitly confirms retaining the proposed M1 Data Root despite the
 **Operational boundary:** treat `F:\MysticOS-Data\capture` as the operator-selected candidate Data Root for subsequent read-only validation. Before any directory creation or runtime use, verify the selected volume/path and effective ACLs, inspect existing contents without modification, and obtain a separate explicit authorization for any required creation or ACL changes. Do not run repair, format, partition, mount, ACL, service, or production activation operations.
 
 **P1 remains OPEN / NOT PASS.** Selecting a path does not establish process/delegated-writer fencing. Production readiness remains **BLOCKED**.
+
+
+## Machine 1 — Data Root creation and ACL read-back (2026-12-24)
+
+Following the operator's explicit acceptance of the F: storage and root-ACL risks, the operator authorized creation of the selected Data Root and a dedicated protected ACL. Operator-supplied PowerShell output reports:
+
+- Data Root: `F:\\MysticOS-Data\\capture`.
+- Creation marker: `M1_DATA_ROOT_CREATE_AND_ACL=PASS`.
+- ACL read-back: `AreAccessRulesProtected=True`.
+- Explicit non-inherited Allow ACEs:
+  - `NT AUTHORITY\\SYSTEM`: FullControl.
+  - `BUILTIN\\Administrators`: FullControl.
+  - `ADMIN\\Admin`: FullControl.
+- No `Authenticated Users` ACE was present in the displayed target ACL.
+- All three ACEs reported `IsInherited=False`.
+
+This confirms the target directory exists and the displayed ACL is protected from inheritance, with the three intended principals receiving explicit FullControl entries. It does not change or remediate the ACL at `F:\\`; the previously observed root-level `Authenticated Users` Modify permission remains a recorded volume-root risk. The selected HDD's previously reported bad-sector region also remains a residual storage risk despite the volume and disk reporting Healthy/Online in the later read-only check.
+
+No database, audit store, archive, recovery state or object data has been initialized or written. No runtime, service, scheduler, endpoint or live capture has been enabled. The Data Root's creation and ACL setup do not satisfy P1 process/delegated-writer fencing or the production durability requirements.
+
+**P1 remains OPEN / NOT PASS. Production readiness remains BLOCKED.** Treat this path as the operator-selected and ACL-initialized M1 Data Root, subject to the explicitly accepted F: storage risk; do not infer that production deployment or live capture is authorized.
