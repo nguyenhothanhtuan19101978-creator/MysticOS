@@ -54,36 +54,37 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
     expect(resolved.coordinatorDatabase).toContain("quiescence.sqlite");
 
     const host = openLotteryEvidenceCaptureProductionHost(config);
-    expect(host.getStatus().mode).toBe("OPEN");
-    expect(host.getStatus().activeLeaseCount).toBe(0);
-    expect(host.getStorageCapabilities()).toMatchObject({
-      fileContentSync: "file-handle-sync",
-      atomicNoOverwritePublication: "same-directory-hard-link",
-      directoryEntrySync: "not-provided",
-      hostPowerLossDurability: "not-proven",
-    });
+    try {
+      expect(host.getStatus().mode).toBe("OPEN");
+      expect(host.getStatus().activeLeaseCount).toBe(0);
+      expect(host.getStorageCapabilities()).toMatchObject({
+        fileContentSync: "file-handle-sync",
+        atomicNoOverwritePublication: "same-directory-hard-link",
+        directoryEntrySync: "not-provided",
+        hostPowerLossDurability: "not-proven",
+      });
 
-    await expect(host.captureLotteryEvidence({}, "test-lottery")).rejects.toThrow(
-      "Invalid evidence capture request",
-    );
-    await expect(
-      host.executeXosombCapture(
-        {
-          request: {},
-          authorization: {},
-          sourceRegistryEntries: [],
-          sourceEvidenceRecords: [],
-          asOfDate: "not-a-date",
-        },
-        "test-xosomb",
-      ),
-    ).rejects.toThrow(
-      "XOSOMB authorization must be evaluated against the trusted current date",
-    );
+      await expect(host.captureLotteryEvidence({}, "test-lottery")).rejects.toThrow(
+        "Invalid evidence capture request",
+      );
+      await expect(
+        host.executeXosombCapture(
+          {
+            request: { requestedAt: "2026-12-24T09:00:00+07:00" },
+            authorization: {},
+            sourceRegistryEntries: [],
+            sourceEvidenceRecords: [],
+            asOfDate: "not-a-date",
+          },
+          "test-xosomb",
+        ),
+      ).rejects.toThrow("trusted current date");
 
-    expect(host.getStatus().activeLeaseCount).toBe(0);
-    await host.close();
-    await host.close();
+      expect(host.getStatus().activeLeaseCount).toBe(0);
+    } finally {
+      await host.close();
+      await host.close();
+    }
   });
 
   it("rejects path traversal and absolute Data Root-relative paths", async () => {
