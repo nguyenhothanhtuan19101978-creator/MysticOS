@@ -619,3 +619,12 @@ Sample rows included `AarSvc` with an existing path but no exact SCM name match,
 Likewise, 21 exact-name SCM misses are unresolved mappings, not automatically orphan services. Windows per-user service templates and instantiated services may use different names (including per-user suffixes); those relationships must be reconciled before classification.
 
 No service, process, registry, ACL, firewall, storage or production setting was changed. This inventory does not establish writer ownership, delegated writer completeness, or OS-level fencing. P1 remains OPEN / NOT PASS; production remains BLOCKED.
+
+
+## Machine 1 — ServiceDll path cross-check was run under 32-bit PowerShell (2026-12-24)
+
+The operator-supplied follow-up explicitly reports `POWERSHELL_64BIT=False`. For four sample registry values under `C:\Windows\System32` (AJRouter.dll, appidsvc.dll, appinfo.dll, AppReadiness.dll), both `Test-Path` and `.NET File.Exists` returned false. AarSvc.dll returned true and was observed at `C:\Windows\System32\AarSvc.dll` (352,256 bytes).
+
+Because the process was 32-bit on 64-bit Windows, the `System32` path may have been redirected to `SysWOW64`. Therefore, these four false results are not valid evidence that the native 64-bit System32 files are missing. The initial 189 false results and the sample cross-check remain unqualified until the inventory is rerun from a native 64-bit process or explicitly accesses the native System32 view (for example, through `Sysnative` when launched from a 32-bit process).
+
+No files or configuration were changed. Do not classify these DLLs as missing or initiate repair based on this 32-bit result.
