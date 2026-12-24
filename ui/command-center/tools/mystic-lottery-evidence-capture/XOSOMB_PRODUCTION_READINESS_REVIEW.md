@@ -645,3 +645,22 @@ The operator reran the five-sample path check from 32-bit PowerShell using `C:\W
 This confirms that the earlier false results for the first four samples were caused by the 32-bit process's `System32` filesystem view, not missing native System32 files. The AarSvc.dll size also differs between the earlier redirected view (352,256 bytes) and native System32 (461,824 bytes), reinforcing that the two views must not be conflated.
 
 This validates the five named paths only. It does not independently resolve all 189 earlier false results or all 225 ServiceDll registry entries, nor does it establish that these Windows services are MysticOS delegated writers. No repair or configuration changes were made.
+
+
+## Machine 1 — Full ServiceDll native filesystem cross-check (2026-12-24)
+
+The operator reran the complete registry inventory from 32-bit PowerShell while explicitly mapping native `C:\Windows\System32` paths to `C:\Windows\Sysnative`. The result reports:
+
+- `POWERSHELL_64BIT=False`; native System32 was accessed through the WOW64 `Sysnative` alias.
+- 225 ServiceDll registry entries.
+- 214 unique checked path strings.
+- 225/225 entries resolved to existing files.
+- 0 unresolved files.
+
+This resolves the previous 189 `Test-Path=false` observations as a filesystem-view/path-redirection artifact for this inventory: none of the 225 registry entries was missing when checked against the native filesystem view. The earlier five-file sample is consistent with this full cross-check.
+
+The result establishes file existence for the enumerated registry paths at inspection time. It does not validate file signatures or hashes for all 225 entries, reconcile every service-name/template relationship, establish that any listed Windows service writes MysticOS protected paths, or demonstrate process-incarnation/delegated-writer fencing. The 21 previously observed exact-name SCM mapping misses remain a separate name-reconciliation question; do not classify them as orphan services from that mismatch alone.
+
+No service, process, registry, ACL, firewall, storage or production setting was changed.
+
+**P1 remains OPEN / NOT PASS.** Continue with actual MysticOS protected-path writer inventory and witnessed Windows process/delegated-writer fencing evidence. SFC remains deferred and is not a MysticOS blocker. Production readiness remains **BLOCKED**.
