@@ -110,11 +110,15 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
     }
 
     public void RecordJobSessionCrashRecovered(
-        Guid jobSessionId, string jobObjectName, string disposition, DateTimeOffset observedAt)
+        Guid jobSessionId,
+        string jobObjectName,
+        string disposition,
+        IReadOnlyList<ProcessSnapshot> verifiedProcesses,
+        DateTimeOffset observedAt)
     {
         EnsureWritable();
         Append("job-session-crash-recovered", new JobSessionCrashRecoveredRecord(
-            jobSessionId, jobObjectName, disposition, observedAt));
+            jobSessionId, jobObjectName, disposition, verifiedProcesses.ToArray(), observedAt));
     }
 
     public void RecordJobSessionRecoveryBlocked(Guid jobSessionId, string jobObjectName, string reason)
@@ -440,7 +444,11 @@ public sealed class WindowsProcessIncarnationRegistry : IDisposable
     public sealed record JobSessionReservationAbortedRecord(
         Guid JobSessionId, string JobObjectName, string Reason, DateTimeOffset AbortedAtUtc);
     public sealed record JobSessionCrashRecoveredRecord(
-        Guid JobSessionId, string JobObjectName, string Disposition, DateTimeOffset ObservedAtUtc);
+        Guid JobSessionId,
+        string JobObjectName,
+        string Disposition,
+        ProcessSnapshot[] VerifiedProcesses,
+        DateTimeOffset ObservedAtUtc);
     public sealed record JobSessionRecoveryBlockedRecord(
         Guid JobSessionId, string JobObjectName, string Reason, DateTimeOffset BlockedAtUtc);
     public sealed record ProcessAdmissionRecord(Guid JobSessionId, Guid SupervisorInstanceId,
