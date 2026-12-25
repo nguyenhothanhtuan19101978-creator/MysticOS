@@ -215,9 +215,11 @@ internal static class WindowsEd25519SignatureVerifier
     {
         // RFC 8032, section 7.1, test vector 1 (empty message).
         const string publicKeyHex = "d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a";
+        const string privateSeedHex = "9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60";
         const string signatureHex = "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e06522490155" +
                                     "5fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b";
-        var publicKey = new Ed25519PublicKeyParameters(Convert.FromHexString(publicKeyHex), 0);
+        var publicKeyBytes = Convert.FromHexString(publicKeyHex);
+        var publicKey = new Ed25519PublicKeyParameters(publicKeyBytes, 0);
         var signature = Convert.FromHexString(signatureHex);
         if (!VerifyEd25519(publicKey, ReadOnlySpan<byte>.Empty, signature))
             throw new CryptographicException("RFC 8032 Ed25519 positive vector failed.");
@@ -226,6 +228,88 @@ internal static class WindowsEd25519SignatureVerifier
             throw new CryptographicException("RFC 8032 Ed25519 tampered-signature vector was accepted.");
         Console.WriteLine("WINDOWS_ED25519_RFC8032_POSITIVE=PASS");
         Console.WriteLine("WINDOWS_ED25519_TAMPER_REJECTION=PASS");
+
+        const string publicKeyPem = "-----BEGIN PUBLIC KEY-----\\n" +
+            "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\\n" +
+            "-----END PUBLIC KEY-----\\n";
+        const string keyId = "mysticos-release-ed25519-2026-01";
+        var keyring = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            keys = new[]
+            {
+                new
+                {
+                    keyId,
+                    algorithm = "Ed25519",
+                    publicKeyPem,
+                    status = "active",
+                    notBefore = "2020-01-01T00:00:00.000Z",
+                    notAfter = (string?)null,
+                    verifyUntil = (string?)null
+                }
+            }
+        });
+        var manifestBytes = Encoding.UTF8.GetBytes("{\\"schemaVersion\\":1,\\"files\\":[]}");
+        var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
+        var signingMessage = Encoding.UTF8.GetBytes(ManifestSigningContext + digest + "\\n");
+        var privateKey = new Ed25519PrivateKeyParameters(Convert.FromHexString(privateSeedHex), 0);
+        var signer = new Ed25519Signer();
+        signer.Init(true, privateKey);
+        signer.BlockUpdate(signingMessage, 0, signingMessage.Length);
+        var manifestSignature = signer.GenerateSignature();
+        var attestation = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            attestationType = ManifestAttestationType,
+            algorithm = "Ed25519",
+            keyId,
+            manifestSha256 = digest,
+            signature = Convert.ToBase64String(manifestSignature)
+        });
+        VerifySignedDeploymentManifest(
+            manifestBytes, attestation, keyring, DateTimeOffset.Parse("2026-12-25T00:00:00.000Z"));
+        Console.WriteLine("WINDOWS_ED25519_SIGNED_MANIFEST_POSITIVE=PASS");
+
+        var tamperedManifest = Encoding.UTF8.GetBytes("{\\"schemaVersion\\":1,\\"files\\":[{}]}");
+        try
+        {
+            VerifySignedDeploymentManifest(
+                tamperedManifest, attestation, keyring, DateTimeOffset.Parse("2026-12-25T00:00:00.000Z"));
+            throw new CryptographicException("Tampered deployment manifest was accepted.");
+        }
+        catch (InvalidDataException)
+        {
+            Console.WriteLine("WINDOWS_ED25519_MANIFEST_DIGEST_REJECTION=PASS");
+        }
+
+        var revokedKeyring = JsonSerializer.Serialize(new
+        {
+            schemaVersion = 1,
+            keys = new[]
+            {
+                new
+                {
+                    keyId,
+                    algorithm = "Ed25519",
+                    publicKeyPem,
+                    status = "revoked",
+                    notBefore = "2020-01-01T00:00:00.000Z",
+                    notAfter = (string?)null,
+                    verifyUntil = (string?)null
+                }
+            }
+        });
+        try
+        {
+            VerifySignedDeploymentManifest(
+                manifestBytes, attestation, revokedKeyring, DateTimeOffset.Parse("2026-12-25T00:00:00.000Z"));
+            throw new CryptographicException("Revoked deployment key was accepted.");
+        }
+        catch (InvalidDataException)
+        {
+            Console.WriteLine("WINDOWS_ED25519_REVOKED_KEY_REJECTION=PASS");
+        }
         return 0;
     }
 }
