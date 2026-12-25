@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { RegionalLotteryDefinition } from "../contracts/RegionalLotteryContracts";
 import type {
     LotteryIssuerCatalogueEntry,
@@ -156,7 +156,8 @@ async function bind(
     config = configuration(),
     selectedDefinition = definition,
     stationCatalogue: readonly LotteryStationCatalogueEntry[] = [station],
-    sourceEvidenceRecords: readonly LotterySourceEvidenceRecord[] = [sourceEvidence]
+    sourceEvidenceRecords: readonly LotterySourceEvidenceRecord[] = [sourceEvidence],
+    localDevFixture = false
 ) {
     return createConsensusRegionalResearchContext({
         dataset: source,
@@ -164,7 +165,8 @@ async function bind(
         configuration: config,
         issuerCatalogue: [issuer],
         stationCatalogue,
-        sourceEvidenceRecords
+        sourceEvidenceRecords,
+        ...(localDevFixture ? { localDevFixture: true } : {})
     });
 }
 
@@ -267,6 +269,39 @@ describe("createConsensusRegionalResearchContext", () => {
             [station],
             []
         )).rejects.toThrow(/catalogue evidence integrity/i);
+    });
+
+    it("accepts clearly marked synthetic secondary catalogue evidence only in Local/Dev", async () => {
+        const source = await dataset();
+        const secondaryEvidence = { ...sourceEvidence, authority: "secondary" as const };
+        await expect(bind(
+            source,
+            configuration(),
+            definition,
+            [station],
+            [secondaryEvidence]
+        )).rejects.toThrow(/catalogue evidence integrity/i);
+
+        const localDevBinding = await bind(
+            source,
+            configuration(),
+            definition,
+            [station],
+            [secondaryEvidence],
+            true
+        );
+        expect(localDevBinding.context.domain).toBe("regional");
+
+        vi.stubEnv("DEV", false);
+        await expect(bind(
+            source,
+            configuration(),
+            definition,
+            [station],
+            [secondaryEvidence],
+            true
+        )).rejects.toThrow(/only in Vite development builds/i);
+        vi.unstubAllEnvs();
     });
 
     it("rejects ambiguous duplicate station dates instead of inventing an order", async () => {
