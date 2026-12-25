@@ -1,15 +1,40 @@
 import { useEffect, useRef, useState } from "react";
 import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
-import {
-    createMysticNumberLabResearchRuntime,
-} from "../research/MysticNumberLabResearchRuntime";
+import { createMysticNumberLabResearchRuntime } from "../research/MysticNumberLabResearchRuntime";
+import { createMysticNumberLabLocalDevRun } from "../research/LocalDevResearchComposition";
 import {
     evaluateResearchPreflight,
-    UNCONFIGURED_RESEARCH_PREFLIGHT
+    UNCONFIGURED_RESEARCH_PREFLIGHT,
+    type ResearchPreflightVerificationFacts
 } from "../research/ResearchPreflight";
+import type {
+    ResearchPipelineAdapters,
+    ResearchPipelineDataset
+} from "../research/ResearchPipelineOrchestrator";
+import type {
+    ResearchPipelineRunExecution,
+    ResearchPipelineRunInput
+} from "../research/ResearchPipelineRunService";
 
-interface RuntimeSession {
+export interface MysticNumberLabResearchExecutionPort {
+    execute(
+        input: ResearchPipelineRunInput,
+        dataset: ResearchPipelineDataset,
+        adapters: ResearchPipelineAdapters
+    ): Promise<ResearchPipelineRunExecution>;
+}
+
+export interface MysticNumberLabResearchWorkbenchProps {
+    /** Host-provided verifier facts for displaying Production readiness; not a security boundary. */
+    readonly preflightEvidence?: ResearchPreflightVerificationFacts;
+    /** Application-owned Production composition; the runtime still enforces production provenance. */
+    readonly onRunProduction?: (
+        runtime: MysticNumberLabResearchExecutionPort
+    ) => Promise<ResearchPipelineRunExecution>;
+}
+
+interface RuntimeSession extends MysticNumberLabResearchExecutionPort {
     listRuns(): Promise<readonly ExperimentRunRecord[]>;
     listSnapshots(runId: string): Promise<readonly ExperimentSnapshot[]>;
     close(): void;
@@ -109,7 +134,10 @@ function statusLabel(status: ExperimentRunRecord["status"]): string {
     return labels[status];
 }
 
-export function MysticNumberLabResearchWorkbench() {
+export function MysticNumberLabResearchWorkbench({
+    preflightEvidence,
+    onRunProduction
+}: MysticNumberLabResearchWorkbenchProps = {}) {
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<WorkbenchTab>("setup");
     const [runs, setRuns] = useState<readonly ExperimentRunRecord[]>([]);
@@ -117,22 +145,32 @@ export function MysticNumberLabResearchWorkbench() {
     const [snapshots, setSnapshots] = useState<readonly ExperimentSnapshot[]>([]);
     const [loading, setLoading] = useState(false);
     const [snapshotLoading, setSnapshotLoading] = useState(false);
+    const [running, setRunning] = useState(false);
     const [error, setError] = useState("");
     const [runtimeInitialization] = useState(() => {
+        const localDev = import.meta.env.DEV;
         try {
-            return { runtime: createMysticNumberLabResearchRuntime(), error: "" };
+            return {
+                runtime: createMysticNumberLabResearchRuntime({
+                    executionMode: localDev ? "local-dev" : "production",
+                    ...(localDev
+                        ? { persistence: { databaseName: "mysticos-mystic-number-lab-research-local-dev" } }
+                        : {})
+                }),
+                error: "",
+                localDev
+            };
         } catch (cause) {
             return {
                 runtime: null,
-                error: cause instanceof Error ? cause.message : "IndexedDB không khả dụng."
+                error: cause instanceof Error ? cause.message : "IndexedDB không khả dụng.",
+                localDev
             };
         }
     });
     const sessionRef = useRef<RuntimeSession | null>(null);
-    const preflight = evaluateResearchPreflight(UNCONFIGURED_RESEARCH_PREFLIGHT);
+    const preflight = evaluateResearchPreflight(preflightEvidence ?? UNCONFIGURED_RESEARCH_PREFLIGHT);
     const selectedRun = runs.find(run => run.runId === selectedRunId);
-    // No verified application-owned production composition is mounted in this shell.
-    const canRunProduction = false;
 
     useEffect(() => {
         const runtime = runtimeInitialization.runtime;
@@ -141,6 +179,13 @@ export function MysticNumberLabResearchWorkbench() {
         let disposeRequested = false;
         let closed = false;
 
+        const finishOperation = () => {
+            activeOperations -= 1;
+            if (disposeRequested && activeOperations === 0 && !closed) {
+                closed = true;
+                runtime.close();
+            }
+        };
         const session: RuntimeSession = {
             async listRuns() {
                 if (disposeRequested || closed) throw new Error("Research workbench session is closed.");
@@ -148,11 +193,7 @@ export function MysticNumberLabResearchWorkbench() {
                 try {
                     return await runtime.listRuns({ limit: 50 });
                 } finally {
-                    activeOperations -= 1;
-                    if (disposeRequested && activeOperations === 0 && !closed) {
-                        closed = true;
-                        runtime.close();
-                    }
+                    finishOperation();
                 }
             },
             async listSnapshots(runId) {
@@ -161,11 +202,16 @@ export function MysticNumberLabResearchWorkbench() {
                 try {
                     return await runtime.listSnapshots(runId);
                 } finally {
-                    activeOperations -= 1;
-                    if (disposeRequested && activeOperations === 0 && !closed) {
-                        closed = true;
-                        runtime.close();
-                    }
+                    finishOperation();
+                }
+            },
+            async execute(input, dataset, adapters) {
+                if (disposeRequested || closed) throw new Error("Research workbench session is closed.");
+                activeOperations += 1;
+                try {
+                    return await runtime.execute(input, dataset, adapters);
+                } finally {
+                    finishOperation();
                 }
             },
             close() {
@@ -235,6 +281,52 @@ export function MysticNumberLabResearchWorkbench() {
         }
     }
 
+    function applyExecution(execution: ResearchPipelineRunExecution) {
+        setRuns(current => [
+            execution.run,
+            ...current.filter(run => run.runId !== execution.run.runId)
+        ].slice(0, 50));
+        setSelectedRunId(execution.run.runId);
+        setSnapshots(execution.snapshots);
+        setSnapshotLoading(false);
+        setActiveTab("progress");
+        setError(execution.error ?? "");
+    }
+
+    async function runLocalDev() {
+        const session = sessionRef.current;
+        if (!runtimeInitialization.localDev || !session || running) return;
+        setRunning(true);
+        setError("");
+        try {
+            const composition = await createMysticNumberLabLocalDevRun();
+            const execution = await session.execute(
+                composition.input,
+                composition.dataset,
+                composition.adapters
+            );
+            applyExecution(execution);
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Local/Dev research execution failed.");
+        } finally {
+            setRunning(false);
+        }
+    }
+
+    async function runProduction() {
+        const session = sessionRef.current;
+        if (!session || !preflight.ready || !onRunProduction || running) return;
+        setRunning(true);
+        setError("");
+        try {
+            applyExecution(await onRunProduction(session));
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Production research execution failed.");
+        } finally {
+            setRunning(false);
+        }
+    }
+
     function openWorkbench() {
         setOpen(true);
         void refreshHistory();
@@ -261,7 +353,11 @@ export function MysticNumberLabResearchWorkbench() {
                     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
                         <div>
                             <div style={{ fontSize: 17, fontWeight: 750 }}>Mystic Number Lab</div>
-                            <div style={{ ...mutedStyle, marginTop: 3 }}>Research workflow · production fail-closed</div>
+                            <div style={{ ...mutedStyle, marginTop: 3 }}>
+                                {runtimeInitialization.localDev
+                                    ? "Research workflow · Local/Dev sandbox"
+                                    : "Research workflow · Production"}
+                            </div>
                         </div>
                         <button type="button" style={actionStyle} onClick={() => setOpen(false)}>Đóng</button>
                     </header>
@@ -297,7 +393,14 @@ export function MysticNumberLabResearchWorkbench() {
                         <div style={{ display: "grid", gap: 12 }}>
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 5 }}>1. Research scope & consensus input</div>
-                                <p style={mutedStyle}>{preflight.checks[0].ready ? "Consensus dataset production đã được khai báo trong preflight." : "Chưa có production dossier được kết nối."} Dataset, lottery/region scope, issuer/station catalogue và source evidence chỉ được nhận từ integration đã xác minh; UI không tự tạo dữ liệu thay thế.</p>
+                                <p style={mutedStyle}>
+                                    {runtimeInitialization.localDev
+                                        ? "Local/Dev chạy bộ consensus fixture tổng hợp có nhãn demo qua CrossSourceConsensusGate; dữ liệu chỉ nằm trong IndexedDB local-dev riêng, không đại diện dữ liệu Production."
+                                        : preflight.checks[0].ready
+                                            ? "Consensus dataset production đã được khai báo trong preflight."
+                                            : "Chưa có production dossier được kết nối."}
+                                    {!runtimeInitialization.localDev && " Dataset, lottery/region scope, issuer/station catalogue và source evidence được nhận từ integration của ứng dụng."}
+                                </p>
                                 <div style={mutedStyle}>Dataset intake: {preflight.checks[0].ready ? "available" : "chưa provision"} · Consensus provenance: {preflight.checks[1].ready ? "verified" : "chưa xác minh"}</div>
                             </section>
                             <section style={cardStyle}>
@@ -311,8 +414,16 @@ export function MysticNumberLabResearchWorkbench() {
                                         </div>
                                     ))}
                                 </div>
-                                <p style={{ ...mutedStyle, marginTop: 9 }}>Method selection và adapter versions sẽ được khóa theo manifest đã duyệt. Không có lựa chọn mặc định hoặc HMM parameter giả.</p>
-                                <div style={{ ...mutedStyle, marginTop: 8 }}>P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")} · {preflight.checks[4].ready ? "source-bound verified" : "chưa provision"}</div>
+                                <p style={{ ...mutedStyle, marginTop: 9 }}>
+                                    {runtimeInitialization.localDev
+                                        ? "Local/Dev dùng HMM parameter profile cố định dành riêng cho demo; đây không phải model đã duyệt. P4 không chạy trong profile này và được ghi nhận not-run."
+                                        : "Production adapter manifest và parameter registry do application composition cung cấp."}
+                                </p>
+                                <div style={{ ...mutedStyle, marginTop: 8 }}>
+                                    {runtimeInitialization.localDev
+                                        ? "P4 validation: not-run trong Local/Dev profile."
+                                        : <>P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")} · {preflight.checks[4].ready ? "source-bound available" : "chưa provision"}</>}
+                                </div>
                             </section>
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 8 }}>3. Production preflight</div>
@@ -332,10 +443,29 @@ export function MysticNumberLabResearchWorkbench() {
                                 </div>
                             </section>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                                <button type="button" disabled style={{ ...actionStyle, opacity: 0.45, cursor: "not-allowed" }}>
-                                    Run production · Locked
+                                {runtimeInitialization.localDev && (
+                                    <button
+                                        type="button"
+                                        style={{ ...actionStyle, background: "#14532d", borderColor: "#4ade80" }}
+                                        disabled={running || !runtimeInitialization.runtime}
+                                        onClick={() => void runLocalDev()}
+                                    >
+                                        {running ? "Đang chạy Local/Dev…" : "Run Local/Dev · Demo fixture"}
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    style={actionStyle}
+                                    disabled={!preflight.ready || !onRunProduction || running || !runtimeInitialization.runtime}
+                                    onClick={() => void runProduction()}
+                                >
+                                    {running ? "Đang chạy…" : "Run production"}
                                 </button>
-                                <span style={mutedStyle}>Run chỉ mở sau khi application-owned composition xác minh evidence thực tế và được tích hợp vào shell.</span>
+                                <span style={mutedStyle}>
+                                    {runtimeInitialization.localDev
+                                        ? "Local/Dev không phụ thuộc Production preflight; dữ liệu demo được lưu trong kho riêng."
+                                        : "Production cần preflight facts và application-owned execution callback."}
+                                </span>
                             </div>
                         </div>
                     )}
