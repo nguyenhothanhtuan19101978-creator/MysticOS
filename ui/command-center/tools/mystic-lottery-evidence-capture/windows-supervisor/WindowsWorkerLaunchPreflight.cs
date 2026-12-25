@@ -19,8 +19,7 @@ internal static class WindowsWorkerLaunchPreflight
 {
     private static readonly string[] Required =
     [
-        "SeIncreaseQuotaPrivilege",
-        "SeAssignPrimaryTokenPrivilege"
+        "SeImpersonatePrivilege"
     ];
 
     private static readonly string[] Observed =
@@ -95,24 +94,22 @@ internal static class WindowsWorkerLaunchPreflight
 
     internal static int RunSmoke()
     {
-        var all = Evaluate(Required);
-        var missingQuota = Evaluate(["SeAssignPrimaryTokenPrivilege"]);
-        var missingAssign = Evaluate(["SeIncreaseQuotaPrivilege"]);
-        var missingBoth = Evaluate([]);
+        var enabled = Evaluate(["SeImpersonatePrivilege"], true);
+        var missing = Evaluate([]);
+        var disabled = Evaluate(["SeImpersonatePrivilege"], false);
 
-        if (!all.IsAllowed ||
-            missingQuota.MissingPrivileges.SingleOrDefault() != "SeIncreaseQuotaPrivilege" ||
-            missingAssign.MissingPrivileges.SingleOrDefault() != "SeAssignPrimaryTokenPrivilege" ||
-            missingBoth.MissingPrivileges.Count != 2)
+        if (!enabled.IsAllowed ||
+            missing.MissingPrivileges.SingleOrDefault() != "SeImpersonatePrivilege" ||
+            disabled.MissingPrivileges.SingleOrDefault() != "SeImpersonatePrivilege" ||
+            disabled.IsSeImpersonatePrivilegeEnabled)
         {
             Console.Error.WriteLine("WORKER_PREFLIGHT_SMOKE=FAIL");
             return 1;
         }
 
-        Console.WriteLine("WORKER_PREFLIGHT_ALL_PRESENT=PASS");
-        Console.WriteLine("WORKER_PREFLIGHT_MISSING_QUOTA=PASS");
-        Console.WriteLine("WORKER_PREFLIGHT_MISSING_ASSIGN_PRIMARY=PASS");
-        Console.WriteLine("WORKER_PREFLIGHT_MISSING_BOTH=PASS");
+        Console.WriteLine("WORKER_PREFLIGHT_IMPERSONATE_ENABLED=PASS");
+        Console.WriteLine("WORKER_PREFLIGHT_IMPERSONATE_MISSING=PASS");
+        Console.WriteLine("WORKER_PREFLIGHT_IMPERSONATE_DISABLED=PASS");
         return 0;
     }
 
