@@ -39,6 +39,8 @@ export interface ConsensusRegionalResearchContextInput {
     readonly issuerCatalogue: readonly LotteryIssuerCatalogueEntry[];
     readonly stationCatalogue: readonly LotteryStationCatalogueEntry[];
     readonly sourceEvidenceRecords: readonly LotterySourceEvidenceRecord[];
+    /** Synthetic secondary evidence is accepted only by an explicit Vite Local/Dev fixture call. */
+    readonly localDevFixture?: boolean;
 }
 
 export interface ConsensusDrawEvidenceReference {
@@ -298,8 +300,12 @@ export async function createConsensusRegionalResearchContext(
         record.sourceId === definition.definitionSource.sourceId &&
         record.sourceRecordId === definition.definitionSource.sourceRecordId
     );
+    const localDevFixture = input.localDevFixture === true && import.meta.env.DEV;
+    if (input.localDevFixture === true && !import.meta.env.DEV) {
+        throw new Error("Synthetic secondary definition evidence is available only in Vite development builds.");
+    }
     if (!definitionSource || definitionSource.contentHash !== definition.definitionSource.sourceHash ||
-        definitionSource.authority === "secondary") {
+        (definitionSource.authority === "secondary" && !localDevFixture)) {
         throw new Error("Regional definition source must resolve to the exact immutable source evidence hash.");
     }
     const validatedDraws = validateConsensusBatch(input.dataset);
