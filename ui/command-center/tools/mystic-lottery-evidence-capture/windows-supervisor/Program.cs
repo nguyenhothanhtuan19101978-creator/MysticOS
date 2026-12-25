@@ -70,6 +70,9 @@ if (args.Length == 2 && args[0] == "--job-descendant-probe")
     return parentInJob && breakawayDenied && childInJob ? 0 : 5;
 }
 
+if (args.Length == 1 && args[0] == "--windows-worker-environment-smoke")
+    return WindowsWorkerEnvironmentBlock.RunSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-worker-preflight-smoke")
     return WindowsWorkerLaunchPreflight.RunSmoke();
 
