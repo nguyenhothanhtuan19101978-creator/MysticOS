@@ -176,7 +176,7 @@ The fixed environment-block source slice is now implemented:
 - `WindowsWorkerEnvironmentBlock` builds a Unicode double-null-terminated block from exactly four entries: `NODE_ENV=production`, `PATH=<Windows System32>`, `SystemRoot=<Windows directory>`, and `WINDIR=<Windows directory>`.
 - It does not copy the Supervisor process environment and does not include user profile, TEMP/TMP, caller input, credentials or arbitrary inherited variables.
 - `WindowsJobSession` has a typed launch overload that accepts this owned block; the existing explicit-token launch still performs suspended creation, Job Object assignment, token verification, incarnation journaling and resume in that order.
-- Smoke entrypoint: `--windows-worker-environment-smoke`. Source implementation is not yet M1 build/smoke verified.
+- Smoke entrypoint: `--windows-worker-environment-smoke`. M1 Release build and environment/preflight smoke passed on 2026-12-25 (`WORKER_ENVIRONMENT_PREFLIGHT_AND_BUILD=PASS`).
 
 The current Windows service host creates an empty Job Object and waits for STOP/SHUTDOWN. The current Job Object launch method supports suspended launch and handle-derived process identity, but it does not yet provide:
 - M1 provisioning and runtime acceptance of the worker account, batch logon right, LSA Private Data secret and exact worker filesystem ACLs;
@@ -207,3 +207,21 @@ M1 Windows acceptance (required before P1-A2 PASS):
 - verify the worker cannot read supervisor key/journal and only the approved Data Root scope is writable.
 
 The separately authorized Supervisor service installation and journal ACL are already provisioned. This source/design milestone does not authorize worker-account creation, batch-logon-right assignment, LSA secret creation/access changes, worker filesystem ACL changes, Data Root changes or live capture. P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.
+
+## 7. Ed25519 deployment-manifest verification primitive
+
+The native Supervisor now pins `BouncyCastle.Cryptography` **2.7.0** and contains a fail-closed Ed25519 verifier in `WindowsEd25519SignatureVerifier.cs`. It uses Bouncy Castle's Ed25519 implementation rather than assuming Windows CNG/.NET 8 provides Ed25519.
+
+The verifier contract is deliberately separate from the P5 release-provenance attestation envelope; it uses the same externally governed MysticOS Ed25519 keyring schema, but a P1-A2-specific detached manifest attestation:
+
+- Keyring root exact keys: `schemaVersion`, `keys`; schema version 1.
+- Key entry exact keys: `keyId`, `algorithm`, `publicKeyPem`, `status`, `notBefore`, `notAfter`, `verifyUntil`.
+- Only Ed25519 SPKI PEM keys are accepted. Key IDs must be unique; no more than one key may be active. Revoked keys are rejected. Active/retired key validity and retired verification deadline are enforced using canonical UTC millisecond timestamps.
+- Attestation exact keys: `schemaVersion`, `attestationType`, `algorithm`, `keyId`, `manifestSha256`, `signature`.
+- Attestation type: `mysticos-p1-a2-deployment-manifest-v1`; algorithm: `Ed25519`; signature is canonical base64 for exactly 64 bytes.
+- Signed message bytes: UTF-8 `MysticOS P1-A2 deployment manifest v1\\nsha256:<lowercase-64-hex>\\n`, where the digest is SHA-256 of the exact deployment-manifest file bytes.
+- The verifier rejects empty/non-object JSON manifests, digest mismatch, unknown/revoked/out-of-window keys, malformed envelopes and invalid signatures.
+
+Smoke entrypoint: `--windows-ed25519-smoke`. It exercises RFC 8032 test vector 1, tampered-signature rejection, a signed-manifest round trip, manifest digest tampering and revoked-key rejection.
+
+**Boundary:** this is the cryptographic verification primitive only. It is not yet wired to a fixed M1 manifest/keyring path, file inventory (Node executable, worker bundle and config), trusted-file ACL/reparse-point validation, or service startup. No keyring, deployment manifest, key, account, right or ACL has been provisioned. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED until those pieces and the broker E2E M1 acceptance are complete.
