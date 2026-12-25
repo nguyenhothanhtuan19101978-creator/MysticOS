@@ -3,7 +3,6 @@ import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
 import {
     createMysticNumberLabResearchRuntime,
-    type MysticNumberLabResearchRuntime
 } from "../research/MysticNumberLabResearchRuntime";
 import {
     evaluateResearchPreflight,
@@ -113,10 +112,12 @@ function statusLabel(status: ExperimentRunRecord["status"]): string {
 
 export interface MysticNumberLabResearchWorkbenchProps {
     readonly preflightEvidence?: ResearchPreflightEvidence;
+    readonly onRunProduction?: () => Promise<void>;
 }
 
 export function MysticNumberLabResearchWorkbench({
-    preflightEvidence = UNCONFIGURED_RESEARCH_PREFLIGHT
+    preflightEvidence = UNCONFIGURED_RESEARCH_PREFLIGHT,
+    onRunProduction
 }: MysticNumberLabResearchWorkbenchProps = {}) {
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<WorkbenchTab>("setup");
@@ -125,6 +126,7 @@ export function MysticNumberLabResearchWorkbench({
     const [snapshots, setSnapshots] = useState<readonly ExperimentSnapshot[]>([]);
     const [loading, setLoading] = useState(false);
     const [snapshotLoading, setSnapshotLoading] = useState(false);
+    const [runPending, setRunPending] = useState(false);
     const [error, setError] = useState("");
     const [runtimeInitialization] = useState(() => {
         try {
@@ -139,6 +141,7 @@ export function MysticNumberLabResearchWorkbench({
     const sessionRef = useRef<RuntimeSession | null>(null);
     const preflight = evaluateResearchPreflight(preflightEvidence);
     const selectedRun = runs.find(run => run.runId === selectedRunId);
+    const canRunProduction = preflight.ready && onRunProduction !== undefined && !runPending;
 
     useEffect(() => {
         const runtime = runtimeInitialization.runtime;
@@ -323,7 +326,7 @@ export function MysticNumberLabResearchWorkbench({
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 8 }}>3. Production preflight</div>
                                 <div role="status" aria-label="Production preflight blocked" style={{ color: "#fbbf24", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
-                                    BLOCKED · {preflight.blockers.length} blocker(s)
+                                    {preflight.ready ? "READY" : `BLOCKED · ${preflight.blockers.length} blocker(s)`}
                                 </div>
                                 <div style={{ display: "grid", gap: 8 }}>
                                     {preflight.checks.map(check => (
