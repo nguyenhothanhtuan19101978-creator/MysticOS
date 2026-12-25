@@ -5,6 +5,7 @@ export interface ResearchPreflightEvidence {
     readonly approvedP4PreregistrationAvailable: boolean;
     readonly sourceBoundP4RegistryAvailable: boolean;
     readonly completeFiveRoleAdapterManifestAvailable: boolean;
+    readonly productionExecutionCompositionAvailable: boolean;
 }
 
 export interface ResearchPreflightCheck {
@@ -50,6 +51,11 @@ const CHECKS: readonly Omit<ResearchPreflightCheck, "ready">[] = [
         id: "completeFiveRoleAdapterManifestAvailable",
         label: "Five-role adapter manifest",
         blocker: "Chưa có manifest đủ năm adapter role với implementation identity và deterministic provenance."
+    },
+    {
+        id: "productionExecutionCompositionAvailable",
+        label: "Application-owned production execution composition",
+        blocker: "Chưa có production composition root được bind vào ứng dụng."
     }
 ] as const;
 
@@ -76,5 +82,6 @@ export const UNCONFIGURED_RESEARCH_PREFLIGHT: ResearchPreflightEvidence = Object
     reviewedHmmRegistryAvailable: false,
     approvedP4PreregistrationAvailable: false,
     sourceBoundP4RegistryAvailable: false,
-    completeFiveRoleAdapterManifestAvailable: false
+    completeFiveRoleAdapterManifestAvailable: false,
+    productionExecutionCompositionAvailable: false
 });
