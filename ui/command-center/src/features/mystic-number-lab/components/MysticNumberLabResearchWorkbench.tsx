@@ -321,8 +321,8 @@ export function MysticNumberLabResearchWorkbench({
                         <div style={{ display: "grid", gap: 12 }}>
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 5 }}>1. Research scope & consensus input</div>
-                                <p style={mutedStyle}>Chưa có production dossier được kết nối. Dataset, lottery/region scope, issuer/station catalogue và source evidence sẽ chỉ được nhận từ integration đã xác minh; UI không tự tạo dữ liệu thay thế.</p>
-                                <div style={mutedStyle}>Dataset intake: chưa provision · Consensus provenance: chưa xác minh</div>
+                                <p style={mutedStyle}>{preflight.checks[0].ready ? "Consensus dataset production đã được khai báo trong preflight." : "Chưa có production dossier được kết nối."} Dataset, lottery/region scope, issuer/station catalogue và source evidence chỉ được nhận từ integration đã xác minh; UI không tự tạo dữ liệu thay thế.</p>
+                                <div style={mutedStyle}>Dataset intake: {preflight.checks[0].ready ? "available" : "chưa provision"} · Consensus provenance: {preflight.checks[1].ready ? "verified" : "chưa xác minh"}</div>
                             </section>
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 8 }}>2. Method & adapter configuration</div>
@@ -331,16 +331,16 @@ export function MysticNumberLabResearchWorkbench({
                                     {REQUIRED_ADAPTERS.map(role => (
                                         <div key={role} style={{ padding: 8, borderRadius: 7, background: "rgba(15, 23, 42, 0.75)", fontSize: 11 }}>
                                             <div style={{ fontWeight: 650 }}>{role}</div>
-                                            <div style={{ color: "#fbbf24", marginTop: 3 }}>Chưa được bind production</div>
+                                            <div style={{ color: preflight.checks[5].ready ? "#86efac" : "#fbbf24", marginTop: 3 }}>{preflight.checks[5].ready ? "Manifest đã xác minh" : "Chưa được bind production"}</div>
                                         </div>
                                     ))}
                                 </div>
                                 <p style={{ ...mutedStyle, marginTop: 9 }}>Method selection và adapter versions sẽ được khóa theo manifest đã duyệt. Không có lựa chọn mặc định hoặc HMM parameter giả.</p>
-                                <div style={{ ...mutedStyle, marginTop: 8 }}>P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")}</div>
+                                <div style={{ ...mutedStyle, marginTop: 8 }}>P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")} · {preflight.checks[4].ready ? "source-bound verified" : "chưa provision"}</div>
                             </section>
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 8 }}>3. Production preflight</div>
-                                <div role="status" aria-label="Production preflight blocked" style={{ color: "#fbbf24", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+                                <div role="status" aria-label={preflight.ready ? "Production preflight ready" : "Production preflight blocked"} style={{ color: preflight.ready ? "#86efac" : "#fbbf24", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
                                     {preflight.ready ? "READY" : `BLOCKED · ${preflight.blockers.length} blocker(s)`}
                                 </div>
                                 <div style={{ display: "grid", gap: 8 }}>
