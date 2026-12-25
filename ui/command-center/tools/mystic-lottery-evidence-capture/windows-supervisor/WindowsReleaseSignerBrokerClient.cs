@@ -1,6 +1,9 @@
 using System.Buffers.Binary;
+using System.ComponentModel;
 using System.IO.Pipes;
+using System.Runtime.InteropServices;
 using System.Security.Principal;
+using Microsoft.Win32.SafeHandles;
 
 namespace MysticOS.WindowsSupervisor;
 
@@ -38,6 +41,7 @@ public static class WindowsReleaseSignerBrokerClient
             TokenImpersonationLevel.Identification);
 
         await pipe.ConnectAsync(5_000, cancellationToken).ConfigureAwait(false);
+        VerifyServerIdentity(pipe);
 
         await pipe.WriteAsync(new[] { ClientHello }, cancellationToken).ConfigureAwait(false);
         var header = new byte[sizeof(int)];
@@ -54,6 +58,95 @@ public static class WindowsReleaseSignerBrokerClient
         var response = new byte[responseLength];
         await ReadExactlyAsync(pipe, response, cancellationToken).ConfigureAwait(false);
         return response;
+    }
+
+    private static void VerifyServerIdentity(NamedPipeClientStream pipe)
+    {
+        if (!Native.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var processId) || processId == 0)
+            throw new UnauthorizedAccessException($"Release Signer broker server PID is unavailable: {Marshal.GetLastWin32Error()}.");
+
+        var expectedSid = new NTAccount(RequiredBrokerIdentity)
+            .Translate(typeof(SecurityIdentifier))
+            .Value;
+
+        using var processHandle = new SafeProcessHandle(
+            Native.OpenProcess(0x1000, false, processId),
+            ownsHandle: true);
+        if (processHandle.IsInvalid)
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        if (!Native.ProcessIdToSessionId(processId, out var sessionId) || sessionId != 0)
+            throw new UnauthorizedAccessException("Release Signer broker server must run in Session 0.");
+
+        if (!Native.OpenProcessToken(processHandle, 0x0008, out var token))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        try
+        {
+            var actualSid = ReadTokenUserSid(token);
+            if (!StringComparer.Ordinal.Equals(actualSid, expectedSid))
+                throw new UnauthorizedAccessException("Named-pipe server token is not the approved Release Signer virtual service account.");
+        }
+        finally
+        {
+            Native.CloseHandle(token);
+        }
+    }
+
+    private static string ReadTokenUserSid(IntPtr token)
+    {
+        _ = Native.GetTokenInformation(token, 1, IntPtr.Zero, 0, out var required);
+        var error = Marshal.GetLastWin32Error();
+        if (required == 0 || error != 122)
+            throw new Win32Exception(error);
+
+        var buffer = Marshal.AllocHGlobal(checked((int)required));
+        try
+        {
+            if (!Native.GetTokenInformation(token, 1, buffer, required, out _))
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+
+            var user = Marshal.PtrToStructure<Native.TokenUser>(buffer);
+            return new SecurityIdentifier(user.UserSid).Value;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private static class Native
+    {
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct TokenUser
+        {
+            public IntPtr UserSid;
+            public uint Attributes;
+        }
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        internal static extern SafeProcessHandle OpenProcess(uint desiredAccess, bool inheritHandle, uint processId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        internal static extern bool ProcessIdToSessionId(uint processId, out uint sessionId);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        internal static extern bool OpenProcessToken(SafeProcessHandle process, uint desiredAccess, out IntPtr token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        internal static extern bool GetTokenInformation(
+            IntPtr token,
+            int tokenInformationClass,
+            IntPtr tokenInformation,
+            uint tokenInformationLength,
+            out uint returnLength);
+
+        [DllImport("kernel32.dll")]
+        internal static extern bool CloseHandle(IntPtr handle);
     }
 
     private static async Task ReadExactlyAsync(
