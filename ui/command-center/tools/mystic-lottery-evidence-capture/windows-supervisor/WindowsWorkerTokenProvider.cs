@@ -1,0 +1,476 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Security.Principal;
+using System.Security.Cryptography;
+
+namespace MysticOS.WindowsSupervisor;
+
+internal static class WindowsWorkerTokenProvider
+{
+    private const string WorkerAccount = "MysticOSLotteryWorker";
+    private const string CredentialSecretName = @"MysticOS\LotteryCaptureWorkerCredential";
+    private const string MediumIntegritySid = "S-1-16-8192";
+    private const uint PolicyGetPrivateInformation = 0x00000004;
+    private const uint Logon32LogonBatch = 4;
+    private const uint Logon32ProviderDefault = 0;
+    private const uint DisableMaximumPrivilege = 0x00000001;
+    private const uint TokenEnabled = 0x00000004;
+    private const uint TokenEnabledByDefault = 0x00000002;
+    private const uint GroupLogonId = 0xC0000000;
+    private const int TokenUser = 1;
+    private const int TokenGroups = 2;
+    private const int TokenPrivileges = 3;
+    private const int TokenRestrictedSids = 11;
+    private const int TokenIntegrityLevel = 25;
+    private const int TokenIsRestricted = 21;
+
+    private static readonly HashSet<string> AllowedGroups = new(StringComparer.Ordinal)
+    {
+        "S-1-1-0",          // Everyone
+        "S-1-5-3",          // Batch
+        "S-1-5-11",         // Authenticated Users
+        "S-1-5-113",        // Local account
+        "S-1-5-32-545"      // BUILTIN\Users
+    };
+
+    internal static SafeKernelHandle AcquireRestrictedPrimaryToken()
+    {
+        EnsureWindows();
+        var expectedSid = ResolveWorkerSid();
+        using var sourceToken = LogonWorker();
+        VerifyWorkerIdentityAndGroups(sourceToken, expectedSid);
+
+        if (!Native.ConvertStringSidToSidW(expectedSid.Value, out var restrictingSid))
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not allocate the worker restricting SID.");
+
+        try
+        {
+            var sidAndAttributes = new SidAndAttributes { Sid = restrictingSid, Attributes = 0 };
+            var sidBuffer = Marshal.AllocHGlobal(Marshal.SizeOf<SidAndAttributes>());
+            try
+            {
+                Marshal.StructureToPtr(sidAndAttributes, sidBuffer, false);
+                if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege,
+                        0, IntPtr.Zero, 0, IntPtr.Zero, 1, sidBuffer, out var restrictedToken))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "CreateRestrictedToken failed for the worker account.");
+
+                try
+                {
+                    SetMediumIntegrity(restrictedToken);
+                    VerifyRestrictedToken(restrictedToken, expectedSid);
+                    return restrictedToken;
+                }
+                catch
+                {
+                    restrictedToken.Dispose();
+                    throw;
+                }
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(sidBuffer);
+            }
+        }
+        finally
+        {
+            Native.LocalFree(restrictingSid);
+        }
+    }
+
+    private static SecurityIdentifier ResolveWorkerSid()
+    {
+        try
+        {
+            return (SecurityIdentifier)new NTAccount(
+                $@"{Environment.MachineName}\{WorkerAccount}").Translate(typeof(SecurityIdentifier));
+        }
+        catch (IdentityNotMappedException error)
+        {
+            throw new UnauthorizedAccessException(
+                "WORKER_ACCOUNT_NOT_PROVISIONED: MysticOSLotteryWorker", error);
+        }
+    }
+
+    private static SafeKernelHandle LogonWorker()
+    {
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secret = IntPtr.Zero;
+        IntPtr password = IntPtr.Zero;
+        var passwordLength = 0;
+        try
+        {
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes,
+                PolicyGetPrivateInformation, out policy);
+            ThrowLsaStatus(status, "LsaOpenPolicy");
+
+            var keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            try
+            {
+                var key = new LsaUnicodeString
+                {
+                    Buffer = keyPointer,
+                    Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                    MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+                };
+                status = Native.LsaRetrievePrivateData(policy, ref key, out secret);
+                ThrowLsaStatus(status, "LsaRetrievePrivateData");
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(keyPointer);
+            }
+
+            if (secret == IntPtr.Zero)
+                throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_EMPTY");
+
+            var value = Marshal.PtrToStructure<LsaUnicodeString>(secret);
+            passwordLength = value.Length;
+            if (value.Buffer == IntPtr.Zero || passwordLength == 0 ||
+                (passwordLength & 1) != 0 || passwordLength > 4096)
+                throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
+
+            password = Marshal.AllocHGlobal(passwordLength + sizeof(char));
+            var passwordBytes = new byte[passwordLength];
+            try
+            {
+                Marshal.Copy(value.Buffer, passwordBytes, 0, passwordLength);
+                Marshal.Copy(passwordBytes, 0, password, passwordLength);
+                Marshal.WriteInt16(password, passwordLength, 0);
+            }
+            finally
+            {
+                CryptographicOperations.ZeroMemory(passwordBytes);
+            }
+
+            if (!Native.LogonUserW(WorkerAccount, ".", password,
+                    Logon32LogonBatch, Logon32ProviderDefault, out var token))
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    "LogonUserW(LOGON32_LOGON_BATCH) failed for the worker account.");
+
+            return token;
+        }
+        finally
+        {
+            if (password != IntPtr.Zero)
+            {
+                ZeroMemory(password, passwordLength + sizeof(char));
+                Marshal.FreeHGlobal(password);
+            }
+
+            if (secret != IntPtr.Zero)
+            {
+                var value = Marshal.PtrToStructure<LsaUnicodeString>(secret);
+                if (value.Buffer != IntPtr.Zero && value.Length > 0)
+                    ZeroMemory(value.Buffer, value.Length);
+                _ = Native.LsaFreeMemory(secret);
+            }
+
+            if (policy != IntPtr.Zero)
+                _ = Native.LsaClose(policy);
+        }
+    }
+
+    private static void VerifyWorkerIdentityAndGroups(
+        SafeKernelHandle token, SecurityIdentifier expectedSid)
+    {
+        var userSid = ReadFirstSid(token, TokenUser);
+        if (!userSid.Equals(expectedSid))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_USER_SID_MISMATCH");
+
+        var groups = ReadSidAndAttributes(token, TokenGroups);
+        var usersEnabled = false;
+        foreach (var group in groups)
+        {
+            var sid = new SecurityIdentifier(group.Sid);
+            if (sid.Equals(expectedSid))
+                continue;
+
+            if ((group.Attributes & GroupLogonId) == GroupLogonId)
+                continue;
+
+            if (!AllowedGroups.Contains(sid.Value))
+                throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
+
+            if (StringComparer.Ordinal.Equals(sid.Value, "S-1-5-32-545") &&
+                (group.Attributes & TokenEnabled) != 0)
+                usersEnabled = true;
+        }
+
+        if (!usersEnabled)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_USERS_GROUP_MISSING");
+    }
+
+    private static void SetMediumIntegrity(SafeKernelHandle token)
+    {
+        if (!Native.ConvertStringSidToSidW(MediumIntegritySid, out var integritySid))
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "Could not allocate the Medium integrity SID.");
+
+        try
+        {
+            var label = new TokenMandatoryLabel
+            {
+                Label = new SidAndAttributes { Sid = integritySid, Attributes = 0x00000020 }
+            };
+            var labelPointer = Marshal.AllocHGlobal(Marshal.SizeOf<TokenMandatoryLabel>());
+            try
+            {
+                Marshal.StructureToPtr(label, labelPointer, false);
+                var length = checked((uint)(Marshal.SizeOf<TokenMandatoryLabel>() +
+                    Native.GetLengthSid(integritySid)));
+                if (!Native.SetTokenInformation(token, TokenIntegrityLevel, labelPointer, length))
+                    throw new Win32Exception(Marshal.GetLastWin32Error(),
+                        "Could not set the worker token to Medium integrity.");
+            }
+            finally
+            {
+                Marshal.FreeHGlobal(labelPointer);
+            }
+        }
+        finally
+        {
+            Native.LocalFree(integritySid);
+        }
+    }
+
+    private static void VerifyRestrictedToken(
+        SafeKernelHandle token, SecurityIdentifier expectedSid)
+    {
+        var restrictedFlag = ReadTokenInformation(token, TokenIsRestricted);
+        try
+        {
+            if (Marshal.ReadInt32(restrictedFlag) == 0)
+                throw new UnauthorizedAccessException("WORKER_TOKEN_NOT_RESTRICTED");
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(restrictedFlag);
+        }
+
+        var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids);
+        if (!restrictingSids.Any(entry => new SecurityIdentifier(entry.Sid).Equals(expectedSid)))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_RESTRICTING_SID_MISMATCH");
+
+        var integritySid = ReadFirstSid(token, TokenIntegrityLevel);
+        if (!StringComparer.Ordinal.Equals(integritySid.Value, MediumIntegritySid))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_INTEGRITY_NOT_MEDIUM");
+
+        VerifyWorkerPrivileges(token);
+    }
+
+    private static void VerifyWorkerPrivileges(SafeKernelHandle token)
+    {
+        if (!Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+        if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        var buffer = ReadTokenInformation(token, TokenPrivileges);
+        try
+        {
+            var count = Marshal.ReadInt32(buffer);
+            var entrySize = Marshal.SizeOf<LuidAndAttributes>();
+            for (var index = 0; index < count; index++)
+            {
+                var entry = Marshal.PtrToStructure<LuidAndAttributes>(
+                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
+                var isImpersonate = entry.Luid.Equals(impersonateLuid);
+                var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
+                var enabled = (entry.Attributes & (TokenEnabled | TokenEnabledByDefault)) != 0;
+
+                if (isImpersonate && enabled)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_ENABLED");
+                if (enabled && !isChangeNotify)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_ENABLED_PRIVILEGE");
+            }
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static SecurityIdentifier ReadFirstSid(SafeKernelHandle token, int informationClass)
+    {
+        var buffer = ReadTokenInformation(token, informationClass);
+        try
+        {
+            var entry = Marshal.PtrToStructure<SidAndAttributes>(buffer);
+            return new SecurityIdentifier(entry.Sid);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static SidAndAttributes[] ReadSidAndAttributes(
+        SafeKernelHandle token, int informationClass)
+    {
+        var buffer = ReadTokenInformation(token, informationClass);
+        try
+        {
+            var count = Marshal.ReadInt32(buffer);
+            var entrySize = Marshal.SizeOf<SidAndAttributes>();
+            var result = new SidAndAttributes[count];
+            for (var index = 0; index < count; index++)
+                result[index] = Marshal.PtrToStructure<SidAndAttributes>(
+                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
+            return result;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    private static IntPtr ReadTokenInformation(SafeKernelHandle token, int informationClass)
+    {
+        _ = Native.GetTokenInformation(token, informationClass, IntPtr.Zero, 0, out var required);
+        var error = Marshal.GetLastWin32Error();
+        if (required <= 0 || error != 122)
+            throw new Win32Exception(error, "Token information size query failed.");
+
+        var buffer = Marshal.AllocHGlobal(required);
+        if (!Native.GetTokenInformation(token, informationClass, buffer, required, out _))
+        {
+            error = Marshal.GetLastWin32Error();
+            Marshal.FreeHGlobal(buffer);
+            throw new Win32Exception(error, "Token information query failed.");
+        }
+
+        return buffer;
+    }
+
+    private static void ThrowLsaStatus(int status, string operation)
+    {
+        if (status == 0) return;
+        var error = Native.LsaNtStatusToWinError(status);
+        throw new Win32Exception(unchecked((int)error), operation + " failed.");
+    }
+
+    private static void ZeroMemory(IntPtr address, int length)
+    {
+        for (var index = 0; index < length; index++)
+            Marshal.WriteByte(address, index, 0);
+    }
+
+    private static void EnsureWindows()
+    {
+        if (!OperatingSystem.IsWindows())
+            throw new PlatformNotSupportedException("Worker token acquisition requires Windows.");
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LsaObjectAttributes
+    {
+        public int Length;
+        public IntPtr RootDirectory;
+        public IntPtr ObjectName;
+        public uint Attributes;
+        public IntPtr SecurityDescriptor;
+        public IntPtr SecurityQualityOfService;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LsaUnicodeString
+    {
+        public ushort Length;
+        public ushort MaximumLength;
+        public IntPtr Buffer;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct SidAndAttributes
+    {
+        public IntPtr Sid;
+        public uint Attributes;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TokenMandatoryLabel
+    {
+        public SidAndAttributes Label;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct Luid
+    {
+        public uint LowPart;
+        public int HighPart;
+        public bool Equals(Luid other) => LowPart == other.LowPart && HighPart == other.HighPart;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct LuidAndAttributes
+    {
+        public Luid Luid;
+        public uint Attributes;
+    }
+
+    private static class Native
+    {
+        [DllImport("advapi32.dll", SetLastError = true)]
+        internal static extern int LsaOpenPolicy(
+            IntPtr systemName, ref LsaObjectAttributes objectAttributes,
+            uint desiredAccess, out IntPtr policyHandle);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode)]
+        internal static extern int LsaRetrievePrivateData(
+            IntPtr policyHandle, ref LsaUnicodeString keyName, out IntPtr privateData);
+
+        [DllImport("advapi32.dll")]
+        internal static extern int LsaFreeMemory(IntPtr buffer);
+
+        [DllImport("advapi32.dll")]
+        internal static extern int LsaClose(IntPtr policyHandle);
+
+        [DllImport("advapi32.dll")]
+        internal static extern uint LsaNtStatusToWinError(int status);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool LogonUserW(
+            string userName, string domain, IntPtr password, uint logonType,
+            uint logonProvider, out SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ConvertStringSidToSidW(string stringSid, out IntPtr sid);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        internal static extern uint GetLengthSid(IntPtr sid);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool CreateRestrictedToken(
+            SafeKernelHandle existingToken, uint flags, uint disableSidCount,
+            IntPtr sidsToDisable, uint deletePrivilegeCount, IntPtr privilegesToDelete,
+            uint restrictedSidCount, IntPtr sidsToRestrict, out SafeKernelHandle newToken);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool SetTokenInformation(
+            SafeKernelHandle token, int tokenInformationClass, IntPtr tokenInformation,
+            uint tokenInformationLength);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool GetTokenInformation(
+            SafeKernelHandle token, int tokenInformationClass, IntPtr tokenInformation,
+            int tokenInformationLength, out int returnLength);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool LookupPrivilegeValueW(
+            string? systemName, string name, out Luid luid);
+
+        [DllImport("kernel32.dll")]
+        internal static extern IntPtr LocalFree(IntPtr memory);
+    }
+}
