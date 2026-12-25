@@ -71,6 +71,12 @@ public static class WindowsSupervisorServiceHost
 
             Console.WriteLine("WINDOWS_SUPERVISOR_TOKEN_PREFLIGHT=PASS");
 
+            stage = "worker-token-acquisition";
+            using var workerToken = WindowsWorkerTokenProvider.AcquireRestrictedPrimaryToken();
+            if (workerToken.IsInvalid || workerToken.IsClosed)
+                throw new UnauthorizedAccessException("WORKER_PRIMARY_TOKEN_INVALID");
+            Console.WriteLine("WINDOWS_WORKER_TOKEN_PREFLIGHT=PASS");
+
             stage = "journal-directory-validation";
             EnsureExistingPrivateDirectory(journalDirectory);
             var journalPath = Path.Combine(journalDirectory, "incarnations.jsonl");
