@@ -13,7 +13,6 @@ internal static class WindowsWorkerTokenProvider
     private const uint PolicyGetPrivateInformation = 0x00000004;
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
-    private const uint DisableMaximumPrivilege = 0x00000001;
     private const uint GroupEnabled = 0x00000004;
     private const uint PrivilegeEnabled = 0x00000002;
     private const uint GroupLogonId = 0xC0000000;
@@ -51,6 +50,11 @@ internal static class WindowsWorkerTokenProvider
         {
             var entrySize = Marshal.SizeOf<SidAndAttributes>();
             var sidBuffer = Marshal.AllocHGlobal(entrySize * 2);
+            var privilegesToDelete = ReadPrivilegesToDelete(sourceToken);
+            var privilegeSize = Marshal.SizeOf<LuidAndAttributes>();
+            var privilegeBuffer = privilegesToDelete.Count == 0
+                ? IntPtr.Zero
+                : Marshal.AllocHGlobal(privilegeSize * privilegesToDelete.Count);
             try
             {
                 Marshal.StructureToPtr(
@@ -59,8 +63,13 @@ internal static class WindowsWorkerTokenProvider
                 Marshal.StructureToPtr(
                     new SidAndAttributes { Sid = usersRestrictingSid, Attributes = 0 },
                     IntPtr.Add(sidBuffer, entrySize), false);
-                if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege,
-                        0, IntPtr.Zero, 0, IntPtr.Zero, 2, sidBuffer, out var restrictedToken))
+                for (var index = 0; index < privilegesToDelete.Count; index++)
+                    Marshal.StructureToPtr(privilegesToDelete[index],
+                        IntPtr.Add(privilegeBuffer, index * privilegeSize), false);
+
+                if (!Native.CreateRestrictedToken(sourceToken, 0,
+                        0, IntPtr.Zero, checked((uint)privilegesToDelete.Count),
+                        privilegeBuffer, 2, sidBuffer, out var restrictedToken))
                     throw new Win32Exception(Marshal.GetLastWin32Error(),
                         "CreateRestrictedToken failed for the worker account.");
 
@@ -78,6 +87,7 @@ internal static class WindowsWorkerTokenProvider
             }
             finally
             {
+                if (privilegeBuffer != IntPtr.Zero) Marshal.FreeHGlobal(privilegeBuffer);
                 Marshal.FreeHGlobal(sidBuffer);
             }
         }
@@ -277,6 +287,33 @@ internal static class WindowsWorkerTokenProvider
         VerifyWorkerPrivileges(token);
     }
 
+    private static List<LuidAndAttributes> ReadPrivilegesToDelete(SafeKernelHandle token)
+    {
+        if (!Native.LookupPrivilegeValueW(null, "SeChangeNotifyPrivilege", out var changeNotifyLuid))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+
+        var buffer = ReadTokenInformation(token, TokenPrivileges);
+        try
+        {
+            var count = Marshal.ReadInt32(buffer);
+            var entrySize = Marshal.SizeOf<LuidAndAttributes>();
+            var result = new List<LuidAndAttributes>();
+            for (var index = 0; index < count; index++)
+            {
+                var entry = Marshal.PtrToStructure<LuidAndAttributes>(
+                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
+                if (!entry.Luid.Equals(changeNotifyLuid))
+                    result.Add(new LuidAndAttributes { Luid = entry.Luid, Attributes = 0 });
+            }
+
+            return result;
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     private static void VerifyWorkerPrivileges(SafeKernelHandle token)
     {
         if (!Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
@@ -299,8 +336,8 @@ internal static class WindowsWorkerTokenProvider
 
                 if (isImpersonate)
                     throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
-                if (enabled && !isChangeNotify)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_ENABLED_PRIVILEGE");
+                if (!isChangeNotify)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_PRIVILEGE_PRESENT");
             }
         }
         finally
