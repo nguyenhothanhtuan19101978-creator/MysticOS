@@ -200,44 +200,38 @@ Token evidence:
 
 ### P1-A2 — quyết định và chính sách
 
-ID-01 đã được người dùng chốt:
-- M1 là Windows standalone, không AD/domain; loại gMSA.
-- Chọn dedicated local service account cho worker, khác identity của `NT SERVICE\\MysticOSSupervisor`.
-- Tên dự kiến `MysticOSLotteryWorker` chỉ là tên đề xuất; tài khoản chưa được tạo và SID thật chưa được xác minh.
-- Chưa cấp logon right, tạo credential, thay ACL hoặc sửa cấu hình Windows.
+ID-01 đến ID-03, ID-05 đến ID-07 đã được người dùng chốt; provisioning trên M1 vẫn chưa được cho phép:
+- ID-01: dedicated local worker account `MysticOSLotteryWorker`, khác `NT SERVICE\\MysticOSSupervisor`; tài khoản chưa được tạo và SID thật chưa được xác minh.
+- ID-02: local standard user, thành viên nhóm `Users` בלבד; không thuộc Administrators, không interactive/RDP/console.
+- ID-03: worker token và supervisor identity tách biệt; worker không được đọc journal/signing key hoặc điều khiển service. ACL tương ứng chưa được provision.
+- ID-04: broker client SID allowlist vẫn CHƯA CHỐT; không được suy đoán từ token ADMIN, supervisor SID hoặc service SID.
+- ID-05: `LogonUserW(LOGON32_LOGON_BATCH)`; `SeBatchLogonRight` và deny-logon rights chưa được provision.
+- ID-06: restricted primary token, Medium integrity `S-1-16-8192`; xóa privilege khỏi worker token ngoại trừ `SeChangeNotifyPrivilege`; tuyệt đối không có `SeImpersonatePrivilege`, `SeDebugPrivilege`, `SeBackupPrivilege`, `SeRestorePrivilege` hoặc `SeAssignPrimaryTokenPrivilege`.
+- ID-07: credential lưu bằng LSA Private Data, secret name `MysticOS\\LotteryCaptureWorkerCredential`; chưa tạo secret hoặc cấp quyền truy cập secret.
 
-ID-02 đến ID-07 vẫn là DRAFT, chưa được phê duyệt:
-- ID-02: worker là local standard user riêng, không thuộc Administrators, noninteractive.
-- ID-03: phân biệt TokenUser SID của supervisor với service SID/group SID; worker không được truy cập journal hoặc điều khiển service.
-- ID-04: client SID allowlist phải là SID cụ thể được duyệt; xác thực token client thực tế, không dựa PID/path/pipe name. Client SID hiện chưa xác định.
-- ID-05: phương án đang xem xét là `LogonUserW` với `LOGON32_LOGON_BATCH`; batch logon right và các deny logon rights chưa được áp dụng.
-- ID-06: nhóm/privilege tối thiểu, Medium Integrity; chưa thay đổi token, group hoặc privilege trên M1.
-- ID-07: phương án credential đang xem xét là DPAPI LocalMachine ciphertext trong secret file riêng, NTFS DACL chỉ SYSTEM + supervisor; chưa tạo secret hoặc thay ACL. DPAPI LocalMachine không tự ràng buộc ciphertext vào riêng supervisor SID.
+### Native supervisor / token launch — implementation update
 
-### Native supervisor / token launch — trạng thái source review
+API launch đã chọn: `CreateProcessWithTokenW`, vì token thực tế của service có `SeImpersonatePrivilege=enabled`; không cấp hoặc bật thêm privilege cho Supervisor. Microsoft xác nhận API này yêu cầu `SE_IMPERSONATE_NAME`, trong khi `CreateProcessAsUserW` thường yêu cầu `SeIncreaseQuotaPrivilege` và có thể cần `SeAssignPrimaryTokenPrivilege`.
 
-Source đã đọc trên GitHub:
-- `Program.cs`: SHA `29a210b73de9c152e8ac0124efeb8e260efeb512`.
-- `WindowsJobSession.cs`: SHA `7194ef1b18691292a2b3c2efc1f4832f793da2ed`.
-- `WindowsSupervisorServiceHost.cs`: SHA `20cce084717d0673b57c1bf541ace49858da0fa3`.
-- `WindowsProcessIncarnationRegistry.cs`: SHA `e8a22de58a47961eafeed7a6ebd46d473ce19714`.
-- `MysticOS.WindowsSupervisor.csproj`: SHA `62904b85ddbba7dd98981af6e2bef4847d4151a4`.
+Source hiện có trên `main`:
+- `WindowsWorkerLaunchPreflight.cs`: chỉ cho phép service đi tiếp khi `SeImpersonatePrivilege` hiện diện và đang enabled; không thay đổi privilege.
+- `WindowsWorkerTokenProvider.cs`: đọc LSA Private Data, `LogonUserW(LOGON32_LOGON_BATCH)`, kiểm tra TokenUser/TokenGroups, tạo restricted primary token với worker SID + `BUILTIN\\Users` restricting SIDs, xóa privilege không được duyệt, đặt Medium integrity và kiểm tra token.
+- `WindowsJobSession.cs`: overload launch với primary token rõ ràng; yêu cầu Unicode environment block tường minh; tạo suspended bằng `CreateProcessWithTokenW`, gán Job Object, xác minh token của process đang suspended, ghi process incarnation rồi mới ResumeThread.
+- `WindowsSupervisorServiceHost.cs`: lấy worker token trước journal open và trước trạng thái RUNNING; mọi lỗi acquisition dừng service fail-closed.
 
-Các sự thật source:
-- `LaunchSuspendedThenResume` hiện gọi `CreateProcessW`, dùng security context của supervisor; chưa tạo worker process bằng worker token riêng.
-- Job Object có kill-on-close và không cho breakaway.
-- Service host kiểm tra `WindowsIdentity.GetCurrent().Name`, nhưng chưa đọc/kiểm tra TokenUser SID, TokenGroups hoặc token privileges.
-- Service host hiện crash-recovers journal, tạo Job Object rỗng rồi chờ stop/shutdown; chưa launch Node hoặc có broker/pipe.
-- Chưa có `CreateProcessAsUserW`, `CreateProcessWithTokenW`, `LogonUserW`, named pipe, worker token provider hoặc pipe authentication trong source hiện tại.
+Runtime/provisioning chưa hoàn tất:
+- `MysticOSLotteryWorker` chưa được tạo; SID chưa có.
+- `SeBatchLogonRight`, LSA Private Data secret và worker filesystem ACL chưa được provision.
+- Service chưa thể vượt `worker-token-acquisition` cho đến khi các mục trên được cấp phép và cấu hình đúng.
+- Named pipe, client token authentication, pipe DACL, signed deployment manifest/hash verification, fixed environment-block builder, child stdio relay và broker end-to-end vẫn chưa được triển khai.
+- Không được chạy live capture. P1-A2 vẫn OPEN / NOT PASS / PRODUCTION BLOCKED.
 
-API launch:
-- Chưa chọn API cuối cùng.
-- Đánh giá sơ bộ: xem xét `CreateProcessWithTokenW` trước; API này cần `SeImpersonatePrivilege` ở caller.
-- `CreateProcessAsUserW` cần primary token và thường cần supervisor-side `SeIncreaseQuotaPrivilege`, có thể cần `SeAssignPrimaryTokenPrivilege`.
-- `CreateProcessWithLogonW` không phù hợp với chính sách BATCH/noninteractive đang đề xuất.
-- Không thêm privilege cho supervisor nếu chưa có bằng chứng và phê duyệt riêng.
-
-Các smoke test Job Object đã có log PASS trước đây chỉ xác minh Job Object/process registry behaviors; không chứng minh service runtime, worker token, named pipe, broker hoặc tích hợp M1.
+Source SHA hiện tại:
+- `WindowsJobSession.cs`: `56fc6f27f0e4112a203394ef2118088db7ea43d3`.
+- `WindowsSupervisorServiceHost.cs`: `309bcfa47be1fb943ba752ddb17392f470db3dde`.
+- `WindowsWorkerLaunchPreflight.cs`: `8717bdeb1d46dd7d69726af672e9dc15c960d7d7`.
+- `WindowsWorkerTokenProvider.cs`: `c342c84bd9555a22dea73945e48d4a0821c6dbdd`.
+- `MysticOS.WindowsSupervisor.csproj`: `62904b85ddbba7dd98981af6e2bef4847d4151a4`.
 
 ### Quyết định mới nhất — cài .NET 8 SDK x64
 
