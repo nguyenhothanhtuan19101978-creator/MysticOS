@@ -59,7 +59,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
         expect(mocks.listRuns).toHaveBeenCalledWith({ limit: 50 });
 
         unmount();
-        expect(mocks.close).toHaveBeenCalledOnce();
+        await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
     });
 
     it("requires every preflight gate and an application callback before enabling Run", async () => {
@@ -85,7 +85,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
         await waitFor(() => expect(onRunProduction).toHaveBeenCalledOnce());
 
         unmount();
-        expect(mocks.close).toHaveBeenCalledOnce();
+        await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
     });
 
     it("shows progress, persisted snapshots and history from the read-only runtime", async () => {
@@ -105,6 +105,6 @@ describe("MysticNumberLabResearchWorkbench", () => {
         expect(getByText(run.experimentId)).toBeTruthy();
 
         unmount();
-        expect(mocks.close).toHaveBeenCalledOnce();
+        await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
     });
 });
