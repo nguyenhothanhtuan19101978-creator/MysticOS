@@ -54,6 +54,7 @@ async function deterministicProvenance() {
 
 afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
     indexedDBOpen.mockReset();
 });
 
@@ -259,6 +260,14 @@ describe("MysticNumberLabResearchRuntime", () => {
         )).rejects.toThrow(/runId is required/i);
         expect(indexedDBOpen).not.toHaveBeenCalled();
         runtime.close();
+    });
+
+    it("rejects Local/Dev execution mode outside a Vite development build", () => {
+        vi.stubEnv("DEV", false);
+        expect(() => createMysticNumberLabResearchRuntime({
+            executionMode: "local-dev"
+        })).toThrow(/only in Vite development builds/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
     });
 
     it("rejects an adapter manifest whose content hash does not match", async () => {
