@@ -14,7 +14,7 @@ describe("evaluateResearchPreflight", () => {
         expect(report.checks.every(check => !check.ready)).toBe(true);
     });
 
-    it("unblocks only when every production evidence gate is explicitly true", () => {
+    it("summarizes complete verifier facts without granting execution authority", () => {
         const report = evaluateResearchPreflight({
             consensusDatasetAvailable: true,
             consensusProvenanceVerified: true,
@@ -28,6 +28,17 @@ describe("evaluateResearchPreflight", () => {
         expect(report.ready).toBe(true);
         expect(report.blockers).toEqual([]);
         expect(report.checks.every(check => check.ready)).toBe(true);
+    });
+
+    it("rejects truthy values that are not literal boolean true", () => {
+        const report = evaluateResearchPreflight({
+            ...UNCONFIGURED_RESEARCH_PREFLIGHT,
+            consensusDatasetAvailable: "true" as unknown as boolean
+        });
+
+        expect(report.ready).toBe(false);
+        expect(report.checks[0].ready).toBe(false);
+        expect(report.blockers).toHaveLength(7);
     });
 
     it("reports the exact missing evidence without weakening other gates", () => {
