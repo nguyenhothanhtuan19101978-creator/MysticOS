@@ -288,7 +288,23 @@ public sealed class WindowsJobSession : IDisposable
         return Marshal.GetLastWin32Error() == 5;
     }
 
-    public AdmittedProcess LaunchSuspendedThenResume(string applicationPath, string arguments, string? workingDirectory = null)
+    public AdmittedProcess LaunchSuspendedThenResume(
+        string applicationPath, string arguments, string? workingDirectory = null) =>
+        LaunchSuspendedThenResumeCore(applicationPath, arguments, workingDirectory, null);
+
+    public AdmittedProcess LaunchSuspendedThenResume(
+        string applicationPath, string arguments, string? workingDirectory,
+        SafeKernelHandle primaryToken)
+    {
+        ArgumentNullException.ThrowIfNull(primaryToken);
+        if (primaryToken.IsInvalid || primaryToken.IsClosed)
+            throw new ArgumentException("A valid worker primary token is required.", nameof(primaryToken));
+        return LaunchSuspendedThenResumeCore(applicationPath, arguments, workingDirectory, primaryToken);
+    }
+
+    private AdmittedProcess LaunchSuspendedThenResumeCore(
+        string applicationPath, string arguments, string? workingDirectory,
+        SafeKernelHandle? primaryToken)
     {
         EnsureWindows();
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationPath);
@@ -302,9 +318,14 @@ public sealed class WindowsJobSession : IDisposable
             var commandLine = new StringBuilder(Quote(applicationPath) +
                 (string.IsNullOrWhiteSpace(arguments) ? string.Empty : " " + arguments));
             var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
-            if (!Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
-                    false, CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out var info))
-                throw new Win32Exception(Marshal.GetLastWin32Error());
+            var created = primaryToken is null
+                ? Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
+                    false, CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out var info)
+                : Native.CreateProcessWithTokenW(primaryToken, 0, applicationPath, commandLine,
+                    CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out info);
+            if (!created)
+                throw new Win32Exception(Marshal.GetLastWin32Error(),
+                    primaryToken is null ? "CreateProcessW failed." : "CreateProcessWithTokenW failed.");
 
             var process = new SafeKernelHandle(info.Process);
             using var thread = new SafeKernelHandle(info.Thread);
@@ -499,6 +520,12 @@ internal static class Native
     internal static extern bool IsProcessInJob(IntPtr process, IntPtr job, [MarshalAs(UnmanagedType.Bool)] out bool result);
     [DllImport("kernel32.dll")]
     internal static extern IntPtr GetCurrentProcess();
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static extern bool CreateProcessWithTokenW(
+        SafeKernelHandle token, uint logonFlags, string applicationName, StringBuilder commandLine,
+        uint creationFlags, IntPtr environment, string? currentDirectory, ref StartupInfo startup,
+        out ProcessInformation processInformation);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static extern bool CreateProcessW(string applicationName, StringBuilder commandLine,
