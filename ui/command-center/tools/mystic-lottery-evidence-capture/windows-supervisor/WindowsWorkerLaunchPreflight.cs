@@ -4,13 +4,15 @@ using System.Runtime.InteropServices;
 namespace MysticOS.WindowsSupervisor;
 
 internal sealed record WindowsWorkerLaunchPreflightResult(
-    IReadOnlyList<string> MissingPrivileges, bool HasSeImpersonatePrivilege)
+    IReadOnlyList<string> MissingPrivileges, bool HasSeImpersonatePrivilege, bool IsSeImpersonatePrivilegeEnabled)
 {
     public bool IsAllowed => MissingPrivileges.Count == 0;
     public string ErrorCode => (IsAllowed
         ? "SUPERVISOR_TOKEN_REQUIRED_PRIVILEGES_PRESENT"
         : "SUPERVISOR_TOKEN_REQUIRED_PRIVILEGE_MISSING:" + string.Join(",", MissingPrivileges)) +
-        ";SeImpersonatePrivilege=" + (HasSeImpersonatePrivilege ? "present" : "missing");
+        ";SeImpersonatePrivilege=" + (HasSeImpersonatePrivilege
+            ? (IsSeImpersonatePrivilegeEnabled ? "enabled" : "disabled")
+            : "missing");
 }
 
 internal static class WindowsWorkerLaunchPreflight
@@ -27,12 +29,14 @@ internal static class WindowsWorkerLaunchPreflight
         "SeImpersonatePrivilege"
     ];
 
-    internal static WindowsWorkerLaunchPreflightResult Evaluate(IEnumerable<string> present)
+    internal static WindowsWorkerLaunchPreflightResult Evaluate(
+        IEnumerable<string> present, bool seImpersonatePrivilegeEnabled = false)
     {
         var set = new HashSet<string>(present, StringComparer.OrdinalIgnoreCase);
         return new WindowsWorkerLaunchPreflightResult(
             Required.Where(name => !set.Contains(name)).ToArray(),
-            set.Contains("SeImpersonatePrivilege"));
+            set.Contains("SeImpersonatePrivilege"),
+            set.Contains("SeImpersonatePrivilege") && seImpersonatePrivilegeEnabled);
     }
 
     internal static WindowsWorkerLaunchPreflightResult InspectCurrentProcessToken()
@@ -58,6 +62,7 @@ internal static class WindowsWorkerLaunchPreflight
             var count = Marshal.ReadInt32(buffer);
             var entrySize = Marshal.SizeOf<Native.LuidAndAttributes>();
             var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var seImpersonatePrivilegeEnabled = false;
 
             foreach (var name in Observed)
             {
@@ -72,12 +77,14 @@ internal static class WindowsWorkerLaunchPreflight
                         entry.Luid.HighPart == expected.HighPart)
                     {
                         present.Add(name);
+                        if (StringComparer.OrdinalIgnoreCase.Equals(name, "SeImpersonatePrivilege"))
+                            seImpersonatePrivilegeEnabled = (entry.Attributes & 0x00000002) != 0;
                         break;
                     }
                 }
             }
 
-            return Evaluate(present);
+            return Evaluate(present, seImpersonatePrivilegeEnabled);
         }
         finally
         {
