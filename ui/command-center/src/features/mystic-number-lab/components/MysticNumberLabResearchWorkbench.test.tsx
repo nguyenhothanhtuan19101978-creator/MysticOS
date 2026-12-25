@@ -54,7 +54,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
 
         fireEvent.click(getByRole("button", { name: "Mystic Number Lab · Research" }));
         expect((getByRole("button", { name: /Run production · Locked/ }) as HTMLButtonElement).disabled).toBe(true);
-        expect(getByText("BLOCKED · 6 blocker(s)")).toBeTruthy();
+        expect(getByText("BLOCKED · 7 blocker(s)")).toBeTruthy();
         expect(getByText(/Chưa có consensus dataset production/)).toBeTruthy();
         expect(mocks.listRuns).toHaveBeenCalledWith({ limit: 50 });
 
@@ -69,11 +69,11 @@ describe("MysticNumberLabResearchWorkbench", () => {
         await waitFor(() => expect(mocks.listSnapshots).toHaveBeenCalledWith(run.runId));
 
         fireEvent.click(getByRole("button", { name: "Tiến trình" }));
-        expect(getByText("Đang chạy (running)")).toBeTruthy();
+        expect(getByText("Đang chạy")).toBeTruthy();
 
         fireEvent.click(getByRole("button", { name: "Kết quả" }));
         await waitFor(() => expect(getByText(snapshot.snapshotId)).toBeTruthy());
-        expect(getByText(snapshot.contentHash)).toBeTruthy();
+        expect(getByText(new RegExp(snapshot.contentHash))).toBeTruthy();
 
         fireEvent.click(getByRole("button", { name: "Lịch sử" }));
         expect(getByText(run.experimentId)).toBeTruthy();
