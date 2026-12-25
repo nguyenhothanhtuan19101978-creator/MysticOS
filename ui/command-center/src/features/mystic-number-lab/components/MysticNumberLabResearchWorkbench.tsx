@@ -244,6 +244,21 @@ export function MysticNumberLabResearchWorkbench({
         }
     }
 
+    async function startProductionRun() {
+        if (!canRunProduction || !onRunProduction) return;
+        setRunPending(true);
+        setError("");
+        try {
+            await onRunProduction();
+            await refreshHistory();
+            setActiveTab("progress");
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : "Production research run failed.");
+        } finally {
+            setRunPending(false);
+        }
+    }
+
     function openWorkbench() {
         setOpen(true);
         void refreshHistory();
@@ -341,8 +356,8 @@ export function MysticNumberLabResearchWorkbench({
                                 </div>
                             </section>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-                                <button type="button" disabled style={{ ...actionStyle, opacity: 0.45, cursor: "not-allowed" }}>
-                                    Run production · Locked (composition chưa bind)
+                                <button type="button" disabled={!canRunProduction} onClick={() => void startProductionRun()} style={{ ...actionStyle, opacity: canRunProduction ? 1 : 0.45, cursor: canRunProduction ? "pointer" : "not-allowed" }}>
+                                    {runPending ? "Đang khởi chạy…" : canRunProduction ? "Run production" : "Run production · Locked"}
                                 </button>
                                 <span style={mutedStyle}>Run chỉ mở khi toàn bộ evidence gate và production execution composition được xác minh, bind vào UI.</span>
                             </div>
