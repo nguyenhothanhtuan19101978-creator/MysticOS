@@ -279,7 +279,7 @@ internal static class WindowsWorkerTokenProvider
             for (var index = 0; index < count; index++)
             {
                 var entry = Marshal.PtrToStructure<LuidAndAttributes>(
-                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
+                    IntPtr.Add(buffer, Marshal.OffsetOf<TokenGroupsHeader>(nameof(TokenGroupsHeader.FirstGroup)).ToInt32() + index * entrySize));
                 var isImpersonate = entry.Luid.Equals(impersonateLuid);
                 var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
                 var enabled = (entry.Attributes & PrivilegeEnabled) != 0;
@@ -387,6 +387,13 @@ internal static class WindowsWorkerTokenProvider
     }
 
     [StructLayout(LayoutKind.Sequential)]
+    private struct TokenGroupsHeader
+    {
+        public uint GroupCount;
+        public SidAndAttributes FirstGroup;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
     private struct SidAndAttributes
     {
         public IntPtr Sid;
@@ -468,7 +475,7 @@ internal static class WindowsWorkerTokenProvider
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        internal static extern bool LookupPrivilegeValueW(
+        private static extern bool LookupPrivilegeValueW(
             string? systemName, string name, out Luid luid);
 
         [DllImport("kernel32.dll")]
