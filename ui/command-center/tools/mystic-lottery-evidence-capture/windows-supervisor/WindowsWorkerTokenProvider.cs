@@ -14,7 +14,6 @@ internal static class WindowsWorkerTokenProvider
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint GroupEnabled = 0x00000004;
-    private const uint PrivilegeEnabled = 0x00000002;
     private const uint GroupLogonId = 0xC0000000;
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
@@ -48,15 +47,16 @@ internal static class WindowsWorkerTokenProvider
         }
         try
         {
-            var entrySize = Marshal.SizeOf<SidAndAttributes>();
-            var sidBuffer = Marshal.AllocHGlobal(entrySize * 2);
             var privilegesToDelete = ReadPrivilegesToDelete(sourceToken);
+            var entrySize = Marshal.SizeOf<SidAndAttributes>();
             var privilegeSize = Marshal.SizeOf<LuidAndAttributes>();
-            var privilegeBuffer = privilegesToDelete.Count == 0
-                ? IntPtr.Zero
-                : Marshal.AllocHGlobal(privilegeSize * privilegesToDelete.Count);
+            var sidBuffer = Marshal.AllocHGlobal(entrySize * 2);
+            var privilegeBuffer = IntPtr.Zero;
             try
             {
+                if (privilegesToDelete.Count > 0)
+                    privilegeBuffer = Marshal.AllocHGlobal(privilegeSize * privilegesToDelete.Count);
+
                 Marshal.StructureToPtr(
                     new SidAndAttributes { Sid = workerRestrictingSid, Attributes = 0 },
                     sidBuffer, false);
@@ -153,6 +153,11 @@ internal static class WindowsWorkerTokenProvider
             if (value.Buffer == IntPtr.Zero || passwordLength == 0 ||
                 (passwordLength & 1) != 0 || passwordLength > 4096)
                 throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
+            for (var index = 0; index < passwordLength; index += sizeof(char))
+            {
+                if (Marshal.ReadInt16(value.Buffer, index) == 0)
+                    throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
+            }
 
             password = Marshal.AllocHGlobal(passwordLength + sizeof(char));
             var passwordBytes = new byte[passwordLength];
@@ -332,7 +337,6 @@ internal static class WindowsWorkerTokenProvider
                     IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
                 var isImpersonate = entry.Luid.Equals(impersonateLuid);
                 var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
-                var enabled = (entry.Attributes & PrivilegeEnabled) != 0;
 
                 if (isImpersonate)
                     throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
