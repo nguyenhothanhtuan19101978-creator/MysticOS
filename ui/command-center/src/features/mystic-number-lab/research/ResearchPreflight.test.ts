@@ -9,8 +9,8 @@ describe("evaluateResearchPreflight", () => {
         const report = evaluateResearchPreflight(UNCONFIGURED_RESEARCH_PREFLIGHT);
 
         expect(report.ready).toBe(false);
-        expect(report.checks).toHaveLength(6);
-        expect(report.blockers).toHaveLength(6);
+        expect(report.checks).toHaveLength(7);
+        expect(report.blockers).toHaveLength(7);
         expect(report.checks.every(check => !check.ready)).toBe(true);
     });
 
@@ -21,7 +21,8 @@ describe("evaluateResearchPreflight", () => {
             reviewedHmmRegistryAvailable: true,
             approvedP4PreregistrationAvailable: true,
             sourceBoundP4RegistryAvailable: true,
-            completeFiveRoleAdapterManifestAvailable: true
+            completeFiveRoleAdapterManifestAvailable: true,
+            productionExecutionCompositionAvailable: true
         });
 
         expect(report.ready).toBe(true);
@@ -38,7 +39,7 @@ describe("evaluateResearchPreflight", () => {
 
         expect(report.ready).toBe(false);
         expect(report.checks.filter(check => check.ready)).toHaveLength(2);
-        expect(report.blockers).toHaveLength(4);
+        expect(report.blockers).toHaveLength(5);
         expect(report.blockers.join(" ")).toContain("HMM parameter registry");
         expect(report.blockers.join(" ")).toContain("P4");
     });
