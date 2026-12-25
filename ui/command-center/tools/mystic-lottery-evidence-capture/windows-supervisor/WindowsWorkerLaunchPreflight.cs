@@ -3,12 +3,14 @@ using System.Runtime.InteropServices;
 
 namespace MysticOS.WindowsSupervisor;
 
-internal sealed record WindowsWorkerLaunchPreflightResult(IReadOnlyList<string> MissingPrivileges)
+internal sealed record WindowsWorkerLaunchPreflightResult(
+    IReadOnlyList<string> MissingPrivileges, bool HasSeImpersonatePrivilege)
 {
     public bool IsAllowed => MissingPrivileges.Count == 0;
-    public string ErrorCode => IsAllowed
+    public string ErrorCode => (IsAllowed
         ? "SUPERVISOR_TOKEN_REQUIRED_PRIVILEGES_PRESENT"
-        : "SUPERVISOR_TOKEN_REQUIRED_PRIVILEGE_MISSING:" + string.Join(",", MissingPrivileges);
+        : "SUPERVISOR_TOKEN_REQUIRED_PRIVILEGE_MISSING:" + string.Join(",", MissingPrivileges)) +
+        ";SeImpersonatePrivilege=" + (HasSeImpersonatePrivilege ? "present" : "missing");
 }
 
 internal static class WindowsWorkerLaunchPreflight
@@ -19,11 +21,18 @@ internal static class WindowsWorkerLaunchPreflight
         "SeAssignPrimaryTokenPrivilege"
     ];
 
+    private static readonly string[] Observed =
+    [
+        .. Required,
+        "SeImpersonatePrivilege"
+    ];
+
     internal static WindowsWorkerLaunchPreflightResult Evaluate(IEnumerable<string> present)
     {
         var set = new HashSet<string>(present, StringComparer.OrdinalIgnoreCase);
         return new WindowsWorkerLaunchPreflightResult(
-            Required.Where(name => !set.Contains(name)).ToArray());
+            Required.Where(name => !set.Contains(name)).ToArray(),
+            set.Contains("SeImpersonatePrivilege"));
     }
 
     internal static WindowsWorkerLaunchPreflightResult InspectCurrentProcessToken()
@@ -50,7 +59,7 @@ internal static class WindowsWorkerLaunchPreflight
             var entrySize = Marshal.SizeOf<Native.LuidAndAttributes>();
             var present = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-            foreach (var name in Required)
+            foreach (var name in Observed)
             {
                 if (!Native.LookupPrivilegeValueW(null, name, out var expected))
                     throw new Win32Exception(Marshal.GetLastWin32Error(), $"LookupPrivilegeValue failed for {name}.");
