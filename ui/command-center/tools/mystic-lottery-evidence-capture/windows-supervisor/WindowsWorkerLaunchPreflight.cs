@@ -33,7 +33,8 @@ internal static class WindowsWorkerLaunchPreflight
     {
         var set = new HashSet<string>(present, StringComparer.OrdinalIgnoreCase);
         return new WindowsWorkerLaunchPreflightResult(
-            Required.Where(name => !set.Contains(name)).ToArray(),
+            Required.Where(name => !set.Contains(name) ||
+                (StringComparer.OrdinalIgnoreCase.Equals(name, "SeImpersonatePrivilege") && !seImpersonatePrivilegeEnabled)).ToArray(),
             set.Contains("SeImpersonatePrivilege"),
             set.Contains("SeImpersonatePrivilege") && seImpersonatePrivilegeEnabled);
     }
