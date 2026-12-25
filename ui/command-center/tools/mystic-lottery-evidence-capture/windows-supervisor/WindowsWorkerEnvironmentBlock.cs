@@ -76,7 +76,8 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
         if (!actualNames.SequenceEqual(expectedNames, StringComparer.OrdinalIgnoreCase))
             throw new InvalidOperationException("WORKER_ENV_ALLOWLIST_MISMATCH");
 
-        var serialized = Marshal.PtrToStringUni(block.Handle)
+        var expectedSerialized = string.Join('\0', block.Entries) + "\0";
+        var serialized = Marshal.PtrToStringUni(block.Handle, expectedSerialized.Length)
             ?? throw new InvalidOperationException("WORKER_ENV_BLOCK_EMPTY");
         if (!serialized.Contains("NODE_ENV=production", StringComparison.Ordinal) ||
             serialized.Contains("USERPROFILE=", StringComparison.OrdinalIgnoreCase) ||
@@ -85,7 +86,6 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
             serialized.Contains("SECRET", StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("WORKER_ENV_BLOCK_CONTAINS_UNAPPROVED_ENTRY");
 
-        var expectedSerialized = string.Join('\0', block.Entries) + "\0";
         if (!StringComparer.Ordinal.Equals(serialized, expectedSerialized))
             throw new InvalidOperationException("WORKER_ENV_BLOCK_SERIALIZATION_MISMATCH");
 
