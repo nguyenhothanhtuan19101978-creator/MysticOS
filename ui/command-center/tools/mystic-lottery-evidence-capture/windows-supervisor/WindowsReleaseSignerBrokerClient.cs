@@ -86,6 +86,10 @@ public static class WindowsReleaseSignerBrokerClient
             var actualSid = ReadTokenUserSid(token);
             if (!StringComparer.Ordinal.Equals(actualSid, expectedSid))
                 throw new UnauthorizedAccessException("Named-pipe server token is not the approved Release Signer virtual service account.");
+
+            if (!Native.GetNamedPipeServerProcessId(pipe.SafePipeHandle, out var currentServerProcessId) ||
+                currentServerProcessId != processId)
+                throw new UnauthorizedAccessException("Named-pipe server process identity changed during authentication.");
         }
         finally
         {
@@ -115,15 +119,16 @@ public static class WindowsReleaseSignerBrokerClient
         }
     }
 
-    [StructLayout(LayoutKind.Sequential)]
     private static class Native
     {
+#pragma warning disable CS0649
         [StructLayout(LayoutKind.Sequential)]
         internal struct TokenUser
         {
             public IntPtr UserSid;
             public uint Attributes;
         }
+#pragma warning restore CS0649
 
         [DllImport("kernel32.dll", SetLastError = true)]
         internal static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
