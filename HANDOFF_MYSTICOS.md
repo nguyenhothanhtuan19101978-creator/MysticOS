@@ -230,7 +230,7 @@ Source SHA hiện tại:
 - `WindowsJobSession.cs`: `56fc6f27f0e4112a203394ef2118088db7ea43d3`.
 - `WindowsSupervisorServiceHost.cs`: `309bcfa47be1fb943ba752ddb17392f470db3dde`.
 - `WindowsWorkerLaunchPreflight.cs`: `8717bdeb1d46dd7d69726af672e9dc15c960d7d7`.
-- `WindowsWorkerTokenProvider.cs`: `e5ce5af6224c8c535d6da969d53b0418902903ae`.
+- `WindowsWorkerTokenProvider.cs`: `c3b1dc11f6905c89a5bc7036def763255732e3dd`.
 - `MysticOS.WindowsSupervisor.csproj`: `62904b85ddbba7dd98981af6e2bef4847d4151a4`.
 
 ### Quyết định mới nhất — cài .NET 8 SDK x64
