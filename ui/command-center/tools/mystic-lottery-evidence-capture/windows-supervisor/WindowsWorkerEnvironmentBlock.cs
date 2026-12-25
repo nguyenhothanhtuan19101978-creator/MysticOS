@@ -76,7 +76,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
         if (!actualNames.SequenceEqual(expectedNames, StringComparer.OrdinalIgnoreCase))
             throw new InvalidOperationException("WORKER_ENV_ALLOWLIST_MISMATCH");
 
-        var expectedSerialized = string.Join('\0', block.Entries) + "\0";
+        var expectedSerialized = string.Join('\0', block.Entries) + "\0\0";
         var serialized = Marshal.PtrToStringUni(block.Handle, expectedSerialized.Length)
             ?? throw new InvalidOperationException("WORKER_ENV_BLOCK_EMPTY");
         if (!serialized.Contains("NODE_ENV=production", StringComparison.Ordinal) ||
