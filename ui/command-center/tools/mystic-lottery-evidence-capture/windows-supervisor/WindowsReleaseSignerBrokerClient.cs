@@ -15,6 +15,7 @@ public static class WindowsReleaseSignerBrokerClient
 {
     public const string PipeName = "MysticOS.ReleaseSignerBroker.v1";
     public const string RequiredServiceIdentity = @"NT SERVICE\MysticOSSupervisor";
+    private const string RequiredBrokerIdentity = @"NT SERVICE\MysticOSReleaseSignerBroker";
     private const byte ClientHello = 0xA7;
     private const int MaximumRequestBytes = 16 * 1024;
     private const int MaximumResponseBytes = 64 * 1024;
@@ -69,9 +70,7 @@ public static class WindowsReleaseSignerBrokerClient
             .Translate(typeof(SecurityIdentifier))
             .Value;
 
-        using var processHandle = new SafeProcessHandle(
-            Native.OpenProcess(0x1000, false, processId),
-            ownsHandle: true);
+        using var processHandle = Native.OpenProcess(0x1000, false, processId);
         if (processHandle.IsInvalid)
             throw new Win32Exception(Marshal.GetLastWin32Error());
 
