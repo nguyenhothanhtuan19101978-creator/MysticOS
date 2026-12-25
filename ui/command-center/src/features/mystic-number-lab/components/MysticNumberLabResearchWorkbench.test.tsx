@@ -62,6 +62,32 @@ describe("MysticNumberLabResearchWorkbench", () => {
         expect(mocks.close).toHaveBeenCalledOnce();
     });
 
+    it("requires every preflight gate and an application callback before enabling Run", async () => {
+        const onRunProduction = vi.fn().mockResolvedValue(undefined);
+        const preflightEvidence = {
+            consensusDatasetAvailable: true,
+            consensusProvenanceVerified: true,
+            reviewedHmmRegistryAvailable: true,
+            approvedP4PreregistrationAvailable: true,
+            sourceBoundP4RegistryAvailable: true,
+            completeFiveRoleAdapterManifestAvailable: true,
+            productionExecutionCompositionAvailable: true
+        };
+        const { getByRole, unmount } = render(createElement(MysticNumberLabResearchWorkbench, {
+            preflightEvidence,
+            onRunProduction
+        }));
+
+        fireEvent.click(getByRole("button", { name: "Mystic Number Lab · Research" }));
+        const runButton = getByRole("button", { name: "Run production" }) as HTMLButtonElement;
+        expect(runButton.disabled).toBe(false);
+        fireEvent.click(runButton);
+        await waitFor(() => expect(onRunProduction).toHaveBeenCalledOnce());
+
+        unmount();
+        expect(mocks.close).toHaveBeenCalledOnce();
+    });
+
     it("shows progress, persisted snapshots and history from the read-only runtime", async () => {
         const { getByRole, getByText, unmount } = render(createElement(MysticNumberLabResearchWorkbench));
 
