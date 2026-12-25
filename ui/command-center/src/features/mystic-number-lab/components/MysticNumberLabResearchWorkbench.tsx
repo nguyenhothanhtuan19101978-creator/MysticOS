@@ -401,7 +401,11 @@ export function MysticNumberLabResearchWorkbench({
                                             : "Chưa có production dossier được kết nối."}
                                     {!runtimeInitialization.localDev && " Dataset, lottery/region scope, issuer/station catalogue và source evidence được nhận từ integration của ứng dụng."}
                                 </p>
-                                <div style={mutedStyle}>Dataset intake: {preflight.checks[0].ready ? "available" : "chưa provision"} · Consensus provenance: {preflight.checks[1].ready ? "verified" : "chưa xác minh"}</div>
+                                <div style={mutedStyle}>
+                                    {runtimeInitialization.localDev
+                                        ? "Dataset intake: 16 synthetic Local/Dev draws · consensus gate passed at run time"
+                                        : `Dataset intake: ${preflight.checks[0].ready ? "available" : "chưa provision"} · Consensus provenance: ${preflight.checks[1].ready ? "available" : "chưa được cung cấp"}`}
+                                </div>
                             </section>
                             <section style={cardStyle}>
                                 <div style={{ fontWeight: 700, marginBottom: 8 }}>2. Method & adapter configuration</div>
@@ -410,7 +414,11 @@ export function MysticNumberLabResearchWorkbench({
                                     {REQUIRED_ADAPTERS.map(role => (
                                         <div key={role} style={{ padding: 8, borderRadius: 7, background: "rgba(15, 23, 42, 0.75)", fontSize: 11 }}>
                                             <div style={{ fontWeight: 650 }}>{role}</div>
-                                            <div style={{ color: preflight.checks[5].ready ? "#86efac" : "#fbbf24", marginTop: 3 }}>{preflight.checks[5].ready ? "Manifest đã xác minh" : "Chưa được bind production"}</div>
+                                            <div style={{ color: runtimeInitialization.localDev || preflight.checks[5].ready ? "#86efac" : "#fbbf24", marginTop: 3 }}>
+                                                {runtimeInitialization.localDev
+                                                    ? "Local/Dev adapter active"
+                                                    : preflight.checks[5].ready ? "Manifest available" : "Chưa được bind Production"}
+                                            </div>
                                         </div>
                                     ))}
                                 </div>
@@ -425,23 +433,25 @@ export function MysticNumberLabResearchWorkbench({
                                         : <>P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")} · {preflight.checks[4].ready ? "source-bound available" : "chưa provision"}</>}
                                 </div>
                             </section>
-                            <section style={cardStyle}>
-                                <div style={{ fontWeight: 700, marginBottom: 8 }}>3. Production preflight</div>
-                                <div role="status" aria-label={preflight.ready ? "Production preflight ready" : "Production preflight blocked"} style={{ color: preflight.ready ? "#86efac" : "#fbbf24", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
-                                    {preflight.ready ? "READY" : `BLOCKED · ${preflight.blockers.length} blocker(s)`}
-                                </div>
-                                <div style={{ display: "grid", gap: 8 }}>
-                                    {preflight.checks.map(check => (
-                                        <div key={check.id} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12 }}>
-                                            <span aria-hidden="true" style={{ color: check.ready ? "#86efac" : "#fbbf24" }}>{check.ready ? "✓" : "●"}</span>
-                                            <div>
-                                                <div>{check.label}</div>
-                                                {!check.ready && <div style={{ color: "#fbbf24", marginTop: 2 }}>{check.blocker}</div>}
+                            {!runtimeInitialization.localDev && (
+                                <section style={cardStyle}>
+                                    <div style={{ fontWeight: 700, marginBottom: 8 }}>3. Production readiness</div>
+                                    <div role="status" aria-label={preflight.ready ? "Production preflight ready" : "Production preflight incomplete"} style={{ color: preflight.ready ? "#86efac" : "#fbbf24", fontWeight: 700, fontSize: 13, marginBottom: 8 }}>
+                                        {preflight.ready ? "READY" : `INCOMPLETE · ${preflight.blockers.length} item(s)`}
+                                    </div>
+                                    <div style={{ display: "grid", gap: 8 }}>
+                                        {preflight.checks.map(check => (
+                                            <div key={check.id} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12 }}>
+                                                <span aria-hidden="true" style={{ color: check.ready ? "#86efac" : "#fbbf24" }}>{check.ready ? "✓" : "●"}</span>
+                                                <div>
+                                                    <div>{check.label}</div>
+                                                    {!check.ready && <div style={{ color: "#fbbf24", marginTop: 2 }}>{check.blocker}</div>}
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </section>
+                                        ))}
+                                    </div>
+                                </section>
+                            )}
                             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                                 {runtimeInitialization.localDev && (
                                     <button
@@ -453,14 +463,16 @@ export function MysticNumberLabResearchWorkbench({
                                         {running ? "Đang chạy Local/Dev…" : "Run Local/Dev · Demo fixture"}
                                     </button>
                                 )}
-                                <button
-                                    type="button"
-                                    style={actionStyle}
-                                    disabled={!preflight.ready || !onRunProduction || running || !runtimeInitialization.runtime}
-                                    onClick={() => void runProduction()}
-                                >
-                                    {running ? "Đang chạy…" : "Run production"}
-                                </button>
+                                {!runtimeInitialization.localDev && (
+                                    <button
+                                        type="button"
+                                        style={actionStyle}
+                                        disabled={!preflight.ready || !onRunProduction || running || !runtimeInitialization.runtime}
+                                        onClick={() => void runProduction()}
+                                    >
+                                        {running ? "Đang chạy…" : "Run production"}
+                                    </button>
+                                )}
                                 <span style={mutedStyle}>
                                     {runtimeInitialization.localDev
                                         ? "Local/Dev không phụ thuộc Production preflight; dữ liệu demo được lưu trong kho riêng."
