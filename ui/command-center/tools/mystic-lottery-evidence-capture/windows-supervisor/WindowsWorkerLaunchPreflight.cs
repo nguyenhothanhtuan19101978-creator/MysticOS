@@ -22,11 +22,7 @@ internal static class WindowsWorkerLaunchPreflight
         "SeImpersonatePrivilege"
     ];
 
-    private static readonly string[] Observed =
-    [
-        .. Required,
-        "SeImpersonatePrivilege"
-    ];
+    private static readonly string[] Observed = [.. Required];
 
     internal static WindowsWorkerLaunchPreflightResult Evaluate(
         IEnumerable<string> present, bool seImpersonatePrivilegeEnabled = false)
