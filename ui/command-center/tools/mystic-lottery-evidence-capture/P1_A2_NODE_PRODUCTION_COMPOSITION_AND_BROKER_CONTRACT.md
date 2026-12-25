@@ -3,7 +3,7 @@
 **Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
 **Date:** 2026-12-24  
 **Production:** **BLOCKED**  
-**Host changes:** none. No service, process, ACL, registry, firewall, scheduled task, Data Root or key material was provisioned or modified.
+**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. No worker account, batch logon right, LSA secret, worker ACL, Data Root or signing-key material has been provisioned.
 
 ## 1. Decision
 
@@ -200,4 +200,4 @@ M1 Windows acceptance (required before P1-A2 PASS):
 - prove supervisor crash recovery leaves no live admitted worker;
 - verify the worker cannot read supervisor key/journal and only the approved Data Root scope is writable.
 
-No service installation, identity provisioning, ACL modification or live capture is authorized by this source/design milestone. P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.
+The separately authorized Supervisor service installation and journal ACL are already provisioned. This source/design milestone does not authorize worker-account creation, batch-logon-right assignment, LSA secret creation/access changes, worker filesystem ACL changes, Data Root changes or live capture. P1-A2 remains OPEN / NOT PASS; P1 remains OPEN / NOT PASS; production remains BLOCKED.
