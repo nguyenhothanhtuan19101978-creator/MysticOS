@@ -287,10 +287,15 @@ export async function createConsensusRegionalResearchContext(
             definitionResult.issues.map(issue => issue.code).join(", "));
     }
     const definition = definitionResult.value;
+    const localDevFixture = input.localDevFixture === true && import.meta.env.DEV;
+    if (input.localDevFixture === true && !import.meta.env.DEV) {
+        throw new Error("Synthetic secondary definition evidence is available only in Vite development builds.");
+    }
     const catalogueIntegrity = validateLotteryIssuerStationEvidenceIntegrity(
         input.issuerCatalogue,
         input.stationCatalogue,
-        input.sourceEvidenceRecords
+        input.sourceEvidenceRecords,
+        { allowSecondaryEvidenceForLocalDev: localDevFixture }
     );
     if (!catalogueIntegrity.valid) {
         throw new Error("Issuer/station catalogue evidence integrity failed: " +
@@ -300,10 +305,6 @@ export async function createConsensusRegionalResearchContext(
         record.sourceId === definition.definitionSource.sourceId &&
         record.sourceRecordId === definition.definitionSource.sourceRecordId
     );
-    const localDevFixture = input.localDevFixture === true && import.meta.env.DEV;
-    if (input.localDevFixture === true && !import.meta.env.DEV) {
-        throw new Error("Synthetic secondary definition evidence is available only in Vite development builds.");
-    }
     if (!definitionSource || definitionSource.contentHash !== definition.definitionSource.sourceHash ||
         (definitionSource.authority === "secondary" && !localDevFixture)) {
         throw new Error("Regional definition source must resolve to the exact immutable source evidence hash.");
