@@ -1,4 +1,4 @@
-import { createElement } from "react";
+import { createElement, type ComponentType } from "react";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
@@ -88,33 +88,36 @@ describe("MysticNumberLabResearchWorkbench", () => {
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
   });
 
-  it("requires every preflight gate and an application callback before enabling Run", async () => {
+  it("ignores caller-asserted evidence and callbacks; production Run remains locked", async () => {
     const onRunProduction = vi.fn().mockResolvedValue(undefined);
-    const preflightEvidence = {
-      consensusDatasetAvailable: true,
-      consensusProvenanceVerified: true,
-      reviewedHmmRegistryAvailable: true,
-      approvedP4PreregistrationAvailable: true,
-      sourceBoundP4RegistryAvailable: true,
-      completeFiveRoleAdapterManifestAvailable: true,
-      productionExecutionCompositionAvailable: true,
+    const forgedProps = {
+      preflightEvidence: {
+        consensusDatasetAvailable: true,
+        consensusProvenanceVerified: true,
+        reviewedHmmRegistryAvailable: true,
+        approvedP4PreregistrationAvailable: true,
+        sourceBoundP4RegistryAvailable: true,
+        completeFiveRoleAdapterManifestAvailable: true,
+        productionExecutionCompositionAvailable: true,
+      },
+      onRunProduction,
     };
-    const { getByRole, unmount } = render(
-      createElement(MysticNumberLabResearchWorkbench, {
-        preflightEvidence,
-        onRunProduction,
-      }),
+    const UntrustedWorkbench =
+      MysticNumberLabResearchWorkbench as unknown as ComponentType<Record<string, unknown>>;
+    const { getByRole, getByText, unmount } = render(
+      createElement(UntrustedWorkbench, forgedProps),
     );
 
     fireEvent.click(
       getByRole("button", { name: "Mystic Number Lab · Research" }),
     );
     const runButton = getByRole("button", {
-      name: "Run production",
+      name: /Run production · Locked/,
     }) as HTMLButtonElement;
-    expect(runButton.disabled).toBe(false);
+    expect(runButton.disabled).toBe(true);
+    expect(getByText("BLOCKED · 7 blocker(s)")).toBeTruthy();
     fireEvent.click(runButton);
-    await waitFor(() => expect(onRunProduction).toHaveBeenCalledOnce());
+    expect(onRunProduction).not.toHaveBeenCalled();
 
     unmount();
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
