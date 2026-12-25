@@ -145,7 +145,16 @@ The approved \`NT SERVICE\\MysticOSSupervisor\` identity is the supervisor ident
 
 The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProcessW\` with the supervisor process token and does not establish a separate worker security principal. Running Node under that same supervisor token is **not accepted as the default broker design**, because it would collapse the supervisor authority and worker trust boundary.
 
-A separately reviewed token-provider/deployment design is therefore a prerequisite to \`CreateProcessAsUserW\` (or equivalent), not a detail to guess in the broker. It must define token acquisition, expected user SID, enabled/restricted groups and privileges, logon/profile behavior, Data Root ACL, config read access, Node/bundle read access and supervisor-key/journal denial.
+The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
+
+- `WindowsWorkerTokenProvider` retrieves `MysticOS\\LotteryCaptureWorkerCredential` through LSA Private Data; the credential is never copied to a managed string, command line, environment variable or log.
+- It calls `LogonUserW` with `LOGON32_LOGON_BATCH` and no profile load, resolves the local `MysticOSLotteryWorker` SID, and verifies the returned `TokenUser`.
+- It rejects unexpected token groups; the approved ordinary membership is `BUILTIN\\Users` only, with the expected built-in batch/logon groups.
+- It creates a restricted primary token with the worker SID and `BUILTIN\\Users` as restricting SIDs, removes every privilege except `SeChangeNotifyPrivilege`, sets Medium integrity (`S-1-16-8192`), then verifies the resulting token.
+- The supervisor preflight now requires `SeImpersonatePrivilege` to be present and enabled; it does not enable or grant it. The observed M1 service token satisfies this requirement. The previous `SeIncreaseQuotaPrivilege` and `SeAssignPrimaryTokenPrivilege` requirements apply to the `CreateProcessAsUserW` path and are no longer required for the selected `CreateProcessWithTokenW` path.
+- `WindowsJobSession` now has an explicit-token suspended-launch overload using `CreateProcessWithTokenW`. It requires a caller-built Unicode environment block, assigns the process to the Job Object, verifies the suspended process token, records the exact process incarnation, and only then resumes the primary thread. The no-token `CreateProcessW` overload remains for existing containment probes and is not an accepted production worker launch.
+
+The service acquires and holds this worker token before opening the journal or reporting RUNNING. Account creation, `SeBatchLogonRight`, LSA secret creation/ACL, and worker filesystem ACL provisioning remain unperformed and unauthorized. Until those are separately provisioned, token acquisition must fail closed. The actual worker SID is resolved from the local account at runtime; no SID is guessed or embedded.
 
 ### 5.3 Named-pipe admission and process launch sequence
 
@@ -164,10 +173,10 @@ After those principals and their ACLs are approved, the broker sequence is fixed
 ### 5.4 Current native gap
 
 The current Windows service host creates an empty Job Object and waits for STOP/SHUTDOWN. The current Job Object launch method supports suspended launch and handle-derived process identity, but it does not yet provide:
-- a separately provisioned worker token and verified worker SID;
-- named-pipe creation, client process/token authentication and pipe DACL;
+- M1 provisioning and runtime acceptance of the worker account, batch logon right, LSA Private Data secret and exact worker filesystem ACLs;
+- a reviewed, fixed Unicode environment-block builder and immutable signed deployment-manifest verification for Node, bundle and config;
+- named-pipe creation, client process/token authentication and pipe DACL (the approved client SID allowlist remains unresolved);
 - child standard-handle pipe wiring and graceful JSON-lines relay;
-- signed deployment-manifest verification for Node, bundle and config;
 - a broker end-to-end M1 test covering launch, admission, dispatch, EOF drain, stop race and crash recovery.
 
 Therefore the JSON-lines endpoint and composition root are implemented, while the **native broker is not implemented or accepted**. This is an explicit blocker, not a PASS.
