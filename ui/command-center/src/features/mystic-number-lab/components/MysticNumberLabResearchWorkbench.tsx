@@ -7,7 +7,8 @@ import {
 } from "../research/MysticNumberLabResearchRuntime";
 import {
     evaluateResearchPreflight,
-    UNCONFIGURED_RESEARCH_PREFLIGHT
+    UNCONFIGURED_RESEARCH_PREFLIGHT,
+    type ResearchPreflightEvidence
 } from "../research/ResearchPreflight";
 
 interface RuntimeSession {
@@ -110,7 +111,13 @@ function statusLabel(status: ExperimentRunRecord["status"]): string {
     return labels[status];
 }
 
-export function MysticNumberLabResearchWorkbench() {
+export interface MysticNumberLabResearchWorkbenchProps {
+    readonly preflightEvidence?: ResearchPreflightEvidence;
+}
+
+export function MysticNumberLabResearchWorkbench({
+    preflightEvidence = UNCONFIGURED_RESEARCH_PREFLIGHT
+}: MysticNumberLabResearchWorkbenchProps = {}) {
     const [open, setOpen] = useState(false);
     const [activeTab, setActiveTab] = useState<WorkbenchTab>("setup");
     const [runs, setRuns] = useState<readonly ExperimentRunRecord[]>([]);
@@ -130,7 +137,7 @@ export function MysticNumberLabResearchWorkbench() {
         }
     });
     const sessionRef = useRef<RuntimeSession | null>(null);
-    const preflight = evaluateResearchPreflight(UNCONFIGURED_RESEARCH_PREFLIGHT);
+    const preflight = evaluateResearchPreflight(preflightEvidence);
     const selectedRun = runs.find(run => run.runId === selectedRunId);
 
     useEffect(() => {
@@ -332,9 +339,9 @@ export function MysticNumberLabResearchWorkbench() {
                             </section>
                             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                                 <button type="button" disabled style={{ ...actionStyle, opacity: 0.45, cursor: "not-allowed" }}>
-                                    Run production · Locked
+                                    Run production · Locked (composition chưa bind)
                                 </button>
-                                <span style={mutedStyle}>Run chỉ mở khi toàn bộ evidence gate được xác minh bởi production integration.</span>
+                                <span style={mutedStyle}>Run chỉ mở khi toàn bộ evidence gate và production execution composition được xác minh, bind vào UI.</span>
                             </div>
                         </div>
                     )}
