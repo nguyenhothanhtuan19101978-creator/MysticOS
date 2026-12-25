@@ -14,7 +14,6 @@ internal static class WindowsWorkerTokenProvider
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint DisableMaximumPrivilege = 0x00000001;
-    private const uint WriteRestricted = 0x00000008;
     private const uint GroupEnabled = 0x00000004;
     private const uint PrivilegeEnabled = 0x00000002;
     private const uint GroupLogonId = 0xC0000000;
@@ -41,18 +40,39 @@ internal static class WindowsWorkerTokenProvider
         using var sourceToken = LogonWorker();
         VerifyWorkerIdentityAndGroups(sourceToken, expectedSid);
 
-        if (!Native.ConvertStringSidToSidW(expectedSid.Value, out var restrictingSid))
+        if (!Native.ConvertStringSidToSidW(expectedSid.Value, out var workerRestrictingSid))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not allocate the worker restricting SID.");
+        if (!Native.ConvertStringSidToSidW("S-1-5-32-545", out var usersRestrictingSid))
+        {
+            Native.LocalFree(workerRestrictingSid);
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not allocate the Users restricting SID.");
+        }
+        if (!Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
+        {
+            Native.LocalFree(workerRestrictingSid);
+            Native.LocalFree(usersRestrictingSid);
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not resolve SeImpersonatePrivilege.");
+        }
 
         try
         {
-            var sidAndAttributes = new SidAndAttributes { Sid = restrictingSid, Attributes = 0 };
-            var sidBuffer = Marshal.AllocHGlobal(Marshal.SizeOf<SidAndAttributes>());
+            var entrySize = Marshal.SizeOf<SidAndAttributes>();
+            var sidBuffer = Marshal.AllocHGlobal(entrySize * 2);
+            var privilegeBuffer = Marshal.AllocHGlobal(Marshal.SizeOf<LuidAndAttributes>());
             try
             {
-                Marshal.StructureToPtr(sidAndAttributes, sidBuffer, false);
-                if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege | WriteRestricted,
-                        0, IntPtr.Zero, 0, IntPtr.Zero, 1, sidBuffer, out var restrictedToken))
+                Marshal.StructureToPtr(
+                    new SidAndAttributes { Sid = workerRestrictingSid, Attributes = 0 },
+                    sidBuffer, false);
+                Marshal.StructureToPtr(
+                    new SidAndAttributes { Sid = usersRestrictingSid, Attributes = 0 },
+                    IntPtr.Add(sidBuffer, entrySize), false);
+                Marshal.StructureToPtr(
+                    new LuidAndAttributes { Luid = impersonateLuid, Attributes = 0 },
+                    privilegeBuffer, false);
+
+                if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege,
+                        0, IntPtr.Zero, 1, privilegeBuffer, 2, sidBuffer, out var restrictedToken))
                     throw new Win32Exception(Marshal.GetLastWin32Error(),
                         "CreateRestrictedToken failed for the worker account.");
 
@@ -70,12 +90,14 @@ internal static class WindowsWorkerTokenProvider
             }
             finally
             {
+                Marshal.FreeHGlobal(privilegeBuffer);
                 Marshal.FreeHGlobal(sidBuffer);
             }
         }
         finally
         {
-            Native.LocalFree(restrictingSid);
+            Native.LocalFree(workerRestrictingSid);
+            Native.LocalFree(usersRestrictingSid);
         }
     }
 
@@ -254,7 +276,11 @@ internal static class WindowsWorkerTokenProvider
         }
 
         var restrictingSids = ReadSidAndAttributes(token, TokenRestrictedSids);
-        if (!restrictingSids.Any(entry => new SecurityIdentifier(entry.Sid).Equals(expectedSid)))
+        var restrictedSidValues = restrictingSids
+            .Select(entry => new SecurityIdentifier(entry.Sid).Value)
+            .ToHashSet(StringComparer.Ordinal);
+        if (!restrictedSidValues.Contains(expectedSid.Value) ||
+            !restrictedSidValues.Contains("S-1-5-32-545"))
             throw new UnauthorizedAccessException("WORKER_TOKEN_RESTRICTING_SID_MISMATCH");
 
         var integritySid = ReadFirstSid(token, TokenIntegrityLevel);
@@ -284,8 +310,8 @@ internal static class WindowsWorkerTokenProvider
                 var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
                 var enabled = (entry.Attributes & PrivilegeEnabled) != 0;
 
-                if (isImpersonate && enabled)
-                    throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_ENABLED");
+                if (isImpersonate)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_PRESENT");
                 if (enabled && !isChangeNotify)
                     throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_ENABLED_PRIVILEGE");
             }
