@@ -57,6 +57,15 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
+            var tokenPreflight = WindowsWorkerLaunchPreflight.InspectCurrentProcessToken();
+            if (!tokenPreflight.IsAllowed)
+            {
+                Console.Error.WriteLine($"WINDOWS_SUPERVISOR_TOKEN_PREFLIGHT=FAIL:{tokenPreflight.ErrorCode}");
+                throw new UnauthorizedAccessException(tokenPreflight.ErrorCode);
+            }
+
+            Console.WriteLine("WINDOWS_SUPERVISOR_TOKEN_PREFLIGHT=PASS");
+
             var journalDirectory = Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
                 "MysticOS", "Supervisor");
