@@ -47,18 +47,10 @@ internal static class WindowsWorkerTokenProvider
             Native.LocalFree(workerRestrictingSid);
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not allocate the Users restricting SID.");
         }
-        if (!Native.LookupPrivilegeValueW(null, "SeImpersonatePrivilege", out var impersonateLuid))
-        {
-            Native.LocalFree(workerRestrictingSid);
-            Native.LocalFree(usersRestrictingSid);
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not resolve SeImpersonatePrivilege.");
-        }
-
         try
         {
             var entrySize = Marshal.SizeOf<SidAndAttributes>();
             var sidBuffer = Marshal.AllocHGlobal(entrySize * 2);
-            var privilegeBuffer = Marshal.AllocHGlobal(Marshal.SizeOf<LuidAndAttributes>());
             try
             {
                 Marshal.StructureToPtr(
@@ -67,12 +59,8 @@ internal static class WindowsWorkerTokenProvider
                 Marshal.StructureToPtr(
                     new SidAndAttributes { Sid = usersRestrictingSid, Attributes = 0 },
                     IntPtr.Add(sidBuffer, entrySize), false);
-                Marshal.StructureToPtr(
-                    new LuidAndAttributes { Luid = impersonateLuid, Attributes = 0 },
-                    privilegeBuffer, false);
-
                 if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege,
-                        0, IntPtr.Zero, 1, privilegeBuffer, 2, sidBuffer, out var restrictedToken))
+                        0, IntPtr.Zero, 0, IntPtr.Zero, 2, sidBuffer, out var restrictedToken))
                     throw new Win32Exception(Marshal.GetLastWin32Error(),
                         "CreateRestrictedToken failed for the worker account.");
 
@@ -90,7 +78,6 @@ internal static class WindowsWorkerTokenProvider
             }
             finally
             {
-                Marshal.FreeHGlobal(privilegeBuffer);
                 Marshal.FreeHGlobal(sidBuffer);
             }
         }
