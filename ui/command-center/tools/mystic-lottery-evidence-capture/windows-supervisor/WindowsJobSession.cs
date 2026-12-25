@@ -293,7 +293,7 @@ public sealed class WindowsJobSession : IDisposable
         string applicationPath, string arguments, string? workingDirectory = null) =>
         LaunchSuspendedThenResumeCore(applicationPath, arguments, workingDirectory, null);
 
-    public AdmittedProcess LaunchSuspendedThenResume(
+    internal AdmittedProcess LaunchSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock)
     {
