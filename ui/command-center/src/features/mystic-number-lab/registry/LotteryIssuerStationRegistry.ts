@@ -92,8 +92,19 @@ export interface LotteryIssuerStationEvidenceIntegrity {
 export function validateLotteryIssuerStationEvidenceIntegrity(
     issuers: unknown,
     stations: unknown,
-    evidenceRecords: unknown
+    evidenceRecords: unknown,
+    options: { readonly allowSecondaryEvidenceForLocalDev?: boolean } = {}
 ): ValidationResult<LotteryIssuerStationEvidenceIntegrity> {
+    const allowSecondaryEvidenceForLocalDev =
+        options.allowSecondaryEvidenceForLocalDev === true && import.meta.env.DEV;
+    if (options.allowSecondaryEvidenceForLocalDev === true && !import.meta.env.DEV) {
+        return validationFailure([{
+            code: "LOTTERY_LOCAL_DEV_EVIDENCE_OUTSIDE_DEV_BUILD",
+            path: "options.allowSecondaryEvidenceForLocalDev",
+            message: "Secondary catalogue fixture evidence is available only in Vite development builds.",
+            severity: "error"
+        }]);
+    }
     const issuerRegistry = validateLotteryIssuerRegistry(issuers);
     const stationRegistry = validateLotteryStationRegistry(stations);
     const evidenceRegistry = validateLotterySourceEvidenceRegistry(evidenceRecords);
@@ -140,7 +151,7 @@ export function validateLotteryIssuerStationEvidenceIntegrity(
                         severity: "error"
                     });
                 }
-                if (snapshot.authority === "secondary") {
+                if (snapshot.authority === "secondary" && !allowSecondaryEvidenceForLocalDev) {
                     issues.push({
                         code: "LOTTERY_CATALOGUE_SECONDARY_EVIDENCE_NOT_ALLOWED",
                         path,
