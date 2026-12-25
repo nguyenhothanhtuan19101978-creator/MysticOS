@@ -13,6 +13,37 @@ provenance and durable snapshots. A regional P3 adapter implementation is now
 committed, but local verification, an independently reviewed HMM parameter
 registry, the P4 adapters and an application-owned run workflow remain open.
 
+## P5.9.1 — Research Workbench preflight trust boundary
+
+The Research Workbench must not treat caller-supplied booleans or a callback prop
+as production authorization. `ResearchPreflight` is only a pure aggregation
+of verification outcomes; it does not inspect the underlying dataset, registry,
+implementation or approver identity.
+
+The current contracts do not establish all required authority:
+- `P4ValidationPreregistration.approvedAt` validates a canonical timestamp,
+  but does not authenticate who approved the protocol or bind a signed approval.
+- `P4SourceBoundExecutorAttestation` is explicitly declarative. The registry
+  can classify a callback as source-bound, but this does not prove its deployed
+  implementation or runtime control flow.
+- `RegionalP3HMMParameterSet.parameterSetHash` verifies parameter integrity,
+  not independent review or approval of the selected parameters.
+- A complete adapter manifest binds identifiers and hashes, but it is not by
+  itself an application-owned execution composition.
+
+Accordingly, the mounted Workbench accepts no preflight facts or production
+run callback from its caller. It displays the unconfigured seven-gate report
+and keeps Run disabled. Do not reintroduce a boolean override or enable Run
+from a test fixture.
+
+A future unlock requires an application-owned verifier/composition that checks
+the actual consensus batch and catalogue evidence, approved HMM registry and
+review provenance, authenticated P4 protocol approval, reviewed source-bound
+P4 implementations, all five adapter identities and deterministic provenance,
+and the exact runtime/adapter composition that will execute the run. The same
+verified objects must be passed to execution; a UI readiness flag alone is
+never execution authority.
+
 ## Adapter role map
 
 | Required role | Existing building blocks | Missing production decision / integration |
