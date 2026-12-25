@@ -11,6 +11,7 @@ namespace MysticOS.WindowsSupervisor;
 public sealed class WindowsJobSession : IDisposable
 {
     private const uint CreateSuspended = 0x00000004;
+    private const uint CreateUnicodeEnvironment = 0x00000400;
     private const uint JobObjectExtendedLimitInformation = 9;
     private const uint KillOnJobClose = 0x00002000;
     private const uint BreakawayOk = 0x00000800;
@@ -294,17 +295,20 @@ public sealed class WindowsJobSession : IDisposable
 
     public AdmittedProcess LaunchSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
-        SafeKernelHandle primaryToken)
+        SafeKernelHandle primaryToken, IntPtr environmentBlock)
     {
         ArgumentNullException.ThrowIfNull(primaryToken);
         if (primaryToken.IsInvalid || primaryToken.IsClosed)
             throw new ArgumentException("A valid worker primary token is required.", nameof(primaryToken));
-        return LaunchSuspendedThenResumeCore(applicationPath, arguments, workingDirectory, primaryToken);
+        if (environmentBlock == IntPtr.Zero)
+            throw new ArgumentException("An explicit Unicode worker environment block is required.", nameof(environmentBlock));
+        return LaunchSuspendedThenResumeCore(
+            applicationPath, arguments, workingDirectory, primaryToken, environmentBlock);
     }
 
     private AdmittedProcess LaunchSuspendedThenResumeCore(
         string applicationPath, string arguments, string? workingDirectory,
-        SafeKernelHandle? primaryToken)
+        SafeKernelHandle? primaryToken, IntPtr environmentBlock = default)
     {
         EnsureWindows();
         ArgumentException.ThrowIfNullOrWhiteSpace(applicationPath);
@@ -322,7 +326,8 @@ public sealed class WindowsJobSession : IDisposable
                 ? Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
                     false, CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out var info)
                 : Native.CreateProcessWithTokenW(primaryToken, 0, applicationPath, commandLine,
-                    CreateSuspended, IntPtr.Zero, workingDirectory, ref startup, out info);
+                    CreateSuspended | CreateUnicodeEnvironment, environmentBlock,
+                    workingDirectory, ref startup, out info);
             if (!created)
                 throw new Win32Exception(Marshal.GetLastWin32Error(),
                     primaryToken is null ? "CreateProcessW failed." : "CreateProcessWithTokenW failed.");
