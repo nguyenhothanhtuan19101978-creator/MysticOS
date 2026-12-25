@@ -266,3 +266,20 @@ Người dùng đã **cho phép cài .NET 8 SDK x64 trên M1**.
 - Tiếp tục trực tiếp trên `main`; không tạo branch/PR; không chạy GitHub Actions CI.
 
 **Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-24. .NET 8 SDK 8.0.428 x64 đã cài và xác minh PASS trên M1. Hỏi chấp thuận riêng trước khi build native supervisor; không publish/install/start service hoặc tạo account/credential/ACL. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED; phân biệt token PowerShell PID 5856 với supervisor token."
+
+
+## P1-A2 continuation — fixed worker environment block source slice
+
+- Added `ui/command-center/tools/mystic-lottery-evidence-capture/windows-supervisor/WindowsWorkerEnvironmentBlock.cs`.
+- The block is Unicode and double-null terminated. Its complete source allowlist is `NODE_ENV=production`, `PATH=<Windows System32>`, `SystemRoot=<Windows directory>`, and `WINDIR=<Windows directory>`; no Supervisor environment values are copied.
+- Added a typed `WindowsJobSession.LaunchSuspendedThenResume(..., SafeKernelHandle, WindowsWorkerEnvironmentBlock)` overload. It delegates to the existing explicit-token path, which still creates suspended, assigns the Job Object, verifies the child token, records process incarnation and only then resumes.
+- Added `--windows-worker-environment-smoke` to the native executable. This has NOT yet been run on M1.
+- Contract updated: `ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md`.
+- Source SHAs:
+  - `WindowsWorkerEnvironmentBlock.cs`: `52a58f8a0522208672e5ae3a82d48e2fc9679247`.
+  - `WindowsJobSession.cs`: `04c239990a4b7bd884f46b87469e92c4a98e7111`.
+  - `Program.cs`: `12aecd0863fa5f31cd2e95aeb4e422e93bac8739`.
+  - Contract: `5849e05214e4b166f28551428864a7a73b70c2fa`.
+- GitHub source commits on `main`: `464b0705`, `23db83ae`, `e403b6e7`, `a4c77e95`, `e3f72d2f`, `a7942460`. No local build or runtime verification is implied by these source commits.
+- Next M1 action: fast-forward sync, Release build, run `--windows-worker-environment-smoke`, then rerun `--windows-worker-preflight-smoke` only if the build output indicates the executable was rebuilt successfully. Do not start the service or provision worker account, batch right, LSA secret or ACL.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. Remaining major source work includes signed deployment-manifest verification, named-pipe DACL/client authentication and child stdio relay. Broker client SID allowlist remains unresolved.
