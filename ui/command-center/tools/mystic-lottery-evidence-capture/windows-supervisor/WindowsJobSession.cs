@@ -295,6 +295,15 @@ public sealed class WindowsJobSession : IDisposable
 
     public AdmittedProcess LaunchSuspendedThenResume(
         string applicationPath, string arguments, string? workingDirectory,
+        SafeKernelHandle primaryToken, WindowsWorkerEnvironmentBlock environmentBlock)
+    {
+        ArgumentNullException.ThrowIfNull(environmentBlock);
+        return LaunchSuspendedThenResume(
+            applicationPath, arguments, workingDirectory, primaryToken, environmentBlock.Handle);
+    }
+
+    public AdmittedProcess LaunchSuspendedThenResume(
+        string applicationPath, string arguments, string? workingDirectory,
         SafeKernelHandle primaryToken, IntPtr environmentBlock)
     {
         ArgumentNullException.ThrowIfNull(primaryToken);
