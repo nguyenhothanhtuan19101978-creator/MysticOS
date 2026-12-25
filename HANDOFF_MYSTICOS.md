@@ -283,3 +283,111 @@ Người dùng đã **cho phép cài .NET 8 SDK x64 trên M1**.
 - GitHub source commits on `main`: `464b0705`, `23db83ae`, `e403b6e7`, `a4c77e95`, `e3f72d2f`, `a7942460`. No local build or runtime verification is implied by these source commits.
 - Next M1 action: fast-forward sync, Release build, run `--windows-worker-environment-smoke`, then rerun `--windows-worker-preflight-smoke` only if the build output indicates the executable was rebuilt successfully. Do not start the service or provision worker account, batch right, LSA secret or ACL.
 - P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. Remaining major source work includes signed deployment-manifest verification, named-pipe DACL/client authentication and child stdio relay. Broker client SID allowlist remains unresolved.
+
+## Tạm nghỉ / Handoff — 2026-12-25 — LotteryEvidenceCapture P1-A2 (M1)
+
+### Repository và checkpoint mới nhất
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`.
+- Nhánh làm việc: `main`; mọi thay đổi tiếp tục trực tiếp trên `main`, không branch/PR.
+- Handoff được cập nhật sau khi M1 đồng bộ và kiểm chứng native supervisor source mới nhất.
+- Bằng chứng đồng bộ M1: fast-forward từ `146de116` đến `2bddbfed`, sau đó nhận bản sửa lỗi compile cho verifier; output M1 xác nhận build và smoke hoàn tất. Khi tiếp tục, fetch GitHub `main` để lấy HEAD chính xác mới nhất trước khi sửa code.
+- Commit sửa compile đã được đưa lên `main`: đổi tên pattern variable `verifyUntil` thành `retiredVerifyUntil` trong `WindowsEd25519SignatureVerifier.cs`, tránh CS0136; không thay đổi chính sách thời hạn key lifecycle.
+
+### M1 evidence — native build và smoke PASS
+
+Người vận hành đã cung cấp output thực tế:
+
+- .NET Release build: `Build succeeded`, 0 Warning, 0 Error.
+- Ed25519 RFC 8032 positive: PASS.
+- Ed25519 tamper rejection: PASS.
+- Signed deployment manifest positive: PASS.
+- Manifest digest rejection: PASS.
+- Revoked key rejection: PASS.
+- Worker environment allowlist: PASS.
+- Worker environment không kế thừa biến ngoài allowlist: PASS.
+- Unicode double-null environment block: PASS.
+- Worker preflight `SeImpersonatePrivilege` enabled: PASS.
+- Worker preflight missing privilege: fail-closed PASS.
+- Worker preflight disabled privilege: fail-closed PASS.
+- Marker do người vận hành cung cấp: `P1_A2_ED25519_BUILD_AND_SMOKE=PASS`.
+
+Đây chỉ là bằng chứng M1 cho native compile, crypto primitive và các smoke test nêu trên. Không suy rộng thành signed deployment acceptance, broker acceptance hoặc production readiness.
+
+### Source hiện có và ranh giới chức năng
+
+Các thành phần liên quan đã có trên `main`:
+
+- `WindowsEd25519SignatureVerifier.cs`: parser keyring schema v1, kiểm tra key lifecycle, xác minh detached Ed25519 attestation, digest manifest và fail-closed đối với key revoked/invalid.
+- `Program.cs`: smoke entrypoint `--windows-ed25519-smoke`.
+- `MysticOS.WindowsSupervisor.csproj`: dependency `BouncyCastle.Cryptography` được pin version `2.7.0`.
+- `WindowsWorkerEnvironmentBlock.cs`: environment block cố định gồm `NODE_ENV=production`, `PATH` tới System32, `SystemRoot`, `WINDIR`; Unicode double-null; không kế thừa environment của Supervisor.
+- `WindowsWorkerLaunchPreflight.cs`: yêu cầu `SeImpersonatePrivilege` hiện diện và enabled; không tự bật hoặc cấp privilege.
+- `WindowsWorkerTokenProvider.cs`: acquisition LSA secret + batch logon + restricted token; chỉ hoạt động khi các đầu vào được provision đúng và vẫn fail-closed.
+- `WindowsJobSession.cs`: explicit primary-token launch qua `CreateProcessWithTokenW`, suspended → Job Object → verify child token → record incarnation → resume.
+- `WindowsSupervisorServiceHost.cs`: worker-token acquisition trước journal open và trước trạng thái RUNNING.
+
+### Trust anchor và deployment manifest — blocker còn mở
+
+Đối chiếu source MysticOS xác nhận release keyring schema v1:
+
+- Root fields chính xác: `schemaVersion`, `keys`.
+- Entry fields chính xác: `keyId`, `algorithm`, `publicKeyPem`, `status`, `notBefore`, `notAfter`, `verifyUntil`.
+- Timestamp canonical UTC ISO với millisecond precision.
+- Tối đa một key `active`; key `retired` cần `verifyUntil`; key `revoked` luôn bị từ chối.
+- Keyring phải được cung cấp độc lập với artifact đang xác minh; không lấy trust anchor từ manifest, worker bundle hoặc thư mục artifact không đáng tin.
+
+Bằng chứng hiện có chưa xác nhận keyring production thực tế đã được provision hoặc phân phối độc lập. Repo `MysticOS-Release-Signer` không có `trust/` ở root; chưa tìm thấy file keyring/public key production trong vị trí đã kiểm tra. Không dùng RFC 8032 test key làm production key. Không tạo keyring giả, không commit private key, không tự chọn public key hoặc path trust anchor.
+
+Verifier hiện là crypto primitive nhận keyring/manifest qua tham số; chưa tích hợp fixed trusted-keyring path, ACL/reparse-point validation, manifest inventory hoặc service startup gate. Attestation P1-A2 dùng domain-separated message riêng:
+`MysticOS P1-A2 deployment manifest v1\nsha256:<digest>\n`.
+Không mặc định tương thích byte-for-byte với release-provenance envelope hiện hữu; việc dùng chung keyring schema không đồng nghĩa cùng signed-message format.
+
+### Quyết định và giới hạn provisioning vẫn giữ nguyên
+
+Đã được duyệt về mặt thiết kế nhưng chưa được phép provision:
+
+- Worker account: `MysticOSLotteryWorker`, dedicated local account.
+- Logon type: `LOGON32_LOGON_BATCH`; `SeBatchLogonRight` chưa cấp.
+- Group: chỉ local `Users`.
+- Restricted primary token, Medium integrity `S-1-16-8192`; chỉ giữ `SeChangeNotifyPrivilege`.
+- LSA Private Data secret name: `MysticOS\\LotteryCaptureWorkerCredential`; chưa tạo.
+- Worker filesystem ACL chưa được cấp.
+- Credential không được đưa vào JSON, environment, command line, source hoặc log.
+- Supervisor identity: `NT SERVICE\\MysticOSSupervisor`; không cấp/bật thêm privilege.
+- Supervisor preflight phải fail-closed nếu `SeImpersonatePrivilege` thiếu hoặc disabled.
+- Named-pipe client SID allowlist vẫn CHƯA CHỐT; tuyệt đối không suy ra từ ADMIN SID, Supervisor SID hoặc Worker SID.
+
+Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp LSA access hoặc thay worker ACL đều cần chấp thuận riêng. Không thực hiện trong bước tiếp theo nếu chưa được duyệt.
+
+### Trạng thái máy M1 và service
+
+- .NET SDK x64 `8.0.428` đã cài/xác minh trước đó.
+- Windows service `MysticOSSupervisor` đã được cài theo phạm vi chấp thuận trước; service account là `NT SERVICE\\MysticOSSupervisor`, start type demand.
+- Journal directory ACL đã được cấu hình theo phạm vi chấp thuận trước: SYSTEM, local Administrators và service SID.
+- Service startup trước đây fail-closed tại token preflight vì `SeIncreaseQuotaPrivilege` và `SeAssignPrimaryTokenPrivilege` thiếu; `SeImpersonatePrivilege` hiện diện/enabled. Sau thay đổi, preflight chỉ yêu cầu `SeImpersonatePrivilege`.
+- Service không được start để thử production ở checkpoint này. Worker token acquisition vẫn sẽ fail nếu account, batch right, LSA secret và quyền đọc secret chưa được provision.
+- Không có bằng chứng live capture đã chạy.
+
+### Next action khi tiếp tục
+
+1. Fetch HEAD và source tree mới nhất trên `main`; không dựa vào SHA cũ trong các đoạn handoff lịch sử.
+2. Đọc source/config hiện tại để xác định chính xác deployment root và các đường dẫn thực tế của Node executable, `dist/lottery-capture-worker/worker.mjs`, production config. Không tự suy đoán hoặc tạo deployment folder.
+3. Chốt manifest schema inventory tối thiểu cho đúng các file runtime được launch; mỗi entry cần path tương đối an toàn, byte length và SHA-256. Manifest phải ràng buộc schema/version, profile và các đường dẫn cố định; reject file thừa/thiếu, symlink/reparse point, path traversal và digest mismatch.
+4. Chỉ sau khi xác nhận có keyring production thực tế được phân phối độc lập và vị trí tin cậy của nó, mới tích hợp fixed keyring loader + manifest verification vào startup trước Worker process creation/service RUNNING.
+5. Sau đó mới triển khai named-pipe server, client process/token authentication, pipe DACL và stdio relay. Client SID allowlist cần quyết định riêng trước khi cấu hình ACL.
+6. Chưa start service, chưa chạy live capture, không provision account/secret/right/ACL và không thay đổi Data Root.
+
+### Trạng thái chốt
+
+- Node production composition và các gate đã báo PASS theo checkpoint trước.
+- Native Release build + Ed25519/environment/preflight smoke trên M1: PASS.
+- Production trust anchor/keyring: NOT PROVISIONED / NOT VERIFIED.
+- Deployment manifest inventory + fixed-path verification: NOT IMPLEMENTED.
+- Named-pipe broker/client authentication/stdio relay: NOT ACCEPTED.
+- Worker account, batch right, LSA secret và worker ACL: NOT PROVISIONED.
+- Client SID allowlist: UNRESOLVED.
+- Live capture: NOT AUTHORIZED.
+- **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
+
+**Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-25. M1 đã xác nhận Release build + Ed25519/environment/preflight smoke PASS. Bước kế tiếp: đọc source/config trên main để xác định deployment root và chính xác các đường dẫn Node, worker.mjs, production config; chốt manifest inventory. Trust anchor production chưa provision/verify; không dùng test key. Không start service, không live capture, không tạo Worker account/secret/batch right/ACL; client SID allowlist còn unresolved. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
