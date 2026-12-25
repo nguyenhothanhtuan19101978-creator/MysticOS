@@ -3,6 +3,8 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Security.Cryptography;
 
+#pragma warning disable CS0649 // Win32 fills these interop structure fields.
+
 namespace MysticOS.WindowsSupervisor;
 
 internal static class WindowsWorkerTokenProvider
