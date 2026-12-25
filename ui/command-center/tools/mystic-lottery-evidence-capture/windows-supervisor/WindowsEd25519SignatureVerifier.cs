@@ -11,7 +11,7 @@ namespace MysticOS.WindowsSupervisor;
 internal static class WindowsEd25519SignatureVerifier
 {
     private const string ManifestAttestationType = "mysticos-p1-a2-deployment-manifest-v1";
-    private const string ManifestSigningContext = "MysticOS P1-A2 deployment manifest v1\\n";
+    private const string ManifestSigningContext = "MysticOS P1-A2 deployment manifest v1\n";
 
     internal sealed record TrustedKey(
         string KeyId,
@@ -138,7 +138,7 @@ internal static class WindowsEd25519SignatureVerifier
 
         var trustedKey = ResolveTrustedKey(keyringJson, keyId, now);
         var message = Encoding.UTF8.GetBytes(
-            ManifestSigningContext + expectedDigest + "\\n");
+            ManifestSigningContext + expectedDigest + "\n");
         if (!VerifyEd25519(trustedKey.PublicKey, message, signature))
             throw new CryptographicException("Deployment manifest Ed25519 signature verification failed.");
     }
@@ -229,9 +229,9 @@ internal static class WindowsEd25519SignatureVerifier
         Console.WriteLine("WINDOWS_ED25519_RFC8032_POSITIVE=PASS");
         Console.WriteLine("WINDOWS_ED25519_TAMPER_REJECTION=PASS");
 
-        const string publicKeyPem = "-----BEGIN PUBLIC KEY-----\\n" +
-            "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\\n" +
-            "-----END PUBLIC KEY-----\\n";
+        const string publicKeyPem = "-----BEGIN PUBLIC KEY-----\n" +
+            "MCowBQYDK2VwAyEA11qYAYKxCrfVS/7TyWQHOg7hcvPapiMlrwIaaPcHURo=\n" +
+            "-----END PUBLIC KEY-----\n";
         const string keyId = "mysticos-release-ed25519-2026-01";
         var keyring = JsonSerializer.Serialize(new
         {
@@ -250,9 +250,9 @@ internal static class WindowsEd25519SignatureVerifier
                 }
             }
         });
-        var manifestBytes = Encoding.UTF8.GetBytes("{\\"schemaVersion\\":1,\\"files\\":[]}");
+        var manifestBytes = Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"files\":[]}");
         var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
-        var signingMessage = Encoding.UTF8.GetBytes(ManifestSigningContext + digest + "\\n");
+        var signingMessage = Encoding.UTF8.GetBytes(ManifestSigningContext + digest + "\n");
         var privateKey = new Ed25519PrivateKeyParameters(Convert.FromHexString(privateSeedHex), 0);
         var signer = new Ed25519Signer();
         signer.Init(true, privateKey);
@@ -271,7 +271,7 @@ internal static class WindowsEd25519SignatureVerifier
             manifestBytes, attestation, keyring, DateTimeOffset.Parse("2026-12-25T00:00:00.000Z"));
         Console.WriteLine("WINDOWS_ED25519_SIGNED_MANIFEST_POSITIVE=PASS");
 
-        var tamperedManifest = Encoding.UTF8.GetBytes("{\\"schemaVersion\\":1,\\"files\\":[{}]}");
+        var tamperedManifest = Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"files\":[{}]}");
         try
         {
             VerifySignedDeploymentManifest(
