@@ -1,4 +1,4 @@
-export interface ResearchPreflightEvidence {
+export interface ResearchPreflightVerificationFacts {
     readonly consensusDatasetAvailable: boolean;
     readonly consensusProvenanceVerified: boolean;
     readonly reviewedHmmRegistryAvailable: boolean;
@@ -9,7 +9,7 @@ export interface ResearchPreflightEvidence {
 }
 
 export interface ResearchPreflightCheck {
-    readonly id: keyof ResearchPreflightEvidence;
+    readonly id: keyof ResearchPreflightVerificationFacts;
     readonly label: string;
     readonly ready: boolean;
     readonly blocker: string;
@@ -59,9 +59,13 @@ const CHECKS: readonly Omit<ResearchPreflightCheck, "ready">[] = [
     }
 ] as const;
 
-/** Evaluate production readiness from explicit evidence; missing evidence always blocks. */
+/**
+ * Aggregate outcomes produced by independent evidence verifiers. This function
+ * does not inspect source evidence, authenticate approvals, or grant execution
+ * authority; callers must not treat a set of true facts as a run capability.
+ */
 export function evaluateResearchPreflight(
-    evidence: ResearchPreflightEvidence
+    evidence: ResearchPreflightVerificationFacts
 ): ResearchPreflightReport {
     const checks = CHECKS.map(check => Object.freeze({
         ...check,
@@ -76,7 +80,7 @@ export function evaluateResearchPreflight(
 }
 
 /** UI default: no production dossier has been supplied or verified by an owner. */
-export const UNCONFIGURED_RESEARCH_PREFLIGHT: ResearchPreflightEvidence = Object.freeze({
+export const UNCONFIGURED_RESEARCH_PREFLIGHT: ResearchPreflightVerificationFacts = Object.freeze({
     consensusDatasetAvailable: false,
     consensusProvenanceVerified: false,
     reviewedHmmRegistryAvailable: false,
