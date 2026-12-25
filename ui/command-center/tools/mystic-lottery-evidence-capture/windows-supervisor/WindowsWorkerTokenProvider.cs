@@ -14,8 +14,9 @@ internal static class WindowsWorkerTokenProvider
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint DisableMaximumPrivilege = 0x00000001;
-    private const uint TokenEnabled = 0x00000004;
-    private const uint TokenEnabledByDefault = 0x00000002;
+    private const uint WriteRestricted = 0x00000008;
+    private const uint GroupEnabled = 0x00000004;
+    private const uint PrivilegeEnabled = 0x00000002;
     private const uint GroupLogonId = 0xC0000000;
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
@@ -50,7 +51,7 @@ internal static class WindowsWorkerTokenProvider
             try
             {
                 Marshal.StructureToPtr(sidAndAttributes, sidBuffer, false);
-                if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege,
+                if (!Native.CreateRestrictedToken(sourceToken, DisableMaximumPrivilege | WriteRestricted,
                         0, IntPtr.Zero, 0, IntPtr.Zero, 1, sidBuffer, out var restrictedToken))
                     throw new Win32Exception(Marshal.GetLastWin32Error(),
                         "CreateRestrictedToken failed for the worker account.");
@@ -197,7 +198,7 @@ internal static class WindowsWorkerTokenProvider
                 throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
 
             if (StringComparer.Ordinal.Equals(sid.Value, "S-1-5-32-545") &&
-                (group.Attributes & TokenEnabled) != 0)
+                (group.Attributes & GroupEnabled) != 0)
                 usersEnabled = true;
         }
 
@@ -281,7 +282,7 @@ internal static class WindowsWorkerTokenProvider
                     IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
                 var isImpersonate = entry.Luid.Equals(impersonateLuid);
                 var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
-                var enabled = (entry.Attributes & (TokenEnabled | TokenEnabledByDefault)) != 0;
+                var enabled = (entry.Attributes & PrivilegeEnabled) != 0;
 
                 if (isImpersonate && enabled)
                     throw new UnauthorizedAccessException("WORKER_TOKEN_SEIMPERSONATE_ENABLED");
