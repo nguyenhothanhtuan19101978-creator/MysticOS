@@ -74,6 +74,9 @@ export class MysticNumberLabResearchRuntime {
 
     constructor(options: MysticNumberLabResearchRuntimeOptions = {}) {
         this.executionMode = options.executionMode ?? "production";
+        if (this.executionMode === "local-dev" && !import.meta.env.DEV) {
+            throw new Error("Local/Dev research execution mode is available only in Vite development builds.");
+        }
         const coordinatorRegistry = options.coordinator?.p4ValidationRegistry;
         if (options.p4ValidationRegistry && coordinatorRegistry &&
             options.p4ValidationRegistry !== coordinatorRegistry) {
