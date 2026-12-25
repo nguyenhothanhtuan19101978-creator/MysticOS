@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import { fireEvent, render, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
 import { MysticNumberLabResearchWorkbench, type MysticNumberLabResearchWorkbenchProps } from "./MysticNumberLabResearchWorkbench";
@@ -82,6 +82,10 @@ const completePreflight: NonNullable<MysticNumberLabResearchWorkbenchProps["pref
 };
 
 describe("MysticNumberLabResearchWorkbench", () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.listRuns.mockResolvedValue([run]);
@@ -100,8 +104,8 @@ describe("MysticNumberLabResearchWorkbench", () => {
         );
 
         fireEvent.click(getByRole("button", { name: "Mystic Number Lab · Research" }));
-        expect((getByRole("button", { name: "Run production" }) as HTMLButtonElement).disabled).toBe(true);
-        expect(getByText("BLOCKED · 7 blocker(s)")).toBeTruthy();
+        expect(getByText(/Local\/Dev chạy bộ consensus fixture tổng hợp/)).toBeTruthy();
+        expect(() => getByRole("button", { name: "Run production" })).toThrow();
 
         const localRun = getByRole("button", { name: "Run Local/Dev · Demo fixture" });
         expect((localRun as HTMLButtonElement).disabled).toBe(false);
@@ -117,6 +121,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     });
 
     it("preserves the host Production preflight and execution callback contract", async () => {
+        vi.stubEnv("DEV", false);
         const onRunProduction = vi.fn(async (runtime: { execute: unknown }) => {
             expect(typeof runtime.execute).toBe("function");
             return execution;
