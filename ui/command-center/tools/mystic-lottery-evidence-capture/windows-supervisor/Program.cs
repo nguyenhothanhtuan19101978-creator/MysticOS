@@ -76,6 +76,9 @@ if (args.Length == 1 && args[0] == "--windows-worker-environment-smoke")
 if (args.Length == 1 && args[0] == "--windows-worker-preflight-smoke")
     return WindowsWorkerLaunchPreflight.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-ed25519-smoke")
+    return WindowsEd25519SignatureVerifier.RunSmoke();
+
 if (args.Length != 1 || args[0] != "--windows-job-smoke")
 {
     Console.Error.WriteLine("Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke");
