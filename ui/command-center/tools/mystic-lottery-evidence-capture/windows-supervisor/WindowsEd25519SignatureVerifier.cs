@@ -99,7 +99,7 @@ internal static class WindowsEd25519SignatureVerifier
     {
         if (manifestBytes.IsEmpty)
             throw new InvalidDataException("Deployment manifest is empty.");
-        using (var manifest = JsonDocument.Parse(manifestBytes))
+        using (var manifest = JsonDocument.Parse(manifestBytes.ToArray()))
         {
             if (manifest.RootElement.ValueKind != JsonValueKind.Object)
                 throw new InvalidDataException("Deployment manifest must be a JSON object.");
@@ -149,7 +149,7 @@ internal static class WindowsEd25519SignatureVerifier
         ReadOnlySpan<byte> signature)
     {
         ArgumentNullException.ThrowIfNull(publicKey);
-        if (signature.Length != Ed25519PublicKeyParameters.SignatureSize)
+        if (signature.Length != 64)
             return false;
         var signer = new Ed25519Signer();
         signer.Init(false, publicKey);
