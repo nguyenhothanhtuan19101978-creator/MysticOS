@@ -172,9 +172,15 @@ After those principals and their ACLs are approved, the broker sequence is fixed
 
 ### 5.4 Current native gap
 
+The fixed environment-block source slice is now implemented:
+- `WindowsWorkerEnvironmentBlock` builds a Unicode double-null-terminated block from exactly four entries: `NODE_ENV=production`, `PATH=<Windows System32>`, `SystemRoot=<Windows directory>`, and `WINDIR=<Windows directory>`.
+- It does not copy the Supervisor process environment and does not include user profile, TEMP/TMP, caller input, credentials or arbitrary inherited variables.
+- `WindowsJobSession` has a typed launch overload that accepts this owned block; the existing explicit-token launch still performs suspended creation, Job Object assignment, token verification, incarnation journaling and resume in that order.
+- Smoke entrypoint: `--windows-worker-environment-smoke`. Source implementation is not yet M1 build/smoke verified.
+
 The current Windows service host creates an empty Job Object and waits for STOP/SHUTDOWN. The current Job Object launch method supports suspended launch and handle-derived process identity, but it does not yet provide:
 - M1 provisioning and runtime acceptance of the worker account, batch logon right, LSA Private Data secret and exact worker filesystem ACLs;
-- a reviewed, fixed Unicode environment-block builder and immutable signed deployment-manifest verification for Node, bundle and config;
+- immutable signed deployment-manifest verification for Node, bundle and config;
 - named-pipe creation, client process/token authentication and pipe DACL (the approved client SID allowlist remains unresolved);
 - child standard-handle pipe wiring and graceful JSON-lines relay;
 - a broker end-to-end M1 test covering launch, admission, dispatch, EOF drain, stop race and crash recovery.
