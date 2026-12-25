@@ -250,6 +250,17 @@ describe("MysticNumberLabResearchRuntime", () => {
         runtime.close();
     });
 
+    it("allows Local/Dev execution to omit Production provenance and approval metadata", async () => {
+        const runtime = createMysticNumberLabResearchRuntime({ executionMode: "local-dev" });
+        await expect(runtime.execute(
+            { configuration: {} } as never,
+            {} as never,
+            {} as never
+        )).rejects.toThrow(/runId is required/i);
+        expect(indexedDBOpen).not.toHaveBeenCalled();
+        runtime.close();
+    });
+
     it("rejects an adapter manifest whose content hash does not match", async () => {
         stubSha256();
         const runtime = createRuntime();
