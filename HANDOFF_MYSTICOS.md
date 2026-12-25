@@ -202,7 +202,7 @@ Token evidence:
 
 ID-01 đến ID-03, ID-05 đến ID-07 đã được người dùng chốt; provisioning trên M1 vẫn chưa được cho phép:
 - ID-01: dedicated local worker account `MysticOSLotteryWorker`, khác `NT SERVICE\\MysticOSSupervisor`; tài khoản chưa được tạo và SID thật chưa được xác minh.
-- ID-02: local standard user, thành viên nhóm `Users` בלבד; không thuộc Administrators, không interactive/RDP/console.
+- ID-02: local standard user, chỉ thuộc nhóm `Users`; không thuộc Administrators, không interactive/RDP/console.
 - ID-03: worker token và supervisor identity tách biệt; worker không được đọc journal/signing key hoặc điều khiển service. ACL tương ứng chưa được provision.
 - ID-04: broker client SID allowlist vẫn CHƯA CHỐT; không được suy đoán từ token ADMIN, supervisor SID hoặc service SID.
 - ID-05: `LogonUserW(LOGON32_LOGON_BATCH)`; `SeBatchLogonRight` và deny-logon rights chưa được provision.
