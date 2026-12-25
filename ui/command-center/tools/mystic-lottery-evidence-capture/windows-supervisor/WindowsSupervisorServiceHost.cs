@@ -51,12 +51,17 @@ public static class WindowsSupervisorServiceHost
             return;
 
         SetStatus(ServiceStartPending, 0, 30_000, 1);
+        var stage = "identity-check";
+        var journalDirectory = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+            "MysticOS", "Supervisor");
         try
         {
             var identity = WindowsIdentity.GetCurrent().Name;
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
+            stage = "token-preflight";
             var tokenPreflight = WindowsWorkerLaunchPreflight.InspectCurrentProcessToken();
             if (!tokenPreflight.IsAllowed)
             {
@@ -66,25 +71,29 @@ public static class WindowsSupervisorServiceHost
 
             Console.WriteLine("WINDOWS_SUPERVISOR_TOKEN_PREFLIGHT=PASS");
 
-            var journalDirectory = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
-                "MysticOS", "Supervisor");
+            stage = "journal-directory-validation";
             EnsureExistingPrivateDirectory(journalDirectory);
             var journalPath = Path.Combine(journalDirectory, "incarnations.jsonl");
 
+            stage = "journal-open";
             using var registry = new WindowsProcessIncarnationRegistry(journalPath);
+            stage = "crash-recovery";
             var recoveredSessions = WindowsJobSession.RecoverUnfencedSessions(
                 registry, TimeSpan.FromSeconds(25));
             if (recoveredSessions.Count > 0)
                 Console.Error.WriteLine($"WINDOWS_SUPERVISOR_CRASH_RECOVERY=PASS:{recoveredSessions.Count}");
 
+            stage = "job-session-initialization";
             using var session = new WindowsJobSession(registry);
+            stage = "job-containment-verification";
             if (!session.VerifyContainmentPolicy())
                 throw new InvalidOperationException("The supervisor Job Object policy is not compliant.");
 
+            stage = "service-running";
             SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
             StopRequested.WaitOne();
 
+            stage = "service-stop";
             SetStatus(ServiceStopPending, 0, 30_000, 1);
             session.CloseLaunchGate();
             session.TerminateAndObserve(TimeSpan.FromSeconds(25));
@@ -93,7 +102,35 @@ public static class WindowsSupervisorServiceHost
         catch (Exception error)
         {
             Console.Error.WriteLine($"WINDOWS_SUPERVISOR_SERVICE=FAILED:{error.GetType().Name}:{error.Message}");
-            SetStatus(ServiceStopped, 0, 0, error is Win32Exception win32 ? (uint)win32.NativeErrorCode : 1);
+            TryWriteStartupDiagnostic(journalDirectory, stage, error);
+            try
+            {
+                SetStatus(ServiceStopped, 0, 0,
+                    error is Win32Exception win32 ? (uint)win32.NativeErrorCode : 1);
+            }
+            catch (Exception statusError)
+            {
+                TryWriteStartupDiagnostic(journalDirectory, "service-status-reporting",
+                    statusError);
+            }
+        }
+    }
+
+    private static void TryWriteStartupDiagnostic(string directory, string stage, Exception error)
+    {
+        try
+        {
+            if (!Directory.Exists(directory))
+                return;
+
+            var path = Path.Combine(directory, "startup-diagnostics.log");
+            var entry = $"[{DateTimeOffset.UtcNow:O}] stage={stage}{Environment.NewLine}" +
+                $"{error}{Environment.NewLine}---{Environment.NewLine}";
+            File.AppendAllText(path, entry, new System.Text.UTF8Encoding(false));
+        }
+        catch
+        {
+            // Diagnostic logging must never change service failure handling.
         }
     }
 
