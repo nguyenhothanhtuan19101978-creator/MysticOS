@@ -279,7 +279,7 @@ internal static class WindowsWorkerTokenProvider
             for (var index = 0; index < count; index++)
             {
                 var entry = Marshal.PtrToStructure<LuidAndAttributes>(
-                    IntPtr.Add(buffer, Marshal.OffsetOf<TokenGroupsHeader>(nameof(TokenGroupsHeader.FirstGroup)).ToInt32() + index * entrySize));
+                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
                 var isImpersonate = entry.Luid.Equals(impersonateLuid);
                 var isChangeNotify = entry.Luid.Equals(changeNotifyLuid);
                 var enabled = (entry.Attributes & PrivilegeEnabled) != 0;
@@ -321,7 +321,7 @@ internal static class WindowsWorkerTokenProvider
             var result = new SidAndAttributes[count];
             for (var index = 0; index < count; index++)
                 result[index] = Marshal.PtrToStructure<SidAndAttributes>(
-                    IntPtr.Add(buffer, sizeof(uint) + index * entrySize));
+                    IntPtr.Add(buffer, Marshal.OffsetOf<TokenGroupsHeader>(nameof(TokenGroupsHeader.FirstGroup)).ToInt32() + index * entrySize));
             return result;
         }
         finally
