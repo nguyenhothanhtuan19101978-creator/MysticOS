@@ -114,7 +114,7 @@ async function createLocalDevContext(dataset: ResearchPipelineDataset) {
         sourceRecordId: definitionSource.sourceRecordId,
         sourceVersion: "1.0.0",
         publisherId: "mnl-local-dev-fixture",
-        authority: "regulator",
+        authority: "secondary",
         title: "Synthetic Local/Dev definition fixture; not production evidence",
         sourceUrl: definitionSource.sourceUrl,
         contentHash: sourceHash,
@@ -170,7 +170,8 @@ async function createLocalDevContext(dataset: ResearchPipelineDataset) {
         },
         issuerCatalogue,
         stationCatalogue,
-        sourceEvidenceRecords
+        sourceEvidenceRecords,
+        localDevFixture: true
     });
 }
 
