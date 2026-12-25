@@ -18,6 +18,11 @@ vi.mock("../../../../features/shared-notes/components/SharedNotesFeature", () =>
     createElement("button", { "data-testid": "shared-notes-launcher-stub" }, "Ghi Chú Chung"),
 }));
 
+vi.mock("../../../../features/mystic-number-lab/components/MysticNumberLabResearchWorkbench", () => ({
+  MysticNumberLabResearchWorkbench: () =>
+    createElement("button", { "data-testid": "mnl-research-workbench-stub" }, "Mystic Number Lab · Research"),
+}));
+
 vi.mock("../../../../features/mystic-number-lab/components/MysticNumberLabRunArchiveFeature", () => ({
   MysticNumberLabRunArchiveFeature: () =>
     createElement("button", { "data-testid": "mnl-archive-launcher-stub" }, "Mystic Number Lab · Archive"),
@@ -43,6 +48,7 @@ describe("SpatialTempleShellSurface pointer layering", () => {
     expect(consultationLayer).not.toBeNull();
     expect(container.querySelector('[data-testid="shared-notes-launcher-stub"]')).not.toBeNull();
     expect(container.querySelector('[data-testid="mnl-archive-launcher-stub"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="mnl-research-workbench-stub"]')).not.toBeNull();
 
     // The consultation panel must not cover the command header.
     expect(consultationLayer!.style.top).toBe("84px");
