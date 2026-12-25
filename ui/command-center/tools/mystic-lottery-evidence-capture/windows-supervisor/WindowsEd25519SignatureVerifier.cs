@@ -86,7 +86,7 @@ internal static class WindowsEd25519SignatureVerifier
             throw new InvalidDataException("Deployment signing key is revoked.");
         if (now < selected.NotBefore || (selected.NotAfter is not null && now > selected.NotAfter))
             throw new InvalidDataException("Deployment signing key is outside its validity period.");
-        if (selected.Status == "retired" && selected.VerifyUntil is { } verifyUntil && now > verifyUntil)
+        if (selected.Status == "retired" && selected.VerifyUntil is { } retiredVerifyUntil && now > retiredVerifyUntil)
             throw new InvalidDataException("Retired deployment signing key verification window has expired.");
         return selected;
     }
