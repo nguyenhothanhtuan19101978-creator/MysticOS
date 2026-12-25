@@ -98,6 +98,22 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+    internal static void VerifyProcessToken(SafeKernelHandle process)
+    {
+        ArgumentNullException.ThrowIfNull(process);
+        EnsureWindows();
+        var expectedSid = ResolveWorkerSid();
+        if (!Native.OpenProcessToken(process, 0x0008, out var processToken))
+            throw new Win32Exception(Marshal.GetLastWin32Error(),
+                "Could not inspect the suspended worker process token.");
+
+        using (processToken)
+        {
+            VerifyWorkerIdentityAndGroups(processToken, expectedSid);
+            VerifyRestrictedToken(processToken, expectedSid);
+        }
+    }
+
     private static SecurityIdentifier ResolveWorkerSid()
     {
         try
@@ -494,6 +510,11 @@ internal static class WindowsWorkerTokenProvider
 
         [DllImport("advapi32.dll")]
         internal static extern uint LsaNtStatusToWinError(int status);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool OpenProcessToken(
+            SafeKernelHandle process, uint desiredAccess, out SafeKernelHandle token);
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
