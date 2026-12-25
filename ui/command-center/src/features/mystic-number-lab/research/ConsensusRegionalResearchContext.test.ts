@@ -293,15 +293,18 @@ describe("createConsensusRegionalResearchContext", () => {
         expect(localDevBinding.context.domain).toBe("regional");
 
         vi.stubEnv("DEV", false);
-        await expect(bind(
-            source,
-            configuration(),
-            definition,
-            [station],
-            [secondaryEvidence],
-            true
-        )).rejects.toThrow(/only in Vite development builds/i);
-        vi.unstubAllEnvs();
+        try {
+            await expect(bind(
+                source,
+                configuration(),
+                definition,
+                [station],
+                [secondaryEvidence],
+                true
+            )).rejects.toThrow(/only in Vite development builds/i);
+        } finally {
+            vi.unstubAllEnvs();
+        }
     });
 
     it("rejects ambiguous duplicate station dates instead of inventing an order", async () => {
