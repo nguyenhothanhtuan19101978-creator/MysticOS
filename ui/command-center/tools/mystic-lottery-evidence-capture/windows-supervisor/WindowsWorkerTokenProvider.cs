@@ -552,7 +552,7 @@ internal static class WindowsWorkerTokenProvider
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool LookupPrivilegeValueW(
+        internal static extern bool LookupPrivilegeValueW(
             string? systemName, string name, out Luid luid);
 
         [DllImport("kernel32.dll")]
