@@ -18,7 +18,11 @@ describe("Universal MysticOS file save", () => {
         const write = vi.fn().mockResolvedValue(undefined);
         const close = vi.fn().mockResolvedValue(undefined);
         const createWritable = vi.fn().mockResolvedValue({ write, close });
-        const picker = vi.fn().mockResolvedValue({ createWritable });
+        const getFile = vi.fn(async () => {
+            expect(close).toHaveBeenCalledOnce();
+            return new Blob(["hello"]);
+        });
+        const picker = vi.fn().mockResolvedValue({ createWritable, getFile });
         vi.stubGlobal("showSaveFilePicker", picker);
 
         const blob = new Blob(["hello"], { type: "text/plain" });
@@ -38,7 +42,34 @@ describe("Universal MysticOS file save", () => {
         });
         expect(write).toHaveBeenCalledWith(blob);
         expect(close).toHaveBeenCalledOnce();
-        expect(result).toEqual({ method: "picker", fileName: "notes.txt" });
+        expect(getFile).toHaveBeenCalledOnce();
+        expect(result).toEqual({
+            method: "picker",
+            fileName: "notes.txt",
+            readBackVerified: true
+        });
+    });
+
+    it("does not verify a picker write when the read-back bytes differ", async () => {
+        const write = vi.fn().mockResolvedValue(undefined);
+        const close = vi.fn().mockResolvedValue(undefined);
+        const createWritable = vi.fn().mockResolvedValue({ write, close });
+        const getFile = vi.fn().mockResolvedValue(new Blob(["tampered"]));
+        vi.stubGlobal("showSaveFilePicker", vi.fn().mockResolvedValue({ createWritable, getFile }));
+
+        const result = await saveFile({
+            blob: new Blob(["expected"]),
+            fileName: "verified.txt",
+            mimeType: "text/plain"
+        });
+
+        expect(close).toHaveBeenCalledOnce();
+        expect(getFile).toHaveBeenCalledOnce();
+        expect(result).toEqual({
+            method: "picker",
+            fileName: "verified.txt",
+            readBackVerified: false
+        });
     });
 
     it("falls back to a browser download when the picker is unavailable", async () => {
@@ -53,7 +84,11 @@ describe("Universal MysticOS file save", () => {
         });
 
         expect(click).toHaveBeenCalledOnce();
-        expect(result).toEqual({ method: "download", fileName: "data.json" });
+        expect(result).toEqual({
+            method: "download",
+            fileName: "data.json",
+            readBackVerified: false
+        });
         expect(URL.createObjectURL).toHaveBeenCalledOnce();
     });
 
