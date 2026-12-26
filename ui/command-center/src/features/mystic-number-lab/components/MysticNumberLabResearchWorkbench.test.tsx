@@ -307,6 +307,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(
       getByText("Nguồn run nghiên cứu đang chọn"),
     ).toBeTruthy();
+    expect(getByText("Kết quả dự đoán XSMB · 27 lô")).toBeTruthy();
     expect(
       getAllByRole("columnheader", { name: "Số đề xuất" }).length,
     ).toBeGreaterThan(4);
