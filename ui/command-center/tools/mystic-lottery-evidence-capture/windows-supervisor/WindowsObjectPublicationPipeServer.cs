@@ -39,7 +39,8 @@ internal sealed class WindowsObjectPublicationPipeServer : IDisposable
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("The publication pipe requires Windows.");
-        if (!PipeNamePattern.IsMatch(pipeName ?? string.Empty))
+        ArgumentException.ThrowIfNullOrWhiteSpace(pipeName);
+        if (!PipeNamePattern.IsMatch(pipeName))
             throw new ArgumentException("PUBLICATION_PIPE_NAME_INVALID", nameof(pipeName));
         if (maximumObjectBytes < 1 || maximumObjectBytes > MaximumObjectBytes)
             throw new ArgumentOutOfRangeException(nameof(maximumObjectBytes));
