@@ -116,6 +116,8 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+    internal static SecurityIdentifier ResolveWorkerSidForPublication() => ResolveWorkerSid();
+
     private static SecurityIdentifier ResolveWorkerSid()
     {
         try
