@@ -8,9 +8,12 @@ import {
   UNCONFIGURED_RESEARCH_PREFLIGHT,
   type ResearchPreflightVerificationFacts,
 } from "../research/ResearchPreflight";
+import type { P3MeasurementAdapterBundle } from "../research/P3MeasurementAdapterContract";
 import type {
   ResearchPipelineAdapters,
   ResearchPipelineDataset,
+  ResearchPipelineResult,
+  ValidationStageEvidence,
 } from "../research/ResearchPipelineOrchestrator";
 import type {
   ResearchPipelineRunExecution,
@@ -40,13 +43,12 @@ interface RuntimeSession extends MysticNumberLabResearchExecutionPort {
   close(): void;
 }
 
-type WorkbenchTab = "setup" | "progress" | "results" | "history";
+type WorkbenchTab = "setup" | "progress" | "results";
 
 const TABS: readonly { id: WorkbenchTab; label: string }[] = [
   { id: "setup", label: "Research Setup" },
   { id: "progress", label: "Tiến trình" },
   { id: "results", label: "Kết quả" },
-  { id: "history", label: "Lịch sử" },
 ];
 
 const REQUIRED_ADAPTERS = [
@@ -136,6 +138,230 @@ function statusLabel(status: ExperimentRunRecord["status"]): string {
   return labels[status];
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function readPersistedMeasurements(
+  snapshots: readonly ExperimentSnapshot[],
+): P3MeasurementAdapterBundle | null {
+  const p3Snapshot = snapshots.find((snapshot) => {
+    if (!isRecord(snapshot.payload)) return false;
+    return snapshot.payload.stage === "p3_measurement";
+  });
+  if (!p3Snapshot || !isRecord(p3Snapshot.payload)) return null;
+  const candidate = p3Snapshot.payload.measurements;
+  if (
+    !isRecord(candidate) ||
+    !Array.isArray(candidate.csi) ||
+    !isRecord(candidate.tir) ||
+    !Array.isArray(candidate.hmm) ||
+    !Array.isArray(candidate.limitations)
+  ) {
+    return null;
+  }
+  return candidate as unknown as P3MeasurementAdapterBundle;
+}
+
+interface AlgorithmSignalRow {
+  readonly key: string;
+  readonly algorithm: string;
+  readonly result: string;
+  readonly status: string;
+  readonly detail?: string;
+}
+
+function evidenceStatus(evidence: ValidationStageEvidence | null): {
+  readonly result: string;
+  readonly status: string;
+} {
+  if (!evidence) {
+    return {
+      result: "NOT RUN",
+      status: "Chưa có bằng chứng kiểm định cho giai đoạn này.",
+    };
+  }
+  const artifactStatus =
+    isRecord(evidence.artifact) && typeof evidence.artifact.status === "string"
+      ? evidence.artifact.status
+      : null;
+  if (artifactStatus === "not-run") {
+    return {
+      result: "NOT RUN",
+      status:
+        evidence.limitations?.join(" ") ||
+        "Giai đoạn này được khai báo không chạy.",
+    };
+  }
+  return evidence.passed
+    ? {
+        result: "PASS",
+        status: "Bằng chứng giai đoạn ghi nhận passed=true.",
+      }
+    : {
+        result: "NOT PASSED",
+        status:
+          evidence.limitations?.join(" ") ||
+          "Bằng chứng chưa đáp ứng điều kiện qua kiểm định.",
+      };
+}
+
+function buildAlgorithmSignalRows(
+  measurements: P3MeasurementAdapterBundle | null,
+  pipeline: ResearchPipelineResult | null,
+): readonly AlgorithmSignalRow[] {
+  const rows: AlgorithmSignalRow[] = [
+    {
+      key: "forecast-output",
+      algorithm: "Dự báo / phân phối xác suất",
+      result: "CHƯA ĐỦ DỮ LIỆU",
+      status:
+        "Run hiện tại không cung cấp forecast distribution hoặc candidate ranking. Không suy diễn số đề xuất từ CSI, TIR hay HMM.",
+    },
+  ];
+
+  if (!measurements) {
+    rows.push(
+      {
+        key: "csi-unavailable",
+        algorithm: "CSI v1",
+        result: "CHƯA ĐỦ DỮ LIỆU",
+        status: "Không có P3 measurement bundle đã đọc được cho run đang chọn.",
+      },
+      {
+        key: "tir-unscored",
+        algorithm: "TIR v0",
+        result: "NOT SCORED",
+        status:
+          "Contract P3 yêu cầu TIR giữ trạng thái not_scored; không có điểm hoặc xếp hạng lens.",
+      },
+      {
+        key: "hmm-unavailable",
+        algorithm: "Categorical HMM",
+        result: "CHƯA ĐỦ DỮ LIỆU",
+        status:
+          "Không có inference artifact để đọc; không có số dự báo được phát hành.",
+      },
+    );
+  } else {
+    for (const item of measurements.csi) {
+      const entropy = item.result.componentVector.symbolicEntropy;
+      if (entropy) {
+        rows.push({
+          key: `entropy-${item.stationId}-${item.tierId}`,
+          algorithm: `Shannon Entropy · ${item.tierId}`,
+          result: `${entropy.rawValue.toFixed(3)} bit`,
+          status: `Mô tả · ${entropy.sampleSize} quan sát · chưa phải kiểm định bất thường.`,
+        });
+      }
+
+      const graph = item.result.componentVector.graphTopology;
+      if (graph) {
+        rows.push({
+          key: `graph-${item.stationId}-${item.tierId}`,
+          algorithm: `Co-occurrence Graph · ${item.tierId}`,
+          result: graph.rawValue.toFixed(3),
+          status: `Clustering coefficient · ${graph.sampleSize} kỳ · chỉ số mô tả 0–1.`,
+        });
+      }
+
+      const score = item.result.score;
+      rows.push({
+        key: `csi-${item.stationId}-${item.tierId}`,
+        algorithm: `CSI v1 · ${item.tierId}`,
+        result:
+          item.result.status === "provisional" &&
+          typeof score === "number" &&
+          Number.isFinite(score)
+            ? `${score.toFixed(3)} / 1.000`
+            : "CHƯA ĐỦ DỮ LIỆU",
+        status:
+          item.result.status === "provisional"
+            ? "PROVISIONAL · chỉ số mô tả; chưa được hiệu chuẩn thành ngưỡng dự báo."
+            : "DEFERRED · thành phần bắt buộc thiếu hoặc chưa chuẩn hóa; không tự điền điểm.",
+        detail: item.result.limitations.join(" "),
+      });
+    }
+
+    if (measurements.csi.length === 0) {
+      rows.push({
+        key: "csi-empty",
+        algorithm: "CSI v1",
+        result: "CHƯA ĐỦ DỮ LIỆU",
+        status: "P3 bundle không có CSI station/tier measurement.",
+      });
+    }
+
+    rows.push({
+      key: "tir-unscored",
+      algorithm: "TIR v0",
+      result: "NOT SCORED",
+      status:
+        measurements.tir.status === "not_scored"
+          ? "Đúng contract P3: chưa có null-standardized score; không phải tín hiệu dự báo."
+          : `Trạng thái contract hiện tại: ${measurements.tir.status}; không diễn giải thành dự báo.`,
+      detail: measurements.tir.limitations.join(" "),
+    });
+
+    for (const item of measurements.hmm) {
+      rows.push({
+        key: `hmm-${item.stationId}-${item.tierId}`,
+        algorithm: `Categorical HMM · ${item.tierId}`,
+        result: `Inference · ${item.inference.observationCount} quan sát · ${item.inference.stateCount} trạng thái ẩn`,
+        status:
+          "CHƯA ĐỦ DỮ LIỆU để đề xuất số · tham số được cung cấp từ bên ngoài; module thực hiện inference/decoding, chưa huấn luyện mô hình.",
+        detail:
+          `Parameter set: ${item.parameterSetId}@${item.parameterSetVersion}. Log-likelihood: ${item.inference.logLikelihood.toFixed(3)}. Giá trị trạng thái ẩn không phải số xổ số.`,
+      });
+    }
+
+    if (measurements.hmm.length === 0) {
+      rows.push({
+        key: "hmm-empty",
+        algorithm: "Categorical HMM",
+        result: "CHƯA ĐỦ DỮ LIỆU",
+        status: "P3 bundle không có HMM inference cho station/tier nào.",
+      });
+    }
+  }
+
+  if (pipeline) {
+    const stages: readonly {
+      readonly id: string;
+      readonly label: string;
+      readonly evidence: ValidationStageEvidence | null;
+    }[] = [
+      {
+        id: "null",
+        label: "Null-model validation",
+        evidence: pipeline.validation.null,
+      },
+      {
+        id: "walk-forward",
+        label: "Walk-forward validation",
+        evidence: pipeline.validation.walkForward,
+      },
+      {
+        id: "conformal",
+        label: "Conformal validation",
+        evidence: pipeline.validation.conformal,
+      },
+    ];
+
+    for (const stage of stages) {
+      const state = evidenceStatus(stage.evidence);
+      rows.push({
+        key: `validation-${stage.id}`,
+        algorithm: stage.label,
+        result: state.result,
+        status: state.status,
+      });
+    }
+  }
+
+  return rows;
+}
+
 export function MysticNumberLabResearchWorkbench({
   preflightEvidence,
   onRunProduction,
@@ -145,6 +371,7 @@ export function MysticNumberLabResearchWorkbench({
   const [runs, setRuns] = useState<readonly ExperimentRunRecord[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
   const [snapshots, setSnapshots] = useState<readonly ExperimentSnapshot[]>([]);
+  const [pipeline, setPipeline] = useState<ResearchPipelineResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [running, setRunning] = useState(false);
@@ -270,6 +497,7 @@ export function MysticNumberLabResearchWorkbench({
       const nextSelectedId = nextRuns.some((run) => run.runId === selectedRunId)
         ? selectedRunId
         : (nextRuns[0]?.runId ?? null);
+      if (nextSelectedId !== selectedRunId) setPipeline(null);
       setSelectedRunId(nextSelectedId);
       if (nextSelectedId) {
         setSnapshotLoading(true);
@@ -277,6 +505,7 @@ export function MysticNumberLabResearchWorkbench({
         if (sessionRef.current === session) setSnapshots(nextSnapshots);
       } else {
         setSnapshots([]);
+        setPipeline(null);
       }
     } catch (cause) {
       if (sessionRef.current === session) {
@@ -297,6 +526,7 @@ export function MysticNumberLabResearchWorkbench({
   async function selectRun(runId: string) {
     const session = sessionRef.current;
     if (!session) return;
+    if (runId !== selectedRunId) setPipeline(null);
     setSelectedRunId(runId);
     setSnapshots([]);
     setSnapshotLoading(true);
@@ -326,8 +556,9 @@ export function MysticNumberLabResearchWorkbench({
     );
     setSelectedRunId(execution.run.runId);
     setSnapshots(execution.snapshots);
+    setPipeline(execution.pipeline);
     setSnapshotLoading(false);
-    setActiveTab("progress");
+    setActiveTab("results");
     setError(execution.error ?? "");
   }
 
@@ -387,7 +618,7 @@ export function MysticNumberLabResearchWorkbench({
         aria-controls="mnl-research-workbench"
         onClick={() => (open ? setOpen(false) : openWorkbench())}
       >
-        Mystic Number Lab · Research
+        Mystic Number Lab{runtimeInitialization.localDev ? " · DEMO / 16 kỳ" : " · Research"}
       </button>
       {open && (
         <section
@@ -413,6 +644,25 @@ export function MysticNumberLabResearchWorkbench({
                   ? "Research workflow · Local/Dev sandbox"
                   : "Research workflow · Production"}
               </div>
+              {runtimeInitialization.localDev && (
+                <div
+                  role="status"
+                  aria-label="DEMO / 16 kỳ dữ liệu tổng hợp"
+                  style={{
+                    marginTop: 9,
+                    padding: "7px 10px",
+                    border: "1px solid rgba(251, 191, 36, 0.65)",
+                    borderRadius: 8,
+                    color: "#fef3c7",
+                    background: "rgba(120, 53, 15, 0.42)",
+                    fontSize: 12,
+                    fontWeight: 800,
+                    letterSpacing: 0.35,
+                  }}
+                >
+                  DEMO / 16 KỲ DỮ LIỆU TỔNG HỢP — KHÔNG PHẢI DỮ LIỆU THỰC
+                </div>
+              )}
             </div>
             <button
               type="button"
@@ -658,163 +908,292 @@ export function MysticNumberLabResearchWorkbench({
           )}
 
           {activeTab === "progress" && (
-            <section style={cardStyle}>
-              <div style={{ fontWeight: 700, marginBottom: 8 }}>
-                Run progress
-              </div>
-              {selectedRun ? (
-                <>
-                  <div style={{ fontSize: 13, fontWeight: 650 }}>
-                    {selectedRun.experimentId}
-                  </div>
-                  <div style={{ ...mutedStyle, marginTop: 4 }}>
-                    {selectedRun.runId}
-                  </div>
-                  <div style={{ marginTop: 10 }}>
-                    Trạng thái:{" "}
-                    <strong>{statusLabel(selectedRun.status)}</strong> (
-                    {selectedRun.status})
-                  </div>
-                  <div style={mutedStyle}>
-                    Created: {formatDate(selectedRun.createdAt)}
-                  </div>
-                  <div style={mutedStyle}>
-                    Started: {formatDate(selectedRun.startedAt)} · Completed:{" "}
-                    {formatDate(selectedRun.completedAt)}
-                  </div>
-                  <div style={{ ...mutedStyle, marginTop: 8 }}>
-                    Tiến trình chi tiết được biểu diễn bằng các stage artifact
-                    đã persist; không suy diễn phần trăm khi runtime chưa lưu
-                    progress event.
-                  </div>
-                  <div style={{ marginTop: 8 }}>
-                    Artifacts persisted: {selectedRun.artifacts.length}
-                  </div>
-                </>
-              ) : (
-                <p style={mutedStyle}>
-                  Chưa có run record. Không có tiến trình nào đang chạy.
-                </p>
-              )}
-            </section>
-          )}
-
-          {activeTab === "results" && (
-            <section style={{ display: "grid", gap: 9 }}>
-              <div style={{ fontWeight: 700 }}>
-                Persisted results & snapshots
-              </div>
-              {!selectedRun && (
-                <p style={mutedStyle}>Chưa có run để hiển thị kết quả.</p>
-              )}
-              {snapshotLoading && <p style={mutedStyle}>Đang đọc snapshots…</p>}
-              {selectedRun && !snapshotLoading && snapshots.length === 0 && (
-                <p style={mutedStyle}>Run này chưa có snapshot được persist.</p>
-              )}
-              {snapshots.map((snapshot) => (
-                <article key={snapshot.snapshotId} style={cardStyle}>
-                  <div style={{ fontWeight: 650, fontSize: 12 }}>
-                    {snapshot.snapshotId}
-                  </div>
-                  <div style={{ ...mutedStyle, marginTop: 4 }}>
-                    SHA-256: {snapshot.contentHash}
-                  </div>
-                  <div style={mutedStyle}>
-                    Created: {formatDate(snapshot.createdAt)}
-                  </div>
-                  <details style={{ marginTop: 8 }}>
-                    <summary style={{ cursor: "pointer", fontSize: 12 }}>
-                      Xem snapshot payload
-                    </summary>
-                    <pre
-                      style={{
-                        whiteSpace: "pre-wrap",
-                        overflowWrap: "anywhere",
-                        fontSize: 10,
-                        color: "#cbd5e1",
-                      }}
-                    >
-                      {JSON.stringify(snapshot.payload, null, 2)}
-                    </pre>
-                  </details>
-                </article>
-              ))}
-              {selectedRun && selectedRun.artifacts.length > 0 && (
-                <section style={cardStyle}>
-                  <div style={{ fontWeight: 650, marginBottom: 7 }}>
-                    Artifact references
-                  </div>
-                  {selectedRun.artifacts.map((artifact) => (
-                    <div
-                      key={artifact.artifactId}
-                      style={{
-                        ...mutedStyle,
-                        overflowWrap: "anywhere",
-                        marginBottom: 5,
-                      }}
-                    >
-                      {artifact.stage} · {artifact.methodId}@
-                      {artifact.methodVersion} · {artifact.contentHash}
+            <section style={{ display: "grid", gap: 10 }}>
+              <section style={cardStyle}>
+                <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                  Trạng thái thực thi
+                </div>
+                {selectedRun ? (
+                  <>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>
+                      {selectedRun.experimentId}
                     </div>
+                    <div style={{ marginTop: 8 }}>
+                      Run: <strong>{statusLabel(selectedRun.status)}</strong>
+                    </div>
+                    {pipeline && (
+                      <div style={{ ...mutedStyle, marginTop: 5 }}>
+                        Pipeline: {pipeline.status} · Evidence level: {pipeline.evidenceLevel}
+                      </div>
+                    )}
+                    <div style={mutedStyle}>
+                      Bắt đầu: {formatDate(selectedRun.startedAt)} · Kết thúc:{" "}
+                      {formatDate(selectedRun.completedAt)}
+                    </div>
+                    <div style={{ ...mutedStyle, marginTop: 8 }}>
+                      Không hiển thị phần trăm giả. Tiến trình chỉ được xác định từ trạng thái run và stage evidence đã lưu.
+                    </div>
+                  </>
+                ) : (
+                  <p style={mutedStyle}>
+                    Chưa có run record. Chưa có tiến trình thực thi.
+                  </p>
+                )}
+              </section>
+              {pipeline && (
+                <section style={cardStyle}>
+                  <div style={{ fontWeight: 700, marginBottom: 6 }}>
+                    Giới hạn và kết quả pipeline
+                  </div>
+                  {pipeline.limitations.map((limitation, index) => (
+                    <p key={index} style={mutedStyle}>
+                      {limitation}
+                    </p>
                   ))}
+                  {pipeline.blockingQuarantineIds.length > 0 && (
+                    <p style={{ ...mutedStyle, color: "#fbbf24" }}>
+                      Kỳ bị quarantine: {pipeline.blockingQuarantineIds.join(", ")}
+                    </p>
+                  )}
                 </section>
               )}
             </section>
           )}
 
-          {activeTab === "history" && (
-            <section style={{ display: "grid", gap: 8 }}>
-              <div style={{ fontWeight: 700 }}>
-                Run history · 50 bản ghi gần nhất
-              </div>
-              {!runs.length && (
-                <p style={mutedStyle}>
-                  {loading
-                    ? "Đang đọc lịch sử…"
-                    : "Chưa có run nghiên cứu được lưu trong hồ sơ trình duyệt này."}
+          {activeTab === "results" && (
+            <section style={{ display: "grid", gap: 10 }}>
+              <section style={cardStyle}>
+                <div style={{ fontSize: 15, fontWeight: 750 }}>
+                  Dự đoán / Tín hiệu theo từng thuật toán
+                </div>
+                <p style={{ ...mutedStyle, marginTop: 5 }}>
+                  Chỉ hiển thị kết quả do thuật toán thực sự trả về. Chỉ số mô tả,
+                  inference và kiểm định không được chuyển thành số dự báo.
                 </p>
-              )}
-              {runs.map((run) => (
-                <button
-                  key={run.runId}
-                  type="button"
-                  onClick={() => {
-                    void selectRun(run.runId);
-                    setActiveTab("progress");
-                  }}
-                  aria-pressed={selectedRunId === run.runId}
+                {selectedRun && (
+                  <div style={{ ...mutedStyle, marginTop: 5 }}>
+                    {selectedRun.experimentId} · {selectedRun.dataset.lotteryTypeId} /{" "}
+                    {selectedRun.dataset.regionId} · {selectedRun.dataset.drawCount} kỳ
+                  </div>
+                )}
+                {pipeline && (
+                  <div style={{ ...mutedStyle, marginTop: 5 }}>
+                    Pipeline: <strong>{pipeline.status}</strong> · Evidence:{" "}
+                    {pipeline.evidenceLevel}
+                  </div>
+                )}
+              </section>
+
+              <div style={{ overflowX: "auto", ...cardStyle }}>
+                <table
                   style={{
-                    ...cardStyle,
-                    textAlign: "left",
-                    color: "#e5e7eb",
-                    cursor: "pointer",
-                    borderColor:
-                      selectedRunId === run.runId
-                        ? "#60a5fa"
-                        : "rgba(148, 163, 184, 0.22)",
+                    width: "100%",
+                    borderCollapse: "collapse",
+                    fontSize: 12,
                   }}
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      gap: 10,
-                    }}
-                  >
-                    <strong style={{ fontSize: 12 }}>{run.experimentId}</strong>
-                    <span style={{ fontSize: 11 }}>
-                      {statusLabel(run.status)}
-                    </span>
-                  </div>
-                  <div style={{ ...mutedStyle, marginTop: 4 }}>{run.runId}</div>
-                  <div style={mutedStyle}>
-                    {run.dataset.lotteryTypeId} / {run.dataset.regionId} ·{" "}
-                    {run.dataset.drawCount} draws · {formatDate(run.createdAt)}
-                  </div>
-                </button>
-              ))}
+                  <thead>
+                    <tr style={{ color: "#cbd5e1", textAlign: "left" }}>
+                      <th
+                        style={{
+                          padding: "9px 8px",
+                          borderBottom: "1px solid rgba(148,163,184,0.3)",
+                        }}
+                      >
+                        Thuật toán
+                      </th>
+                      <th
+                        style={{
+                          padding: "9px 8px",
+                          borderBottom: "1px solid rgba(148,163,184,0.3)",
+                        }}
+                      >
+                        Số đề xuất / Kết quả
+                      </th>
+                      <th
+                        style={{
+                          padding: "9px 8px",
+                          borderBottom: "1px solid rgba(148,163,184,0.3)",
+                        }}
+                      >
+                        Trạng thái dữ liệu
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {buildAlgorithmSignalRows(
+                      pipeline?.measurements ?? readPersistedMeasurements(snapshots),
+                      pipeline,
+                    ).map((row) => (
+                      <tr key={row.key} style={{ verticalAlign: "top" }}>
+                        <td
+                          style={{
+                            padding: "10px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.18)",
+                            fontWeight: 650,
+                          }}
+                        >
+                          {row.algorithm}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.18)",
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {row.result}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.18)",
+                            color: "#cbd5e1",
+                          }}
+                        >
+                          <div>{row.status}</div>
+                          {row.detail && (
+                            <details style={{ marginTop: 5 }}>
+                              <summary
+                                style={{ cursor: "pointer", color: "#93c5fd" }}
+                              >
+                                Giới hạn / diễn giải
+                              </summary>
+                              <p style={mutedStyle}>{row.detail}</p>
+                            </details>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {!selectedRun && (
+                <p style={mutedStyle}>
+                  Chưa có run nghiên cứu được chọn. Hãy mở Research Setup để chạy
+                  quy trình được phép hoặc chọn run trong hồ sơ kỹ thuật.
+                </p>
+              )}
+              {snapshotLoading && (
+                <p style={mutedStyle}>Đang đọc snapshots…</p>
+              )}
+
+              <details
+                style={cardStyle}
+                aria-label="Hồ sơ kỹ thuật dữ liệu và snapshot"
+              >
+                <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+                  Hồ sơ kỹ thuật · Dataset, snapshot, SHA-256, JSON và lịch sử
+                </summary>
+                <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                  {selectedRun && (
+                    <section>
+                      <div style={{ fontWeight: 650, marginBottom: 5 }}>
+                        Run / Dataset identity
+                      </div>
+                      <div style={mutedStyle}>Run ID: {selectedRun.runId}</div>
+                      <div style={mutedStyle}>
+                        Dataset version: {selectedRun.dataset.datasetVersion}
+                      </div>
+                      <div style={mutedStyle}>
+                        Definition: {selectedRun.dataset.definitionVersion}
+                      </div>
+                      <div style={mutedStyle}>
+                        Dataset hash (SHA-256): {selectedRun.dataset.contentHash}
+                      </div>
+                    </section>
+                  )}
+
+                  <section>
+                    <div style={{ fontWeight: 650, marginBottom: 7 }}>
+                      Immutable snapshots · {snapshots.length}
+                    </div>
+                    {snapshots.map((snapshot) => (
+                      <article
+                        key={snapshot.snapshotId}
+                        style={{ ...cardStyle, marginBottom: 8 }}
+                      >
+                        <div
+                          style={{ fontWeight: 650, overflowWrap: "anywhere" }}
+                        >
+                          {snapshot.snapshotId}
+                        </div>
+                        <div style={mutedStyle}>
+                          SHA-256: {snapshot.contentHash}
+                        </div>
+                        <div style={mutedStyle}>
+                          Tạo lúc: {formatDate(snapshot.createdAt)}
+                        </div>
+                        <details style={{ marginTop: 6 }}>
+                          <summary style={{ cursor: "pointer" }}>
+                            Xem JSON payload
+                          </summary>
+                          <pre
+                            style={{
+                              whiteSpace: "pre-wrap",
+                              overflowWrap: "anywhere",
+                              fontSize: 10,
+                              color: "#cbd5e1",
+                            }}
+                          >
+                            {JSON.stringify(snapshot.payload, null, 2)}
+                          </pre>
+                        </details>
+                      </article>
+                    ))}
+                    {selectedRun && !snapshotLoading && snapshots.length === 0 && (
+                      <p style={mutedStyle}>
+                        Run này chưa có immutable snapshot.
+                      </p>
+                    )}
+                  </section>
+
+                  <section>
+                    <div style={{ fontWeight: 650, marginBottom: 7 }}>
+                      Lịch sử run · 50 bản ghi gần nhất
+                    </div>
+                    {!runs.length && (
+                      <p style={mutedStyle}>
+                        {loading
+                          ? "Đang đọc lịch sử…"
+                          : "Chưa có run được lưu trong hồ sơ trình duyệt này."}
+                      </p>
+                    )}
+                    {runs.map((run) => (
+                      <button
+                        key={run.runId}
+                        type="button"
+                        onClick={() => void selectRun(run.runId)}
+                        aria-pressed={selectedRunId === run.runId}
+                        style={{
+                          ...cardStyle,
+                          display: "block",
+                          width: "100%",
+                          marginBottom: 7,
+                          textAlign: "left",
+                          color: "#e5e7eb",
+                          cursor: "pointer",
+                          borderColor:
+                            selectedRunId === run.runId
+                              ? "#60a5fa"
+                              : "rgba(148,163,184,0.22)",
+                        }}
+                      >
+                        <strong>{run.experimentId}</strong>
+                        <div style={mutedStyle}>
+                          {run.dataset.lotteryTypeId} / {run.dataset.regionId} ·{" "}
+                          {run.dataset.drawCount} kỳ · {statusLabel(run.status)}
+                        </div>
+                        <div style={mutedStyle}>{formatDate(run.createdAt)}</div>
+                      </button>
+                    ))}
+                  </section>
+                </div>
+              </details>
             </section>
           )}
+
         </section>
       )}
     </>
