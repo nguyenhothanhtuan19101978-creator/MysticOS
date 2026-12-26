@@ -269,6 +269,14 @@ function buildAlgorithmSignalRows(
           "Hợp đồng P3 yêu cầu TIR giữ trạng thái chưa chấm điểm; không có điểm hoặc xếp hạng lăng kính.",
       },
       {
+        key: "mssa-unavailable",
+        methodId: "mssa",
+        algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA)",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa đủ dữ liệu",
+        status: "MSSA cần tối thiểu 8 quan sát cho từng chuỗi đài/hạng; không tự nội suy hoặc ghép chuỗi.",
+      },
+      {
         key: "hmm-unavailable",
         methodId: "categorical-hmm",
         algorithm: "Mô hình Markov ẩn phân loại (HMM)",
@@ -383,6 +391,34 @@ function buildAlgorithmSignalRows(
           ". Log-hợp lý (log-likelihood): " +
           formatAnalysisNumber(item.inference.logLikelihood) +
           ". Giá trị trạng thái ẩn không phải số xổ số.",
+      });
+    }
+
+    for (const item of measurements.mssa) {
+      rows.push({
+        key: "mssa-" + item.stationId + "-" + item.tierId,
+        methodId: "mssa",
+        tierId: item.tierId,
+        algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA) · " + formatTierLabel(item.tierId),
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric:
+          formatAnalysisNumber(item.result.retainedEnergy * 100) +
+          "% năng lượng tái dựng · " + item.result.componentCount + " thành phần",
+        status:
+          "P3 mô tả · " + item.result.observationCount +
+          " quan sát · " + item.result.channelCount +
+          " kênh one-hot 00–99 · chưa phải dự báo; chưa có kiểm định P4 chuyên biệt cho MSSA.",
+        detail: item.result.limitations.join(" "),
+      });
+    }
+    if (measurements.mssa.length === 0) {
+      rows.push({
+        key: "mssa-insufficient",
+        methodId: "mssa",
+        algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA)",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa đủ dữ liệu",
+        status: "Không có chuỗi đài/hạng nào đạt tối thiểu 8 quan sát hợp lệ cho MSSA.",
       });
     }
 
