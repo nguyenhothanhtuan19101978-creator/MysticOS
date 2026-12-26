@@ -1000,3 +1000,62 @@ The next bounded probe is `TPM2_GetCapability(TPM_CAP_HANDLES)` beginning at `TP
 - Re-run the NV candidate handle collision check immediately before provisioning, even though the prior query returned no collision.
 
 P5.9.28 is complete as a read-only audit, with EK identity still unresolved. P5.9.29 is a read-only persistent-handle inventory only. No TPM mutation is authorized.
+
+
+### 10.22 P5.9.29-R1 — persistent EK handle inventory
+
+Machine 2 repeated the read-only `TPM2_GetCapability(TPM_CAP_HANDLES)`
+query beginning at `TPM_HT_PERSISTENT` (`0x81000000`). The corrected
+parser returned:
+
+- TBS context creation: `0x00000000`
+- TBS submission: `0x00000000`
+- TPM response code: `0x00000000`
+- `TPM_MORE_DATA=0`
+- Persistent handle count: 4
+- Returned handles: `0x81000001`, `0x81000002`, `0x81000009`,
+  `0x81010001`
+- Non-`0x81xxxxxx` handles: none
+- Conventional RSA EK persistent handle `0x81010001`: PRESENT
+- Conventional ECC EK persistent handle `0x81010002`: NOT_RETURNED
+- TBS context close: `0x00000000`
+- TPM mutation: NONE
+
+The persistent-handle inventory is complete for the queried range because
+`TPM_MORE_DATA=0`. The RSA EK persistent object is present. This does not
+yet validate its public area against a TCG EK profile, retrieve an EK
+certificate, or establish a trusted device identity. The previous Windows
+cmdlet output remains inconclusive because its `IsPresent` value rendered
+blank and its hash was unavailable.
+
+### 10.23 P5.9.30 — proposed EK ReadPublic verification
+
+The next read-only TPM command under consideration is
+`TPM2_ReadPublic` for handle `0x81010001` only. Its response would provide
+the public area, Name, and Qualified Name needed to calculate and record a
+SHA-256 digest of the canonical EK public area and compare the template
+against the applicable TCG RSA EK profile.
+
+This is a new TPM command and was not included in the previous persistent
+handle inventory authorization. It requires separate explicit owner
+authorization before execution. Do not read EK certificate NV indexes,
+execute `TPM2_CreatePrimary`, alter persistent handles, or provision the
+MNL counter in this checkpoint.
+
+If separately authorized and successful, validate at minimum:
+- returned handle is exactly `0x81010001`;
+- public area type and parameters match the expected RSA EK profile;
+- Name algorithm and computed Name are internally consistent;
+- returned Name matches the Name recomputed from the public area;
+- record only public material and its digest, never authorization secrets.
+
+No EK identity pin is accepted merely because a handle exists. The EK
+public-area/profile validation and certificate/trust validation remain
+separate checks. Provisioning remains separately gated.
+
+### 10.24 Production status
+
+**Production remains LOCKED.** P5.9.29-R1 confirms a persistent RSA EK
+handle but does not yet establish a validated EK identity. No TPM NV
+mutation, Owner hierarchy authorization, service/ACL change, or Production
+unlock occurred.
