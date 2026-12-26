@@ -10,7 +10,7 @@ internal static class WindowsTrustAclPolicy
     private static readonly SecurityIdentifier Administrators =
         new(WellKnownSidType.BuiltinAdministratorsSid, null);
     private static readonly SecurityIdentifier SupervisorService =
-        (SecurityIdentifier)new NTAccount(@"NT SERVICE\\MysticOSSupervisor")
+        (SecurityIdentifier)new NTAccount(@"NT SERVICE\MysticOSSupervisor")
             .Translate(typeof(SecurityIdentifier));
 
     internal static void ValidateDirectory(string path)
