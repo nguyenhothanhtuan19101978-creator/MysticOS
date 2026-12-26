@@ -32,7 +32,8 @@ internal sealed class WindowsObjectPublicationPublisher
         if (bytes.IsEmpty || bytes.Length > maximumObjectBytes)
             throw new InvalidDataException("PUBLICATION_PAYLOAD_SIZE_REJECTED");
 
-        var match = KeyPattern.Match(key ?? string.Empty);
+        var publicationKey = key ?? string.Empty;
+        var match = KeyPattern.Match(publicationKey);
         if (!match.Success || !StringComparer.Ordinal.Equals(match.Groups[1].Value,
                 match.Groups[2].Value[..2]))
             throw new InvalidDataException("PUBLICATION_KEY_INVALID");
@@ -54,7 +55,7 @@ internal sealed class WindowsObjectPublicationPublisher
         if (File.Exists(targetPath))
         {
             VerifyExistingObject(targetPath, digest, bytes);
-            return key;
+            return publicationKey;
         }
 
         var temporaryPath = Path.Combine(shardDirectory, ".pending-" + Guid.NewGuid().ToString("N"));
