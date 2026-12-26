@@ -27,6 +27,60 @@ internal static class WindowsTrustAclPolicy
         Validate(security, FileSystemRights.Read);
     }
 
+
+    internal static int RunSmoke()
+    {
+        var directory = CreateDescriptor(FileSystemRights.ReadAndExecute);
+        Validate(directory, FileSystemRights.ReadAndExecute);
+        Console.WriteLine("WINDOWS_TRUST_DIRECTORY_ACL_POSITIVE=PASS");
+
+        var file = CreateDescriptor(FileSystemRights.Read);
+        Validate(file, FileSystemRights.Read);
+        Console.WriteLine("WINDOWS_TRUST_FILE_ACL_POSITIVE=PASS");
+
+        var missingPrincipal = new DirectorySecurity();
+        missingPrincipal.SetAccessRuleProtection(true, false);
+        missingPrincipal.SetOwner(LocalSystem);
+        missingPrincipal.AddAccessRule(new FileSystemAccessRule(
+            LocalSystem, FileSystemRights.FullControl, AccessControlType.Allow));
+        ExpectRejected(() => Validate(missingPrincipal, FileSystemRights.ReadAndExecute));
+        Console.WriteLine("WINDOWS_TRUST_ACL_MISSING_PRINCIPAL_REJECTION=PASS");
+
+        var inherited = CreateDescriptor(FileSystemRights.ReadAndExecute);
+        inherited.SetAccessRuleProtection(false, true);
+        ExpectRejected(() => Validate(inherited, FileSystemRights.ReadAndExecute));
+        Console.WriteLine("WINDOWS_TRUST_ACL_INHERITANCE_REJECTION=PASS");
+        return 0;
+    }
+
+    private static FileSystemSecurity CreateDescriptor(FileSystemRights serviceRights)
+    {
+        var security = new DirectorySecurity();
+        security.SetAccessRuleProtection(true, false);
+        security.SetOwner(LocalSystem);
+        security.AddAccessRule(new FileSystemAccessRule(
+            LocalSystem, FileSystemRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(
+            Administrators, FileSystemRights.FullControl, AccessControlType.Allow));
+        security.AddAccessRule(new FileSystemAccessRule(
+            SupervisorService, serviceRights, AccessControlType.Allow));
+        return security;
+    }
+
+    private static void ExpectRejected(Action action)
+    {
+        try
+        {
+            action();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        throw new InvalidOperationException("An invalid trust ACL was accepted.");
+    }
+
     private static void Validate(FileSystemSecurity security, FileSystemRights serviceRights)
     {
         if (!security.AreAccessRulesProtected)
