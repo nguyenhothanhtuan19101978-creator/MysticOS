@@ -46,7 +46,7 @@ function createHost() {
       ({
         platform: "win32",
         fileContentSync: "file-handle-sync",
-        atomicNoOverwritePublication: "same-directory-hard-link",
+        atomicNoOverwritePublication: "same-directory-no-overwrite-rename",
         directoryEntrySync: "not-provided",
         hostPowerLossDurability: "not-proven",
       }) as ReturnType<LotteryEvidenceCaptureProductionHost["getStorageCapabilities"]>,
