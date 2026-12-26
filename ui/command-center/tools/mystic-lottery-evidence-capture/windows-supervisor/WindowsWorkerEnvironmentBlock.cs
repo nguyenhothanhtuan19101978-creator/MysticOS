@@ -55,7 +55,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
         if (!Directory.Exists(system32))
             throw new DirectoryNotFoundException("WORKER_ENV_SYSTEM32_UNAVAILABLE");
 
-        // Never copy the Supervisor environment. These four entries are the complete allowlist.
+        // Never copy the Supervisor environment. The base four entries plus the approved publication endpoint are the complete allowlist.
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["MYSTICOS_OBJECT_PUBLICATION_PIPE"] = publicationPipePath ?? string.Empty,
