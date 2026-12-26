@@ -61,6 +61,10 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
+            stage = "deployment-trust-verification";
+            var deploymentManifest = WindowsDeploymentTrustLoader.LoadAndVerify();
+            Console.WriteLine($"WINDOWS_DEPLOYMENT_TRUST=PASS:{deploymentManifest.DeploymentId}");
+
             stage = "token-preflight";
             var tokenPreflight = WindowsWorkerLaunchPreflight.InspectCurrentProcessToken();
             if (!tokenPreflight.IsAllowed)
