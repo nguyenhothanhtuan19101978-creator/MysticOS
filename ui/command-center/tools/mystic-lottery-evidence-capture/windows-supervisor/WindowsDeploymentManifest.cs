@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -67,6 +68,66 @@ internal sealed record WindowsDeploymentManifest(
         var directory = new DirectoryInfo(WorkingDirectory);
         if ((directory.Attributes & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException("Deployment working directory must not be a reparse point.");
+    }
+
+    internal static int RunSmoke()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"mysticos-manifest-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var nodePath = Path.Combine(root, "node.exe");
+            var bundlePath = Path.Combine(root, "worker.mjs");
+            var configPath = Path.Combine(root, "config.json");
+            File.WriteAllText(nodePath, "node-smoke");
+            File.WriteAllText(bundlePath, "bundle-smoke");
+            File.WriteAllText(configPath, "{\\"schemaVersion\\":1}");
+            var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(new
+            {
+                schemaVersion = 1,
+                deploymentId = "smoke-deployment-v1",
+                nodeExecutablePath = Path.GetFullPath(nodePath),
+                nodeExecutableSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(nodePath))).ToLowerInvariant(),
+                workerBundlePath = Path.GetFullPath(bundlePath),
+                workerBundleSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(bundlePath))).ToLowerInvariant(),
+                configPath = Path.GetFullPath(configPath),
+                configSha256 = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(configPath))).ToLowerInvariant(),
+                workingDirectory = Path.GetFullPath(root)
+            });
+
+            var manifest = Parse(manifestBytes);
+            manifest.VerifyArtifactFiles();
+            Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_SCHEMA=PASS");
+            Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_ARTIFACT_HASHES=PASS");
+
+            File.AppendAllText(bundlePath, "-tampered");
+            try
+            {
+                manifest.VerifyArtifactFiles();
+                throw new InvalidOperationException("Tampered deployment bundle was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_HASH_REJECTION=PASS");
+            }
+
+            var extraField = Encoding.UTF8.GetString(manifestBytes)
+                .Replace("\\"schemaVersion\\":1", "\\"schemaVersion\\":1,\\"unexpected\\":true", StringComparison.Ordinal);
+            try
+            {
+                _ = Parse(Encoding.UTF8.GetBytes(extraField));
+                throw new InvalidOperationException("Unexpected manifest field was accepted.");
+            }
+            catch (InvalidDataException)
+            {
+                Console.WriteLine("WINDOWS_DEPLOYMENT_MANIFEST_EXTRA_FIELD_REJECTION=PASS");
+            }
+            return 0;
+        }
+        finally
+        {
+            try { Directory.Delete(root, recursive: true); } catch { }
+        }
     }
 
     private static void VerifyFile(string path, string expectedDigest, string label)
