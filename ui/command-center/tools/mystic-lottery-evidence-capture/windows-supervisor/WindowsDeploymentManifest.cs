@@ -137,8 +137,8 @@ internal sealed record WindowsDeploymentManifest(
             throw new FileNotFoundException($"Deployment {label} does not exist.", path);
         if ((file.Attributes & FileAttributes.ReparsePoint) != 0)
             throw new InvalidDataException($"Deployment {label} must not be a reparse point.");
-        using var stream = new File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        using var input = new FileStream(stream, FileAccess.Read);
+        using var handle = File.OpenHandle(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        using var input = new FileStream(handle, FileAccess.Read);
         var actualDigest = Convert.ToHexString(SHA256.HashData(input)).ToLowerInvariant();
         if (!StringComparer.Ordinal.Equals(actualDigest, expectedDigest))
             throw new InvalidDataException($"Deployment {label} SHA-256 mismatch.");
