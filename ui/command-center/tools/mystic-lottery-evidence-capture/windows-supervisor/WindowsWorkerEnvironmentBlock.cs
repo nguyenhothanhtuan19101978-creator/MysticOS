@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 
 namespace MysticOS.WindowsSupervisor;
 
@@ -25,7 +26,18 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
 
     internal IReadOnlyList<string> Entries => entries;
 
-    internal static WindowsWorkerEnvironmentBlock Create()
+    internal static WindowsWorkerEnvironmentBlock Create() => CreateCore(null);
+
+    internal static WindowsWorkerEnvironmentBlock Create(string publicationPipePath)
+    {
+        if (!Regex.IsMatch(publicationPipePath ?? string.Empty,
+                @"^\\\\\.\\pipe\\MysticOS\.LotteryEvidenceCapture\.Publication\.v1\.[A-Za-z0-9-]{16,64}$",
+                RegexOptions.CultureInvariant))
+            throw new ArgumentException("WORKER_ENV_PUBLICATION_PIPE_INVALID", nameof(publicationPipePath));
+        return CreateCore(publicationPipePath);
+    }
+
+    private static WindowsWorkerEnvironmentBlock CreateCore(string? publicationPipePath)
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("The worker environment block requires Windows.");
@@ -46,18 +58,22 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
         // Never copy the Supervisor environment. These four entries are the complete allowlist.
         var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["MYSTICOS_OBJECT_PUBLICATION_PIPE"] = publicationPipePath ?? string.Empty,
             ["NODE_ENV"] = "production",
             ["PATH"] = system32,
             ["SystemRoot"] = systemRoot,
             ["WINDIR"] = systemRoot
         };
 
+        if (publicationPipePath is null)
+            values.Remove("MYSTICOS_OBJECT_PUBLICATION_PIPE");
+
         var entries = values
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
             .Select(pair => pair.Key + "=" + pair.Value)
             .ToArray();
 
-        if (entries.Length != 4 ||
+        if (entries.Length != (publicationPipePath is null ? 4 : 5) ||
             entries.Any(entry => entry.IndexOf('\0') >= 0) ||
             entries.Select(entry => entry[..entry.IndexOf('=')])
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Length)
@@ -68,8 +84,12 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
 
     internal static int RunSmoke()
     {
-        using var block = Create();
-        var expectedNames = new[] { "NODE_ENV", "PATH", "SystemRoot", "WINDIR" };
+        const string publicationPipePath = @"\\.\pipe\MysticOS.LotteryEvidenceCapture.Publication.v1.0123456789abcdef";
+        using var block = Create(publicationPipePath);
+        var expectedNames = new[]
+        {
+            "MYSTICOS_OBJECT_PUBLICATION_PIPE", "NODE_ENV", "PATH", "SystemRoot", "WINDIR"
+        };
         var actualNames = block.Entries
             .Select(entry => entry[..entry.IndexOf('=')])
             .ToArray();
@@ -80,6 +100,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
         var serialized = Marshal.PtrToStringUni(block.Handle, expectedSerialized.Length)
             ?? throw new InvalidOperationException("WORKER_ENV_BLOCK_EMPTY");
         if (!serialized.Contains("NODE_ENV=production", StringComparison.Ordinal) ||
+            !serialized.Contains("MYSTICOS_OBJECT_PUBLICATION_PIPE=" + publicationPipePath, StringComparison.Ordinal) ||
             serialized.Contains("USERPROFILE=", StringComparison.OrdinalIgnoreCase) ||
             serialized.Contains("TEMP=", StringComparison.OrdinalIgnoreCase) ||
             serialized.Contains("TMP=", StringComparison.OrdinalIgnoreCase) ||
@@ -90,6 +111,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
             throw new InvalidOperationException("WORKER_ENV_BLOCK_SERIALIZATION_MISMATCH");
 
         Console.WriteLine("WORKER_ENV_ALLOWLIST=PASS");
+        Console.WriteLine("WORKER_ENV_PUBLICATION_PIPE=PASS");
         Console.WriteLine("WORKER_ENV_NO_INHERITED_VALUES=PASS");
         Console.WriteLine("WORKER_ENV_UNICODE_DOUBLE_NULL=PASS");
         return 0;
