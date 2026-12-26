@@ -3,6 +3,8 @@ import { once } from "node:events";
 import { isAbsolute, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Readable, Writable } from "node:stream";
+import type { Socket } from "node:net";
+import { connectWindowsWorkerCommandPipe } from "./WindowsWorkerCommandPipeClient.js";
 import {
   openLotteryEvidenceCaptureProductionHost,
   type LotteryEvidenceCaptureProductionHost,
@@ -41,6 +43,8 @@ export interface LotteryEvidenceCaptureSupervisorEntryPointOptions {
   readonly output?: Writable;
   readonly openHost?: typeof openLotteryEvidenceCaptureProductionHost;
   readonly objectPublicationPipePath?: string;
+  readonly workerCommandPipePath?: string;
+  readonly connectWorkerCommandPipe?: (pipePath: string) => Promise<Socket>;
 }
 
 function exactKeys(
@@ -262,12 +266,21 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
   options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {},
 ): Promise<number> {
   const args = options.args ?? process.argv.slice(2);
-  const input = options.input ?? process.stdin;
-  const output = options.output ?? process.stdout;
+  let input = options.input ?? process.stdin;
+  let output = options.output ?? process.stdout;
   const openHost = options.openHost ?? openLotteryEvidenceCaptureProductionHost;
 
   let host: LotteryEvidenceCaptureProductionHost | undefined;
+  let commandPipe: Socket | undefined;
   try {
+    const commandPipePath =
+      options.workerCommandPipePath ?? process.env.MYSTICOS_WORKER_COMMAND_PIPE;
+    if (commandPipePath) {
+      commandPipe = await (options.connectWorkerCommandPipe ??
+        connectWindowsWorkerCommandPipe)(commandPipePath);
+      input = commandPipe;
+      output = commandPipe;
+    }
     if (
       args.length !== 2 ||
       args[0] !== "--config" ||
@@ -347,6 +360,7 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
     return 1;
   } finally {
     await host?.close();
+    commandPipe?.destroy();
   }
 }
 
