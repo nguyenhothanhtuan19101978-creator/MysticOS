@@ -601,3 +601,51 @@ DefineSpace/Increment/Undefine/Clear command probe.
 property checks. P5.9.24 records a feasibility conclusion and approval gate
 only. No MysticOS NV index has been provisioned and no TPM state has been
 modified.
+
+
+### 10.12 P5.9.25 — threat-model and architecture decisions
+
+Decision source: explicit owner decision in the conversation on 2026-12-26.
+
+**Accepted decisions:**
+
+| Decision ID | Decision | Status |
+|---|---|---|
+| NVC-01 | Select a local TPM-backed monotonic witness as the anti-rollback authority for the current MysticOS scope | ACCEPTED — architecture direction only |
+| NVC-02 | Local Administrator and SYSTEM on Machine 2 are trusted platform authorities, not active adversaries in the current threat model | ACCEPTED |
+| NVC-12 | Do not add an external monotonic witness or external-witness fallback to the current scope | ACCEPTED — explicitly out of scope |
+
+The architecture direction is therefore **local / TPM-only**. Do not continue evaluating, designing, or implementing an external witness as part of this workstream unless the owner explicitly reopens the scope.
+
+#### Threat-model boundary
+
+The current anti-rollback mechanism is intended to detect rollback or tampering by actors below the trusted local platform boundary, including ordinary unprivileged local users and a less-privileged worker/process that does not possess the TPM NV authorization material or the authority to alter the trusted service configuration.
+
+Local Administrator and SYSTEM are trusted operators/platform principals for this scope. The design does not claim resistance to their deliberate actions, including changing service binaries/configuration, acquiring process secrets, changing local security policy, clearing or reinitializing the TPM, deleting/replacing the NV index through sufficiently privileged recovery paths, restoring the machine from privileged backups, or replacing the hardware.
+
+This is a deliberate threat-model boundary, not a technical claim that TPM NV state is inaccessible to Administrator/SYSTEM. Any such privileged maintenance, TPM clear/replacement, motherboard replacement, or loss of TPM state is a controlled platform-recovery event. The application must fail closed when the expected TPM identity, NV handle/Name, counter, or local accepted-state sequence cannot be reconciled. There is no automatic rebootstrap and no file/registry fallback.
+
+#### Scope consequences
+
+- Keep the anti-rollback authority local to the Machine 2 TPM.
+- Do not add an external witness, cloud dependency, remote monotonic service, or network fallback.
+- Continue to require a dedicated NV counter that is not one of the 12 existing NV indexes.
+- Preserve the proposed `ORDERLY=CLEAR` candidate pending confirmation of allocatability, NV endurance, authorization, and crash-recovery behavior.
+- Treat the TPM NV counter as a monotonic witness for the accepted local state sequence; it does not replace signed manifest verification, pinned-root verification, trusted-time policy, or trust-store digest validation.
+- Local Administrator/SYSTEM compromise is outside this assurance claim. Operational controls for privileged changes remain platform-administration responsibilities.
+- No provision, DefineSpace, Increment, Write, Undefine, TPM Clear, ACL change, service install, or production unlock is authorized by this architecture decision alone.
+
+#### Remaining decisions
+
+NVC-03 through NVC-11 remain open and require explicit disposition before any TPM provisioning:
+fixed dedicated handle and immutable public-area identity; defining hierarchy; increment/read authorization model; authValue custody; NO_DA; deletion protection; ORDERLY persistence choice; TPM identity/recovery; and fail-closed crash reconciliation.
+
+NVC-01, NVC-02, and NVC-12 are closed only at the architecture/threat-model level. The dedicated NV public-area template and all provisioning details remain unapproved.
+
+### 10.13 P5.9.26 — next bounded checkpoint
+
+Proceed with a design-only resolution of NVC-03 through NVC-11 for the local/TPM-only threat model. Produce one minimal provisioning decision sheet with explicit proposed defaults, rationale, operational consequences, and unresolved items. Do not execute or generate a TPM mutation script in that checkpoint. Do not revisit external-witness architecture.
+
+### 10.14 Production status
+
+**Production remains LOCKED.** The accepted local/TPM-only threat-model decision narrows the architecture but does not provision or authorize a TPM NV index, authValue, service identity, ACL, trusted time source, trust root, or Production execution capability.
