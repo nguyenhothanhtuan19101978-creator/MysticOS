@@ -82,6 +82,9 @@ if (args.Length == 1 && args[0] == "--windows-ed25519-smoke")
 if (args.Length == 1 && args[0] == "--windows-deployment-manifest-smoke")
     return WindowsDeploymentManifest.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-trust-acl-smoke")
+    return WindowsTrustAclPolicy.RunSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-object-publication-smoke")
     return WindowsObjectPublicationPublisher.RunSmoke();
 
