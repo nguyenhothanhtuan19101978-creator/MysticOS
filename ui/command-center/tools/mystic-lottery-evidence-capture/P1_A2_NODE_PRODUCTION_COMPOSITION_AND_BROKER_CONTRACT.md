@@ -136,12 +136,9 @@ The broker must verify the executable, bundle and config against a signed deploy
 
 ### 5.2 Caller and worker security principals
 
-Two principals must be resolved and recorded before native broker implementation can be accepted:
+The broker client principal decision is approved: **\`NT SERVICE\\MysticOSSupervisor\` is the sole broker client**, and the same Windows service process both hosts the named-pipe server and opens the client connection. This is an explicit same-process loopback over the real named-pipe transport, not a direct in-process dispatcher call or a synthetic ACL test. The pipe DACL and connection-time token checks must admit only the exact resolved Supervisor service SID for this client role; do not add another service, account or broad group.
 
-1. **Broker client principal** — the exact Windows SID(s) permitted to connect to the broker pipe and submit the two capture operations.
-2. **Worker principal** — a least-privilege token for the Node process, distinct from the supervisor authority identity and unable to read the supervisor journal or signing-key material.
-
-The approved \`NT SERVICE\\MysticOSSupervisor\` identity is the supervisor identity only. It does not identify either principal above. The current M1 Data Root ACL does not grant this supervisor SID a writer ACE, and no worker SID/ACE is approved. Do not infer, create or silently grant a worker SID.
+The **worker principal** remains a separate least-privilege token for the Node process, distinct from the Supervisor authority identity and unable to read the Supervisor journal or signing-key material. The worker SID is still unresolved and must not be inferred, created or silently granted. The current M1 Data Root ACL does not grant the Supervisor SID a writer ACE.
 
 The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProcessW\` with the supervisor process token and does not establish a separate worker security principal. Running Node under that same supervisor token is **not accepted as the default broker design**, because it would collapse the supervisor authority and worker trust boundary.
 
@@ -160,8 +157,8 @@ The service acquires and holds this worker token before opening the journal or r
 
 After those principals and their ACLs are approved, the broker sequence is fixed:
 
-1. Open one versioned local named pipe with a DACL containing only the approved client SID(s), SYSTEM and the required service identity. No broad \`Everyone\`, \`Authenticated Users\`, \`Users\` or interactive-user ACE.
-2. For every connection, obtain the client PID from the pipe, open its process/token and compare the effective token user SID (and required integrity/restriction properties) to the explicit client allowlist. A pipe name or PID alone is not authentication.
+1. Open one versioned local named pipe with a DACL containing the exact resolved \`NT SERVICE\\MysticOSSupervisor\` service SID for the approved loopback client, plus only SYSTEM and any strictly required service identity ACE. No broad \`Everyone\`, \`Authenticated Users\`, \`Users\` or interactive-user ACE.
+2. The Supervisor process opens a genuine client handle to that pipe and sends requests through the same framed transport used by the broker. For every connection, obtain the client PID from the pipe and require it to equal the current Supervisor service process ID; inspect the client token and verify the exact approved service SID in the appropriate token identity/group field as established by M1 token evidence. Do not assume the service SID is necessarily represented as TokenUser without verifying the actual token. A pipe name or PID alone is not authentication. This same-process loopback does not create a security boundary against compromise of the Supervisor process.
 3. Accept only the fixed JSON-lines v1 envelopes above. Enforce frame limits, UTF-8 validation, exact field allowlists, serialized admission and bounded in-flight operations.
 4. Ensure the coordinator is OPEN and the child is ready with the expected protocol version and participant-manifest digest before forwarding any capture request.
 5. Create Node suspended using the approved worker token. Assign the process to the supervisor Job Object, verify handle-derived process incarnation and Job Object membership, persist admission evidence, then resume its primary thread.
