@@ -483,3 +483,27 @@ or Production execution authority has been provisioned or proven.
   1.83, January 25, 2024, NV counter monotonicity, deletion/redefinition,
   and ORDERLY-counter behavior:
   https://trustedcomputinggroup.org/wp-content/uploads/TPM-2.0-1.83-Part-1-Architecture.pdf
+
+
+### 10.8 P5.9.23 — variable-property query correction
+
+Machine 2 returned:
+
+- TBS context creation: `0x00000000`
+- `TPM_PT_ORDERLY_COUNT`: `0x000000FF` (255)
+- Variable-property query: `TPM_MORE_DATA=0`, but none of the three requested properties appeared in the returned list.
+- TBS context close: `0x00000000`
+
+**The variable-property query was malformed at the property-selector level; its empty result is not evidence that the TPM lacks these properties.** The probe used `0x2000000A`, `0x2000000B`, and `0x20000012`. In the TCG TPM 2.0 property namespace, `PT_VAR = PT_GROUP * 2 = 0x00000200`, so the correct selectors are:
+
+| Property | Correct selector |
+|---|---:|
+| `TPM_PT_NV_COUNTERS` | `0x0000020A` |
+| `TPM_PT_NV_COUNTERS_AVAIL` | `0x0000020B` |
+| `TPM_PT_NV_WRITE_RECOVERY` | `0x00000212` |
+
+The contiguous property range begins at `0x0000020A`; a corrected query should request the range beginning at `0x0000020A` with propertyCount 9, then identify the three named tags from the returned tagged-property list. Until that corrected query succeeds, their values remain **NOT VERIFIED**.
+
+The returned `TPM_PT_ORDERLY_COUNT=255` is the `MAX_ORDERLY_COUNT` modulus-minus-one value for orderly NV counters. Since 255 = 2^8 - 1, an orderly counter's low-order 8 bits reaching 0xFF means an NV write occurs on the next increment. This applies only to an NV counter with `TPMA_NV_ORDERLY=SET`; it does not describe the synchronous persistence behavior proposed for an `ORDERLY=CLEAR` counter.
+
+**P5.9.23 status:** partial. The fixed property query succeeded. The variable property query must be repeated with the corrected selectors. No TPM NV mutation occurred.
