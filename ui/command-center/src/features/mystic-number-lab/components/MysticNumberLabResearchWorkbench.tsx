@@ -485,7 +485,10 @@ export function MysticNumberLabResearchWorkbench({
       const last = focusableElements[focusableElements.length - 1];
       const focusIsOutside = !dialog.contains(document.activeElement);
 
-      if (event.shiftKey && (document.activeElement === first || focusIsOutside)) {
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || focusIsOutside)
+      ) {
         event.preventDefault();
         last.focus();
       } else if (
@@ -853,516 +856,530 @@ export function MysticNumberLabResearchWorkbench({
               overscrollBehavior: "contain",
             }}
           >
-          {(error || runtimeInitialization.error) && (
-            <p
-              role="alert"
-              style={{
-                color: "#fca5a5",
-                fontSize: 12,
-                overflowWrap: "anywhere",
-              }}
-            >
-              {error || runtimeInitialization.error}
-            </p>
-          )}
-
-          {activeTab === "setup" && (
-            <div style={{ display: "grid", gap: 12 }}>
-              <section style={cardStyle}>
-                <div style={{ fontWeight: 700, marginBottom: 5 }}>
-                  1. Research scope & consensus input
-                </div>
-                <p style={mutedStyle}>
-                  {runtimeInitialization.localDev
-                    ? "Local/Dev chạy bộ consensus fixture tổng hợp có nhãn demo qua CrossSourceConsensusGate; dữ liệu chỉ nằm trong IndexedDB local-dev riêng, không đại diện dữ liệu Production."
-                    : preflight.checks[0].ready
-                      ? "Consensus dataset production đã được khai báo trong preflight."
-                      : "Chưa có production dossier được kết nối."}
-                  {!runtimeInitialization.localDev &&
-                    " Dataset, lottery/region scope, issuer/station catalogue và source evidence được nhận từ integration của ứng dụng."}
-                </p>
-                <div style={mutedStyle}>
-                  {runtimeInitialization.localDev
-                    ? "Dataset intake: 16 synthetic Local/Dev draws · consensus gate passed at run time"
-                    : `Dataset intake: ${preflight.checks[0].ready ? "available" : "chưa provision"} · Consensus provenance: ${preflight.checks[1].ready ? "available" : "chưa được cung cấp"}`}
-                </div>
-              </section>
-              <section style={cardStyle}>
-                <div style={{ fontWeight: 700, marginBottom: 8 }}>
-                  2. Method & adapter configuration
-                </div>
-                <div style={{ ...mutedStyle, marginBottom: 7 }}>
-                  Năm role bắt buộc trong ResearchPipelineAdapters:
-                </div>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-                    gap: 7,
-                  }}
-                >
-                  {REQUIRED_ADAPTERS.map((role) => (
-                    <div
-                      key={role}
-                      style={{
-                        padding: 8,
-                        borderRadius: 7,
-                        background: "rgba(15, 23, 42, 0.75)",
-                        fontSize: 11,
-                      }}
-                    >
-                      <div style={{ fontWeight: 650 }}>{role}</div>
-                      <div
-                        style={{
-                          color:
-                            runtimeInitialization.localDev ||
-                            preflight.checks[5].ready
-                              ? "#86efac"
-                              : "#fbbf24",
-                          marginTop: 3,
-                        }}
-                      >
-                        {runtimeInitialization.localDev
-                          ? "Local/Dev adapter active"
-                          : preflight.checks[5].ready
-                            ? "Manifest available"
-                            : "Chưa được bind Production"}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <p style={{ ...mutedStyle, marginTop: 9 }}>
-                  {runtimeInitialization.localDev
-                    ? "Local/Dev dùng HMM parameter profile cố định dành riêng cho demo; đây không phải model đã duyệt. P4 không chạy trong profile này và được ghi nhận not-run."
-                    : "Production adapter manifest và parameter registry do application composition cung cấp."}
-                </p>
-                <div style={{ ...mutedStyle, marginTop: 8 }}>
-                  {runtimeInitialization.localDev ? (
-                    "P4 validation: not-run trong Local/Dev profile."
-                  ) : (
-                    <>
-                      P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")} ·{" "}
-                      {preflight.checks[4].ready
-                        ? "source-bound available"
-                        : "chưa provision"}
-                    </>
-                  )}
-                </div>
-              </section>
-              {!runtimeInitialization.localDev && (
-                <section style={cardStyle}>
-                  <div style={{ fontWeight: 700, marginBottom: 8 }}>
-                    3. Production readiness
-                  </div>
-                  <div
-                    role="status"
-                    aria-label={
-                      preflight.ready
-                        ? "Production preflight ready"
-                        : "Production preflight incomplete"
-                    }
-                    style={{
-                      color: preflight.ready ? "#86efac" : "#fbbf24",
-                      fontWeight: 700,
-                      fontSize: 13,
-                      marginBottom: 8,
-                    }}
-                  >
-                    {preflight.ready
-                      ? "READY"
-                      : `INCOMPLETE · ${preflight.blockers.length} item(s)`}
-                  </div>
-                  <div style={{ display: "grid", gap: 8 }}>
-                    {preflight.checks.map((check) => (
-                      <div
-                        key={check.id}
-                        style={{
-                          display: "flex",
-                          alignItems: "flex-start",
-                          gap: 8,
-                          fontSize: 12,
-                        }}
-                      >
-                        <span
-                          aria-hidden="true"
-                          style={{ color: check.ready ? "#86efac" : "#fbbf24" }}
-                        >
-                          {check.ready ? "✓" : "●"}
-                        </span>
-                        <div>
-                          <div>{check.label}</div>
-                          {!check.ready && (
-                            <div style={{ color: "#fbbf24", marginTop: 2 }}>
-                              {check.blocker}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-              <div
+            {(error || runtimeInitialization.error) && (
+              <p
+                role="alert"
                 style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 10,
-                  flexWrap: "wrap",
+                  color: "#fca5a5",
+                  fontSize: 12,
+                  overflowWrap: "anywhere",
                 }}
               >
-                {runtimeInitialization.localDev && (
-                  <button
-                    type="button"
-                    style={{
-                      ...actionStyle,
-                      background: "#14532d",
-                      borderColor: "#4ade80",
-                    }}
-                    disabled={running || !runtimeInitialization.runtime}
-                    onClick={() => void runLocalDev()}
-                  >
-                    {running
-                      ? "Đang chạy Local/Dev…"
-                      : "Run Local/Dev · Demo fixture"}
-                  </button>
-                )}
-                {!runtimeInitialization.localDev && (
-                  <button
-                    type="button"
-                    style={actionStyle}
-                    disabled={
-                      !preflight.ready ||
-                      !onRunProduction ||
-                      running ||
-                      !runtimeInitialization.runtime
-                    }
-                    onClick={() => void runProduction()}
-                  >
-                    {running ? "Đang chạy…" : "Run production"}
-                  </button>
-                )}
-                <span style={mutedStyle}>
-                  {runtimeInitialization.localDev
-                    ? "Local/Dev không phụ thuộc Production preflight; dữ liệu demo được lưu trong kho riêng."
-                    : "Production cần preflight facts và application-owned execution callback."}
-                </span>
-              </div>
-            </div>
-          )}
+                {error || runtimeInitialization.error}
+              </p>
+            )}
 
-          {activeTab === "progress" && (
-            <section style={{ display: "grid", gap: 10 }}>
-              <section style={cardStyle}>
-                <div style={{ fontWeight: 700, marginBottom: 8 }}>
-                  Trạng thái thực thi
-                </div>
-                {selectedRun ? (
-                  <>
-                    <div style={{ fontSize: 14, fontWeight: 700 }}>
-                      {selectedRun.experimentId}
-                    </div>
-                    <div style={{ marginTop: 8 }}>
-                      Run: <strong>{statusLabel(selectedRun.status)}</strong>
-                    </div>
-                    {pipeline && (
-                      <div style={{ ...mutedStyle, marginTop: 5 }}>
-                        Pipeline: {pipeline.status} · Evidence level:{" "}
-                        {pipeline.evidenceLevel}
-                      </div>
-                    )}
-                    <div style={mutedStyle}>
-                      Bắt đầu: {formatDate(selectedRun.startedAt)} · Kết thúc:{" "}
-                      {formatDate(selectedRun.completedAt)}
-                    </div>
-                    <div style={{ ...mutedStyle, marginTop: 8 }}>
-                      Không hiển thị phần trăm giả. Tiến trình chỉ được xác định
-                      từ trạng thái run và stage evidence đã lưu.
-                    </div>
-                  </>
-                ) : (
-                  <p style={mutedStyle}>
-                    Chưa có run record. Chưa có tiến trình thực thi.
-                  </p>
-                )}
-              </section>
-              {pipeline && (
+            {activeTab === "setup" && (
+              <div style={{ display: "grid", gap: 12 }}>
                 <section style={cardStyle}>
-                  <div style={{ fontWeight: 700, marginBottom: 6 }}>
-                    Giới hạn và kết quả pipeline
+                  <div style={{ fontWeight: 700, marginBottom: 5 }}>
+                    1. Research scope & consensus input
                   </div>
-                  {pipeline.limitations.map((limitation, index) => (
-                    <p key={index} style={mutedStyle}>
-                      {limitation}
-                    </p>
-                  ))}
-                  {pipeline.blockingQuarantineIds.length > 0 && (
-                    <p style={{ ...mutedStyle, color: "#fbbf24" }}>
-                      Kỳ bị quarantine:{" "}
-                      {pipeline.blockingQuarantineIds.join(", ")}
+                  <p style={mutedStyle}>
+                    {runtimeInitialization.localDev
+                      ? "Local/Dev chạy bộ consensus fixture tổng hợp có nhãn demo qua CrossSourceConsensusGate; dữ liệu chỉ nằm trong IndexedDB local-dev riêng, không đại diện dữ liệu Production."
+                      : preflight.checks[0].ready
+                        ? "Consensus dataset production đã được khai báo trong preflight."
+                        : "Chưa có production dossier được kết nối."}
+                    {!runtimeInitialization.localDev &&
+                      " Dataset, lottery/region scope, issuer/station catalogue và source evidence được nhận từ integration của ứng dụng."}
+                  </p>
+                  <div style={mutedStyle}>
+                    {runtimeInitialization.localDev
+                      ? "Dataset intake: 16 synthetic Local/Dev draws · consensus gate passed at run time"
+                      : `Dataset intake: ${preflight.checks[0].ready ? "available" : "chưa provision"} · Consensus provenance: ${preflight.checks[1].ready ? "available" : "chưa được cung cấp"}`}
+                  </div>
+                </section>
+                <section style={cardStyle}>
+                  <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                    2. Method & adapter configuration
+                  </div>
+                  <div style={{ ...mutedStyle, marginBottom: 7 }}>
+                    Năm role bắt buộc trong ResearchPipelineAdapters:
+                  </div>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns:
+                        "repeat(auto-fit, minmax(190px, 1fr))",
+                      gap: 7,
+                    }}
+                  >
+                    {REQUIRED_ADAPTERS.map((role) => (
+                      <div
+                        key={role}
+                        style={{
+                          padding: 8,
+                          borderRadius: 7,
+                          background: "rgba(15, 23, 42, 0.75)",
+                          fontSize: 11,
+                        }}
+                      >
+                        <div style={{ fontWeight: 650 }}>{role}</div>
+                        <div
+                          style={{
+                            color:
+                              runtimeInitialization.localDev ||
+                              preflight.checks[5].ready
+                                ? "#86efac"
+                                : "#fbbf24",
+                            marginTop: 3,
+                          }}
+                        >
+                          {runtimeInitialization.localDev
+                            ? "Local/Dev adapter active"
+                            : preflight.checks[5].ready
+                              ? "Manifest available"
+                              : "Chưa được bind Production"}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <p style={{ ...mutedStyle, marginTop: 9 }}>
+                    {runtimeInitialization.localDev
+                      ? "Local/Dev dùng HMM parameter profile cố định dành riêng cho demo; đây không phải model đã duyệt. P4 không chạy trong profile này và được ghi nhận not-run."
+                      : "Production adapter manifest và parameter registry do application composition cung cấp."}
+                  </p>
+                  <div style={{ ...mutedStyle, marginTop: 8 }}>
+                    {runtimeInitialization.localDev ? (
+                      "P4 validation: not-run trong Local/Dev profile."
+                    ) : (
+                      <>
+                        P4 executors: {REQUIRED_P4_EXECUTORS.join(" · ")} ·{" "}
+                        {preflight.checks[4].ready
+                          ? "source-bound available"
+                          : "chưa provision"}
+                      </>
+                    )}
+                  </div>
+                </section>
+                {!runtimeInitialization.localDev && (
+                  <section style={cardStyle}>
+                    <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                      3. Production readiness
+                    </div>
+                    <div
+                      role="status"
+                      aria-label={
+                        preflight.ready
+                          ? "Production preflight ready"
+                          : "Production preflight incomplete"
+                      }
+                      style={{
+                        color: preflight.ready ? "#86efac" : "#fbbf24",
+                        fontWeight: 700,
+                        fontSize: 13,
+                        marginBottom: 8,
+                      }}
+                    >
+                      {preflight.ready
+                        ? "READY"
+                        : `INCOMPLETE · ${preflight.blockers.length} item(s)`}
+                    </div>
+                    <div style={{ display: "grid", gap: 8 }}>
+                      {preflight.checks.map((check) => (
+                        <div
+                          key={check.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "flex-start",
+                            gap: 8,
+                            fontSize: 12,
+                          }}
+                        >
+                          <span
+                            aria-hidden="true"
+                            style={{
+                              color: check.ready ? "#86efac" : "#fbbf24",
+                            }}
+                          >
+                            {check.ready ? "✓" : "●"}
+                          </span>
+                          <div>
+                            <div>{check.label}</div>
+                            {!check.ready && (
+                              <div style={{ color: "#fbbf24", marginTop: 2 }}>
+                                {check.blocker}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )}
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 10,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  {runtimeInitialization.localDev && (
+                    <button
+                      type="button"
+                      style={{
+                        ...actionStyle,
+                        background: "#14532d",
+                        borderColor: "#4ade80",
+                      }}
+                      disabled={running || !runtimeInitialization.runtime}
+                      onClick={() => void runLocalDev()}
+                    >
+                      {running
+                        ? "Đang chạy Local/Dev…"
+                        : "Run Local/Dev · Demo fixture"}
+                    </button>
+                  )}
+                  {!runtimeInitialization.localDev && (
+                    <button
+                      type="button"
+                      style={actionStyle}
+                      disabled={
+                        !preflight.ready ||
+                        !onRunProduction ||
+                        running ||
+                        !runtimeInitialization.runtime
+                      }
+                      onClick={() => void runProduction()}
+                    >
+                      {running ? "Đang chạy…" : "Run production"}
+                    </button>
+                  )}
+                  <span style={mutedStyle}>
+                    {runtimeInitialization.localDev
+                      ? "Local/Dev không phụ thuộc Production preflight; dữ liệu demo được lưu trong kho riêng."
+                      : "Production cần preflight facts và application-owned execution callback."}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {activeTab === "progress" && (
+              <section style={{ display: "grid", gap: 10 }}>
+                <section style={cardStyle}>
+                  <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                    Trạng thái thực thi
+                  </div>
+                  {selectedRun ? (
+                    <>
+                      <div style={{ fontSize: 14, fontWeight: 700 }}>
+                        {selectedRun.experimentId}
+                      </div>
+                      <div style={{ marginTop: 8 }}>
+                        Run: <strong>{statusLabel(selectedRun.status)}</strong>
+                      </div>
+                      {pipeline && (
+                        <div style={{ ...mutedStyle, marginTop: 5 }}>
+                          Pipeline: {pipeline.status} · Evidence level:{" "}
+                          {pipeline.evidenceLevel}
+                        </div>
+                      )}
+                      <div style={mutedStyle}>
+                        Bắt đầu: {formatDate(selectedRun.startedAt)} · Kết thúc:{" "}
+                        {formatDate(selectedRun.completedAt)}
+                      </div>
+                      <div style={{ ...mutedStyle, marginTop: 8 }}>
+                        Không hiển thị phần trăm giả. Tiến trình chỉ được xác
+                        định từ trạng thái run và stage evidence đã lưu.
+                      </div>
+                    </>
+                  ) : (
+                    <p style={mutedStyle}>
+                      Chưa có run record. Chưa có tiến trình thực thi.
                     </p>
                   )}
                 </section>
-              )}
-            </section>
-          )}
-
-          {activeTab === "results" && (
-            <section style={{ display: "grid", gap: 10 }}>
-              <section style={cardStyle}>
-                <div style={{ fontSize: 15, fontWeight: 750 }}>
-                  Số đề xuất và chỉ số phân tích theo thuật toán
-                </div>
-                <p style={{ ...mutedStyle, marginTop: 5 }}>
-                  Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán phát
-                  hành. Chỉ số phân tích được trình bày riêng và không được xem
-                  là số dự báo.
-                </p>
-                {selectedRun && (
-                  <div style={{ ...mutedStyle, marginTop: 5 }}>
-                    {selectedRun.experimentId} ·{" "}
-                    {selectedRun.dataset.lotteryTypeId} /{" "}
-                    {selectedRun.dataset.regionId} ·{" "}
-                    {selectedRun.dataset.drawCount} kỳ
-                  </div>
-                )}
                 {pipeline && (
-                  <div style={{ ...mutedStyle, marginTop: 5 }}>
-                    Pipeline: <strong>{pipeline.status}</strong> · Evidence:{" "}
-                    {pipeline.evidenceLevel}
-                  </div>
+                  <section style={cardStyle}>
+                    <div style={{ fontWeight: 700, marginBottom: 6 }}>
+                      Giới hạn và kết quả pipeline
+                    </div>
+                    {pipeline.limitations.map((limitation, index) => (
+                      <p key={index} style={mutedStyle}>
+                        {limitation}
+                      </p>
+                    ))}
+                    {pipeline.blockingQuarantineIds.length > 0 && (
+                      <p style={{ ...mutedStyle, color: "#fbbf24" }}>
+                        Kỳ bị quarantine:{" "}
+                        {pipeline.blockingQuarantineIds.join(", ")}
+                      </p>
+                    )}
+                  </section>
                 )}
               </section>
+            )}
 
-              <div style={{ overflowX: "auto", ...cardStyle }}>
-                <table
-                  style={{
-                    width: "100%",
-                    borderCollapse: "collapse",
-                    fontSize: 12,
-                  }}
-                >
-                  <thead>
-                    <tr style={{ color: "#cbd5e1", textAlign: "left" }}>
-                      <th
-                        style={{
-                          padding: "9px 8px",
-                          borderBottom: "1px solid rgba(148,163,184,0.3)",
-                        }}
-                      >
-                        Thuật toán
-                      </th>
-                      <th
-                        style={{
-                          padding: "9px 8px",
-                          borderBottom: "1px solid rgba(148,163,184,0.3)",
-                        }}
-                      >
-                        Số đề xuất
-                      </th>
-                      <th
-                        style={{
-                          padding: "9px 8px",
-                          borderBottom: "1px solid rgba(148,163,184,0.3)",
-                        }}
-                      >
-                        Chỉ số phân tích
-                      </th>
-                      <th
-                        style={{
-                          padding: "9px 8px",
-                          borderBottom: "1px solid rgba(148,163,184,0.3)",
-                        }}
-                      >
-                        Trạng thái dữ liệu
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {buildAlgorithmSignalRows(
-                      pipeline?.measurements ??
-                        readPersistedMeasurements(snapshots),
-                      pipeline,
-                    ).map((row) => (
-                      <tr key={row.key} style={{ verticalAlign: "top" }}>
-                        <td
-                          style={{
-                            padding: "10px 8px",
-                            borderBottom: "1px solid rgba(148,163,184,0.18)",
-                            fontWeight: 650,
-                          }}
-                        >
-                          {row.algorithm}
-                        </td>
-                        <td
-                          style={{
-                            padding: "10px 8px",
-                            borderBottom: "1px solid rgba(148,163,184,0.18)",
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          {row.proposedNumbers}
-                        </td>
-                        <td
-                          style={{
-                            padding: "10px 8px",
-                            borderBottom: "1px solid rgba(148,163,184,0.18)",
-                            fontVariantNumeric: "tabular-nums",
-                          }}
-                        >
-                          {row.analysisMetric}
-                        </td>
-                        <td
-                          style={{
-                            padding: "10px 8px",
-                            borderBottom: "1px solid rgba(148,163,184,0.18)",
-                            color: "#cbd5e1",
-                          }}
-                        >
-                          <div>{row.status}</div>
-                          {row.detail && (
-                            <details style={{ marginTop: 5 }}>
-                              <summary
-                                style={{ cursor: "pointer", color: "#93c5fd" }}
-                              >
-                                Giới hạn / diễn giải
-                              </summary>
-                              <p style={mutedStyle}>{row.detail}</p>
-                            </details>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {!selectedRun && (
-                <p style={mutedStyle}>
-                  Chưa có run nghiên cứu được chọn. Hãy mở Research Setup để
-                  chạy quy trình được phép hoặc chọn run trong hồ sơ kỹ thuật.
-                </p>
-              )}
-              {snapshotLoading && <p style={mutedStyle}>Đang đọc snapshots…</p>}
-
-              <details
-                style={cardStyle}
-                aria-label="Hồ sơ kỹ thuật dữ liệu và snapshot"
-              >
-                <summary style={{ cursor: "pointer", fontWeight: 700 }}>
-                  Hồ sơ kỹ thuật · Dataset, snapshot, SHA-256, JSON và lịch sử
-                </summary>
-                <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+            {activeTab === "results" && (
+              <section style={{ display: "grid", gap: 10 }}>
+                <section style={cardStyle}>
+                  <div style={{ fontSize: 15, fontWeight: 750 }}>
+                    Số đề xuất và chỉ số phân tích theo thuật toán
+                  </div>
+                  <p style={{ ...mutedStyle, marginTop: 5 }}>
+                    Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán phát
+                    hành. Chỉ số phân tích được trình bày riêng và không được
+                    xem là số dự báo.
+                  </p>
                   {selectedRun && (
-                    <section>
-                      <div style={{ fontWeight: 650, marginBottom: 5 }}>
-                        Run / Dataset identity
-                      </div>
-                      <div style={mutedStyle}>Run ID: {selectedRun.runId}</div>
-                      <div style={mutedStyle}>
-                        Dataset version: {selectedRun.dataset.datasetVersion}
-                      </div>
-                      <div style={mutedStyle}>
-                        Definition: {selectedRun.dataset.definitionVersion}
-                      </div>
-                      <div style={mutedStyle}>
-                        Dataset hash (SHA-256):{" "}
-                        {selectedRun.dataset.contentHash}
-                      </div>
-                    </section>
-                  )}
-
-                  <section>
-                    <div style={{ fontWeight: 650, marginBottom: 7 }}>
-                      Immutable snapshots · {snapshots.length}
+                    <div style={{ ...mutedStyle, marginTop: 5 }}>
+                      {selectedRun.experimentId} ·{" "}
+                      {selectedRun.dataset.lotteryTypeId} /{" "}
+                      {selectedRun.dataset.regionId} ·{" "}
+                      {selectedRun.dataset.drawCount} kỳ
                     </div>
-                    {snapshots.map((snapshot) => (
-                      <article
-                        key={snapshot.snapshotId}
-                        style={{ ...cardStyle, marginBottom: 8 }}
-                      >
-                        <div
-                          style={{ fontWeight: 650, overflowWrap: "anywhere" }}
+                  )}
+                  {pipeline && (
+                    <div style={{ ...mutedStyle, marginTop: 5 }}>
+                      Pipeline: <strong>{pipeline.status}</strong> · Evidence:{" "}
+                      {pipeline.evidenceLevel}
+                    </div>
+                  )}
+                </section>
+
+                <div style={{ overflowX: "auto", ...cardStyle }}>
+                  <table
+                    style={{
+                      width: "100%",
+                      borderCollapse: "collapse",
+                      fontSize: 12,
+                    }}
+                  >
+                    <thead>
+                      <tr style={{ color: "#cbd5e1", textAlign: "left" }}>
+                        <th
+                          style={{
+                            padding: "9px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.3)",
+                          }}
                         >
-                          {snapshot.snapshotId}
-                        </div>
-                        <div style={mutedStyle}>
-                          SHA-256: {snapshot.contentHash}
-                        </div>
-                        <div style={mutedStyle}>
-                          Tạo lúc: {formatDate(snapshot.createdAt)}
-                        </div>
-                        <details style={{ marginTop: 6 }}>
-                          <summary style={{ cursor: "pointer" }}>
-                            Xem JSON payload
-                          </summary>
-                          <pre
+                          Thuật toán
+                        </th>
+                        <th
+                          style={{
+                            padding: "9px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.3)",
+                          }}
+                        >
+                          Số đề xuất
+                        </th>
+                        <th
+                          style={{
+                            padding: "9px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.3)",
+                          }}
+                        >
+                          Chỉ số phân tích
+                        </th>
+                        <th
+                          style={{
+                            padding: "9px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.3)",
+                          }}
+                        >
+                          Trạng thái dữ liệu
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {buildAlgorithmSignalRows(
+                        pipeline?.measurements ??
+                          readPersistedMeasurements(snapshots),
+                        pipeline,
+                      ).map((row) => (
+                        <tr key={row.key} style={{ verticalAlign: "top" }}>
+                          <td
                             style={{
-                              whiteSpace: "pre-wrap",
-                              overflowWrap: "anywhere",
-                              fontSize: 10,
+                              padding: "10px 8px",
+                              borderBottom: "1px solid rgba(148,163,184,0.18)",
+                              fontWeight: 650,
+                            }}
+                          >
+                            {row.algorithm}
+                          </td>
+                          <td
+                            style={{
+                              padding: "10px 8px",
+                              borderBottom: "1px solid rgba(148,163,184,0.18)",
+                              fontVariantNumeric: "tabular-nums",
+                            }}
+                          >
+                            {row.proposedNumbers}
+                          </td>
+                          <td
+                            style={{
+                              padding: "10px 8px",
+                              borderBottom: "1px solid rgba(148,163,184,0.18)",
+                              fontVariantNumeric: "tabular-nums",
+                            }}
+                          >
+                            {row.analysisMetric}
+                          </td>
+                          <td
+                            style={{
+                              padding: "10px 8px",
+                              borderBottom: "1px solid rgba(148,163,184,0.18)",
                               color: "#cbd5e1",
                             }}
                           >
-                            {JSON.stringify(snapshot.payload, null, 2)}
-                          </pre>
-                        </details>
-                      </article>
-                    ))}
-                    {selectedRun &&
-                      !snapshotLoading &&
-                      snapshots.length === 0 && (
+                            <div>{row.status}</div>
+                            {row.detail && (
+                              <details style={{ marginTop: 5 }}>
+                                <summary
+                                  style={{
+                                    cursor: "pointer",
+                                    color: "#93c5fd",
+                                  }}
+                                >
+                                  Giới hạn / diễn giải
+                                </summary>
+                                <p style={mutedStyle}>{row.detail}</p>
+                              </details>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {!selectedRun && (
+                  <p style={mutedStyle}>
+                    Chưa có run nghiên cứu được chọn. Hãy mở Research Setup để
+                    chạy quy trình được phép hoặc chọn run trong hồ sơ kỹ thuật.
+                  </p>
+                )}
+                {snapshotLoading && (
+                  <p style={mutedStyle}>Đang đọc snapshots…</p>
+                )}
+
+                <details
+                  style={cardStyle}
+                  aria-label="Hồ sơ kỹ thuật dữ liệu và snapshot"
+                >
+                  <summary style={{ cursor: "pointer", fontWeight: 700 }}>
+                    Hồ sơ kỹ thuật · Dataset, snapshot, SHA-256, JSON và lịch sử
+                  </summary>
+                  <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
+                    {selectedRun && (
+                      <section>
+                        <div style={{ fontWeight: 650, marginBottom: 5 }}>
+                          Run / Dataset identity
+                        </div>
+                        <div style={mutedStyle}>
+                          Run ID: {selectedRun.runId}
+                        </div>
+                        <div style={mutedStyle}>
+                          Dataset version: {selectedRun.dataset.datasetVersion}
+                        </div>
+                        <div style={mutedStyle}>
+                          Definition: {selectedRun.dataset.definitionVersion}
+                        </div>
+                        <div style={mutedStyle}>
+                          Dataset hash (SHA-256):{" "}
+                          {selectedRun.dataset.contentHash}
+                        </div>
+                      </section>
+                    )}
+
+                    <section>
+                      <div style={{ fontWeight: 650, marginBottom: 7 }}>
+                        Immutable snapshots · {snapshots.length}
+                      </div>
+                      {snapshots.map((snapshot) => (
+                        <article
+                          key={snapshot.snapshotId}
+                          style={{ ...cardStyle, marginBottom: 8 }}
+                        >
+                          <div
+                            style={{
+                              fontWeight: 650,
+                              overflowWrap: "anywhere",
+                            }}
+                          >
+                            {snapshot.snapshotId}
+                          </div>
+                          <div style={mutedStyle}>
+                            SHA-256: {snapshot.contentHash}
+                          </div>
+                          <div style={mutedStyle}>
+                            Tạo lúc: {formatDate(snapshot.createdAt)}
+                          </div>
+                          <details style={{ marginTop: 6 }}>
+                            <summary style={{ cursor: "pointer" }}>
+                              Xem JSON payload
+                            </summary>
+                            <pre
+                              style={{
+                                whiteSpace: "pre-wrap",
+                                overflowWrap: "anywhere",
+                                fontSize: 10,
+                                color: "#cbd5e1",
+                              }}
+                            >
+                              {JSON.stringify(snapshot.payload, null, 2)}
+                            </pre>
+                          </details>
+                        </article>
+                      ))}
+                      {selectedRun &&
+                        !snapshotLoading &&
+                        snapshots.length === 0 && (
+                          <p style={mutedStyle}>
+                            Run này chưa có immutable snapshot.
+                          </p>
+                        )}
+                    </section>
+
+                    <section>
+                      <div style={{ fontWeight: 650, marginBottom: 7 }}>
+                        Lịch sử run · 50 bản ghi gần nhất
+                      </div>
+                      {!runs.length && (
                         <p style={mutedStyle}>
-                          Run này chưa có immutable snapshot.
+                          {loading
+                            ? "Đang đọc lịch sử…"
+                            : "Chưa có run được lưu trong hồ sơ trình duyệt này."}
                         </p>
                       )}
-                  </section>
-
-                  <section>
-                    <div style={{ fontWeight: 650, marginBottom: 7 }}>
-                      Lịch sử run · 50 bản ghi gần nhất
-                    </div>
-                    {!runs.length && (
-                      <p style={mutedStyle}>
-                        {loading
-                          ? "Đang đọc lịch sử…"
-                          : "Chưa có run được lưu trong hồ sơ trình duyệt này."}
-                      </p>
-                    )}
-                    {runs.map((run) => (
-                      <button
-                        key={run.runId}
-                        type="button"
-                        onClick={() => void selectRun(run.runId)}
-                        aria-pressed={selectedRunId === run.runId}
-                        style={{
-                          ...cardStyle,
-                          display: "block",
-                          width: "100%",
-                          marginBottom: 7,
-                          textAlign: "left",
-                          color: "#e5e7eb",
-                          cursor: "pointer",
-                          borderColor:
-                            selectedRunId === run.runId
-                              ? "#60a5fa"
-                              : "rgba(148,163,184,0.22)",
-                        }}
-                      >
-                        <strong>{run.experimentId}</strong>
-                        <div style={mutedStyle}>
-                          {run.dataset.lotteryTypeId} / {run.dataset.regionId} ·{" "}
-                          {run.dataset.drawCount} kỳ · {statusLabel(run.status)}
-                        </div>
-                        <div style={mutedStyle}>
-                          {formatDate(run.createdAt)}
-                        </div>
-                      </button>
-                    ))}
-                  </section>
-                </div>
-              </details>
-            </section>
-          )}
+                      {runs.map((run) => (
+                        <button
+                          key={run.runId}
+                          type="button"
+                          onClick={() => void selectRun(run.runId)}
+                          aria-pressed={selectedRunId === run.runId}
+                          style={{
+                            ...cardStyle,
+                            display: "block",
+                            width: "100%",
+                            marginBottom: 7,
+                            textAlign: "left",
+                            color: "#e5e7eb",
+                            cursor: "pointer",
+                            borderColor:
+                              selectedRunId === run.runId
+                                ? "#60a5fa"
+                                : "rgba(148,163,184,0.22)",
+                          }}
+                        >
+                          <strong>{run.experimentId}</strong>
+                          <div style={mutedStyle}>
+                            {run.dataset.lotteryTypeId} / {run.dataset.regionId}{" "}
+                            · {run.dataset.drawCount} kỳ ·{" "}
+                            {statusLabel(run.status)}
+                          </div>
+                          <div style={mutedStyle}>
+                            {formatDate(run.createdAt)}
+                          </div>
+                        </button>
+                      ))}
+                    </section>
+                  </div>
+                </details>
+              </section>
+            )}
           </main>
         </section>
       )}

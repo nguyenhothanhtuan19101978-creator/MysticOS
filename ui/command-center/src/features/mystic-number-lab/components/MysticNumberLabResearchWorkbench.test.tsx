@@ -189,7 +189,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     fireEvent.click(launcher);
 
     const dialog = getByRole("dialog", {
-      name: "Mystic Number Lab Research Workbench",
+      name: "Mystic Number Lab",
     }) as HTMLElement;
     expect(dialog.getAttribute("aria-modal")).toBe("true");
     expect(dialog.style.position).toBe("fixed");
