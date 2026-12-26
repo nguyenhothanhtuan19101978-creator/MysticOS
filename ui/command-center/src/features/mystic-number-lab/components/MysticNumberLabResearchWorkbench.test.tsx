@@ -3,6 +3,7 @@ import { fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
+import type { ResearchPipelineResult } from "../research/ResearchPipelineOrchestrator";
 import type { MysticNumberLabResearchRuntime } from "../research/MysticNumberLabResearchRuntime";
 import {
   MysticNumberLabResearchWorkbench,
@@ -64,9 +65,78 @@ const snapshot = {
   payload: { stage: "p3_measurement", observation: "persisted" },
 } as ExperimentSnapshot;
 
+const pipeline = {
+  datasetId: "local-dev-dataset",
+  datasetContentHash: run.dataset.contentHash,
+  status: "partial",
+  evidenceLevel: "raw_measurement",
+  measurements: {
+    csi: [
+      {
+        stationId: "station-local-dev",
+        tierId: "special",
+        result: {
+          status: "provisional",
+          score: 0.72,
+          componentVector: {
+            symbolicEntropy: {
+              rawValue: 4.25,
+              normalizedValue: 0.72,
+              sampleSize: 16,
+              methodId: "empirical-shannon-entropy",
+              methodVersion: "1.0.0",
+              normalization: "divide-by-log2-declared-alphabet-size",
+              provenance: {},
+            },
+            graphTopology: {
+              rawValue: 0.31,
+              normalizedValue: 0.31,
+              sampleSize: 16,
+              methodId: "same-draw-undirected-weighted-cooccurrence",
+              methodVersion: "1.0.0",
+              normalization: "average-local-clustering-already-bounded-0-to-1",
+              provenance: {},
+            },
+          },
+          limitations: ["Descriptive-only test fixture."],
+        },
+      },
+    ],
+    tir: {
+      status: "not_scored",
+      methodId: "topological-information-resonance",
+      methodVersion: "0.1.0",
+      gatePassed: false,
+      singleLensExcursion: false,
+      unavailableLenses: ["information", "network", "dynamics"],
+      configuration: {},
+      limitations: ["Null calibration is not run in this fixture."],
+    },
+    hmm: [
+      {
+        stationId: "station-local-dev",
+        tierId: "special",
+        parameterSource: "externally-specified",
+        parameterSetId: "external-hmm-special",
+        parameterSetVersion: "1.0.0",
+        inference: {
+          observationCount: 16,
+          stateCount: 2,
+          logLikelihood: -31.5,
+        },
+        decoding: { statePath: [0, 1], pathLogProbability: -32.1 },
+      },
+    ],
+    limitations: ["Synthetic Local/Dev result."],
+  },
+  validation: { null: null, walkForward: null, conformal: null },
+  blockingQuarantineIds: [],
+  limitations: ["This fixture is not Production evidence."],
+} as unknown as ResearchPipelineResult;
+
 const execution = {
   run,
-  pipeline: null,
+  pipeline,
   snapshots: [snapshot],
   error: null,
 };
@@ -150,7 +220,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
       ),
     );
     fireEvent.click(
-      getByRole("button", { name: "Mystic Number Lab · Research" }),
+      getByRole("button", { name: /Mystic Number Lab/ }),
     );
     const localRun = getByRole("button", {
       name: "Run Local/Dev · Demo fixture",
@@ -174,8 +244,11 @@ describe("MysticNumberLabResearchWorkbench", () => {
       createElement(MysticNumberLabResearchWorkbench),
     );
 
+    expect(
+      getByRole("button", { name: /DEMO \/ 16 kỳ/ }),
+    ).toBeTruthy();
     fireEvent.click(
-      getByRole("button", { name: "Mystic Number Lab · Research" }),
+      getByRole("button", { name: /Mystic Number Lab/ }),
     );
     expect(
       getByText(/Local\/Dev chạy bộ consensus fixture tổng hợp/),
@@ -192,6 +265,15 @@ describe("MysticNumberLabResearchWorkbench", () => {
 
     await waitFor(() => expect(mocks.createLocalDevRun).toHaveBeenCalledOnce());
     await waitFor(() => expect(mocks.execute).toHaveBeenCalledOnce());
+    expect(getByText("Dự đoán / Tín hiệu theo từng thuật toán")).toBeTruthy();
+    expect(getByText("0.720 / 1.000")).toBeTruthy();
+    expect(getByText("NOT SCORED")).toBeTruthy();
+    expect(getByText(/tham số được cung cấp từ bên ngoài/)).toBeTruthy();
+    expect(
+      getByText("DEMO / 16 KỲ DỮ LIỆU TỔNG HỢP — KHÔNG PHẢI DỮ LIỆU THỰC"),
+    ).toBeTruthy();
+    expect(getByText("CHƯA ĐỦ DỮ LIỆU")).toBeTruthy();
+
     fireEvent.click(getByRole("button", { name: "Tiến trình" }));
     expect(getByText("regional-consensus-study")).toBeTruthy();
 
@@ -214,7 +296,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     );
 
     fireEvent.click(
-      getByRole("button", { name: "Mystic Number Lab · Research" }),
+      getByRole("button", { name: /Mystic Number Lab/ }),
     );
     expect(getByText("READY")).toBeTruthy();
     const productionRun = getByRole("button", { name: "Run production" });
@@ -236,7 +318,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     );
 
     fireEvent.click(
-      getByRole("button", { name: "Mystic Number Lab · Research" }),
+      getByRole("button", { name: /Mystic Number Lab/ }),
     );
     await waitFor(() =>
       expect(mocks.listSnapshots).toHaveBeenCalledWith(run.runId),
@@ -246,10 +328,13 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(getByText("Đang chạy")).toBeTruthy();
 
     fireEvent.click(getByRole("button", { name: "Kết quả" }));
+    const dossierSummary = getByText(
+      /Hồ sơ kỹ thuật · Dataset, snapshot, SHA-256, JSON và lịch sử/i,
+    );
+    expect(dossierSummary.closest("details")?.open).toBe(false);
+    fireEvent.click(dossierSummary);
     await waitFor(() => expect(getByText(snapshot.snapshotId)).toBeTruthy());
     expect(getByText(new RegExp(snapshot.contentHash))).toBeTruthy();
-
-    fireEvent.click(getByRole("button", { name: "Lịch sử" }));
     expect(getByText(run.experimentId)).toBeTruthy();
 
     unmount();
