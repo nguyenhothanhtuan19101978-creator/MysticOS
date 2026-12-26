@@ -66,7 +66,7 @@ export interface P3MeasurementAdapterBundle {
     /** One independent HMM result per station/tier sequence; never concatenate tiers. */
     readonly hmm: readonly P3CategoricalHMMMeasurement[];
     /** One independent categorical MSSA reconstruction for every station/tier stream. */
-    readonly mssa: readonly P3CategoricalMSSAMeasurement[];
+    readonly mssa?: readonly P3CategoricalMSSAMeasurement[];
     readonly limitations: readonly string[];
 }
 
