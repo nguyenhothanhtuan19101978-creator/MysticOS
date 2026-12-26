@@ -198,12 +198,25 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(dialog.style.height).toBe("100dvh");
     expect(dialog.style.display).toBe("flex");
     expect(document.body.style.overflow).toBe("hidden");
-    expect(document.activeElement).toBe(
-      getByRole("button", { name: "Đóng" }),
-    );
+    const closeButton = getByRole("button", { name: "Đóng" });
+    expect(document.activeElement).toBe(closeButton);
+
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(closeButton);
+
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(closeButton);
 
     fireEvent.keyDown(document, { key: "Escape" });
 
+    expect(queryByRole("dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe(originalOverflow);
+    expect(document.activeElement).toBe(launcher);
+
+    fireEvent.click(launcher);
+    expect(getByRole("dialog")).toBeTruthy();
+    fireEvent.click(getByRole("button", { name: "Đóng" }));
     expect(queryByRole("dialog")).toBeNull();
     expect(document.body.style.overflow).toBe(originalOverflow);
     expect(document.activeElement).toBe(launcher);
