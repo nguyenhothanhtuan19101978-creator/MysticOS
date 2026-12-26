@@ -72,7 +72,7 @@ function formatDate(value: string): string {
 }
 
 export function MysticNumberLabRunArchiveFeature() {
-  const [open, setOpen] = useState(false);
+  const archiveDetailsRef = useRef<HTMLDetailsElement | null>(null);
   const [runs, setRuns] = useState<readonly ExperimentRunRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [exportingRunId, setExportingRunId] = useState<string | null>(null);
@@ -211,20 +211,22 @@ export function MysticNumberLabRunArchiveFeature() {
 
   return (
     <>
-      <button
-        type="button"
-        style={launcherStyle}
-        aria-expanded={open}
-        aria-controls="mnl-run-archive-panel"
-        onClick={() => {
-          const nextOpen = !open;
-          setOpen(nextOpen);
-          if (nextOpen) void refreshHistory();
+      <details
+        ref={archiveDetailsRef}
+        style={{
+          position: "fixed",
+          left: 24,
+          bottom: 88,
+          zIndex: 50,
+          pointerEvents: "auto",
+        }}
+        onToggle={(event) => {
+          if (event.currentTarget.open) void refreshHistory();
         }}
       >
-        Mystic Number Lab · Archive
-      </button>
-      {open && (
+        <summary style={{ ...launcherStyle, listStyle: "none" }}>
+          Hồ sơ kỹ thuật · Lịch sử & Archive
+        </summary>
         <section
           id="mnl-run-archive-panel"
           role="dialog"
@@ -259,7 +261,11 @@ export function MysticNumberLabRunArchiveFeature() {
               <button
                 type="button"
                 style={actionStyle}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  if (archiveDetailsRef.current) {
+                    archiveDetailsRef.current.open = false;
+                  }
+                }}
                 aria-label="Đóng"
               >
                 Đóng
@@ -392,7 +398,7 @@ export function MysticNumberLabRunArchiveFeature() {
             nguyên.
           </p>
         </section>
-      )}
+      </details>
     </>
   );
 }
