@@ -1,7 +1,7 @@
 import { createConnection, type Socket } from "node:net";
 
 const PIPE_PATH_PATTERN =
-  /^\\\\\\.\\pipe\\MysticOS\.LotteryEvidenceCapture\.WorkerCommand\.v1\.[A-Za-z0-9-]{16,64}$/;
+  /^\\\\\.\\pipe\\MysticOS\.LotteryEvidenceCapture\.WorkerCommand\.v1\.[A-Za-z0-9-]{16,64}$/;
 
 export function connectWindowsWorkerCommandPipe(
   pipePath: string,
