@@ -102,7 +102,9 @@ describe("P5 verified snapshot archive export", () => {
     it("reports save acceptance without claiming independent read-back", async () => {
         const archive = await makeArchive();
         const save = vi.fn().mockResolvedValue({
-            method: "download" as const, fileName: "test.mnl-archive.json"
+            method: "download" as const,
+            fileName: "test.mnl-archive.json",
+            readBackVerified: false
         });
         const result = await exportVerifiedSnapshotArchive(archive, save);
         expect(save).toHaveBeenCalledOnce();
@@ -114,7 +116,8 @@ describe("P5 verified snapshot archive export", () => {
             archiveId: archive.archiveId,
             runId,
             contentHash: archive.contentHash,
-            method: "download"
+            method: "download",
+            readBackVerified: false
         });
         expect(result.byteLength).toBeGreaterThan(0);
     });
