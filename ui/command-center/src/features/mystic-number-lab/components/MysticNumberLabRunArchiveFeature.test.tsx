@@ -102,7 +102,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
       };
     });
 
-    const { getByRole, getByText, unmount } = render(
+    const { getByText, unmount } = render(
       createElement(
         StrictMode,
         null,
@@ -180,7 +180,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
 
   it("does not offer archive export for a non-terminal run", async () => {
     mocks.listRuns.mockResolvedValue([activeRun]);
-    const { getByRole, getByText, queryByRole } = render(
+    const { getByText, queryByRole } = render(
       createElement(MysticNumberLabRunArchiveFeature),
     );
 
