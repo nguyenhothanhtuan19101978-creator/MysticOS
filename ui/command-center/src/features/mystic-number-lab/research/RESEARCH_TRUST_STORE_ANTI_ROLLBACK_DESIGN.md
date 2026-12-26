@@ -1372,3 +1372,105 @@ EK and parses under Windows/OpenSSL. Manufacturer signature chain and CRL
 status remain unverified. The strict DER parser interoperability anomaly
 must be resolved before selecting a production certificate verifier. No
 NV provisioning or TPM mutation has occurred.
+
+
+### 10.35 P5.9.33 — dynamic TGL chain payload parsed
+
+The exact 1978-byte payload read from NV index `0x01C00100` has SHA-256:
+
+`49035B5A2027B9A3FDC7B745A84C75E1E3791185F1A25767F93A0053F628A20D`
+
+The concatenated DER payload splits exactly into three certificates at ASN.1
+SEQUENCE boundaries, with no trailing bytes:
+
+| Payload order | DER bytes | Subject | Issuer |
+|---|---:|---|---|
+| 1 | 708 | `CN=CSME TGL ROM CA` | `OU=On Die CSME P_TGL 00002004 Issuing CA, CN=www.intel.com` |
+| 2 | 631 | `CN=CSME TGL SVN01 Kernel CA` | `CN=CSME TGL ROM CA` |
+| 3 | 639 | `CN=CSME TGL PTT  01SVN` | `CN=CSME TGL SVN01 Kernel CA` |
+
+Total: 708 + 631 + 639 = 1978 bytes.
+
+All three use ECDSA with SHA-384 and are valid from 2021/2019 through
+2049-12-31. Subject Key Identifiers / Authority Key Identifiers establish
+the expected adjacency:
+
+- Certificate 2 AKI equals Certificate 1 SKI.
+- Certificate 3 AKI equals Certificate 2 SKI.
+- The EK leaf certificate AKI (from the leaf's supplied OpenSSL output)
+  equals Certificate 3 SKI.
+
+OpenSSL signature verification using each preceding dynamic certificate as
+the explicitly supplied verification issuer succeeded for:
+- Certificate 2 signed by Certificate 1.
+- Certificate 3 signed by Certificate 2.
+
+The leaf signature has not yet been independently verified against
+Certificate 3 in this checkpoint. Chain text relationship and AKI/SKI
+matching alone do not replace signature verification.
+
+The first dynamic certificate's Authority Information Access points to the
+TGL-specific static issuing CA:
+`https://tsci.intel.com/content/OnDieCA/certs/TGL_00002004_OnDie_CA.cer`.
+Its CRL distribution point is:
+`https://tsci.intel.com/content/OnDieCA/crls/TGL_00002004_OnDie_CA.crl`.
+
+**Important chain correction:** this device is Intel TGL (Tiger Lake), not
+the MCC branch used in the third-party tpm2-verifier Intel example. The
+MCC-specific static issuer `MCC_00001881_OnDie_CA.cer` must not be inserted
+as the issuer of this device's ROM CA. The correct device-specific static
+issuer is `TGL_00002004_OnDie_CA.cer`. The common upper chain still points
+through Intel's OnDie CA CSME Intermediate and OnDie CA Root, to be retrieved
+and pinned/validated separately.
+
+### 10.36 P5.9.34 — chain validation execution gate
+
+The remaining chain validation must use the device-correct TGL static issuer,
+not the MCC issuer example. Retrieve these public objects from their
+certificate-declared Intel HTTPS locations:
+
+- `TGL_00002004_OnDie_CA.cer` (AIA of dynamic ROM CA);
+- `OnDie_CA_CSME_Intermediate.cer`;
+- `OnDie_CA_RootCA_Certificate.cer`.
+
+Check the SHA-256 of the OnDie root against an independently established
+Intel root fingerprint before treating it as a trust anchor. The third-party
+tpm2-verifier vendor store currently documents
+`BEB40BB7507B33967226AA80E084749FBB6593893C642E818D682E9A8D07FC24`
+for that root, retrieved 2026-10-10; this is corroborating data, not itself
+an Intel signature or sufficient trust establishment.
+
+Retrieve and verify signatures, issuer relationships, freshness and revocation
+for the relevant CRLs:
+- `TGL_00002004_OnDie_CA.crl` for the TGL ROM certificate;
+- `OnDie_CA_CSME_Indirect.crl` for the indirect per-device CSME chain,
+  signed by the CSME Intermediate CA (the CRL issuer);
+- `OnDie_CA.crl` for certificates issued by the common OnDie root/upper CA
+  hierarchy, as applicable to the actual issuer certificates.
+
+OpenSSL verification must enable extended/indirect CRL handling. Do not use
+a CRL merely because its URL is present; verify the CRL signature under the
+CRL issuer and enforce thisUpdate/nextUpdate freshness. The validation must
+also independently verify the EK leaf signature under the TGL PTT CA
+certificate, all three dynamic intermediate signatures, the TGL static CA
+signature, CSME Intermediate signature, and root self-signature/identity.
+
+The exact leaf certificate bytes must be used. A strict DER parser's
+`EncodedDefault` rejection remains a known interoperability anomaly; do not
+rewrite the original DER before signature verification. OpenSSL's successful
+parse does not, by itself, establish that every strict DER parser will accept
+the object.
+
+No manufacturer chain or CRL verification is claimed complete yet.
+P5.9.34 requires locally available exact certificate/CRL bytes and a
+separately justified root pin. No TPM command is required for certificate
+chain verification; no further TPM reads or mutations are authorized or
+needed for this checkpoint.
+
+### 10.37 Production status
+
+**Production remains LOCKED.** P5.9.33 confirms exact parsing of the
+three TGL-specific dynamic intermediate certificates and two internal
+signature links. The leaf signature, TGL static issuer, common Intel chain,
+trust-anchor pin, and all applicable CRLs remain to be verified. EK
+manufacturer trust is not yet accepted.
