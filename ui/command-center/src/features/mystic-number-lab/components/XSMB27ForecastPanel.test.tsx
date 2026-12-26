@@ -68,6 +68,7 @@ describe("XSMB27ForecastPanel", () => {
     expect(getByText("3. Bạch thủ lô")).toBeTruthy();
     expect(getByText("4. Song thủ lô")).toBeTruthy();
     expect(getAllByRole("row").length).toBeGreaterThan(32);
+    expect(getAllByRole("row").filter((row) => row.textContent?.includes("Phân tích phổ kỳ dị đa kênh (MSSA)")).length).toBe(4);
     expect(getAllByRole("cell").length).toBeGreaterThan(32);
     expect(
       getAllByRole("row").filter((row) =>
@@ -96,7 +97,7 @@ describe("XSMB27ForecastPanel", () => {
     const proposedCells = Array.from(
       container.querySelectorAll('[data-field="proposed-number"]'),
     );
-    expect(proposedCells.length).toBe(32);
+    expect(proposedCells.length).toBe(36);
     expect(
       proposedCells.filter(
         (cell) => cell.textContent === "Chưa phát hành dự báo",
