@@ -179,6 +179,36 @@ describe("MysticNumberLabResearchWorkbench", () => {
     });
   });
 
+  it("opens the workbench as a full-screen accessible workspace and closes with Escape", () => {
+    const originalOverflow = document.body.style.overflow;
+    const { getByRole, queryByRole } = render(
+      createElement(MysticNumberLabResearchWorkbench),
+    );
+    const launcher = getByRole("button", { name: /Mystic Number Lab/ });
+
+    fireEvent.click(launcher);
+
+    const dialog = getByRole("dialog", {
+      name: "Mystic Number Lab Research Workbench",
+    }) as HTMLElement;
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(dialog.style.position).toBe("fixed");
+    expect(dialog.style.inset).toBe("0px");
+    expect(dialog.style.width).toBe("100vw");
+    expect(dialog.style.height).toBe("100dvh");
+    expect(dialog.style.display).toBe("flex");
+    expect(document.body.style.overflow).toBe("hidden");
+    expect(document.activeElement).toBe(
+      getByRole("button", { name: "Đóng" }),
+    );
+
+    fireEvent.keyDown(document, { key: "Escape" });
+
+    expect(queryByRole("dialog")).toBeNull();
+    expect(document.body.style.overflow).toBe(originalOverflow);
+    expect(document.activeElement).toBe(launcher);
+  });
+
   it("creates a fresh runtime when React replays the effect lifecycle", async () => {
     vi.stubEnv("DEV", true);
     const instances: Array<{ closed: boolean }> = [];
