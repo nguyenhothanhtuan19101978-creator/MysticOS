@@ -9,7 +9,6 @@ import {
   resolve,
   sep,
 } from "node:path";
-import { FileSystemLotteryEvidenceCaptureImmutableStore } from "./FileSystemLotteryEvidenceCaptureImmutableStore.js";
 import { LotteryEvidenceCaptureHttpsTransport } from "./LotteryEvidenceCaptureHttpsTransport.js";
 import {
   openLotteryEvidenceCaptureQuiescenceHost,
@@ -18,6 +17,7 @@ import {
 } from "./LotteryEvidenceCaptureQuiescenceBootstrap.js";
 import { SqliteLotteryEvidenceCaptureAttemptLedger } from "./SqliteLotteryEvidenceCaptureAttemptLedger.js";
 import { SqliteLotteryEvidenceCaptureAuditSink } from "./SqliteLotteryEvidenceCaptureAuditSink.js";
+import { WindowsObjectPublicationPipeClient } from "./WindowsObjectPublicationPipeClient.js";
 import { LotteryEvidenceCaptureWorker } from "./LotteryEvidenceCaptureWorker.js";
 import { MYSTIC_LOTTERY_EVIDENCE_CAPTURE_MAX_REDIRECTS } from "../../src/features/mystic-number-lab/contracts/LotteryEvidenceCaptureManifestContracts.js";
 import { validateLotteryEvidenceCaptureResolvedAddresses } from "./LotteryEvidenceCaptureNetworkPolicy.js";
@@ -68,7 +68,7 @@ export type LotteryEvidenceCaptureProductionStatus = ReturnType<
 export interface LotteryEvidenceCaptureProductionHost {
   getStatus(): LotteryEvidenceCaptureProductionStatus;
   getStorageCapabilities(): ReturnType<
-    FileSystemLotteryEvidenceCaptureImmutableStore["getDurabilityCapabilities"]
+    WindowsObjectPublicationPipeClient["getDurabilityCapabilities"]
   >;
   captureLotteryEvidence(
     request: unknown,
@@ -436,7 +436,7 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
   readonly coordinatorHost: LotteryEvidenceCaptureQuiescenceHost;
   readonly ledger: SqliteLotteryEvidenceCaptureAttemptLedger;
   readonly audit: SqliteLotteryEvidenceCaptureAuditSink;
-  readonly immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore;
+  readonly immutableStore: WindowsObjectPublicationPipeClient;
   readonly lotteryWorker: LotteryEvidenceCaptureWorker;
   readonly xosombWorker: XosombCaptureExecutionWorker;
 
@@ -444,7 +444,7 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
     coordinatorHost: LotteryEvidenceCaptureQuiescenceHost,
     ledger: SqliteLotteryEvidenceCaptureAttemptLedger,
     audit: SqliteLotteryEvidenceCaptureAuditSink,
-    immutableStore: FileSystemLotteryEvidenceCaptureImmutableStore,
+    immutableStore: WindowsObjectPublicationPipeClient,
     lotteryWorker: LotteryEvidenceCaptureWorker,
     xosombWorker: XosombCaptureExecutionWorker,
   ) {
@@ -558,6 +558,7 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
  */
 export function openLotteryEvidenceCaptureProductionHost(
   value: unknown,
+  options: { readonly objectPublicationPipePath: string },
 ): LotteryEvidenceCaptureProductionHost {
   const config = resolveLotteryEvidenceCaptureProductionConfig(value);
   assertDistinctExistingDatabaseFiles([
@@ -588,8 +589,12 @@ export function openLotteryEvidenceCaptureProductionHost(
       config.auditDatabase,
       dependency,
     );
-    const immutableStore = new FileSystemLotteryEvidenceCaptureImmutableStore(
-      config.objectStoreDirectory,
+    const immutableStore = new WindowsObjectPublicationPipeClient(
+      {
+        pipePath: options.objectPublicationPipePath,
+        maximumObjectBytes: config.source.limits.maxResponseBytes,
+        timeoutMs: config.source.limits.timeoutMs,
+      },
       dependency,
     );
     const now = () => new Date();
