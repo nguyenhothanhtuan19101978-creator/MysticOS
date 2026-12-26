@@ -246,7 +246,18 @@ internal static class WindowsEd25519SignatureVerifier
                 }
             }
         });
-        var manifestBytes = Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"files\":[]}");
+        var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(new
+        {
+            schemaVersion = 1,
+            deploymentId = "smoke-deployment-v1",
+            nodeExecutablePath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "smoke-node.exe")),
+            nodeExecutableSha256 = new string('0', 64),
+            workerBundlePath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "smoke-worker.mjs")),
+            workerBundleSha256 = new string('1', 64),
+            configPath = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "smoke-config.json")),
+            configSha256 = new string('2', 64),
+            workingDirectory = Path.GetFullPath(Path.GetTempPath())
+        });
         var digest = "sha256:" + Convert.ToHexString(SHA256.HashData(manifestBytes)).ToLowerInvariant();
         var signingMessage = Encoding.UTF8.GetBytes(ManifestSigningContext + digest + "\n");
         var privateKey = new Ed25519PrivateKeyParameters(Convert.FromHexString(privateSeedHex), 0);
@@ -267,7 +278,9 @@ internal static class WindowsEd25519SignatureVerifier
             manifestBytes, attestation, keyring, DateTimeOffset.Parse("2026-12-25T00:00:00.000Z"));
         Console.WriteLine("WINDOWS_ED25519_SIGNED_MANIFEST_POSITIVE=PASS");
 
-        var tamperedManifest = Encoding.UTF8.GetBytes("{\"schemaVersion\":1,\"files\":[{}]}");
+        var tamperedManifest = Encoding.UTF8.GetBytes(
+            Encoding.UTF8.GetString(manifestBytes).Replace(
+                "smoke-deployment-v1", "tampered-deployment-v1", StringComparison.Ordinal));
         try
         {
             VerifySignedDeploymentManifest(
