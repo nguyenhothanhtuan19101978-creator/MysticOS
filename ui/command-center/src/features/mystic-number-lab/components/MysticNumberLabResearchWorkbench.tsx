@@ -1,4 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import {
+  XSMB27ForecastPanel,
+  type XSMB27MethodId,
+  type XSMB27ResearchEvidenceRow,
+  type XSMB27SelectedRun,
+} from "./XSMB27ForecastPanel";
 import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
 import { createMysticNumberLabResearchRuntime } from "../research/MysticNumberLabResearchRuntime";
@@ -164,6 +170,8 @@ function readPersistedMeasurements(
 
 interface AlgorithmSignalRow {
   readonly key: string;
+  readonly methodId?: XSMB27MethodId;
+  readonly tierId?: string;
   readonly algorithm: string;
   readonly proposedNumbers: string;
   readonly analysisMetric: string;
@@ -245,14 +253,16 @@ function buildAlgorithmSignalRows(
     rows.push(
       {
         key: "csi-unavailable",
-        algorithm: "Chỉ số CSI v1",
+        methodId: "csi",
+        algorithm: "Chỉ số cấu trúc tổng hợp (CSI v1)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
         status: "Không có gói đo lường P3 hợp lệ cho lượt chạy đang chọn.",
       },
       {
         key: "tir-unscored",
-        algorithm: "Chỉ số TIR v0",
+        methodId: "tir",
+        algorithm: "Cộng hưởng thông tin tô-pô (TIR v0)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa chấm điểm",
         status:
@@ -260,7 +270,8 @@ function buildAlgorithmSignalRows(
       },
       {
         key: "hmm-unavailable",
-        algorithm: "Mô hình Markov ẩn (HMM)",
+        methodId: "categorical-hmm",
+        algorithm: "Mô hình Markov ẩn phân loại (HMM)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
         status:
@@ -274,7 +285,9 @@ function buildAlgorithmSignalRows(
       if (entropy) {
         rows.push({
           key: "entropy-" + item.stationId + "-" + item.tierId,
-          algorithm: "Độ hỗn loạn Shannon (Entropy) · " + tier,
+          methodId: "shannon-entropy",
+          tierId: item.tierId,
+          algorithm: "Độ hỗn loạn Shannon (SE) · " + tier,
           proposedNumbers: NO_FORECAST_RELEASED,
           analysisMetric: formatAnalysisNumber(entropy.rawValue) + " bit",
           status:
@@ -288,7 +301,9 @@ function buildAlgorithmSignalRows(
       if (graph) {
         rows.push({
           key: "graph-" + item.stationId + "-" + item.tierId,
-          algorithm: "Đồ thị đồng xuất hiện · " + tier,
+          methodId: "cooccurrence-graph",
+          tierId: item.tierId,
+          algorithm: "Đồ thị đồng xuất hiện (CoG) · " + tier,
           proposedNumbers: NO_FORECAST_RELEASED,
           analysisMetric: formatAnalysisNumber(graph.rawValue),
           status:
@@ -301,7 +316,9 @@ function buildAlgorithmSignalRows(
       const score = item.result.score;
       rows.push({
         key: "csi-" + item.stationId + "-" + item.tierId,
-        algorithm: "Chỉ số CSI v1 · " + tier,
+        methodId: "csi",
+        tierId: item.tierId,
+        algorithm: "Chỉ số cấu trúc tổng hợp (CSI v1) · " + tier,
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric:
           item.result.status === "provisional" &&
@@ -320,7 +337,8 @@ function buildAlgorithmSignalRows(
     if (measurements.csi.length === 0) {
       rows.push({
         key: "csi-empty",
-        algorithm: "Chỉ số CSI v1",
+        methodId: "csi",
+        algorithm: "Chỉ số cấu trúc tổng hợp (CSI v1)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
         status: "Gói đo lường P3 không có dữ liệu CSI cho đài/hạng nào.",
@@ -329,7 +347,8 @@ function buildAlgorithmSignalRows(
 
     rows.push({
       key: "tir-unscored",
-      algorithm: "Chỉ số TIR v0",
+      methodId: "tir",
+      algorithm: "Cộng hưởng thông tin tô-pô (TIR v0)",
       proposedNumbers: NO_FORECAST_RELEASED,
       analysisMetric: "Chưa chấm điểm",
       status:
@@ -344,7 +363,9 @@ function buildAlgorithmSignalRows(
     for (const item of measurements.hmm) {
       rows.push({
         key: "hmm-" + item.stationId + "-" + item.tierId,
-        algorithm: "Mô hình Markov ẩn (HMM) · " + formatTierLabel(item.tierId),
+        methodId: "categorical-hmm",
+        tierId: item.tierId,
+        algorithm: "Mô hình Markov ẩn phân loại (HMM) · " + formatTierLabel(item.tierId),
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric:
           item.inference.observationCount +
@@ -367,7 +388,8 @@ function buildAlgorithmSignalRows(
     if (measurements.hmm.length === 0) {
       rows.push({
         key: "hmm-empty",
-        algorithm: "Mô hình Markov ẩn (HMM)",
+        methodId: "categorical-hmm",
+        algorithm: "Mô hình Markov ẩn phân loại (HMM)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
         status:
@@ -379,22 +401,26 @@ function buildAlgorithmSignalRows(
   if (pipeline) {
     const stages: readonly {
       readonly id: string;
+      readonly methodId: XSMB27MethodId;
       readonly label: string;
       readonly evidence: ValidationStageEvidence | null;
     }[] = [
       {
         id: "null",
-        label: "Kiểm định mô hình rỗng (Null-model)",
+        methodId: "null-model",
+        label: "Kiểm định mô hình rỗng (NMT)",
         evidence: pipeline.validation.null,
       },
       {
         id: "walk-forward",
-        label: "Kiểm định cuốn chiếu (Walk-forward)",
+        methodId: "walk-forward",
+        label: "Kiểm định cuốn chiếu (WFV)",
         evidence: pipeline.validation.walkForward,
       },
       {
         id: "conformal",
-        label: "Kiểm định Conformal",
+        methodId: "conformal",
+        label: "Kiểm định Conformal (CV)",
         evidence: pipeline.validation.conformal,
       },
     ];
@@ -403,6 +429,7 @@ function buildAlgorithmSignalRows(
       const state = evidenceStatus(stage.evidence);
       rows.push({
         key: "validation-" + stage.id,
+        methodId: stage.methodId,
         algorithm: stage.label,
         proposedNumbers: "Không áp dụng",
         analysisMetric: state.result,
