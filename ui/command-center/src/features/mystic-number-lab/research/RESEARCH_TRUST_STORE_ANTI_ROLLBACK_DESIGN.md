@@ -649,3 +649,278 @@ Proceed with a design-only resolution of NVC-03 through NVC-11 for the local/TPM
 ### 10.14 Production status
 
 **Production remains LOCKED.** The accepted local/TPM-only threat-model decision narrows the architecture but does not provision or authorize a TPM NV index, authValue, service identity, ACL, trusted time source, trust root, or Production execution capability.
+
+
+### 10.15 P5.9.26 — bounded local TPM-only provisioning decision sheet
+
+Date: 2026-12-26
+
+Status: **proposal for owner approval only**. The following defaults are
+recommendations for the accepted local/TPM-only threat model. They do not
+authorize TPM provisioning or any TPM-mutating command. External witness
+architecture remains out of scope.
+
+#### NVC-03 — fixed NV handle and public-area identity
+
+**Proposed fixed handle: `0x01B54D4C`.**
+
+- This is within the TCG Owner-assigned unassigned NV range
+  `0x01800000–0x01BFFFFF`. TCG describes this range as Owner-assigned and
+  gives OS/application-specific usage as an example.
+- It is not a globally allocated TCG handle. The local owner is responsible
+  for reserving it for Mystic Number Lab.
+- The P5.9.19 inventory did not report this handle among the 12 existing NV
+  indexes. Re-check the complete NV handle inventory immediately before any
+  DefineSpace attempt.
+- If the handle is occupied, do not select another handle automatically.
+  Stop and obtain a new explicit handle decision.
+- Pin the exact returned NV Name and the complete public area (handle,
+  nameAlg, attributes, authPolicy, dataSize). A changed Name or public area
+  is a hard failure.
+
+The TCG registry states that the TPM does not enforce the conventional
+sub-range allocation; the handle range is an ownership convention and
+requires local namespace management.
+
+#### NVC-04 — defining hierarchy
+
+**Proposed: Owner hierarchy (`TPM_RH_OWNER`), with
+`TPMA_NV_PLATFORMCREATE=CLEAR`.**
+
+Rationale: the proposed handle is in the Owner-assigned range, intended for
+OS/application use. Keep Platform hierarchy authorization out of the
+runtime path.
+
+Provisioning must be performed by a trusted local operator using the
+Owner hierarchy authorization. The application service must never receive
+or persist Owner hierarchy authorization. Runtime service authorization is
+limited to the dedicated NV index authValue.
+
+Precondition: the Owner hierarchy authorization path must be verified and
+controlled before provisioning. If it is unavailable or cannot be protected,
+stop. Do not switch automatically to Platform hierarchy or mutate hierarchy
+authorization as a workaround.
+
+#### NVC-05 — runtime read/increment authorization
+
+**Proposed: `TPMA_NV_AUTHREAD | TPMA_NV_AUTHWRITE`, empty
+`authPolicy`, and a separate non-empty NV index authValue.**
+
+- AUTHREAD permits an authorized runtime read.
+- AUTHWRITE permits USER-role authorization for `TPM2_NV_Increment`.
+- The counter type itself rejects `TPM2_NV_Write`; the runtime contract must
+  expose only read and increment operations.
+- Do not set OWNERREAD, OWNERWRITE, PPREAD, PPWRITE, POLICYREAD, or
+  POLICYWRITE for the runtime service.
+- Do not give the worker process the index authValue or direct TPM increment
+  capability. Keep TPM access behind the trusted service boundary.
+- Use a session authorization implementation reviewed for the local TBS
+  command path; never put the authValue in logs, command arguments, or
+  diagnostics.
+
+One authValue authorizes both the intended read and increment role. The
+service must enforce the higher-level rule that it increments only once for
+each newly accepted manifest transition.
+
+#### NVC-06 — authValue generation and custody
+
+**Proposed: 32 random bytes from the Windows CSPRNG; protected at rest using
+DPAPI CurrentUser under a dedicated MNL service identity.**
+
+- Generate the secret during the separately authorized provisioning
+  operation. Do not derive it from a password, machine name, TPM serial,
+  source constant, or manifest.
+- Persist only the DPAPI-protected blob. Restrict its file DACL to the
+  dedicated service identity and trusted platform administrators.
+- Load/decrypt only inside the MNL service process; keep the worker under a
+  different, less-privileged identity with no read access to the blob.
+- Do not use a shared worker identity or LocalSystem as the default service
+  identity. Confirm that the dedicated service profile is stable and
+  available for DPAPI CurrentUser before implementation.
+- Do not export the plaintext secret to configuration, environment
+  variables, command lines, logs, crash reports, or repository files.
+- If the profile, protected blob, or authorization value is lost or cannot
+  be decrypted, fail closed. Do not reset the index or substitute an empty
+  authValue.
+
+DPAPI CurrentUser is a local OS custody mechanism, not a protection boundary
+against Local Administrator/SYSTEM; those principals are explicitly trusted
+in the accepted threat model.
+
+#### NVC-07 — dictionary-attack behavior
+
+**Proposed: set `TPMA_NV_NO_DA` with the 32-byte random authValue.**
+
+TCG defines NO_DA=SET to mean authorization failures for this index do not
+affect dictionary-attack logic and the index remains authorizable while TPM
+Lockout is active. This avoids an accidental or repeated index-auth failure
+causing global TPM DA lockout and denying access to unrelated TPM operations.
+
+Trade-off: the TPM does not rate-limit guesses for this index through DA
+logic. The recommendation relies on a uniformly random 256-bit authValue,
+strict protection of the value, and no direct worker access. Do not use a
+human-memorable password or lower-entropy secret with NO_DA set.
+
+The current Machine 2 audit reported `MAX_AUTH_FAIL=32`,
+`LOCKOUT_INTERVAL=7200` seconds, and `LOCKOUT_RECOVERY=86400` seconds.
+These TPM-wide properties do not change the NO_DA semantics.
+
+#### NVC-08 — deletion protection
+
+**Proposed: `TPMA_NV_POLICY_DELETE=CLEAR`; keep Owner authorization separate
+from runtime index authorization.**
+
+With POLICY_DELETE clear, TCG specifies deletion through
+`TPM2_NV_UndefineSpace()` with proper Owner or Platform authorization. The
+runtime service receives only the NV index authValue, not Owner hierarchy
+authorization, so possession of the runtime secret does not itself grant
+the hierarchy authorization used for deletion.
+
+Do not set POLICY_DELETE in this Owner-hierarchy candidate. POLICY_DELETE
+requires the separate `TPM2_NV_UndefineSpaceSpecial()` policy path and
+introduces additional policy/deletion mechanics that are not required for
+the stated threat model. Privileged deletion by trusted local administrators
+is explicitly outside the adversary model and must be treated as a controlled
+recovery event.
+
+#### NVC-09 — persistence and update frequency
+
+**Proposed: `TPMA_NV_ORDERLY=CLEAR`.**
+
+This makes a successful counter update synchronous with NV persistence
+according to the TCG attribute definition. ORDERLY=SET would defer NV
+persistence to orderly shutdown and introduce the documented recovery
+jump behavior; that is less suitable for an exact per-transition witness.
+
+Use exactly one `TPM2_NV_Increment` per accepted, new trust-store transition.
+Do not increment for idempotent replay of the same generation and digest.
+The manifest generation and TPM counter are separate values: the TPM counter
+tracks accepted local transitions, not arbitrary generation gaps.
+
+The observed `TPM_PT_NV_WRITE_RECOVERY=0` does not prove unlimited write
+throughput or endurance. The TPM reported only three additional counter
+indexes with ORDERLY=SET, not availability for this ORDERLY=CLEAR candidate.
+The actual DefineSpace attempt is therefore the only practical allocation
+test, and it requires a separate explicit authorization. On failure, stop;
+do not retry with ORDERLY=SET or another template automatically.
+
+#### NVC-10 — TPM identity and recovery
+
+**Proposed local binding: pin the SHA-256 digest of the TPM Endorsement Key
+public area (where it can be obtained and validated), together with the
+exact NV Name/public area and the local TPM manufacturer/specification data
+as diagnostic attributes.**
+
+Manufacturer ID and firmware version alone are not cryptographic device
+identity. The NV Name binds the specific NV public area but is not, by itself,
+a unique TPM identity. The EK public-area digest is the proposed local
+continuity anchor; availability and validation of the EK public area/certificate
+must be checked in a separate read-only feasibility step before implementation.
+
+On TPM Clear, TPM replacement, motherboard replacement, loss of the EK
+identity, or a changed NV Name, fail closed. Do not create a new counter
+automatically and do not silently rebind the existing trust store.
+
+Recovery remains local and offline: require a trusted local operator plus
+an offline-root-signed recovery statement binding the prior TPM identity,
+new TPM EK public-area digest, current accepted manifest generation/digest,
+and recovery reason. If the offline root authority or current accepted state
+cannot be established, remain locked. This is not an external witness.
+
+#### NVC-11 — crash consistency and reconciliation
+
+**Proposed: durable pending-transition journal with TPM-counter-guided
+roll-forward; fail closed on any state not covered by the exact transition.**
+
+For each new manifest transition:
+
+1. Validate the manifest, pinned-root signature, trusted time, trust-store
+   digest, grants, and generation rules.
+2. Read the TPM counter and committed local state; require exact agreement
+   between TPM counter and committed local sequence.
+3. Persist and flush a pending record containing previous sequence,
+   target sequence (= previous + 1), previous accepted digest, new manifest
+   generation/digest, new trust-store digest, and the validated candidate
+   bytes or immutable reference to them.
+4. Read the counter again before incrementing. If it equals the previous
+   sequence, issue one authorized increment and read back. If it equals the
+   target sequence, treat the increment as already completed and do not
+   repeat it. Any other value is a hard mismatch.
+5. Commit the new manifest/trust store and target sequence atomically and
+   durably; then remove the pending record and flush the containing directory.
+6. At startup, if a pending record exists, validate its integrity and all
+   signed inputs again. If the counter is still at the previous sequence,
+   the transition may proceed once after current policy checks. If the
+   counter is at the target sequence, finish the exact pending commit
+   without another increment. If the counter is below the previous value,
+   above the target, or the pending record is missing/inconsistent, fail
+   closed and require trusted local recovery.
+
+This handles a process crash after the increment response but before local
+commit without issuing a second increment. It does not make local storage
+tamper-proof against Administrator/SYSTEM, who are outside the threat model.
+A corrupt or ambiguous pending record is never guessed or discarded when
+the TPM counter has already advanced.
+
+#### 10.15.1 Candidate NV public-area template
+
+The proposed template implied by NVC-03 through NVC-09 is:
+
+| Field | Proposed value |
+|---|---|
+| NV handle | `0x01B54D4C` |
+| Defining hierarchy | `TPM_RH_OWNER` |
+| `nameAlg` | SHA-256 (`0x000B`) |
+| `dataSize` | 8 bytes |
+| `TPM_NT` | `TPM_NT_COUNTER` (`0x1`) |
+| AUTHREAD | SET |
+| AUTHWRITE | SET |
+| NO_DA | SET |
+| ORDERLY | CLEAR |
+| POLICY_DELETE | CLEAR |
+| PLATFORMCREATE | CLEAR |
+| `authPolicy` | Empty |
+| WRITTEN / WRITELOCKED / READLOCKED at definition | CLEAR |
+| Other TPMA_NV bits | CLEAR |
+
+Candidate `TPMA_NV` mask: **`0x02040014`**.
+
+This public area is a proposed contract only. It is not yet approved, checked
+against the live handle namespace immediately before provisioning, or proven
+allocatable on Machine 2. The 32-byte authValue is supplied separately as the
+NV index authorization value; it is not part of the public-area Name.
+
+#### 10.15.2 Approval status
+
+| Decision | Proposed default | Approval status |
+|---|---|---|
+| NVC-03 | Fixed Owner-range handle `0x01B54D4C` | PROPOSED |
+| NVC-04 | Owner hierarchy; PLATFORMCREATE clear | PROPOSED |
+| NVC-05 | AUTHREAD + AUTHWRITE; empty authPolicy | PROPOSED |
+| NVC-06 | 32-byte random authValue; DPAPI CurrentUser under dedicated MNL service identity | PROPOSED |
+| NVC-07 | NO_DA set | PROPOSED |
+| NVC-08 | POLICY_DELETE clear; hierarchy-only deletion | PROPOSED |
+| NVC-09 | ORDERLY clear; one increment per accepted transition | PROPOSED |
+| NVC-10 | Pin EK public-area digest plus NV Name; manual offline-root recovery | PROPOSED |
+| NVC-11 | Pending journal and exact counter-guided roll-forward | PROPOSED |
+
+NVC-01, NVC-02, and NVC-12 remain accepted at the architecture/threat-model
+level only, as recorded in Section 10.12. NVC-03 through NVC-11 have not been
+approved. No TPM mutation is authorized.
+
+### 10.16 P5.9.27 — approval gate
+
+The next step is owner review of the NVC-03 through NVC-11 defaults and the
+candidate public-area mask `0x02040014`. If approved, the following work
+remains separately gated: read-only EK identity feasibility, Owner hierarchy
+authorization path review, a fresh handle collision check, and an explicit
+one-time authorization for the DefineSpace provisioning operation.
+
+Do not generate or execute a TPM mutation script before those gates are
+resolved and explicit provisioning authorization is given.
+
+### 10.17 Production status
+
+**Production remains LOCKED.** P5.9.26 defines only proposed local TPM-only
+defaults. No NV index, authValue, hierarchy authorization, EK identity pin,
+service credential, DPAPI secret, or Production capability has been created.
