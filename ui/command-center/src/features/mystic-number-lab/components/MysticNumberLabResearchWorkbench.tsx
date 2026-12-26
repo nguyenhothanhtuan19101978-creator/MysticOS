@@ -310,8 +310,7 @@ function buildAlgorithmSignalRows(
         result: `Inference · ${item.inference.observationCount} quan sát · ${item.inference.stateCount} trạng thái ẩn`,
         status:
           "CHƯA ĐỦ DỮ LIỆU để đề xuất số · tham số được cung cấp từ bên ngoài; module thực hiện inference/decoding, chưa huấn luyện mô hình.",
-        detail:
-          `Parameter set: ${item.parameterSetId}@${item.parameterSetVersion}. Log-likelihood: ${item.inference.logLikelihood.toFixed(3)}. Giá trị trạng thái ẩn không phải số xổ số.`,
+        detail: `Parameter set: ${item.parameterSetId}@${item.parameterSetVersion}. Log-likelihood: ${item.inference.logLikelihood.toFixed(3)}. Giá trị trạng thái ẩn không phải số xổ số.`,
       });
     }
 
@@ -926,7 +925,8 @@ export function MysticNumberLabResearchWorkbench({
                     </div>
                     {pipeline && (
                       <div style={{ ...mutedStyle, marginTop: 5 }}>
-                        Pipeline: {pipeline.status} · Evidence level: {pipeline.evidenceLevel}
+                        Pipeline: {pipeline.status} · Evidence level:{" "}
+                        {pipeline.evidenceLevel}
                       </div>
                     )}
                     <div style={mutedStyle}>
@@ -934,7 +934,8 @@ export function MysticNumberLabResearchWorkbench({
                       {formatDate(selectedRun.completedAt)}
                     </div>
                     <div style={{ ...mutedStyle, marginTop: 8 }}>
-                      Không hiển thị phần trăm giả. Tiến trình chỉ được xác định từ trạng thái run và stage evidence đã lưu.
+                      Không hiển thị phần trăm giả. Tiến trình chỉ được xác định
+                      từ trạng thái run và stage evidence đã lưu.
                     </div>
                   </>
                 ) : (
@@ -955,7 +956,8 @@ export function MysticNumberLabResearchWorkbench({
                   ))}
                   {pipeline.blockingQuarantineIds.length > 0 && (
                     <p style={{ ...mutedStyle, color: "#fbbf24" }}>
-                      Kỳ bị quarantine: {pipeline.blockingQuarantineIds.join(", ")}
+                      Kỳ bị quarantine:{" "}
+                      {pipeline.blockingQuarantineIds.join(", ")}
                     </p>
                   )}
                 </section>
@@ -970,13 +972,15 @@ export function MysticNumberLabResearchWorkbench({
                   Dự đoán / Tín hiệu theo từng thuật toán
                 </div>
                 <p style={{ ...mutedStyle, marginTop: 5 }}>
-                  Chỉ hiển thị kết quả do thuật toán thực sự trả về. Chỉ số mô tả,
-                  inference và kiểm định không được chuyển thành số dự báo.
+                  Chỉ hiển thị kết quả do thuật toán thực sự trả về. Chỉ số mô
+                  tả, inference và kiểm định không được chuyển thành số dự báo.
                 </p>
                 {selectedRun && (
                   <div style={{ ...mutedStyle, marginTop: 5 }}>
-                    {selectedRun.experimentId} · {selectedRun.dataset.lotteryTypeId} /{" "}
-                    {selectedRun.dataset.regionId} · {selectedRun.dataset.drawCount} kỳ
+                    {selectedRun.experimentId} ·{" "}
+                    {selectedRun.dataset.lotteryTypeId} /{" "}
+                    {selectedRun.dataset.regionId} ·{" "}
+                    {selectedRun.dataset.drawCount} kỳ
                   </div>
                 )}
                 {pipeline && (
@@ -1025,7 +1029,8 @@ export function MysticNumberLabResearchWorkbench({
                   </thead>
                   <tbody>
                     {buildAlgorithmSignalRows(
-                      pipeline?.measurements ?? readPersistedMeasurements(snapshots),
+                      pipeline?.measurements ??
+                        readPersistedMeasurements(snapshots),
                       pipeline,
                     ).map((row) => (
                       <tr key={row.key} style={{ verticalAlign: "top" }}>
@@ -1074,13 +1079,11 @@ export function MysticNumberLabResearchWorkbench({
 
               {!selectedRun && (
                 <p style={mutedStyle}>
-                  Chưa có run nghiên cứu được chọn. Hãy mở Research Setup để chạy
-                  quy trình được phép hoặc chọn run trong hồ sơ kỹ thuật.
+                  Chưa có run nghiên cứu được chọn. Hãy mở Research Setup để
+                  chạy quy trình được phép hoặc chọn run trong hồ sơ kỹ thuật.
                 </p>
               )}
-              {snapshotLoading && (
-                <p style={mutedStyle}>Đang đọc snapshots…</p>
-              )}
+              {snapshotLoading && <p style={mutedStyle}>Đang đọc snapshots…</p>}
 
               <details
                 style={cardStyle}
@@ -1103,7 +1106,8 @@ export function MysticNumberLabResearchWorkbench({
                         Definition: {selectedRun.dataset.definitionVersion}
                       </div>
                       <div style={mutedStyle}>
-                        Dataset hash (SHA-256): {selectedRun.dataset.contentHash}
+                        Dataset hash (SHA-256):{" "}
+                        {selectedRun.dataset.contentHash}
                       </div>
                     </section>
                   )}
@@ -1145,11 +1149,13 @@ export function MysticNumberLabResearchWorkbench({
                         </details>
                       </article>
                     ))}
-                    {selectedRun && !snapshotLoading && snapshots.length === 0 && (
-                      <p style={mutedStyle}>
-                        Run này chưa có immutable snapshot.
-                      </p>
-                    )}
+                    {selectedRun &&
+                      !snapshotLoading &&
+                      snapshots.length === 0 && (
+                        <p style={mutedStyle}>
+                          Run này chưa có immutable snapshot.
+                        </p>
+                      )}
                   </section>
 
                   <section>
@@ -1188,7 +1194,9 @@ export function MysticNumberLabResearchWorkbench({
                           {run.dataset.lotteryTypeId} / {run.dataset.regionId} ·{" "}
                           {run.dataset.drawCount} kỳ · {statusLabel(run.status)}
                         </div>
-                        <div style={mutedStyle}>{formatDate(run.createdAt)}</div>
+                        <div style={mutedStyle}>
+                          {formatDate(run.createdAt)}
+                        </div>
                       </button>
                     ))}
                   </section>
@@ -1196,7 +1204,6 @@ export function MysticNumberLabResearchWorkbench({
               </details>
             </section>
           )}
-
         </section>
       )}
     </>

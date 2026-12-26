@@ -219,9 +219,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
         createElement(MysticNumberLabResearchWorkbench),
       ),
     );
-    fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab/ }),
-    );
+    fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
     const localRun = getByRole("button", {
       name: "Run Local/Dev · Demo fixture",
     });
@@ -247,9 +245,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(
       getByRole("button", { name: /DEMO \/ 16 kỳ dữ liệu tổng hợp/ }),
     ).toBeTruthy();
-    fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab/ }),
-    );
+    fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
     expect(
       getByText(/Local\/Dev chạy bộ consensus fixture tổng hợp/),
     ).toBeTruthy();
@@ -295,9 +291,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
       createElement(MysticNumberLabResearchWorkbench, props),
     );
 
-    fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab/ }),
-    );
+    fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
     expect(getByText("READY")).toBeTruthy();
     const productionRun = getByRole("button", { name: "Run production" });
     await waitFor(() =>
@@ -317,9 +311,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
       createElement(MysticNumberLabResearchWorkbench),
     );
 
-    fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab/ }),
-    );
+    fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
     await waitFor(() =>
       expect(mocks.listSnapshots).toHaveBeenCalledWith(run.runId),
     );

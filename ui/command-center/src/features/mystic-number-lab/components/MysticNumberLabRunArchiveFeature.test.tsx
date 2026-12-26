@@ -127,9 +127,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
     );
 
     expect(mocks.listRuns).not.toHaveBeenCalled();
-    fireEvent.click(
-      getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i),
-    );
+    fireEvent.click(getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i));
     await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
     expect(mocks.listRuns).toHaveBeenCalledWith({ limit: 50 });
 
@@ -167,9 +165,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
       createElement(MysticNumberLabRunArchiveFeature),
     );
 
-    fireEvent.click(
-      getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i),
-    );
+    fireEvent.click(getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i));
     await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
     fireEvent.click(getByRole("button", { name: "Xuất verified archive" }));
 
@@ -184,9 +180,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
       createElement(MysticNumberLabRunArchiveFeature),
     );
 
-    fireEvent.click(
-      getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i),
-    );
+    fireEvent.click(getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i));
     await waitFor(() =>
       expect(getByText("archive-ui-active-run")).toBeTruthy(),
     );
