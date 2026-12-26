@@ -195,7 +195,7 @@ export function MysticNumberLabRunArchiveFeature() {
       );
       if (sessionRef.current === session) {
         setNotice(
-          `Đã tạo archive ${result.fileName} qua ${result.method === "picker" ? "hộp thoại chọn tệp" : "tải xuống"}. Hệ thống chưa xác nhận read-back độc lập; snapshot gốc vẫn được giữ nguyên.`,
+          `Đã tạo archive ${result.fileName} qua ${result.method === "picker" ? "hộp thoại chọn tệp" : "tải xuống"}. Read-back độc lập: ${result.readBackVerified === true ? "PASS — bytes đọc lại khớp chính xác." : "NOT VERIFIED — không xác nhận được bytes độc lập."} Snapshot gốc vẫn được giữ nguyên.`,
         );
       }
     } catch (cause) {
