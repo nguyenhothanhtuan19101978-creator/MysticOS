@@ -274,7 +274,8 @@ function buildAlgorithmSignalRows(
         algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
-        status: "MSSA cần tối thiểu 8 quan sát cho từng chuỗi đài/hạng; không tự nội suy hoặc ghép chuỗi.",
+        status:
+          "MSSA cần tối thiểu 8 quan sát cho từng chuỗi đài/hạng; không tự nội suy hoặc ghép chuỗi.",
       },
       {
         key: "hmm-unavailable",
@@ -399,14 +400,20 @@ function buildAlgorithmSignalRows(
         key: "mssa-" + item.stationId + "-" + item.tierId,
         methodId: "mssa",
         tierId: item.tierId,
-        algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA) · " + formatTierLabel(item.tierId),
+        algorithm:
+          "Phân tích phổ kỳ dị đa kênh (MSSA) · " +
+          formatTierLabel(item.tierId),
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric:
           formatAnalysisNumber(item.result.retainedEnergy * 100) +
-          "% năng lượng tái dựng · " + item.result.componentCount + " thành phần",
+          "% năng lượng tái dựng · " +
+          item.result.componentCount +
+          " thành phần",
         status:
-          "P3 mô tả · " + item.result.observationCount +
-          " quan sát · " + item.result.channelCount +
+          "P3 mô tả · " +
+          item.result.observationCount +
+          " quan sát · " +
+          item.result.channelCount +
           " kênh one-hot 00–99 · chưa phải dự báo; chưa có kiểm định P4 chuyên biệt cho MSSA.",
         detail: item.result.limitations.join(" "),
       });
@@ -418,7 +425,8 @@ function buildAlgorithmSignalRows(
         algorithm: "Phân tích phổ kỳ dị đa kênh (MSSA)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
-        status: "Không có chuỗi đài/hạng nào đạt tối thiểu 8 quan sát hợp lệ cho MSSA.",
+        status:
+          "Không có chuỗi đài/hạng nào đạt tối thiểu 8 quan sát hợp lệ cho MSSA.",
       });
     }
 

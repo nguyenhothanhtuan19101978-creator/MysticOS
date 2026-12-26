@@ -23,15 +23,23 @@ describe("MultiChannelSingularSpectrumAnalysis", () => {
     expect(result.trajectoryColumnCount).toBe(6);
     expect(result.reconstruction).toHaveLength(values.length);
     expect(result.reconstruction.every((row) => row.length === 100)).toBe(true);
-    expect(result.eigenvalues.every((value) => Number.isFinite(value) && value >= 0)).toBe(true);
+    expect(
+      result.eigenvalues.every((value) => Number.isFinite(value) && value >= 0),
+    ).toBe(true);
     expect(result.retainedEnergy).toBeGreaterThan(0);
     expect(result.retainedEnergy).toBeLessThanOrEqual(1 + 1e-10);
-    expect(result.limitations.join(" ")).toContain("does not produce a forecast");
+    expect(result.limitations.join(" ")).toContain(
+      "does not produce a forecast",
+    );
   });
 
   it("rejects ordinal/numeric tokens, short sequences and invalid window policies", () => {
-    expect(() => calculateMultiChannelSSA(["1", "2", "3", "4", "5", "6", "7", "8"])).toThrow(/00..99/);
-    expect(() => calculateMultiChannelSSA(["00", "01", "02"])).toThrow(/at least 8/);
+    expect(() =>
+      calculateMultiChannelSSA(["1", "2", "3", "4", "5", "6", "7", "8"]),
+    ).toThrow(/00..99/);
+    expect(() => calculateMultiChannelSSA(["00", "01", "02"])).toThrow(
+      /at least 8/,
+    );
     expect(() =>
       calculateMultiChannelSSA(
         ["00", "01", "02", "03", "04", "05", "06", "07"],
@@ -42,6 +50,8 @@ describe("MultiChannelSingularSpectrumAnalysis", () => {
 
   it("is deterministic for identical ordered categorical observations", () => {
     const values = ["00", "01", "00", "99", "08", "00", "08", "99"];
-    expect(calculateMultiChannelSSA(values)).toEqual(calculateMultiChannelSSA(values));
+    expect(calculateMultiChannelSSA(values)).toEqual(
+      calculateMultiChannelSSA(values),
+    );
   });
 });

@@ -21,6 +21,7 @@ of verification outcomes; it does not inspect the underlying dataset, registry,
 implementation or approver identity.
 
 The current contracts do not establish all required authority:
+
 - `P4ValidationPreregistration.approvedAt` validates a canonical timestamp,
   but does not authenticate who approved the protocol or bind a signed approval.
 - `P4SourceBoundExecutorAttestation` is explicitly declarative. The registry
@@ -46,13 +47,13 @@ never execution authority.
 
 ## Adapter role map
 
-| Required role | Existing building blocks | Missing production decision / integration |
-| --- | --- | --- |
-| `buildContext` | `createGenericStructuralResearchContext`, `createRegionalStructuralResearchContext`, research eligibility validators, `createConsensusResearchDataset`, `buildConsensusTierSeries` | A typed bridge from the exact consensus batch and an explicitly supplied, versioned lottery/issuer/region/station/tier scope into eligibility records. Do not infer scope, draw ordering, issuer identity, station identity or observation semantics from incomplete metadata. |
-| `runP3Measurements` | Shannon entropy, co-occurrence graph, CSI v1, TIR v0 contract, categorical HMM forward/backward and Viterbi, categorical multi-channel SSA (MSSA), P3 measurement validator | Bind every measurement to one declared `(stationId, tierId)` stream and exact window; preserve leading zeroes. MSSA uses a 100-channel one-hot alphabet, deterministic Hankel embedding, eigendecomposition of the trajectory Gram matrix and diagonal-averaged reconstruction; sequences shorter than 8 observations are omitted. MSSA remains descriptive-only and has no forecast or dedicated P4 validation. HMM currently accepts caller-supplied parameters and the P3 contract explicitly labels them `externally-specified`; there is no fitting/initialization policy or approved parameter registry. P3 TIR must remain `not_scored`; null-standardized TIR belongs to validation, not descriptive P3. |
-| `runNullValidation` | IID permutation, circular shift, block permutation, empirical null test and Holm/BH multiplicity correction | Predeclare the statistic, null model, assumptions, surrogate count, alternative, test family, correction method and alpha. IID exchangeability and dependent-sequence nulls are not interchangeable. Existing samplers execute XorShift32; provenance must report that actual algorithm rather than label it Mulberry32/SFC32. |
-| `runWalkForwardValidation` | Generic expanding/rolling chronological evaluator | Define the prediction target, forecast horizon, fitting procedure, scoring rule, initial training size, test window, step size and pass/fail criterion. The generic callback engine does not choose these scientific semantics. |
-| `runConformalValidation` | Split conformal calibration, prediction sets/intervals and empirical coverage diagnostics | Define candidate universe, nonconformity score, calibration/evaluation partition, alpha and exchangeability stance. Time-series dependence must not be presented with a formal marginal coverage claim unless its assumptions are justified. |
+| Required role              | Existing building blocks                                                                                                                                                           | Missing production decision / integration                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `buildContext`             | `createGenericStructuralResearchContext`, `createRegionalStructuralResearchContext`, research eligibility validators, `createConsensusResearchDataset`, `buildConsensusTierSeries` | A typed bridge from the exact consensus batch and an explicitly supplied, versioned lottery/issuer/region/station/tier scope into eligibility records. Do not infer scope, draw ordering, issuer identity, station identity or observation semantics from incomplete metadata.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `runP3Measurements`        | Shannon entropy, co-occurrence graph, CSI v1, TIR v0 contract, categorical HMM forward/backward and Viterbi, categorical multi-channel SSA (MSSA), P3 measurement validator        | Bind every measurement to one declared `(stationId, tierId)` stream and exact window; preserve leading zeroes. MSSA uses a 100-channel one-hot alphabet, deterministic Hankel embedding, eigendecomposition of the trajectory Gram matrix and diagonal-averaged reconstruction; sequences shorter than 8 observations are omitted. MSSA remains descriptive-only and has no forecast or dedicated P4 validation. HMM currently accepts caller-supplied parameters and the P3 contract explicitly labels them `externally-specified`; there is no fitting/initialization policy or approved parameter registry. P3 TIR must remain `not_scored`; null-standardized TIR belongs to validation, not descriptive P3. |
+| `runNullValidation`        | IID permutation, circular shift, block permutation, empirical null test and Holm/BH multiplicity correction                                                                        | Predeclare the statistic, null model, assumptions, surrogate count, alternative, test family, correction method and alpha. IID exchangeability and dependent-sequence nulls are not interchangeable. Existing samplers execute XorShift32; provenance must report that actual algorithm rather than label it Mulberry32/SFC32.                                                                                                                                                                                                                                                                                                                                                                                   |
+| `runWalkForwardValidation` | Generic expanding/rolling chronological evaluator                                                                                                                                  | Define the prediction target, forecast horizon, fitting procedure, scoring rule, initial training size, test window, step size and pass/fail criterion. The generic callback engine does not choose these scientific semantics.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `runConformalValidation`   | Split conformal calibration, prediction sets/intervals and empirical coverage diagnostics                                                                                          | Define candidate universe, nonconformity score, calibration/evaluation partition, alpha and exchangeability stance. Time-series dependence must not be presented with a formal marginal coverage claim unless its assumptions are justified.                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 ## Non-negotiable boundaries
 
@@ -114,6 +115,7 @@ explicit user-initiated run workflow.
 ## Exit criteria for the first slice
 
 P5.8.4 is complete only when:
+
 - scope/method configuration is immutable, versioned and validated;
 - consensus-to-context mapping is deterministic and rejects ambiguous or
   missing identity/ordering metadata;
@@ -134,6 +136,7 @@ evidence integrity, resolves the exact issuer and station on each selected draw
 date, and binds a hash of those catalogue/evidence inputs into its return value.
 
 The bridge requires all of the following as explicit inputs:
+
 - a `ResearchPipelineDataset` created by the consensus dataset builder;
 - a validated, versioned `RegionalLotteryDefinition`;
 - a versioned configuration naming `datasetVersion`, station, tier IDs,
@@ -170,14 +173,12 @@ Do not claim P5.8.4 complete until local verification succeeds and any issues
 are resolved. This bridge is not yet wired into a production five-adapter
 registry or an application-owned run workflow.
 
-
 Scope note: this first bridge is intentionally regional because
 `CrossSourceConsensusGate` emits station-scoped two-digit tier records. Generic
 numeric `DrawRecord` research continues to use
 `validateGenericResearchEligibility` and
 `createGenericStructuralResearchContext`; a generic consensus bridge requires
 a separate generic consensus contract and is not inferred from tier data.
-
 
 ## P5.8.5 implementation checkpoint — regional P3 adapter
 
@@ -214,7 +215,6 @@ consensus dataset has been executed, and no local Máquina 2 test/build result
 has yet been reported for these commits. The adapter is regional only; a
 generic numeric-draw adapter is a separate integration and must not reinterpret
 two-digit regional categories as generic numeric observations.
-
 
 ## P5.8.6 implementation checkpoint — P4 validation preregistration contract
 
@@ -332,7 +332,6 @@ The input envelope is the adapter's declared canonical input payload; it does no
 
 Máy 2 focused tests and production build are pending. No production run is activated by this checkpoint.
 
-
 ## P5.8.13 implementation checkpoint — canonical P4 tier-position source binding
 
 P4 registered-executor dispatch now derives a canonical source projection from
@@ -414,7 +413,6 @@ Máy 2 targeted Vitest and production build verification are pending. No
 production adapter, approved preregistration or real research run is created
 by this checkpoint.
 
-
 ## P5.8.15 implementation checkpoint — preregistered source-sequence selection binding
 
 P4 preregistration schema v1 now requires an explicit source-sequence selection:
@@ -436,7 +434,6 @@ the three P4 stages. A protocol requiring different sequences per stage needs a
 future schema version with three separately approved selections. Synthetic
 fixtures only verify the contract; they are not approved production protocols
 or real research data. Máy 2 targeted tests and production build are pending.
-
 
 ## P5.8.16 implementation checkpoint — canonical P4 source-sequence execution contract
 
@@ -482,7 +479,6 @@ pinning, deterministic transformation review or independent adapter testing.
 No production adapter, approved preregistration, production dataset or real
 research run is created by this change. All fixtures remain synthetic and
 test-only. Máy 2 targeted tests and production build are pending.
-
 
 ## P5.8.17 implementation checkpoint — source-sequence-bound P4 adapter entrypoints
 
@@ -554,7 +550,6 @@ research run is created by this checkpoint. All test fixtures remain
 synthetic and test-only. Máy 2 focused tests and production build verification
 are pending.
 
-
 ## P5.8.19 implementation checkpoint — source-bound executor attestation and implementation identity binding
 
 The source-bound production registration API now requires a structured
@@ -587,13 +582,11 @@ approval. No production adapter, approved preregistration, production dataset
 or real research run is enabled. All test fixtures remain synthetic and
 test-only. Máy 2 focused tests and production build verification are pending.
 
-
 ## P5.8.20 — Build artifact integrity checkpoint
 
 The command-center production build now emits `release-metadata/mysticos-build-integrity.json` containing the source revision and SHA-256 digest/byte length for each emitted JavaScript and CSS asset. The build command runs a post-build verifier that checks the manifest schema, rejects an unresolved source revision, re-hashes the actual files on disk, checks byte lengths, rejects duplicate entries, and requires complete coverage of every regular file in dist/. A focused test fixture suite covers matching assets, tampering, missing files, uncovered files and duplicate manifest entries.
 
 This establishes local build-output integrity checking against a generated manifest, not a signed attestation or trusted external provenance. The manifest itself is not signed, hashes are not independently anchored, and no deployed runtime verification or production P4 execution is enabled. Local Máy 2 tests and build verification remain pending until executed and reported.
-
 
 ## P5.8.21 — build provenance attestation
 
@@ -757,6 +750,7 @@ the supplied private key corresponds to the active public key registered
 under the requested key ID before it signs.
 
 Key lifecycle procedure:
+
 1. Generate a new Ed25519 key pair in an approved secret-management system;
    never generate or persist the private key in this repository or build job.
 2. Add the new public key as `active` in the externally distributed keyring
@@ -774,6 +768,7 @@ Key lifecycle procedure:
 
 Keyring schema (timestamps must be canonical UTC ISO strings; nullable fields
 must be explicit):
+
 ```json
 {
   "schemaVersion": 1,
@@ -823,7 +818,6 @@ anchors. A successful local test does not establish release authenticity.
 Production adapters, approved preregistration, production datasets and real
 research execution remain disabled. Máy 2 verification is pending.
 
-
 ## P5.8.26 — fail-closed signed release artifact enforcement
 
 The release verification command now treats a detached signature as only one
@@ -869,6 +863,7 @@ This section extends the existing P3/P4 adapter map as a future design target. I
 ### Distinguish existing validation roles from forecast-producing models
 
 The repository currently has:
+
 - P3MeasurementAdapterContract.ts for descriptive CSI/TIR/HMM measurement outputs;
 - ResearchPipelineAdapters in ResearchPipelineOrchestrator.ts, with runNullValidation, runWalkForwardValidation and runConformalValidation evidence stages;
 - P4ValidationAdapterRegistry.ts for stage-specific validation executors;
@@ -879,6 +874,7 @@ These are real research/validation foundations. The current runNullValidation is
 ### Proposed forecast adapter contract
 
 A future PredictionOutputContract should bind:
+
 - lottery/region/issuer/issuance/station/tier scope and explicit target/event definition;
 - finite candidate-universe identity and ordered candidate IDs (string-preserving);
 - one normalized probability per candidate;

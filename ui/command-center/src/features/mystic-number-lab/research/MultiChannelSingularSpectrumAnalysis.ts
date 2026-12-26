@@ -38,7 +38,9 @@ function validate(values: readonly string[]): void {
     throw new Error("MSSA requires at least 8 categorical observations.");
   }
   if (values.some((value) => !MSSA_ALPHABET.includes(value))) {
-    throw new Error("MSSA observations must be exact two-character tokens in 00..99.");
+    throw new Error(
+      "MSSA observations must be exact two-character tokens in 00..99.",
+    );
   }
 }
 
@@ -51,42 +53,71 @@ function leadingEigenPairs(
   const values: number[] = [];
   const eigenvectors: number[][] = [];
   for (let component = 0; component < maximumComponents; component += 1) {
-    let vector = Array.from({ length: size }, (_, index) =>
-      Math.sin((index + 1) * (component + 1) * 0.61803398875) +
-      Math.cos((index + 1) * (component + 2) * 0.41421356237),
+    let vector = Array.from(
+      { length: size },
+      (_, index) =>
+        Math.sin((index + 1) * (component + 1) * 0.61803398875) +
+        Math.cos((index + 1) * (component + 2) * 0.41421356237),
     );
     for (const previous of eigenvectors) {
-      const projection = vector.reduce((sum, value, index) => sum + value * previous[index]!, 0);
-      vector = vector.map((value, index) => value - projection * previous[index]!);
+      const projection = vector.reduce(
+        (sum, value, index) => sum + value * previous[index]!,
+        0,
+      );
+      vector = vector.map(
+        (value, index) => value - projection * previous[index]!,
+      );
     }
     let norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
     if (norm <= 1e-14) break;
     vector = vector.map((value) => value / norm);
     for (let iteration = 0; iteration < 256; iteration += 1) {
-      const next = residual.map((row) => row.reduce((sum, value, index) => sum + value * vector[index]!, 0));
+      const next = residual.map((row) =>
+        row.reduce((sum, value, index) => sum + value * vector[index]!, 0),
+      );
       for (const previous of eigenvectors) {
-        const projection = next.reduce((sum, value, index) => sum + value * previous[index]!, 0);
-        for (let index = 0; index < size; index += 1) next[index] = next[index]! - projection * previous[index]!;
+        const projection = next.reduce(
+          (sum, value, index) => sum + value * previous[index]!,
+          0,
+        );
+        for (let index = 0; index < size; index += 1)
+          next[index] = next[index]! - projection * previous[index]!;
       }
       norm = Math.sqrt(next.reduce((sum, value) => sum + value * value, 0));
       if (!Number.isFinite(norm) || norm <= 1e-14) break;
       const normalized = next.map((value) => value / norm);
-      const alignment = Math.abs(normalized.reduce((sum, value, index) => sum + value * vector[index]!, 0));
+      const alignment = Math.abs(
+        normalized.reduce(
+          (sum, value, index) => sum + value * vector[index]!,
+          0,
+        ),
+      );
       vector = normalized;
       if (1 - alignment <= 1e-12) break;
     }
-    const product = residual.map((row) => row.reduce((sum, value, index) => sum + value * vector[index]!, 0));
-    const eigenvalue = vector.reduce((sum, value, index) => sum + value * product[index]!, 0);
+    const product = residual.map((row) =>
+      row.reduce((sum, value, index) => sum + value * vector[index]!, 0),
+    );
+    const eigenvalue = vector.reduce(
+      (sum, value, index) => sum + value * product[index]!,
+      0,
+    );
     if (!Number.isFinite(eigenvalue) || eigenvalue <= 1e-12) break;
     values.push(eigenvalue);
     eigenvectors.push(vector);
     for (let row = 0; row < size; row += 1) {
       for (let column = 0; column < size; column += 1) {
-        residual[row]![column] = residual[row]![column]! - eigenvalue * vector[row]! * vector[column]!;
+        residual[row]![column] =
+          residual[row]![column]! - eigenvalue * vector[row]! * vector[column]!;
       }
     }
   }
-  return { values, vectors: Array.from({ length: size }, (_, row) => eigenvectors.map((vector) => vector[row]!)) };
+  return {
+    values,
+    vectors: Array.from({ length: size }, (_, row) =>
+      eigenvectors.map((vector) => vector[row]!),
+    ),
+  };
 }
 
 /**
@@ -99,7 +130,10 @@ export function calculateMultiChannelSSA(
 ): MSSAResult {
   validate(values);
   const count = values.length;
-  if (count > 256) throw new Error("MSSA currently limits one P3 sequence to 256 observations for bounded deterministic computation.");
+  if (count > 256)
+    throw new Error(
+      "MSSA currently limits one P3 sequence to 256 observations for bounded deterministic computation.",
+    );
   const windowLength = configuration.windowLength ?? Math.floor(count / 2);
   const maximumComponents = configuration.maximumComponents ?? 8;
   const retainedEnergyTarget = configuration.retainedEnergy ?? 0.8;
@@ -110,7 +144,11 @@ export function calculateMultiChannelSSA(
   ) {
     throw new Error("MSSA windowLength must be an integer in [2, floor(N/2)].");
   }
-  if (!Number.isSafeInteger(maximumComponents) || maximumComponents < 1 || maximumComponents > 32) {
+  if (
+    !Number.isSafeInteger(maximumComponents) ||
+    maximumComponents < 1 ||
+    maximumComponents > 32
+  ) {
     throw new Error("MSSA maximumComponents must be an integer in [1, 32].");
   }
   if (
@@ -123,8 +161,9 @@ export function calculateMultiChannelSSA(
 
   const columns = count - windowLength + 1;
   const rows = 100 * windowLength;
-  const trajectory = Array.from({ length: rows }, () =>
-    new Float64Array(columns),
+  const trajectory = Array.from(
+    { length: rows },
+    () => new Float64Array(columns),
   );
   values.forEach((symbol, time) => {
     const channel = Number(symbol);
@@ -156,11 +195,16 @@ export function calculateMultiChannelSSA(
   }
 
   const decomposition = leadingEigenPairs(gram, maximumComponents);
-  const totalEnergy = decomposition.values.reduce((sum, value) => sum + value, 0);
+  const totalEnergy = decomposition.values.reduce(
+    (sum, value) => sum + value,
+    0,
+  );
   if (!Number.isFinite(totalEnergy) || totalEnergy <= 0) {
     throw new Error("MSSA trajectory matrix has no finite positive energy.");
   }
-  const explainedEnergy = decomposition.values.map((value) => value / totalEnergy);
+  const explainedEnergy = decomposition.values.map(
+    (value) => value / totalEnergy,
+  );
   let componentCount = 0;
   let retainedEnergy = 0;
   while (
