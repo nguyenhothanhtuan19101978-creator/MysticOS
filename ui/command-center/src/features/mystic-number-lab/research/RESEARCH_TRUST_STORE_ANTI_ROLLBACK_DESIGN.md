@@ -1166,3 +1166,76 @@ profile match and TPM Name consistency only. No manufacturer certificate
 has been validated, no production EK identity pin has been accepted, and
 no NV provisioning, hierarchy authorization change, service/ACL change, or
 Production unlock has occurred.
+
+
+### 10.28 P5.9.30 — result interpretation and L-1 profile match
+
+The supplied P5.9.30 output confirms:
+
+- `TPM2_ReadPublic(0x81010001)` succeeded; TBS create, submit, and close all returned `0x00000000`.
+- The returned object is RSA (`type=0x0001`), with SHA-256 Name algorithm (`0x000B`), a 2048-bit RSA modulus (256 bytes), exponent field 0 (effective default 65537), AES-128-CFB inner symmetric definition, and NULL RSA scheme.
+- `TPMA_OBJECT=0x000300B2` decodes to fixedTPM, fixedParent, sensitiveDataOrigin, adminWithPolicy, restricted, and decrypt SET; stClear, userWithAuth, noDA, encryptedDuplication, and sign CLEAR.
+- authPolicy is the exact 32-byte PolicyA digest for `TPM2_PolicySecret(TPM_RH_ENDORSEMENT)`.
+- The TPM-reported Name was recomputed as `nameAlg || SHA256(TPMT_PUBLIC)` and matched exactly.
+- SHA-256 of the 314-byte marshalled public area is:
+  `7F025C550FCAF8C29CD2B682F62E3F317C505A5FF32425FF2FC41880C67DADD5`.
+
+These values match the TCG default Template L-1 RSA 2048 Storage EK in every comparable public-template field. The actual instantiated EK contains its generated 256-byte modulus; the L-1 creation template reserves that unique-field area as 256 zero bytes. TCG EK Credential Profile v2.7 RC1 retains the original v2.0 RSA 2048 and ECC P256 templates unchanged as L-1/L-2. Version 2.7 RC1 is explicitly marked Work in Progress/Public Review; the template comparison is cross-checked against the published TCG EK Credential Profile v2.0 R14.
+
+Status: **EK L-1 template match — PASS; EK manufacturer credential validation — NOT VERIFIED.** The public-area digest is a local continuity fingerprint only until certified provenance or an explicitly approved local bootstrap trust procedure binds it to the physical TPM.
+
+### 10.29 P5.9.31 — certificate-index read authorization path
+
+The prior NV public-area inventory identified handle `0x01C00002`, mapped by the TCG Low-Range registry to the RSA 2048 EK Certificate index. Its public attributes include OWNERREAD and its public data size is 896 bytes. The certificate payload has not been read.
+
+The prior `TPM_PT_PERMANENT=0x00000004` result has:
+- ownerAuthSet=CLEAR;
+- endorsementAuthSet=CLEAR;
+- lockoutAuthSet=SET.
+
+TCG defines ownerAuthSet CLEAR as no `TPM2_HierarchyChangeAuth(ownerAuth)`
+since the last `TPM2_Clear`. TCG Part 1 specifies that `TPM2_Clear` resets
+ownerAuth, endorsementAuth, and lockoutAuth to EmptyAuth. Therefore the
+current Owner hierarchy authorization is expected to remain EmptyAuth, subject
+to the TPM's reported permanent-state semantics. This is a specification-based
+state inference, not an authentication test.
+
+A read of `0x01C00002` can use the OWNERREAD authorization path with a
+password session and the current empty Owner authorization; this would not
+change hierarchy authorization or NV state. A command authorization failure
+must stop immediately; do not try alternate auth values or any hierarchy
+change command.
+
+### 10.30 P5.9.32 — proposed EK certificate verification
+
+The next proposed operation is a single read-only `TPM2_NV_Read` over the
+full 896-byte payload of EK certificate index `0x01C00002`, authorized
+through OWNERREAD using the TCG-derived current EmptyAuth state.
+
+The returned bytes would be parsed locally as X.509. Verification must:
+- parse the certificate without normalizing or rewriting the stored DER;
+- validate its chain using an explicitly selected trusted manufacturer or
+  platform root already present in the local trust material;
+- check validity, Basic Constraints, Key Usage, EK Certificate EKU/policy
+  requirements where specified, and applicable TPM manufacturer/model
+  attributes;
+- compare the certificate SubjectPublicKeyInfo RSA modulus and exponent with
+  the EK public key returned by `TPM2_ReadPublic(0x81010001)`;
+- record only public certificate metadata, chain result, and public-key
+  digest; never export an authorization secret.
+
+If no trusted root is available, report the chain as untrusted and do not
+invent or download a trust anchor as a substitute for the local trust policy.
+The EK public-area digest remains a continuity fingerprint, not a
+manufacturer-authenticated TPM identity.
+
+This is a new TPM command (`TPM2_NV_Read`) and was not included in the
+P5.9.30 approval. It requires separate explicit owner authorization. Do not
+send it until authorized. No TPM mutation is authorized.
+
+### 10.31 Production status
+
+**Production remains LOCKED.** P5.9.30 confirms an exact TCG L-1 public-area
+template match and Name consistency. Manufacturer EK certificate signature
+and chain remain unverified. No NV certificate payload has been read, no TPM
+state has been mutated, and no production identity pin has been accepted.
