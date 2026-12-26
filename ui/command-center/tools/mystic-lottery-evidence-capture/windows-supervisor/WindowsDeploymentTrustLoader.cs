@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-
 namespace MysticOS.WindowsSupervisor;
 
 internal static class WindowsDeploymentTrustLoader
