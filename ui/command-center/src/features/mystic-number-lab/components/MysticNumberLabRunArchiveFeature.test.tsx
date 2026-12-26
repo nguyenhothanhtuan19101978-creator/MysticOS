@@ -112,10 +112,10 @@ describe("MysticNumberLabRunArchiveFeature", () => {
     expect(instances).toHaveLength(2);
     expect(instances[0].closed).toBe(true);
     expect(instances[1].closed).toBe(false);
+    const archiveSummary = getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i);
+    expect(archiveSummary.closest("details")?.open).toBe(false);
 
-    fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab · Archive/i }),
-    );
+    fireEvent.click(archiveSummary);
     await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
 
     unmount();
@@ -128,7 +128,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
 
     expect(mocks.listRuns).not.toHaveBeenCalled();
     fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab · Archive/i }),
+      getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i),
     );
     await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
     expect(mocks.listRuns).toHaveBeenCalledWith({ limit: 50 });
@@ -168,7 +168,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
     );
 
     fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab · Archive/i }),
+      getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i),
     );
     await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
     fireEvent.click(getByRole("button", { name: "Xuất verified archive" }));
@@ -185,7 +185,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
     );
 
     fireEvent.click(
-      getByRole("button", { name: /Mystic Number Lab · Archive/i }),
+      getByText(/Hồ sơ kỹ thuật · Lịch sử & Archive/i),
     );
     await waitFor(() =>
       expect(getByText("archive-ui-active-run")).toBeTruthy(),
