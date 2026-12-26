@@ -462,7 +462,7 @@ class ProductionHost implements LotteryEvidenceCaptureProductionHost {
   }
 
   getStorageCapabilities(): ReturnType<
-    FileSystemLotteryEvidenceCaptureImmutableStore["getDurabilityCapabilities"]
+    WindowsObjectPublicationPipeClient["getDurabilityCapabilities"]
   > {
     this.assertOpen();
     return this.immutableStore.getDurabilityCapabilities();
