@@ -191,7 +191,6 @@ export function calculateMultiChannelSSA(
   for (let component = 0; component < componentCount; component += 1) {
     const eigenvalue = decomposition.values[component]!;
     if (eigenvalue <= 1e-12) continue;
-    const scale = 1 / Math.sqrt(eigenvalue);
     const rightVector = decomposition.vectors.map((row) => row[component]!);
     for (let channel = 0; channel < 100; channel += 1) {
       for (let lag = 0; lag < windowLength; lag += 1) {
@@ -200,7 +199,6 @@ export function calculateMultiChannelSSA(
         for (let column = 0; column < columns; column += 1) {
           coefficient += trajectory[rowIndex]![column]! * rightVector[column]!;
         }
-        coefficient *= scale;
         for (let column = 0; column < columns; column += 1) {
           const time = column + lag;
           reconstructed[time]![channel] +=
