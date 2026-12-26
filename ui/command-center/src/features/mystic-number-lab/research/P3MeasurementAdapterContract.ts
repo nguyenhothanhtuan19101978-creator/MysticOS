@@ -431,8 +431,11 @@ export function validateP3MeasurementAdapterBundle(input: {
     if (!Array.isArray(bundle.mssa)) throw new Error("P3 MSSA measurements must be supplied as a station/tier result list.");
     const seenMssaSeries = new Set<string>();
     for (const measurement of bundle.mssa) validateMssa(measurement, context, knownSeries, seenMssaSeries);
-    if (seenMssaSeries.size !== knownSeries.size || [...knownSeries.keys()].some(key => !seenMssaSeries.has(key))) {
-        throw new Error("P3 MSSA bundle must provide exactly one result for every supplied station/tier sequence.");
+    const mssaEligibleKeys = [...knownSeries.entries()]
+        .filter(([, value]) => value.expectedObservationCount >= 8)
+        .map(([key]) => key);
+    if (seenMssaSeries.size !== mssaEligibleKeys.length || mssaEligibleKeys.some(key => !seenMssaSeries.has(key))) {
+        throw new Error("P3 MSSA bundle must provide exactly one result for every station/tier sequence with at least 8 observations.");
     }
 
     const seenSeries = new Set<string>();
