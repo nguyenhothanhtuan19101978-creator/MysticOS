@@ -157,7 +157,7 @@ export function calculateMultiChannelSSA(
       const leftValue = vector[left]!;
       if (leftValue === 0) continue;
       for (let right = left; right < columns; right += 1) {
-        gram[left]![right] += leftValue * vector[right]!;
+        gram[left]![right] = gram[left]![right]! + leftValue * vector[right]!;
       }
     }
   }
@@ -201,8 +201,8 @@ export function calculateMultiChannelSSA(
         }
         for (let column = 0; column < columns; column += 1) {
           const time = column + lag;
-          reconstructed[time]![channel] +=
-            coefficient * rightVector[column]!;
+          reconstructed[time]![channel] =
+            reconstructed[time]![channel]! + coefficient * rightVector[column]!;
         }
       }
     }
