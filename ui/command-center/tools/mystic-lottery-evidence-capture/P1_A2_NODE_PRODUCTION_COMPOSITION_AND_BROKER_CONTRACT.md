@@ -344,10 +344,10 @@ Not yet established or authorized:
 
 - Generating/importing/provisioning the P1-A2 private/public key or production keyring entry.
 - Signing or provisioning production manifest and attestation files.
-- Selecting the fixed absolute paths for manifest, attestation and keyring; these must be explicitly approved against the actual M1 layout before service integration.
+- Provisioning the manifest, attestation and independent public keyring at the approved fixed locations.
 - Provisioning or changing trust-file ACLs, service configuration, worker account/credential/logon rights, Data Root ACLs or live-capture authorization.
 
-The verifier remains a cryptographic primitive until fixed trust locations, protected-file validation and the fail-closed ServiceMain startup gate are implemented and accepted. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+The verifier and fixed-path ServiceMain gate are implemented and build/smoke-verified. Protected ACL validation and trust-material provisioning remain outstanding. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
 ### 8.6 M1 artifact fingerprint observation — 2026-12-26
 
