@@ -443,3 +443,63 @@ Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp 
 - **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
 
 **Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 trên M1 từ handoff 2026-12-26. Source audit trên main xác nhận Node composition + JSONL CLI entrypoint đã có, nhưng chưa có production caller; chọn Node local CLI làm caller tạm cho local/dev. Việc kế tiếp là chạy preflight bằng bundle riêng và Data Root mới trong %LOCALAPPDATA%, rồi đối chiếu bốn marker LOCAL_DEV. Health bootstrap tạo schema SQLite trong root thử nghiệm nhưng không chạy capture. Chưa chạy lottery.capture/xosomb.capture; không giả lập source identity hoặc XOSOMB authorization. Không start Supervisor service, không provision worker account/secret/right/ACL, không sửa Data Root. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
+
+
+## Tạm nghỉ / Handoff — 2026-12-26 — LotteryEvidenceCapture P1-A2 (M1) — Windows trust ACL validator
+
+### Repository checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`; branch: `main`.
+- HEAD trước lần cập nhật handoff này: `edf9e07b8da53a478f6dc16c1f4bbaa291cdb486` (`Correct Supervisor service account SID lookup`).
+- Handoff được cập nhật trực tiếp trên `main`; không tạo branch/PR.
+- Chỉ có thay đổi tài liệu trong checkpoint này; không có build, cài đặt, chạy service, capture hoặc thay đổi ACL/identity/provisioning trên M1 được xác nhận trong lượt cập nhật.
+
+### Trust loader và ACL policy — source đã có trên main
+
+- Fixed trust paths đã được chốt:
+  - `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-manifest.json`
+  - `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-attestation.json`
+  - `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json`
+- `WindowsDeploymentTrustLoader.cs` tích hợp kiểm tra trust directory/file ACL cùng reparse-point checks, bounded read-only file reads, strict UTF-8, manifest schema/hash validation và detached Ed25519 attestation verification. ServiceMain gọi loader fail-closed trước token preflight/acquisition và trước khi service chuyển sang RUNNING.
+- ACL validator mới: `WindowsTrustAclPolicy.cs`; loader gọi `ValidateDirectory(TrustDirectory)` và `ValidateFile(path)`.
+- Policy đã được người dùng duyệt cho validator: owner chỉ SYSTEM hoặc BUILTIN\\Administrators; DACL protected, không inheritance; đúng ba explicit allow ACE: SYSTEM FullControl, BUILTIN\\Administrators FullControl, Supervisor service SID ReadAndExecute trên directory và Read trên file; từ chối deny/inherited/unknown/duplicate ACE, rights hoặc principal ngoài policy.
+- Validator chỉ đọc/kiểm tra ACL, không provision và không sửa ACL. Việc duyệt policy cho code validator KHÔNG phải chấp thuận thay đổi ACL thực tế trên M1.
+- Các commit liên quan trên `main`: ACL validator `979e29a0`; smoke entrypoint `011db464`; contract `d3dfe846`; service loader ACL integration `db464e61`; SID literal correction `edf9e07b`; ACL smoke additions `096a7252`. Fetch lại `main` trước khi sửa tiếp.
+
+### Kết quả M1 mới nhất — build PASS, ACL smoke CHƯA CHẠY
+
+Người vận hành cung cấp log cho lệnh dự kiến:
+
+```text
+Build succeeded.
+0 Warning(s)
+0 Error(s)
+Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke
+```
+
+- Release build đã PASS (0 warning, 0 error).
+- Lệnh gọi `--windows-trust-acl-smoke` không được dispatch; chương trình in Usage chỉ nhận `--windows-job-smoke`. Vì vậy không có marker smoke ACL nào được chứng minh PASS.
+- Khả năng cần xử lý: local source/binary chưa đồng bộ với commit có nhánh `--windows-trust-acl-smoke`, hoặc lệnh được gọi trên binary cũ. Chưa kết luận nguyên nhân; cần đồng bộ an toàn rồi build lại đúng project trước khi chạy smoke.
+- Trong lần chạy đó PowerShell tương tác bị đóng sau khi khối lệnh chứa `exit` được dùng để dừng khi lỗi. Đây là lỗi hướng dẫn thao tác của trợ lý. Không dùng `exit` trong các lệnh PowerShell tương tác tiếp theo; dùng kiểm soát luồng không đóng phiên (ví dụ `if ($LASTEXITCODE -ne 0) { return }` trong script/function phù hợp), và chia bước nếu cần để giữ phiên. Không yêu cầu người vận hành chạy lại các gate đã PASS.
+- Chưa có bằng chứng thực tế về ACL của trust directory hoặc ba trust files trên M1; chưa provision trust files/keyring/manifest; chưa chạy service hoặc live capture.
+
+### Việc tiếp theo khi tiếp tục
+
+1. Fetch HEAD và source hiện tại trên GitHub `main`; xác nhận `Program.cs` có đúng switch `--windows-trust-acl-smoke` và project source hiện tại chứa `WindowsTrustAclPolicy.cs`.
+2. Trên M1, đồng bộ fast-forward chỉ khi working tree cho phép; nếu pull bị từ chối do local changes thì dừng, không stash/reset/clean/ghi đè.
+3. Build Release từ đúng thư mục project. Chỉ sau build PASS mới gọi smoke bằng đúng DLL mới build và thu đủ marker: directory positive, file positive, missing-principal rejection, inheritance rejection.
+4. Smoke dùng security descriptors tổng hợp; kể cả khi PASS cũng chỉ chứng minh validator logic, không chứng minh ACL thực tế của trust store.
+5. Không thay đổi ACL thực tế, không provision trust files/keyring/manifest, không start service, không tạo worker account/secret/right, không chạy capture nếu chưa có chấp thuận riêng.
+
+### Trạng thái chốt tại điểm nghỉ
+
+- .NET 8 SDK x64: `8.0.428` — đã cài và xác minh PASS từ checkpoint trước.
+- Native Release build: PASS theo log mới nhất (0 warning, 0 error).
+- Windows trust ACL smoke: NOT RUN / NOT VERIFIED (Usage output; không có marker PASS).
+- ACL validator source + ServiceMain trust-loader integration: PRESENT trên `main`; cần đồng bộ local M1 và xác minh smoke.
+- Trust directory/files actual ACL: NOT VERIFIED; không có ACL provisioning được chấp thuận trong checkpoint này.
+- Production trust files/keyring/manifest: NOT PROVISIONED.
+- Service start/live capture: NOT RUN / NOT AUTHORIZED trong checkpoint này.
+- **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
+
+**Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-26 — Windows trust ACL validator. Fetch main mới nhất; kiểm tra Program.cs switch --windows-trust-acl-smoke và WindowsTrustAclPolicy.cs; đồng bộ M1 fast-forward chỉ khi an toàn, build Release rồi chạy smoke đúng DLL mới. Build trước đã PASS nhưng smoke chưa chạy (chương trình in Usage --windows-job-smoke). PowerShell bị đóng do lệnh exit; tuyệt đối không dùng exit trong phiên tương tác. Smoke PASS nếu có đủ bốn marker chỉ xác nhận descriptor tổng hợp, không phải ACL thật. Không sửa ACL thực tế, không provision trust files/account/secret/right, không start service/capture. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
