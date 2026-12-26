@@ -281,7 +281,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(instances[1]?.closed).toBe(true);
   });
   it("runs the Local/Dev composition independently of Production preflight", async () => {
-    const { getByRole, getByText, unmount } = render(
+    const { getByRole, getByText, getAllByRole, getAllByText, unmount } = render(
       createElement(MysticNumberLabResearchWorkbench),
     );
 
@@ -305,22 +305,27 @@ describe("MysticNumberLabResearchWorkbench", () => {
     await waitFor(() => expect(mocks.createLocalDevRun).toHaveBeenCalledOnce());
     await waitFor(() => expect(mocks.execute).toHaveBeenCalledOnce());
     expect(
-      getByText("Số đề xuất và chỉ số phân tích theo thuật toán"),
-    ).toBeTruthy();
-    expect(getByRole("columnheader", { name: "Số đề xuất" })).toBeTruthy();
-    expect(
-      getByRole("columnheader", { name: "Chỉ số phân tích" }),
+      getByText("Nguồn run nghiên cứu đang chọn"),
     ).toBeTruthy();
     expect(
-      getByText("Độ hỗn loạn Shannon (Entropy) · Giải đặc biệt"),
+      getAllByRole("columnheader", { name: "Số đề xuất" }).length,
+    ).toBeGreaterThan(4);
+    expect(
+      getAllByRole("columnheader", { name: "Chỉ số phân tích" }).length,
+    ).toBeGreaterThan(4);
+    expect(
+      getByText(/Run hiện tại không thuộc scope XSMB/),
     ).toBeTruthy();
-    expect(getByText("Đồ thị đồng xuất hiện · Giải đặc biệt")).toBeTruthy();
-    expect(getByText("Chỉ số CSI v1 · Giải đặc biệt")).toBeTruthy();
-    expect(getByText("Chỉ số TIR v0")).toBeTruthy();
-    expect(getByText("Mô hình Markov ẩn (HMM) · Giải đặc biệt")).toBeTruthy();
-    expect(getByText("Kiểm định mô hình rỗng (Null-model)")).toBeTruthy();
-    expect(getByText("Kiểm định cuốn chiếu (Walk-forward)")).toBeTruthy();
-    expect(getByText("Kiểm định Conformal")).toBeTruthy();
+    expect(
+      getByText("Độ hỗn loạn Shannon (SE) · Giải đặc biệt"),
+    ).toBeTruthy();
+    expect(getByText("Đồ thị đồng xuất hiện (CoG) · Giải đặc biệt")).toBeTruthy();
+    expect(getByText("Chỉ số cấu trúc tổng hợp (CSI v1) · Giải đặc biệt")).toBeTruthy();
+    expect(getAllByText("Cộng hưởng thông tin tô-pô (TIR v0)").length > 0).toBeTruthy();
+    expect(getByText("Mô hình Markov ẩn phân loại (HMM) · Giải đặc biệt")).toBeTruthy();
+    expect(getAllByText("Kiểm định mô hình rỗng (NMT)").length > 0).toBeTruthy();
+    expect(getAllByText("Kiểm định cuốn chiếu (WFV)").length > 0).toBeTruthy();
+    expect(getAllByText("Kiểm định Conformal (CV)").length > 0).toBeTruthy();
     expect(getByText("4,250 bit")).toBeTruthy();
     expect(getByText("0,310")).toBeTruthy();
     expect(getByText("0,720 / 1,000 · Tạm thời")).toBeTruthy();
@@ -328,7 +333,8 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(getByText("16 quan sát · 2 trạng thái ẩn")).toBeTruthy();
     expect(getByText(/tham số được cung cấp từ bên ngoài/)).toBeTruthy();
 
-    const resultsTable = getByRole("table");
+    const resultsTables = getAllByRole("table");
+    const resultsTable = resultsTables[resultsTables.length - 1];
     const proposedValues = Array.from(
       resultsTable.querySelectorAll("tbody tr td:nth-child(2)"),
       (cell) => cell.textContent?.trim() ?? "",
