@@ -94,8 +94,8 @@ internal sealed class WindowsWorkerCommandPipeServer : IDisposable
             clientProcessId != worker.ProcessId)
             return false;
 
-        if (Native.WaitForSingleObject(worker.Handle, 0) != 0x00000102 ||
-            !Native.GetProcessTimes(worker.Handle, out var creation, out _, out _, out _) ||
+        if (MysticOS.WindowsSupervisor.Native.WaitForSingleObject(worker.Handle, 0) != 0x00000102 ||
+            !MysticOS.WindowsSupervisor.Native.GetProcessTimes(worker.Handle, out var creation, out _, out _, out _) ||
             creation.Value != worker.CreationFileTime)
             return false;
 
@@ -118,14 +118,5 @@ internal sealed class WindowsWorkerCommandPipeServer : IDisposable
         internal static extern bool GetNamedPipeClientProcessId(
             Microsoft.Win32.SafeHandles.SafePipeHandle pipe, out uint clientProcessId);
 
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
-        internal static extern uint WaitForSingleObject(
-            Microsoft.Win32.SafeHandles.SafeWaitHandle handle, uint milliseconds);
-
-        [System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true)]
-        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
-        internal static extern bool GetProcessTimes(
-            Microsoft.Win32.SafeHandles.SafeWaitHandle process,
-            out long creationTime, out long exitTime, out long kernelTime, out long userTime);
     }
 }
