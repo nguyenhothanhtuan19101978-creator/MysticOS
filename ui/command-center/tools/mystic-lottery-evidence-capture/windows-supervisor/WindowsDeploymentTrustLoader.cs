@@ -15,6 +15,7 @@ internal static class WindowsDeploymentTrustLoader
             throw new PlatformNotSupportedException("Deployment trust loading requires Windows.");
 
         EnsureDirectoryChainIsNotReparsePoint(TrustDirectory);
+        WindowsTrustAclPolicy.ValidateDirectory(TrustDirectory);
         var manifestBytes = ReadTrustFile(ManifestPath, "deployment manifest");
         var attestationBytes = ReadTrustFile(AttestationPath, "deployment attestation");
         var keyringBytes = ReadTrustFile(KeyringPath, "independent Ed25519 keyring");
@@ -35,6 +36,7 @@ internal static class WindowsDeploymentTrustLoader
             throw new FileNotFoundException($"The {label} must be provisioned before service startup.", path);
         if ((info.Attributes & FileAttributes.ReparsePoint) != 0)
             throw new UnauthorizedAccessException($"The {label} must not be a reparse point.");
+        WindowsTrustAclPolicy.ValidateFile(path);
         if (info.Length <= 0 || info.Length > MaximumTrustFileBytes)
             throw new InvalidDataException($"The {label} size is outside the permitted bound.");
 
