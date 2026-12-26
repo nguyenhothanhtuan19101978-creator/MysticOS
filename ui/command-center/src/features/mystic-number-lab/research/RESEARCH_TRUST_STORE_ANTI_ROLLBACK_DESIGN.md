@@ -1239,3 +1239,136 @@ send it until authorized. No TPM mutation is authorized.
 template match and Name consistency. Manufacturer EK certificate signature
 and chain remain unverified. No NV certificate payload has been read, no TPM
 state has been mutated, and no production identity pin has been accepted.
+
+
+### 10.32 P5.9.32 — EK certificate payload read and public-key binding
+
+Machine 2 performed one successful read-only `TPM2_NV_Read` of all 896
+bytes from `0x01C00002` using OWNERREAD and the TCG-derived EmptyAuth
+state. TBS create/submit/close and TPM response all returned
+`0x00000000`; no TPM mutation occurred.
+
+Certificate payload observations:
+
+| Field | Result |
+|---|---|
+| NV index | `0x01C00002` |
+| Payload length | 896 bytes |
+| SHA-256(DER bytes) | `9B997837D1DE24F422BB73B77B8B25D69BF12D4CEBFC5D6E5D6D650A74B55FDA` |
+| Subject | empty; TPM identity is carried in critical directoryName SAN |
+| Issuer | `CN=CSME TGL PTT  01SVN` |
+| Serial | `7D0F2FC7504E60E40FEC01CE0F2D859D` |
+| Signature | ECDSA with SHA-384 (`1.2.840.10045.4.3.3`) |
+| Not Before | 2021-03-21 00:00:00 UTC |
+| Not After | 2049-12-31 23:59:59 UTC |
+| Basic Constraints | critical, CA=FALSE |
+| Key Usage | critical, Key Encipherment |
+| Extended Key Usage | TCG Endorsement Key Certificate |
+| CRL Distribution Point | `https://tsci.intel.com/content/OnDieCA/crls/OnDie_CA_CSME_Indirect.crl` |
+| CRL Issuer | `OU=OnDie CA CSME Intermediate CA, CN=www.intel.com` |
+| DER parse using Windows X509Certificate2 | PASS |
+| DER parse using OpenSSL | PASS |
+
+Subject Alternative Name identifies:
+- TPM manufacturer: `id:494E5443` (INTC)
+- TPM model: `TGL`
+- TPM version identifier: `id:02580007`
+
+The manufacturer and model fields agree with the prior Machine 2 Intel/TGL
+TPM device-information audit. Certificate validity has not expired as of the
+audit date 2026-12-26. Time validity does not imply signature, chain, or
+revocation validity.
+
+#### Exact EK public-key binding
+
+The certificate RSA SubjectPublicKeyInfo was extracted locally. Its modulus
+is 256 bytes and exponent is 65537. Using that modulus together with the
+previous TPM2_ReadPublic values (type RSA, nameAlg SHA-256, attributes
+`0x000300B2`, the exact 32-byte authPolicy, AES-128-CFB, NULL RSA scheme,
+2048 keyBits, default exponent 0), the marshalled `TPMT_PUBLIC` was
+reconstructed to exactly 314 bytes.
+
+SHA-256 of that reconstructed TPMT_PUBLIC is:
+
+`7F025C550FCAF8C29CD2B682F62E3F317C505A5FF32425FF2FC41880C67DADD5`
+
+This exactly equals the TPM-reported public-area digest and the digest portion
+of the TPM Name observed in P5.9.30. Therefore the certificate's RSA modulus
+and exponent bind exactly to the public key held by the persistent EK object,
+not merely to an RSA-2048 algorithm/size.
+
+Status: **certificate-to-TPM public-key binding — PASS**.
+
+#### ASN.1/DER parser interoperability finding
+
+Windows X509Certificate2 and OpenSSL successfully parse the supplied
+certificate. A stricter independent parser (Python cryptography/Rust X.509
+decoder) rejects the certificate with an `EncodedDefault` error in
+`Extension.critical`, extension index 5. OpenSSL ASN.1 inspection locates
+an explicitly encoded BOOLEAN FALSE in the Subject Directory Attributes
+extension. Because the X.509 Extension `critical` field has DEFAULT FALSE,
+DER normally omits that default value.
+
+This is recorded as a **DER canonical-encoding/interoperability anomaly**.
+It does not alter the observed public-key match or make OpenSSL/.NET parsing
+fail, but it must be resolved or explicitly accepted in the certificate
+validation implementation. Do not normalize or rewrite the stored certificate
+before signature verification; retain the exact 896-byte hash as the source
+artifact and test the chosen verifier's parsing behavior explicitly.
+
+#### Chain and revocation status
+
+The leaf certificate is issued by `CSME TGL PTT 01SVN` and uses an Intel
+indirect CRL whose CRL issuer is the static `OnDie CA CSME Intermediate CA`.
+The manufacturer chain therefore requires the TPM-resident dynamic
+intermediate certificates in NV index `0x01C00100` (public metadata size
+1978 bytes from P5.9.20), in addition to Intel's static OnDie CA intermediate
+and root certificates.
+
+The repository documentation for `tpm2-trust/ek-dechainer` describes this
+Intel OnDie chain pattern: static OnDie root/intermediate certificates and
+three device/firmware-specific intermediate certificates exported from TPM
+NV index `0x01C00100`. This is useful implementation evidence, but the
+repository is third-party and is not itself the trust anchor. The certificate
+chain and indirect CRL must still be cryptographically verified against an
+independently trusted Intel root.
+
+Current status:
+- Leaf certificate payload read: PASS.
+- Leaf RSA public key equals persistent TPM EK public key: PASS.
+- Leaf TCG profile fields: consistent with L-1 EK template.
+- Issuer signature verification: NOT YET PERFORMED.
+- Full path to Intel OnDie root: NOT VERIFIED.
+- CRL signature and revocation check: NOT VERIFIED.
+- Manufacturer-authenticated EK identity: NOT YET ACCEPTED.
+
+### 10.33 P5.9.33 — proposed read of TPM-resident dynamic EK chain
+
+The next bounded operation is one read-only `TPM2_NV_Read` of the complete
+1978-byte public payload from NV index `0x01C00100`. Its public metadata
+from P5.9.20 has `OWNERREAD` set, and `TPM_PT_NV_BUFFER_MAX=2048` supports
+the requested payload size in one read. The prior OwnerAuthSet=CLEAR state
+is consistent with EmptyAuth as described in Section 10.28; still, use only
+the approved OwnerREAD path and stop on any authorization error.
+
+The returned bytes are expected to contain the three TGL-specific intermediate
+certificates. Parse certificate boundaries without changing any DER bytes,
+record individual SHA-256 hashes, and verify each issuer/subject and signature
+edge. Then combine them with Intel's static OnDie CA CSME Intermediate and
+OnDie CA Root certificates. Verify the leaf signature and the complete path
+to the chosen trusted Intel root, then verify all applicable CRLs including
+the indirect CRL issued by the OnDie CSME intermediate.
+
+This is a new TPM2_NV_Read against a different NV index and is not covered by
+the earlier authorization for `0x01C00002`. It requires separate explicit
+owner authorization. Do not read the other EK certificate indexes. Do not
+change hierarchy authorization, define or mutate NV indexes, or create keys.
+
+### 10.34 Production status
+
+**Production remains LOCKED.** P5.9.32 establishes that the TPM-resident
+Intel EK certificate contains exactly the public key of the persistent RSA
+EK and parses under Windows/OpenSSL. Manufacturer signature chain and CRL
+status remain unverified. The strict DER parser interoperability anomaly
+must be resolved before selecting a production certificate verifier. No
+NV provisioning or TPM mutation has occurred.
