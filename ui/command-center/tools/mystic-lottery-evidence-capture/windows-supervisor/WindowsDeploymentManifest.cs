@@ -22,7 +22,7 @@ internal sealed record WindowsDeploymentManifest(
 
     internal static WindowsDeploymentManifest Parse(ReadOnlySpan<byte> manifestBytes)
     {
-        using var document = JsonDocument.Parse(manifestBytes);
+        using var document = JsonDocument.Parse(manifestBytes.ToArray());
         var root = document.RootElement;
         RequireObjectKeys(root,
             "schemaVersion", "deploymentId",
