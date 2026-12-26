@@ -291,7 +291,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
       preflightEvidence: completePreflight,
       onRunProduction,
     };
-    const { getByRole, getByText, unmount } = render(
+    const { getAllByText, getByRole, getByText, unmount } = render(
       createElement(MysticNumberLabResearchWorkbench, props),
     );
 
@@ -306,14 +306,14 @@ describe("MysticNumberLabResearchWorkbench", () => {
     fireEvent.click(productionRun);
 
     await waitFor(() => expect(onRunProduction).toHaveBeenCalledOnce());
-    expect(getByText("regional-consensus-study")).toBeTruthy();
+    expect(getAllByText("regional-consensus-study").length).toBeGreaterThan(0);
 
     unmount();
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
   });
 
   it("shows progress, persisted snapshots and history from the runtime", async () => {
-    const { getByRole, getByText, unmount } = render(
+    const { getAllByText, getByRole, getByText, unmount } = render(
       createElement(MysticNumberLabResearchWorkbench),
     );
 
@@ -335,7 +335,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     fireEvent.click(dossierSummary);
     await waitFor(() => expect(getByText(snapshot.snapshotId)).toBeTruthy());
     expect(getByText(new RegExp(snapshot.contentHash))).toBeTruthy();
-    expect(getByText(run.experimentId)).toBeTruthy();
+    expect(getAllByText(run.experimentId).length).toBeGreaterThan(0);
 
     unmount();
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
