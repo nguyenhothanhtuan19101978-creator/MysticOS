@@ -408,19 +408,19 @@ function buildAlgorithmSignalRows(
       {
         id: "null",
         methodId: "null-model",
-        label: "Kiểm định mô hình rỗng (NMT)",
+        label: "Kiểm định mô hình rỗng (Null-model)",
         evidence: pipeline.validation.null,
       },
       {
         id: "walk-forward",
         methodId: "walk-forward",
-        label: "Kiểm định cuốn chiếu (WFV)",
+        label: "Kiểm định cuốn chiếu (Walk-forward)",
         evidence: pipeline.validation.walkForward,
       },
       {
         id: "conformal",
         methodId: "conformal",
-        label: "Kiểm định Conformal (CV)",
+        label: "Kiểm định Conformal",
         evidence: pipeline.validation.conformal,
       },
     ];
