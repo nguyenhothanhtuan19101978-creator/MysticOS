@@ -9,7 +9,6 @@ import {
 const PIPE_PATH_PATTERN =
   /^\\\\\.\\pipe\\MysticOS\.LotteryEvidenceCapture\.Publication\.v1\.[A-Za-z0-9-]{16,64}$/;
 const KEY_PATTERN = /^sha256\/([a-f0-9]{2})\/([a-f0-9]{64})$/;
-const REQUEST_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
 const MAX_OBJECT_BYTES = 64 * 1024 * 1024;
 const MAX_RESPONSE_FRAME_BYTES = 8 * 1024;
 
@@ -28,20 +27,6 @@ interface PublicationRequest {
   readonly key: string;
   readonly contentHash: string;
   readonly bytesBase64: string;
-}
-
-interface PublicationSuccess {
-  readonly protocolVersion: 1;
-  readonly requestId: string;
-  readonly ok: true;
-  readonly storageKey: string;
-}
-
-interface PublicationFailure {
-  readonly protocolVersion: 1;
-  readonly requestId: string;
-  readonly ok: false;
-  readonly error: { readonly code: string };
 }
 
 export interface WindowsObjectPublicationDurabilityCapabilities {
@@ -243,14 +228,23 @@ export class WindowsObjectPublicationPipeClient implements LotteryEvidenceCaptur
 
       try {
         const responsePromise = readSingleResponseFrame(socket);
-        await new Promise<void>((resolve, reject) => {
-          const onError = (error: Error) => reject(error);
-          socket.once("error", onError);
-          socket.once("connect", () => {
-            socket.removeListener("error", onError);
-            resolve();
+        void responsePromise.catch(() => undefined);
+        const connectTimeout = setTimeout(
+          () => socket.destroy(new Error("PUBLICATION_PIPE_CONNECT_TIMEOUT")),
+          this.timeoutMs,
+        );
+        try {
+          await new Promise<void>((resolve, reject) => {
+            const onError = (error: Error) => reject(error);
+            socket.once("error", onError);
+            socket.once("connect", () => {
+              socket.removeListener("error", onError);
+              resolve();
+            });
           });
-        });
+        } finally {
+          clearTimeout(connectTimeout);
+        }
         socket.end(frame);
         const responseFrame = await responsePromise;
         return {
