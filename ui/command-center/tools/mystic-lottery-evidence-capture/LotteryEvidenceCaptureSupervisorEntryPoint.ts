@@ -40,6 +40,7 @@ export interface LotteryEvidenceCaptureSupervisorEntryPointOptions {
   readonly input?: Readable;
   readonly output?: Writable;
   readonly openHost?: typeof openLotteryEvidenceCaptureProductionHost;
+  readonly objectPublicationPipePath?: string;
 }
 
 function exactKeys(
@@ -275,7 +276,12 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
       throw new Error("BROKER_USAGE_REQUIRES_CONFIG");
     }
     const config = loadProtectedConfig(args[1]);
-    host = openHost(config);
+    const objectPublicationPipePath =
+      options.objectPublicationPipePath ?? process.env.MYSTICOS_OBJECT_PUBLICATION_PIPE;
+    if (!objectPublicationPipePath) {
+      throw new Error("BROKER_PUBLICATION_PIPE_NOT_CONFIGURED");
+    }
+    host = openHost(config, { objectPublicationPipePath });
     const status = host.getStatus();
     if (status.mode !== "OPEN") {
       throw new Error("COORDINATOR_ADMISSION_NOT_OPEN");
