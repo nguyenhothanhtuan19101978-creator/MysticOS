@@ -9,6 +9,7 @@ import type { ConsensusTierSeries } from "./ConsensusTierSeries";
 import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
 import type { GenericStructuralResearchContext, RegionalStructuralResearchContext } from "./StructuralResearchContext";
 import type { TirV0Result } from "./TirV0";
+import type { MSSAResult } from "./MultiChannelSingularSpectrumAnalysis";
 
 const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/i;
 
@@ -51,12 +52,21 @@ export interface P3CategoricalCSIMeasurement {
     readonly provenance: P3MeasurementProvenance;
 }
 
+export interface P3CategoricalMSSAMeasurement {
+    readonly stationId: string;
+    readonly tierId: string;
+    readonly result: MSSAResult;
+    readonly provenance: P3MeasurementProvenance;
+}
+
 export interface P3MeasurementAdapterBundle {
     /** One independent CSI result for every station/tier sequence; never pool tiers. */
     readonly csi: readonly P3CategoricalCSIMeasurement[];
     readonly tir: TirV0Result;
     /** One independent HMM result per station/tier sequence; never concatenate tiers. */
     readonly hmm: readonly P3CategoricalHMMMeasurement[];
+    /** One independent categorical MSSA reconstruction for every station/tier stream. */
+    readonly mssa: readonly P3CategoricalMSSAMeasurement[];
     readonly limitations: readonly string[];
 }
 
@@ -219,6 +229,40 @@ function validateTir(
         throw new Error("TIR v0 must remain not_scored in the P3 descriptive-measurement stage and strictly unscored; scores, lens rankings and null-standardized provenance belong to a later validation stage.");
     }
 }
+function validateMssa(
+    measurement: P3CategoricalMSSAMeasurement,
+    context: P3MeasurementContext,
+    knownSeries: ReadonlyMap<string, { series: ConsensusTierSeries; expectedObservationCount: number }>,
+    seenSeries: Set<string>
+): void {
+    if (!measurement) throw new Error("A station/tier MSSA measurement is required.");
+    requireText(measurement.stationId, "MSSA stationId");
+    requireText(measurement.tierId, "MSSA tierId");
+    const key = JSON.stringify([measurement.stationId, measurement.tierId]);
+    if (seenSeries.has(key)) throw new Error("P3 MSSA bundle contains a duplicate station/tier sequence.");
+    seenSeries.add(key);
+    const selected = knownSeries.get(key);
+    if (!selected) throw new Error("MSSA measurement must reference one supplied station/tier sequence.");
+    validateProvenance(measurement.provenance, context, "MSSA");
+    const result = measurement.result;
+    if (!result || result.methodId !== "multi-channel-singular-spectrum-analysis" ||
+        result.methodVersion !== "1.0.0" || result.observationCount !== selected.expectedObservationCount ||
+        result.channelCount !== 100 || !Number.isSafeInteger(result.windowLength) ||
+        result.windowLength < 2 || result.windowLength > Math.floor(result.observationCount / 2) ||
+        result.trajectoryColumnCount !== result.observationCount - result.windowLength + 1 ||
+        !Number.isSafeInteger(result.componentCount) || result.componentCount < 1 ||
+        result.componentCount > result.trajectoryColumnCount || !Array.isArray(result.eigenvalues) ||
+        result.eigenvalues.length !== result.componentCount || result.eigenvalues.some(value => !Number.isFinite(value) || value < 0) ||
+        !Array.isArray(result.explainedEnergy) || result.explainedEnergy.length !== result.componentCount ||
+        result.explainedEnergy.some(value => !Number.isFinite(value) || value < 0 || value > 1) ||
+        !Number.isFinite(result.retainedEnergy) || result.retainedEnergy <= 0 || result.retainedEnergy > 1 + 1e-8 ||
+        !Array.isArray(result.reconstruction) || result.reconstruction.length !== result.observationCount ||
+        result.reconstruction.some(row => !Array.isArray(row) || row.length !== 100 || row.some(value => !Number.isFinite(value))) ||
+        !Array.isArray(result.limitations) || result.limitations.length === 0) {
+        throw new Error("MSSA output must contain a finite, correctly shaped 100-channel reconstruction for its exact station/tier sequence.");
+    }
+}
+
 function validateHmm(
     measurement: P3CategoricalHMMMeasurement,
     context: P3MeasurementContext,
@@ -382,6 +426,13 @@ export function validateP3MeasurementAdapterBundle(input: {
     if (seenCsiSeries.size !== knownSeries.size ||
         [...knownSeries.keys()].some(key => !seenCsiSeries.has(key))) {
         throw new Error("P3 CSI bundle must provide exactly one result for every supplied station/tier sequence.");
+    }
+
+    if (!Array.isArray(bundle.mssa)) throw new Error("P3 MSSA measurements must be supplied as a station/tier result list.");
+    const seenMssaSeries = new Set<string>();
+    for (const measurement of bundle.mssa) validateMssa(measurement, context, knownSeries, seenMssaSeries);
+    if (seenMssaSeries.size !== knownSeries.size || [...knownSeries.keys()].some(key => !seenMssaSeries.has(key))) {
+        throw new Error("P3 MSSA bundle must provide exactly one result for every supplied station/tier sequence.");
     }
 
     const seenSeries = new Set<string>();
