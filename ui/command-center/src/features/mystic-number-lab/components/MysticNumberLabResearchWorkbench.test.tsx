@@ -323,9 +323,9 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(getByText("Chỉ số cấu trúc tổng hợp (CSI v1) · Giải đặc biệt")).toBeTruthy();
     expect(getAllByText("Cộng hưởng thông tin tô-pô (TIR v0)").length > 0).toBeTruthy();
     expect(getByText("Mô hình Markov ẩn phân loại (HMM) · Giải đặc biệt")).toBeTruthy();
-    expect(getAllByText("Kiểm định mô hình rỗng (NMT)").length > 0).toBeTruthy();
-    expect(getAllByText("Kiểm định cuốn chiếu (WFV)").length > 0).toBeTruthy();
-    expect(getAllByText("Kiểm định Conformal (CV)").length > 0).toBeTruthy();
+    expect(getAllByText("Kiểm định mô hình rỗng (Null-model)").length > 0).toBeTruthy();
+    expect(getAllByText("Kiểm định cuốn chiếu (Walk-forward)").length > 0).toBeTruthy();
+    expect(getAllByText("Kiểm định Conformal").length > 0).toBeTruthy();
     expect(getByText("4,250 bit")).toBeTruthy();
     expect(getByText("0,310")).toBeTruthy();
     expect(getByText("0,720 / 1,000 · Tạm thời")).toBeTruthy();
