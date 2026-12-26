@@ -1172,9 +1172,9 @@ export function MysticNumberLabResearchWorkbench({
                     Nguồn run nghiên cứu đang chọn
                   </div>
                   <p style={{ ...mutedStyle, marginTop: 5 }}>
-                    Khung XSMB bên dưới chỉ nhận số liệu khi lotteryTypeId của
-                    run đúng là XSMB. Không lấy số liệu DEMO hoặc LOCAL từ miền
-                    khác để điền kết quả dự đoán.
+                    Khung XSMB chỉ nhận số liệu khi lotteryTypeId=xsmb và
+                    regionId=north. Không dùng run DEMO, LOCAL hoặc PRODUCTION
+                    từ scope khác để điền kết quả dự đoán.
                   </p>
                   {selectedRun && (
                     <div style={{ ...mutedStyle, marginTop: 5 }}>
