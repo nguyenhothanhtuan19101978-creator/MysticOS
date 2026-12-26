@@ -37,7 +37,7 @@ internal sealed class WindowsObjectPublicationPublisher
                 match.Groups[2].Value[..2]))
             throw new InvalidDataException("PUBLICATION_KEY_INVALID");
 
-        var digest = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        var digest = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         if (!StringComparer.Ordinal.Equals(contentHash, "sha256:" + digest) ||
             !StringComparer.Ordinal.Equals(match.Groups[2].Value, digest))
             throw new InvalidDataException("PUBLICATION_HASH_MISMATCH");
@@ -109,7 +109,7 @@ internal sealed class WindowsObjectPublicationPublisher
             throw new InvalidDataException("PUBLICATION_EXISTING_OBJECT_NOT_REGULAR");
 
         var existing = File.ReadAllBytes(path);
-        var actualDigest = Convert.ToHexStringLower(SHA256.HashData(existing));
+        var actualDigest = Convert.ToHexString(SHA256.HashData(existing)).ToLowerInvariant();
         if (!StringComparer.Ordinal.Equals(actualDigest, expectedDigest) ||
             !existing.AsSpan().SequenceEqual(expectedBytes))
             throw new InvalidDataException("PUBLICATION_EXISTING_OBJECT_CONFLICT");
