@@ -494,6 +494,7 @@ export function MysticNumberLabResearchWorkbench({
     ? {
         experimentId: selectedRun.experimentId,
         lotteryTypeId: selectedRun.dataset.lotteryTypeId,
+        regionId: selectedRun.dataset.regionId,
         drawCount: selectedRun.dataset.drawCount,
       }
     : null;
@@ -1193,7 +1194,7 @@ export function MysticNumberLabResearchWorkbench({
 
                 <XSMB27ForecastPanel
                   selectedRun={xsmbSelectedRun}
-                  sourceMode={runtimeInitialization.localDev ? "DEMO" : "LOCAL"}
+                  sourceMode={runtimeInitialization.localDev ? "DEMO" : "PRODUCTION"}
                   researchRows={xsmbResearchRows}
                 />
 
