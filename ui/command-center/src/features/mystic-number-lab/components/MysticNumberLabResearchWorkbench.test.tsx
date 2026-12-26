@@ -1,14 +1,16 @@
-import { createElement } from "react";
+import { StrictMode, createElement } from "react";
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
+import type { MysticNumberLabResearchRuntime } from "../research/MysticNumberLabResearchRuntime";
 import {
   MysticNumberLabResearchWorkbench,
   type MysticNumberLabResearchWorkbenchProps,
 } from "./MysticNumberLabResearchWorkbench";
 
 const mocks = vi.hoisted(() => ({
+  createRuntime: vi.fn(),
   listRuns: vi.fn(),
   listSnapshots: vi.fn(),
   execute: vi.fn(),
@@ -17,12 +19,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../research/MysticNumberLabResearchRuntime", () => ({
-  createMysticNumberLabResearchRuntime: () => ({
-    listRuns: mocks.listRuns,
-    listSnapshots: mocks.listSnapshots,
-    execute: mocks.execute,
-    close: mocks.close,
-  }),
+  createMysticNumberLabResearchRuntime: mocks.createRuntime,
 }));
 
 vi.mock("../research/LocalDevResearchComposition", () => ({
@@ -93,6 +90,15 @@ describe("MysticNumberLabResearchWorkbench", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.createRuntime.mockImplementation(
+      () =>
+        ({
+          listRuns: mocks.listRuns,
+          listSnapshots: mocks.listSnapshots,
+          execute: mocks.execute,
+          close: mocks.close,
+        }) as unknown as MysticNumberLabResearchRuntime,
+    );
     mocks.listRuns.mockResolvedValue([run]);
     mocks.listSnapshots.mockResolvedValue([snapshot]);
     mocks.execute.mockResolvedValue(execution);
@@ -103,6 +109,66 @@ describe("MysticNumberLabResearchWorkbench", () => {
     });
   });
 
+  it("creates a fresh runtime when React replays the effect lifecycle", async () => {
+    vi.stubEnv("DEV", true);
+    const instances: Array<{ closed: boolean }> = [];
+    mocks.createRuntime.mockImplementation(() => {
+      const instance = { closed: false };
+      instances.push(instance);
+      const assertOpen = () => {
+        if (instance.closed) {
+          throw new Error("Mystic Number Lab research runtime is closed.");
+        }
+      };
+      return {
+        listRuns: () => {
+          assertOpen();
+          return mocks.listRuns();
+        },
+        listSnapshots: (runId: string) => {
+          assertOpen();
+          return mocks.listSnapshots(runId);
+        },
+        execute: (
+          ...args: Parameters<MysticNumberLabResearchRuntime["execute"]>
+        ) => {
+          assertOpen();
+          return mocks.execute(...args);
+        },
+        close: () => {
+          instance.closed = true;
+          mocks.close();
+        },
+      } as unknown as MysticNumberLabResearchRuntime;
+    });
+
+    const { getByRole, unmount } = render(
+      createElement(
+        StrictMode,
+        null,
+        createElement(MysticNumberLabResearchWorkbench),
+      ),
+    );
+    fireEvent.click(
+      getByRole("button", { name: "Mystic Number Lab · Research" }),
+    );
+    const localRun = getByRole("button", {
+      name: "Run Local/Dev · Demo fixture",
+    });
+    await waitFor(() =>
+      expect((localRun as HTMLButtonElement).disabled).toBe(false),
+    );
+    fireEvent.click(localRun);
+
+    await waitFor(() => expect(mocks.execute).toHaveBeenCalledOnce());
+    expect(mocks.createLocalDevRun).toHaveBeenCalledOnce();
+    expect(instances).toHaveLength(2);
+    expect(instances[0]?.closed).toBe(true);
+    expect(instances[1]?.closed).toBe(false);
+
+    unmount();
+    expect(instances[1]?.closed).toBe(true);
+  });
   it("runs the Local/Dev composition independently of Production preflight", async () => {
     const { getByRole, getByText, unmount } = render(
       createElement(MysticNumberLabResearchWorkbench),
@@ -119,7 +185,9 @@ describe("MysticNumberLabResearchWorkbench", () => {
     const localRun = getByRole("button", {
       name: "Run Local/Dev · Demo fixture",
     });
-    expect((localRun as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() =>
+      expect((localRun as HTMLButtonElement).disabled).toBe(false),
+    );
     fireEvent.click(localRun);
 
     await waitFor(() => expect(mocks.createLocalDevRun).toHaveBeenCalledOnce());
@@ -150,7 +218,9 @@ describe("MysticNumberLabResearchWorkbench", () => {
     );
     expect(getByText("READY")).toBeTruthy();
     const productionRun = getByRole("button", { name: "Run production" });
-    expect((productionRun as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() =>
+      expect((productionRun as HTMLButtonElement).disabled).toBe(false),
+    );
     fireEvent.click(productionRun);
 
     await waitFor(() => expect(onRunProduction).toHaveBeenCalledOnce());

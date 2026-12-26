@@ -149,32 +149,15 @@ export function MysticNumberLabResearchWorkbench({
   const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
-  const [runtimeInitialization] = useState(() => {
-    const localDev = import.meta.env.DEV;
-    try {
-      return {
-        runtime: createMysticNumberLabResearchRuntime({
-          executionMode: localDev ? "local-dev" : "production",
-          ...(localDev
-            ? {
-                persistence: {
-                  databaseName: "mysticos-mystic-number-lab-research-local-dev",
-                },
-              }
-            : {}),
-        }),
-        error: "",
-        localDev,
-      };
-    } catch (cause) {
-      return {
-        runtime: null,
-        error:
-          cause instanceof Error ? cause.message : "IndexedDB không khả dụng.",
-        localDev,
-      };
-    }
-  });
+  const [runtimeInitialization, setRuntimeInitialization] = useState<{
+    runtime: ReturnType<typeof createMysticNumberLabResearchRuntime> | null;
+    error: string;
+    localDev: boolean;
+  }>(() => ({
+    runtime: null,
+    error: "",
+    localDev: import.meta.env.DEV,
+  }));
   const sessionRef = useRef<RuntimeSession | null>(null);
   const preflight = evaluateResearchPreflight(
     preflightEvidence ?? UNCONFIGURED_RESEARCH_PREFLIGHT,
@@ -182,8 +165,40 @@ export function MysticNumberLabResearchWorkbench({
   const selectedRun = runs.find((run) => run.runId === selectedRunId);
 
   useEffect(() => {
-    const runtime = runtimeInitialization.runtime;
-    if (!runtime) return;
+    let active = true;
+    const localDev = import.meta.env.DEV;
+    let runtime: ReturnType<typeof createMysticNumberLabResearchRuntime>;
+    try {
+      runtime = createMysticNumberLabResearchRuntime({
+        executionMode: localDev ? "local-dev" : "production",
+        ...(localDev
+          ? {
+              persistence: {
+                databaseName: "mysticos-mystic-number-lab-research-local-dev",
+              },
+            }
+          : {}),
+      });
+    } catch (cause) {
+      sessionRef.current = null;
+      const initializationError =
+        cause instanceof Error ? cause.message : "IndexedDB không khả dụng.";
+      queueMicrotask(() => {
+        if (!active) return;
+        setRuntimeInitialization({
+          runtime: null,
+          error: initializationError,
+          localDev,
+        });
+      });
+      return () => {
+        active = false;
+      };
+    }
+    queueMicrotask(() => {
+      if (!active) return;
+      setRuntimeInitialization({ runtime, error: "", localDev });
+    });
     let activeOperations = 0;
     let disposeRequested = false;
     let closed = false;
@@ -237,10 +252,11 @@ export function MysticNumberLabResearchWorkbench({
 
     sessionRef.current = session;
     return () => {
+      active = false;
       if (sessionRef.current === session) sessionRef.current = null;
       session.close();
     };
-  }, [runtimeInitialization]);
+  }, []);
 
   async function refreshHistory() {
     const session = sessionRef.current;
