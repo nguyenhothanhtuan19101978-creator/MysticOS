@@ -1504,3 +1504,67 @@ The root fingerprint comparison used in this audit matches the third-party tpm2-
 Next operation: ordinary HTTPS GET of the three CRL distribution point URLs, one each, with normal Windows TLS certificate validation, recording only URL, HTTP status, byte length, SHA-256, and download error type. Store files in a temporary local directory for offline signature/revocation validation. Do not change Windows certificate stores, proxy settings, firewall, system time, or TPM state.
 
 No manufacturer EK trust is accepted until all applicable CRLs are signature-verified, current, correctly scoped (including indirect CRL issuer and certificateIssuer semantics), and show the leaf and intermediate serials are not revoked.
+
+
+### 10.40 P5.9.39 — Intel EK chain CRL coverage and freshness policy
+
+Date: 2026-12-26
+
+The Machine 2 read-only CRL audit established the following distribution-point
+mapping and signature results:
+
+| Certificate scope | CRL | Signature / scope evidence | Entries |
+|---|---|---|---:|
+| EK leaf, dynamic SVN01 Kernel CA, dynamic PTT CA | `OnDie_CA_CSME_Indirect.crl` | Signature verified with CSME Intermediate CA; CRL Issuing Distribution Point marks Indirect CRL; EK leaf DP names this URL and CSME Intermediate as cRLIssuer | 0 |
+| Dynamic ROM CA | `TGL_00002004_OnDie_CA.crl` | Signature verified with TGL static issuing CA | 0 |
+| TGL static issuing CA | `OnDie_CA_CSME_Product.crl` | Signature verified with CSME Intermediate CA; dump shows only CRL Number and Authority Key Identifier extensions (no Issuing Distribution Point extension) | 0 |
+| CSME Intermediate CA | `OnDie_CA.crl` | Signature verified with Intel OnDie Root CA | 0 |
+| Intel OnDie Root CA | No CRL Distribution Point in certificate dump | Self-signed trust anchor; no self-revocation CRL is required for this path | N/A |
+
+The Product CRL issuer matches the CSME Intermediate CA. Its CRL Number is
+01, and its ThisUpdate is 2019-04-04 07:00 UTC with NextUpdate
+2050-01-01 06:59 UTC. The TGL static CRL has ThisUpdate 2019-09-19
+07:00 UTC and NextUpdate 2050-01-01 06:59 UTC. The Intel Root CRL has
+ThisUpdate 2019-08-15 01:20 UTC and NextUpdate 2050-01-01 06:59 UTC.
+The CSME Indirect CRL has ThisUpdate 2026-12-18 07:00 UTC and NextUpdate
+2027-04-01 07:00 UTC. All four CRLs were retrieved over HTTPS and their
+reported entries count is zero. All four CRL signature checks completed
+successfully using their mapped issuer certificates.
+
+#### Approved freshness policy
+
+The user explicitly approved this policy on 2026-12-26:
+
+- Dynamic CRLs, including the Intel CSME Indirect CRL: maximum age of
+  **30 days**, measured from ThisUpdate at the time of validation.
+- The three Intel static CRLs — TGL static, Intel Root, and CSME Product —
+  are exempt from the 30-day maximum-age rule. They are accepted under the
+  manufacturer's currently declared NextUpdate, provided signature,
+  issuer/scope, and revoked-entry checks pass.
+- The static-CRL exception is a deliberate manufacturer-specific policy
+  decision because these Intel CRLs are long-lived static publications
+  dating from 2019; it is not evidence that their contents are recently
+  refreshed.
+- Every CRL must still have a valid signature, the expected issuer and
+  distribution-point scope, and a current validation time within its
+  ThisUpdate/NextUpdate interval. A missing, malformed, not-yet-valid,
+  expired, incorrectly scoped, or signature-invalid CRL fails closed.
+- The 30-day dynamic freshness limit and static-CRL NextUpdate exception
+  are policy constraints for this Intel EK chain only; do not generalize
+  them to unrelated PKIs without approval.
+
+At the 2026-12-26 audit date, the CSME Indirect CRL is 8 days old and
+satisfies the approved 30-day limit. The three static CRLs are older than
+30 days but are within their declared NextUpdate dates and are accepted
+under the explicit exception. This exception does not remove the residual
+risk that a static CRL may not reflect a later revocation until its
+manufacturer-declared update schedule changes.
+
+**P5.9.39 result:** mapped CRL signature/scope checks and the approved
+freshness policy are recorded. Revocation-list contents show zero entries
+for the four retrieved CRLs. This is a CRL-based non-listing result, not
+an online OCSP result or a guarantee of instantaneous revocation status.
+
+**Production remains LOCKED.** This checkpoint does not provision TPM
+state, alter Windows configuration, install services, accept a Production
+trust root, or authorize Production execution.
