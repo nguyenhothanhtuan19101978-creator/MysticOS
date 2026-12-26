@@ -391,3 +391,55 @@ Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp 
 - **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
 
 **Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-25. M1 đã xác nhận Release build + Ed25519/environment/preflight smoke PASS. Bước kế tiếp: đọc source/config trên main để xác định deployment root và chính xác các đường dẫn Node, worker.mjs, production config; chốt manifest inventory. Trust anchor production chưa provision/verify; không dùng test key. Không start service, không live capture, không tạo Worker account/secret/batch right/ACL; client SID allowlist còn unresolved. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
+
+
+## Tạm nghỉ / Handoff — 2026-12-26 — LotteryEvidenceCapture P1-A2 (M1)
+
+### Điểm dừng phiên làm việc
+
+- Người vận hành tạm nghỉ; sẽ tiếp tục trực tiếp trên máy M1 sau khi về nhà.
+- Repository `main` được xác nhận tại HEAD `2fb708dbb8faf71750b7a1151dd3a81fc7c404f7` trước khi ghi checkpoint này.
+- Phiên này thực hiện source audit và cập nhật handoff; không chạy build, không chạy service, không thực hiện capture và không thay đổi account, privilege, LSA secret, ACL hay Data Root trên M1.
+
+### Source audit trên `main` — kết quả đã xác nhận
+
+- Node production composition root hiện có: `openLotteryEvidenceCaptureProductionHost()` khởi tạo coordinator, SQLite attempt ledger/audit sink, immutable filesystem store và hai worker capture thực tế (Lottery + XOSOMB) cùng HTTPS transports.
+- Node supervisor entrypoint hỗ trợ JSONL protocol v1 qua stdin/stdout, gồm `health`, `lottery.capture`, `xosomb.capture`; entrypoint không tự tạo HTTP listener, named pipe hoặc upstream service.
+- Vite config tạo Node 24 ESM bundle `worker.mjs`.
+- Không tìm thấy production caller cho các operation capture trong code search trên repository. `WindowsSupervisorServiceHost` hiện chưa gọi đường launch worker; `WindowsJobSession` launch path đang tồn tại nhưng chưa được nối vào service runtime.
+- Named pipe trong `WindowsReleaseSignerBrokerClient` thuộc Release Signer Broker riêng, không phải Lottery Capture broker; không tái sử dụng nhầm giao thức đó.
+
+### Quyết định tạm thời cho local/dev
+
+- Vì hiện chưa có upstream service gọi qua named pipe, chọn **Node entrypoint/local CLI trực tiếp** làm caller tạm thời để kiểm tra trước; chưa tạo thêm named-pipe server/DACL, command-center bridge hoặc service/account mới.
+- Bước preflight local/dev đã được chuẩn bị trong phiên chat nhưng **chưa có output thực thi từ M1** tại thời điểm ghi checkpoint này. Vì vậy chưa được đánh dấu build/health PASS.
+- Khi chạy, preflight phải dùng bundle output riêng và Data Root mới, biệt lập dưới `%LOCALAPPDATA%\MysticOS\lottery-capture-local-dev\...`; không trỏ vào Data Root hiện hữu. Host health bootstrap mở các SQLite store và khởi tạo schema trên root đó, nên không coi bước health là thao tác hoàn toàn read-only. Health không thực hiện capture request.
+- Sau khi chạy, chỉ chấp nhận kết quả có đủ marker `LOCAL_DEV_WORKER_BUILD=PASS`, `LOCAL_DEV_COORDINATOR_OPEN=PASS`, `LOCAL_DEV_HEALTH=PASS`, `LOCAL_DEV_ACTIVE_LEASES=0`. Nếu thiếu hoặc lỗi, dừng tại preflight và đối chiếu log thực tế; không tự chuyển sang capture.
+
+### Điều kiện trước khi thử capture
+
+- Không tạo request/publisher/source identity giả. Lottery capture chỉ chạy khi có request và source/manifest facts hợp lệ, được xác định từ dữ liệu đã phê duyệt.
+- XOSOMB capture còn cần authorization hợp lệ cùng permission evidence/registry/evidence records khớp; không dùng dữ liệu synthetic thay cho authorization production.
+- Chưa chạy `lottery.capture` hoặc `xosomb.capture`; chưa có live capture evidence.
+- Không start `MysticOSSupervisor` cho production test. Không provision `MysticOSLotteryWorker`, batch logon right, LSA secret, worker filesystem/Data Root ACL; không cấp thêm Supervisor privilege. Không thay đổi hoặc xóa dữ liệu M1.
+
+### Việc tiếp theo khi trở lại M1
+
+1. Fetch lại HEAD và source/config mới nhất từ `main`; không mặc định SHA trong handoff vẫn là HEAD.
+2. Tiếp tục bằng PowerShell preflight local/dev đã được cung cấp ở cuối phiên chat. Nếu không còn block đó, dựng lại từ source hiện tại rồi mới chạy; không dùng bundle/config cũ không được xác minh.
+3. Gửi lại các marker local/dev cùng lỗi liên quan (nếu có). Chỉ sau khi build + health PASS mới chuẩn bị request capture đầu tiên từ source facts/authorization thực tế.
+4. Sau local/dev proof, quay lại production broker: manifest inventory + independent trust anchor, named-pipe admission/client identity và stdio relay vẫn là các hạng mục riêng, chưa được chấp nhận.
+
+### Trạng thái chốt tại điểm nghỉ
+
+- Node composition source: PRESENT.
+- Node CLI JSONL entrypoint: PRESENT.
+- Source-level caller audit: COMPLETE; no production caller identified.
+- Local/dev build + isolated health: PENDING — NOT RUN / NOT VERIFIED.
+- Lottery/XOSOMB capture: NOT RUN.
+- Worker identity provisioning and ACL: NOT PROVISIONED.
+- Production trust anchor + signed deployment manifest integration: NOT ACCEPTED.
+- Native named-pipe broker integration: NOT IMPLEMENTED / NOT ACCEPTED.
+- **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
+
+**Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 trên M1 từ handoff 2026-12-26. Source audit trên main xác nhận Node composition + JSONL CLI entrypoint đã có, nhưng chưa có production caller; chọn Node local CLI làm caller tạm cho local/dev. Việc kế tiếp là chạy preflight bằng bundle riêng và Data Root mới trong %LOCALAPPDATA%, rồi đối chiếu bốn marker LOCAL_DEV. Health bootstrap tạo schema SQLite trong root thử nghiệm nhưng không chạy capture. Chưa chạy lottery.capture/xosomb.capture; không giả lập source identity hoặc XOSOMB authorization. Không start Supervisor service, không provision worker account/secret/right/ACL, không sửa Data Root. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
