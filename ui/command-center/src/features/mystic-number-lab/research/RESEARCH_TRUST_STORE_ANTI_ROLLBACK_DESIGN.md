@@ -169,7 +169,7 @@ available. In particular, `Tbsip_Context_Create` has **not yet been checked
 or invoked**. No TPM command, NV read, NV definition, NV write, NV increment,
 or NV undefine operation has been performed.
 
-### Current evidence assessment
+### Historical evidence assessment at P5.9.15 (superseded by Section 10)
 
 | Capability | Evidence status |
 |---|---|
@@ -210,7 +210,7 @@ Anti-rollback authority remains undecided between TPM-backed monotonic state,
 an external monotonic witness, or a combined design. TPM should not be selected
 solely because TPM 2.0 is present and ready.
 
-## 8. Next checkpoint
+## 8. Next checkpoint recorded at P5.9.15 (superseded by Section 10)
 
 **P5.9.16 — TBS context-creation ABI audit (read-only).**
 
@@ -227,3 +227,259 @@ undefine NV indices.
 manifest, anti-rollback state, trusted clock, TPM NV counter, external
 witness, production approval, or production execution composition is present
 or proven by these audits.
+
+
+## 10. Addendum — P5.9.16 through P5.9.22
+
+Date: 2026-12-26
+
+Status: read-only TPM/TBS verification plus design proposal. The probes below
+did not define, write, increment, lock, undefine, or clear an NV index. The
+provisioning contract is not approved or implemented.
+
+### 10.1 TBS context and command-path evidence
+
+Machine 2 completed the following read-only checks:
+
+| Checkpoint | Operation | Result |
+|---|---|---|
+| P5.9.16 | DLL export lookup | `Tbsi_Context_Create`, `Tbsi_GetDeviceInfo`, `Tbsip_Submit_Command`, and `Tbsip_Context_Close` PRESENT |
+| P5.9.17 | Create TPM 2.0 TBS context and close it | Create `0x00000000`; close `0x00000000` |
+| P5.9.18 | `TPM2_GetCapability(TPM_CAP_TPM_PROPERTIES)` | TBS and TPM response codes `0x00000000` |
+| P5.9.19 | `TPM2_GetCapability(TPM_CAP_HANDLES)` for NV handles | 12 handles; `TPM_MORE_DATA=0` |
+| P5.9.20 | `TPM2_NV_ReadPublic` on all 12 handles | 12 successes; 0 TPM/TBS errors; context closed successfully |
+
+The P5.9.18 property response reported:
+
+| Property | Value | Correct interpretation |
+|---|---:|---|
+| `TPM_PT_NV_COUNTERS_MAX` | 128 | Maximum number of NV indexes permitted to have `TPM_NT_COUNTER`; not free slots |
+| `TPM_PT_NV_INDEX_MAX` | 2048 bytes | Maximum data area size of one NV index |
+| `TPM_PT_NV_BUFFER_MAX` | 2048 bytes | Maximum data size in one NV read/write/extend/certify command |
+
+**Important correction:** the observed value 128 is a maximum, not an available-capacity count. TCG defines separate variable properties `TPM_PT_NV_COUNTERS` (currently defined counter indexes) and `TPM_PT_NV_COUNTERS_AVAIL` (an estimate for additional counters specifically having `TPMA_NV_ORDERLY=SET`). Neither variable property was queried in P5.9.18. `TPM_PT_NV_COUNTERS_AVAIL` must not be used to infer space for a proposed non-orderly counter. The value is an estimate and may become invalid after NV allocation changes.
+
+### 10.2 Complete NV inventory and decoded metadata
+
+The 12 handles returned by the complete P5.9.19 inventory were:
+
+`0x01410001`, `0x01410002`, `0x01410003`, `0x01800100`,
+`0x01810008`, `0x01820002`, `0x01880001`, `0x01880011`,
+`0x01C00002`, `0x01C0000A`, `0x01C00016`, `0x01C00100`.
+
+P5.9.20 read the public metadata for every handle. The exact values and
+TPMA_NV interpretation are:
+
+| Handle | nameAlg | ATTR | NV type | Decoded attributes | authPolicy | dataSize |
+|---|---:|---:|---|---|---|---:|
+| `0x01410001` | `0x000B` | `0x26040014` | COUNTER | AUTHREAD, AUTHWRITE, NO_DA, ORDERLY, WRITTEN | empty | 8 |
+| `0x01410002` | `0x000B` | `0x22040014` | COUNTER | AUTHREAD, AUTHWRITE, NO_DA, WRITTEN | empty | 8 |
+| `0x01410003` | `0x000B` | `0x22040014` | COUNTER | AUTHREAD, AUTHWRITE, NO_DA, WRITTEN | empty | 8 |
+| `0x01800100` | `0x000B` | `0x22020002` | ORDINARY | OWNERREAD, OWNERWRITE, NO_DA, WRITTEN | empty | 8 |
+| `0x01810008` | `0x000B` | `0x22060014` | COUNTER | OWNERREAD, AUTHREAD, AUTHWRITE, NO_DA, WRITTEN | empty | 8 |
+| `0x01820002` | `0x000B` | `0x22040004` | ORDINARY | AUTHREAD, AUTHWRITE, NO_DA, WRITTEN | empty | 8 |
+| `0x01880001` | `0x000B` | `0x20061028` | BITS | OWNERREAD, AUTHREAD, POLICYWRITE, WRITEALL, WRITTEN | 32 bytes | 8 |
+| `0x01880011` | `0x000B` | `0x20060006` | ORDINARY | OWNERREAD, AUTHREAD, OWNERWRITE, AUTHWRITE, WRITTEN | empty | 32 |
+| `0x01C00002` | `0x000C` | `0x62070408` | ORDINARY | PPREAD, OWNERREAD, AUTHREAD, POLICYWRITE, POLICY_DELETE, NO_DA, WRITTEN, PLATFORMCREATE | empty | 896 |
+| `0x01C0000A` | `0x000C` | `0x62070408` | ORDINARY | PPREAD, OWNERREAD, AUTHREAD, POLICYWRITE, POLICY_DELETE, NO_DA, WRITTEN, PLATFORMCREATE | empty | 693 |
+| `0x01C00016` | `0x000C` | `0x62070408` | ORDINARY | PPREAD, OWNERREAD, AUTHREAD, POLICYWRITE, POLICY_DELETE, NO_DA, WRITTEN, PLATFORMCREATE | empty | 724 |
+| `0x01C00100` | `0x000C` | `0x62070408` | ORDINARY | PPREAD, OWNERREAD, AUTHREAD, POLICYWRITE, POLICY_DELETE, NO_DA, WRITTEN, PLATFORMCREATE | empty | 1978 |
+
+Algorithm identifiers observed: `0x000B = SHA-256`; `0x000C = SHA-384`.
+The inventory contains four counter indexes, one bit-field index, and seven
+ordinary indexes. One of the four counters has ORDERLY set; three have it
+clear.
+
+**Correction to the interim P5.9.21 prose:** `0x01800100` has
+`TPMA_NV_OWNERREAD` set (`0x00020000`) as well as OWNERWRITE. It does not
+have "no read bit". This addendum's decoded table supersedes the earlier
+interim summary. The original metadata output itself is unchanged.
+
+Interpretation boundaries:
+
+- AUTHREAD/AUTHWRITE authorize read/write using the NV index `authValue`;
+  OWNERREAD/OWNERWRITE and PPREAD/PPWRITE refer to hierarchy authorization.
+- POLICYREAD/POLICYWRITE require the index `authPolicy`.
+- PLATFORMCREATE means the index is undefined using Platform Authorization,
+  not Owner Authorization. POLICY_DELETE requires a satisfiable policy for
+  `TPM2_NV_UndefineSpaceSpecial`.
+- NO_DA means authorization failures for that index do not affect TPM
+  dictionary-attack logic and its authorization is not blocked by TPM
+  Lockout mode.
+- WRITTEN is dynamic state; it is not a provisioning-template permission.
+- Metadata does not disclose the NV data contents, authorization values,
+  ownership, business purpose, or whether an index can be safely reused.
+
+### 10.3 Proposed provisioning contract
+
+Contract identifier: `MNL-TPM-NV-MONOTONIC-WITNESS-v1`
+
+Purpose: provide a TPM-resident monotonic witness for accepted trust-store
+manifest transitions. It does not replace manifest signature verification,
+trust-store digest validation, trusted time, root-key management, or external
+recovery authority.
+
+#### Candidate public-area template
+
+The following is a design candidate only; it is not an approved template and
+must not be passed to `TPM2_NV_DefineSpace` yet.
+
+| Field | Candidate | Status / rationale |
+|---|---|---|
+| NV handle | One explicitly reserved handle, distinct from all 12 inventoried handles | TBD; never auto-select or reuse an existing index |
+| `nameAlg` | SHA-256 (`0x000B`) | Proposed |
+| `dataSize` | 8 bytes | Required by TPM_NT_COUNTER semantics |
+| `TPM_NT` | `TPM_NT_COUNTER` (`0x1`, encoded in bits 7:4) | Proposed |
+| `TPMA_NV_ORDERLY` | CLEAR | Recommended for synchronous NV persistence after each successful increment |
+| Read authorization | `TPMA_NV_AUTHREAD` | Candidate; requires the index authValue |
+| Increment authorization | `TPMA_NV_AUTHWRITE` | Candidate; requires the index authValue |
+| `TPMA_NV_NO_DA` | Undecided | If selected, require a high-entropy secret and explicitly accept the loss of DA accounting for this index |
+| `TPMA_NV_POLICY_DELETE` | Undecided | A deletion policy can prevent hierarchy-only deletion, but an unsatisfiable/empty policy can make deletion impossible |
+| `TPMA_NV_PLATFORMCREATE` | Determined by the selected defining hierarchy | Owner vs Platform hierarchy remains undecided |
+| `authPolicy` | Empty for AUTHREAD/AUTHWRITE candidate; non-empty only if a policy design is approved | TBD |
+| `authValue` | Random high-entropy secret, never committed or logged | Custody and use by the Windows service remain unresolved |
+
+At definition, the TPM requires `WRITELOCKED`, `READLOCKED`, and
+`WRITTEN` to be CLEAR in the supplied attributes. The TPM sets WRITTEN after
+the first successful counter initialization/increment.
+
+The proposed ORDERLY=CLEAR choice favors a one-command/one-durable-increment
+model: TCG specifies that with ORDERLY clear the NV update is required to be
+persistent after the update command completes successfully. An ORDERLY counter
+uses hybrid RAM/NV behavior and may advance by an implementation-defined
+threshold during recovery after an abnormal shutdown. That remains monotonic,
+but it can produce a forward jump rather than an exact one-step count. The
+choice must be weighed against NV write endurance, write-recovery limits, and
+the expected manifest-update frequency.
+
+#### Counter identity and deletion/redefinition
+
+The NV Name is derived from the NV public area. The handle, nameAlg, attributes,
+authPolicy, and dataSize therefore form part of the stable identity contract.
+The exact public area must be pinned and verified on every startup.
+
+The TPM Library architecture specification describes counter behavior that
+prevents deleting and redefining a counter with the same Name from restoring a
+lower value: the first increment of a new/unwritten counter is initialized
+above the prior high-water mark for that Name. This is a TPM-defined property,
+not a result empirically tested on this Machine 2.
+
+Consequently:
+
+- Never change the public-area template or silently choose a new handle.
+- Never auto-define a replacement if the expected handle is missing.
+- If the handle exists with a different Name or attributes, fail closed.
+- If the expected index is deleted, do not treat the absence as a fresh
+  bootstrap. Any recovery/redefinition requires explicit, independently
+  authorized recovery and verification of the same Name.
+- TPM Clear, replacement, firmware change, or state loss is a recovery event;
+  do not assume the previous monotonic history survives it.
+
+#### Authorization and secret custody
+
+A Windows service account SID is not itself a TPM NV authorization value.
+The service identity, Windows ACL, TPM hierarchy authorization, and NV
+index authValue/policy are separate controls.
+
+The authValue must not be stored in source, ordinary configuration, command
+arguments, logs, or an ACL-protected file treated as sufficient against local
+Administrator/SYSTEM. A TPM-sealed secret, policy-bound authorization, or
+independent authorization service are candidate custody approaches. Selection
+requires a threat-model decision and an implementation-specific review.
+Failure to retrieve/authorize the secret must fail closed; no weaker
+authorization fallback is permitted.
+
+#### State-transition protocol candidate
+
+The TPM counter tracks a local anti-rollback state sequence, not the numeric
+manifest generation itself. This avoids requiring one TPM increment for every
+skipped manifest generation.
+
+For each trust-store manifest transition:
+
+1. Validate the manifest schema, pinned-root signature, trusted-time
+   conditions, trust-store digest, approval grants, and generation rules.
+2. Read the NV counter and the durable local accepted-state sequence/digest.
+   Require an exact match between the TPM counter and the durable sequence.
+3. Treat same generation + same manifest digest as idempotent. Reject lower
+   generations and same-generation/different-digest manifests.
+4. Stage the fully validated new manifest/trust store and durably flush the
+   candidate before changing the TPM counter.
+5. Execute exactly one authorized `TPM2_NV_Increment`; read back and require
+   the counter to equal the prior value plus one.
+6. Atomically commit the new manifest/trust-store state, its digest, and the
+   matching incremented sequence. Accept the new state only after durable
+   commit.
+7. At startup, fail closed if TPM and durable state disagree, the handle or
+   Name differs, the TPM is unavailable, or the counter cannot be authorized.
+
+A crash after increment but before the durable state commit leaves the TPM
+ahead of local state. The default recovery behavior is fail closed; do not
+decrement, recreate with a new Name, or fall back to a file/registry counter.
+A separately approved recovery procedure must reconcile the pending transition
+using signed evidence and independent authorization.
+
+This protocol can detect rollback of the local accepted-state file when the
+TPM counter remains intact. It does not by itself prevent an attacker from
+advancing the counter to cause denial of service, stealing the authorization
+secret, clearing/replacing the TPM, or compromising the process that verifies
+and accepts trust material.
+
+### 10.4 Decisions requiring explicit approval
+
+| ID | Decision | Candidate / question |
+|---|---|---|
+| NVC-01 | Anti-rollback authority | TPM-only, external monotonic witness, or combined design |
+| NVC-02 | Threat model | Are local Administrator and SYSTEM in scope as active attackers? |
+| NVC-03 | NV handle and identity | Approve a fixed dedicated handle and immutable public-area Name |
+| NVC-04 | Defining hierarchy | Owner Authorization or Platform Authorization |
+| NVC-05 | Increment/read authorization | AUTHREAD/AUTHWRITE with authValue, or policy-based authorization |
+| NVC-06 | Secret custody | TPM-sealed secret, PCR-bound policy, or independent authorization service |
+| NVC-07 | Dictionary-attack behavior | Set or clear NO_DA, with explicit availability/security trade-off |
+| NVC-08 | Deletion protection | POLICY_DELETE policy vs hierarchy-controlled deletion plus same-Name counter semantics |
+| NVC-09 | Persistence semantics | Approve ORDERLY=CLEAR, subject to endurance/rate-limit evidence |
+| NVC-10 | TPM identity and recovery | How to bind the witness to this TPM and handle Clear/replacement/firmware recovery |
+| NVC-11 | Crash recovery | Approve fail-closed reconciliation for increment/commit interruption |
+| NVC-12 | External witness fallback | Whether an independent witness is mandatory for Administrator/SYSTEM resistance |
+
+None of NVC-01 through NVC-12 is approved by this design document. No index
+handle, authValue, hierarchy, policy, or recovery authority has been selected.
+
+### 10.5 Next checkpoint
+
+**P5.9.23 — additional read-only TPM property audit.**
+
+Query the distinct properties:
+
+- `TPM_PT_NV_COUNTERS`: actual number of defined counter indexes, for
+  cross-check against the four metadata classifications.
+- `TPM_PT_NV_COUNTERS_AVAIL`: estimate for additional ORDERLY counters only;
+  do not apply it to the proposed ORDERLY=CLEAR template.
+- `TPM_PT_NV_WRITE_RECOVERY`: approximate interval before another NV
+  modifying command is accepted.
+- `TPM_PT_ORDERLY_COUNT`: implementation's orderly-counter threshold.
+
+This remains a `TPM2_GetCapability` read-only query. It does not define,
+read, write, increment, or undefine an NV index. No provisioning follows
+automatically.
+
+### 10.6 Production status
+
+**Production remains LOCKED.** P5.9.16–P5.9.21 establish read-only API and
+metadata evidence only. P5.9.22 is a proposal, not an approval or
+implementation. No MysticOS NV index, authorization secret, TPM-backed
+anti-rollback state, trusted clock, external witness, production trust root,
+or Production execution authority has been provisioned or proven.
+
+### 10.7 Normative references
+
+- TCG, *Trusted Platform Module 2.0 Library Part 2: Structures*, Version 185,
+  March 12, 2026:
+  https://trustedcomputinggroup.org/wp-content/uploads/Trusted-Platform-Module-2.0-Library-Part-2-Structures_Version-185_pub.pdf
+- TCG, *Trusted Platform Module 2.0 Library Part 2: Structures*, Version 184,
+  March 20, 2025, TPMA_NV bit definitions and authorization semantics:
+  https://medias.cdn.trustedcomputinggroup.org/production/Trusted_Platform_Module_2_0_Library_Part_2_Version_184_pub_68b456958d.pdf
+- TCG, *Trusted Platform Module Library Part 1: Architecture*, Revision
+  1.83, January 25, 2024, NV counter monotonicity, deletion/redefinition,
+  and ORDERLY-counter behavior:
+  https://trustedcomputinggroup.org/wp-content/uploads/TPM-2.0-1.83-Part-1-Architecture.pdf
