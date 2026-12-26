@@ -274,9 +274,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(getByText("Đồ thị đồng xuất hiện · Giải đặc biệt")).toBeTruthy();
     expect(getByText("Chỉ số CSI v1 · Giải đặc biệt")).toBeTruthy();
     expect(getByText("Chỉ số TIR v0")).toBeTruthy();
-    expect(
-      getByText("Mô hình Markov ẩn (HMM) · Giải đặc biệt"),
-    ).toBeTruthy();
+    expect(getByText("Mô hình Markov ẩn (HMM) · Giải đặc biệt")).toBeTruthy();
     expect(getByText("Kiểm định mô hình rỗng (Null-model)")).toBeTruthy();
     expect(getByText("Kiểm định cuốn chiếu (Walk-forward)")).toBeTruthy();
     expect(getByText("Kiểm định Conformal")).toBeTruthy();

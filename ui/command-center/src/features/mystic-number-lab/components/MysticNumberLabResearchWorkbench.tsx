@@ -345,8 +345,7 @@ function buildAlgorithmSignalRows(
     for (const item of measurements.hmm) {
       rows.push({
         key: "hmm-" + item.stationId + "-" + item.tierId,
-        algorithm:
-          "Mô hình Markov ẩn (HMM) · " + formatTierLabel(item.tierId),
+        algorithm: "Mô hình Markov ẩn (HMM) · " + formatTierLabel(item.tierId),
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric:
           item.inference.observationCount +
@@ -372,7 +371,8 @@ function buildAlgorithmSignalRows(
         algorithm: "Mô hình Markov ẩn (HMM)",
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric: "Chưa đủ dữ liệu",
-        status: "Gói đo lường P3 không có dữ liệu suy luận HMM cho đài/hạng nào.",
+        status:
+          "Gói đo lường P3 không có dữ liệu suy luận HMM cho đài/hạng nào.",
       });
     }
   }
@@ -1026,9 +1026,9 @@ export function MysticNumberLabResearchWorkbench({
                   Số đề xuất và chỉ số phân tích theo thuật toán
                 </div>
                 <p style={{ ...mutedStyle, marginTop: 5 }}>
-                  Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán
-                  phát hành. Chỉ số phân tích được trình bày riêng và không
-                  được xem là số dự báo.
+                  Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán phát
+                  hành. Chỉ số phân tích được trình bày riêng và không được xem
+                  là số dự báo.
                 </p>
                 {selectedRun && (
                   <div style={{ ...mutedStyle, marginTop: 5 }}>
