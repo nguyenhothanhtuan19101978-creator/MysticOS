@@ -35,6 +35,7 @@ const BASE_PAYLOAD = {
 
 function trustStore({
   status = "active",
+  verifyUntil = null,
   roles = ["p4-protocol-approver"],
   subjectTypes = [SUBJECT_TYPE],
   scopeDigests = [SCOPE_DIGEST],
@@ -51,7 +52,10 @@ function trustStore({
           status,
           notBefore: "2026-01-01T00:00:00.000Z",
           notAfter: null,
-          verifyUntil: null,
+          verifyUntil:
+            status === "retired"
+              ? (verifyUntil ?? "2026-12-31T00:00:00.000Z")
+              : verifyUntil,
         },
       ],
     },
@@ -168,6 +172,12 @@ describe("MNL signed research approval envelope", () => {
       approvedAt: "2026-06-20T00:00:00.000Z",
     };
     expect(() => verify(signedApproval(payload))).toThrow(/not yet effective/i);
+  });
+
+  it("rejects retired signing keys even within their release verification window", () => {
+    expect(() =>
+      verify(signedApproval(), trustStore({ status: "retired" })),
+    ).toThrow(/require an active signing key/i);
   });
 
   it("rejects revoked signing keys", () => {

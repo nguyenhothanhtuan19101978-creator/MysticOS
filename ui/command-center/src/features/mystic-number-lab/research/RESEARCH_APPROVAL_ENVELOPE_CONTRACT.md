@@ -63,15 +63,20 @@ The verifier rejects:
 - approvals not yet effective or past their expiry;
 - invalid Ed25519 signatures and modified signed fields.
 
-`expiresAt` is exclusive: verification rejects when `now >= expiresAt`.
+`expiresAt` is exclusive: verification rejects when `now >= expiresAt`. Research approvals require an `active` key at verification time; `retired` keys are rejected even when the shared release keyring permits historical release-signature verification within `verifyUntil`.
 
 ## Limitations and explicit non-authority
 
 `approvedAt` is a signed claim, not a trusted timestamp. This contract does
 not prove when a signature was created, whether a human reviewed the evidence,
-or whether the external trust store was distributed securely. A retired key
-can verify only within the existing keyring policy; the keyring schema does
-not provide a trusted retirement timestamp.
+or whether the external trust store was distributed securely.
+
+Research approvals require the signing key to have `active` status at
+verification time. A `retired` key is rejected even when the shared release
+keyring permits verification of historical release signatures within
+`verifyUntil`. Consequently, research approvals under a key become invalid
+when that key is retired. This research-specific rule does not modify the
+shared release keyring policy.
 
 The module returns a verification result only. It does not create a run
 capability, set any `ResearchPreflight` fact, construct a production

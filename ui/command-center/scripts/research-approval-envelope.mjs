@@ -361,6 +361,10 @@ export function verifyResearchApprovalEnvelope({
     now,
   });
 
+  if (keyEntry.status !== "active") {
+    throw new Error("Research approvals require an active signing key.");
+  }
+
   if (
     typeof envelope.signature !== "string" ||
     !SIGNATURE_PATTERN.test(envelope.signature)
