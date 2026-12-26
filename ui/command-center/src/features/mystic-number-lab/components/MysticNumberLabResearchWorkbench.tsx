@@ -394,7 +394,7 @@ function buildAlgorithmSignalRows(
       });
     }
 
-    for (const item of measurements.mssa) {
+    for (const item of measurements.mssa ?? []) {
       rows.push({
         key: "mssa-" + item.stationId + "-" + item.tierId,
         methodId: "mssa",
@@ -411,7 +411,7 @@ function buildAlgorithmSignalRows(
         detail: item.result.limitations.join(" "),
       });
     }
-    if (measurements.mssa.length === 0) {
+    if ((measurements.mssa ?? []).length === 0) {
       rows.push({
         key: "mssa-insufficient",
         methodId: "mssa",
