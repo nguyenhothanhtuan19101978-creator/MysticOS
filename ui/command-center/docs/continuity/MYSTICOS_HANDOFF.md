@@ -1,5 +1,51 @@
 # MysticOS - Continuity Handoff
 
+## Current continuity checkpoint — 2026-12-27 — Mystic Number Lab algorithm signal UI
+
+### Source changes committed directly to `main`
+
+The Mystic Number Lab Research Workbench now retains `ResearchPipelineRunExecution.pipeline` in component state and switches to the Results view after execution. The Results view renders a compact **Dự đoán / Tín hiệu theo từng thuật toán** table with separate columns for algorithm, proposed number/result, and data status.
+
+The table only presents values actually emitted by the current P3/P4 pipeline:
+- Shannon entropy and co-occurrence graph component measurements are identified as descriptive measurements.
+- CSI v1 remains `provisional` or `deferred`; a provisional score is not a forecast or calibrated threshold.
+- TIR v0 remains `not_scored`; the UI does not create lens rankings or a score.
+- Categorical HMM is described as inference/decoding with externally supplied parameters. Hidden states are not represented as lottery numbers, and the UI does not claim model training.
+- The forecast/distribution row reports `CHƯA ĐỦ DỮ LIỆU` because the current `ResearchPipelineResult` does not emit a forecast distribution or candidate ranking. No synthetic candidate is generated.
+
+Local/Dev is explicitly marked `DEMO / 16 KỲ DỮ LIỆU TỔNG HỢP` on the launcher and inside the open panel. P3 measurements can also be read from persisted P3 snapshots for historical runs when the payload has the expected measurement bundle shape.
+
+Dataset hash, run identity, snapshot IDs, SHA-256 hashes, JSON payloads and the run list are inside the closed-by-default technical dossier. The separate history/archive launcher is also a closed-by-default disclosure. The existing production preflight and execution boundary are unchanged.
+
+Files changed:
+- `src/features/mystic-number-lab/components/MysticNumberLabResearchWorkbench.tsx`
+- `src/features/mystic-number-lab/components/MysticNumberLabResearchWorkbench.test.tsx`
+- `src/features/mystic-number-lab/components/MysticNumberLabRunArchiveFeature.tsx`
+- `src/features/mystic-number-lab/components/MysticNumberLabRunArchiveFeature.test.tsx`
+
+Commits:
+- `e0a6263a33918e4497f0db0de49c390dd86de6dd` — implement algorithm signal and pipeline result rendering.
+- `f8e37123259bb4eb6432ff756fb035c8c4a8e2c2`, `1e62744c9565a473291a8a184c55faba52c1bca9` — Workbench result coverage and disclosure selector corrections.
+- `7f972bbce7239e0431b2728f7d51e93eb2797ca1` — collapse history/archive by default.
+- `542c9684c500bd64d3e2bcccb220adb2fcd363e6`, `2742eb811591f02a51fff0f67a8b5922bf728531` — archive disclosure coverage and selector cleanup.
+
+### Verification and preservation boundary
+
+- GitHub source updates are committed on `main`; no branch or PR was created.
+- Prettier, ESLint, TypeScript and the two focused Vitest files have **not yet been run on Máy 2** for these UI changes. Treat them as pending until the owner supplies the exact terminal output.
+- Preserve the four previously reported Máy 2 local paths without staging, overwriting or deleting them:
+  - `src/ui/mystic-space/layout/SpatialTempleShellSurface.tsx`
+  - `src/ui/mystic-space/layout/__tests__/SpatialTempleShellSurface.test.tsx`
+  - `release-backups/`
+  - `scripts/mysticos-reality-proof-vault.ps1`
+- None of those four paths is included in this UI change. The actual local working tree was not read or changed from the GitHub connector session.
+- Next action: fast-forward Máy 2 from `origin/main`, run targeted Prettier/ESLint/Vitest and TypeScript checks for the four changed files, and preserve the local paths above. Do not use stash/reset/clean or touch the unrelated local changes.
+
+Production status is unchanged. This UI work does not add a forecast adapter, train an HMM, authorize production execution, or promote any research measurement into a prediction.
+
+---
+
+
 ## Purpose
 
 Resume work after moving to another machine without repeating completed work,
