@@ -29,6 +29,7 @@ internal sealed class WindowsObjectPublicationPipeServer
     private readonly SecurityIdentifier workerSid;
     private readonly WindowsObjectPublicationPublisher publisher;
     private readonly int maximumFrameBytes;
+    private readonly int maximumObjectBytes;
 
     internal WindowsObjectPublicationPipeServer(
         string pipeName,
@@ -43,6 +44,7 @@ internal sealed class WindowsObjectPublicationPipeServer
             throw new ArgumentOutOfRangeException(nameof(maximumObjectBytes));
 
         this.pipeName = pipeName;
+        this.maximumObjectBytes = maximumObjectBytes;
         workerSid = WindowsWorkerTokenProvider.ResolveWorkerSidForPublication();
         publisher = new WindowsObjectPublicationPublisher(objectRoot, maximumObjectBytes);
         var maximumBase64Bytes = checked(((maximumObjectBytes + 2) / 3) * 4);
@@ -139,16 +141,16 @@ internal sealed class WindowsObjectPublicationPipeServer
         NamedPipeServerStream pipe,
         CancellationToken cancellationToken)
     {
-        var frame = await ReadFrameAsync(pipe, maximumFrameBytes, cancellationToken)
-            .ConfigureAwait(false);
-        using var document = JsonDocument.Parse(
-            new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
-                .GetString(frame),
-            new JsonDocumentOptions { MaxDepth = 8 });
-
         string requestId = string.Empty;
         try
         {
+            var frame = await ReadFrameAsync(pipe, maximumFrameBytes, cancellationToken)
+                .ConfigureAwait(false);
+            using var document = JsonDocument.Parse(
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true)
+                    .GetString(frame),
+                new JsonDocumentOptions { MaxDepth = 8 });
+
             var root = document.RootElement;
             EnsureExactKeys(root, "protocolVersion", "requestId", "type", "key", "contentHash", "bytesBase64");
             if (root.GetProperty("protocolVersion").GetInt32() != ProtocolVersion ||
@@ -162,12 +164,13 @@ internal sealed class WindowsObjectPublicationPipeServer
             var key = root.GetProperty("key").GetString() ?? string.Empty;
             var contentHash = root.GetProperty("contentHash").GetString() ?? string.Empty;
             var bytesBase64 = root.GetProperty("bytesBase64").GetString() ?? string.Empty;
-            var maximumBase64Bytes = checked(((MaximumObjectBytes + 2) / 3) * 4);
+            var maximumBase64Bytes = checked(((maximumObjectBytes + 2) / 3) * 4);
             if (bytesBase64.Length == 0 || bytesBase64.Length > maximumBase64Bytes)
                 throw new InvalidDataException("PUBLICATION_PAYLOAD_SIZE_REJECTED");
 
             var bytes = Convert.FromBase64String(bytesBase64);
-            if (!StringComparer.Ordinal.Equals(Convert.ToBase64String(bytes), bytesBase64))
+            if (bytes.Length > maximumObjectBytes ||
+                !StringComparer.Ordinal.Equals(Convert.ToBase64String(bytes), bytesBase64))
                 throw new InvalidDataException("PUBLICATION_BASE64_NON_CANONICAL");
 
             var storageKey = publisher.Publish(key, contentHash, bytes);
@@ -180,7 +183,8 @@ internal sealed class WindowsObjectPublicationPipeServer
             }, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception error) when (
-            error is InvalidDataException or FormatException or ArgumentException or IOException)
+            error is InvalidDataException or FormatException or ArgumentException or
+                IOException or JsonException or InvalidOperationException)
         {
             if (requestId.Length > 0 && RequestIdPattern.IsMatch(requestId))
             {
