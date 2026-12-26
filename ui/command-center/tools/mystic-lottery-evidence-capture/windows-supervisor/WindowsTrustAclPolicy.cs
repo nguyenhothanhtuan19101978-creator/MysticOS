@@ -133,9 +133,10 @@ internal static class WindowsTrustAclPolicy
 
             var sid = access.IdentityReference as SecurityIdentifier
                 ?? throw new UnauthorizedAccessException("Trust ACL identity could not be resolved to a SID.");
-            var expectedRights = sid.Equals(SupervisorService)
+            // FileSystemAccessRule adds Synchronize to every Allow ACE access mask.
+            var expectedRights = (sid.Equals(SupervisorService)
                 ? serviceRights
-                : FileSystemRights.FullControl;
+                : FileSystemRights.FullControl) | FileSystemRights.Synchronize;
             if (access.FileSystemRights != expectedRights)
                 throw new UnauthorizedAccessException("Trust ACL grants an unexpected permission.");
 
