@@ -1,5 +1,8 @@
+using System.Buffers.Binary;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text;
 
 namespace MysticOS.WindowsSupervisor;
 
@@ -9,9 +12,11 @@ internal static class WindowsTrustAclPolicy
         new(WellKnownSidType.LocalSystemSid, null);
     private static readonly SecurityIdentifier Administrators =
         new(WellKnownSidType.BuiltinAdministratorsSid, null);
+    private const string SupervisorServiceName = "MysticOSSupervisor";
+    private const string ExpectedSupervisorServiceSid =
+        "S-1-5-80-1981394911-4285399649-182206739-3858481678-1332187504";
     private static readonly SecurityIdentifier SupervisorService =
-        (SecurityIdentifier)new NTAccount(@"NT SERVICE\MysticOSSupervisor")
-            .Translate(typeof(SecurityIdentifier));
+        CreateServiceSid(SupervisorServiceName);
 
     internal static void ValidateDirectory(string path)
     {
@@ -30,6 +35,12 @@ internal static class WindowsTrustAclPolicy
 
     internal static int RunSmoke()
     {
+        var expectedServiceSid = new SecurityIdentifier(ExpectedSupervisorServiceSid);
+        if (!SupervisorService.Equals(expectedServiceSid) ||
+            !CreateServiceSid(SupervisorServiceName.ToLowerInvariant()).Equals(expectedServiceSid))
+            throw new InvalidOperationException("Supervisor service SID derivation did not match the canonical SID.");
+        Console.WriteLine("WINDOWS_TRUST_SERVICE_SID_DERIVATION=PASS");
+
         var directory = CreateDescriptor(FileSystemRights.ReadAndExecute);
         Validate(directory, FileSystemRights.ReadAndExecute);
         Console.WriteLine("WINDOWS_TRUST_DIRECTORY_ACL_POSITIVE=PASS");
@@ -51,6 +62,20 @@ internal static class WindowsTrustAclPolicy
         ExpectRejected(() => Validate(inherited, FileSystemRights.ReadAndExecute));
         Console.WriteLine("WINDOWS_TRUST_ACL_INHERITANCE_REJECTION=PASS");
         return 0;
+    }
+
+    private static SecurityIdentifier CreateServiceSid(string serviceName)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(serviceName);
+        var serviceNameBytes = Encoding.Unicode.GetBytes(serviceName.ToUpperInvariant());
+        var hash = SHA1.HashData(serviceNameBytes);
+        var subAuthorities = new uint[5];
+        for (var index = 0; index < subAuthorities.Length; index++)
+            subAuthorities[index] = BinaryPrimitives.ReadUInt32LittleEndian(
+                hash.AsSpan(index * sizeof(uint), sizeof(uint)));
+
+        var sid = $"S-1-5-80-{string.Join("-", subAuthorities)}";
+        return new SecurityIdentifier(sid);
     }
 
     private static FileSystemSecurity CreateDescriptor(FileSystemRights serviceRights)
