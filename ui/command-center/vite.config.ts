@@ -2,6 +2,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
+import { mysticNumberLabLiveDataVitePlugin } from "./tools/mystic-number-lab/xsmb-live-data-vite-plugin.ts";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -248,6 +249,7 @@ function councilRealityInspectionPlugin() {
 export default defineConfig({
   plugins: [
     react(),
+    mysticNumberLabLiveDataVitePlugin(),
     councilCodeEvidencePlugin(),
     councilRealityInspectionPlugin(),
     mysticosStaticPublicAssetsPlugin(),

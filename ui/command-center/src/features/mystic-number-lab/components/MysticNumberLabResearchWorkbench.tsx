@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MysticNumberLabLiveResultsPanel } from "./MysticNumberLabLiveResultsPanel";
 import {
   XSMB27ForecastPanel,
   type XSMB27MethodId,
@@ -1236,6 +1237,8 @@ export function MysticNumberLabResearchWorkbench({
                     </div>
                   )}
                 </section>
+
+                <MysticNumberLabLiveResultsPanel />
 
                 <XSMB27ForecastPanel
                   selectedRun={xsmbSelectedRun}
