@@ -2,6 +2,8 @@ import { mkdtemp, mkdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+
+const PUBLICATION_PIPE_PATH = String.raw`\\.\pipe\MysticOS.LotteryEvidenceCapture.Publication.v1.0123456789abcdef`;
 import {
   openLotteryEvidenceCaptureProductionHost,
   parseLotteryEvidenceCaptureProductionConfig,
@@ -55,13 +57,15 @@ describe("LotteryEvidenceCaptureProductionHost", () => {
     expect(resolved.dataRoot).toBe(config.dataRoot);
     expect(resolved.coordinatorDatabase).toContain("quiescence.sqlite");
 
-    const host = openLotteryEvidenceCaptureProductionHost(config);
+    const host = openLotteryEvidenceCaptureProductionHost(config, {
+      objectPublicationPipePath: PUBLICATION_PIPE_PATH,
+    });
     try {
       expect(host.getStatus().mode).toBe("OPEN");
       expect(host.getStatus().activeLeaseCount).toBe(0);
       expect(host.getStorageCapabilities()).toMatchObject({
         fileContentSync: "file-handle-sync",
-        atomicNoOverwritePublication: "same-directory-hard-link",
+        atomicNoOverwritePublication: "same-directory-no-overwrite-rename",
         directoryEntrySync: "not-provided",
         hostPowerLossDurability: "not-proven",
       });
