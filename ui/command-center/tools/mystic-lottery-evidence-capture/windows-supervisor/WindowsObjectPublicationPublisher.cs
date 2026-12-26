@@ -166,6 +166,10 @@ internal sealed class WindowsObjectPublicationPublisher
         if ((attributes & (FileAttributes.Directory | FileAttributes.ReparsePoint)) != 0)
             throw new InvalidDataException("PUBLICATION_EXISTING_OBJECT_NOT_REGULAR");
 
+        var info = new FileInfo(path);
+        if (info.Length != expectedBytes.Length)
+            throw new InvalidDataException("PUBLICATION_EXISTING_OBJECT_CONFLICT");
+
         var existing = File.ReadAllBytes(path);
         var actualDigest = Convert.ToHexString(SHA256.HashData(existing)).ToLowerInvariant();
         if (!StringComparer.Ordinal.Equals(actualDigest, expectedDigest) ||
