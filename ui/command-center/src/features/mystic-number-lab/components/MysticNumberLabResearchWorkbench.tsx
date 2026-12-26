@@ -414,6 +414,7 @@ function buildAlgorithmSignalRows(
 
   return rows;
 }
+
 export function MysticNumberLabResearchWorkbench({
   preflightEvidence,
   onRunProduction,
@@ -1025,8 +1026,9 @@ export function MysticNumberLabResearchWorkbench({
                   Số đề xuất và chỉ số phân tích theo thuật toán
                 </div>
                 <p style={{ ...mutedStyle, marginTop: 5 }}>
-                  Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán phát hành.
-                  Chỉ số phân tích được trình bày riêng và không được xem là số dự báo.
+                  Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán
+                  phát hành. Chỉ số phân tích được trình bày riêng và không
+                  được xem là số dự báo.
                 </p>
                 {selectedRun && (
                   <div style={{ ...mutedStyle, marginTop: 5 }}>
