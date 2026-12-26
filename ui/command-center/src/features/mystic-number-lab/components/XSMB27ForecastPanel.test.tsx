@@ -9,7 +9,8 @@ import {
 
 const selectedXSMBRun: XSMB27SelectedRun = {
   experimentId: "xsmb-descriptive-run",
-  lotteryTypeId: "XSMB",
+  lotteryTypeId: "xsmb",
+  regionId: "north",
   drawCount: 120,
 };
 
@@ -96,7 +97,7 @@ describe("XSMB27ForecastPanel", () => {
     ).toHaveLength(24);
     expect(
       proposedCells.every(
-        (cell) => !/\\d+\\.\\d{3}/.test(cell.textContent ?? ""),
+        (cell) => !/\d+\.\d{3}/.test(cell.textContent ?? ""),
       ),
     ).toBe(true);
     expect(getAllByRole("columnheader", { name: "Số đề xuất" })).toHaveLength(4);
@@ -140,7 +141,7 @@ describe("XSMB27ForecastPanel", () => {
 
     expect(
       getByText(
-        "Run hiện tại không thuộc scope XSMB; không gắn metrics của miền khác vào kết quả XSMB.",
+        "Run hiện tại không thuộc scope XSMB miền Bắc (lotteryTypeId=xsmb, regionId=north); không gắn metrics của miền khác vào kết quả.",
       ),
     ).toBeTruthy();
     expect(queryByText("4,250 bit")).toBeNull();
@@ -150,6 +151,27 @@ describe("XSMB27ForecastPanel", () => {
     expect(
       proposedCells.every((cell) => cell.textContent === "CHƯA ĐỦ DỮ LIỆU"),
     ).toBe(true);
+  });
+
+
+  it("rejects a non-northern region even when the lottery type is XSMB", () => {
+    const { getByText, queryByText } = render(
+      createElement(XSMB27ForecastPanel, {
+        selectedRun: {
+          ...selectedXSMBRun,
+          regionId: "south",
+        },
+        sourceMode: "LOCAL",
+        researchRows,
+      }),
+    );
+
+    expect(
+      getByText(
+        "Run hiện tại không thuộc scope XSMB miền Bắc (lotteryTypeId=xsmb, regionId=north); không gắn metrics của miền khác vào kết quả.",
+      ),
+    ).toBeTruthy();
+    expect(queryByText("4,250 bit")).toBeNull();
   });
 
   it("reports insufficient data when no run is selected", () => {
