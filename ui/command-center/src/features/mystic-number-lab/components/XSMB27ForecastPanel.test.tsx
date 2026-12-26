@@ -66,10 +66,20 @@ describe("XSMB27ForecastPanel", () => {
     expect(getByText("2. 3 càng")).toBeTruthy();
     expect(getByText("3. Bạch thủ lô")).toBeTruthy();
     expect(getByText("4. Song thủ lô")).toBeTruthy();
-    expect(getByText("Độ hỗn loạn Shannon (SE)")).toBeTruthy();
-    expect(getByText("Đồ thị đồng xuất hiện (CoG)")).toBeTruthy();
-    expect(getByText("Chỉ số cấu trúc tổng hợp (CSI v1)")).toBeTruthy();
-    expect(getByText("Mô hình Markov ẩn phân loại (HMM)")).toBeTruthy();
+    expect(getAllByRole("row").length).toBeGreaterThan(32);
+    expect(getAllByRole("cell").length).toBeGreaterThan(32);
+    expect(getAllByRole("row").filter((row) =>
+      row.textContent?.includes("Độ hỗn loạn Shannon (SE)"),
+    ).length).toBe(4);
+    expect(getAllByRole("row").filter((row) =>
+      row.textContent?.includes("Đồ thị đồng xuất hiện (CoG)"),
+    ).length).toBe(4);
+    expect(getAllByRole("row").filter((row) =>
+      row.textContent?.includes("Chỉ số cấu trúc tổng hợp (CSI v1)"),
+    ).length).toBe(4);
+    expect(getAllByRole("row").filter((row) =>
+      row.textContent?.includes("Mô hình Markov ẩn phân loại (HMM)"),
+    ).length).toBe(4);
     expect(getByText("4,250 bit")).toBeTruthy();
     expect(getByText("0,310")).toBeTruthy();
     expect(getByText("0,720 / 1,000 · Tạm thời")).toBeTruthy();
@@ -79,8 +89,11 @@ describe("XSMB27ForecastPanel", () => {
     );
     expect(proposedCells.length).toBe(32);
     expect(
-      proposedCells.every((cell) => cell.textContent === "Chưa phát hành dự báo"),
-    ).toBe(true);
+      proposedCells.filter((cell) => cell.textContent === "Chưa phát hành dự báo"),
+    ).toHaveLength(8);
+    expect(
+      proposedCells.filter((cell) => cell.textContent === "CHƯA ĐỦ DỮ LIỆU"),
+    ).toHaveLength(24);
     expect(
       proposedCells.every(
         (cell) => !/\\d+\\.\\d{3}/.test(cell.textContent ?? ""),
@@ -108,7 +121,9 @@ describe("XSMB27ForecastPanel", () => {
 
     expect(getByText("Đề Giải Nhất")).toBeTruthy();
     expect(getByText("3,100 bit")).toBeTruthy();
-    expect(getByText("DEMO · Chưa phát hành dự báo")).toBeTruthy();
+    expect(getAllByRole("cell").filter((cell) =>
+      cell.textContent === "DEMO · Chưa phát hành dự báo",
+    ).length).toBeGreaterThan(0);
   });
 
   it("rejects analysis evidence from a run outside the XSMB scope", () => {
