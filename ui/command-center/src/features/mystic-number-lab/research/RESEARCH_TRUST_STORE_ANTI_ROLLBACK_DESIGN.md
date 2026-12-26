@@ -507,3 +507,97 @@ The contiguous property range begins at `0x0000020A`; a corrected query should r
 The returned `TPM_PT_ORDERLY_COUNT=255` is the `MAX_ORDERLY_COUNT` modulus-minus-one value for orderly NV counters. Since 255 = 2^8 - 1, an orderly counter's low-order 8 bits reaching 0xFF means an NV write occurs on the next increment. This applies only to an NV counter with `TPMA_NV_ORDERLY=SET`; it does not describe the synchronous persistence behavior proposed for an `ORDERLY=CLEAR` counter.
 
 **P5.9.23 status:** partial. The fixed property query succeeded. The variable property query must be repeated with the corrected selectors. No TPM NV mutation occurred.
+
+
+### 10.9 P5.9.23-R1 — corrected variable-property audit
+
+Machine 2 repeated the read-only `TPM2_GetCapability(TPM_CAP_TPM_PROPERTIES)`
+query with corrected PT_VAR selectors. The command and response both succeeded:
+
+- TBS context creation: `0x00000000`
+- TBS command submission: `0x00000000`
+- TPM response code: `0x00000000`
+- `TPM_MORE_DATA=1`; all nine requested property tags were returned.
+- TBS context close: `0x00000000`
+
+Observed properties:
+
+| Property | Selector | Observed value | Interpretation |
+|---|---:|---:|---|
+| `TPM_PT_NV_COUNTERS` | `0x0000020A` | 4 | Number of currently defined NV indexes with `TPM_NT_COUNTER`; matches the four counter handles in the NV_ReadPublic inventory |
+| `TPM_PT_NV_COUNTERS_AVAIL` | `0x0000020B` | 3 | Estimated number of additional indexes definable as counters with `TPMA_NV_ORDERLY=SET`; not capacity for an `ORDERLY=CLEAR` counter |
+| `TPM_PT_ALGORITHM_SET` | `0x0000020C` | 0 | Algorithm-set selector reported by this TPM |
+| `TPM_PT_LOADED_CURVES` | `0x0000020D` | 4 | Four ECC curves currently loaded |
+| `TPM_PT_LOCKOUT_COUNTER` | `0x0000020E` | 0 | Current dictionary-attack failed-try count |
+| `TPM_PT_MAX_AUTH_FAIL` | `0x0000020F` | 32 | Authorization failures before DA lockout is invoked |
+| `TPM_PT_LOCKOUT_INTERVAL` | `0x00000210` | 7200 seconds | Lockout counter decrement interval |
+| `TPM_PT_LOCKOUT_RECOVERY` | `0x00000211` | 86400 seconds | Delay after lockoutAuth failure before another lockoutAuth attempt |
+| `TPM_PT_NV_WRITE_RECOVERY` | `0x00000212` | 0 milliseconds | No NV-modification recovery delay reported in this sample |
+
+The TPM specification defines `TPM_PT_NV_COUNTERS_AVAIL` as an estimate for
+additional counters with ORDERLY set. The estimate may be invalidated by an
+NV-allocation-changing command and is not a general free-counter count.
+Because the candidate in Section 10.3 uses ORDERLY clear, the value 3 does
+not establish whether that candidate can be defined.
+
+The four counters inventoried in Section 10.2 comprise exactly one
+ORDERLY counter (`0x01410001`) and three counters with ORDERLY clear.
+The returned count of four therefore independently matches the public-area
+inventory.
+
+`TPM_PT_NV_WRITE_RECOVERY=0` means the TPM reported a zero-millisecond
+wait before another NV-modifying command at the time of this query. The
+property is an approximation that may increase or decrease over time. It
+does not establish unlimited write throughput, NV endurance, absence of
+vendor-specific limits, or power-failure durability.
+
+The fixed property `TPM_PT_ORDERLY_COUNT=255` is the modulus-minus-one
+threshold for an orderly counter. Since 255 is `2^8 - 1`, the next increment
+after its low-order eight bits equal `0xFF` causes an NV write. This is
+specific to ORDERLY counters and is not evidence of a current counter value;
+no counter contents were read.
+
+`TPM_MORE_DATA=1` indicates additional properties exist beyond the returned
+range; it does not invalidate the nine requested property values. The
+P5.9.23-R1 query covered the complete requested range from `0x20A` through
+`0x212`.
+
+**P5.9.23 status: PASS for the requested read-only properties.** The
+previous P5.9.23 partial result remains documented as the malformed-selector
+attempt; P5.9.23-R1 supersedes it for these values. No NV allocation or
+mutation occurred.
+
+### 10.10 P5.9.24 — feasibility conclusion and decision gate
+
+Machine 2 now has read-only evidence that:
+
+- TBS context creation, command submission, and close work.
+- Four NV counter indexes are defined; one is ORDERLY and three are not.
+- The TPM advertises a maximum of 128 counter indexes.
+- It estimates three additional ORDERLY counters, but exposes no equivalent
+  availability property for ORDERLY-clear counters.
+- The current NV write recovery property is zero milliseconds, but this is
+  an approximation and not an endurance guarantee.
+- The proposed dedicated ORDERLY-clear counter remains **not proven
+  allocatable**. Its DefineSpace success, authorization, endurance behavior,
+  failure recovery, and attack resistance have not been tested.
+
+Do not infer 124 free counter slots from `TPM_PT_NV_COUNTERS_MAX=128`
+minus the four existing counters. The maximum is a ceiling; actual
+allocatability depends on NV storage resources, implementation limits,
+authorization hierarchy, and the requested public area. Do not infer that
+the three estimated ORDERLY slots can be repurposed for ORDERLY-clear use.
+
+**Decision gate:** P5.9.24 does not authorize provisioning. Before any TPM
+mutation, the owner must explicitly approve at least NVC-01 through NVC-12,
+the threat model (especially Administrator/SYSTEM), the final handle and
+public-area template, hierarchy, authValue/policy custody, and recovery
+procedure. A separate explicit authorization is required for any
+DefineSpace/Increment/Undefine/Clear command probe.
+
+### 10.11 Production status
+
+**Production remains LOCKED.** P5.9.23-R1 completes the requested read-only
+property checks. P5.9.24 records a feasibility conclusion and approval gate
+only. No MysticOS NV index has been provisioned and no TPM state has been
+modified.
