@@ -166,16 +166,36 @@ export async function runCollector(options: {
   return snapshot;
 }
 
-async function main(): Promise<void> {
-  try {
-    const snapshot = await runCollector();
-    process.stdout.write(`XSMB_LIVE_COLLECTOR=PASS ${snapshot.drawDate} ${snapshot.contentHash}\n`);
-  } catch (error) {
-    process.stderr.write(`XSMB_LIVE_COLLECTOR=FAIL ${error instanceof Error ? error.message : String(error)}\n`);
-    process.exitCode = 1;
-  }
+async function writeCollectorStatus(status: "success" | "failed", error?: string): Promise<void> {
+  const directory = dirname(defaultSnapshotPath());
+  await mkdir(directory, { recursive: true });
+  const target = join(directory, "xsmb-collector-status.json");
+  const temporary = `${target}.${process.pid}.tmp`;
+  await writeFile(temporary, JSON.stringify({ status, lastAttemptAt: new Date().toISOString(), error: error ?? null }, null, 2) + "\n", { encoding: "utf8" });
+  await rename(temporary, target);
 }
 
+async function main(): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 5; attempt += 1) {
+    try {
+      const snapshot = await runCollector();
+      await writeCollectorStatus("success");
+      process.stdout.write(`XSMB_LIVE_COLLECTOR=PASS ${snapshot.drawDate} ${snapshot.contentHash}\n`);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt < 5) {
+        process.stderr.write(`XSMB_LIVE_COLLECTOR=RETRY ${attempt}/5 ${error instanceof Error ? error.message : String(error)}\n`);
+        await new Promise((resolve) => setTimeout(resolve, 5 * 60_000));
+      }
+    }
+  }
+  const message = lastError instanceof Error ? lastError.message : String(lastError);
+  await writeCollectorStatus("failed", message).catch(() => undefined);
+  process.stderr.write(`XSMB_LIVE_COLLECTOR=FAIL ${message}\n`);
+  process.exitCode = 1;
+}
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   await main();
 }

@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { Plugin, ViteDevServer } from "vite";
 
 const ENDPOINT = "/__mysticos/mystic-number-lab/xsmb-live-data";
@@ -36,7 +36,7 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
             Object.entries(expected).every(([tier, count]) => {
               const values = parsed.results[tier];
               return Array.isArray(values) && values.length === count &&
-                values.every((value) => typeof value === "string" && /^\\d{5}$/.test(value));
+                values.every((value) => typeof value === "string" && /^\d{5}$/.test(value));
             });
           if (!isRecord(parsed) || parsed.schemaVersion !== 1 || parsed.provider !== "XoSoVN" ||
             parsed.source !== "LIVE" || !validResults || parsed.resultCount !== 27 ||
@@ -45,7 +45,15 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
             throw new Error("Snapshot schema, result counts, or provenance is invalid.");
           }
           const age = Date.now() - Date.parse(parsed.fetchedAt);
-          const sourceMode = Number.isFinite(age) && age >= 0 && age <= MAX_SNAPSHOT_AGE_MS ? "LIVE" : "LOCAL";
+          let latestAttemptFailed = false;
+          try {
+            const status: unknown = JSON.parse(await readFile(join(dirname(snapshotPath()), "xsmb-collector-status.json"), "utf8"));
+            latestAttemptFailed = isRecord(status) && status.status === "failed" &&
+              typeof status.lastAttemptAt === "string" && Date.parse(status.lastAttemptAt) >= Date.parse(parsed.fetchedAt);
+          } catch {
+            // No status file means the snapshot age remains the fallback freshness signal.
+          }
+          const sourceMode = !latestAttemptFailed && Number.isFinite(age) && age >= 0 && age <= MAX_SNAPSHOT_AGE_MS ? "LIVE" : "LOCAL";
           response.statusCode = 200;
           response.end(JSON.stringify({ sourceMode, snapshot: parsed }));
         } catch {
