@@ -3,7 +3,7 @@
 **Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
 **Date:** 2026-12-24  
 **Production:** **BLOCKED**  
-**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. No worker account, batch logon right, LSA secret, worker ACL, Data Root or signing-key material has been provisioned.
+**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. The production Data Root and its four empty zones (`control`, `state`, `audit`, `objects`) were also created under explicit authorization. Its inherited `BUILTIN\\Users: Write` ACE remains unresolved; no worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
 
 ## 1. Decision
 
