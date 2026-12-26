@@ -55,6 +55,7 @@ describe("MysticNumberLabRunArchiveFeature", () => {
       method: "download",
       contentHash: "sha256:" + "a".repeat(64),
       byteLength: 128,
+      readBackVerified: true,
     });
   });
 
@@ -142,11 +143,37 @@ describe("MysticNumberLabRunArchiveFeature", () => {
       ),
     );
     await waitFor(() =>
+      expect(getByText(/Read-back độc lập: PASS — bytes đọc lại khớp chính xác/i)).toBeTruthy(),
+    );
+    await waitFor(() =>
       expect(getByText(/snapshot gốc vẫn được giữ nguyên/i)).toBeTruthy(),
     );
 
     unmount();
     expect(mocks.close).toHaveBeenCalledOnce();
+  });
+
+  it("keeps download fallback explicitly unverified in the archive notice", async () => {
+    mocks.exportArchive.mockResolvedValueOnce({
+      fileName: "archive-ui-run.mnl-archive.json",
+      method: "download",
+      contentHash: "sha256:" + "a".repeat(64),
+      byteLength: 128,
+      readBackVerified: false,
+    });
+    const { getByRole, getByText } = render(
+      createElement(MysticNumberLabRunArchiveFeature),
+    );
+
+    fireEvent.click(
+      getByRole("button", { name: /Mystic Number Lab · Archive/i }),
+    );
+    await waitFor(() => expect(getByText("regional-measurement")).toBeTruthy());
+    fireEvent.click(getByRole("button", { name: "Xuất verified archive" }));
+
+    await waitFor(() =>
+      expect(getByText(/Read-back độc lập: NOT VERIFIED/i)).toBeTruthy(),
+    );
   });
 
   it("does not offer archive export for a non-terminal run", async () => {
