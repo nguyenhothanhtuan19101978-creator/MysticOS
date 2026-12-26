@@ -102,6 +102,64 @@ internal sealed class WindowsObjectPublicationPublisher
         }
     }
 
+    internal static int RunSmoke()
+    {
+        var root = Path.Combine(Path.GetTempPath(),
+            "mysticos-object-publisher-smoke-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var payload = System.Text.Encoding.UTF8.GetBytes("MysticOS immutable publication smoke");
+            var digest = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
+            var key = "sha256/" + digest[..2] + "/" + digest;
+            var contentHash = "sha256:" + digest;
+            var publisher = new WindowsObjectPublicationPublisher(root, 1024);
+
+            if (!StringComparer.Ordinal.Equals(publisher.Publish(key, contentHash, payload), key) ||
+                !StringComparer.Ordinal.Equals(publisher.Publish(key, contentHash, payload), key))
+                throw new InvalidOperationException("PUBLICATION_IDEMPOTENCY_SMOKE_FAILED");
+
+            var target = Path.Combine(root, "sha256", digest[..2], digest);
+            if (!File.ReadAllBytes(target).AsSpan().SequenceEqual(payload))
+                throw new InvalidOperationException("PUBLICATION_BYTE_PRESERVATION_SMOKE_FAILED");
+
+            try
+            {
+                publisher.Publish("../outside", contentHash, payload);
+                throw new InvalidOperationException("PUBLICATION_INVALID_KEY_WAS_ACCEPTED");
+            }
+            catch (InvalidDataException error) when (error.Message == "PUBLICATION_KEY_INVALID")
+            {
+            }
+
+            File.SetAttributes(target, FileAttributes.Normal);
+            File.WriteAllText(target, "conflicting bytes");
+            try
+            {
+                publisher.Publish(key, contentHash, payload);
+                throw new InvalidOperationException("PUBLICATION_EXISTING_OBJECT_WAS_REPLACED");
+            }
+            catch (InvalidDataException error) when (
+                error.Message == "PUBLICATION_EXISTING_OBJECT_CONFLICT")
+            {
+            }
+
+            Console.WriteLine("OBJECT_PUBLICATION_HASH_AND_KEY=PASS");
+            Console.WriteLine("OBJECT_PUBLICATION_NO_OVERWRITE=PASS");
+            Console.WriteLine("OBJECT_PUBLICATION_COLLISION_VERIFICATION=PASS");
+            return 0;
+        }
+        finally
+        {
+            foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
+            {
+                try { File.SetAttributes(file, FileAttributes.Normal); }
+                catch { }
+            }
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
     private static void VerifyExistingObject(string path, string expectedDigest, ReadOnlySpan<byte> expectedBytes)
     {
         var attributes = File.GetAttributes(path);
