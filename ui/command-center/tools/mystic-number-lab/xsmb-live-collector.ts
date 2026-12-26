@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 export const XOSOVN_LIVE_URL =
   "https://api.xosovnm.net/api/live/today?region=mien-bac";
 export const XOSOVN_HISTORY_URL =
-  "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=3";
+  "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=10";
 export const XSMB_TIERS = [
   "db",
   "g1",
