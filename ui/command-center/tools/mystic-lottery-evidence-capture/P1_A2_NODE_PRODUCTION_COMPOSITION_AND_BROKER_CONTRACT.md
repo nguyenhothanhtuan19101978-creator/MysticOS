@@ -12,7 +12,7 @@ Use one supervisor-owned Node process for the minimum Lottery Evidence Capture p
 - \`LotteryEvidenceCaptureWorker\` for the general authorized Lottery Evidence Capture flow;
 - \`XosombCaptureExecutionWorker\` plus its nested-only \`XosombCaptureExecutionAdapter\` for the XOSOMB flow.
 
-Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and filesystem content-addressed immutable object store. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
+Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and Supervisor-side content-addressed publisher accessed through the dedicated worker-only publication pipe. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
 
 The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. It accepts a fixed JSON-lines command protocol on inherited stdin/stdout. Only the native supervisor is intended to create those handles and own the process in its Job Object.
 
@@ -28,6 +28,8 @@ The following source files are now on \`main\`:
 - \`LotteryEvidenceCaptureSupervisorEntryPoint.test.ts\`: protocol dispatch, command allowlist, unknown-field rejection and host-close tests.
 - \`lottery-capture-worker.vite.config.mjs\`: Node 24 ESM bundle profile.
 - \`package.json\`: \`build:lottery-capture-worker\` script.
+
+- WindowsObjectPublicationPipeClient.ts: fail-closed worker-side publication RPC adapter; production host requires MYSTICOS_OBJECT_PUBLICATION_PIPE and has no filesystem-write fallback.
 
 The intended build output is:
 
@@ -169,20 +171,25 @@ After those principals and their ACLs are approved, the broker sequence is fixed
 
 ### 5.4 Current native gap
 
-The fixed environment-block source slice is now implemented:
-- `WindowsWorkerEnvironmentBlock` builds a Unicode double-null-terminated block from exactly four entries: `NODE_ENV=production`, `PATH=<Windows System32>`, `SystemRoot=<Windows directory>`, and `WINDIR=<Windows directory>`.
-- It does not copy the Supervisor process environment and does not include user profile, TEMP/TMP, caller input, credentials or arbitrary inherited variables.
-- `WindowsJobSession` has a typed launch overload that accepts this owned block; the existing explicit-token launch still performs suspended creation, Job Object assignment, token verification, incarnation journaling and resume in that order.
-- Smoke entrypoint: `--windows-worker-environment-smoke`. M1 Release build and environment/preflight smoke passed on 2026-12-25 (`WORKER_ENVIRONMENT_PREFLIGHT_AND_BUILD=PASS`).
+The fixed worker environment block now supports the four base entries plus a Supervisor-generated publication endpoint. WindowsWorkerEnvironmentBlock.Create(pipePath) builds a Unicode double-null-terminated block containing MYSTICOS_OBJECT_PUBLICATION_PIPE, NODE_ENV=production, PATH=<Windows System32>, SystemRoot=<Windows directory>, and WINDIR=<Windows directory>. The four-entry overload remains only for the earlier environment smoke.
 
-The current Windows service host creates an empty Job Object and waits for STOP/SHUTDOWN. The current Job Object launch method supports suspended launch and handle-derived process identity, but it does not yet provide:
-- M1 provisioning and runtime acceptance of the worker account, batch logon right, LSA Private Data secret and exact worker filesystem ACLs;
+The current Windows service host still creates an empty Job Object and waits for STOP/SHUTDOWN. The following source slices are present but are not wired into that service lifecycle:
+
+- WindowsObjectPublicationPublisher.cs validates canonical content keys and payload hashes, writes and flushes a same-directory temporary file, then performs an atomic no-overwrite rename. Collision handling verifies existing bytes and never replaces them.
+- WindowsObjectPublicationPipeServer.cs creates a protected publication-pipe DACL for SYSTEM and the runtime-resolved worker SID, reserves the first server instance in its constructor, and checks client PID, retained process incarnation, restricted process token and impersonated user SID before publication.
+- WindowsObjectPublicationPipeClient.ts validates key/hash/size, sends the exact v1 envelope and requires matching request ID and storage key. Production composition uses it instead of the local filesystem writer and fails closed when the publication path is missing.
+
+Still outstanding:
+
+- worker account, batch-logon right and LSA Private Data secret provisioning and M1 runtime acceptance;
+- exact Data Root ACL repair and effective-access proof; the current inherited BUILTIN\Users: Write ACE from C:\ProgramData still reaches the production Data Root, and the worker token includes BUILTIN\Users. The worker can therefore bypass the publication pipe through that inherited write permission. Do not start the pipe or provision the worker until this is separately remediated and verified;
+- Supervisor has no approved writer ACE on the object tree, so the native publisher cannot yet be assumed to have filesystem write access;
 - immutable signed deployment-manifest verification for Node, bundle and config;
-- named-pipe creation, client process/token authentication and pipe DACL (the approved client SID allowlist remains unresolved);
-- child standard-handle pipe wiring and graceful JSON-lines relay;
-- a broker end-to-end M1 test covering launch, admission, dispatch, EOF drain, stop race and crash recovery.
+- service lifecycle wiring that reserves the publication pipe before worker launch, passes its generated path in the environment block, launches the exact restricted worker and starts the authenticated accept loop;
+- the separate Supervisor control pipe, child standard-handle wiring and graceful JSON-lines relay;
+- broker end-to-end M1 tests covering launch, admission, publication, dispatch, EOF drain, stop race and crash recovery.
 
-Therefore the JSON-lines endpoint and composition root are implemented, while the **native broker is not implemented or accepted**. This is an explicit blocker, not a PASS.
+Therefore the publication components are partially source-implemented, while the **native broker remains unintegrated and unaccepted**. This is an explicit blocker, not a PASS.
 
 ## 6. Acceptance gates
 
@@ -341,7 +348,7 @@ Consequences:
 
 ## 9. Dedicated worker object-publication pipe — approved
 
-This section records the approved separation between Supervisor control traffic and worker object publication. It is a design approval, not evidence that either pipe or the worker account is provisioned or implemented.
+This section records the approved separation between Supervisor control traffic and worker object publication. Source implementation has begun, but neither endpoint is integrated into the Windows service lifecycle or accepted on M1.
 
 ### 9.1 Two independent pipe endpoints
 
@@ -375,20 +382,18 @@ The worker-side immutable-store adapter sends one bounded UTF-8 JSON request per
 ### 9.3 Publisher and object-store boundary
 
 - Only the Supervisor-side publisher writes under the published objects tree. The worker-side Node object-store adapter becomes a publication client and has read-only access to already published objects where reads are required by existing workflows.
-- The publisher validates every path component beneath the pre-provisioned object root, rejects reparse points, creates only the canonical shard structure, and uses same-directory temporary creation plus atomic no-overwrite publication.
+- The publisher validates every path component beneath the pre-provisioned object root, rejects reparse points, creates only the canonical shard structure, and uses same-directory temporary creation plus atomic no-overwrite rename. It flushes file contents but does not flush directory metadata.
 - Existing objects are never overwritten. On collision, the publisher reads and hashes the existing object and succeeds only if it exactly matches the requested digest; otherwise it reports an integrity conflict.
-- The worker SID receives no create, write, delete, delete-child, owner, DACL-write or replacement right on the published object tree. The Supervisor SID receives only the narrowly scoped rights needed to create shard directories and publish new objects; it receives no SQLite database access by virtue of this role.
+- The worker SID must receive no create, write, delete, delete-child, owner, DACL-write or replacement right on the published object tree. The Supervisor SID must receive only the narrowly scoped rights needed to create shard directories and publish new objects; it receives no SQLite database access by virtue of this role.
+- This is not the current M1 ACL state: the inherited BUILTIN\\Users: Write ACE from C:\\ProgramData reaches the Data Root, and the worker token includes that group. The Supervisor SID also lacks an object-tree writer ACE. The publication server must not be started and worker provisioning must remain blocked until the objects subtree has an explicitly isolated DACL, effective worker read-only access is proven, and Supervisor publish rights are proven. No ACL change is authorized by this source implementation.
 - SQLite coordinator, ledger and audit writes remain in the Node worker under the worker SID. The publication pipe does not proxy database access.
 - The existing durability declaration remains directoryEntrySync: not-provided and hostPowerLossDurability: not-proven until a Windows directory-entry durability primitive is implemented and independently verified.
 
-### 9.4 Required implementation and acceptance
+### 9.4 Implementation status and acceptance
 
-Implementation must include:
-- a dedicated C# publication-pipe server with a publication-only DACL and exact worker PID/token admission;
-- a native publisher that accepts only the publication schema and enforces payload, path, hash, no-overwrite and existing-object collision rules;
-- a Node immutable-store adapter that uses the publication pipe for writes and a read-only filesystem path for reads;
-- explicit pipe-name/configuration wiring that does not expose the control-pipe endpoint to the worker;
-- unit tests for both pipe ACL/admission policies, protocol isolation, malformed/oversized requests, SID mismatch, PID mismatch, hash mismatch, traversal/reparse points, collision verification and no-overwrite behavior;
-- M1 runtime proof using the actual provisioned worker SID and the actual restricted Node process token.
+- **Source present:** native publisher, dedicated worker-only pipe server, Node publication client, protocol tests and the dynamic worker environment entry.
+- **Not yet wired:** the service does not own/start the publication server, launch Node, pass the generated pipe path or start the authenticated accept loop. The separate Supervisor control pipe is not implemented.
+- **Not yet tested:** Windows pipe DACL/admission, process/token mismatch rejection, end-to-end Node-to-native publication and service stop/drain behavior.
+- **M1 blocked:** the worker account and LSA secret are absent; inherited BUILTIN\Users: Write remains effective on Data Root; Supervisor has no approved object writer ACE. Do not provision the worker or start either pipe until the ACL boundary is separately authorized, remediated and audited.
 
-The publication pipe is approved as a separate security boundary. It is not yet implemented or accepted. Worker account provisioning, batch-logon right, LSA secret and exact worker filesystem ACLs remain separate prerequisites. No worker SID or ACL is inferred or changed by this approval. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+Worker account provisioning, batch-logon right, LSA secret, deployment signing trust and filesystem ACL changes remain separate prerequisites. This source work does not change any M1 account, right, secret or ACL. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
