@@ -66,7 +66,7 @@ function leadingEigenPairs(
       const next = residual.map((row) => row.reduce((sum, value, index) => sum + value * vector[index]!, 0));
       for (const previous of eigenvectors) {
         const projection = next.reduce((sum, value, index) => sum + value * previous[index]!, 0);
-        for (let index = 0; index < size; index += 1) next[index] -= projection * previous[index]!;
+        for (let index = 0; index < size; index += 1) next[index] = next[index]! - projection * previous[index]!;
       }
       norm = Math.sqrt(next.reduce((sum, value) => sum + value * value, 0));
       if (!Number.isFinite(norm) || norm <= 1e-14) break;
