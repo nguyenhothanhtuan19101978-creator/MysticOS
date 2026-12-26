@@ -966,3 +966,37 @@ ACL change is permitted.
 
 **Production remains LOCKED.** NVC-03 through NVC-11 are approved as design
 defaults only. The approved design has not been instantiated in TPM state.
+
+
+### 10.20 P5.9.28 — read-only pre-provision audit results
+
+Machine 2 output supplied on 2026-12-26:
+
+| Check | Result | Assessment |
+|---|---|---|
+| Windows `Get-TpmEndorsementKeyInfo -HashAlgorithm Sha256` | `IsPresent` rendered blank; `PublicKeyHash=NOT_AVAILABLE`; manufacturer certificate count 0 | EK identity not established by this cmdlet output |
+| `TPM_PT_PERMANENT` | `0x00000004` | ownerAuthSet=0; endorsementAuthSet=0; lockoutAuthSet=1 |
+| Candidate NV handle query from `0x01B54D4C` | response returned `0x01C00002`, `0x01C0000A`, `0x01C00016`, `0x01C00100`; no candidate handle | no collision observed at query time |
+| TBS context create/close | both `0x00000000` | PASS |
+| TPM mutation | NONE | confirmed by supplied output |
+
+Interpretation limits:
+
+- Microsoft documents `IsPresent` as a Boolean and `PublicKeyHash` as the EK public-key hash when available. The blank rendered `IsPresent` field is not the Boolean value `False`; the script did not test whether the returned object itself was null or inspect its runtime type. Therefore record the result as **EK object/hash not established**, not as proof that the TPM has no EK.
+- A manufacturer certificate count of zero does not prove an EK key is absent. TCG allows the EK certificate to be unprovisioned; an EK may exist without a preinstalled persistent object or an EK certificate.
+- `TPM_PT_PERMANENT=0x00000004` decodes as ownerAuthSet=CLEAR, endorsementAuthSet=CLEAR, and lockoutAuthSet=SET. The TCG definition says ownerAuthSet CLEAR means Owner authorization has not been changed with `TPM2_HierarchyChangeAuth` since the last `TPM2_Clear`. This flag does not reveal the current authorization bytes or prove an operator can successfully authorize an Owner-hierarchy command. Do not assume or transmit an empty authorization value based solely on this flag.
+- The candidate NV handle was absent from the returned handles at the query time. This is not a reservation and can become stale if another process defines it. Re-run the collision check immediately before any separately authorized DefineSpace.
+- The NV handles returned by the query are greater than the candidate; the query was not a general persistent-object inventory.
+
+Relevant TCG behavior: an EK is a primary object under the Endorsement hierarchy. A TPM may have a manufacturer-injected EK, but it is not mandatory for that EK to be preinstalled as a persistent object. A persistent EK uses the TCG Endorsement primary-key handle range; the conventional RSA EK handle is `0x81010001`. If no persistent EK object exists, the TCG profile permits the EK public key to be returned by `TPM2_CreatePrimary`, which creates a transient object. That is not a read-only GetCapability/ReadPublic query and must be separately authorized before use.
+
+### 10.21 P5.9.29 — next read-only EK discovery step
+
+The next bounded probe is `TPM2_GetCapability(TPM_CAP_HANDLES)` beginning at `TPM_HT_PERSISTENT` (`0x81000000`) to enumerate persistent object handles only. This will establish whether the conventional EK persistent handle `0x81010001` (RSA) or another Endorsement primary-key handle is currently present.
+
+- Do not call `TPM2_CreatePrimary`, `TPM2_EvictControl`, `TPM2_ReadPublic`, `TPM2_NV_Read`, or any hierarchy authorization command in this checkpoint.
+- If an EK persistent handle exists, a separate ReadPublic request can be considered after inspecting the inventory.
+- If none exists, do not create an EK automatically. A transient CreatePrimary probe requires a separate explicit authorization and a reviewed EK template; it must be paired with `TPM2_FlushContext` to release the transient object.
+- Re-run the NV candidate handle collision check immediately before provisioning, even though the prior query returned no collision.
+
+P5.9.28 is complete as a read-only audit, with EK identity still unresolved. P5.9.29 is a read-only persistent-handle inventory only. No TPM mutation is authorized.
