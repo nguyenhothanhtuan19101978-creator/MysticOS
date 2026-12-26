@@ -28,16 +28,26 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
 
     internal static WindowsWorkerEnvironmentBlock Create() => CreateCore(null);
 
-    internal static WindowsWorkerEnvironmentBlock Create(string publicationPipePath)
+    internal static WindowsWorkerEnvironmentBlock Create(string publicationPipePath) =>
+        Create(publicationPipePath, null);
+
+    internal static WindowsWorkerEnvironmentBlock Create(
+        string publicationPipePath, string? workerCommandPipePath)
     {
         if (!Regex.IsMatch(publicationPipePath ?? string.Empty,
                 @"^\\\\\.\\pipe\\MysticOS\.LotteryEvidenceCapture\.Publication\.v1\.[A-Za-z0-9-]{16,64}$",
                 RegexOptions.CultureInvariant))
             throw new ArgumentException("WORKER_ENV_PUBLICATION_PIPE_INVALID", nameof(publicationPipePath));
-        return CreateCore(publicationPipePath);
+        if (workerCommandPipePath is not null &&
+            !Regex.IsMatch(workerCommandPipePath,
+                @"^\\\\\.\\pipe\\MysticOS\.LotteryEvidenceCapture\.WorkerCommand\.v1\.[A-Za-z0-9-]{16,64}$",
+                RegexOptions.CultureInvariant))
+            throw new ArgumentException("WORKER_ENV_COMMAND_PIPE_INVALID", nameof(workerCommandPipePath));
+        return CreateCore(publicationPipePath, workerCommandPipePath);
     }
 
-    private static WindowsWorkerEnvironmentBlock CreateCore(string? publicationPipePath)
+    private static WindowsWorkerEnvironmentBlock CreateCore(
+        string? publicationPipePath, string? workerCommandPipePath = null)
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("The worker environment block requires Windows.");
@@ -67,13 +77,16 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
 
         if (publicationPipePath is null)
             values.Remove("MYSTICOS_OBJECT_PUBLICATION_PIPE");
+        if (workerCommandPipePath is not null)
+            values["MYSTICOS_WORKER_COMMAND_PIPE"] = workerCommandPipePath;
 
         var entries = values
             .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
             .Select(pair => pair.Key + "=" + pair.Value)
             .ToArray();
 
-        if (entries.Length != (publicationPipePath is null ? 4 : 5) ||
+        if (entries.Length != 4 + (publicationPipePath is null ? 0 : 1) +
+                (workerCommandPipePath is null ? 0 : 1) ||
             entries.Any(entry => entry.IndexOf('\0') >= 0) ||
             entries.Select(entry => entry[..entry.IndexOf('=')])
                 .Distinct(StringComparer.OrdinalIgnoreCase).Count() != entries.Length)
@@ -85,10 +98,12 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
     internal static int RunSmoke()
     {
         const string publicationPipePath = @"\\.\pipe\MysticOS.LotteryEvidenceCapture.Publication.v1.0123456789abcdef";
-        using var block = Create(publicationPipePath);
+        const string commandPipePath = @"\\.\pipe\MysticOS.LotteryEvidenceCapture.WorkerCommand.v1.0123456789abcdef";
+        using var block = Create(publicationPipePath, commandPipePath);
         var expectedNames = new[]
         {
-            "MYSTICOS_OBJECT_PUBLICATION_PIPE", "NODE_ENV", "PATH", "SystemRoot", "WINDIR"
+            "MYSTICOS_OBJECT_PUBLICATION_PIPE", "MYSTICOS_WORKER_COMMAND_PIPE",
+            "NODE_ENV", "PATH", "SystemRoot", "WINDIR"
         };
         var actualNames = block.Entries
             .Select(entry => entry[..entry.IndexOf('=')])
@@ -101,6 +116,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
             ?? throw new InvalidOperationException("WORKER_ENV_BLOCK_EMPTY");
         if (!serialized.Contains("NODE_ENV=production", StringComparison.Ordinal) ||
             !serialized.Contains("MYSTICOS_OBJECT_PUBLICATION_PIPE=" + publicationPipePath, StringComparison.Ordinal) ||
+            !serialized.Contains("MYSTICOS_WORKER_COMMAND_PIPE=" + commandPipePath, StringComparison.Ordinal) ||
             serialized.Contains("USERPROFILE=", StringComparison.OrdinalIgnoreCase) ||
             serialized.Contains("TEMP=", StringComparison.OrdinalIgnoreCase) ||
             serialized.Contains("TMP=", StringComparison.OrdinalIgnoreCase) ||
@@ -112,6 +128,7 @@ internal sealed class WindowsWorkerEnvironmentBlock : IDisposable
 
         Console.WriteLine("WORKER_ENV_ALLOWLIST=PASS");
         Console.WriteLine("WORKER_ENV_PUBLICATION_PIPE=PASS");
+        Console.WriteLine("WORKER_ENV_COMMAND_PIPE=PASS");
         Console.WriteLine("WORKER_ENV_NO_INHERITED_VALUES=PASS");
         Console.WriteLine("WORKER_ENV_UNICODE_DOUBLE_NULL=PASS");
         return 0;
