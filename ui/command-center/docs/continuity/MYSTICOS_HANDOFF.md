@@ -28,6 +28,7 @@ Commits:
 - `f8e37123259bb4eb6432ff756fb035c8c4a8e2c2`, `1e62744c9565a473291a8a184c55faba52c1bca9` — Workbench result coverage and disclosure selector corrections.
 - `7f972bbce7239e0431b2728f7d51e93eb2797ca1` — collapse history/archive by default.
 - `542c9684c500bd64d3e2bcccb220adb2fcd363e6`, `2742eb811591f02a51fff0f67a8b5922bf728531` — archive disclosure coverage and selector cleanup.
+- `0c188bc43065c4c351d44f2df8f0a97d702d5483`, `2fd02a7b9acf40cd99d9cbceda655b55dea00bb1` — keep the complete synthetic-data label visible on the closed Local/Dev launcher and assert it in the UI test.
 
 ### Verification and preservation boundary
 
