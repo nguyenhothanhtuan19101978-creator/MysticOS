@@ -16,6 +16,7 @@ export interface SnapshotArchiveSaveRequest {
 export interface SnapshotArchiveSaveResult {
     readonly method: "picker" | "download";
     readonly fileName: string;
+    readonly readBackVerified?: boolean;
 }
 
 export type SnapshotArchiveSave = (
