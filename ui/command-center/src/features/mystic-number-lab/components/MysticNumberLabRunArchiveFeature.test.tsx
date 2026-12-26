@@ -143,7 +143,9 @@ describe("MysticNumberLabRunArchiveFeature", () => {
       ),
     );
     await waitFor(() =>
-      expect(getByText(/Read-back độc lập: PASS — bytes đọc lại khớp chính xác/i)).toBeTruthy(),
+      expect(
+        getByText(/Read-back độc lập: PASS — bytes đọc lại khớp chính xác/i),
+      ).toBeTruthy(),
     );
     await waitFor(() =>
       expect(getByText(/snapshot gốc vẫn được giữ nguyên/i)).toBeTruthy(),
