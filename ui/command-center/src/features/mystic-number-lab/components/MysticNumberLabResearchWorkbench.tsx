@@ -300,17 +300,16 @@ function buildAlgorithmSignalRows(
       }
 
       const score = item.result.score;
-      const hasProvisionalScore =
-        item.result.status === "provisional" &&
-        typeof score === "number" &&
-        Number.isFinite(score);
       rows.push({
         key: "csi-" + item.stationId + "-" + item.tierId,
         algorithm: "Chỉ số CSI v1 · " + tier,
         proposedNumbers: NO_FORECAST_RELEASED,
-        analysisMetric: hasProvisionalScore
-          ? formatAnalysisNumber(score) + " / 1,000 · Tạm thời"
-          : "Chưa đủ dữ liệu",
+        analysisMetric:
+          item.result.status === "provisional" &&
+          typeof score === "number" &&
+          Number.isFinite(score)
+            ? formatAnalysisNumber(score) + " / 1,000 · Tạm thời"
+            : "Chưa đủ dữ liệu",
         status:
           item.result.status === "provisional"
             ? "Tạm thời · chỉ số mô tả; chưa được hiệu chuẩn thành ngưỡng dự báo."
