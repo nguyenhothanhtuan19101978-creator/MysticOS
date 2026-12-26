@@ -13,7 +13,7 @@ namespace MysticOS.WindowsSupervisor;
 /// Single-purpose worker-to-Supervisor object publication endpoint.
 /// The caller must retain the exact admitted worker process handle for this session.
 /// </summary>
-internal sealed class WindowsObjectPublicationPipeServer
+internal sealed class WindowsObjectPublicationPipeServer : IDisposable
 {
     private const int ProtocolVersion = 1;
     private const int PipeBufferBytes = 64 * 1024;
@@ -30,6 +30,7 @@ internal sealed class WindowsObjectPublicationPipeServer
     private readonly WindowsObjectPublicationPublisher publisher;
     private readonly int maximumFrameBytes;
     private readonly int maximumObjectBytes;
+    private NamedPipeServerStream? initialServer;
 
     internal WindowsObjectPublicationPipeServer(
         string pipeName,
@@ -49,14 +50,29 @@ internal sealed class WindowsObjectPublicationPipeServer
         publisher = new WindowsObjectPublicationPublisher(objectRoot, maximumObjectBytes);
         var maximumBase64Bytes = checked(((maximumObjectBytes + 2) / 3) * 4);
         maximumFrameBytes = checked(maximumBase64Bytes + 4096);
+        initialServer = CreateServerInstance();
+    }
+
+    internal static string CreatePipeName() =>
+        "MysticOS.LotteryEvidenceCapture.Publication.v1." + Guid.NewGuid().ToString("N");
+
+    internal static string CreateClientPipePath(string pipeName)
+    {
+        if (!PipeNamePattern.IsMatch(pipeName ?? string.Empty))
+            throw new ArgumentException("PUBLICATION_PIPE_NAME_INVALID", nameof(pipeName));
+        return @"\\.\pipe\" + pipeName;
     }
 
     internal async Task RunAsync(AdmittedProcess worker, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(worker);
-        while (!cancellationToken.IsCancellationRequested)
+        var pendingServer = Interlocked.Exchange(ref initialServer, null);
+        try
         {
-            using var pipe = CreateServerInstance();
+            while (!cancellationToken.IsCancellationRequested)
+            {
+                using var pipe = pendingServer ?? CreateServerInstance();
+                pendingServer = null;
             try
             {
                 await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
@@ -86,6 +102,15 @@ internal sealed class WindowsObjectPublicationPipeServer
                 // Authentication failure is intentionally silent to avoid an identity oracle.
             }
         }
+        finally
+        {
+            pendingServer?.Dispose();
+        }
+    }
+
+    public void Dispose()
+    {
+        Interlocked.Exchange(ref initialServer, null)?.Dispose();
     }
 
     private NamedPipeServerStream CreateServerInstance()
