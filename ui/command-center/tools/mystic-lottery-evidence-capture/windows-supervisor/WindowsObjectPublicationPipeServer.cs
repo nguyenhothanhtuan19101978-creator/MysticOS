@@ -73,33 +73,34 @@ internal sealed class WindowsObjectPublicationPipeServer : IDisposable
             {
                 using var pipe = pendingServer ?? CreateServerInstance();
                 pendingServer = null;
-            try
-            {
-                await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
+                try
+                {
+                    await pipe.WaitForConnectionAsync(cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
 
-            try
-            {
-                if (!AuthenticateClient(pipe, worker))
-                    continue;
+                try
+                {
+                    if (!AuthenticateClient(pipe, worker))
+                        continue;
 
-                await HandleAuthenticatedConnectionAsync(pipe, cancellationToken).ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                break;
-            }
-            catch (IOException)
-            {
-                // A disconnected or malformed client gets no second operation on this instance.
-            }
-            catch (UnauthorizedAccessException)
-            {
-                // Authentication failure is intentionally silent to avoid an identity oracle.
+                    await HandleAuthenticatedConnectionAsync(pipe, cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                {
+                    break;
+                }
+                catch (IOException)
+                {
+                    // A disconnected or malformed client gets no second operation on this instance.
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Authentication failure is intentionally silent to avoid an identity oracle.
+                }
             }
         }
         finally
