@@ -894,15 +894,15 @@ NV index authorization value; it is not part of the public-area Name.
 
 | Decision | Proposed default | Approval status |
 |---|---|---|
-| NVC-03 | Fixed Owner-range handle `0x01B54D4C` | PROPOSED |
-| NVC-04 | Owner hierarchy; PLATFORMCREATE clear | PROPOSED |
-| NVC-05 | AUTHREAD + AUTHWRITE; empty authPolicy | PROPOSED |
-| NVC-06 | 32-byte random authValue; DPAPI CurrentUser under dedicated MNL service identity | PROPOSED |
-| NVC-07 | NO_DA set | PROPOSED |
-| NVC-08 | POLICY_DELETE clear; hierarchy-only deletion | PROPOSED |
-| NVC-09 | ORDERLY clear; one increment per accepted transition | PROPOSED |
-| NVC-10 | Pin EK public-area digest plus NV Name; manual offline-root recovery | PROPOSED |
-| NVC-11 | Pending journal and exact counter-guided roll-forward | PROPOSED |
+| NVC-03 | Fixed Owner-range handle `0x01B54D4C` | APPROVED — DESIGN ONLY |
+| NVC-04 | Owner hierarchy; PLATFORMCREATE clear | APPROVED — DESIGN ONLY |
+| NVC-05 | AUTHREAD + AUTHWRITE; empty authPolicy | APPROVED — DESIGN ONLY |
+| NVC-06 | 32-byte random authValue; DPAPI CurrentUser under dedicated MNL service identity | APPROVED — DESIGN ONLY |
+| NVC-07 | NO_DA set | APPROVED — DESIGN ONLY |
+| NVC-08 | POLICY_DELETE clear; hierarchy-only deletion | APPROVED — DESIGN ONLY |
+| NVC-09 | ORDERLY clear; one increment per accepted transition | APPROVED — DESIGN ONLY |
+| NVC-10 | Pin EK public-area digest plus NV Name; manual offline-root recovery | APPROVED — DESIGN ONLY |
+| NVC-11 | Pending journal and exact counter-guided roll-forward | APPROVED — DESIGN ONLY |
 
 NVC-01, NVC-02, and NVC-12 remain accepted at the architecture/threat-model
 level only, as recorded in Section 10.12. NVC-03 through NVC-11 have not been
@@ -924,3 +924,45 @@ resolved and explicit provisioning authorization is given.
 **Production remains LOCKED.** P5.9.26 defines only proposed local TPM-only
 defaults. No NV index, authValue, hierarchy authorization, EK identity pin,
 service credential, DPAPI secret, or Production capability has been created.
+
+
+### 10.18 P5.9.27 — owner approval of NVC defaults
+
+Decision source: explicit owner approval on 2026-12-26.
+
+The owner approved the full proposed default set for NVC-03 through NVC-11
+in Section 10.15, including the candidate NV handle `0x01B54D4C`, Owner
+hierarchy, AUTHREAD/AUTHWRITE authorization, authValue custody proposal,
+NO_DA, deletion behavior, ORDERLY=CLEAR, EK identity/recovery binding, and
+pending-transition reconciliation.
+
+Approval status is **APPROVED — DESIGN ONLY**. The approval locks the
+architecture/defaults for implementation planning; it is not authorization
+to execute any TPM-mutating command or to provision a production counter.
+The candidate handle must still pass a fresh collision check immediately
+before provisioning. No authValue has been generated and no DPAPI material
+has been created.
+
+The following read-only pre-provision checks remain:
+- Retrieve the EK public-key SHA-256 identity using the Windows
+  `Get-TpmEndorsementKeyInfo -HashAlgorithm Sha256` cmdlet where available.
+- Query `TPM_PT_PERMANENT` and report the `ownerAuthSet` indicator.
+  This indicator records whether `TPM2_HierarchyChangeAuth` with
+  `ownerAuth` has been executed since the last TPM Clear; it does **not**
+  prove that the current Owner authorization value is known or available.
+- Re-query the NV handle namespace and confirm whether
+  `0x01B54D4C` is unoccupied.
+- Do not retrieve, print, export, or request the Owner authorization value
+  or index authValue in chat or logs. If Owner authorization is later
+  required, it must be supplied through a controlled local secure input
+  path in a separately authorized provisioning operation.
+
+The next provisioning step remains separately gated by explicit authorization
+after the read-only checks are reviewed. Until then, no DefineSpace, Increment,
+Write, Undefine, hierarchy-auth change, TPM Clear, service installation, or
+ACL change is permitted.
+
+### 10.19 Production status
+
+**Production remains LOCKED.** NVC-03 through NVC-11 are approved as design
+defaults only. The approved design has not been instantiated in TPM state.
