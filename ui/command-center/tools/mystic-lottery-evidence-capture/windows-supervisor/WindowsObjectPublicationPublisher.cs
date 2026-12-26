@@ -84,7 +84,7 @@ internal sealed class WindowsObjectPublicationPublisher
                 VerifyExistingObject(targetPath, digest, bytes);
             }
 
-            return key;
+            return publicationKey;
         }
         finally
         {
