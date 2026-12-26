@@ -472,6 +472,31 @@ export function MysticNumberLabResearchWorkbench({
     preflightEvidence ?? UNCONFIGURED_RESEARCH_PREFLIGHT,
   );
   const selectedRun = runs.find((run) => run.runId === selectedRunId);
+  const algorithmRows = buildAlgorithmSignalRows(
+    pipeline?.measurements ?? readPersistedMeasurements(snapshots),
+    pipeline,
+  );
+  const xsmbResearchRows: XSMB27ResearchEvidenceRow[] = algorithmRows.flatMap(
+    (row) =>
+      row.methodId
+        ? [
+            {
+              methodId: row.methodId,
+              ...(row.tierId ? { tierId: row.tierId } : {}),
+              analysisMetric: row.analysisMetric,
+              status: row.status,
+              ...(row.detail ? { detail: row.detail } : {}),
+            },
+          ]
+        : [],
+  );
+  const xsmbSelectedRun: XSMB27SelectedRun | null = selectedRun
+    ? {
+        experimentId: selectedRun.experimentId,
+        lotteryTypeId: selectedRun.dataset.lotteryTypeId,
+        drawCount: selectedRun.dataset.drawCount,
+      }
+    : null;
 
   useEffect(() => {
     if (!open) return;
@@ -1143,12 +1168,12 @@ export function MysticNumberLabResearchWorkbench({
               <section style={{ display: "grid", gap: 10 }}>
                 <section style={cardStyle}>
                   <div style={{ fontSize: 15, fontWeight: 750 }}>
-                    Số đề xuất và chỉ số phân tích theo thuật toán
+                    Nguồn run nghiên cứu đang chọn
                   </div>
                   <p style={{ ...mutedStyle, marginTop: 5 }}>
-                    Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán phát
-                    hành. Chỉ số phân tích được trình bày riêng và không được
-                    xem là số dự báo.
+                    Khung XSMB bên dưới chỉ nhận số liệu khi lotteryTypeId của
+                    run đúng là XSMB. Không lấy số liệu DEMO hoặc LOCAL từ miền
+                    khác để điền kết quả dự đoán.
                   </p>
                   {selectedRun && (
                     <div style={{ ...mutedStyle, marginTop: 5 }}>
@@ -1165,6 +1190,12 @@ export function MysticNumberLabResearchWorkbench({
                     </div>
                   )}
                 </section>
+
+                <XSMB27ForecastPanel
+                  selectedRun={xsmbSelectedRun}
+                  sourceMode={runtimeInitialization.localDev ? "DEMO" : "LOCAL"}
+                  researchRows={xsmbResearchRows}
+                />
 
                 <div style={{ overflowX: "auto", ...cardStyle }}>
                   <table
@@ -1211,11 +1242,7 @@ export function MysticNumberLabResearchWorkbench({
                       </tr>
                     </thead>
                     <tbody>
-                      {buildAlgorithmSignalRows(
-                        pipeline?.measurements ??
-                          readPersistedMeasurements(snapshots),
-                        pipeline,
-                      ).map((row) => (
+                      {algorithmRows.map((row) => (
                         <tr key={row.key} style={{ verticalAlign: "top" }}>
                           <td
                             style={{
