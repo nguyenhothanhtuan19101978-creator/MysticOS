@@ -3,13 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-const PUBLICATION_PIPE_PATH = String.raw`\\.\pipe\MysticOS.LotteryEvidenceCapture.Publication.v1.0123456789abcdef`;
 import {
   openLotteryEvidenceCaptureProductionHost,
   parseLotteryEvidenceCaptureProductionConfig,
   resolveLotteryEvidenceCaptureProductionConfig,
   type LotteryEvidenceCaptureProductionConfig,
 } from "./LotteryEvidenceCaptureProductionHost.js";
+
+const PUBLICATION_PIPE_PATH = String.raw`\\.\pipe\MysticOS.LotteryEvidenceCapture.Publication.v1.0123456789abcdef`;
 
 const temporaryDirectories: string[] = [];
 
