@@ -4,9 +4,20 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const XOSOVN_LIVE_URL = "https://api.xosovnm.net/api/live/today?region=mien-bac";
-export const XOSOVN_HISTORY_URL = "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=3";
-export const XSMB_TIERS = ["db", "g1", "g2", "g3", "g4", "g5", "g6", "g7"] as const;
+export const XOSOVN_LIVE_URL =
+  "https://api.xosovnm.net/api/live/today?region=mien-bac";
+export const XOSOVN_HISTORY_URL =
+  "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=3";
+export const XSMB_TIERS = [
+  "db",
+  "g1",
+  "g2",
+  "g3",
+  "g4",
+  "g5",
+  "g6",
+  "g7",
+] as const;
 export const XSMB_TIER_COUNTS = [1, 1, 2, 6, 4, 6, 3, 4] as const;
 export type XSMBTier = (typeof XSMB_TIERS)[number];
 export type XSMBResults = Record<XSMBTier, readonly string[]>;
@@ -40,58 +51,88 @@ function normalizeDrawDate(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   const match = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(trimmed);
-  if (match) return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
+  if (match)
+    return `${match[3]}-${match[2].padStart(2, "0")}-${match[1].padStart(2, "0")}`;
   if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
   return null;
 }
 
-function normalizeTier(value: unknown, tier: XSMBTier, expected: number): readonly string[] {
+function normalizeTier(
+  value: unknown,
+  tier: XSMBTier,
+  expected: number,
+): readonly string[] {
   const values = typeof value === "string" ? [value] : value;
   if (!Array.isArray(values) || values.length !== expected) {
-    throw new Error(`XSMB tier ${tier} must contain exactly ${expected} result(s).`);
+    throw new Error(
+      `XSMB tier ${tier} must contain exactly ${expected} result(s).`,
+    );
   }
   return values.map((item) => {
     if (typeof item !== "string" || !/^\d{5}$/.test(item)) {
-      throw new Error(`XSMB tier ${tier} contains an invalid five-digit string result.`);
+      throw new Error(
+        `XSMB tier ${tier} contains an invalid five-digit string result.`,
+      );
     }
     return item;
   });
 }
 
-export function validateXSMBRecord(record: unknown, expectedDate: string): XSMBResults {
+export function validateXSMBRecord(
+  record: unknown,
+  expectedDate: string,
+): XSMBResults {
   if (!isRecord(record)) throw new Error("XSMB API record is not an object.");
   const drawDate = normalizeDrawDate(record.date);
-  if (drawDate !== expectedDate) throw new Error("XSMB API record does not match today's Vietnam draw date.");
-  if (!isRecord(record.data)) throw new Error("XSMB API record has no result data object.");
+  if (drawDate !== expectedDate)
+    throw new Error(
+      "XSMB API record does not match today's Vietnam draw date.",
+    );
+  if (!isRecord(record.data))
+    throw new Error("XSMB API record has no result data object.");
   const data = record.data;
   const results = {} as Record<XSMBTier, readonly string[]>;
   for (let index = 0; index < XSMB_TIERS.length; index += 1) {
     const tier = XSMB_TIERS[index]!;
     results[tier] = normalizeTier(data[tier], tier, XSMB_TIER_COUNTS[index]!);
   }
-  if (data.g8 !== undefined && data.g8 !== null && !(Array.isArray(data.g8) && data.g8.length === 0) && data.g8 !== "") {
-    throw new Error("Unexpected non-empty XSMB g8 tier; refusing to remap results.");
+  if (
+    data.g8 !== undefined &&
+    data.g8 !== null &&
+    !(Array.isArray(data.g8) && data.g8.length === 0) &&
+    data.g8 !== ""
+  ) {
+    throw new Error(
+      "Unexpected non-empty XSMB g8 tier; refusing to remap results.",
+    );
   }
   return results;
 }
 
 function unwrapRecords(payload: unknown): unknown[] {
-  if (!isRecord(payload) || !("data" in payload)) throw new Error("XSMB API response has no data field.");
+  if (!isRecord(payload) || !("data" in payload))
+    throw new Error("XSMB API response has no data field.");
   if (payload.data === null) return [];
   return Array.isArray(payload.data) ? payload.data : [payload.data];
 }
 
 async function fetchJson(fetcher: typeof fetch, url: string): Promise<unknown> {
-  const response = await fetcher(url, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(15_000) });
-  if (!response.ok) throw new Error(`XSMB API returned HTTP ${response.status}.`);
+  const response = await fetcher(url, {
+    headers: { Accept: "application/json" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok)
+    throw new Error(`XSMB API returned HTTP ${response.status}.`);
   return response.json() as Promise<unknown>;
 }
 
-export async function collectXSMBLive(options: {
-  readonly fetcher?: typeof fetch;
-  readonly now?: Date;
-  readonly outputPath?: string;
-} = {}): Promise<XSMBLiveSnapshot> {
+export async function collectXSMBLive(
+  options: {
+    readonly fetcher?: typeof fetch;
+    readonly now?: Date;
+    readonly outputPath?: string;
+  } = {},
+): Promise<XSMBLiveSnapshot> {
   const fetcher = options.fetcher ?? fetch;
   const expectedDate = vietnamDate(options.now);
   let selected: { record: unknown; url: string } | null = null;
@@ -119,10 +160,17 @@ export async function collectXSMBLive(options: {
         }
       }
     } catch (error) {
-      throw new Error("Both Xổ Số VN endpoints failed or returned no valid complete XSMB draw.", { cause: error ?? liveError });
+      throw new Error(
+        "Both Xổ Số VN endpoints failed or returned no valid complete XSMB draw.",
+        { cause: error },
+      );
     }
   }
-  if (!selected) throw new Error("Xổ Số VN returned no complete 27-result XSMB record for today's Vietnam date.", { cause: liveError });
+  if (!selected)
+    throw new Error(
+      "Xổ Số VN returned no complete 27-result XSMB record for today's Vietnam date.",
+      { cause: liveError },
+    );
   const results = validateXSMBRecord(selected.record, expectedDate);
   const canonical = JSON.stringify({ drawDate: expectedDate, results });
   return {
@@ -139,15 +187,27 @@ export async function collectXSMBLive(options: {
 }
 
 export function defaultSnapshotPath(): string {
-  const localAppData = process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
-  return join(localAppData, "MysticOS", "mystic-number-lab", "xsmb-latest.json");
+  const localAppData =
+    process.env.LOCALAPPDATA || join(homedir(), "AppData", "Local");
+  return join(
+    localAppData,
+    "MysticOS",
+    "mystic-number-lab",
+    "xsmb-latest.json",
+  );
 }
 
-export async function writeSnapshotAtomically(snapshot: XSMBLiveSnapshot, outputPath = defaultSnapshotPath()): Promise<void> {
+export async function writeSnapshotAtomically(
+  snapshot: XSMBLiveSnapshot,
+  outputPath = defaultSnapshotPath(),
+): Promise<void> {
   await mkdir(dirname(outputPath), { recursive: true });
   const temporaryPath = `${outputPath}.${process.pid}.tmp`;
   try {
-    await writeFile(temporaryPath, JSON.stringify(snapshot, null, 2) + "\n", { encoding: "utf8", flag: "wx" });
+    await writeFile(temporaryPath, JSON.stringify(snapshot, null, 2) + "\n", {
+      encoding: "utf8",
+      flag: "wx",
+    });
     await rename(temporaryPath, outputPath);
   } catch (error) {
     const { unlink } = await import("node:fs/promises");
@@ -156,22 +216,35 @@ export async function writeSnapshotAtomically(snapshot: XSMBLiveSnapshot, output
   }
 }
 
-export async function runCollector(options: {
-  readonly fetcher?: typeof fetch;
-  readonly now?: Date;
-  readonly outputPath?: string;
-} = {}): Promise<XSMBLiveSnapshot> {
+export async function runCollector(
+  options: {
+    readonly fetcher?: typeof fetch;
+    readonly now?: Date;
+    readonly outputPath?: string;
+  } = {},
+): Promise<XSMBLiveSnapshot> {
   const snapshot = await collectXSMBLive(options);
   await writeSnapshotAtomically(snapshot, options.outputPath);
   return snapshot;
 }
 
-async function writeCollectorStatus(status: "success" | "failed", error?: string): Promise<void> {
+async function writeCollectorStatus(
+  status: "success" | "failed",
+  error?: string,
+): Promise<void> {
   const directory = dirname(defaultSnapshotPath());
   await mkdir(directory, { recursive: true });
   const target = join(directory, "xsmb-collector-status.json");
   const temporary = `${target}.${process.pid}.tmp`;
-  await writeFile(temporary, JSON.stringify({ status, lastAttemptAt: new Date().toISOString(), error: error ?? null }, null, 2) + "\n", { encoding: "utf8" });
+  await writeFile(
+    temporary,
+    JSON.stringify(
+      { status, lastAttemptAt: new Date().toISOString(), error: error ?? null },
+      null,
+      2,
+    ) + "\n",
+    { encoding: "utf8" },
+  );
   await rename(temporary, target);
 }
 
@@ -181,21 +254,29 @@ async function main(): Promise<void> {
     try {
       const snapshot = await runCollector();
       await writeCollectorStatus("success");
-      process.stdout.write(`XSMB_LIVE_COLLECTOR=PASS ${snapshot.drawDate} ${snapshot.contentHash}\n`);
+      process.stdout.write(
+        `XSMB_LIVE_COLLECTOR=PASS ${snapshot.drawDate} ${snapshot.contentHash}\n`,
+      );
       return;
     } catch (error) {
       lastError = error;
       if (attempt < 5) {
-        process.stderr.write(`XSMB_LIVE_COLLECTOR=RETRY ${attempt}/5 ${error instanceof Error ? error.message : String(error)}\n`);
+        process.stderr.write(
+          `XSMB_LIVE_COLLECTOR=RETRY ${attempt}/5 ${error instanceof Error ? error.message : String(error)}\n`,
+        );
         await new Promise((resolve) => setTimeout(resolve, 5 * 60_000));
       }
     }
   }
-  const message = lastError instanceof Error ? lastError.message : String(lastError);
+  const message =
+    lastError instanceof Error ? lastError.message : String(lastError);
   await writeCollectorStatus("failed", message).catch(() => undefined);
   process.stderr.write(`XSMB_LIVE_COLLECTOR=FAIL ${message}\n`);
   process.exitCode = 1;
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   await main();
 }

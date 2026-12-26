@@ -1,8 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { collectXSMBLive, validateXSMBRecord, XOSOVN_HISTORY_URL, XOSOVN_LIVE_URL, type XSMBTier } from "./xsmb-live-collector";
+import {
+  collectXSMBLive,
+  validateXSMBRecord,
+  XOSOVN_HISTORY_URL,
+  XOSOVN_LIVE_URL,
+  type XSMBTier,
+} from "./xsmb-live-collector.js";
 
 const tiers: Record<XSMBTier, string[]> = {
-  db: ["00001"], g1: ["00002"], g2: ["00003", "00004"],
+  db: ["00001"],
+  g1: ["00002"],
+  g2: ["00003", "00004"],
   g3: ["00005", "00006", "00007", "00008", "00009", "00010"],
   g4: ["00011", "00012", "00013", "00014"],
   g5: ["00015", "00016", "00017", "00018", "00019", "00020"],
@@ -11,7 +19,8 @@ const tiers: Record<XSMBTier, string[]> = {
 };
 const today = "2026-12-27";
 const record = (data: unknown = tiers) => ({ date: today, data });
-const response = (data: unknown) => ({ ok: true, status: 200, json: async () => ({ data }) }) as Response;
+const response = (data: unknown) =>
+  ({ ok: true, status: 200, json: async () => ({ data }) }) as Response;
 
 describe("XSMB live collector", () => {
   it("validates exactly 8 tiers / 27 results and preserves leading zeroes", () => {
@@ -22,25 +31,45 @@ describe("XSMB live collector", () => {
   });
 
   it("falls back to the history endpoint when live data is null", async () => {
-    const fetcher = vi.fn<typeof fetch>()
+    const fetcher = vi
+      .fn<typeof fetch>()
       .mockResolvedValueOnce(response(null))
       .mockResolvedValueOnce(response([record()]));
-    const snapshot = await collectXSMBLive({ fetcher, now: new Date("2026-12-27T12:00:00.000Z") });
-    expect(fetcher).toHaveBeenNthCalledWith(1, XOSOVN_LIVE_URL, expect.any(Object));
-    expect(fetcher).toHaveBeenNthCalledWith(2, XOSOVN_HISTORY_URL, expect.any(Object));
+    const snapshot = await collectXSMBLive({
+      fetcher,
+      now: new Date("2026-12-27T12:00:00.000Z"),
+    });
+    expect(fetcher).toHaveBeenNthCalledWith(
+      1,
+      XOSOVN_LIVE_URL,
+      expect.any(Object),
+    );
+    expect(fetcher).toHaveBeenNthCalledWith(
+      2,
+      XOSOVN_HISTORY_URL,
+      expect.any(Object),
+    );
     expect(snapshot.resultCount).toBe(27);
     expect(snapshot.sourceUrl).toBe(XOSOVN_HISTORY_URL);
   });
 
   it("rejects incomplete data and does not return a snapshot after network failure", async () => {
     const incomplete = { ...tiers, g7: ["00024", "00025"] };
-    expect(() => validateXSMBRecord(record(incomplete), today)).toThrow(/exactly 4/);
-    const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new Error("offline"));
-    await expect(collectXSMBLive({ fetcher, now: new Date("2026-12-27T12:00:00.000Z") })).rejects.toThrow(/Both Xổ Số VN endpoints/);
+    expect(() => validateXSMBRecord(record(incomplete), today)).toThrow(
+      /exactly 4/,
+    );
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockRejectedValue(new Error("offline"));
+    await expect(
+      collectXSMBLive({ fetcher, now: new Date("2026-12-27T12:00:00.000Z") }),
+    ).rejects.toThrow(/Both Xổ Số VN endpoints/);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
 
   it("rejects a non-empty g8 instead of silently remapping it", () => {
-    expect(() => validateXSMBRecord(record({ ...tiers, g8: ["12345"] }), today)).toThrow(/g8/);
+    expect(() =>
+      validateXSMBRecord(record({ ...tiers, g8: ["12345"] }), today),
+    ).toThrow(/g8/);
   });
 });

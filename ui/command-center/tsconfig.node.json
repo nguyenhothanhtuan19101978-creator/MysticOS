@@ -25,5 +25,8 @@
     "tools/excel-csdl-server/**/*.ts",
     "tools/zalo-auth-server/**/*.ts",
     "tools/mystic-number-lab/**/*.ts"
+  ],
+  "exclude": [
+    "tools/mystic-number-lab/verify-durable-run-persistence-browser.ts"
   ]
 }

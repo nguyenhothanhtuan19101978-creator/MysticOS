@@ -1,4 +1,3 @@
-
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { resolve } from "node:path";
@@ -26,15 +25,23 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
       mkdirSync(metadataDirectory, { recursive: true });
       const files: Array<{ file: string; hash: string; bytes: number }> = [];
       const walk = (directory: string, prefix = "") => {
-        for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        for (const entry of readdirSync(directory, {
+          withFileTypes: true,
+        }).sort((a, b) => a.name.localeCompare(b.name))) {
           const absolute = resolve(directory, entry.name);
           const relative = [prefix, entry.name].filter(Boolean).join("/");
-          if (entry.isSymbolicLink()) throw new Error("Build output contains a symbolic link: " + relative);
+          if (entry.isSymbolicLink())
+            throw new Error(
+              "Build output contains a symbolic link: " + relative,
+            );
           if (entry.isDirectory()) {
             walk(absolute, relative);
             continue;
           }
-          if (!entry.isFile()) throw new Error("Build output contains a non-regular file: " + relative);
+          if (!entry.isFile())
+            throw new Error(
+              "Build output contains a non-regular file: " + relative,
+            );
           const bytes = readFileSync(absolute);
           files.push({
             file: relative,
@@ -45,29 +52,36 @@ function mysticosBuildIntegrityPlugin(): import("vite").Plugin {
       };
       walk(distDirectory);
       files.sort((a, b) => a.file.localeCompare(b.file));
-      if (files.length === 0) throw new Error("Build output contains no payload files.");
+      if (files.length === 0)
+        throw new Error("Build output contains no payload files.");
       let sourceRevision = process.env.MYSTICOS_SOURCE_REVISION?.trim();
       if (!sourceRevision) {
         try {
-          sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+          sourceRevision = execFileSync("git", ["rev-parse", "HEAD"], {
+            encoding: "utf8",
+          }).trim();
         } catch {
           sourceRevision = "unresolved";
         }
       }
       writeFileSync(
         resolve(metadataDirectory, "mysticos-build-integrity.json"),
-        JSON.stringify({
-          schemaVersion: 2,
-          algorithm: "sha256",
-          sourceRevision,
-          coverage: {
-            root: "dist",
-            fileCount: files.length,
+        JSON.stringify(
+          {
+            schemaVersion: 2,
+            algorithm: "sha256",
+            sourceRevision,
+            coverage: {
+              root: "dist",
+              fileCount: files.length,
+            },
+            files,
           },
-          files,
-        }, null, 2) + "\n",
+          null,
+          2,
+        ) + "\n",
       );
-    }
+    },
   };
 }
 
@@ -88,11 +102,15 @@ function mysticosStaticPublicAssetsPlugin(): import("vite").Plugin {
 }
 const excelCsdlServiceToken = process.env.MYSTICOS_EXCEL_CSDL_SERVICE_TOKEN;
 const excelCsdlServicePort = process.env.MYSTICOS_EXCEL_CSDL_PORT ?? "5177";
-const excelEncryptionServiceToken = process.env.MYSTICOS_EXCEL_ENCRYPTION_SERVICE_TOKEN;
-const excelEncryptionServicePort = process.env.MYSTICOS_EXCEL_ENCRYPTION_PORT ?? "5178";
-const zaloAuthDevBridge = process.env.VITE_MYSTICOS_ZALO_AUTH_DEV_BRIDGE === "true";
+const excelEncryptionServiceToken =
+  process.env.MYSTICOS_EXCEL_ENCRYPTION_SERVICE_TOKEN;
+const excelEncryptionServicePort =
+  process.env.MYSTICOS_EXCEL_ENCRYPTION_PORT ?? "5178";
+const zaloAuthDevBridge =
+  process.env.VITE_MYSTICOS_ZALO_AUTH_DEV_BRIDGE === "true";
 const zaloAuthPort = process.env.MYSTICOS_ZALO_AUTH_PORT ?? "5179";
-const founderAuthDevBridge = process.env.VITE_MYSTICOS_FOUNDER_AUTH_DEV_BRIDGE === "true";
+const founderAuthDevBridge =
+  process.env.VITE_MYSTICOS_FOUNDER_AUTH_DEV_BRIDGE === "true";
 const founderAuthPort = process.env.MYSTICOS_FOUNDER_AUTH_PORT ?? "5176";
 
 function councilCodeEvidencePlugin() {
@@ -110,10 +128,7 @@ function councilCodeEvidencePlugin() {
 
           const sendJson = (status: number, body: unknown) => {
             res.statusCode = status;
-            res.setHeader(
-              "Content-Type",
-              "application/json; charset=utf-8",
-            );
+            res.setHeader("Content-Type", "application/json; charset=utf-8");
             res.end(JSON.stringify(body));
           };
 
@@ -146,9 +161,7 @@ function councilCodeEvidencePlugin() {
             let body: unknown;
 
             try {
-              body = JSON.parse(
-                Buffer.concat(chunks).toString("utf8"),
-              );
+              body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
             } catch {
               sendJson(400, {
                 error: "Invalid JSON body",
@@ -160,8 +173,7 @@ function councilCodeEvidencePlugin() {
               typeof body !== "object" ||
               body === null ||
               Array.isArray(body) ||
-              typeof (body as { question?: unknown }).question !==
-                "string" ||
+              typeof (body as { question?: unknown }).question !== "string" ||
               !(body as { question: string }).question.trim()
             ) {
               sendJson(400, {
@@ -284,17 +296,17 @@ export default defineConfig({
           }
         : {}),
       ...(excelEncryptionServiceToken
-      ? {
-          "/__mysticos/excel-encryption": {
-            target: `http://127.0.0.1:${excelEncryptionServicePort}`,
-            changeOrigin: false,
-            secure: false,
-            headers: {
-              Authorization: `Bearer ${excelEncryptionServiceToken}`,
+        ? {
+            "/__mysticos/excel-encryption": {
+              target: `http://127.0.0.1:${excelEncryptionServicePort}`,
+              changeOrigin: false,
+              secure: false,
+              headers: {
+                Authorization: `Bearer ${excelEncryptionServiceToken}`,
+              },
             },
-          },
-        }
-      : {}),
+          }
+        : {}),
     },
   },
 
