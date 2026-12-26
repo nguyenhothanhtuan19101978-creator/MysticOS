@@ -99,11 +99,7 @@ internal static class WindowsEd25519SignatureVerifier
     {
         if (manifestBytes.IsEmpty)
             throw new InvalidDataException("Deployment manifest is empty.");
-        using (var manifest = JsonDocument.Parse(manifestBytes.ToArray()))
-        {
-            if (manifest.RootElement.ValueKind != JsonValueKind.Object)
-                throw new InvalidDataException("Deployment manifest must be a JSON object.");
-        }
+        _ = WindowsDeploymentManifest.Parse(manifestBytes);
 
         using var attestationDocument = JsonDocument.Parse(attestationJson);
         var attestation = attestationDocument.RootElement;
