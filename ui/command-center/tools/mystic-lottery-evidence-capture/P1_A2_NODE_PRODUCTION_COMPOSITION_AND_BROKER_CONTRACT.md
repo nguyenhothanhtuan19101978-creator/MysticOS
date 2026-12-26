@@ -322,3 +322,21 @@ Not authorized or not yet established:
 - changing service code, service startup behavior, account/credential/logon rights, ACLs, Data Root or live-capture authorization.
 
 The current verifier remains a cryptographic primitive until the manifest parser, inventory verifier, fixed trust-file loader, ACL/reparse-point checks and startup gate are implemented and accepted. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+### 8.6 M1 artifact fingerprint observation — 2026-12-26
+
+The following values were reported from a successful local M1 fingerprint audit. They are observations of the files at the time of measurement, not signed deployment metadata, not an immutable-file guarantee, and not approval of their paths as production deployment constants.
+
+| Role | Observed path | Version / bytes | SHA-256 |
+|---|---|---:|---|
+| `nodeRuntime` | `C:\\Program Files\\nodejs\\node.exe` | Node `v24.18.0`; 92,534,088 bytes | `9a4eb5f1c29c6a2e93852ead46b999e284a6a5ca8bab4d4e241d587d025a52de` |
+| `workerBundle` | `F:\\MysticOS-D-Backup\\MysticOS-Máy 1\\ui\\command-center\\dist\\lottery-capture-worker\\worker.mjs` | 303,981 bytes | `a40282ced0544b757726c11e2a2f1f89c5428f48c6feeed34805dd27d20b3490` |
+
+The same audit reported no `config.json`, `manifest.json`, `attestation.json` or `keyring.json` under the three searched roots: `%ProgramData%\\MysticOS`, `%ProgramFiles%\\MysticOS` and `%LOCALAPPDATA%\\MysticOS`. This is limited to those roots and the filename search performed; it does not prove absence elsewhere.
+
+Consequences:
+
+- Two artifact fingerprints are known, but their final deployment-relative paths and protected deployment root are not approved.
+- The production `workerConfig` artifact, its protected Data Root and trust-file locations remain unprovisioned/unidentified.
+- Do not create or sign a three-entry manifest from this partial observation. Do not substitute the local/dev preflight config or Data Root.
