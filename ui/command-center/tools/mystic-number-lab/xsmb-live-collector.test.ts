@@ -23,6 +23,12 @@ const response = (data: unknown) =>
   ({ ok: true, status: 200, json: async () => ({ data }) }) as Response;
 
 describe("XSMB live collector", () => {
+  it("requests up to 10 history records for the fallback endpoint", () => {
+    expect(XOSOVN_HISTORY_URL).toBe(
+      "https://api.xosovnm.net/api/lottery/region/mien-bac?limit=10",
+    );
+  });
+
   it("validates exactly 8 tiers / 27 results and preserves leading zeroes", () => {
     const results = validateXSMBRecord(record(), today);
     expect(Object.values(results).flat()).toHaveLength(27);
