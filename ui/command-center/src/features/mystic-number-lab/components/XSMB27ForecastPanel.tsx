@@ -6,6 +6,7 @@ export type XSMB27MethodId =
   | "csi"
   | "tir"
   | "categorical-hmm"
+  | "mssa"
   | "null-model"
   | "walk-forward"
   | "conformal";
@@ -59,6 +60,11 @@ const METHODS: readonly {
   {
     id: "categorical-hmm",
     label: "Mô hình Markov ẩn phân loại (HMM)",
+    family: "tier",
+  },
+  {
+    id: "mssa",
+    label: "Phân tích phổ kỳ dị đa kênh (MSSA)",
     family: "tier",
   },
   {
