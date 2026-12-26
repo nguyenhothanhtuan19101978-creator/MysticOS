@@ -110,8 +110,8 @@ export function calculateMultiChannelSSA(
   ) {
     throw new Error("MSSA windowLength must be an integer in [2, floor(N/2)].");
   }
-  if (!Number.isSafeInteger(maximumComponents) || maximumComponents < 1) {
-    throw new Error("MSSA maximumComponents must be a positive integer.");
+  if (!Number.isSafeInteger(maximumComponents) || maximumComponents < 1 || maximumComponents > 32) {
+    throw new Error("MSSA maximumComponents must be an integer in [1, 32].");
   }
   if (
     !Number.isFinite(retainedEnergyTarget) ||
