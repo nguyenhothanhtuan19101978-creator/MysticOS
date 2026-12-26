@@ -1,8 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { createConnection, type Socket } from "node:net";
-import type {
-  LotteryEvidenceCaptureImmutableStore,
-} from "./LotteryEvidenceCaptureWorker.js";
+import type { LotteryEvidenceCaptureImmutableStore } from "./LotteryEvidenceCaptureWorker.js";
 import {
   assertLotteryEvidenceCaptureQuiescenceDependencyGraph,
   type LotteryEvidenceCaptureQuiescenceCoordinatorDependency,
@@ -141,10 +139,12 @@ export function parseWindowsObjectPublicationResponse(
 
   if (response.ok) {
     if (
-      !exactKeys(
-        response,
-        ["protocolVersion", "requestId", "ok", "storageKey"],
-      ) ||
+      !exactKeys(response, [
+        "protocolVersion",
+        "requestId",
+        "ok",
+        "storageKey",
+      ]) ||
       typeof response.storageKey !== "string" ||
       response.storageKey !== expectedKey
     ) {
@@ -176,14 +176,12 @@ export function parseWindowsObjectPublicationResponse(
  * Worker-side writer adapter. It has no filesystem publication fallback:
  * missing or invalid pipe configuration fails closed at construction.
  */
-export class WindowsObjectPublicationPipeClient
-  implements LotteryEvidenceCaptureImmutableStore {
+export class WindowsObjectPublicationPipeClient implements LotteryEvidenceCaptureImmutableStore {
   private readonly pipePath: string;
   private readonly maximumObjectBytes: number;
   private readonly timeoutMs: number;
   private readonly connectSocket: (pipePath: string) => Socket;
-  private readonly coordinator:
-    LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
+  private readonly coordinator: LotteryEvidenceCaptureQuiescenceCoordinatorDependency["coordinator"];
 
   constructor(
     options: WindowsObjectPublicationPipeClientOptions,
