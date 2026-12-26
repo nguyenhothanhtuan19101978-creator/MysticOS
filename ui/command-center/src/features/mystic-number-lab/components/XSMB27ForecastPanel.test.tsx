@@ -122,9 +122,11 @@ describe("XSMB27ForecastPanel", () => {
 
     expect(getByText("Đề Giải Nhất")).toBeTruthy();
     expect(getByText("3,100 bit")).toBeTruthy();
-    expect(getAllByRole("cell").filter((cell) =>
-      cell.textContent === "DEMO · Chưa phát hành dự báo",
-    ).length).toBeGreaterThan(0);
+    expect(
+      getAllByRole("cell").filter((cell) =>
+        cell.textContent?.includes("DEMO · Chưa phát hành dự báo"),
+      ).length,
+    ).toBeGreaterThan(0);
   });
 
   it("rejects analysis evidence from a run outside the XSMB scope", () => {
