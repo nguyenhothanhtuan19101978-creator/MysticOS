@@ -618,7 +618,10 @@ export function MysticNumberLabResearchWorkbench({
         aria-controls="mnl-research-workbench"
         onClick={() => (open ? setOpen(false) : openWorkbench())}
       >
-        Mystic Number Lab{runtimeInitialization.localDev ? " · DEMO / 16 kỳ" : " · Research"}
+        Mystic Number Lab
+        {runtimeInitialization.localDev
+          ? " · DEMO / 16 kỳ dữ liệu tổng hợp"
+          : " · Research"}
       </button>
       {open && (
         <section
