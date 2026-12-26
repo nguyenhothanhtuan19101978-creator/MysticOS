@@ -15,6 +15,7 @@ internal sealed class WindowsWorkerCommandPipeServer : IDisposable
         "^MysticOS\\.LotteryEvidenceCapture\\.WorkerCommand\\.v1\\.[A-Za-z0-9-]{16,64}$",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private readonly string pipeName;
     private readonly SecurityIdentifier workerSid;
     private NamedPipeServerStream? server;
 
@@ -26,6 +27,7 @@ internal sealed class WindowsWorkerCommandPipeServer : IDisposable
         if (!PipeNamePattern.IsMatch(pipeName))
             throw new ArgumentException("WORKER_COMMAND_PIPE_NAME_INVALID", nameof(pipeName));
 
+        this.pipeName = pipeName;
         workerSid = WindowsWorkerTokenProvider.ResolveWorkerSidForPublication();
         server = CreateServer();
     }
