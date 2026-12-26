@@ -10,6 +10,7 @@ import {
 } from "./LotteryEvidenceCaptureSupervisorEntryPoint.js";
 
 const temporaryDirectories: string[] = [];
+const TEST_PUBLICATION_PIPE = String.raw`\\.\pipe\MysticOS.LotteryEvidenceCapture.Publication.v1.0123456789abcdef`;
 
 async function createConfigFile(): Promise<string> {
   const directory = await mkdtemp(join(tmpdir(), "mysticos-entrypoint-"));
@@ -92,6 +93,7 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     const openHost = vi.fn(() => fake.host);
     const options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {
       args: ["--config", configPath],
+      objectPublicationPipePath: TEST_PUBLICATION_PIPE,
       input,
       output,
       openHost,
@@ -140,6 +142,7 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     const fake = createHost();
     const options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {
       args: ["--config", configPath],
+      objectPublicationPipePath: TEST_PUBLICATION_PIPE,
       input,
       output,
       openHost: () => fake.host,
@@ -181,6 +184,7 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     const fake = createHost();
     const options: LotteryEvidenceCaptureSupervisorEntryPointOptions = {
       args: ["--config", configPath],
+      objectPublicationPipePath: TEST_PUBLICATION_PIPE,
       input,
       output,
       openHost: () => fake.host,
