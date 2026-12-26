@@ -210,7 +210,7 @@ internal sealed class WindowsObjectPublicationPipeServer : IDisposable
         }
         catch (Exception error) when (
             error is InvalidDataException or FormatException or ArgumentException or
-                IOException or JsonException or InvalidOperationException)
+                IOException or UnauthorizedAccessException or JsonException or InvalidOperationException)
         {
             if (requestId.Length > 0 && RequestIdPattern.IsMatch(requestId))
             {
