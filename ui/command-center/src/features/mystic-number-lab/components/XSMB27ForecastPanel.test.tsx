@@ -69,18 +69,26 @@ describe("XSMB27ForecastPanel", () => {
     expect(getByText("4. Song thủ lô")).toBeTruthy();
     expect(getAllByRole("row").length).toBeGreaterThan(32);
     expect(getAllByRole("cell").length).toBeGreaterThan(32);
-    expect(getAllByRole("row").filter((row) =>
-      row.textContent?.includes("Độ hỗn loạn Shannon (SE)"),
-    ).length).toBe(4);
-    expect(getAllByRole("row").filter((row) =>
-      row.textContent?.includes("Đồ thị đồng xuất hiện (CoG)"),
-    ).length).toBe(4);
-    expect(getAllByRole("row").filter((row) =>
-      row.textContent?.includes("Chỉ số cấu trúc tổng hợp (CSI v1)"),
-    ).length).toBe(4);
-    expect(getAllByRole("row").filter((row) =>
-      row.textContent?.includes("Mô hình Markov ẩn phân loại (HMM)"),
-    ).length).toBe(4);
+    expect(
+      getAllByRole("row").filter((row) =>
+        row.textContent?.includes("Độ hỗn loạn Shannon (SE)"),
+      ).length,
+    ).toBe(4);
+    expect(
+      getAllByRole("row").filter((row) =>
+        row.textContent?.includes("Đồ thị đồng xuất hiện (CoG)"),
+      ).length,
+    ).toBe(4);
+    expect(
+      getAllByRole("row").filter((row) =>
+        row.textContent?.includes("Chỉ số cấu trúc tổng hợp (CSI v1)"),
+      ).length,
+    ).toBe(4);
+    expect(
+      getAllByRole("row").filter((row) =>
+        row.textContent?.includes("Mô hình Markov ẩn phân loại (HMM)"),
+      ).length,
+    ).toBe(4);
     expect(getByText("4,250 bit")).toBeTruthy();
     expect(getByText("0,310")).toBeTruthy();
     expect(getByText("0,720 / 1,000 · Tạm thời")).toBeTruthy();
@@ -90,18 +98,22 @@ describe("XSMB27ForecastPanel", () => {
     );
     expect(proposedCells.length).toBe(32);
     expect(
-      proposedCells.filter((cell) => cell.textContent === "Chưa phát hành dự báo"),
+      proposedCells.filter(
+        (cell) => cell.textContent === "Chưa phát hành dự báo",
+      ),
     ).toHaveLength(8);
     expect(
       proposedCells.filter((cell) => cell.textContent === "CHƯA ĐỦ DỮ LIỆU"),
     ).toHaveLength(24);
     expect(
-      proposedCells.every(
-        (cell) => !/\d+\.\d{3}/.test(cell.textContent ?? ""),
-      ),
+      proposedCells.every((cell) => !/\d+\.\d{3}/.test(cell.textContent ?? "")),
     ).toBe(true);
-    expect(getAllByRole("columnheader", { name: "Số đề xuất" })).toHaveLength(4);
-    expect(getAllByRole("columnheader", { name: "Chỉ số phân tích" })).toHaveLength(4);
+    expect(getAllByRole("columnheader", { name: "Số đề xuất" })).toHaveLength(
+      4,
+    );
+    expect(
+      getAllByRole("columnheader", { name: "Chỉ số phân tích" }),
+    ).toHaveLength(4);
   });
 
   it("shows the first-prize two-digit target only when the option is enabled", () => {
@@ -155,7 +167,6 @@ describe("XSMB27ForecastPanel", () => {
     ).toBe(true);
   });
 
-
   it("rejects a non-northern region even when the lottery type is XSMB", () => {
     const { getByText, queryByText } = render(
       createElement(XSMB27ForecastPanel, {
@@ -185,7 +196,9 @@ describe("XSMB27ForecastPanel", () => {
       }),
     );
 
-    expect(getByText("CHƯA ĐỦ DỮ LIỆU: chưa có run XSMB để hiển thị.")).toBeTruthy();
+    expect(
+      getByText("CHƯA ĐỦ DỮ LIỆU: chưa có run XSMB để hiển thị."),
+    ).toBeTruthy();
     const proposedCells = Array.from(
       container.querySelectorAll('[data-field="proposed-number"]'),
     );

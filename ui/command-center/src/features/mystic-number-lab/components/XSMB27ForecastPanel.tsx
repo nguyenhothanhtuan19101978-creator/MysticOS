@@ -164,10 +164,7 @@ const DOUBLE_LO_TARGET: ForecastTarget = {
     "CHƯA ĐỦ DỮ LIỆU: chưa có tập 27 lô từ các kỳ XSMB đã xác thực và phân phối dự báo theo từng cặp ứng viên.",
 };
 
-function isXSMBScope(
-  lotteryTypeId: string,
-  regionId: string,
-): boolean {
+function isXSMBScope(lotteryTypeId: string, regionId: string): boolean {
   return (
     lotteryTypeId.trim().toLowerCase() === "xsmb" &&
     regionId.trim().toLowerCase() === "north"
@@ -181,8 +178,12 @@ function matchingEvidence(
 ): readonly XSMB27ResearchEvidenceRow[] {
   return rows.filter((row) => {
     if (row.methodId !== methodId) return false;
-    if (methodId === "tir" || methodId === "null-model" ||
-        methodId === "walk-forward" || methodId === "conformal") {
+    if (
+      methodId === "tir" ||
+      methodId === "null-model" ||
+      methodId === "walk-forward" ||
+      methodId === "conformal"
+    ) {
       return row.tierId === undefined;
     }
     return row.tierId === tierId;
@@ -239,9 +240,7 @@ function ResultTable({
     selectedRun !== null &&
     isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
   const canPublishTarget =
-    selectedRun !== null &&
-    scopeIsXSMB &&
-    target.supportsTwoDigitEvidence;
+    selectedRun !== null && scopeIsXSMB && target.supportsTwoDigitEvidence;
   const proposalText = canPublishTarget
     ? "Chưa phát hành dự báo"
     : "CHƯA ĐỦ DỮ LIỆU";
@@ -326,8 +325,8 @@ function ResultTable({
                     )}
                     {method.family === "context" && (
                       <div style={{ ...mutedStyle, marginTop: 3 }}>
-                        TIR v0 ở P3 giữ trạng thái chưa chấm điểm; không tạo
-                        thứ hạng hoặc số dự báo.
+                        TIR v0 ở P3 giữ trạng thái chưa chấm điểm; không tạo thứ
+                        hạng hoặc số dự báo.
                       </div>
                     )}
                   </td>
@@ -352,25 +351,21 @@ export function XSMB27ForecastPanel({
     isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
 
   return (
-    <section
-      aria-label="Khung kết quả dự đoán XSMB 27 lô"
-      style={panelStyle}
-    >
+    <section aria-label="Khung kết quả dự đoán XSMB 27 lô" style={panelStyle}>
       <header>
         <div style={{ fontSize: 16, fontWeight: 800 }}>
           Kết quả dự đoán XSMB · 27 lô
         </div>
         <p style={{ ...mutedStyle, marginTop: 5 }}>
-          Mỗi hạng mục hiển thị riêng Số đề xuất, Chỉ số phân tích và Trạng
-          thái dữ liệu. Chỉ nhận số liệu khi run khai báo lotteryTypeId=xsmb
-          và regionId=north. Tập 27 lô tương ứng 27 kết quả thuộc 8 giải; dữ
-          liệu parser phải qua review trước khi thành kết quả đã xác thực.
+          Mỗi hạng mục hiển thị riêng Số đề xuất, Chỉ số phân tích và Trạng thái
+          dữ liệu. Chỉ nhận số liệu khi run khai báo lotteryTypeId=xsmb và
+          regionId=north. Tập 27 lô tương ứng 27 kết quả thuộc 8 giải; dữ liệu
+          parser phải qua review trước khi thành kết quả đã xác thực.
         </p>
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
-            Run: {selectedRun.experimentId} · Scope:{" "}
-            {selectedRun.lotteryTypeId} · {selectedRun.regionId} · {selectedRun.drawCount} kỳ ·{" "}
-            {sourceMode}
+            Run: {selectedRun.experimentId} · Scope: {selectedRun.lotteryTypeId}{" "}
+            · {selectedRun.regionId} · {selectedRun.drawCount} kỳ · {sourceMode}
           </div>
         ) : (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
@@ -407,7 +402,9 @@ export function XSMB27ForecastPanel({
           <input
             type="checkbox"
             checked={includeFirstPrize}
-            onChange={(event) => setIncludeFirstPrize(event.currentTarget.checked)}
+            onChange={(event) =>
+              setIncludeFirstPrize(event.currentTarget.checked)
+            }
           />
           Hiển thị tùy chọn 2 số cuối Giải Nhất
         </label>

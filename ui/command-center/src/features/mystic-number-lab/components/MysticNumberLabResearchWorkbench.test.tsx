@@ -281,9 +281,8 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(instances[1]?.closed).toBe(true);
   });
   it("runs the Local/Dev composition independently of Production preflight", async () => {
-    const { getByRole, getByText, getAllByRole, getAllByText, unmount } = render(
-      createElement(MysticNumberLabResearchWorkbench),
-    );
+    const { getByRole, getByText, getAllByRole, getAllByText, unmount } =
+      render(createElement(MysticNumberLabResearchWorkbench));
 
     expect(
       getByRole("button", { name: /DEMO \/ 16 kỳ dữ liệu tổng hợp/ }),
@@ -304,9 +303,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
 
     await waitFor(() => expect(mocks.createLocalDevRun).toHaveBeenCalledOnce());
     await waitFor(() => expect(mocks.execute).toHaveBeenCalledOnce());
-    expect(
-      getByText("Nguồn run nghiên cứu đang chọn"),
-    ).toBeTruthy();
+    expect(getByText("Nguồn run nghiên cứu đang chọn")).toBeTruthy();
     expect(getByText("Kết quả dự đoán XSMB · 27 lô")).toBeTruthy();
     expect(
       getAllByRole("columnheader", { name: "Số đề xuất" }).length,
@@ -314,18 +311,26 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(
       getAllByRole("columnheader", { name: "Chỉ số phân tích" }).length,
     ).toBeGreaterThan(4);
+    expect(getByText(/Run hiện tại không thuộc scope XSMB/)).toBeTruthy();
+    expect(getByText("Độ hỗn loạn Shannon (SE) · Giải đặc biệt")).toBeTruthy();
     expect(
-      getByText(/Run hiện tại không thuộc scope XSMB/),
+      getByText("Đồ thị đồng xuất hiện (CoG) · Giải đặc biệt"),
     ).toBeTruthy();
     expect(
-      getByText("Độ hỗn loạn Shannon (SE) · Giải đặc biệt"),
+      getByText("Chỉ số cấu trúc tổng hợp (CSI v1) · Giải đặc biệt"),
     ).toBeTruthy();
-    expect(getByText("Đồ thị đồng xuất hiện (CoG) · Giải đặc biệt")).toBeTruthy();
-    expect(getByText("Chỉ số cấu trúc tổng hợp (CSI v1) · Giải đặc biệt")).toBeTruthy();
-    expect(getAllByText("Cộng hưởng thông tin tô-pô (TIR v0)").length > 0).toBeTruthy();
-    expect(getByText("Mô hình Markov ẩn phân loại (HMM) · Giải đặc biệt")).toBeTruthy();
-    expect(getAllByText("Kiểm định mô hình rỗng (Null-model)").length > 0).toBeTruthy();
-    expect(getAllByText("Kiểm định cuốn chiếu (Walk-forward)").length > 0).toBeTruthy();
+    expect(
+      getAllByText("Cộng hưởng thông tin tô-pô (TIR v0)").length > 0,
+    ).toBeTruthy();
+    expect(
+      getByText("Mô hình Markov ẩn phân loại (HMM) · Giải đặc biệt"),
+    ).toBeTruthy();
+    expect(
+      getAllByText("Kiểm định mô hình rỗng (Null-model)").length > 0,
+    ).toBeTruthy();
+    expect(
+      getAllByText("Kiểm định cuốn chiếu (Walk-forward)").length > 0,
+    ).toBeTruthy();
     expect(getAllByText("Kiểm định Conformal").length > 0).toBeTruthy();
     expect(getByText("4,250 bit")).toBeTruthy();
     expect(getByText("0,310")).toBeTruthy();

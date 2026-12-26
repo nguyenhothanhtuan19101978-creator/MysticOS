@@ -365,7 +365,8 @@ function buildAlgorithmSignalRows(
         key: "hmm-" + item.stationId + "-" + item.tierId,
         methodId: "categorical-hmm",
         tierId: item.tierId,
-        algorithm: "Mô hình Markov ẩn phân loại (HMM) · " + formatTierLabel(item.tierId),
+        algorithm:
+          "Mô hình Markov ẩn phân loại (HMM) · " + formatTierLabel(item.tierId),
         proposedNumbers: NO_FORECAST_RELEASED,
         analysisMetric:
           item.inference.observationCount +
@@ -1194,7 +1195,9 @@ export function MysticNumberLabResearchWorkbench({
 
                 <XSMB27ForecastPanel
                   selectedRun={xsmbSelectedRun}
-                  sourceMode={runtimeInitialization.localDev ? "DEMO" : "PRODUCTION"}
+                  sourceMode={
+                    runtimeInitialization.localDev ? "DEMO" : "PRODUCTION"
+                  }
                   researchRows={xsmbResearchRows}
                 />
 
