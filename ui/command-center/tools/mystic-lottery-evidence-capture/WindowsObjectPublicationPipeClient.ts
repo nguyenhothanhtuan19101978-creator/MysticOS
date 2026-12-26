@@ -135,6 +135,7 @@ export function parseWindowsObjectPublicationResponse(
   if (response.ok) {
     if (
       !exactKeys(response, ["protocolVersion", "requestId", "ok", "storageKey"]) ||
+      typeof response.storageKey !== "string" ||
       response.storageKey !== expectedKey
     ) {
       throw new Error("PUBLICATION_RESPONSE_STORAGE_KEY_MISMATCH");
