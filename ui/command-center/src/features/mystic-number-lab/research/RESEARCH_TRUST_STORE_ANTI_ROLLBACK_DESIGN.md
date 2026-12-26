@@ -1474,3 +1474,33 @@ three TGL-specific dynamic intermediate certificates and two internal
 signature links. The leaf signature, TGL static issuer, common Intel chain,
 trust-anchor pin, and all applicable CRLs remain to be verified. EK
 manufacturer trust is not yet accepted.
+
+
+### 10.38 P5.9.34-R1 — .NET 8 chain verification results
+
+The Machine 2 .NET 8 verification output supplied on 2026-12-26 reported:
+
+- Intel OnDie root SHA-256: `BEB40BB7507B33967226AA80E084749FBB6593893C642E818D682E9A8D07FC24`; matches the pinned reference used by the probe.
+- CSME Intermediate SHA-256: `5E3EEE5748AC13E0B3D1227FCDC4751AA1402DDE8031D21F63CB4ECF43F02440`; matches the vendor-store reference.
+- Dynamic chain split: exactly three certificates of 708, 631, and 639 bytes.
+- `SIGNATURE_CHAIN_NO_REVOCATION=PASS`; all seven chain elements report `NoError`.
+- `CHAIN_WITH_ONLINE_REVOCATION=FAIL`; leaf EK and two upper per-device intermediate certificates report `RevocationStatusUnknown` and `OfflineRevocation`. The remaining chain elements report `NoError`.
+
+Interpretation: certificate signature/path construction and root pin comparison passed. Online revocation did not complete because the Windows revocation function could not reach or obtain status from the CRL/revocation servers for the leaf and the two dynamic certificates. This result does **not** mean revoked and does **not** mean good; status is **UNKNOWN / NOT CHECKED** for those certificates.
+
+The TGL path's relevant CRL distribution points are:
+- `TGL_00002004_OnDie_CA.crl` for the per-device ROM CA.
+- `OnDie_CA_CSME_Indirect.crl` for the per-device Kernel CA, PTT CA, and EK leaf; it is an indirect CRL whose cRLIssuer is the Intel OnDie CA CSME Intermediate CA.
+- `OnDie_CA.crl` for the static upper OnDie CA hierarchy, as specified by the corresponding issuer certificates.
+
+The next probe should test the three exact HTTPS CRL URLs individually from Machine 2 and record HTTP result, content length, and SHA-256, writing only to a temporary directory. It must not add certificates/CRLs to Windows stores. If the network cannot retrieve them, preserve UNKNOWN and investigate network/proxy/DNS/clock configuration only within approved read-only scope. If retrieved, CRL signature, issuer, AKI, CRL Number, thisUpdate/nextUpdate, and revoked serials must be independently checked, including indirect CRL semantics. The CRL itself is not a trust anchor.
+
+The root fingerprint comparison used in this audit matches the third-party tpm2-verifier vendor data reference. The Intel certificate was retrieved over HTTPS by the supplied script, but a final evidence package should retain the download URL, retrieval timestamp, and local TLS validation result. The third-party repository's digest is corroborating evidence, not a substitute for an independently authenticated Intel trust anchor.
+
+**P5.9.34 status:** signature/path validation PASS; root fingerprint comparison PASS; revocation validation INCOMPLETE/UNKNOWN due OfflineRevocation. No TPM mutation occurred.
+
+### 10.39 P5.9.35 — direct CRL retrieval preflight
+
+Next operation: ordinary HTTPS GET of the three CRL distribution point URLs, one each, with normal Windows TLS certificate validation, recording only URL, HTTP status, byte length, SHA-256, and download error type. Store files in a temporary local directory for offline signature/revocation validation. Do not change Windows certificate stores, proxy settings, firewall, system time, or TPM state.
+
+No manufacturer EK trust is accepted until all applicable CRLs are signature-verified, current, correctly scoped (including indirect CRL issuer and certificateIssuer semantics), and show the leaf and intermediate serials are not revoked.
