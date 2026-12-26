@@ -21,12 +21,13 @@ export interface XSMB27ResearchEvidenceRow {
 export interface XSMB27SelectedRun {
   readonly experimentId: string;
   readonly lotteryTypeId: string;
+  readonly regionId: string;
   readonly drawCount: number;
 }
 
 export interface XSMB27ForecastPanelProps {
   readonly selectedRun: XSMB27SelectedRun | null;
-  readonly sourceMode: "DEMO" | "LOCAL";
+  readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
 }
 
@@ -142,7 +143,7 @@ const THREE_DIGIT_TARGET: ForecastTarget = {
   description: "3 số cuối Giải Đặc Biệt",
   supportsTwoDigitEvidence: false,
   missingDataReason:
-    "CHƯA ĐỦ DỮ LIỆU: hợp đồng P3 hiện lưu phép chiếu kết quả hai chữ số, không có chuỗi giải đầy đủ để xác lập mục tiêu ba chữ số.",
+    "CHƯA ĐỦ DỮ LIỆU: P3 hiện dùng phép chiếu hai chữ số; candidate XSMB có đủ năm chữ số ở parser vẫn pending_review, chưa phải kết quả đã xác thực để lập chuỗi 3 càng.",
 };
 
 const SINGLE_LO_TARGET: ForecastTarget = {
@@ -151,7 +152,7 @@ const SINGLE_LO_TARGET: ForecastTarget = {
   description: "1 số duy nhất trong tập 27 lô",
   supportsTwoDigitEvidence: false,
   missingDataReason:
-    "CHƯA ĐỦ DỮ LIỆU: chưa có tập 27 lô đã xác thực và phân phối dự báo theo từng ứng viên.",
+    "CHƯA ĐỦ DỮ LIỆU: schema XSMB mô tả 27 kết quả thuộc 8 giải, nhưng candidate parser còn pending_review; chưa có chuỗi 27 lô đã xác thực và phân phối dự báo theo từng ứng viên.",
 };
 
 const DOUBLE_LO_TARGET: ForecastTarget = {
@@ -160,11 +161,17 @@ const DOUBLE_LO_TARGET: ForecastTarget = {
   description: "1 cặp số trong tập 27 lô",
   supportsTwoDigitEvidence: false,
   missingDataReason:
-    "CHƯA ĐỦ DỮ LIỆU: chưa có tập 27 lô đã xác thực và phân phối dự báo theo từng cặp ứng viên.",
+    "CHƯA ĐỦ DỮ LIỆU: chưa có tập 27 lô từ các kỳ XSMB đã xác thực và phân phối dự báo theo từng cặp ứng viên.",
 };
 
-function isXSMBScope(lotteryTypeId: string): boolean {
-  return lotteryTypeId.trim().toUpperCase() === "XSMB";
+function isXSMBScope(
+  lotteryTypeId: string,
+  regionId: string,
+): boolean {
+  return (
+    lotteryTypeId.trim().toLowerCase() === "xsmb" &&
+    regionId.trim().toLowerCase() === "north"
+  );
 }
 
 function matchingEvidence(
@@ -207,7 +214,7 @@ function formatDetail(
     return (
       "Không tái sử dụng số liệu ngoài miền. lotteryTypeId hiện tại: " +
       selectedRun.lotteryTypeId +
-      "; yêu cầu đúng scope XSMB."
+      "; yêu cầu lotteryTypeId=xsmb và regionId=north."
     );
   }
   if (!target.supportsTwoDigitEvidence) return target.missingDataReason;
@@ -225,11 +232,12 @@ function ResultTable({
 }: {
   readonly target: ForecastTarget;
   readonly selectedRun: XSMB27SelectedRun | null;
-  readonly sourceMode: "DEMO" | "LOCAL";
+  readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
 }) {
   const scopeIsXSMB =
-    selectedRun !== null && isXSMBScope(selectedRun.lotteryTypeId);
+    selectedRun !== null &&
+    isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
   const canPublishTarget =
     selectedRun !== null &&
     scopeIsXSMB &&
@@ -340,7 +348,8 @@ export function XSMB27ForecastPanel({
 }: XSMB27ForecastPanelProps) {
   const [includeFirstPrize, setIncludeFirstPrize] = useState(false);
   const scopeIsXSMB =
-    selectedRun !== null && isXSMBScope(selectedRun.lotteryTypeId);
+    selectedRun !== null &&
+    isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
 
   return (
     <section
@@ -353,13 +362,14 @@ export function XSMB27ForecastPanel({
         </div>
         <p style={{ ...mutedStyle, marginTop: 5 }}>
           Mỗi hạng mục hiển thị riêng Số đề xuất, Chỉ số phân tích và Trạng
-          thái dữ liệu. Chỉ nhận số liệu khi run khai báo lotteryTypeId chính
-          xác là XSMB.
+          thái dữ liệu. Chỉ nhận số liệu khi run khai báo lotteryTypeId=xsmb
+          và regionId=north. Tập 27 lô tương ứng 27 kết quả thuộc 8 giải; dữ
+          liệu parser phải qua review trước khi thành kết quả đã xác thực.
         </p>
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
             Run: {selectedRun.experimentId} · Scope:{" "}
-            {selectedRun.lotteryTypeId} · {selectedRun.drawCount} kỳ ·{" "}
+            {selectedRun.lotteryTypeId} · {selectedRun.regionId} · {selectedRun.drawCount} kỳ ·{" "}
             {sourceMode}
           </div>
         ) : (
@@ -370,7 +380,7 @@ export function XSMB27ForecastPanel({
         {!scopeIsXSMB && (
           <p role="status" style={{ color: "#fbbf24", fontSize: 12 }}>
             {selectedRun
-              ? "Run hiện tại không thuộc scope XSMB; không gắn metrics của miền khác vào kết quả XSMB."
+              ? "Run hiện tại không thuộc scope XSMB miền Bắc (lotteryTypeId=xsmb, regionId=north); không gắn metrics của miền khác vào kết quả."
               : "CHƯA ĐỦ DỮ LIỆU: chưa có run XSMB để hiển thị."}
           </p>
         )}
