@@ -81,7 +81,7 @@ internal sealed record WindowsDeploymentManifest(
             var configPath = Path.Combine(root, "config.json");
             File.WriteAllText(nodePath, "node-smoke");
             File.WriteAllText(bundlePath, "bundle-smoke");
-            File.WriteAllText(configPath, "{\\"schemaVersion\\":1}");
+            File.WriteAllText(configPath, "{\"schemaVersion\":1}");
             var manifestBytes = JsonSerializer.SerializeToUtf8Bytes(new
             {
                 schemaVersion = 1,
