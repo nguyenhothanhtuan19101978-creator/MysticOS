@@ -225,3 +225,100 @@ The verifier contract is deliberately separate from the P5 release-provenance at
 Smoke entrypoint: `--windows-ed25519-smoke`. It exercises RFC 8032 test vector 1, tampered-signature rejection, a signed-manifest round trip, manifest digest tampering and revoked-key rejection.
 
 **Boundary:** this is the cryptographic verification primitive only. It is not yet wired to a fixed M1 manifest/keyring path, file inventory (Node executable, worker bundle and config), trusted-file ACL/reparse-point validation, or service startup. No keyring, deployment manifest, key, account, right or ACL has been provisioned. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED until those pieces and the broker E2E M1 acceptance are complete.
+
+
+## 8. P1-A2 deployment manifest inventory contract — approved
+
+This section records the approved design decision for the P1-A2 deployment-signing boundary. It defines a manifest contract; it does not provision trust material or authorize a production launch.
+
+### 8.1 Signing key separation and keyring
+
+- P1-A2 uses a dedicated Ed25519 signing key, separate from the P5 release-provenance signing key. Do not reuse the P5 private key by default.
+- Retain the existing MysticOS Ed25519 keyring schema v1 without changing its exact root or key-entry fields.
+- Reserved P1-A2 key ID: `mysticos-p1-a2-deployment-ed25519-2026-01`. This identifier is a design reservation, not evidence that a key or keyring entry exists.
+- The private key must remain in an independently governed signing environment. It must not be stored in this repository, on M1, in the deployment directory, in the worker, or in the Supervisor process.
+- The public keyring is an independent trust input. It must never be loaded from the deployment bundle or selected by a manifest field.
+- Keep the P1-A2 detached attestation type and domain-separated signed message from Section 7. Reusing keyring schema v1 does not make the P1-A2 attestation interchangeable with P5 release provenance.
+
+### 8.2 Exact manifest schema v1
+
+The deployment-manifest JSON object has exactly these root keys:
+
+- `schemaVersion`: integer `1`.
+- `deploymentId`: non-empty ASCII identifier, maximum 100 characters.
+- `profile`: exact string `lottery-evidence-capture-node24-win-x64`.
+- `artifacts`: array containing exactly three entries, one for each required role below.
+
+Each artifact entry has exactly these keys:
+
+- `role`: one of `nodeRuntime`, `workerBundle`, `workerConfig`.
+- `path`: normalized relative path, resolved only beneath the approved deployment root.
+- `sha256`: exactly 64 lowercase hexadecimal characters.
+- `bytes`: positive integer byte length; reject zero, negative, fractional and out-of-range values.
+
+The three roles are mandatory and unique. Reject missing roles, duplicate roles, unknown roles, extra entries, extra object keys, wrong JSON types and unsupported schema/profile versions. The manifest array order is canonical: `nodeRuntime`, `workerBundle`, `workerConfig`.
+
+The role mapping is fixed:
+
+1. `nodeRuntime` — the approved Node.js 24.18.x x64 `node.exe`.
+2. `workerBundle` — the built Node ESM `worker.mjs`.
+3. `workerConfig` — the production `config.json` consumed by the Node entrypoint.
+
+The exact relative path strings for these three roles are deployment-profile constants and must be recorded only after the actual deployment root and installed file layout have been inspected and approved. They are not caller input, are not chosen by the manifest, and must not be guessed in this contract.
+
+### 8.3 Path and inventory verification
+
+Before creating or resuming the worker process, the Supervisor must:
+
+- Resolve the approved deployment root from its protected deployment configuration; do not accept a root override from a pipe request, command line supplied by an untrusted caller, environment variable or manifest field.
+- Compare each manifest path against the exact role-specific relative path constant. Reject rooted paths, drive/UNC prefixes, empty segments, `.`, `..`, alternate separators, trailing dots/spaces, device names, invalid Windows path characters and non-canonical encodings.
+- Resolve each artifact beneath the deployment root and verify every existing path component without following reparse points. Reject symlinks, junctions and other reparse points in the artifact path chain and reject non-regular files.
+- Open each artifact using handles/flags that prevent reparse-point substitution; hash and count bytes from the same opened file handle. Require both SHA-256 and byte length to match the manifest.
+- Fail closed on missing files, sharing/access errors, file replacement or mutation detected during verification, digest mismatch, length mismatch, duplicate/case-colliding paths or any unrecognized role.
+- Verify the exact Node executable, worker bundle and config before launch. The verified file identities must be the same files subsequently used to launch Node and pass `--config`; do not verify one path and later reopen a mutable path without identity protection.
+- Treat the config as an integrity-protected artifact. Independently validate its existing strict schema and Data Root policy; a valid hash does not make an unsafe config acceptable.
+
+This is an exact three-artifact launch inventory, not a claim that every file in the deployment directory is inventoried. No additional executable, script, DLL or launch input may be introduced into the launch profile without a separately reviewed schema/profile revision.
+
+### 8.4 Fixed trust inputs and startup ordering
+
+The Supervisor must obtain the following from separately approved, fixed protected locations:
+
+- deployment manifest;
+- detached P1-A2 attestation;
+- public Ed25519 keyring.
+
+Their paths are Supervisor deployment constants/configuration protected from the worker and broker caller. None of these paths or trust inputs may be selected by the deployment manifest, worker config, named-pipe request or environment variable. The public keyring must be provisioned independently of the deployment artifact directory.
+
+Before the worker can be created or the service reports RUNNING, startup must complete, in order:
+
+1. Validate the fixed trust-file locations, file types, ACL policy and every path component for reparse points.
+2. Read the independent public keyring and validate schema v1/key lifecycle.
+3. Read the exact manifest bytes and detached attestation; verify the P1-A2 signature and manifest digest using the P1-A2 attestation domain.
+4. Parse and strictly validate manifest schema v1 and the exact three-role inventory.
+5. Verify Node, worker bundle and config byte lengths and SHA-256 values against the opened files.
+6. Validate the worker token, launch profile and protected Data Root policy.
+7. Create Node suspended under the approved worker token, assign it to the Job Object, verify process/token identity and only then resume it.
+8. Require the JSONL v1 ready frame and expected coordinator state before admitting any capture request.
+
+Any missing trust file, invalid ACL, reparse point, unknown key, revoked/expired key, malformed attestation/manifest, inventory mismatch, unsafe config, token failure or readiness mismatch must fail closed before capture dispatch. The Supervisor must not fall back to an unsigned mode, a bundled keyring, a test key or a caller-selected path.
+
+### 8.5 Approval boundary and current status
+
+Approved design decisions:
+
+- dedicated P1-A2 Ed25519 key, separate from P5 release signing;
+- reuse keyring schema v1;
+- reserved key ID stated in Section 8.1;
+- exactly three required inventory roles: Node x64 runtime, `worker.mjs`, and `config.json`;
+- each inventory item binds a normalized relative path, SHA-256 and byte length;
+- manifest, attestation and keyring are loaded only from independently protected fixed locations.
+
+Not authorized or not yet established:
+
+- generating, importing or provisioning any private/public key or production keyring entry;
+- signing a deployment manifest or creating production attestation files;
+- choosing deployment-root or trust-file absolute paths before inspecting the real M1 layout;
+- changing service code, service startup behavior, account/credential/logon rights, ACLs, Data Root or live-capture authorization.
+
+The current verifier remains a cryptographic primitive until the manifest parser, inventory verifier, fixed trust-file loader, ACL/reparse-point checks and startup gate are implemented and accepted. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
