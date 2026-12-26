@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PassThrough } from "node:stream";
+import { Duplex, PassThrough } from "node:stream";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LotteryEvidenceCaptureProductionHost } from "./LotteryEvidenceCaptureProductionHost.js";
 import {
@@ -216,14 +216,20 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
   });
   it("uses the authenticated command pipe as both protocol streams", async () => {
     const configPath = await createConfigFile();
-    const commandPipe = new PassThrough();
     const chunks: Buffer[] = [];
-    commandPipe.on("data", (chunk: Buffer | string) =>
-      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
-    );
+    const commandPipe = new Duplex({
+      read() {},
+      write(chunk, _encoding, callback) {
+        chunks.push(Buffer.from(chunk));
+        callback();
+      },
+    });
     const fake = createHost();
     const connectWorkerCommandPipe = vi.fn(async () => {
-      queueMicrotask(() => commandPipe.end(command("pipe-health", "health")));
+      queueMicrotask(() => {
+        commandPipe.push(Buffer.from(command("pipe-health", "health")));
+        commandPipe.push(null);
+      });
       return commandPipe as never;
     });
 
