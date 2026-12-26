@@ -14,11 +14,13 @@ import {
   getP3ResearchScopeId,
   type P3CategoricalCSIMeasurement,
   type P3CategoricalHMMMeasurement,
+  type P3CategoricalMSSAMeasurement,
   type P3MeasurementAdapter,
   type P3MeasurementAdapterInput,
   type P3MeasurementProvenance,
 } from "./P3MeasurementAdapterContract";
 import { calculateShannonEntropy } from "./SymbolicEntropy";
+import { calculateMultiChannelSSA } from "./MultiChannelSingularSpectrumAnalysis";
 import { evaluateTirV0, type TirV0Configuration } from "./TirV0";
 
 const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/i;
@@ -358,6 +360,7 @@ export function createRegionalP3ProductionAdapter(
       const scopeId = provenance.scopeId;
       const csi: P3CategoricalCSIMeasurement[] = [];
       const hmm: P3CategoricalHMMMeasurement[] = [];
+      const mssa: P3CategoricalMSSAMeasurement[] = [];
 
       for (const series of seriesList) {
         const observations = series.observations.filter((item) =>
@@ -415,6 +418,15 @@ export function createRegionalP3ProductionAdapter(
           result,
           provenance,
         });
+
+        if (values.length >= 8) {
+          mssa.push({
+            stationId: series.stationId,
+            tierId: series.tierId,
+            result: calculateMultiChannelSSA(values),
+            provenance,
+          });
+        }
 
         const key = seriesKey(series.stationId, series.tierId);
         const parameterSet = parameterSets.get(key);
@@ -487,8 +499,11 @@ export function createRegionalP3ProductionAdapter(
         csi,
         tir,
         hmm,
+        mssa,
         limitations: [
           "P3 measurements are descriptive only; no null test, significance claim, forecast or betting signal is produced.",
+          "Categorical MSSA uses 100 one-hot channels and diagonal-averaged reconstruction; sequences shorter than 8 observations are explicitly omitted.",
+          "MSSA component retention is a fixed descriptive policy (up to 8 components or 80% energy); no forecast is released and no MSSA-specific P4 validation is implied.",
           "Each CSI and HMM result is bound to one station/tier sequence and the exact selected draw window.",
           "Shannon entropy uses the fixed two-digit categorical alphabet 00..99; the plug-in estimator is not bias-corrected.",
           "Co-occurrence graph nodes are the symbols observed in that tier's selected window; isolates are retained within that declared observed node universe.",
