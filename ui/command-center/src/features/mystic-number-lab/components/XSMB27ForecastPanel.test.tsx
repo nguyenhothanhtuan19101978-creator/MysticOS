@@ -105,7 +105,7 @@ describe("XSMB27ForecastPanel", () => {
   });
 
   it("shows the first-prize two-digit target only when the option is enabled", () => {
-    const { getByRole, getByText, queryByText } = render(
+    const { getByRole, getByText, getAllByRole, queryByText } = render(
       createElement(XSMB27ForecastPanel, {
         selectedRun: selectedXSMBRun,
         sourceMode: "DEMO",
