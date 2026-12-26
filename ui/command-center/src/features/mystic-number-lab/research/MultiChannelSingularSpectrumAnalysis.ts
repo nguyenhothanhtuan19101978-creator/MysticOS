@@ -42,64 +42,51 @@ function validate(values: readonly string[]): void {
   }
 }
 
-function jacobiEigen(
+function leadingEigenPairs(
   source: readonly (readonly number[])[],
+  maximumComponents: number,
 ): { values: number[]; vectors: number[][] } {
   const size = source.length;
-  const matrix = source.map((row) => [...row]);
-  const vectors = Array.from({ length: size }, (_, row) =>
-    Array.from({ length: size }, (_, column) => (row === column ? 1 : 0)),
-  );
-  const tolerance = 1e-12;
-  const maximumSweeps = Math.max(12, Math.min(80, size));
-
-  for (let sweep = 0; sweep < maximumSweeps; sweep += 1) {
-    let maximum = 0;
-    for (let p = 0; p < size - 1; p += 1) {
-      for (let q = p + 1; q < size; q += 1) {
-        const apq = matrix[p]![q]!;
-        maximum = Math.max(maximum, Math.abs(apq));
-        if (Math.abs(apq) <= tolerance) continue;
-        const app = matrix[p]![p]!;
-        const aqq = matrix[q]![q]!;
-        const tau = (aqq - app) / (2 * apq);
-        const tangent =
-          (tau >= 0 ? 1 : -1) /
-          (Math.abs(tau) + Math.sqrt(1 + tau * tau));
-        const cosine = 1 / Math.sqrt(1 + tangent * tangent);
-        const sine = tangent * cosine;
-
-        matrix[p]![p] = app - tangent * apq;
-        matrix[q]![q] = aqq + tangent * apq;
-        matrix[p]![q] = 0;
-        matrix[q]![p] = 0;
-        for (let k = 0; k < size; k += 1) {
-          if (k === p || k === q) continue;
-          const akp = matrix[k]![p]!;
-          const akq = matrix[k]![q]!;
-          matrix[k]![p] = cosine * akp - sine * akq;
-          matrix[p]![k] = matrix[k]![p]!;
-          matrix[k]![q] = sine * akp + cosine * akq;
-          matrix[q]![k] = matrix[k]![q]!;
-        }
-        for (let k = 0; k < size; k += 1) {
-          const vkp = vectors[k]![p]!;
-          const vkq = vectors[k]![q]!;
-          vectors[k]![p] = cosine * vkp - sine * vkq;
-          vectors[k]![q] = sine * vkp + cosine * vkq;
-        }
+  const residual = source.map((row) => [...row]);
+  const values: number[] = [];
+  const eigenvectors: number[][] = [];
+  for (let component = 0; component < maximumComponents; component += 1) {
+    let vector = Array.from({ length: size }, (_, index) =>
+      Math.sin((index + 1) * (component + 1) * 0.61803398875) +
+      Math.cos((index + 1) * (component + 2) * 0.41421356237),
+    );
+    for (const previous of eigenvectors) {
+      const projection = vector.reduce((sum, value, index) => sum + value * previous[index]!, 0);
+      vector = vector.map((value, index) => value - projection * previous[index]!);
+    }
+    let norm = Math.sqrt(vector.reduce((sum, value) => sum + value * value, 0));
+    if (norm <= 1e-14) break;
+    vector = vector.map((value) => value / norm);
+    for (let iteration = 0; iteration < 256; iteration += 1) {
+      const next = residual.map((row) => row.reduce((sum, value, index) => sum + value * vector[index]!, 0));
+      for (const previous of eigenvectors) {
+        const projection = next.reduce((sum, value, index) => sum + value * previous[index]!, 0);
+        for (let index = 0; index < size; index += 1) next[index] -= projection * previous[index]!;
+      }
+      norm = Math.sqrt(next.reduce((sum, value) => sum + value * value, 0));
+      if (!Number.isFinite(norm) || norm <= 1e-14) break;
+      const normalized = next.map((value) => value / norm);
+      const alignment = Math.abs(normalized.reduce((sum, value, index) => sum + value * vector[index]!, 0));
+      vector = normalized;
+      if (1 - alignment <= 1e-12) break;
+    }
+    const product = residual.map((row) => row.reduce((sum, value, index) => sum + value * vector[index]!, 0));
+    const eigenvalue = vector.reduce((sum, value, index) => sum + value * product[index]!, 0);
+    if (!Number.isFinite(eigenvalue) || eigenvalue <= 1e-12) break;
+    values.push(eigenvalue);
+    eigenvectors.push(vector);
+    for (let row = 0; row < size; row += 1) {
+      for (let column = 0; column < size; column += 1) {
+        residual[row]![column] = residual[row]![column]! - eigenvalue * vector[row]! * vector[column]!;
       }
     }
-    if (maximum <= tolerance) break;
   }
-
-  const order = Array.from({ length: size }, (_, index) => index).sort(
-    (left, right) => matrix[right]![right]! - matrix[left]![left]!,
-  );
-  return {
-    values: order.map((index) => Math.max(0, matrix[index]![index]!)),
-    vectors: vectors.map((row) => order.map((index) => row[index]!)),
-  };
+  return { values, vectors: Array.from({ length: size }, (_, row) => eigenvectors.map((vector) => vector[row]!)) };
 }
 
 /**
@@ -112,6 +99,7 @@ export function calculateMultiChannelSSA(
 ): MSSAResult {
   validate(values);
   const count = values.length;
+  if (count > 256) throw new Error("MSSA currently limits one P3 sequence to 256 observations for bounded deterministic computation.");
   const windowLength = configuration.windowLength ?? Math.floor(count / 2);
   const maximumComponents = configuration.maximumComponents ?? 8;
   const retainedEnergyTarget = configuration.retainedEnergy ?? 0.8;
@@ -167,7 +155,7 @@ export function calculateMultiChannelSSA(
     }
   }
 
-  const decomposition = jacobiEigen(gram);
+  const decomposition = leadingEigenPairs(gram, maximumComponents);
   const totalEnergy = decomposition.values.reduce((sum, value) => sum + value, 0);
   if (!Number.isFinite(totalEnergy) || totalEnergy <= 0) {
     throw new Error("MSSA trajectory matrix has no finite positive energy.");
@@ -231,6 +219,7 @@ export function calculateMultiChannelSSA(
       "The 00..99 alphabet is represented as 100 one-hot channels; no ordinal distance is assumed.",
       "The default component policy retains up to 8 leading components or 80% of trajectory energy; this policy is not forecast-calibrated.",
       "A dedicated MSSA walk-forward evaluation and null-model specification have not been approved or executed.",
+      "The deterministic iterative eigensolver is capped at 256 observations per sequence and retains at most the configured leading components.",
     ],
   };
 }
