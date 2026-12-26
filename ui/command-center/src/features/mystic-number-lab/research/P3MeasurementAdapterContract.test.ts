@@ -128,6 +128,7 @@ function fixture() {
             gatePassed: false
         },
         hmm: [hmm],
+        mssa: [],
         limitations: ["P3 outputs are descriptive and use externally specified HMM parameters."]
     } as unknown as P3MeasurementAdapterBundle;
 
