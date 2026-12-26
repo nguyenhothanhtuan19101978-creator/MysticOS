@@ -245,7 +245,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     );
 
     expect(
-      getByRole("button", { name: /DEMO \/ 16 kỳ/ }),
+      getByRole("button", { name: /DEMO \/ 16 kỳ dữ liệu tổng hợp/ }),
     ).toBeTruthy();
     fireEvent.click(
       getByRole("button", { name: /Mystic Number Lab/ }),
