@@ -112,7 +112,7 @@ internal sealed record WindowsDeploymentManifest(
             }
 
             var extraField = Encoding.UTF8.GetString(manifestBytes)
-                .Replace("\\"schemaVersion\\":1", "\\"schemaVersion\\":1,\\"unexpected\\":true", StringComparison.Ordinal);
+                .Replace("\"schemaVersion\":1", "\"schemaVersion\":1,\"unexpected\":true", StringComparison.Ordinal);
             try
             {
                 _ = Parse(Encoding.UTF8.GetBytes(extraField));
@@ -147,7 +147,7 @@ internal sealed record WindowsDeploymentManifest(
     private static string CanonicalAbsolutePath(string value, string label)
     {
         if (!Path.IsPathFullyQualified(value) ||
-            value.IndexOfAny(new[] { '\\0', '"', '\r', '\n' }) >= 0)
+            value.IndexOfAny(new[] { '\0', '"', '\r', '\n' }) >= 0)
             throw new InvalidDataException($"{label} path must be an absolute path without control characters.");
         var fullPath = Path.GetFullPath(value);
         if (!StringComparer.OrdinalIgnoreCase.Equals(
