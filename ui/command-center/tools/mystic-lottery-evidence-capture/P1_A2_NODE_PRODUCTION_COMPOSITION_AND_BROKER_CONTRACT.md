@@ -300,7 +300,15 @@ The current implementation checks the final artifact file's reparse-point attrib
 
 ### 8.4 Fixed trust inputs and startup ordering
 
-The Supervisor must obtain these trust inputs from separately protected, fixed locations:
+The Supervisor obtains these trust inputs from separately protected, fixed locations, approved as:
+
+- `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-manifest.json`
+- `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\deployment-attestation.json`
+- `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust\\ed25519-keyring.json`
+
+These paths are constants in `WindowsDeploymentTrustLoader`; they are not caller-selectable. The loader rejects missing/empty/oversized files, reparse-point trust directory components and reparse-point trust files; it reads bounded file content through read-only handles. It verifies the detached Ed25519 attestation against the independent keyring, validates the strict absolute-path manifest, and verifies the three artifact SHA-256 digests and working directory before returning the manifest.
+
+`WindowsSupervisorServiceHost.ServiceMain()` invokes this loader after validating the dedicated service identity and before worker-token acquisition, journal/session setup and `SERVICE_RUNNING`. Failure is fail-closed and is reported through the existing startup diagnostic path. The manifest result is currently verified but not yet used to construct a Node launch; worker orchestration remains a separate incomplete integration.
 
 - deployment manifest JSON;
 - detached P1-A2 attestation JSON;
