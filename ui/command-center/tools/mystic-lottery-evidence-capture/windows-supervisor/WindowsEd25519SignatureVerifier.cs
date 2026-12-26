@@ -91,7 +91,7 @@ internal static class WindowsEd25519SignatureVerifier
         return selected;
     }
 
-    internal static void VerifySignedDeploymentManifest(
+    internal static WindowsDeploymentManifest VerifySignedDeploymentManifest(
         ReadOnlySpan<byte> manifestBytes,
         string attestationJson,
         string keyringJson,
@@ -99,7 +99,7 @@ internal static class WindowsEd25519SignatureVerifier
     {
         if (manifestBytes.IsEmpty)
             throw new InvalidDataException("Deployment manifest is empty.");
-        _ = WindowsDeploymentManifest.Parse(manifestBytes);
+        var deploymentManifest = WindowsDeploymentManifest.Parse(manifestBytes);
 
         using var attestationDocument = JsonDocument.Parse(attestationJson);
         var attestation = attestationDocument.RootElement;
@@ -137,6 +137,7 @@ internal static class WindowsEd25519SignatureVerifier
             ManifestSigningContext + expectedDigest + "\n");
         if (!VerifyEd25519(trustedKey.PublicKey, message, signature))
             throw new CryptographicException("Deployment manifest Ed25519 signature verification failed.");
+        return deploymentManifest;
     }
 
     internal static bool VerifyEd25519(
