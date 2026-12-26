@@ -1059,3 +1059,110 @@ separate checks. Provisioning remains separately gated.
 handle but does not yet establish a validated EK identity. No TPM NV
 mutation, Owner hierarchy authorization, service/ACL change, or Production
 unlock occurred.
+
+
+### 10.25 P5.9.30 — persistent RSA EK public-area verification
+
+Machine 2 executed one read-only `TPM2_ReadPublic` against persistent handle
+`0x81010001`. The TBS and TPM response codes were all
+`0x00000000`; context close also succeeded. No TPM mutation occurred.
+
+Observed public data:
+
+| Field | Value |
+|---|---|
+| Handle | `0x81010001` |
+| Marshalled TPMT_PUBLIC size | 314 bytes |
+| Type | `0x0001` = TPM_ALG_RSA |
+| Name algorithm | `0x000B` = SHA-256 |
+| Object attributes | `0x000300B2` |
+| authPolicy | `837197674484B3F81A90CC8D46A5D724FD52D76E06520B64F2A1DA1B331469AA` |
+| Symmetric algorithm | `0x0006` = AES |
+| Symmetric key size | 128 bits |
+| Symmetric mode | `0x0043` = CFB |
+| RSA scheme | `0x0010` = NULL |
+| RSA key size | 2048 bits |
+| RSA exponent field | 0 (TPM default 65537) |
+| RSA modulus size | 256 bytes |
+| TPM Name | `000B7F025C550FCAF8C29CD2B682F62E3F317C505A5FF32425FF2FC41880C67DADD5` |
+| Qualified Name | `000B194F5550366D95327B8C08CBB25D5BADD0C1EA6D69EC4DBE8981A1A5477CBC78` |
+| SHA-256(TPMT_PUBLIC) | `7F025C550FCAF8C29CD2B682F62E3F317C505A5FF32425FF2FC41880C67DADD5` |
+| Recomputed Name match | TRUE |
+
+The Name was independently recomputed as:
+`nameAlg || SHA256(marshalled TPMT_PUBLIC)`. The result exactly matched the
+Name returned by the TPM.
+
+#### TCG RSA EK template comparison
+
+The observed values match the TCG default **Template L-1: RSA 2048
+(Storage)** in all template fields that can be compared on an instantiated
+EK:
+
+- TPM_ALG_RSA; SHA-256 Name algorithm.
+- TPMA_OBJECT attributes: fixedTPM=1, fixedParent=1,
+  sensitiveDataOrigin=1, adminWithPolicy=1, restricted=1, decrypt=1;
+  stClear, userWithAuth, noDA, encryptedDuplication, and sign are CLEAR.
+  The decoded value is `0x000300B2`.
+- PolicyA digest for `TPM2_PolicySecret(TPM_RH_ENDORSEMENT)` exactly matches
+  the 32-byte TCG value beginning `83719767` and ending `691AA`.
+- AES-128-CFB; RSA scheme NULL; 2048-bit key; exponent field 0.
+- The instantiated EK has a 256-byte RSA modulus. TCG's creation template
+  reserves a 256-byte unique field initialized to zero; the actual persistent
+  EK correctly contains its generated modulus rather than the template's
+  zero buffer.
+
+TCG EK Credential Profile v2.7 RC1 states that the original v2.0 RSA 2048
+and ECC P256 templates are retained unmodified as L-1/L-2. The v2.7 document
+is marked Public Review / Work in Progress; the comparison is therefore
+cross-checked against the published TCG EK Credential Profile v2.0 R14
+template, not treated as a new final normative release.
+
+**P5.9.30 conclusion: TCG L-1 public-area template match — PASS.**
+
+#### Identity and certificate boundary
+
+This establishes that the persistent RSA EK public area matches the TCG
+default L-1 template and that the returned Name is internally consistent.
+It does not establish manufacturer provenance or certificate trust.
+
+The earlier NV inventory contains handle `0x01C00002`, which the TCG
+Low-Range mapping identifies as the RSA 2048 EK Certificate index. Its
+public metadata was read, but its payload/certificate was not read. The
+Windows EK cmdlet output previously supplied no usable hash and reported no
+manufacturer certificates. Therefore:
+
+- EK public-area continuity fingerprint is available:
+  `7F025C550FCAF8C29CD2B682F62E3F317C505A5FF32425FF2FC41880C67DADD5`.
+- Manufacturer EK certificate signature/chain is **NOT VERIFIED**.
+- Matching the L-1 template is not equivalent to validating the certificate.
+- Do not treat the fingerprint as a manufacturer-authenticated identity until
+  a trusted EK certificate or separately approved local bootstrap procedure
+  binds it to this machine.
+
+### 10.26 P5.9.31 — proposed EK certificate validation
+
+A possible next step is to read only the contents of the existing RSA EK
+certificate NV index `0x01C00002`, then parse the X.509 certificate locally,
+verify its chain to a trusted manufacturer/platform root, and compare its
+SubjectPublicKeyInfo RSA modulus/exponent with the public modulus returned
+for handle `0x81010001`.
+
+This is a new TPM operation (`TPM2_NV_Read`) and was not included in the
+P5.9.30 authorization. It requires separate explicit owner authorization.
+Before doing so, confirm that the intended certificate trust roots are
+available and that the local read authorization path can be used without
+changing TPM hierarchy authorization. Do not attempt empty Owner authorization
+or any auth-value guess. If certificate trust cannot be established from
+existing local trust material, stop and retain the fingerprint as an
+unverified local continuity identifier only.
+
+No certificate payload has been read and no TPM mutation is authorized.
+
+### 10.27 Production status
+
+**Production remains LOCKED.** P5.9.30 validates the RSA EK public-area
+profile match and TPM Name consistency only. No manufacturer certificate
+has been validated, no production EK identity pin has been accepted, and
+no NV provisioning, hierarchy authorization change, service/ACL change, or
+Production unlock has occurred.
