@@ -261,9 +261,13 @@ describe("MysticNumberLabResearchWorkbench", () => {
 
     await waitFor(() => expect(mocks.createLocalDevRun).toHaveBeenCalledOnce());
     await waitFor(() => expect(mocks.execute).toHaveBeenCalledOnce());
-    expect(getByText("Số đề xuất và chỉ số phân tích theo thuật toán")).toBeTruthy();
+    expect(
+      getByText("Số đề xuất và chỉ số phân tích theo thuật toán"),
+    ).toBeTruthy();
     expect(getByRole("columnheader", { name: "Số đề xuất" })).toBeTruthy();
-    expect(getByRole("columnheader", { name: "Chỉ số phân tích" })).toBeTruthy();
+    expect(
+      getByRole("columnheader", { name: "Chỉ số phân tích" }),
+    ).toBeTruthy();
     expect(
       getByText("Độ hỗn loạn Shannon (Entropy) · Giải đặc biệt"),
     ).toBeTruthy();
