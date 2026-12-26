@@ -39,6 +39,27 @@ ui/command-center/dist/lottery-capture-worker/worker.mjs
 
 The native runtime must use the installed x64 Node 24.18.x executable and this fixed bundle. The bundle path, Node executable path, release SHA-256 values and protected config path must come from a separately approved deployment manifest; none are inferred or embedded as M1 absolute paths in the source.
 
+## 2.1 Signed deployment manifest v1
+
+The approved deployment manifest is a strict JSON object with exactly these fields; unknown, missing or duplicate fields are rejected:
+
+```json
+{
+  "schemaVersion": 1,
+  "deploymentId": "capture-release-2026-12-26",
+  "nodeExecutablePath": "C:\\Program Files\\nodejs\\node.exe",
+  "nodeExecutableSha256": "<64 lowercase hexadecimal characters>",
+  "workerBundlePath": "D:\\MysticOS\\dist\\lottery-capture-worker\\worker.mjs",
+  "workerBundleSha256": "<64 lowercase hexadecimal characters>",
+  "configPath": "D:\\MysticOS\\config\\lottery-capture.json",
+  "configSha256": "<64 lowercase hexadecimal characters>",
+  "workingDirectory": "D:\\MysticOS"
+}
+```
+
+All four paths must be canonical absolute paths. The three artifact paths must be distinct. The three SHA-256 values are mandatory lowercase 64-character hexadecimal digests over the exact file bytes. Before launch, the native verifier must reject missing files, reparse-point artifact files/directories, and digest mismatches. The workingDirectory must already exist and must not be a reparse point. These example paths are illustrative only; M1 values must come from its separately signed and approved manifest. No path or digest is inferred or hardcoded into the service.
+
+The manifest bytes are authenticated by the existing Ed25519 attestation and trusted keyring contract. Signature verification includes strict schema validation; artifact-file digest verification is a separate mandatory pre-launch step. A valid signature alone does not prove that the referenced files still match their signed digests.
 ## 3. Minimal host configuration
 
 Schema version 1 requires exactly these fields; unknown keys are rejected:
