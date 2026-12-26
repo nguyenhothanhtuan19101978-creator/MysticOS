@@ -337,3 +337,58 @@ Consequences:
 - Two artifact fingerprints are known, but their final deployment-relative paths and protected deployment root are not approved.
 - The production `workerConfig` artifact, its protected Data Root and trust-file locations remain unprovisioned/unidentified.
 - Do not create or sign a three-entry manifest from this partial observation. Do not substitute the local/dev preflight config or Data Root.
+
+
+## 9. Dedicated worker object-publication pipe — approved
+
+This section records the approved separation between Supervisor control traffic and worker object publication. It is a design approval, not evidence that either pipe or the worker account is provisioned or implemented.
+
+### 9.1 Two independent pipe endpoints
+
+- **Control pipe:** reserved exclusively for the NT SERVICE\MysticOSSupervisor service process. It carries the existing health, lottery.capture and xosomb.capture control protocol. The service process hosts the server and connects through a genuine same-process named-pipe client handle. Its DACL and connection admission checks use the exact resolved Supervisor service SID and verify the connecting PID and token. This endpoint does not accept the worker SID.
+- **Publication pipe:** a distinct versioned local named pipe, with a distinct pipe name, server instance, DACL, connection admission policy, framing limits and request schema. Its only client principal is the exact worker SID resolved from the provisioned local MysticOSLotteryWorker account at runtime and verified against the connected process token. It does not accept the Supervisor service SID, BUILTIN\Users, Authenticated Users, interactive users or any broad group.
+- The publication pipe must not reuse the control-pipe ACL, authentication allowlist, command dispatcher or protocol envelope. A control request cannot invoke publication, and a publication request cannot invoke health or capture operations.
+- If the worker account cannot be resolved, the restricted worker token cannot be verified, or the publication pipe cannot be secured to that exact SID, publication startup fails closed. No SID may be guessed, copied from another host, embedded as an M1 constant or substituted with a group SID.
+
+### 9.2 Publication protocol v1
+
+The worker-side immutable-store adapter sends one bounded UTF-8 JSON request per frame. The request has exactly these fields:
+
+\`\`\`json
+{
+  "protocolVersion": 1,
+  "requestId": "publish-001",
+  "type": "object.publish",
+  "key": "sha256/ab/<64-lowercase-hex>",
+  "contentHash": "sha256:<64-lowercase-hex>",
+  "bytesBase64": "<canonical-base64>"
+}
+\`\`\`
+
+- The key must be canonical and its shard prefix must equal the first two digest characters.
+- The publisher independently decodes the payload, recomputes SHA-256, and requires agreement among payload digest, contentHash and key.
+- The decoded payload must be non-empty and no larger than the configured maximum object size. Encoded-frame limits must account for base64 expansion and reject oversized input before unbounded allocation.
+- Request IDs are unique for one publication-pipe session. Unknown fields, duplicate IDs, malformed UTF-8/JSON, non-canonical base64, unsupported versions, invalid keys and hash mismatches fail closed without filesystem mutation.
+- A successful response returns only the canonical storageKey; failures are sanitized and never disclose local paths or credentials.
+- The pipe is single-purpose: no read, list, delete, replace, directory creation, arbitrary path, shell, executable, or control operation is exposed to the worker.
+
+### 9.3 Publisher and object-store boundary
+
+- Only the Supervisor-side publisher writes under the published objects tree. The worker-side Node object-store adapter becomes a publication client and has read-only access to already published objects where reads are required by existing workflows.
+- The publisher validates every path component beneath the pre-provisioned object root, rejects reparse points, creates only the canonical shard structure, and uses same-directory temporary creation plus atomic no-overwrite publication.
+- Existing objects are never overwritten. On collision, the publisher reads and hashes the existing object and succeeds only if it exactly matches the requested digest; otherwise it reports an integrity conflict.
+- The worker SID receives no create, write, delete, delete-child, owner, DACL-write or replacement right on the published object tree. The Supervisor SID receives only the narrowly scoped rights needed to create shard directories and publish new objects; it receives no SQLite database access by virtue of this role.
+- SQLite coordinator, ledger and audit writes remain in the Node worker under the worker SID. The publication pipe does not proxy database access.
+- The existing durability declaration remains directoryEntrySync: not-provided and hostPowerLossDurability: not-proven until a Windows directory-entry durability primitive is implemented and independently verified.
+
+### 9.4 Required implementation and acceptance
+
+Implementation must include:
+- a dedicated C# publication-pipe server with a publication-only DACL and exact worker PID/token admission;
+- a native publisher that accepts only the publication schema and enforces payload, path, hash, no-overwrite and existing-object collision rules;
+- a Node immutable-store adapter that uses the publication pipe for writes and a read-only filesystem path for reads;
+- explicit pipe-name/configuration wiring that does not expose the control-pipe endpoint to the worker;
+- unit tests for both pipe ACL/admission policies, protocol isolation, malformed/oversized requests, SID mismatch, PID mismatch, hash mismatch, traversal/reparse points, collision verification and no-overwrite behavior;
+- M1 runtime proof using the actual provisioned worker SID and the actual restricted Node process token.
+
+The publication pipe is approved as a separate security boundary. It is not yet implemented or accepted. Worker account provisioning, batch-logon right, LSA secret and exact worker filesystem ACLs remain separate prerequisites. No worker SID or ACL is inferred or changed by this approval. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
