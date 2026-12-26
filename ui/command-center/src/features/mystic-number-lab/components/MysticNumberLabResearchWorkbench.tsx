@@ -84,21 +84,20 @@ const launcherStyle = {
 
 const panelStyle = {
   position: "fixed" as const,
-  left: 24,
-  bottom: 198,
-  zIndex: 50,
-  width: "min(760px, calc(100vw - 48px))",
-  maxHeight: "min(76vh, 760px)",
-  overflowY: "auto" as const,
+  inset: 0,
+  zIndex: 1000,
+  width: "100vw",
+  height: "100dvh",
+  display: "flex",
+  flexDirection: "column" as const,
+  overflow: "hidden" as const,
   boxSizing: "border-box" as const,
   pointerEvents: "auto" as const,
-  padding: 18,
-  border: "1px solid rgba(96, 165, 250, 0.35)",
-  borderRadius: 16,
+  padding: 0,
+  border: 0,
+  borderRadius: 0,
   color: "#e5e7eb",
-  background: "rgba(15, 23, 42, 0.98)",
-  boxShadow: "0 18px 54px rgba(0,0,0,0.48)",
-  backdropFilter: "blur(16px)",
+  background: "rgba(15, 23, 42, 0.99)",
 };
 
 const actionStyle = {
@@ -439,10 +438,72 @@ export function MysticNumberLabResearchWorkbench({
     localDev: import.meta.env.DEV,
   }));
   const sessionRef = useRef<RuntimeSession | null>(null);
+  const launcherRef = useRef<HTMLButtonElement | null>(null);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const preflight = evaluateResearchPreflight(
     preflightEvidence ?? UNCONFIGURED_RESEARCH_PREFLIGHT,
   );
   const selectedRun = runs.find((run) => run.runId === selectedRunId);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeButtonRef.current?.focus();
+
+    function handleDialogKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+
+      const focusableElements = Array.from(
+        dialog.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+        ),
+      ).filter((element) => {
+        if (element.closest("[hidden]")) return false;
+        if (element.getAttribute("aria-hidden") === "true") return false;
+        const closedDetails = element.closest("details:not([open])");
+        return !closedDetails || element.tagName.toLowerCase() === "summary";
+      });
+
+      if (focusableElements.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+
+      const first = focusableElements[0];
+      const last = focusableElements[focusableElements.length - 1];
+      const focusIsOutside = !dialog.contains(document.activeElement);
+
+      if (event.shiftKey && (document.activeElement === first || focusIsOutside)) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || focusIsOutside)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleDialogKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleDialogKeyDown);
+      document.body.style.overflow = previousBodyOverflow;
+      if (launcherRef.current?.isConnected) launcherRef.current.focus();
+    };
+  }, [open]);
 
   useEffect(() => {
     let active = true;
@@ -665,6 +726,7 @@ export function MysticNumberLabResearchWorkbench({
   return (
     <>
       <button
+        ref={launcherRef}
         type="button"
         style={launcherStyle}
         aria-expanded={open}
@@ -678,21 +740,32 @@ export function MysticNumberLabResearchWorkbench({
       </button>
       {open && (
         <section
+          ref={dialogRef}
           id="mnl-research-workbench"
           role="dialog"
-          aria-label="Mystic Number Lab Research Workbench"
+          aria-modal="true"
+          aria-labelledby="mnl-research-workbench-title"
+          tabIndex={-1}
           style={panelStyle}
         >
           <header
             style={{
               display: "flex",
+              flex: "0 0 auto",
               justifyContent: "space-between",
-              alignItems: "flex-start",
+              alignItems: "center",
               gap: 12,
+              padding: "16px 24px 12px",
+              borderBottom: "1px solid rgba(148, 163, 184, 0.2)",
             }}
           >
             <div>
-              <div style={{ fontSize: 17, fontWeight: 750 }}>
+              <div
+                id="mnl-research-workbench-title"
+                role="heading"
+                aria-level={1}
+                style={{ fontSize: 17, fontWeight: 750 }}
+              >
                 Mystic Number Lab
               </div>
               <div style={{ ...mutedStyle, marginTop: 3 }}>
@@ -721,6 +794,7 @@ export function MysticNumberLabResearchWorkbench({
               )}
             </div>
             <button
+              ref={closeButtonRef}
               type="button"
               style={actionStyle}
               onClick={() => setOpen(false)}
@@ -733,9 +807,11 @@ export function MysticNumberLabResearchWorkbench({
             aria-label="Research workflow"
             style={{
               display: "flex",
+              flex: "0 0 auto",
               flexWrap: "wrap",
               gap: 7,
-              margin: "16px 0",
+              margin: "0 24px 14px",
+              paddingTop: 12,
             }}
           >
             {TABS.map((tab) => (
@@ -766,6 +842,17 @@ export function MysticNumberLabResearchWorkbench({
             </button>
           </nav>
 
+          <main
+            id="mnl-research-workbench-content"
+            style={{
+              flex: "1 1 auto",
+              minHeight: 0,
+              overflowY: "auto",
+              overflowX: "hidden",
+              padding: "0 24px 24px",
+              overscrollBehavior: "contain",
+            }}
+          >
           {(error || runtimeInitialization.error) && (
             <p
               role="alert"
@@ -1276,6 +1363,7 @@ export function MysticNumberLabResearchWorkbench({
               </details>
             </section>
           )}
+          </main>
         </section>
       )}
     </>
