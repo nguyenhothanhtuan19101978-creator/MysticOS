@@ -166,9 +166,30 @@ function readPersistedMeasurements(
 interface AlgorithmSignalRow {
   readonly key: string;
   readonly algorithm: string;
-  readonly result: string;
+  readonly proposedNumbers: string;
+  readonly analysisMetric: string;
   readonly status: string;
   readonly detail?: string;
+}
+
+const NO_FORECAST_RELEASED = "Chưa phát hành dự báo";
+
+function formatAnalysisNumber(value: number): string {
+  return new Intl.NumberFormat("vi-VN", {
+    minimumFractionDigits: 3,
+    maximumFractionDigits: 3,
+    useGrouping: false,
+  }).format(value);
+}
+
+function formatTierLabel(tierId: string): string {
+  const labels: Record<string, string> = {
+    special: "Giải đặc biệt",
+    first: "Giải nhất",
+    second: "Giải nhì",
+    third: "Giải ba",
+  };
+  return labels[tierId] ?? "Hạng " + tierId;
 }
 
 function evidenceStatus(evidence: ValidationStageEvidence | null): {
@@ -177,7 +198,7 @@ function evidenceStatus(evidence: ValidationStageEvidence | null): {
 } {
   if (!evidence) {
     return {
-      result: "NOT RUN",
+      result: "CHƯA CHẠY",
       status: "Chưa có bằng chứng kiểm định cho giai đoạn này.",
     };
   }
@@ -187,19 +208,19 @@ function evidenceStatus(evidence: ValidationStageEvidence | null): {
       : null;
   if (artifactStatus === "not-run") {
     return {
-      result: "NOT RUN",
+      result: "CHƯA CHẠY",
       status:
         evidence.limitations?.join(" ") ||
-        "Giai đoạn này được khai báo không chạy.",
+        "Giai đoạn này được khai báo là chưa chạy.",
     };
   }
   return evidence.passed
     ? {
-        result: "PASS",
-        status: "Bằng chứng giai đoạn ghi nhận passed=true.",
+        result: "ĐẠT",
+        status: "Bằng chứng giai đoạn ghi nhận đã đáp ứng điều kiện kiểm định.",
       }
     : {
-        result: "NOT PASSED",
+        result: "CHƯA ĐẠT",
         status:
           evidence.limitations?.join(" ") ||
           "Bằng chứng chưa đáp ứng điều kiện qua kiểm định.",
@@ -214,9 +235,10 @@ function buildAlgorithmSignalRows(
     {
       key: "forecast-output",
       algorithm: "Dự báo / phân phối xác suất",
-      result: "CHƯA ĐỦ DỮ LIỆU",
+      proposedNumbers: "CHƯA ĐỦ DỮ LIỆU",
+      analysisMetric: "Chưa có phân phối xác suất hoặc danh sách số ứng viên.",
       status:
-        "Run hiện tại không cung cấp forecast distribution hoặc candidate ranking. Không suy diễn số đề xuất từ CSI, TIR hay HMM.",
+        "Lượt chạy hiện tại chưa phát hành phân phối dự báo hoặc danh sách số ứng viên. Không suy diễn số đề xuất từ CSI, TIR hay HMM.",
     },
   ];
 
@@ -224,61 +246,75 @@ function buildAlgorithmSignalRows(
     rows.push(
       {
         key: "csi-unavailable",
-        algorithm: "CSI v1",
-        result: "CHƯA ĐỦ DỮ LIỆU",
-        status: "Không có P3 measurement bundle đã đọc được cho run đang chọn.",
+        algorithm: "Chỉ số CSI v1",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa đủ dữ liệu",
+        status: "Không có gói đo lường P3 hợp lệ cho lượt chạy đang chọn.",
       },
       {
         key: "tir-unscored",
-        algorithm: "TIR v0",
-        result: "NOT SCORED",
+        algorithm: "Chỉ số TIR v0",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa chấm điểm",
         status:
-          "Contract P3 yêu cầu TIR giữ trạng thái not_scored; không có điểm hoặc xếp hạng lens.",
+          "Hợp đồng P3 yêu cầu TIR giữ trạng thái chưa chấm điểm; không có điểm hoặc xếp hạng lăng kính.",
       },
       {
         key: "hmm-unavailable",
-        algorithm: "Categorical HMM",
-        result: "CHƯA ĐỦ DỮ LIỆU",
+        algorithm: "Mô hình Markov ẩn (HMM)",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa đủ dữ liệu",
         status:
-          "Không có inference artifact để đọc; không có số dự báo được phát hành.",
+          "Không có dữ liệu suy luận để đọc; mô hình chưa phát hành số dự báo.",
       },
     );
   } else {
     for (const item of measurements.csi) {
+      const tier = formatTierLabel(item.tierId);
       const entropy = item.result.componentVector.symbolicEntropy;
       if (entropy) {
         rows.push({
-          key: `entropy-${item.stationId}-${item.tierId}`,
-          algorithm: `Shannon Entropy · ${item.tierId}`,
-          result: `${entropy.rawValue.toFixed(3)} bit`,
-          status: `Mô tả · ${entropy.sampleSize} quan sát · chưa phải kiểm định bất thường.`,
+          key: "entropy-" + item.stationId + "-" + item.tierId,
+          algorithm: "Độ hỗn loạn Shannon (Entropy) · " + tier,
+          proposedNumbers: NO_FORECAST_RELEASED,
+          analysisMetric: formatAnalysisNumber(entropy.rawValue) + " bit",
+          status:
+            "Chỉ số mô tả · " +
+            entropy.sampleSize +
+            " quan sát · chưa phải kiểm định bất thường.",
         });
       }
 
       const graph = item.result.componentVector.graphTopology;
       if (graph) {
         rows.push({
-          key: `graph-${item.stationId}-${item.tierId}`,
-          algorithm: `Co-occurrence Graph · ${item.tierId}`,
-          result: graph.rawValue.toFixed(3),
-          status: `Clustering coefficient · ${graph.sampleSize} kỳ · chỉ số mô tả 0–1.`,
+          key: "graph-" + item.stationId + "-" + item.tierId,
+          algorithm: "Đồ thị đồng xuất hiện · " + tier,
+          proposedNumbers: NO_FORECAST_RELEASED,
+          analysisMetric: formatAnalysisNumber(graph.rawValue),
+          status:
+            "Hệ số phân cụm · " +
+            graph.sampleSize +
+            " kỳ · chỉ số mô tả trong khoảng 0–1.",
         });
       }
 
       const score = item.result.score;
+      const hasProvisionalScore =
+        item.result.status === "provisional" &&
+        typeof score === "number" &&
+        Number.isFinite(score);
       rows.push({
-        key: `csi-${item.stationId}-${item.tierId}`,
-        algorithm: `CSI v1 · ${item.tierId}`,
-        result:
-          item.result.status === "provisional" &&
-          typeof score === "number" &&
-          Number.isFinite(score)
-            ? `${score.toFixed(3)} / 1.000`
-            : "CHƯA ĐỦ DỮ LIỆU",
+        key: "csi-" + item.stationId + "-" + item.tierId,
+        algorithm: "Chỉ số CSI v1 · " + tier,
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: hasProvisionalScore
+          ? formatAnalysisNumber(score) + " / 1,000 · Tạm thời"
+          : "Chưa đủ dữ liệu",
         status:
           item.result.status === "provisional"
-            ? "PROVISIONAL · chỉ số mô tả; chưa được hiệu chuẩn thành ngưỡng dự báo."
-            : "DEFERRED · thành phần bắt buộc thiếu hoặc chưa chuẩn hóa; không tự điền điểm.",
+            ? "Tạm thời · chỉ số mô tả; chưa được hiệu chuẩn thành ngưỡng dự báo."
+            : "Chưa đủ điều kiện · thành phần bắt buộc thiếu hoặc chưa chuẩn hóa; không tự điền điểm.",
         detail: item.result.limitations.join(" "),
       });
     }
@@ -286,40 +322,58 @@ function buildAlgorithmSignalRows(
     if (measurements.csi.length === 0) {
       rows.push({
         key: "csi-empty",
-        algorithm: "CSI v1",
-        result: "CHƯA ĐỦ DỮ LIỆU",
-        status: "P3 bundle không có CSI station/tier measurement.",
+        algorithm: "Chỉ số CSI v1",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa đủ dữ liệu",
+        status: "Gói đo lường P3 không có dữ liệu CSI cho đài/hạng nào.",
       });
     }
 
     rows.push({
       key: "tir-unscored",
-      algorithm: "TIR v0",
-      result: "NOT SCORED",
+      algorithm: "Chỉ số TIR v0",
+      proposedNumbers: NO_FORECAST_RELEASED,
+      analysisMetric: "Chưa chấm điểm",
       status:
         measurements.tir.status === "not_scored"
-          ? "Đúng contract P3: chưa có null-standardized score; không phải tín hiệu dự báo."
-          : `Trạng thái contract hiện tại: ${measurements.tir.status}; không diễn giải thành dự báo.`,
+          ? "Đúng hợp đồng P3: chưa có điểm đã chuẩn hóa theo mô hình rỗng; đây không phải tín hiệu dự báo."
+          : "Trạng thái hợp đồng hiện tại: " +
+            measurements.tir.status +
+            "; không diễn giải thành dự báo.",
       detail: measurements.tir.limitations.join(" "),
     });
 
     for (const item of measurements.hmm) {
       rows.push({
-        key: `hmm-${item.stationId}-${item.tierId}`,
-        algorithm: `Categorical HMM · ${item.tierId}`,
-        result: `Inference · ${item.inference.observationCount} quan sát · ${item.inference.stateCount} trạng thái ẩn`,
+        key: "hmm-" + item.stationId + "-" + item.tierId,
+        algorithm:
+          "Mô hình Markov ẩn (HMM) · " + formatTierLabel(item.tierId),
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric:
+          item.inference.observationCount +
+          " quan sát · " +
+          item.inference.stateCount +
+          " trạng thái ẩn",
         status:
-          "CHƯA ĐỦ DỮ LIỆU để đề xuất số · tham số được cung cấp từ bên ngoài; module thực hiện inference/decoding, chưa huấn luyện mô hình.",
-        detail: `Parameter set: ${item.parameterSetId}@${item.parameterSetVersion}. Log-likelihood: ${item.inference.logLikelihood.toFixed(3)}. Giá trị trạng thái ẩn không phải số xổ số.`,
+          "CHƯA ĐỦ DỮ LIỆU để đề xuất số · tham số được cung cấp từ bên ngoài; mô-đun chỉ thực hiện suy luận/giải mã, chưa huấn luyện mô hình.",
+        detail:
+          "Bộ tham số: " +
+          item.parameterSetId +
+          "@" +
+          item.parameterSetVersion +
+          ". Log-hợp lý (log-likelihood): " +
+          formatAnalysisNumber(item.inference.logLikelihood) +
+          ". Giá trị trạng thái ẩn không phải số xổ số.",
       });
     }
 
     if (measurements.hmm.length === 0) {
       rows.push({
         key: "hmm-empty",
-        algorithm: "Categorical HMM",
-        result: "CHƯA ĐỦ DỮ LIỆU",
-        status: "P3 bundle không có HMM inference cho station/tier nào.",
+        algorithm: "Mô hình Markov ẩn (HMM)",
+        proposedNumbers: NO_FORECAST_RELEASED,
+        analysisMetric: "Chưa đủ dữ liệu",
+        status: "Gói đo lường P3 không có dữ liệu suy luận HMM cho đài/hạng nào.",
       });
     }
   }
@@ -332,17 +386,17 @@ function buildAlgorithmSignalRows(
     }[] = [
       {
         id: "null",
-        label: "Null-model validation",
+        label: "Kiểm định mô hình rỗng (Null-model)",
         evidence: pipeline.validation.null,
       },
       {
         id: "walk-forward",
-        label: "Walk-forward validation",
+        label: "Kiểm định cuốn chiếu (Walk-forward)",
         evidence: pipeline.validation.walkForward,
       },
       {
         id: "conformal",
-        label: "Conformal validation",
+        label: "Kiểm định Conformal",
         evidence: pipeline.validation.conformal,
       },
     ];
@@ -350,9 +404,10 @@ function buildAlgorithmSignalRows(
     for (const stage of stages) {
       const state = evidenceStatus(stage.evidence);
       rows.push({
-        key: `validation-${stage.id}`,
+        key: "validation-" + stage.id,
         algorithm: stage.label,
-        result: state.result,
+        proposedNumbers: "Không áp dụng",
+        analysisMetric: state.result,
         status: state.status,
       });
     }
@@ -360,7 +415,6 @@ function buildAlgorithmSignalRows(
 
   return rows;
 }
-
 export function MysticNumberLabResearchWorkbench({
   preflightEvidence,
   onRunProduction,
@@ -969,11 +1023,11 @@ export function MysticNumberLabResearchWorkbench({
             <section style={{ display: "grid", gap: 10 }}>
               <section style={cardStyle}>
                 <div style={{ fontSize: 15, fontWeight: 750 }}>
-                  Dự đoán / Tín hiệu theo từng thuật toán
+                  Số đề xuất và chỉ số phân tích theo thuật toán
                 </div>
                 <p style={{ ...mutedStyle, marginTop: 5 }}>
-                  Chỉ hiển thị kết quả do thuật toán thực sự trả về. Chỉ số mô
-                  tả, inference và kiểm định không được chuyển thành số dự báo.
+                  Cột Số đề xuất chỉ hiển thị danh sách số do thuật toán phát hành.
+                  Chỉ số phân tích được trình bày riêng và không được xem là số dự báo.
                 </p>
                 {selectedRun && (
                   <div style={{ ...mutedStyle, marginTop: 5 }}>
@@ -1015,7 +1069,15 @@ export function MysticNumberLabResearchWorkbench({
                           borderBottom: "1px solid rgba(148,163,184,0.3)",
                         }}
                       >
-                        Số đề xuất / Kết quả
+                        Số đề xuất
+                      </th>
+                      <th
+                        style={{
+                          padding: "9px 8px",
+                          borderBottom: "1px solid rgba(148,163,184,0.3)",
+                        }}
+                      >
+                        Chỉ số phân tích
                       </th>
                       <th
                         style={{
@@ -1050,7 +1112,16 @@ export function MysticNumberLabResearchWorkbench({
                             fontVariantNumeric: "tabular-nums",
                           }}
                         >
-                          {row.result}
+                          {row.proposedNumbers}
+                        </td>
+                        <td
+                          style={{
+                            padding: "10px 8px",
+                            borderBottom: "1px solid rgba(148,163,184,0.18)",
+                            fontVariantNumeric: "tabular-nums",
+                          }}
+                        >
+                          {row.analysisMetric}
                         </td>
                         <td
                           style={{
