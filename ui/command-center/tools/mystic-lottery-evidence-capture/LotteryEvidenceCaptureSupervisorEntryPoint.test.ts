@@ -214,4 +214,40 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     expect(fake.executeXosombCapture).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalledTimes(1);
   });
+  it("uses the authenticated command pipe as both protocol streams", async () => {
+    const configPath = await createConfigFile();
+    const commandPipe = new PassThrough();
+    const chunks: Buffer[] = [];
+    commandPipe.on("data", (chunk: Buffer | string) =>
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
+    );
+    const fake = createHost();
+    const connectWorkerCommandPipe = vi.fn(async () => {
+      queueMicrotask(() => commandPipe.end(command("pipe-health", "health")));
+      return commandPipe as never;
+    });
+
+    await expect(
+      runLotteryEvidenceCaptureSupervisorEntryPoint({
+        args: ["--config", configPath],
+        objectPublicationPipePath: TEST_PUBLICATION_PIPE,
+        workerCommandPipePath: String.raw`\\.\pipe\MysticOS.LotteryEvidenceCapture.WorkerCommand.v1.0123456789abcdef`,
+        connectWorkerCommandPipe,
+        openHost: () => fake.host,
+      }),
+    ).resolves.toBe(0);
+
+    const messages = Buffer.concat(chunks)
+      .toString("utf8")
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(connectWorkerCommandPipe).toHaveBeenCalledTimes(1);
+    expect(messages.map((message) => message.type ?? message.requestId)).toEqual([
+      "ready",
+      "pipe-health",
+    ]);
+    expect(fake.close).toHaveBeenCalledTimes(1);
+  });
+
 });
