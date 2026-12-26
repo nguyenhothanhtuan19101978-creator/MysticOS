@@ -388,7 +388,7 @@ Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp 
 - Worker account, batch right, LSA secret và worker ACL: NOT PROVISIONED.
 - Client SID allowlist: UNRESOLVED.
 - Live capture: NOT AUTHORIZED.
-- **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
+- **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.** Manifest's third artifact (production config), approved deployment root, fixed trust paths, inventory verifier and service startup gate remain outstanding.
 
 **Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-25. M1 đã xác nhận Release build + Ed25519/environment/preflight smoke PASS. Bước kế tiếp: đọc source/config trên main để xác định deployment root và chính xác các đường dẫn Node, worker.mjs, production config; chốt manifest inventory. Trust anchor production chưa provision/verify; không dùng test key. Không start service, không live capture, không tạo Worker account/secret/batch right/ACL; client SID allowlist còn unresolved. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
 
@@ -435,10 +435,10 @@ Các thao tác tạo Worker account, cấp batch right, tạo LSA secret, cấp 
 - Node composition source: PRESENT.
 - Node CLI JSONL entrypoint: PRESENT.
 - Source-level caller audit: COMPLETE; no production caller identified.
-- Local/dev build + isolated health: PENDING — NOT RUN / NOT VERIFIED.
+- Local/dev build + isolated health: PASS — worker typecheck/build PASS; coordinator open PASS; JSONL health PASS; active leases 0 (M1 output supplied 2026-12-26).
 - Lottery/XOSOMB capture: NOT RUN.
 - Worker identity provisioning and ACL: NOT PROVISIONED.
-- Production trust anchor + signed deployment manifest integration: NOT ACCEPTED.
+- Production trust anchor + signed deployment manifest integration: NOT ACCEPTED. P1-A2 contract schema v1 approved and committed; dedicated Ed25519 key decision accepted, but no key provisioned or manifest signed. M1 fingerprints observed for Node v24.18.0 and worker.mjs; production config/trust files not found in searched standard roots.
 - Native named-pipe broker integration: NOT IMPLEMENTED / NOT ACCEPTED.
 - **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
 
