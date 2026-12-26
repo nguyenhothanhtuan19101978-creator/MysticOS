@@ -10,6 +10,7 @@ export interface SaveFileRequest {
 export interface SaveFileResult {
     method: "picker" | "download";
     fileName: string;
+    readBackVerified: boolean;
 }
 
 interface SavePickerHandle {
@@ -17,6 +18,7 @@ interface SavePickerHandle {
         write(data: Blob): Promise<void>;
         close(): Promise<void>;
     }>;
+    getFile(): Promise<Blob>;
 }
 
 interface SavePickerOptions {
@@ -39,6 +41,19 @@ function isAbortError(error: unknown): boolean {
     return error instanceof DOMException && error.name === "AbortError";
 }
 
+async function hasSameBytes(expected: Blob, actual: Blob): Promise<boolean> {
+    if (expected.size !== actual.size) return false;
+
+    const [expectedBuffer, actualBuffer] = await Promise.all([
+        expected.arrayBuffer(),
+        actual.arrayBuffer()
+    ]);
+    const expectedBytes = new Uint8Array(expectedBuffer);
+    const actualBytes = new Uint8Array(actualBuffer);
+
+    return expectedBytes.every((byte, index) => byte === actualBytes[index]);
+}
+
 /**
  * Shared browser file-save boundary for every MysticOS feature.
  * The caller owns file serialization; this module owns destination selection,
@@ -53,8 +68,10 @@ export async function saveFile(
 
     const picker = getSavePicker();
     if (picker) {
+        let handle: SavePickerHandle | undefined;
+        let pickerWriteClosed = false;
         try {
-            const handle = await picker({
+            handle = await picker({
                 suggestedName: request.fileName,
                 types: [{
                     description: request.description ?? "File",
@@ -64,12 +81,23 @@ export async function saveFile(
             const writable = await handle.createWritable();
             await writable.write(request.blob);
             await writable.close();
-
-            return { method: "picker", fileName: request.fileName };
+            pickerWriteClosed = true;
         } catch (error) {
             // Cancellation is a user decision, not a reason to trigger a
-            // surprise download. Other picker failures use the safe fallback.
+            // surprise download. Other write failures use the safe fallback.
             if (isAbortError(error)) throw error;
+        }
+
+        if (handle && pickerWriteClosed) {
+            try {
+                // Read only after close() resolves and compare the persisted bytes.
+                const savedFile = await handle.getFile();
+                const readBackVerified = await hasSameBytes(request.blob, savedFile);
+                return { method: "picker", fileName: request.fileName, readBackVerified };
+            } catch {
+                // The file was written, but independent read-back was unavailable.
+                return { method: "picker", fileName: request.fileName, readBackVerified: false };
+            }
         }
     }
 
@@ -86,7 +114,8 @@ export async function saveFile(
         window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    return { method: "download", fileName: request.fileName };
+    // A browser download has no readable destination handle.
+    return { method: "download", fileName: request.fileName, readBackVerified: false };
 }
 
 /**
