@@ -20,10 +20,12 @@ internal static class WindowsWorkerTokenProvider
     private const uint GroupLogonId = 0xC0000000;
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
-    private const int TokenPrivileges = 3;
+    private const int TokenType = 8;
+    private const int TokenImpersonationLevel = 9;
     private const int TokenRestrictedSids = 11;
-    private const int TokenIntegrityLevel = 25;
     private const int TokenIsRestricted = 21;
+    private const int TokenPrivileges = 3;
+    private const int TokenIntegrityLevel = 25;
 
     private static readonly HashSet<string> AllowedGroups = new(StringComparer.Ordinal)
     {
@@ -681,6 +683,101 @@ internal static class WindowsWorkerTokenProvider
         return buffer;
     }
 
+    private static string DescribeCurrentProcessAndThreadTokens()
+    {
+        var diagnostics = new List<string>();
+
+        if (Native.OpenProcessToken(Native.GetCurrentProcess(), 0x0008, out var processToken))
+        {
+            using (processToken)
+            {
+                try
+                {
+                    diagnostics.Add(DescribeToken("PROCESS_TOKEN", processToken));
+                }
+                catch (Exception error)
+                {
+                    diagnostics.Add($"PROCESS_TOKEN_DETAILS=UNAVAILABLE:{error.GetType().Name}");
+                }
+            }
+        }
+        else
+        {
+            var error = Marshal.GetLastWin32Error();
+            diagnostics.Add($"PROCESS_TOKEN_OPEN_ERROR={error}");
+        }
+
+        if (Native.OpenThreadToken(
+                Native.GetCurrentThread(), 0x0008, true, out var threadToken))
+        {
+            using (threadToken)
+            {
+                try
+                {
+                    diagnostics.Add(DescribeToken("THREAD_TOKEN", threadToken));
+                }
+                catch (Exception error)
+                {
+                    diagnostics.Add($"THREAD_TOKEN_DETAILS=UNAVAILABLE:{error.GetType().Name}");
+                }
+            }
+        }
+        else
+        {
+            var error = Marshal.GetLastWin32Error();
+            threadToken?.Dispose();
+            diagnostics.Add(error == 1008
+                ? "THREAD_TOKEN=NONE; THREAD_IMPERSONATION=NOT_ACTIVE"
+                : $"THREAD_TOKEN_OPEN_ERROR={error}");
+        }
+
+        return "TOKEN_DIAGNOSTICS=" + string.Join("; ", diagnostics);
+    }
+
+    private static string DescribeToken(string prefix, SafeKernelHandle token)
+    {
+        var userSid = ReadFirstSid(token, TokenUser).Value;
+        var groups = ReadSidAndAttributes(token, TokenGroups)
+            .Select(group =>
+                new SecurityIdentifier(group.Sid).Value + ":0x" + group.Attributes.ToString("X8"))
+            .ToArray();
+        var restrictedSids = ReadSidAndAttributes(token, TokenRestrictedSids)
+            .Select(group =>
+                new SecurityIdentifier(group.Sid).Value + ":0x" + group.Attributes.ToString("X8"))
+            .ToArray();
+        var tokenType = ReadTokenInt32(token, TokenType);
+        var tokenTypeName = tokenType switch
+        {
+            1 => "Primary",
+            2 => "Impersonation",
+            _ => "Unknown"
+        };
+        var impersonationLevel = tokenType == 2
+            ? ReadTokenInt32(token, TokenImpersonationLevel).ToString()
+            : "NOT_APPLICABLE";
+        var isRestricted = ReadTokenInt32(token, TokenIsRestricted) != 0;
+
+        return $"{prefix}_USER_SID={userSid}; " +
+            $"{prefix}_TYPE={tokenType}:{tokenTypeName}; " +
+            $"{prefix}_IMPERSONATION_LEVEL={impersonationLevel}; " +
+            $"{prefix}_IS_RESTRICTED={isRestricted}; " +
+            $"{prefix}_GROUPS=[{string.Join(",", groups)}]; " +
+            $"{prefix}_RESTRICTING_SIDS=[{string.Join(",", restrictedSids)}]";
+    }
+
+    private static int ReadTokenInt32(SafeKernelHandle token, int informationClass)
+    {
+        var buffer = ReadTokenInformation(token, informationClass);
+        try
+        {
+            return Marshal.ReadInt32(buffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
     private static void ThrowLsaStatus(int status, string operation, string? operationContext = null)
     {
         if (status == 0) return;
@@ -720,7 +817,10 @@ internal static class WindowsWorkerTokenProvider
         throw new Win32Exception(
             unchecked((int)error),
             $"{operation} failed. NTSTATUS=0x{unchecked((uint)status):X8}; " +
-            $"WIN32_ERROR={error}; {operationContext ?? "OPERATION_CONTEXT=NONE"}; {tokenContext}");
+            $"WIN32_ERROR={error}; {operationContext ?? "OPERATION_CONTEXT=NONE"}; {tokenContext}; " +
+            (operation == "LsaQuerySecret"
+                ? DescribeCurrentProcessAndThreadTokens()
+                : "TOKEN_DIAGNOSTICS=NOT_CAPTURED"));
     }
 
     private static void ZeroMemory(IntPtr address, int length)
@@ -820,6 +920,23 @@ internal static class WindowsWorkerTokenProvider
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool OpenProcessToken(
             SafeKernelHandle process, uint desiredAccess, out SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool OpenProcessToken(
+            IntPtr process, uint desiredAccess, out SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool OpenThreadToken(
+            IntPtr thread, uint desiredAccess, [MarshalAs(UnmanagedType.Bool)] bool openAsSelf,
+            out SafeKernelHandle token);
+
+        [DllImport("kernel32.dll")]
+        internal static extern IntPtr GetCurrentProcess();
+
+        [DllImport("kernel32.dll")]
+        internal static extern IntPtr GetCurrentThread();
 
         [DllImport("advapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
