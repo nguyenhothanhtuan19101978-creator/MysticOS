@@ -34,6 +34,7 @@ export interface XSMB27SelectedRun {
 
 export interface XSMB27ForecastPanelProps {
   readonly liveData: XSMBLiveResponse;
+  readonly now?: Date;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
@@ -389,12 +390,13 @@ function ResultTable({
 
 export function XSMB27ForecastPanel({
   liveData,
+  now = new Date(),
   selectedRun,
   sourceMode,
   researchRows,
 }: XSMB27ForecastPanelProps) {
   const [includeFirstPrize, setIncludeFirstPrize] = useState(false);
-  const proposalGeneration = generateXSMB27ReferenceProposals(liveData);
+  const proposalGeneration = generateXSMB27ReferenceProposals(liveData, now);
   const scopeIsXSMB =
     selectedRun !== null &&
     isXSMBScope(selectedRun.lotteryTypeId, selectedRun.regionId);
