@@ -168,7 +168,9 @@ The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProce
 The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
 
 - `WindowsWorkerTokenProvider` reads the Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential` through `LsaOpenSecret` with only `SECRET_QUERY_VALUE` (`0x0001`), then `LsaQuerySecret`. It opens the policy RPC context with zero requested policy rights and does not call `LsaRetrievePrivateData` or request `POLICY_GET_PRIVATE_INFORMATION`. The secret object's DACL is the authorization boundary for the query. The credential is never copied to a managed string, command line, environment variable or log.
-- Approved secret object DACL: SYSTEM and BUILTIN\\Administrators Full Control; the exact resolved `NT SERVICE\\MysticOSSupervisor` SID receives only `SECRET_QUERY_VALUE`; the worker SID receives no access. The secret name contains no backslash and uses the `L# P1-A2 — Node production composition and Windows broker contract
+- Approved secret object DACL: SYSTEM and BUILTIN\\Administrators Full Control; the exact resolved NT SERVICE\\MysticOSSupervisor SID receives only SECRET_QUERY_VALUE; the worker SID receives no access.
+- The secret name contains no backslash and uses the L$ local-secret prefix. Secret creation, value storage and DACL provisioning remain a separately authorized administrative operation; source code only reads the already provisioned secret.
+- Non-mutating API surface smoke: --windows-worker-lsa-api-smoke opens the local Policy RPC context with zero requested rights, probes a GUID-suffixed nonexistent Local secret with SECRET_QUERY_VALUE, and verifies that LsaQuerySecret rejects a null handle. It neither creates, queries nor changes any existing secret. This verifies API binding and the zero-right policy open only; it does not prove the real secret DACL or Supervisor service-token access.
 
 **Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
 **Date:** 2026-12-24  
