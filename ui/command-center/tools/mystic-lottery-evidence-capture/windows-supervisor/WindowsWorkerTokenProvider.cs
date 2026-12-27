@@ -14,6 +14,7 @@ internal static class WindowsWorkerTokenProvider
     private const string MediumIntegritySid = "S-1-16-8192";
     private const uint SecretSetValue = 0x0001;
     private const uint SecretQueryValue = 0x0002;
+    private const uint MaximumAllowed = 0x02000000;
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint GroupEnabled = 0x00000004;
@@ -23,7 +24,7 @@ internal static class WindowsWorkerTokenProvider
     private const int TokenType = 8;
     private const int TokenImpersonationLevel = 9;
     private const int TokenRestrictedSids = 11;
-    private const int TokenIsRestricted = 21;
+    private const int TokenHasRestrictions = 21;
     private const int TokenPrivileges = 3;
     private const int TokenIntegrityLevel = 25;
 
@@ -364,7 +365,10 @@ internal static class WindowsWorkerTokenProvider
 
                 status = Native.LsaQuerySecret(
                     secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                ThrowLsaStatus(status, "LsaQuerySecret", secretOpenContext);
+                var queryContext = secretOpenContext;
+                if (status != 0)
+                    queryContext += "; " + ProbeMaximumAllowedSecretQuery(policy, ref key);
+                ThrowLsaStatus(status, "LsaQuerySecret", queryContext);
             }
             finally
             {
@@ -426,6 +430,59 @@ internal static class WindowsWorkerTokenProvider
                 _ = Native.LsaClose(secretHandle);
             if (policy != IntPtr.Zero)
                 _ = Native.LsaClose(policy);
+        }
+    }
+
+    private static string ProbeMaximumAllowedSecretQuery(
+        IntPtr policy, ref LsaUnicodeString secretName)
+    {
+        IntPtr probeHandle = IntPtr.Zero;
+        IntPtr probeValue = IntPtr.Zero;
+        var openStatus = unchecked((int)0xFFFFFFFF);
+        var queryStatus = unchecked((int)0xFFFFFFFF);
+        var valueReturned = false;
+        try
+        {
+            openStatus = Native.LsaOpenSecret(
+                policy, ref secretName, MaximumAllowed, out probeHandle);
+            if (openStatus != 0 || probeHandle == IntPtr.Zero)
+                return $"LSA_MAXIMUM_ALLOWED_OPEN_STATUS=0x{unchecked((uint)openStatus):X8}; " +
+                    $"LSA_MAXIMUM_ALLOWED_HANDLE_NONZERO={probeHandle != IntPtr.Zero}";
+
+            queryStatus = Native.LsaQuerySecret(
+                probeHandle, out probeValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            valueReturned = probeValue != IntPtr.Zero;
+            return $"LSA_MAXIMUM_ALLOWED_OPEN_STATUS=0x{unchecked((uint)openStatus):X8}; " +
+                $"LSA_MAXIMUM_ALLOWED_REQUESTED_ACCESS=0x{MaximumAllowed:X8}; " +
+                $"LSA_MAXIMUM_ALLOWED_HANDLE_NONZERO=True; " +
+                $"LSA_MAXIMUM_ALLOWED_QUERY_STATUS=0x{unchecked((uint)queryStatus):X8}; " +
+                $"LSA_MAXIMUM_ALLOWED_VALUE_RETURNED={valueReturned}";
+        }
+        catch (Exception error)
+        {
+            return $"LSA_MAXIMUM_ALLOWED_PROBE=UNAVAILABLE:{error.GetType().Name}";
+        }
+        finally
+        {
+            if (probeValue != IntPtr.Zero)
+            {
+                try
+                {
+                    var value = Marshal.PtrToStructure<LsaUnicodeString>(probeValue);
+                    if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                        value.Length <= 4096 && (value.Length & 1) == 0)
+                        ZeroMemory(value.Buffer, value.Length);
+                }
+                catch
+                {
+                    // Do not let diagnostic cleanup replace the original LSA failure.
+                }
+
+                _ = Native.LsaFreeMemory(probeValue);
+            }
+
+            if (probeHandle != IntPtr.Zero)
+                _ = Native.LsaClose(probeHandle);
         }
     }
 
@@ -519,7 +576,7 @@ internal static class WindowsWorkerTokenProvider
     private static void VerifyRestrictedToken(
         SafeKernelHandle token, SecurityIdentifier expectedSid)
     {
-        var restrictedFlag = ReadTokenInformation(token, TokenIsRestricted);
+        var restrictedFlag = ReadTokenInformation(token, TokenHasRestrictions);
         try
         {
             if (Marshal.ReadInt32(restrictedFlag) == 0)
@@ -755,7 +812,7 @@ internal static class WindowsWorkerTokenProvider
         var impersonationLevel = tokenType == 2
             ? ReadTokenInt32(token, TokenImpersonationLevel).ToString()
             : "NOT_APPLICABLE";
-        var isRestricted = ReadTokenInt32(token, TokenIsRestricted) != 0;
+        var isRestricted = ReadTokenInt32(token, TokenHasRestrictions) != 0;
 
         return $"{prefix}_USER_SID={userSid}; " +
             $"{prefix}_TYPE={tokenType}:{tokenTypeName}; " +
