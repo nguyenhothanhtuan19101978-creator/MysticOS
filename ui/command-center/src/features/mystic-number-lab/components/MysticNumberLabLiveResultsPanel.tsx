@@ -59,7 +59,8 @@ export function MysticNumberLabLiveResultsPanel({
             : typeof next.snapshot === "object" &&
               next.snapshot !== null &&
               !Array.isArray(next.snapshot)) &&
-          (next.collectorStatus === null ||
+          (next.collectorStatus === undefined ||
+            next.collectorStatus === null ||
             (typeof next.collectorStatus === "object" &&
               ["running", "retrying", "success", "failed"].includes(
                 next.collectorStatus.status,
