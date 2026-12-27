@@ -67,7 +67,32 @@ public static class WindowsSupervisorServiceHost
             stage = "read-only-lsa-native-abi-probe";
             if (TryConsumeLsaNativeProbeSignal())
             {
-                var probeExitCode = WindowsWorkerTokenProvider.RunDirectNativeCredentialSecretProbe();
+                if (!Directory.Exists(journalDirectory))
+                    throw new DirectoryNotFoundException(
+                        "The supervisor diagnostic directory must exist before the read-only LSA probe.");
+
+                using var standardOutput = new StringWriter();
+                using var standardError = new StringWriter();
+                var previousOutput = Console.Out;
+                var previousError = Console.Error;
+                int probeExitCode;
+                try
+                {
+                    Console.SetOut(standardOutput);
+                    Console.SetError(standardError);
+                    probeExitCode = WindowsWorkerTokenProvider.RunDirectNativeCredentialSecretProbe();
+                }
+                finally
+                {
+                    Console.SetOut(previousOutput);
+                    Console.SetError(previousError);
+                }
+
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=read-only-lsa-native-abi-probe{Environment.NewLine}" +
+                    standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
+                File.AppendAllText(
+                    Path.Combine(journalDirectory, "startup-diagnostics.log"),
+                    probeLog, new System.Text.UTF8Encoding(false));
                 Console.WriteLine($"SUPERVISOR_LSA_NATIVE_ABI_PROBE_EXIT={probeExitCode}");
                 SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
                 return;
