@@ -17,7 +17,7 @@ const selectedXSMBRun: XSMB27SelectedRun = {
 };
 
 const noLiveData: XSMBLiveResponse = {
-  sourceMode: "DEMO",
+  environmentMode: "LOCAL/DEV",
   snapshot: null,
 };
 
@@ -95,7 +95,7 @@ describe("XSMB27ForecastPanel", () => {
       createElement(XSMB27ForecastPanel, {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
-        sourceMode: "LOCAL",
+        environmentMode: "LOCAL/DEV",
         researchRows,
       }),
     );
@@ -162,7 +162,7 @@ describe("XSMB27ForecastPanel", () => {
       createElement(XSMB27ForecastPanel, {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
-        sourceMode: "DEMO",
+        environmentMode: "LOCAL/DEV",
         researchRows,
       }),
     );
@@ -178,7 +178,7 @@ describe("XSMB27ForecastPanel", () => {
     expect(getByText("3,100 bit")).toBeTruthy();
     expect(
       getAllByRole("cell").filter((cell) =>
-        cell.textContent?.includes("DEMO · P3 mô tả, không sinh số"),
+        cell.textContent?.includes("LOCAL/DEV · P3 mô tả, không sinh số"),
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -191,7 +191,7 @@ describe("XSMB27ForecastPanel", () => {
           ...selectedXSMBRun,
           lotteryTypeId: "mnl-local-dev-lottery",
         },
-        sourceMode: "DEMO",
+        environmentMode: "LOCAL/DEV",
         researchRows,
       }),
     );
@@ -221,7 +221,7 @@ describe("XSMB27ForecastPanel", () => {
           ...selectedXSMBRun,
           regionId: "south",
         },
-        sourceMode: "LOCAL",
+        environmentMode: "LOCAL/DEV",
         researchRows,
       }),
     );
@@ -239,7 +239,7 @@ describe("XSMB27ForecastPanel", () => {
       createElement(XSMB27ForecastPanel, {
         liveData: noLiveData,
         selectedRun: null,
-        sourceMode: "LOCAL",
+        environmentMode: "LOCAL/DEV",
         researchRows: [],
       }),
     );
@@ -270,7 +270,7 @@ describe("XSMB27ForecastPanel", () => {
         liveData,
         now,
         selectedRun: selectedXSMBRun,
-        sourceMode: "PRODUCTION",
+        environmentMode: "PRODUCTION",
         researchRows,
       }),
     );
