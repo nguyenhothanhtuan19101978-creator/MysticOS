@@ -336,8 +336,7 @@ function ResultTable({
                     ].join(" · ")
                   : proposalGeneration.reason
                 : formatDetail(matches, target, selectedRun, scopeIsXSMB);
-              const xsmbSourceLabel =
-                sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT";
+              const xsmbSourceLabel = sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT";
               const status = isReferenceGenerator
                 ? proposalGeneration.status === "ready"
                   ? "LIVE · mẫu tham chiếu, không phải dự báo"
@@ -445,7 +444,8 @@ export function XSMB27ForecastPanel({
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
             Run: {selectedRun.experimentId} · Scope: {selectedRun.lotteryTypeId}{" "}
-            · {selectedRun.regionId} · {selectedRun.drawCount} kỳ · {environmentMode}
+            · {selectedRun.regionId} · {selectedRun.drawCount} kỳ ·{" "}
+            {environmentMode}
           </div>
         ) : (
           <div style={{ ...mutedStyle, marginTop: 5 }}>

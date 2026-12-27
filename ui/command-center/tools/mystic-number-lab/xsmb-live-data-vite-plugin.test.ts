@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveXSMBSnapshotSourceMode } from "./xsmb-live-data-vite-plugin";
+import { resolveXSMBSnapshotSourceMode } from "./xsmb-live-data-vite-plugin.js";
 
 describe("resolveXSMBSnapshotSourceMode", () => {
   it("returns LIVE only for a fresh snapshot with no later failed attempt", () => {
@@ -11,9 +11,9 @@ describe("resolveXSMBSnapshotSourceMode", () => {
   });
 
   it("returns LOCAL for stale, future-dated, or invalid-age snapshots", () => {
-    expect(
-      resolveXSMBSnapshotSourceMode(26 * 60 * 60 * 1000 + 1, false),
-    ).toBe("LOCAL");
+    expect(resolveXSMBSnapshotSourceMode(26 * 60 * 60 * 1000 + 1, false)).toBe(
+      "LOCAL",
+    );
     expect(resolveXSMBSnapshotSourceMode(-1, false)).toBe("LOCAL");
     expect(resolveXSMBSnapshotSourceMode(Number.NaN, false)).toBe("LOCAL");
   });

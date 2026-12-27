@@ -595,6 +595,7 @@ export function MysticNumberLabResearchWorkbench() {
   useEffect(() => {
     if (!open) return;
 
+    const launcher = launcherRef.current;
     const previousBodyOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     closeButtonRef.current?.focus();
@@ -650,7 +651,7 @@ export function MysticNumberLabResearchWorkbench() {
     return () => {
       document.removeEventListener("keydown", handleDialogKeyDown);
       document.body.style.overflow = previousBodyOverflow;
-      if (launcherRef.current?.isConnected) launcherRef.current.focus();
+      if (launcher?.isConnected) launcher.focus();
     };
   }, [open]);
 
@@ -1257,7 +1258,9 @@ export function MysticNumberLabResearchWorkbench() {
                   )}
                 </section>
 
-                <MysticNumberLabLiveResultsPanel onDataChange={handleLiveDataChange} />
+                <MysticNumberLabLiveResultsPanel
+                  onDataChange={handleLiveDataChange}
+                />
 
                 <IChing64ReferencePanel liveData={liveData} />
 

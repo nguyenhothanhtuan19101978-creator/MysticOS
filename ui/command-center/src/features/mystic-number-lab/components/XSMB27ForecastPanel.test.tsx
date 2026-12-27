@@ -91,7 +91,7 @@ const researchRows: readonly XSMB27ResearchEvidenceRow[] = [
 
 describe("XSMB27ForecastPanel", () => {
   it("renders four separate XSMB targets and keeps metrics out of proposed numbers", () => {
-    const { getByText, getAllByRole, container } = render(
+    const { getByText, getByRole, getAllByRole, container } = render(
       createElement(XSMB27ForecastPanel, {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
@@ -202,7 +202,7 @@ describe("XSMB27ForecastPanel", () => {
     expect(getByText("3,100 bit")).toBeTruthy();
     expect(
       getAllByRole("cell").filter((cell) =>
-        cell.textContent?.includes("LOCAL/DEV · P3 mô tả, không sinh số"),
+        cell.textContent?.includes("DEMO · P3 mô tả, không sinh số"),
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -292,7 +292,7 @@ describe("XSMB27ForecastPanel", () => {
     expect(generated.status).toBe("ready");
     if (generated.status !== "ready") return;
 
-    const { container } = render(
+    const { container, getByText, getByRole } = render(
       createElement(XSMB27ForecastPanel, {
         liveData,
         now,

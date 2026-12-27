@@ -58,7 +58,9 @@ export function MysticNumberLabLiveResultsPanel({
               next.snapshot !== null &&
               !Array.isArray(next.snapshot));
         if (!sourceModeIsValid) {
-          throw new Error("XSMB endpoint returned an invalid source classification.");
+          throw new Error(
+            "XSMB endpoint returned an invalid source classification.",
+          );
         }
         if (
           !response.ok &&
