@@ -68,7 +68,7 @@ describe("XSMB live collector", () => {
     for (const value of [-1, 100000, 1.5, NaN, null, true]) {
       expect(() =>
         validateXSMBRecord(record({ ...tiers, db: value }), today),
-      ).toThrow(/invalid \\d-digit result/);
+      ).toThrow(/invalid \d-digit result/);
     }
   });
 
