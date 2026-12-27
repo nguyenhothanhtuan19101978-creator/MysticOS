@@ -182,7 +182,12 @@ internal static class WindowsWorkerTokenProvider
             Console.WriteLine(
                 $"NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=0x{unchecked((uint)queryStatus):X8}");
             if (queryStatus != 0)
+            {
+                Console.WriteLine(
+                    "NATIVE_ABI_SECRET_QUERY_SAME_HANDLE_AS_IMPERSONATED_SERVICE=" +
+                    ProbeSecretQueryWithImpersonatedServiceToken(secretHandle));
                 return ReportNativeLsaFailure("LsaQuerySecretNullOutput", queryStatus, ntStatusToWinError);
+            }
 
             Console.WriteLine("NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=PASS; SECRET_VALUE_NOT_REQUESTED");
             return 0;
@@ -224,6 +229,47 @@ internal static class WindowsWorkerTokenProvider
             }
             if (library != IntPtr.Zero)
                 NativeLibrary.Free(library);
+        }
+    }
+
+    private static unsafe string ProbeSecretQueryWithImpersonatedServiceToken(IntPtr secretHandle)
+    {
+        SafeKernelHandle? processToken = null;
+        SafeKernelHandle? impersonationToken = null;
+        var impersonating = false;
+        IntPtr library = IntPtr.Zero;
+        try
+        {
+            if (!Native.OpenProcessToken(
+                Native.GetCurrentProcess(), 0x0002 | 0x0008, out processToken))
+                return $"TOKEN_OPEN_FAILED:{Marshal.GetLastWin32Error()}";
+            if (!Native.DuplicateToken(processToken, 2, out impersonationToken))
+                return $"TOKEN_DUPLICATE_FAILED:{Marshal.GetLastWin32Error()}";
+            if (!Native.ImpersonateLoggedOnUser(impersonationToken))
+                return $"IMPERSONATE_FAILED:{Marshal.GetLastWin32Error()}";
+            impersonating = true;
+
+            library = NativeLibrary.Load("advapi32.dll");
+            var querySecret =
+                (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, IntPtr, IntPtr, IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaQuerySecret");
+            var status = querySecret(secretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            return $"STATUS=0x{unchecked((uint)status):X8}; " +
+                $"THREAD_IMPERSONATION=SERVICE_TOKEN_DUPLICATE; SECRET_VALUE_NOT_REQUESTED";
+        }
+        catch (Exception error)
+        {
+            return $"PROBE_FAILED:{error.GetType().Name}:{error.Message}";
+        }
+        finally
+        {
+            if (impersonating && !Native.RevertToSelf())
+                Console.Error.WriteLine(
+                    $"NATIVE_ABI_IMPERSONATION_REVERT_FAILED={Marshal.GetLastWin32Error()}");
+            if (library != IntPtr.Zero)
+                NativeLibrary.Free(library);
+            impersonationToken?.Dispose();
+            processToken?.Dispose();
         }
     }
 
@@ -1290,6 +1336,14 @@ internal static class WindowsWorkerTokenProvider
         [return: MarshalAs(UnmanagedType.Bool)]
         internal static extern bool DuplicateToken(
             SafeKernelHandle existingToken, int impersonationLevel, out SafeKernelHandle duplicateToken);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool ImpersonateLoggedOnUser(SafeKernelHandle token);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        internal static extern bool RevertToSelf();
 
         [DllImport("advapi32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
