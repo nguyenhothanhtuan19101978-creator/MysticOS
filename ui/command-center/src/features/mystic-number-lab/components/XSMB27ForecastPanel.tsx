@@ -37,7 +37,7 @@ export interface XSMB27ForecastPanelProps {
   readonly now?: Date;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
-  readonly sourceModeChecked?: boolean;
+  readonly sourceModeChecked: boolean;
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
 }
 
@@ -336,6 +336,8 @@ function ResultTable({
                     ].join(" · ")
                   : proposalGeneration.reason
                 : formatDetail(matches, target, selectedRun, scopeIsXSMB);
+              const xsmbSourceLabel =
+                sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT";
               const status = isReferenceGenerator
                 ? proposalGeneration.status === "ready"
                   ? "LIVE · mẫu tham chiếu, không phải dự báo"
@@ -343,10 +345,10 @@ function ResultTable({
                 : !selectedRun
                   ? "CHƯA ĐỦ DỮ LIỆU"
                   : !scopeIsXSMB
-                    ? (sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT") + " · scope không phải XSMB"
+                    ? xsmbSourceLabel + " · scope không phải XSMB"
                     : canDisplayP3Metric
-                      ? (sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT") + " · P3 mô tả, không sinh số"
-                      : (sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT") + " · CHƯA ĐỦ DỮ LIỆU";
+                      ? xsmbSourceLabel + " · P3 mô tả, không sinh số"
+                      : xsmbSourceLabel + " · CHƯA ĐỦ DỮ LIỆU";
 
               return (
                 <tr key={method.id} data-method-id={method.id}>
@@ -395,7 +397,7 @@ export function XSMB27ForecastPanel({
   now = new Date(),
   selectedRun,
   environmentMode,
-  sourceModeChecked = true,
+  sourceModeChecked,
   researchRows,
 }: XSMB27ForecastPanelProps) {
   const [includeFirstPrize, setIncludeFirstPrize] = useState(false);
