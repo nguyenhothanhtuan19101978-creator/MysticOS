@@ -827,3 +827,79 @@ The prior control-pipe descriptor and protocol-validator smokes remain valid for
 Next M1 gate: fast-forward to `e5203283dfc90ed193262eefaaa09d9d2609d03e`, then Release build, `--windows-deployment-manifest-smoke`, `--windows-ed25519-smoke`, targeted Prettier/ESLint/TypeScript/Vitest for the two changed Node entrypoint files, and `build:lottery-capture-worker`. Do not install/start the service or provision Trust material. No live pipe or relay test is claimed.
 
 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 continuation handoff — Worker credential DPAPI migration PASS — 2026-12-27
+
+**This checkpoint is the current M1 credential status and supersedes older statements above that the LSA Secret was missing, DPAPI was only a fake-data probe, or the production credential provider still read LSA.** Historical LSA investigation remains recorded; the current production source has moved to DPAPI LocalMachine.
+
+### Repository/source checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`
+- Branch: `main`
+- Source checkpoint exercised on M1: `51901b4c1e0f4480e133e930e1943a1d1d69fa6f`
+- The documentation commits immediately following this checkpoint add the detailed migration record and update the feature README and broker contract.
+- Relevant source: `WindowsWorkerCredentialStore.cs`, `WindowsWorkerTokenProvider.cs`, `WindowsSupervisorServiceHost.cs`, `Program.cs`.
+
+### M1 result supplied by operator
+
+Release build succeeded with 0 warnings and 0 errors.
+
+Administrative migration command `--windows-worker-credential-migrate-lsa-to-dpapi` reported:
+
+- `WORKER_CREDENTIAL_LSA_READ=PASS`
+- `WORKER_CREDENTIAL_DPAPI_LOCALMACHINE_PROTECT=PASS`
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `WORKER_CREDENTIAL_DPAPI_ROUNDTRIP=PASS`
+- `WORKER_CREDENTIAL_LSA_SECRET_PRESERVED=True`
+- `WORKER_CREDENTIAL_PLAINTEXT_LOGGED=False`
+
+The real Supervisor service-context diagnostic reported:
+
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `DPAPI_LOCALMACHINE_UNPROTECT=PASS`
+- `WORKER_CREDENTIAL_PAYLOAD_VALID=PASS`
+- `WORKER_CREDENTIAL_VALUE_LOGGED=False`
+- `WORKER_CREDENTIAL_MIGRATION_AND_PROBE=PASS`
+- `LSA_SECRET_PRESERVED=True`
+- `SERVICE_STATE=Stopped`
+
+The PowerShell `Start-Service` call reported `ServiceCommandException` because the one-shot diagnostic intentionally sets the service to Stopped before reaching Running. The diagnostic output shows PASS and the service returned to Stopped; this is not a normal production-start acceptance.
+
+### Credential architecture now on M1
+
+- Credential ciphertext file: `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi`.
+- DPAPI scope: LocalMachine; flags include UI forbidden.
+- Parent directory ACL readback: owner Administrators, protected DACL, not a reparse point, exactly SYSTEM/Admin/Supervisor FullControl; no Worker/Users ACE.
+- Credential file DACL enforced by source: protected, non-inherited, exactly SYSTEM FullControl, Administrators FullControl, Supervisor Read (+ Synchronize); no Worker/Users/broad ACE.
+- Production `WindowsWorkerTokenProvider.LogonWorker()` now calls `WindowsWorkerCredentialStore.ReadPasswordBytes()`, then keeps the same `LogonUserW(LOGON32_LOGON_BATCH)` operation and downstream Worker token-policy validation.
+- The original LSA Secret `L$MysticOSLotteryCaptureWorkerCredential` remains on M1, unchanged. Earlier Supervisor-context LSA `LsaQuerySecret` denial remains unresolved and is no longer on the production read path.
+
+DPAPI LocalMachine by itself does not isolate local users who can read ciphertext. The protected credential-file DACL is therefore required and must remain validated. Do not broaden file or parent permissions.
+
+### Strict acceptance boundary
+
+Proven: elevated migration read, DPAPI protect, file ACL check, constant-time migration round-trip, real Supervisor-context file read/unprotect/payload validation, no plaintext logging, LSA Secret retained, service returned to Stopped.
+
+Not proven: `LogonUserW(LOGON32_LOGON_BATCH)` with the migrated credential under the actual Supervisor service identity; end-to-end `AcquireRestrictedPrimaryToken()`; Node Worker launch; live Worker READY/control/publication relay; graceful stop/drain; or any `lottery.capture` / `xosomb.capture` operation.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. Credential migration PASS is not Worker-launch or capture acceptance.
+
+### Next step when resuming
+
+The next controlled slice is token-only validation under the actual Supervisor identity:
+
+1. Read and decrypt the DPAPI credential.
+2. Call `LogonUserW(LOGON32_LOGON_BATCH)`.
+3. Verify Worker user SID, allow-listed groups/logon SID, exact restricting SIDs, privilege allowlist and Medium integrity.
+4. Close the token, zero credential buffers and stop the service.
+
+Do not create a Job Object Worker process, launch Node, enter READY/control relay or execute capture commands during this slice. Separate explicit authorization is required before crossing that boundary.
+
+Do not reset the Worker password; change its account, groups or user rights; change the credential file/parent ACL; or delete the preserved LSA Secret.
+
+### Documentation pointers
+
+- [Worker credential DPAPI migration evidence record](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md)
+- [Feature README — P1-A2 credential status](ui/command-center/tools/mystic-lottery-evidence-capture/README.md)
+- [Node production composition and broker contract — §9.8](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md)
