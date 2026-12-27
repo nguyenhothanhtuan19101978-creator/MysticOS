@@ -392,6 +392,23 @@ describe("MysticNumberLabResearchWorkbench", () => {
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
   });
 
+  it("provides Layered Ensemble as a separate research-only Workbench tab", async () => {
+    const { getByRole, getByText, unmount } = render(
+      createElement(MysticNumberLabResearchWorkbench),
+    );
+
+    fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
+    fireEvent.click(getByRole("button", { name: "Layered Ensemble" }));
+
+    expect(
+      getByRole("region", { name: "Layered Ensemble Pipeline" }),
+    ).toBeTruthy();
+    expect(getByText("NGHIÊN CỨU / CHƯA QUA KIỂM ĐỊNH P4")).toBeTruthy();
+
+    unmount();
+    await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
+  });
+
   it("shows progress, persisted snapshots and history from the runtime", async () => {
     const { getAllByText, getByRole, getByText, unmount } = render(
       createElement(MysticNumberLabResearchWorkbench),

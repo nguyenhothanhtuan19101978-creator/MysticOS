@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { MysticNumberLabLiveResultsPanel } from "./MysticNumberLabLiveResultsPanel";
 import { IChing64ReferencePanel } from "./IChing64ReferencePanel";
+import { MysticNumberLabEnsemblePanel } from "./MysticNumberLabEnsemblePanel";
 import type { XSMBLiveResponse } from "./XSMBLiveDataContract";
 import {
   XSMB27ForecastPanel,
@@ -43,12 +44,13 @@ interface RuntimeSession extends MysticNumberLabResearchExecutionPort {
   close(): void;
 }
 
-type WorkbenchTab = "setup" | "progress" | "results";
+type WorkbenchTab = "setup" | "progress" | "results" | "ensemble";
 
 const TABS: readonly { id: WorkbenchTab; label: string }[] = [
   { id: "setup", label: "Research Setup" },
   { id: "progress", label: "Tiến trình" },
   { id: "results", label: "Kết quả" },
+  { id: "ensemble", label: "Layered Ensemble" },
 ];
 
 const REQUIRED_ADAPTERS = [
@@ -555,8 +557,10 @@ export function MysticNumberLabResearchWorkbench() {
   const closeButtonRef = useRef<HTMLButtonElement | null>(null);
   const preflight = evaluateResearchPreflight(UNCONFIGURED_RESEARCH_PREFLIGHT);
   const selectedRun = runs.find((run) => run.runId === selectedRunId);
+  const p3Measurements =
+    pipeline?.measurements ?? readPersistedMeasurements(snapshots);
   const algorithmRows = buildAlgorithmSignalRows(
-    pipeline?.measurements ?? readPersistedMeasurements(snapshots),
+    p3Measurements,
     pipeline,
     liveData,
   );
@@ -1227,6 +1231,13 @@ export function MysticNumberLabResearchWorkbench() {
                   </section>
                 )}
               </section>
+            )}
+
+            {activeTab === "ensemble" && (
+              <MysticNumberLabEnsemblePanel
+                measurements={p3Measurements}
+                liveData={liveData}
+              />
             )}
 
             {activeTab === "results" && (

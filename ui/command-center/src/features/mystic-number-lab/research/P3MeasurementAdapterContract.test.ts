@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ConsensusTierSeries } from "./ConsensusTierSeries";
+import { buildCooccurrenceGraph } from "./CooccurrenceGraph";
 import type { ResearchPipelineDataset } from "./ResearchPipelineOrchestrator";
 import type { GenericStructuralResearchContext } from "./StructuralResearchContext";
 import {
@@ -84,6 +85,24 @@ function fixture() {
 
   const scopeId = getP3ResearchScopeId(context);
   const window = context.window;
+  const graph = buildCooccurrenceGraph({
+    draws: [
+      {
+        drawId: "d1",
+        status: "validated",
+        scopeId,
+        symbols: ["07"],
+      },
+      {
+        drawId: "d2",
+        status: "validated",
+        scopeId,
+        symbols: ["12", "00"],
+      },
+    ],
+    nodeUniverse: ["07", "12", "00"],
+    scopeId,
+  });
   const hmm: P3CategoricalHMMMeasurement = {
     stationId: "station-a",
     tierId: "special",
@@ -160,6 +179,14 @@ function fixture() {
     },
     hmm: [hmm],
     mssa: [],
+    cooccurrenceGraph: [
+      {
+        stationId: "station-a",
+        tierId: "special",
+        result: graph,
+        provenance: { datasetContentHash: hash, scopeId, window },
+      },
+    ],
     limitations: [
       "P3 outputs are descriptive and use externally specified HMM parameters.",
     ],
@@ -379,6 +406,38 @@ describe("P3MeasurementAdapterContract", () => {
         tierSeries: [value.series],
       }),
     ).toThrow(/strictly unscored/i);
+  });
+
+  it("rejects a Co-occurrence Graph artifact outside the exact research scope", () => {
+    const value = fixture();
+    const graphMeasurement = value.bundle.cooccurrenceGraph?.[0];
+    if (!graphMeasurement) {
+      throw new Error("Graph fixture missing.");
+    }
+
+    const invalidBundle = {
+      ...value.bundle,
+      cooccurrenceGraph: [
+        {
+          ...graphMeasurement,
+          result: {
+            ...graphMeasurement.result,
+            scopeId: "forged-scope",
+          },
+        },
+      ],
+    };
+
+    expect(() =>
+      validateP3MeasurementAdapterBundle({
+        bundle: invalidBundle,
+        dataset: value.dataset,
+        context: value.context,
+        tierSeries: [value.series],
+      }),
+    ).toThrow(
+      /Co-occurrence Graph method, scope, window or topology is invalid/i,
+    );
   });
 
   it("rejects duplicate station/tier HMM outputs rather than merging sequences", () => {

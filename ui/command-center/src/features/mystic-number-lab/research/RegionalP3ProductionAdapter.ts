@@ -15,6 +15,7 @@ import {
   type P3CategoricalCSIMeasurement,
   type P3CategoricalHMMMeasurement,
   type P3CategoricalMSSAMeasurement,
+  type P3CategoricalCooccurrenceGraphMeasurement,
   type P3MeasurementAdapter,
   type P3MeasurementAdapterInput,
   type P3MeasurementProvenance,
@@ -361,6 +362,7 @@ export function createRegionalP3ProductionAdapter(
       const csi: P3CategoricalCSIMeasurement[] = [];
       const hmm: P3CategoricalHMMMeasurement[] = [];
       const mssa: P3CategoricalMSSAMeasurement[] = [];
+      const cooccurrenceGraph: P3CategoricalCooccurrenceGraphMeasurement[] = [];
 
       for (const series of seriesList) {
         const observations = series.observations.filter((item) =>
@@ -400,6 +402,12 @@ export function createRegionalP3ProductionAdapter(
           draws: graphDraws,
           nodeUniverse,
           scopeId,
+        });
+        cooccurrenceGraph.push({
+          stationId: series.stationId,
+          tierId: series.tierId,
+          result: graph,
+          provenance,
         });
         const result = calculateCompositeStructuralIndexV1({
           context: input.context,
@@ -500,6 +508,7 @@ export function createRegionalP3ProductionAdapter(
         tir,
         hmm,
         mssa,
+        cooccurrenceGraph,
         limitations: [
           "P3 measurements are descriptive only; no null test, significance claim, forecast or betting signal is produced.",
           "Categorical MSSA uses 100 one-hot channels and diagonal-averaged reconstruction; sequences shorter than 8 observations are explicitly omitted.",

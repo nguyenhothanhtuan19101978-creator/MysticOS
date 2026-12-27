@@ -269,6 +269,16 @@ describe("RegionalP3ProductionAdapter", () => {
         (item) => item.parameterSource === "externally-specified",
       ),
     ).toBe(true);
+    expect(
+      result.cooccurrenceGraph?.map((item) => [
+        item.stationId,
+        item.tierId,
+        item.result.methodId,
+      ]),
+    ).toEqual([
+      ["station-a", "first", "same-draw-undirected-weighted-cooccurrence"],
+      ["station-a", "special", "same-draw-undirected-weighted-cooccurrence"],
+    ]);
     expect(result.mssa).toEqual([]); // Both fixture sequences are shorter than the MSSA minimum of 8 observations.
     expect(result.tir.status).toBe("not_scored");
     expect(result.tir.gatePassed).toBe(false);

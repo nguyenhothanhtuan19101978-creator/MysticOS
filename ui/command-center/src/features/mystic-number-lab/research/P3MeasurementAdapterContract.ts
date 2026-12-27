@@ -13,6 +13,7 @@ import type {
 } from "./StructuralResearchContext";
 import type { TirV0Result } from "./TirV0";
 import type { MSSAResult } from "./MultiChannelSingularSpectrumAnalysis";
+import type { CooccurrenceGraphResult } from "./CooccurrenceGraph";
 
 const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/i;
 
@@ -61,6 +62,13 @@ export interface P3CategoricalMSSAMeasurement {
   readonly provenance: P3MeasurementProvenance;
 }
 
+export interface P3CategoricalCooccurrenceGraphMeasurement {
+  readonly stationId: string;
+  readonly tierId: string;
+  readonly result: CooccurrenceGraphResult;
+  readonly provenance: P3MeasurementProvenance;
+}
+
 export interface P3MeasurementAdapterBundle {
   /** One independent CSI result for every station/tier sequence; never pool tiers. */
   readonly csi: readonly P3CategoricalCSIMeasurement[];
@@ -69,6 +77,8 @@ export interface P3MeasurementAdapterBundle {
   readonly hmm: readonly P3CategoricalHMMMeasurement[];
   /** One independent categorical MSSA reconstruction for every station/tier stream. */
   readonly mssa?: readonly P3CategoricalMSSAMeasurement[];
+  /** Exact node/edge outputs already produced by the P3 Co-occurrence Graph module. */
+  readonly cooccurrenceGraph?: readonly P3CategoricalCooccurrenceGraphMeasurement[];
   readonly limitations: readonly string[];
 }
 
@@ -173,7 +183,11 @@ function validateCsi(
   context: P3MeasurementContext,
   knownSeries: ReadonlyMap<
     string,
-    { series: ConsensusTierSeries; expectedObservationCount: number }
+    {
+      series: ConsensusTierSeries;
+      expectedObservationCount: number;
+      expectedSymbols: readonly string[];
+    }
   >,
   seenSeries: Set<string>,
 ): void {
@@ -294,7 +308,11 @@ function validateMssa(
   context: P3MeasurementContext,
   knownSeries: ReadonlyMap<
     string,
-    { series: ConsensusTierSeries; expectedObservationCount: number }
+    {
+      series: ConsensusTierSeries;
+      expectedObservationCount: number;
+      expectedSymbols: readonly string[];
+    }
   >,
   seenSeries: Set<string>,
 ): void {
@@ -363,7 +381,11 @@ function validateHmm(
   dataset: ResearchPipelineDataset,
   knownSeries: ReadonlyMap<
     string,
-    { series: ConsensusTierSeries; expectedObservationCount: number }
+    {
+      series: ConsensusTierSeries;
+      expectedObservationCount: number;
+      expectedSymbols: readonly string[];
+    }
   >,
   seenSeries: Set<string>,
 ): void {
@@ -485,6 +507,155 @@ function validateHmm(
   }
 }
 
+function validateCooccurrenceGraph(
+  measurement: P3CategoricalCooccurrenceGraphMeasurement,
+  context: P3MeasurementContext,
+  knownSeries: ReadonlyMap<
+    string,
+    {
+      series: ConsensusTierSeries;
+      expectedObservationCount: number;
+      expectedSymbols: readonly string[];
+    }
+  >,
+  seenSeries: Set<string>,
+): void {
+  if (!measurement) {
+    throw new Error(
+      "A station/tier Co-occurrence Graph measurement is required.",
+    );
+  }
+  requireText(measurement.stationId, "Co-occurrence Graph stationId");
+  requireText(measurement.tierId, "Co-occurrence Graph tierId");
+
+  const key = JSON.stringify([measurement.stationId, measurement.tierId]);
+  if (seenSeries.has(key)) {
+    throw new Error(
+      "P3 Co-occurrence Graph bundle contains a duplicate station/tier sequence.",
+    );
+  }
+  seenSeries.add(key);
+
+  const selected = knownSeries.get(key);
+  if (!selected) {
+    throw new Error(
+      "Co-occurrence Graph measurement must reference one supplied station/tier sequence.",
+    );
+  }
+
+  validateProvenance(measurement.provenance, context, "Co-occurrence Graph");
+
+  const result = measurement.result;
+  const expectedDrawCount =
+    context.window.endExclusive - context.window.startInclusive;
+
+  if (
+    !result ||
+    result.methodId !== "same-draw-undirected-weighted-cooccurrence" ||
+    result.methodVersion !== "1.0.0" ||
+    result.scopeId !== getP3ResearchScopeId(context) ||
+    result.eligibleDrawCount !== expectedDrawCount ||
+    result.edgeWeightDenominator !== expectedDrawCount ||
+    !Array.isArray(result.nodes) ||
+    result.nodes.length === 0 ||
+    !Array.isArray(result.edges) ||
+    !Array.isArray(result.limitations) ||
+    result.limitations.length === 0 ||
+    !Number.isFinite(result.averageLocalClusteringCoefficient) ||
+    result.averageLocalClusteringCoefficient < 0 ||
+    result.averageLocalClusteringCoefficient > 1
+  ) {
+    throw new Error(
+      "Co-occurrence Graph method, scope, window or topology is invalid.",
+    );
+  }
+
+  const expectedSymbols = new Set(selected.expectedSymbols);
+  const nodeSymbols = new Set<string>();
+  const neighbors = new Map<string, Set<string>>();
+  const strengths = new Map<string, number>();
+
+  for (const node of result.nodes) {
+    if (
+      !node ||
+      typeof node.symbol !== "string" ||
+      !/^\d{2}$/.test(node.symbol) ||
+      !expectedSymbols.has(node.symbol) ||
+      nodeSymbols.has(node.symbol) ||
+      !Number.isSafeInteger(node.degree) ||
+      node.degree < 0 ||
+      !Number.isFinite(node.strength) ||
+      node.strength < 0 ||
+      !Number.isFinite(node.localClusteringCoefficient) ||
+      node.localClusteringCoefficient < 0 ||
+      node.localClusteringCoefficient > 1
+    ) {
+      throw new Error(
+        "Co-occurrence Graph contains an invalid or out-of-scope node.",
+      );
+    }
+
+    nodeSymbols.add(node.symbol);
+    neighbors.set(node.symbol, new Set<string>());
+    strengths.set(node.symbol, 0);
+  }
+
+  if (
+    nodeSymbols.size !== expectedSymbols.size ||
+    [...expectedSymbols].some((symbol) => !nodeSymbols.has(symbol))
+  ) {
+    throw new Error(
+      "Co-occurrence Graph node universe does not match the exact tier series.",
+    );
+  }
+
+  const seenEdges = new Set<string>();
+
+  for (const edge of result.edges) {
+    if (
+      !edge ||
+      edge.source === edge.target ||
+      !nodeSymbols.has(edge.source) ||
+      !nodeSymbols.has(edge.target) ||
+      !Number.isSafeInteger(edge.weight) ||
+      edge.weight < 1 ||
+      edge.weight > expectedDrawCount ||
+      !Number.isFinite(edge.normalizedWeight) ||
+      edge.normalizedWeight < 0 ||
+      edge.normalizedWeight > 1 ||
+      Math.abs(edge.normalizedWeight - edge.weight / expectedDrawCount) > 1e-12
+    ) {
+      throw new Error(
+        "Co-occurrence Graph contains an invalid edge or weight denominator.",
+      );
+    }
+
+    const pair = [edge.source, edge.target].sort();
+    const edgeKey = JSON.stringify(pair);
+    if (seenEdges.has(edgeKey)) {
+      throw new Error(
+        "Co-occurrence Graph contains a duplicate undirected edge.",
+      );
+    }
+    seenEdges.add(edgeKey);
+
+    neighbors.get(edge.source)?.add(edge.target);
+    neighbors.get(edge.target)?.add(edge.source);
+    strengths.set(edge.source, (strengths.get(edge.source) ?? 0) + edge.weight);
+    strengths.set(edge.target, (strengths.get(edge.target) ?? 0) + edge.weight);
+  }
+
+  for (const node of result.nodes) {
+    const degree = neighbors.get(node.symbol)?.size ?? 0;
+    const strength = strengths.get(node.symbol) ?? 0;
+    if (node.degree !== degree || Math.abs(node.strength - strength) > 1e-9) {
+      throw new Error(
+        "Co-occurrence Graph node degree/strength does not match its edge set.",
+      );
+    }
+  }
+}
+
 export function validateP3MeasurementAdapterBundle(input: {
   readonly bundle: P3MeasurementAdapterBundle;
   readonly dataset: ResearchPipelineDataset;
@@ -557,6 +728,7 @@ export function validateP3MeasurementAdapterBundle(input: {
     {
       series: ConsensusTierSeries;
       expectedObservationCount: number;
+      expectedSymbols: readonly string[];
     }
   >();
   if (context.domain === "regional") {
@@ -589,21 +761,30 @@ export function validateP3MeasurementAdapterBundle(input: {
         throw new Error(
           "P3 input is missing a selected regional station/tier sequence.",
         );
-      const expectedObservationCount = series.observations.filter((item) =>
+      const selectedObservations = series.observations.filter((item) =>
         selectedDrawIds.has(item.drawId),
-      ).length;
+      );
+      const expectedObservationCount = selectedObservations.length;
+      const expectedSymbols = [
+        ...new Set(selectedObservations.map((item) => item.value)),
+      ];
       if (expectedObservationCount < 1) {
         throw new Error(
           "P3 selected regional station/tier window contains no observations.",
         );
       }
-      knownSeries.set(key, { series, expectedObservationCount });
+      knownSeries.set(key, {
+        series,
+        expectedObservationCount,
+        expectedSymbols,
+      });
     }
   } else {
     for (const [key, series] of allSeries) {
       knownSeries.set(key, {
         series,
         expectedObservationCount: series.observationCount,
+        expectedSymbols: [...new Set(series.values)],
       });
     }
   }
@@ -666,5 +847,33 @@ export function validateP3MeasurementAdapterBundle(input: {
       "P3 HMM bundle must provide exactly one result for every supplied station/tier sequence.",
     );
   }
+
+  if (bundle.cooccurrenceGraph !== undefined) {
+    if (!Array.isArray(bundle.cooccurrenceGraph)) {
+      throw new Error(
+        "P3 Co-occurrence Graph measurements must be a station/tier result list.",
+      );
+    }
+
+    const seenGraphSeries = new Set<string>();
+    for (const measurement of bundle.cooccurrenceGraph) {
+      validateCooccurrenceGraph(
+        measurement,
+        context,
+        knownSeries,
+        seenGraphSeries,
+      );
+    }
+
+    if (
+      seenGraphSeries.size !== knownSeries.size ||
+      [...knownSeries.keys()].some((key) => !seenGraphSeries.has(key))
+    ) {
+      throw new Error(
+        "P3 Co-occurrence Graph bundle must provide exactly one result for every supplied station/tier sequence.",
+      );
+    }
+  }
+
   return bundle;
 }
