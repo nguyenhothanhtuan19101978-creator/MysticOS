@@ -60,7 +60,7 @@ The lifecycle integration is now present on `main`:
 - `ServiceMain` now creates the Worker-only Publication and WorkerCommand endpoints before launch, launches the verified Node executable and bundle with the restricted Worker token and allowlisted environment, authenticates WorkerCommand, creates the same-process Control loopback, and marks RUNNING only after Ready validation.
 - Runtime monitoring observes the retained Node process handle. STOP closes control admission, drains the active exchange, closes WorkerCommand to deliver EOF, waits for Node exit, and stops Publication after Node exit. Timeout paths fence the Job Object and report an incomplete drain.
 - A STOP signal already pending during synchronous startup preflight is now checked immediately before Node launch; startup is cancelled cleanly rather than starting a new Worker. STOP arriving during launch/connect/readiness continues through the registered startup cancellation and Job Object cleanup path.
-- `--windows-supervisor-startup-stop-smoke` was added to verify the pre-launch stop guard rejects an already-signaled STOP event and allows startup when no STOP is pending; its M1 execution is pending.
+- `--windows-supervisor-startup-stop-smoke`: PASS on M1. It verifies that the pre-launch stop guard rejects an already-signaled STOP event and permits startup when no STOP is pending.
 - `--windows-supervisor-control-client-smoke` exercises active-request drain and rejection after admission closes.
 
 **Verification evidence from M1:**
@@ -73,7 +73,7 @@ The lifecycle integration is now present on `main`:
 - `--windows-object-publication-smoke`: PASS.
 - `--windows-worker-environment-smoke`: PASS.
 - `--windows-job-smoke`: PASS.
-- All six targeted native smokes are now confirmed PASS across the M1 runs: Control Pipe, Control Protocol, Control Client (active-request drain and closed-admission rejection), Object Publication, Worker Environment and Job Object.
+- All seven targeted native smokes are now confirmed PASS across the M1 runs: Control Pipe, Control Protocol, Control Client (active-request drain and closed-admission rejection), Object Publication, Worker Environment, Job Object and Startup STOP guard.
 - No service was installed or started. These results establish compilation and targeted native smoke behavior, not live service acceptance.
 - No service was installed or started. These results establish compilation and targeted control-channel behavior, not live service acceptance.
 
