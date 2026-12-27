@@ -64,6 +64,15 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
+            stage = "read-only-lsa-native-abi-probe";
+            if (TryConsumeLsaNativeProbeSignal())
+            {
+                var probeExitCode = WindowsWorkerTokenProvider.RunDirectNativeCredentialSecretProbe();
+                Console.WriteLine($"SUPERVISOR_LSA_NATIVE_ABI_PROBE_EXIT={probeExitCode}");
+                SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
+                return;
+            }
+
             stage = "deployment-trust-verification";
             var deploymentManifest = WindowsDeploymentTrustLoader.LoadAndVerify();
             Console.WriteLine($"WINDOWS_DEPLOYMENT_TRUST=PASS:{deploymentManifest.DeploymentId}");
@@ -314,6 +323,22 @@ public static class WindowsSupervisorServiceHost
                 TryWriteStartupDiagnostic(journalDirectory, "service-status-reporting",
                     statusError);
             }
+        }
+    }
+
+    private const string LsaNativeProbeEventName =
+        @"Global\MysticOSSupervisor.LsaNativeAbiProbe.20261227";
+
+    private static bool TryConsumeLsaNativeProbeSignal()
+    {
+        try
+        {
+            using var signal = EventWaitHandle.OpenExisting(LsaNativeProbeEventName);
+            return signal.WaitOne(0);
+        }
+        catch (WaitHandleCannotBeOpenedException)
+        {
+            return false;
         }
     }
 
