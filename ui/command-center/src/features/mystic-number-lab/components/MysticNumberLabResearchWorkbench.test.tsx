@@ -304,7 +304,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     await waitFor(() => expect(mocks.createLocalDevRun).toHaveBeenCalledOnce());
     await waitFor(() => expect(mocks.execute).toHaveBeenCalledOnce());
     expect(getByText("Nguồn run nghiên cứu đang chọn")).toBeTruthy();
-    expect(getByText("Kết quả dự đoán XSMB · 27 lô")).toBeTruthy();
+    expect(getByText("XSMB · 4 hạng mục số tham chiếu")).toBeTruthy();
     expect(
       getAllByRole("columnheader", { name: "Số đề xuất" }).length,
     ).toBeGreaterThan(4);
@@ -345,8 +345,9 @@ describe("MysticNumberLabResearchWorkbench", () => {
       resultsTable.querySelectorAll("tbody tr td:nth-child(2)"),
       (cell) => cell.textContent?.trim() ?? "",
     );
-    expect(proposedValues).toContain("CHƯA ĐỦ DỮ LIỆU");
-    expect(proposedValues).toContain("Chưa phát hành dự báo");
+    expect(proposedValues).toContain("CHỜ XSMB LIVE");
+    expect(proposedValues).toContain("—");
+    expect(proposedValues).not.toContain("Chưa phát hành dự báo");
     expect(proposedValues.every((value) => !value.includes("."))).toBe(true);
 
     expect(
