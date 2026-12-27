@@ -969,3 +969,42 @@ Read-only only:
 4. Only after this evidence is documented, decide whether a collector trigger or production ingestion adapter is required. Do not start the collector, create/modify scheduled tasks, alter configuration, or manufacture a LIVE status during investigation.
 
 This checkpoint is an operational evidence record, not a code change or production acceptance.
+
+
+## Mystic Number Lab — M2 Task Scheduler registration and last-result checkpoint — 2026-12-28
+
+### Operator read-only evidence (Machine 2)
+
+At local time `2026-12-28T04:43:04.5379975+07:00`, the operator queried Task Scheduler registrations and the Operational event log:
+
+- Exactly one matching registered task: `\\MysticOS-XSMB-Live-Collector`.
+- State: `Ready`.
+- LastRunTime: `2026-12-27T06:47:38+07:00`.
+- LastTaskResult: decimal `267014`, hexadecimal `0x41306`.
+- NextRunTime: `2026-12-28T18:35:00+07:00`.
+- Action: `C:\\Program Files\\nodejs\\node.exe "T:\\MysticOs Máy 2\\ui\\command-center\\tools\\mystic-number-lab\\xsmb-live-collector.ts" T:\\MysticOs Máy 2\\ui\\command-center`.
+- Task Scheduler Operational history was reported as disabled or unavailable by the read-only probe.
+
+### Interpretation
+
+Microsoft's Task Scheduler protocol defines `0x00041306` (`SCHED_S_TASK_TERMINATED`) as: the last run of the task was terminated by the user. It is not the normal successful exit code `0`. The task is currently Ready and has a future scheduled run, but the stored last-run result indicates its previous run did not end as a normal successful completion.
+
+Because Operational history is unavailable, the evidence does not identify who/what terminated the run, whether it was an operator action or another termination path, or what collector work completed before termination. Do not label the 2026-12-27 run as successful. The 2026-12-28 expected snapshot was absent in the separate 04:40 audit.
+
+### Current assessment
+
+- A Windows Scheduled Task registration **does exist**; the earlier source-level absence of an in-repository scheduler trigger did not mean no M2 task was registered externally.
+- The registered action invokes Node directly with `xsmb-live-collector.ts` and passes the command-center root as an argument.
+- Previous run recorded as terminated; successful collection and snapshot production are **not proven**.
+- Next scheduled time is 18:35 on 2026-12-28 (+07:00), but a future schedule is not evidence that execution will succeed.
+- Operational history remains unavailable; no log setting was changed.
+
+### Next controlled investigation
+
+Read-only inspection of the exact task definition:
+1. Export/query task XML and record principal, logon type, run level, triggers, execution time limit, stop-if-running/ battery conditions, and multiple-instance policy.
+2. Inspect task action arguments and working directory as stored in the registered definition.
+3. Inspect the collector source entrypoint contract and its expected CLI arguments against that action.
+4. Keep Task Scheduler Operational logging unchanged. Do not run, stop, re-register, or modify the task, and do not enable history as part of this investigation.
+
+This checkpoint records registration and last-result evidence only; it is not proof of successful live data collection.
