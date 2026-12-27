@@ -124,8 +124,17 @@ function formatDate(value?: string): string {
   if (!value) return "—";
   const timestamp = Date.parse(value);
   return Number.isFinite(timestamp)
-    ? new Date(timestamp).toLocaleString()
+    ? new Date(timestamp).toLocaleString("vi-VN")
     : value;
+}
+
+function vietnamDrawDate(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Ho_Chi_Minh",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }
 
 function statusLabel(status: ExperimentRunRecord["status"]): string {
@@ -1170,6 +1179,10 @@ export function MysticNumberLabResearchWorkbench() {
 
             {activeTab === "progress" && (
               <section style={{ display: "grid", gap: 10 }}>
+                <MysticNumberLabLiveResultsPanel
+                  compact
+                  onDataChange={handleLiveDataChange}
+                />
                 <section style={cardStyle}>
                   <div style={{ fontWeight: 700, marginBottom: 8 }}>
                     Trạng thái thực thi
@@ -1200,6 +1213,72 @@ export function MysticNumberLabResearchWorkbench() {
                   ) : (
                     <p style={mutedStyle}>
                       Chưa có run record. Chưa có tiến trình thực thi.
+                    </p>
+                  )}
+                </section>
+                <section style={cardStyle} aria-label="Trạng thái collector XSMB">
+                  <div style={{ fontWeight: 700, marginBottom: 8 }}>
+                    Collector XSMB thực tế
+                  </div>
+                  <div>
+                    Nguồn hiện tại: <strong>{liveData.sourceMode}</strong>
+                  </div>
+                  {liveData.snapshot ? (
+                    <div style={mutedStyle}>
+                      Ngày dữ liệu: {liveData.snapshot.drawDate} ·{" "}
+                      {liveData.snapshot.resultCount}/27 kết quả · Thu thập:{" "}
+                      {formatDate(liveData.snapshot.fetchedAt)}
+                    </div>
+                  ) : (
+                    <div style={mutedStyle}>
+                      Ngày dữ liệu: chưa có snapshot hợp lệ · 0/27 kết quả
+                    </div>
+                  )}
+                  <div style={mutedStyle}>
+                    Lần chạy gần nhất:{" "}
+                    {formatDate(liveData.collectorStatus?.lastAttemptAt)}
+                    {liveData.collectorStatus
+                      ? ` · Lần ${liveData.collectorStatus.attempt}/${liveData.collectorStatus.maxAttempts}`
+                      : " · Chưa có status file được ghi nhận"}
+                  </div>
+                  {liveData.collectorStatus && (
+                    <div
+                      role="status"
+                      style={{
+                        ...mutedStyle,
+                        color:
+                          liveData.collectorStatus.status === "success"
+                            ? "#86efac"
+                            : liveData.collectorStatus.status === "failed"
+                              ? "#fbbf24"
+                              : "#93c5fd",
+                      }}
+                    >
+                      Trạng thái collector:{" "}
+                      {liveData.collectorStatus.status === "success"
+                        ? "Thành công"
+                        : liveData.collectorStatus.status === "failed"
+                          ? "Thất bại"
+                          : liveData.collectorStatus.status === "retrying"
+                            ? "Đang retry"
+                            : "Đang chạy"}
+                    </div>
+                  )}
+                  {liveData.collectorStatus?.error && (
+                    <p style={{ ...mutedStyle, color: "#fbbf24" }}>
+                      Lỗi gần nhất: {liveData.collectorStatus.error}
+                    </p>
+                  )}
+                  {liveData.sourceMode === "LIVE" ? (
+                    <p style={{ ...mutedStyle, color: "#86efac" }}>
+                      Đã có đủ 27 kết quả đúng ngày quay; lần chạy mới nhất
+                      không ghi nhận lỗi.
+                    </p>
+                  ) : (
+                    <p style={{ ...mutedStyle, color: "#fcd34d" }}>
+                      Đang chờ dữ liệu XSMB ngày {vietnamDrawDate()}. Collector
+                      chỉ chuyển sang LIVE khi snapshot đủ 27 kết quả đúng
+                      ngày Việt Nam, còn mới và lần chạy mới nhất thành công.
                     </p>
                   )}
                 </section>
