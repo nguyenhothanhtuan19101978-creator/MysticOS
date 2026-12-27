@@ -625,6 +625,21 @@ The inherited Users Write ACE reaches the four zones and is a hard blocker becau
 
 The owner explicitly confirms `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` as the official absolute Data Root for P1-A2. The existing `audit`, `control`, `objects`, and `state` directories are its retained child zones and are not to be renamed, moved, deleted, or repurposed.
 
-This confirmation locks the path in the contract and config schema example. It does **not** authorize DACL changes or establish that the current inherited permissions are safe. The Data Root and all four zones remain unprotected and inherit `BUILTIN\\Users: Write`; the Worker token is a member of BUILTIN\\Users. Remediation and effective-access verification must precede creation of `objects\\sha256` shards, Worker account provisioning, user-right assignment, LSA secret provisioning, or pipe startup.
+This confirmation locks the path in the contract and config schema example. On 2026-12-27 the owner separately authorized and executed baseline DACL remediation on exactly these five existing directories: `Data`, `Data\\audit`, `Data\\control`, `Data\\objects`, and `Data\\state`. The M1 output reports protected DACL verification for all five, removal of broad Users ACEs, no inherited ACEs on the targets, unchanged parent DACLs, and preserved files. Worker ACEs remain pending the actual Worker SID. Exact access-mask readback and effective-access checks remain outstanding before object-tree provisioning, Worker account provisioning, user-right assignment, LSA secret provisioning, or pipe startup.
 
 The fixed Trust path remains `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust`, outside the Data Root, and is still absent. Deployment config, signed manifest, attestation and public keyring remain unprovisioned.
+## 5.7 M1 baseline DACL remediation — 2026-12-27
+
+The owner explicitly authorized baseline DACL remediation limited to the five existing directories beneath the approved Data Root. M1 execution output confirms:
+
+- Protected DACL verification passed for `Data`, `Data\\audit`, `Data\\control`, `Data\\objects`, and `Data\\state`.
+- Broad `BUILTIN\\Users` ACEs were removed from the five targets; no inherited ACEs remained on the targets.
+- The DACLs on `C:\\ProgramData` and the outer `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture` were read back unchanged.
+- No files were present or deleted; no directory was created, moved, renamed or removed.
+- Worker ACEs remain pending because `MysticOSLotteryWorker` and its SID are not provisioned.
+
+The applied baseline is intentionally incomplete: `Data` has SYSTEM/Administrators authority only; `audit`, `control`, and `state` await Worker Modify ACEs; `objects` has its restricted Supervisor directory-access ACE and awaits the Worker Read & Execute ACE. The publisher's 4-ACE directory validator cannot pass until the Worker SID ACE is added to `objects`, `objects\\sha256`, and all shards. Trust provisioning is independent and still absent.
+
+Verification limitation: the execution script checked DACL protection, owner, canonical order, rule count, explicit/non-inherited status and allowed principal identities. It did not independently compare every final access mask to an exact numeric expected mask, nor run Windows AccessCheck/effective-access tests under the actual Worker and Supervisor tokens. Those remain mandatory before provisioning Worker credentials or starting publication/control pipes.
+
+No change was made to `C:\\ProgramData`, the outer `LotteryEvidenceCapture` directory, existing directory contents, account database, user rights or LSA secrets. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
