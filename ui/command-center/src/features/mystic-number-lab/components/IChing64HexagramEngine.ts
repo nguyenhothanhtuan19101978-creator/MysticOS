@@ -214,13 +214,13 @@ export function deriveIChing64Hexagram(
       reason: "Ngày quay phải là ngày Gregorian hợp lệ theo YYYY-MM-DD.",
     };
   }
-  if (!/^\d{5}$/.test(input.specialPrize)) {
+  if (typeof input.specialPrize !== "string" || !/^\d{5}$/.test(input.specialPrize)) {
     return {
       status: "blocked",
       reason: "Giải Đặc Biệt phải là chuỗi đủ năm chữ số.",
     };
   }
-  if (!/^\d{5}$/.test(input.firstPrize)) {
+  if (typeof input.firstPrize !== "string" || !/^\d{5}$/.test(input.firstPrize)) {
     return {
       status: "blocked",
       reason: "Giải Nhất phải là chuỗi đủ năm chữ số.",
