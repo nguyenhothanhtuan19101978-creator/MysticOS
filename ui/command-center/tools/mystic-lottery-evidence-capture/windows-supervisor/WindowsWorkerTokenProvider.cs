@@ -169,18 +169,13 @@ internal static class WindowsWorkerTokenProvider
             if (openSecretStatus != 0 || secretHandle == IntPtr.Zero)
                 return ReportNativeLsaFailure("LsaOpenSecret", openSecretStatus, ntStatusToWinError);
 
-            var queryStatus = querySecret(secretHandle, &secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            var queryStatus = querySecret(secretHandle, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
             Console.WriteLine(
-                $"NATIVE_ABI_SECRET_QUERY=0x{unchecked((uint)queryStatus):X8}; VALUE_POINTER_NONZERO={secretValue != IntPtr.Zero}");
-            if (queryStatus != 0 || secretValue == IntPtr.Zero)
-                return ReportNativeLsaFailure("LsaQuerySecret", queryStatus, ntStatusToWinError);
+                $"NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=0x{unchecked((uint)queryStatus):X8}");
+            if (queryStatus != 0)
+                return ReportNativeLsaFailure("LsaQuerySecretNullOutput", queryStatus, ntStatusToWinError);
 
-            var value = *(LsaUnicodeString*)secretValue;
-            if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
-                value.Length <= 4096 && (value.Length & 1) == 0)
-                ZeroMemory(value.Buffer, value.Length);
-
-            Console.WriteLine("NATIVE_ABI_SECRET_READ=PASS; VALUE_CONTENT=NOT_DISPLAYED");
+            Console.WriteLine("NATIVE_ABI_SECRET_QUERY_NULL_OUTPUT=PASS; SECRET_VALUE_NOT_REQUESTED");
             return 0;
         }
         catch (Exception error)
