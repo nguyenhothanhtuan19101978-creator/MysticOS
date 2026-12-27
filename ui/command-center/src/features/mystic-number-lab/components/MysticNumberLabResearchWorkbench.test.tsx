@@ -270,7 +270,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
       render(createElement(MysticNumberLabResearchWorkbench));
 
     expect(
-      getByRole("button", { name: /DEMO \/ 16 kỳ dữ liệu tổng hợp/ }),
+      getByRole("button", { name: /LOCAL\/DEV/ }),
     ).toBeTruthy();
     fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
     expect(
@@ -341,7 +341,7 @@ describe("MysticNumberLabResearchWorkbench", () => {
     expect(proposedValues.every((value) => !value.includes("."))).toBe(true);
 
     expect(
-      getByText("DEMO / 16 KỲ DỮ LIỆU TỔNG HỢP — KHÔNG PHẢI DỮ LIỆU THỰC"),
+      getByText(/Research fixture: 16 kỳ tổng hợp chỉ phục vụ Local\/Dev workflow/),
     ).toBeTruthy();
 
     fireEvent.click(getByRole("button", { name: "Tiến trình" }));
