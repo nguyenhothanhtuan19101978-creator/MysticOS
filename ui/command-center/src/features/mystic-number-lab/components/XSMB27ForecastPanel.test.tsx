@@ -161,6 +161,24 @@ describe("XSMB27ForecastPanel", () => {
     ).toHaveLength(4);
   });
 
+  it("does not expose a source label before the snapshot check returns", () => {
+    const { getByText, getByRole, queryByRole } = render(
+      createElement(XSMB27ForecastPanel, {
+        liveData: noLiveData,
+        selectedRun: selectedXSMBRun,
+        environmentMode: "LOCAL/DEV",
+        sourceModeChecked: false,
+        researchRows,
+      }),
+    );
+
+    expect(getByText("Môi trường: LOCAL/DEV")).toBeTruthy();
+    expect(
+      getByRole("status", { name: "Kiểm tra nguồn dữ liệu XSMB" }).textContent,
+    ).toContain("Đang kiểm tra snapshot");
+    expect(queryByRole("status", { name: "Nguồn dữ liệu XSMB" })).toBeNull();
+  });
+
   it("shows the first-prize two-digit target only when the option is enabled", () => {
     const { getByRole, getByText, getAllByRole, queryByText } = render(
       createElement(XSMB27ForecastPanel, {
