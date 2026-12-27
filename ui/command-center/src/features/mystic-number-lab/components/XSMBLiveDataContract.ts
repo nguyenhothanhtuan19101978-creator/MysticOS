@@ -15,8 +15,8 @@ export interface XSMBLiveSnapshot {
 
 export interface XSMBCollectorStatus {
   readonly status: "running" | "retrying" | "success" | "failed";
-  readonly attempt: number;
-  readonly maxAttempts: 5;
+  readonly attempt: number | null;
+  readonly maxAttempts: 5 | null;
   readonly lastAttemptAt: string;
   readonly error: string | null;
 }
