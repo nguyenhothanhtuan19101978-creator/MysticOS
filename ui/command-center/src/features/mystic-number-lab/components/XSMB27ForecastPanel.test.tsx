@@ -101,6 +101,10 @@ describe("XSMB27ForecastPanel", () => {
     );
 
     expect(getByText("XSMB · 4 hạng mục số tham chiếu")).toBeTruthy();
+    expect(getByText("Môi trường: LOCAL/DEV")).toBeTruthy();
+    expect(
+      getByRole("status", { name: "Nguồn dữ liệu XSMB" }).textContent,
+    ).toContain("DEMO");
     expect(getByText("1. Đề")).toBeTruthy();
     expect(getByText("2. 3 càng")).toBeTruthy();
     expect(getByText("3. Bạch thủ lô")).toBeTruthy();
@@ -274,6 +278,10 @@ describe("XSMB27ForecastPanel", () => {
         researchRows,
       }),
     );
+    expect(getByText("Môi trường: PRODUCTION")).toBeTruthy();
+    expect(
+      getByRole("status", { name: "Nguồn dữ liệu XSMB" }).textContent,
+    ).toContain("LIVE");
     const proposalCells = Array.from(
       container.querySelectorAll(
         'tr[data-method-id="uniform-reference"] [data-field="proposed-number"]',
