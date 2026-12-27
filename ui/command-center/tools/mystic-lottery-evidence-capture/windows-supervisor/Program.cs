@@ -76,8 +76,8 @@ if (args.Length == 1 && args[0] == "--windows-worker-lsa-api-smoke")
 if (args.Length == 1 && args[0] == "--windows-worker-lsa-secret-interop-probe")
     return WindowsWorkerTokenProvider.RunCredentialSecretInteropProbe();
 
-if (args.Length == 1 && args[0] == "--windows-dpapi-localmachine-probe-provision")
-    return WindowsLocalMachineDpapiProbe.Provision();
+if (args.Length == 1 && args[0] == "--windows-worker-credential-migrate-lsa-to-dpapi")
+    return WindowsWorkerCredentialStore.MigrateExistingLsaSecretToDpapi();
 
 if (args.Length == 1 && args[0] == "--windows-worker-token-policy-smoke")
     return WindowsWorkerTokenProvider.RunWorkerTokenPolicySmoke();
