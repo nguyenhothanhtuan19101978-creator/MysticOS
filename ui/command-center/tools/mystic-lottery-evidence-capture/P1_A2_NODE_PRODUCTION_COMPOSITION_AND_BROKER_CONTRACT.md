@@ -670,3 +670,18 @@ This subsection supersedes the stale M1 provisioning statements in Sections 9.3�
 Owner-supplied markers: `P1_A2_ID02_ID05_PROVISIONING=PASS`, `P1_A2_WORKER_ACL_READBACK=COMPLETE`, and `P1_A2_ID04_WORKER_EFFECTIVE_ACCESS=PASS`.
 
 Do not repeat successful Worker provisioning, ACL remediation or effective-access tests. Do not store or request the Worker password. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+### 9.6 Control-pipe source implementation boundary — 2026-12-27
+
+The first isolated control-pipe source primitive is now present as `windows-supervisor/WindowsSupervisorControlPipeServer.cs`.
+
+- The pipe name is generated per instance under the distinct `MysticOS.LotteryEvidenceCapture.SupervisorControl.v1.` namespace.
+- The pipe is duplex, byte-mode, asynchronous and single-instance.
+- Its protected DACL contains only an explicit Allow ACE for the exact derived `NT SERVICE\MysticOSSupervisor` service SID; no Worker SID, SYSTEM, Administrators, BUILTIN\Users or broad principal is added to this control endpoint.
+- Construction requires the current process user SID to equal the exact service SID.
+- The service process creates a genuine same-process `NamedPipeClientStream` connection. Before returning the connection, the server verifies `GetNamedPipeClientProcessId` equals the current process ID and verifies the impersonated client token user SID equals the exact service SID.
+- `WindowsTrustAclPolicy.CreateServiceSid` is shared as the canonical service-SID derivation helper.
+- `--windows-supervisor-control-pipe-smoke` checks the canonical service SID and exact protected DACL descriptor. This descriptor smoke is not a live pipe handshake test.
+
+**Not implemented by this source slice:** JSONL frame parsing/dispatch, control request authorization semantics, service lifecycle ownership, Node process launch, Node stdin/stdout relay, ready-frame validation, command/publication pipe orchestration, graceful drain/stop and end-to-end tests. The new endpoint is not yet called by `WindowsSupervisorServiceHost`. Do not treat this source slice as a functioning broker or start/install the service. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
