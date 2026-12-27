@@ -503,3 +503,64 @@ Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke
 - **P1-A2: OPEN — NOT PASS — PRODUCTION BLOCKED.**
 
 **Resume phrase:** "Tiếp tục MysticOS LotteryEvidenceCapture P1-A2 từ handoff 2026-12-26 — Windows trust ACL validator. Fetch main mới nhất; kiểm tra Program.cs switch --windows-trust-acl-smoke và WindowsTrustAclPolicy.cs; đồng bộ M1 fast-forward chỉ khi an toàn, build Release rồi chạy smoke đúng DLL mới. Build trước đã PASS nhưng smoke chưa chạy (chương trình in Usage --windows-job-smoke). PowerShell bị đóng do lệnh exit; tuyệt đối không dùng exit trong phiên tương tác. Smoke PASS nếu có đủ bốn marker chỉ xác nhận descriptor tổng hợp, không phải ACL thật. Không sửa ACL thực tế, không provision trust files/account/secret/right, không start service/capture. Giữ P1-A2 OPEN — NOT PASS — PRODUCTION BLOCKED."
+
+
+## Tạm nghỉ / Handoff — 2026-12-27 — MysticOS & Mystic Number Lab
+
+### Repository checkpoint
+
+- Repository: `nguyenhothanhtuan19101978-creator/MysticOS`; branch: `main`.
+- HEAD đã xác minh: `0b9dbf1b9f0372fffa7229bcb0c1fba12c1eb88e` — `Integrate independent ensemble diagnostics`.
+- Không tạo branch/PR; không chạy GitHub Actions CI.
+- Commit trên chỉ thay đổi:
+  - `ui/command-center/src/features/mystic-number-lab/components/MysticNumberLabEnsemblePanel.tsx`
+  - `ui/command-center/src/features/mystic-number-lab/components/MysticNumberLabEnsemblePanel.test.tsx`
+- Gate thực tế do người vận hành cung cấp: Prettier PASS, ESLint PASS, TypeScript PASS, Vitest PASS (3 files / 15 tests). Push `origin main` PASS.
+- Hai file local-only `MysticNumberLabIndependentDiagnostics.tsx` và `.test.tsx` không nằm trong commit; không xóa hoặc tự ý stage chúng.
+
+### MysticOS — đánh giá kiến trúc và vận hành
+
+- Định hướng kiến trúc/governance được đánh giá tích cực: subsystem boundaries, contracts, evidence/provenance, fail-closed và phân biệt mức xác minh.
+- Rủi ro chính hiện tại là integration/operational debt: mã nguồn và unit tests của từng subsystem không tự chứng minh end-to-end production readiness.
+- Ưu tiên chiến lược: hoàn thiện một vertical slice có thể chạy, kiểm toán và phục hồi: source evidence → validation → authorization → execution → audit → recovery.
+- Đánh giá định tính trong phiên trao đổi: kiến trúc/nền tảng khoảng 7.5/10; production readiness khoảng 3.5/10. Đây là nhận định tư vấn, không phải benchmark hay chứng nhận.
+
+### Mystic Number Lab — đánh giá nghiên cứu
+
+- P3 cung cấp measurement/structural analysis; P4 hướng tới falsification, null/surrogate testing, multiplicity, chronological walk-forward, stability và conformal validation; P5 cung cấp execution/provenance/persistence contracts.
+- Điểm mạnh: tách descriptive measurement khỏi statistical validation; có preregistration, leakage controls, provenance/hash và lưu cả negative/blocked/inconclusive outcomes.
+- Các khoảng trống đã thấy trong tài liệu/source:
+  1. Production adapter implementations/registry và application-owned workflow chưa được thiết lập đầy đủ.
+  2. Consensus dataset cần được bind với catalogue issuer/station và source evidence chính thức; không dùng fixtures làm dữ liệu production.
+  3. Forecast-specific evaluation cần proper scoring rules (ví dụ multiclass log-loss/Brier score khi phù hợp), calibration, baseline comparison và chronological untouched holdout.
+  4. Research Workbench authorization cần protocol approval được xác thực và source-bound execution thực sự; UI readiness/caller boolean không phải authorization.
+  5. Chưa có bằng chứng ngoài mẫu đủ để kết luận Mystic Number Lab có predictive edge thực tế.
+- Đánh giá định tính: thiết kế nghiên cứu/thống kê khoảng 8/10; mức trưởng thành dự báo thực tế khoảng 4/10. Đây là nhận định tư vấn, không phải kết quả benchmark.
+- Các trạng thái `no_edge_detected`, `inconclusive`, `insufficient_sample`, `blocked` phải được giữ hợp lệ; không ép mọi lần chạy thành dự báo.
+
+### Ensemble diagnostics — quyết định đã chốt
+
+- Conformal Prediction và Cross-Station Lag Correlation đã được tích hợp thành diagnostic channels trong Ensemble UI.
+- Conformal: confidence 80%/90%; fail-closed nếu không có LIVE snapshot/đầu vào hợp lệ; không tuyên bố formal coverage guarantee nếu exchangeability chưa được bảo đảm.
+- Cross-Station Lag Correlation: hiển thị correlation theo lag; trả `insufficient_sample` khi không đủ mẫu; tương quan không chứng minh nhân quả.
+- Cả hai tiếp tục là research/diagnostic-only; không kết nối forecast release pipeline.
+- Không sửa `Uniform Reference v1`.
+
+### Thứ tự ưu tiên tiếp theo
+
+1. Hoàn thiện production adapter binding và application-owned research workflow theo `research/PRODUCTION_ADAPTER_BINDING.md`; không nâng test adapters thành production adapters.
+2. Chốt nguồn consensus/evidence và identity của issuer/station trước khi chạy production research.
+3. Thiết lập benchmark dự báo preregistered, chronological và leakage-safe; lưu baseline, proper scores, calibration, sample counts và toàn bộ kết quả âm tính/blocked.
+4. Chỉ đánh giá forecast release sau khi có out-of-sample evidence và explicit human approval; không tự động promote.
+5. Với MysticOS, ưu tiên hoàn thiện vertical slice production và nghiệm thu runtime/security boundary trước khi mở rộng subsystem mới.
+
+### Phân tách trạng thái không được nhập nhằng
+
+- Mystic Number Lab research design: PRESENT; một số modules/contracts đã có và focused tests đã PASS.
+- Mystic Number Lab production adapter/workflow: OPEN.
+- Predictive edge: NOT ESTABLISHED.
+- Ensemble diagnostic integration commit: PASS (commit và 4 gates đã xác nhận).
+- LotteryEvidenceCapture P1-A2: tiếp tục giữ nguyên trạng thái theo handoff 2026-12-26 — `OPEN — NOT PASS — PRODUCTION BLOCKED`. Không suy diễn việc cập nhật Mystic Number Lab làm thay đổi trạng thái P1-A2.
+- Không thay đổi ACL/identity/secret, không start service, không chạy live capture trong checkpoint này.
+
+**Resume phrase:** "Tiếp tục MysticOS từ handoff 2026-12-27. HEAD main tại thời điểm checkpoint: 0b9dbf1b9f0372fffa7229bcb0c1fba12c1eb88e. Ensemble diagnostics đã tích hợp; Prettier/ESLint/TypeScript/Vitest 15/15 PASS và push PASS. Ưu tiên tiếp theo của Mystic Number Lab là production adapter binding, consensus/source evidence và benchmark dự báo chronological/preregistered; chưa có predictive edge được chứng minh. Conformal/Cross-Station chỉ là research diagnostics, không nối forecast release; không sửa Uniform Reference v1. LotteryEvidenceCapture P1-A2 vẫn OPEN — NOT PASS — PRODUCTION BLOCKED theo handoff 2026-12-26. Làm trực tiếp trên main, bảo toàn file/stash/dữ liệu hiện có, không chạy GitHub Actions CI."
