@@ -742,3 +742,24 @@ Added on `main`:
 This is an isolated endpoint primitive only. It is not wired into `WindowsSupervisorServiceHost`; it does not yet parse/dispatch JSONL control frames, relay Node streams, start the Worker command/publication endpoints, launch Node, or implement readiness/drain/stop. The smoke has not yet been run on M1. Descriptor smoke is not evidence of a successful same-process connection under the actual service token. No service, account, credential, ACL or runtime state was changed by this source commit.
 
 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 control-pipe descriptor smoke — M1 — 2026-12-27
+
+Operator supplied M1 output after fast-forward to commit `d86ec3040c440c1406d75a6dd463e394f50ffd28`:
+
+- Release build: **PASS**, 0 warnings, 0 errors.
+- `SUPERVISOR_CONTROL_PIPE_SERVICE_SID=PASS`.
+- `SUPERVISOR_CONTROL_PIPE_PROTECTED_DACL=PASS`.
+- `SUPERVISOR_CONTROL_PIPE_EXACT_PRINCIPAL=PASS`.
+- `SUPERVISOR_CONTROL_PIPE_NO_BROAD_ALLOWLIST=PASS`.
+- `P1_A2_CONTROL_PIPE_SECURITY_SMOKE=PASS`.
+- PowerShell session retained.
+
+The smoke initially rejected the descriptor because `PipeAccessRule` adds `Synchronize` to an Allow ACE. Commit `d86ec3040c440c1406d75a6dd463e394f50ffd28` corrects the exact expected mask to `PipeAccessRights.ReadWrite | PipeAccessRights.Synchronize`. It still requires exactly one explicit Allow ACE, exact Supervisor service SID, no inheritance, and no additional access bits. The corrected source was fetched back from `main` before the M1 run.
+
+**Evidence boundary:** this is a source build plus local security-descriptor smoke. It does not instantiate the pipe under the actual Supervisor service token, perform the same-process live handshake, verify client PID/token at runtime, or demonstrate integration into `WindowsSupervisorServiceHost.ServiceMain`. The Supervisor service remains uninstalled/unstarted on M1. The control-pipe class is not yet called by ServiceMain; JSONL dispatch, Node launch/stdio relay, readiness admission and graceful drain remain unimplemented. The publication and Worker command pipes also remain separate and unwired.
+
+**Next engineering constraint:** before wiring the control channel into ServiceMain, close the protocol/lifecycle ownership detail: the contract requires a service-SID-only server and same-process client, while the Node worker runs under the distinct Worker SID and communicates via inherited stdio / its separate WorkerCommand pipe. Do not let Node connect to the service-only control endpoint, broaden its DACL, or merge control, WorkerCommand and publication protocols. Define the exact in-process role of the control stream and how existing health/capture JSONL requests enter and leave it, then implement the caller/dispatcher and tests.
+
+P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No service, LSA secret, Trust material, object shards or live capture were provisioned by this smoke.
