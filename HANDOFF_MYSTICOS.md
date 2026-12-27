@@ -564,3 +564,40 @@ Usage: MysticOS.WindowsSupervisor.exe --windows-job-smoke
 - Không thay đổi ACL/identity/secret, không start service, không chạy live capture trong checkpoint này.
 
 **Resume phrase:** "Tiếp tục MysticOS từ handoff 2026-12-27. HEAD main tại thời điểm checkpoint: 0b9dbf1b9f0372fffa7229bcb0c1fba12c1eb88e. Ensemble diagnostics đã tích hợp; Prettier/ESLint/TypeScript/Vitest 15/15 PASS và push PASS. Ưu tiên tiếp theo của Mystic Number Lab là production adapter binding, consensus/source evidence và benchmark dự báo chronological/preregistered; chưa có predictive edge được chứng minh. Conformal/Cross-Station chỉ là research diagnostics, không nối forecast release; không sửa Uniform Reference v1. LotteryEvidenceCapture P1-A2 vẫn OPEN — NOT PASS — PRODUCTION BLOCKED theo handoff 2026-12-26. Làm trực tiếp trên main, bảo toàn file/stash/dữ liệu hiện có, không chạy GitHub Actions CI."
+
+
+## P1-A2 continuation checkpoint — 2026-12-27 (supersedes older P1-A2 status above)
+
+Latest main HEAD at checkpoint: `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`.
+
+### M1 evidence received after the 2026-12-26 checkpoint
+
+- Native Supervisor Release build succeeded with 0 warnings and 0 errors.
+- Publication smoke passed: pre-provisioned 256 shards, staging DACL, hash/key, no-overwrite, collision verification, final object DACL and handle rename.
+- ID-07 source/API smoke passed: zero-right LSA Policy handle and Local LSA secret API surface.
+- These are targeted source/build smokes only; they do not establish production account provisioning, actual LSA secret access, effective filesystem access or broker E2E acceptance.
+
+### Current Worker identity decisions
+
+- **ID-01:** dedicated local standard Worker account `MysticOSLotteryWorker`, distinct from `NT SERVICE\\MysticOSSupervisor`; no AD/domain or gMSA. Account and SID remain unprovisioned.
+- **ID-02:** Worker is a local standard user, its only ordinary local group membership is BUILTIN\\Users, not Administrators; no local interactive/console or Remote Desktop logon.
+- **ID-03:** Worker and Supervisor identities remain separate. Worker may Modify only `control`, `state`, `audit`, and Read & Execute `objects`; it cannot read Supervisor journal, Trust/deployment signing-key material or control the service. Supervisor has no SQLite-zone access.
+- **ID-04:** approved broker control client is the exact `NT SERVICE\\MysticOSSupervisor` SID using same-process named-pipe loopback. Worker is the sole client identity for the separate publication pipe. No broad group allowlist. Publication endpoint source exists; control pipe and broker integration remain incomplete.
+- **ID-05:** `LogonUserW(LOGON32_LOGON_BATCH)`, no profile load; assign `SeBatchLogonRight` directly to Worker SID and deny local interactive/RDP logon with `SeDenyInteractiveLogonRight` and `SeDenyRemoteInteractiveLogonRight`. These local user-right assignments have not been provisioned/read back on M1.
+- **ID-06:** restricted primary token; exact ordinary group set Everyone, Batch, Authenticated Users, Local account and BUILTIN\\Users plus one dynamic logon SID; exact restricting SID set Worker SID + BUILTIN\\Users; only privilege `SeChangeNotifyPrivilege`; Medium integrity `S-1-16-8192`. Source now enforces exact sets/counts and provides `--windows-worker-token-policy-smoke`. This new smoke has not yet been run on M1.
+- **ID-07:** Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential`; `LsaOpenSecret(SECRET_QUERY_VALUE)` + `LsaQuerySecret`, Policy handle requests zero rights. Secret object DACL target: SYSTEM/Administrators Full Control, exact Supervisor SID SECRET_QUERY_VALUE, Worker no access. Actual secret value/DACL are not provisioned.
+
+### Latest source commits
+
+- `e9c9ef02014dc5fa248d2ced8740d84adb6167eb`: use LSA Local secret query API.
+- `3e10e33a445012a0e8044fe11d7bb69a501e4bbe`: correct ID-07 contract and non-mutating API smoke scope.
+- `0e9ca9b1a9744414e40e43ce2721c7bbe1f01d45`, `216b52e1fe64b43d1d82baec5d29b727921bc481`, `0a72e64ae48c600d2d75582b094a7dbd990ea896`: add and harden LSA API surface smoke.
+- `007ff82d87b6b44ac1f8c43337b4d14fcc9d556c`, `1ce1dbfed6d01564177069d7cb1503f4b908bbb0`, `eb0e26adf813b70abb3cbe1951be1c084e14f558`, `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`: enforce exact Worker token group/restricting-SID/privilege/integrity policy and expose policy smoke.
+- `7cbae80260414e84debbcec2c645636c6b91d698`: record ID-02 through ID-06 policy register in the production broker contract.
+
+### Remaining gates / authorization boundary
+
+- Pull latest `main`, build Release and run only `--windows-worker-token-policy-smoke`; this validates the synthetic allow/reject rules, not a real Worker token.
+- Worker account, SID, group membership, batch/deny user rights, LSA Local secret value and secret DACL, worker filesystem DACLs, Data Root inherited ACE remediation, trust material, service orchestration and broker E2E remain separate unprovisioned or incomplete steps.
+- Do not create the account, assign rights, create/write the LSA secret, mutate ACLs, start the publication/control pipes or run live capture without separate explicit authorization and an M1 evidence plan.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
