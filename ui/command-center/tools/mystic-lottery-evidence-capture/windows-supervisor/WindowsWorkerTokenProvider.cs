@@ -359,6 +359,26 @@ internal static class WindowsWorkerTokenProvider
                 if (secretHandle == IntPtr.Zero)
                     throw new UnauthorizedAccessException(
                         "LSA_OPEN_SECRET_RETURNED_NULL_HANDLE; " + secretOpenContext);
+
+                var objectInfo = Marshal.AllocHGlobal(56);
+                try
+                {
+                    var objectStatus = Native.NtQueryObject(
+                        secretHandle, 0, objectInfo, 56, out var objectInfoLength);
+                    ThrowLsaStatus(objectStatus, "NtQueryObjectSecretHandle", secretOpenContext);
+                    var grantedAccess = unchecked((uint)Marshal.ReadInt32(objectInfo, 4));
+                    secretOpenContext +=
+                        $"; LSA_SECRET_GRANTED_ACCESS=0x{grantedAccess:X8}; " +
+                        $"LSA_OBJECT_INFO_LENGTH={objectInfoLength}";
+                    if ((grantedAccess & SecretQueryValue) != SecretQueryValue)
+                        throw new UnauthorizedAccessException(
+                            "LSA_SECRET_HANDLE_QUERY_RIGHT_NOT_GRANTED; " + secretOpenContext);
+                }
+                finally
+                {
+                    Marshal.FreeHGlobal(objectInfo);
+                }
+
                 status = Native.LsaQuerySecret(
                     secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
                 ThrowLsaStatus(status, "LsaQuerySecret", secretOpenContext);
@@ -799,6 +819,11 @@ internal static class WindowsWorkerTokenProvider
         internal static extern int LsaOpenSecret(
             IntPtr policyHandle, ref LsaUnicodeString secretName,
             uint desiredAccess, out IntPtr secretHandle);
+
+        [DllImport("ntdll.dll")]
+        internal static extern int NtQueryObject(
+            IntPtr handle, int objectInformationClass, IntPtr objectInformation,
+            uint objectInformationLength, out uint returnLength);
 
         [DllImport("advapi32.dll")]
         internal static extern int LsaQuerySecret(
