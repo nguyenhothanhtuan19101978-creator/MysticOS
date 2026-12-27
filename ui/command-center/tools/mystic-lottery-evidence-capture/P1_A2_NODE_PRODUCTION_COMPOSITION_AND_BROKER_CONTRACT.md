@@ -614,9 +614,10 @@ Latest owner-supplied M1 output for the approved path `C:\ProgramData\MysticOS\L
 
 - Data Root exists; owner `BUILTIN\Administrators`; DACL is not protected; no reparse point; five ACEs.
 - Inherited broad ACEs include `CREATOR OWNER` with mask `268435456`, `BUILTIN\Users: ReadAndExecute, Synchronize`, and `BUILTIN\Users: Write`.
-- `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are all absent.
+- The Data Root has exactly one top-level entry: directory `Data` (not a configured broker zone). Its subtree contains 5 directories and 0 files; all five directory names and their individual DACL/reparse states remain to be inventoried.
+- `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent.
 - Object shards: `0/256`; local account `MysticOSLotteryWorker`: absent.
 
-This evidence supersedes the prior top-level statement that four empty child zones had been created. It is a read-only inventory only; it does not establish ACL effective access for any prospective Worker token or Supervisor service token. The existing broad inherited write ACE is an explicit blocker because the approved Worker token includes `BUILTIN\Users`. Do not create zones, start the publication pipe, provision the Worker account or grant logon rights until the Data Root DACL has been remediated under separate authorization and verified with effective-access tests. Trust absence independently prevents service trust loading.
+This evidence supersedes the prior top-level statement that four empty child zones had been created. The discovered `Data` subtree is retained existing structure and must not be deleted, renamed, moved, or repurposed as part of P1-A2 remediation. It is a read-only inventory only; it does not establish ACL effective access for any prospective Worker token or Supervisor service token. The existing broad inherited write ACE is an explicit blocker because the approved Worker token includes `BUILTIN\Users`. Do not create zones, start the publication pipe, provision the Worker account or grant logon rights until the Data Root DACL has been remediated under separate authorization and verified with effective-access tests. Trust absence independently prevents service trust loading.
 
 No ACL, directory, account, user right or secret was changed by this audit.
