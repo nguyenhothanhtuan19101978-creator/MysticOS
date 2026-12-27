@@ -21,6 +21,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+export function resolveXSMBSnapshotSourceMode(
+  ageMs: number,
+  latestAttemptFailed: boolean,
+): "LIVE" | "LOCAL" {
+  return !latestAttemptFailed &&
+    Number.isFinite(ageMs) &&
+    ageMs >= 0 &&
+    ageMs <= MAX_SNAPSHOT_AGE_MS
+    ? "LIVE"
+    : "LOCAL";
+}
+
 export function mysticNumberLabLiveDataVitePlugin(): Plugin {
   return {
     name: "mystic-number-lab-live-data",
@@ -95,13 +107,10 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
           } catch {
             // No status file means the snapshot age remains the fallback freshness signal.
           }
-          const sourceMode =
-            !latestAttemptFailed &&
-            Number.isFinite(age) &&
-            age >= 0 &&
-            age <= MAX_SNAPSHOT_AGE_MS
-              ? "LIVE"
-              : "LOCAL";
+          const sourceMode = resolveXSMBSnapshotSourceMode(
+            age,
+            latestAttemptFailed,
+          );
           response.statusCode = 200;
           response.end(JSON.stringify({ sourceMode, snapshot: parsed }));
         } catch {
