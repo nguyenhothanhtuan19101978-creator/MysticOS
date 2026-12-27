@@ -23,7 +23,7 @@ internal static class WindowsWorkerTokenProvider
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
     private const int TokenPrimaryGroup = 5;
-    private const int TokenStatistics = 10;
+    private const int TokenStatisticsInformation = 10;
     private const int TokenSessionId = 12;
     private const int LocalAccountPrimaryGroupRid = 513;
     private const int TokenType = 8;
@@ -878,11 +878,11 @@ internal static class WindowsWorkerTokenProvider
             Marshal.FreeHGlobal(sessionIdBuffer);
         }
 
-        var statisticsBuffer = ReadTokenInformation(token, TokenStatistics);
-        TokenStatistics statistics;
+        var statisticsBuffer = ReadTokenInformation(token, TokenStatisticsInformation);
+        TokenStatisticsData statistics;
         try
         {
-            statistics = Marshal.PtrToStructure<TokenStatistics>(statisticsBuffer);
+            statistics = Marshal.PtrToStructure<TokenStatisticsData>(statisticsBuffer);
         }
         finally
         {
@@ -1387,7 +1387,7 @@ internal static class WindowsWorkerTokenProvider
     }
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct TokenStatistics
+    private struct TokenStatisticsData
     {
         public Luid TokenId;
         public Luid AuthenticationId;
