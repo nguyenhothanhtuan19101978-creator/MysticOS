@@ -62,11 +62,8 @@ export function MysticNumberLabLiveResultsPanel({
             ? error.message
             : "Không đọc được dữ liệu XSMB local.",
         );
-        setData((current) =>
-          current.snapshot
-            ? { ...current, sourceMode: "LOCAL" }
-            : { sourceMode: "DEMO", snapshot: null },
-        );
+        // Keep the last endpoint classification; environment or transport errors
+        // must not manufacture a new XSMB source label.
       }
     };
     void refresh();
