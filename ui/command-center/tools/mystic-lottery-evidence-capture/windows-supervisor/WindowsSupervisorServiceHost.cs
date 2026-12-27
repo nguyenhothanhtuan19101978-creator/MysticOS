@@ -180,8 +180,12 @@ public static class WindowsSupervisorServiceHost
                 SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
 
                 var stopTask = Task.Run(() => StopRequested.WaitOne());
+                var workerExitTask = Task.Run(() =>
+                {
+                    while (!session.WaitForProcessExit(worker, TimeSpan.FromMinutes(1))) { }
+                });
                 var runtimeCompletion = await Task.WhenAny(
-                    stopTask, relayTask, publicationTask).ConfigureAwait(false);
+                    stopTask, relayTask, publicationTask, workerExitTask).ConfigureAwait(false);
                 if (runtimeCompletion != stopTask)
                 {
                     await runtimeCompletion.ConfigureAwait(false);
