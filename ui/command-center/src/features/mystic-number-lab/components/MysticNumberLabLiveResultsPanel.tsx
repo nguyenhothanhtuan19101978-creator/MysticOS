@@ -34,10 +34,7 @@ function formatDate(value: string): string {
 export function MysticNumberLabLiveResultsPanel({
   onDataChange,
 }: MysticNumberLabLiveResultsPanelProps = {}) {
-  const [data, setData] = useState<XSMBLiveResponse>({
-    sourceMode: "DEMO",
-    snapshot: null,
-  });
+  const [data, setData] = useState<XSMBLiveResponse | null>(null);
   const [loadError, setLoadError] = useState("");
   useEffect(() => {
     let active = true;
@@ -47,11 +44,26 @@ export function MysticNumberLabLiveResultsPanel({
           "/__mysticos/mystic-number-lab/xsmb-live-data",
           { cache: "no-store" },
         );
-        if (!response.ok)
+        const next = (await response.json()) as XSMBLiveResponse;
+        const sourceModeIsValid =
+          next !== null &&
+          (next.sourceMode === "LIVE" ||
+            next.sourceMode === "LOCAL" ||
+            next.sourceMode === "DEMO") &&
+          (next.sourceMode === "DEMO"
+            ? next.snapshot === null
+            : next.snapshot !== null);
+        if (!sourceModeIsValid) {
+          throw new Error("XSMB endpoint returned an invalid source classification.");
+        }
+        if (
+          !response.ok &&
+          !(response.status === 404 && next.sourceMode === "DEMO")
+        ) {
           throw new Error(
             `Local XSMB data endpoint returned HTTP ${response.status}.`,
           );
-        const next = (await response.json()) as XSMBLiveResponse;
+        }
         if (!active) return;
         setData(next);
         setLoadError("");
@@ -75,11 +87,11 @@ export function MysticNumberLabLiveResultsPanel({
     };
   }, []);
   useEffect(() => {
-    onDataChange?.(data);
+    if (data) onDataChange?.(data);
   }, [data, onDataChange]);
 
-  const snapshot = data.snapshot;
-  const xsmbSourceMode = snapshot ? data.sourceMode : "DEMO";
+  const snapshot = data?.snapshot ?? null;
+  const xsmbSourceMode = data?.sourceMode;
   return (
     <section
       aria-label="Kết quả XSMB thực tế từ bộ thu local"
@@ -89,28 +101,38 @@ export function MysticNumberLabLiveResultsPanel({
         <div style={{ fontSize: 16, fontWeight: 800 }}>
           Kết quả XSMB · Dữ liệu thu thập
         </div>
-        <div
-          role="status"
-          aria-label={xsmbSourceMode}
-          style={{
-            marginTop: 7,
-            fontSize: 12,
-            fontWeight: 800,
-            color:
-              xsmbSourceMode === "LIVE"
-                ? "#86efac"
-                : xsmbSourceMode === "LOCAL"
-                  ? "#fcd34d"
-                  : "#cbd5e1",
-          }}
-        >
-          {xsmbSourceMode}{" "}
-          {xsmbSourceMode === "LIVE"
-            ? "· API mới nhất đã qua kiểm tra cấu trúc"
-            : xsmbSourceMode === "LOCAL"
-              ? "· Snapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
-              : "· Chưa có snapshot local hợp lệ"}
-        </div>
+        {xsmbSourceMode ? (
+          <div
+            role="status"
+            aria-label={xsmbSourceMode}
+            style={{
+              marginTop: 7,
+              fontSize: 12,
+              fontWeight: 800,
+              color:
+                xsmbSourceMode === "LIVE"
+                  ? "#86efac"
+                  : xsmbSourceMode === "LOCAL"
+                    ? "#fcd34d"
+                    : "#cbd5e1",
+            }}
+          >
+            {xsmbSourceMode}{" "}
+            {xsmbSourceMode === "LIVE"
+              ? "· API mới nhất đã qua kiểm tra cấu trúc"
+              : xsmbSourceMode === "LOCAL"
+                ? "· Snapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
+                : "· Chưa có snapshot local hợp lệ"}
+          </div>
+        ) : (
+          <div
+            role="status"
+            aria-label="Kiểm tra nguồn dữ liệu XSMB"
+            style={{ ...mutedStyle, marginTop: 7 }}
+          >
+            Đang kiểm tra snapshot xsmb-latest.json…
+          </div>
+        )}
         {snapshot && (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
             Ngày quay: {snapshot.drawDate} · Cập nhật:{" "}
