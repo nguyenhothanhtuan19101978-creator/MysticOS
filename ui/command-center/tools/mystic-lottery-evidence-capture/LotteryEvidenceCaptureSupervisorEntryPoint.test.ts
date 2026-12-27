@@ -214,6 +214,19 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     expect(fake.executeXosombCapture).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalledTimes(1);
   });
+  it("requires WorkerCommand outside the injected test-stream mode", async () => {
+    const input = new PassThrough();
+
+    await expect(
+      runLotteryEvidenceCaptureSupervisorEntryPoint({
+        args: ["--config", "unused-config.json"],
+        input,
+      }),
+    ).resolves.toBe(1);
+
+    expect(input.destroyed).toBe(true);
+  });
+
   it("does not fall back to stdio when the WorkerCommand connection fails", async () => {
     const configPath = await createConfigFile();
     const input = new PassThrough();
