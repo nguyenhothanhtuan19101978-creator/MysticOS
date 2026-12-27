@@ -96,6 +96,7 @@ describe("XSMB27ForecastPanel", () => {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
         environmentMode: "LOCAL/DEV",
+        sourceModeChecked: true,
         researchRows,
       }),
     );
@@ -167,6 +168,7 @@ describe("XSMB27ForecastPanel", () => {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
         environmentMode: "LOCAL/DEV",
+        sourceModeChecked: true,
         sourceModeChecked: false,
         researchRows,
       }),
@@ -185,6 +187,7 @@ describe("XSMB27ForecastPanel", () => {
         liveData: noLiveData,
         selectedRun: selectedXSMBRun,
         environmentMode: "LOCAL/DEV",
+        sourceModeChecked: true,
         researchRows,
       }),
     );
@@ -214,6 +217,7 @@ describe("XSMB27ForecastPanel", () => {
           lotteryTypeId: "mnl-local-dev-lottery",
         },
         environmentMode: "LOCAL/DEV",
+        sourceModeChecked: true,
         researchRows,
       }),
     );
@@ -244,6 +248,7 @@ describe("XSMB27ForecastPanel", () => {
           regionId: "south",
         },
         environmentMode: "LOCAL/DEV",
+        sourceModeChecked: true,
         researchRows,
       }),
     );
@@ -262,6 +267,7 @@ describe("XSMB27ForecastPanel", () => {
         liveData: noLiveData,
         selectedRun: null,
         environmentMode: "LOCAL/DEV",
+        sourceModeChecked: true,
         researchRows: [],
       }),
     );
@@ -293,6 +299,7 @@ describe("XSMB27ForecastPanel", () => {
         now,
         selectedRun: selectedXSMBRun,
         environmentMode: "PRODUCTION",
+        sourceModeChecked: true,
         researchRows,
       }),
     );
