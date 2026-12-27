@@ -249,7 +249,8 @@ export async function runCollector(
 }
 
 async function writeCollectorStatus(
-  status: "success" | "failed",
+  status: "running" | "retrying" | "success" | "failed",
+  attempt: number,
   error?: string,
 ): Promise<void> {
   const directory = dirname(defaultSnapshotPath());
@@ -259,7 +260,13 @@ async function writeCollectorStatus(
   await writeFile(
     temporary,
     JSON.stringify(
-      { status, lastAttemptAt: new Date().toISOString(), error: error ?? null },
+      {
+        status,
+        attempt,
+        maxAttempts: 5,
+        lastAttemptAt: new Date().toISOString(),
+        error: error ?? null,
+      },
       null,
       2,
     ) + "\n",
@@ -271,9 +278,10 @@ async function writeCollectorStatus(
 async function main(): Promise<void> {
   let lastError: unknown;
   for (let attempt = 1; attempt <= 5; attempt += 1) {
+    await writeCollectorStatus("running", attempt).catch(() => undefined);
     try {
       const snapshot = await runCollector();
-      await writeCollectorStatus("success");
+      await writeCollectorStatus("success", attempt);
       process.stdout.write(
         `XSMB_LIVE_COLLECTOR=PASS ${snapshot.drawDate} ${snapshot.contentHash}\n`,
       );
@@ -284,13 +292,18 @@ async function main(): Promise<void> {
         process.stderr.write(
           `XSMB_LIVE_COLLECTOR=RETRY ${attempt}/5 ${error instanceof Error ? error.message : String(error)}\n`,
         );
+        await writeCollectorStatus(
+          "retrying",
+          attempt,
+          error instanceof Error ? error.message : String(error),
+        ).catch(() => undefined);
         await new Promise((resolve) => setTimeout(resolve, 5 * 60_000));
       }
     }
   }
   const message =
     lastError instanceof Error ? lastError.message : String(lastError);
-  await writeCollectorStatus("failed", message).catch(() => undefined);
+  await writeCollectorStatus("failed", 5, message).catch(() => undefined);
   process.stderr.write(`XSMB_LIVE_COLLECTOR=FAIL ${message}\n`);
   process.exitCode = 1;
 }
