@@ -139,6 +139,7 @@ public static class WindowsSupervisorServiceHost
             WindowsSupervisorControlPipeConnection? controlConnection = null;
             WindowsSupervisorControlClient? controlClient = null;
             Task? relayTask = null;
+            Task? workerExitTask = null;
             var workerFenced = false;
 
             try
@@ -179,8 +180,8 @@ public static class WindowsSupervisorServiceHost
                 stage = "service-running";
                 SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
 
-                var stopTask = Task.Run(() => StopRequested.WaitOne());
-                var workerExitTask = Task.Run(() =>
+                var stopTask = Task.Delay(Timeout.Infinite, startupStop.Token);
+                workerExitTask = Task.Run(() =>
                 {
                     if (MysticOS.WindowsSupervisor.Native.WaitForSingleObject(worker.Handle, uint.MaxValue) != 0)
                         throw new Win32Exception(Marshal.GetLastWin32Error(),
@@ -279,6 +280,17 @@ public static class WindowsSupervisorServiceHost
                 {
                     session.CloseLaunchGate();
                     session.TerminateAndObserve(TimeSpan.FromSeconds(25));
+                }
+                if (workerExitTask is not null)
+                {
+                    try
+                    {
+                        await workerExitTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+                    }
+                    catch (Exception workerWaitError)
+                    {
+                        Console.Error.WriteLine($"WINDOWS_WORKER_EXIT_MONITOR={workerWaitError.GetType().Name}");
+                    }
                 }
             }
         }
