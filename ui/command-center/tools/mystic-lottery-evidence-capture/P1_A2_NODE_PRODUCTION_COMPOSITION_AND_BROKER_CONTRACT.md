@@ -807,3 +807,35 @@ This evidence proves migration round-trip and Supervisor service-context file re
 Next controlled test: execute credential-to-Worker-token acquisition under the actual Supervisor identity, validate the existing Worker token policy, close the token and return to Stopped. Do not launch Node or capture during that test; obtain separate authorization before crossing the token-only boundary.
 
 Detailed evidence and source references: [P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md](./P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md).
+
+<!-- P1-A2-M1-TOKEN-DIAGNOSTIC-2026-12-27 -->
+## 9.9 M1 actual Worker token acquisition evidence and unresolved SID policy — 2026-12-27
+
+This section supersedes the token-only next-step expectation in §9.8. It does not relax the broker identity contract, authorization allowlist or production gate.
+
+### Source and synthetic policy verification
+The local primary-group check reads TokenPrimaryGroup and requires the Worker account-domain SID plus RID 513; the primary group must also be present in TokenGroups. The .NET SID construction uses the string SID representation. A diagnostic-only path records TokenUser, TokenPrimaryGroup, TokenSessionId, TokenStatistics.AuthenticationId and TokenGroups SID/Attributes.
+
+M1 synchronized the exact GitHub blob, built Release (0 warnings, 0 errors), and passed synthetic policy smoke for group allowlist, exact restricting SID set, privilege allowlist and Medium integrity.
+
+### Actual acquisition result
+The real Supervisor-context token-only probe still fails closed:
+WORKER_TOKEN_ONLY_PROBE=FAIL:UnauthorizedAccessException:WORKER_TOKEN_UNAPPROVED_GROUP:S-1-2-1
+
+Observed token:
+- Worker SID S-1-5-21-3186558592-541748550-4220945294-1008; primary group RID 513.
+- Token SessionId 0; AuthenticationId 0x000000000234959E; TokenGroups count 12.
+- S-1-2-0 Local, S-1-2-1 Console Logon, S-1-5-15 This Organization and S-1-5-64-10 NTLM Authentication are enabled (0x00000007).
+- Logon SID S-1-5-5-0-37000605 has Attributes 0xC0000007; Medium integrity SID S-1-16-8192 has Attributes 0x00000060.
+- Event 4624 correlation matched AuthenticationId 0x000000000234959E to TargetLogonId 0x234959E; event type 4, Logon Process Advapi, Authentication Package Negotiate. Five Worker events in seven days were all type 4. M1 reports PartOfDomain=False, Domain=WORKGROUP.
+
+### Policy disposition
+- Preserve fail-closed behavior. Do not add Console Logon, Local, This Organization or NTLM Authentication to the authorization-group allowlist as a shortcut.
+- Classify authorization groups, primary group, logon SID, authentication identity and integrity SID separately. Validate special SID semantics and access-check impact before any policy change.
+- Microsoft documents S-1-2-0 as Local and S-1-2-1 as Console Logon. It documents S-1-5-15 as This Organization, included only with Active Directory accounts and added by a domain controller. Its presence is unexplained on this WORKGROUP machine.
+- Authentication Package Negotiate plus the NTLM Authentication SID is consistent with NTLM, but the supplied 4624 fields do not independently identify the negotiated package.
+
+### Acceptance boundary
+Build and synthetic policy smoke PASS do not prove real restricted-token acquisition. No Worker process was created; Node was not launched; no capture ran. Service returned to Stopped. No account, credential, ACL, user-right or service configuration changed.
+
+P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Next task is read-only investigation of special SID provenance and a justified token-policy contract. Worker launch and live capture require separate authorization.
