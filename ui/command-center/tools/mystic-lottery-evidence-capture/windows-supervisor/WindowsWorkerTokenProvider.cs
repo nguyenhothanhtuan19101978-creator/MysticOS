@@ -134,6 +134,15 @@ internal static class WindowsWorkerTokenProvider
         try
         {
             library = NativeLibrary.Load("advapi32.dll");
+
+            // The secret DACL ACEs were read back from LSA and verified independently.
+            // Run the matching-token access check before the native query, then stop
+            // in the service's one-shot diagnostic path without acquiring a Worker token.
+            Console.WriteLine("NATIVE_ABI_TOKEN_DIAGNOSTICS=" +
+                DescribeCurrentProcessAndThreadTokens());
+            Console.WriteLine("NATIVE_ABI_AUDITED_DACL_ACCESSCHECK=" +
+                ProbeSecretDaclAccessCheck());
+
             var openPolicy = (delegate* unmanaged[Stdcall]<IntPtr, LsaObjectAttributes*, uint, IntPtr*, int>)
                 NativeLibrary.GetExport(library, "LsaOpenPolicy");
             var openSecret = (delegate* unmanaged[Stdcall]<IntPtr, LsaUnicodeString*, uint, IntPtr*, int>)
