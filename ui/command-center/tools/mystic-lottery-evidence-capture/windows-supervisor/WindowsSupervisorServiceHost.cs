@@ -182,7 +182,7 @@ public static class WindowsSupervisorServiceHost
                 var stopTask = Task.Run(() => StopRequested.WaitOne());
                 var workerExitTask = Task.Run(() =>
                 {
-                    if (Native.WaitForSingleObject(worker.Handle, uint.MaxValue) != 0)
+                    if (MysticOS.WindowsSupervisor.Native.WaitForSingleObject(worker.Handle, uint.MaxValue) != 0)
                         throw new Win32Exception(Marshal.GetLastWin32Error(),
                             "The admitted worker process wait failed.");
                 });
