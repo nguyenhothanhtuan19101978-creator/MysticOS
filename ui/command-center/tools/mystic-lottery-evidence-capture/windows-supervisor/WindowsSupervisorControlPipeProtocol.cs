@@ -31,7 +31,8 @@ internal static class WindowsSupervisorControlPipeProtocol
         Stream workerCommand,
         uint admittedNodeProcessId,
         WindowsDeploymentManifest deploymentManifest,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Action? readyValidated = null)
     {
         ArgumentNullException.ThrowIfNull(control);
         ArgumentNullException.ThrowIfNull(workerCommand);
@@ -65,6 +66,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         ValidateReadyFrame(
             readyFrame, admittedNodeProcessId,
             expectedCoordinatorSchemaVersion, expectedDigest);
+        readyValidated?.Invoke();
 
         var seenRequestIds = new HashSet<string>(StringComparer.Ordinal);
         while (!cancellationToken.IsCancellationRequested)
