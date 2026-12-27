@@ -786,7 +786,6 @@ internal static class WindowsWorkerTokenProvider
         }
         finally
         {
-            privilegeSetBuffer = IntPtr.Zero == privilegeSetBuffer ? IntPtr.Zero : privilegeSetBuffer;
             if (privilegeSetBuffer != IntPtr.Zero) Marshal.FreeHGlobal(privilegeSetBuffer);
             if (descriptorBuffer != IntPtr.Zero) Marshal.FreeHGlobal(descriptorBuffer);
             impersonationToken?.Dispose();
