@@ -61,11 +61,11 @@ internal sealed class WindowsSupervisorControlClient : IDisposable
                 frame.AsSpan().Contains((byte)'\n'))
                 throw new InvalidDataException("SUPERVISOR_CONTROL_REQUEST_FRAME_INVALID");
 
-            await stream.WriteAsync(frame, cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(frame, CancellationToken.None).ConfigureAwait(false);
             await stream.WriteAsync(new byte[] { (byte)'\n' }, cancellationToken).ConfigureAwait(false);
-            await stream.FlushAsync(cancellationToken).ConfigureAwait(false);
+            await stream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
 
-            var response = await ReadFrameAsync(cancellationToken).ConfigureAwait(false);
+            var response = await ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
             using var parsed = JsonDocument.Parse(response);
             var root = parsed.RootElement;
             if (root.ValueKind != JsonValueKind.Object)
@@ -136,6 +136,5 @@ internal sealed class WindowsSupervisorControlClient : IDisposable
     {
         Interlocked.Exchange(ref accepting, 0);
         DisposeClientStream();
-        dispatchGate.Dispose();
     }
 }
