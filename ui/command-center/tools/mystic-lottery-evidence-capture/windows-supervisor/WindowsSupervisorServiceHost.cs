@@ -150,7 +150,7 @@ public static class WindowsSupervisorServiceHost
                 controlServer = new WindowsSupervisorControlPipeServer();
                 controlConnection = await controlServer.ConnectLoopbackAsync(startupStop.Token)
                     .ConfigureAwait(false);
-                var readyValidated = new TaskCompletionSource(
+                var readyValidated = new TaskCompletionSource<bool>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
 
                 stage = "worker-ready-and-control-relay";
@@ -160,7 +160,7 @@ public static class WindowsSupervisorServiceHost
                     worker.ProcessId,
                     deploymentManifest,
                     CancellationToken.None,
-                    () => readyValidated.TrySetResult());
+                    () => readyValidated.TrySetResult(true));
                 var firstCompletion = await Task.WhenAny(readyValidated.Task, relayTask)
                     .WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token).ConfigureAwait(false);
                 if (firstCompletion != readyValidated.Task)
