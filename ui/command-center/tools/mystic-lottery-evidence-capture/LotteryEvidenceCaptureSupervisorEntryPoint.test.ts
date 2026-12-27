@@ -49,7 +49,9 @@ function createHost() {
         atomicNoOverwritePublication: "same-directory-no-overwrite-rename",
         directoryEntrySync: "not-provided",
         hostPowerLossDurability: "not-proven",
-      }) as ReturnType<LotteryEvidenceCaptureProductionHost["getStorageCapabilities"]>,
+      }) as ReturnType<
+        LotteryEvidenceCaptureProductionHost["getStorageCapabilities"]
+      >,
     captureLotteryEvidence,
     executeXosombCapture,
     close,
@@ -74,9 +76,11 @@ function command(
 
 afterEach(async () => {
   await Promise.all(
-    temporaryDirectories.splice(0).map((directory) =>
-      rm(directory, { recursive: true, force: true, maxRetries: 3 }),
-    ),
+    temporaryDirectories
+      .splice(0)
+      .map((directory) =>
+        rm(directory, { recursive: true, force: true, maxRetries: 3 }),
+      ),
   );
 });
 
@@ -120,12 +124,9 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
       .split("\n")
       .map((line) => JSON.parse(line) as Record<string, unknown>);
 
-    expect(messages.map((message) => message.type ?? message.requestId)).toEqual([
-      "ready",
-      "health-1",
-      "lottery-1",
-      "xosomb-1",
-    ]);
+    expect(
+      messages.map((message) => message.type ?? message.requestId),
+    ).toEqual(["ready", "health-1", "lottery-1", "xosomb-1"]);
     expect(fake.captureLotteryEvidence).toHaveBeenCalledTimes(1);
     expect(fake.executeXosombCapture).toHaveBeenCalledTimes(1);
     expect(fake.close).toHaveBeenCalledTimes(1);
@@ -287,11 +288,9 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
       .split("\n")
       .map((line) => JSON.parse(line) as Record<string, unknown>);
     expect(connectWorkerCommandPipe).toHaveBeenCalledTimes(1);
-    expect(messages.map((message) => message.type ?? message.requestId)).toEqual([
-      "ready",
-      "pipe-health",
-    ]);
+    expect(
+      messages.map((message) => message.type ?? message.requestId),
+    ).toEqual(["ready", "pipe-health"]);
     expect(fake.close).toHaveBeenCalledTimes(1);
   });
-
 });

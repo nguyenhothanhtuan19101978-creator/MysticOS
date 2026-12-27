@@ -281,8 +281,9 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
       options.input !== undefined && options.output !== undefined;
     commandPipeRequested = Boolean(commandPipePath) || !hasInjectedTestStreams;
     if (commandPipePath) {
-      commandPipe = await (options.connectWorkerCommandPipe ??
-        connectWindowsWorkerCommandPipe)(commandPipePath);
+      commandPipe = await (
+        options.connectWorkerCommandPipe ?? connectWindowsWorkerCommandPipe
+      )(commandPipePath);
       input = commandPipe;
       output = commandPipe;
     } else if (!hasInjectedTestStreams) {
@@ -297,7 +298,8 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
     }
     const config = loadProtectedConfig(args[1]);
     const objectPublicationPipePath =
-      options.objectPublicationPipePath ?? process.env.MYSTICOS_OBJECT_PUBLICATION_PIPE;
+      options.objectPublicationPipePath ??
+      process.env.MYSTICOS_OBJECT_PUBLICATION_PIPE;
     if (!objectPublicationPipePath) {
       throw new Error("BROKER_PUBLICATION_PIPE_NOT_CONFIGURED");
     }
