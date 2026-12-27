@@ -9,7 +9,7 @@ namespace MysticOS.WindowsSupervisor;
 
 internal static class WindowsWorkerTokenProvider
 {
-    private const string WorkerAccount = "MysticOSLotteryWorker";
+    private const string WorkerAccount = "MysticLotteryWorker";
     private const string CredentialSecretName = "L$MysticOSLotteryCaptureWorkerCredential";
     private const string MediumIntegritySid = "S-1-16-8192";
     private const uint SecretQueryValue = 0x0001;
@@ -314,7 +314,7 @@ internal static class WindowsWorkerTokenProvider
         catch (IdentityNotMappedException error)
         {
             throw new UnauthorizedAccessException(
-                "WORKER_ACCOUNT_NOT_PROVISIONED: MysticOSLotteryWorker", error);
+                "WORKER_ACCOUNT_NOT_PROVISIONED: MysticLotteryWorker", error);
         }
     }
 
