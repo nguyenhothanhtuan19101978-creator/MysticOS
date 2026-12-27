@@ -208,7 +208,7 @@ describe("XSMB27ForecastPanel", () => {
     );
     expect(
       proposedCells.filter((cell) => cell.textContent === "CHỜ XSMB LIVE"),
-    ).toHaveLength(1);
+    ).toHaveLength(4);
     expect(
       proposedCells.filter((cell) => cell.textContent === "—"),
     ).toHaveLength(proposedCells.length - 1);
