@@ -30,19 +30,23 @@ internal static class WindowsSupervisorControlPipeProtocol
         WindowsSupervisorControlPipeConnection control,
         Stream workerCommand,
         uint admittedNodeProcessId,
-        int expectedCoordinatorSchemaVersion,
-        string? expectedParticipantManifestDigest,
+        WindowsDeploymentManifest deploymentManifest,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(control);
         ArgumentNullException.ThrowIfNull(workerCommand);
+        ArgumentNullException.ThrowIfNull(deploymentManifest);
         if (!control.Server.CanRead || !control.Server.CanWrite ||
             !control.Client.CanRead || !control.Client.CanWrite ||
             !workerCommand.CanRead || !workerCommand.CanWrite)
             throw new ArgumentException("BROKER_CONTROL_STREAM_NOT_DUPLEX");
-        var expectedDigest = expectedParticipantManifestDigest;
-        if (admittedNodeProcessId == 0 || expectedCoordinatorSchemaVersion < 1 ||
-            expectedDigest is null || !DigestPattern.IsMatch(expectedDigest))
+        var expectedCoordinatorSchemaVersion = deploymentManifest.CoordinatorSchemaVersion;
+        var expectedDigest = deploymentManifest.ParticipantManifestDigest;
+        if (admittedNodeProcessId == 0 ||
+            expectedCoordinatorSchemaVersion != WindowsDeploymentManifest.SupportedCoordinatorSchemaVersion ||
+            deploymentManifest.ParticipantManifestSchemaVersion != WindowsDeploymentManifest.SupportedParticipantManifestSchemaVersion ||
+            !DigestPattern.IsMatch(expectedDigest) ||
+            !StringComparer.Ordinal.Equals(expectedDigest, WindowsDeploymentManifest.SupportedParticipantManifestDigest))
             throw new ArgumentException("BROKER_READY_EXPECTATION_INVALID");
 
         var controlReader = new JsonLineFrameReader(
