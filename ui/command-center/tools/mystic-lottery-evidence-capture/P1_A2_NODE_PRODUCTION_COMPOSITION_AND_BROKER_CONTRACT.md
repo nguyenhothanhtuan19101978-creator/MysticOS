@@ -206,7 +206,7 @@ Use one supervisor-owned Node process for the minimum Lottery Evidence Capture p
 
 Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and Supervisor-side content-addressed publisher accessed through the dedicated worker-only publication pipe. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
 
-The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. It accepts a fixed JSON-lines command protocol on inherited stdin/stdout. Only the native supervisor is intended to create those handles and own the process in its Job Object.
+The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. In production it connects to the native Supervisor's authenticated WorkerCommand named pipe and uses that socket for the fixed JSON-lines command protocol. It does not use inherited stdin/stdout as a protocol transport.
 
 This is a composition boundary, not authorization to enable live capture or deploy a Windows service.
 
@@ -326,7 +326,7 @@ Allowed request envelopes (exact keys only):
 - Maximum request frame: 8 MiB.
 - UTF-8 decoding is fatal on malformed sequences.
 - Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
-- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are not sent over stdout.
+- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are never included in JSONL responses.
 - EOF is the graceful-stop signal. The host rejects new calls once closing starts, waits for all admitted capture promises to settle, then closes the ledger, audit database and coordinator.
 - The Node process does not open a named pipe. Native Windows code owns pipe creation, client authentication, request framing and child-handle lifetime.
 
@@ -344,7 +344,7 @@ Arguments:   "<approved worker.mjs>" --config "<approved config.json>"
 Working dir: <approved command-center deployment directory>
 Environment: minimal, source-controlled allowlist; no caller-supplied variables
 Job:         current supervisor-owned Job Object, kill-on-close, no breakaway
-I/O:         inherited stdin/stdout/stderr handles only; no arbitrary handle inheritance
+I/O:         authenticated WorkerCommand named pipe; standard handles unused; no handle inheritance
 \`\`\`
 
 The broker must verify the executable, bundle and config against a signed deployment manifest and SHA-256 values before launch. No \`cmd.exe\`, PowerShell, npm, shell expansion or caller-provided executable/argument string is permitted. The Node executable, bundle and config are immutable launch-profile inputs, never fields in a request message.
