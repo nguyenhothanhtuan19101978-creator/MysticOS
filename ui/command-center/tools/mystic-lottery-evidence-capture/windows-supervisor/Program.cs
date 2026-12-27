@@ -97,6 +97,9 @@ if (args.Length == 1 && args[0] == "--windows-supervisor-control-pipe-smoke")
 if (args.Length == 1 && args[0] == "--windows-supervisor-control-protocol-smoke")
     return WindowsSupervisorControlPipeProtocol.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-supervisor-control-client-smoke")
+    return WindowsSupervisorControlClient.RunSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-object-publication-smoke")
     return WindowsObjectPublicationPublisher.RunSmoke();
 
