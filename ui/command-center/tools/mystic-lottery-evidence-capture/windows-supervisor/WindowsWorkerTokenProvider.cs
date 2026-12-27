@@ -232,12 +232,15 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
-    private static unsafe string ProbeSecretQueryWithImpersonatedServiceToken(IntPtr secretHandle)
+    private static unsafe string ProbeSecretQueryWithImpersonatedServiceToken(IntPtr existingSecretHandle)
     {
         SafeKernelHandle? processToken = null;
         SafeKernelHandle? impersonationToken = null;
         var impersonating = false;
         IntPtr library = IntPtr.Zero;
+        IntPtr policyHandle = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr keyPointer = IntPtr.Zero;
         try
         {
             if (!Native.OpenProcessToken(
@@ -253,8 +256,40 @@ internal static class WindowsWorkerTokenProvider
             var querySecret =
                 (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, IntPtr, IntPtr, IntPtr, int>)
                 NativeLibrary.GetExport(library, "LsaQuerySecret");
-            var status = querySecret(secretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-            return $"STATUS=0x{unchecked((uint)status):X8}; " +
+            var existingStatus = querySecret(
+                existingSecretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var policyStatus = Native.LsaOpenPolicy(
+                IntPtr.Zero, ref attributes, 0, out policyHandle);
+            if (policyStatus != 0 || policyHandle == IntPtr.Zero)
+                return $"EXISTING_HANDLE_QUERY=0x{unchecked((uint)existingStatus):X8}; " +
+                    $"IMPERSONATED_POLICY_OPEN=0x{unchecked((uint)policyStatus):X8}";
+
+            keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            var key = new LsaUnicodeString
+            {
+                Buffer = keyPointer,
+                Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+            };
+            var openStatus = Native.LsaOpenSecret(
+                policyHandle, ref key, SecretQueryValue, out secretHandle);
+            if (openStatus != 0 || secretHandle == IntPtr.Zero)
+                return $"EXISTING_HANDLE_QUERY=0x{unchecked((uint)existingStatus):X8}; " +
+                    $"IMPERSONATED_POLICY_OPEN=0x00000000; " +
+                    $"IMPERSONATED_SECRET_OPEN=0x{unchecked((uint)openStatus):X8}; " +
+                    $"IMPERSONATED_SECRET_HANDLE_NONZERO={secretHandle != IntPtr.Zero}";
+
+            var newHandleStatus = querySecret(
+                secretHandle, null, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            return $"EXISTING_HANDLE_QUERY=0x{unchecked((uint)existingStatus):X8}; " +
+                $"IMPERSONATED_POLICY_OPEN=0x00000000; " +
+                $"IMPERSONATED_SECRET_OPEN=0x00000000; " +
+                $"IMPERSONATED_NEW_HANDLE_QUERY=0x{unchecked((uint)newHandleStatus):X8}; " +
                 $"THREAD_IMPERSONATION=SERVICE_TOKEN_DUPLICATE; SECRET_VALUE_NOT_REQUESTED";
         }
         catch (Exception error)
@@ -263,6 +298,12 @@ internal static class WindowsWorkerTokenProvider
         }
         finally
         {
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
+            if (policyHandle != IntPtr.Zero)
+                _ = Native.LsaClose(policyHandle);
+            if (keyPointer != IntPtr.Zero)
+                Marshal.FreeHGlobal(keyPointer);
             if (impersonating && !Native.RevertToSelf())
                 Console.Error.WriteLine(
                     $"NATIVE_ABI_IMPERSONATION_REVERT_FAILED={Marshal.GetLastWin32Error()}");
