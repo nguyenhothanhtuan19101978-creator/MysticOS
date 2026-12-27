@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { MysticNumberLabLiveResultsPanel } from "./MysticNumberLabLiveResultsPanel";
+import {
+  MysticNumberLabLiveResultsPanel,
+  type XSMBLiveResponse,
+} from "./MysticNumberLabLiveResultsPanel";
 import {
   XSMB27ForecastPanel,
   type XSMB27MethodId,
@@ -501,6 +504,10 @@ export function MysticNumberLabResearchWorkbench({
   const [snapshotLoading, setSnapshotLoading] = useState(false);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState("");
+  const [liveData, setLiveData] = useState<XSMBLiveResponse>({
+    sourceMode: "DEMO",
+    snapshot: null,
+  });
   const [runtimeInitialization, setRuntimeInitialization] = useState<{
     runtime: ReturnType<typeof createMysticNumberLabResearchRuntime> | null;
     error: string;
@@ -1238,9 +1245,10 @@ export function MysticNumberLabResearchWorkbench({
                   )}
                 </section>
 
-                <MysticNumberLabLiveResultsPanel />
+                <MysticNumberLabLiveResultsPanel onDataChange={setLiveData} />
 
                 <XSMB27ForecastPanel
+                  liveData={liveData}
                   selectedRun={xsmbSelectedRun}
                   sourceMode={
                     runtimeInitialization.localDev ? "DEMO" : "PRODUCTION"
