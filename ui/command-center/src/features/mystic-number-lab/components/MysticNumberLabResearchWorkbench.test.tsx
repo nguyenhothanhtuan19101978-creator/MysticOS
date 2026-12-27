@@ -5,10 +5,7 @@ import type { ExperimentRunRecord } from "../research/ExperimentRunContracts";
 import type { ExperimentSnapshot } from "../research/ImmutableSnapshotStore";
 import type { ResearchPipelineResult } from "../research/ResearchPipelineOrchestrator";
 import type { MysticNumberLabResearchRuntime } from "../research/MysticNumberLabResearchRuntime";
-import {
-  MysticNumberLabResearchWorkbench,
-  type MysticNumberLabResearchWorkbenchProps,
-} from "./MysticNumberLabResearchWorkbench";
+import { MysticNumberLabResearchWorkbench } from "./MysticNumberLabResearchWorkbench";
 
 const mocks = vi.hoisted(() => ({
   createRuntime: vi.fn(),
@@ -139,18 +136,6 @@ const execution = {
   pipeline,
   snapshots: [snapshot],
   error: null,
-};
-
-const completePreflight: NonNullable<
-  MysticNumberLabResearchWorkbenchProps["preflightEvidence"]
-> = {
-  consensusDatasetAvailable: true,
-  consensusProvenanceVerified: true,
-  reviewedHmmRegistryAvailable: true,
-  approvedP4PreregistrationAvailable: true,
-  sourceBoundP4RegistryAvailable: true,
-  completeFiveRoleAdapterManifestAvailable: true,
-  productionExecutionCompositionAvailable: true,
 };
 
 describe("MysticNumberLabResearchWorkbench", () => {
@@ -366,30 +351,42 @@ describe("MysticNumberLabResearchWorkbench", () => {
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
   });
 
-  it("preserves the host Production preflight and execution callback contract", async () => {
+  it("keeps Production execution locked when caller attempts to inject preflight facts", async () => {
     vi.stubEnv("DEV", false);
-    const onRunProduction = vi.fn(async (runtime: { execute: unknown }) => {
-      expect(typeof runtime.execute).toBe("function");
-      return execution;
-    });
-    const props: MysticNumberLabResearchWorkbenchProps = {
-      preflightEvidence: completePreflight,
+    const onRunProduction = vi.fn();
+    const ForgedWorkbench = MysticNumberLabResearchWorkbench as unknown as (
+      props: Record<string, unknown>,
+    ) => ReturnType<typeof MysticNumberLabResearchWorkbench>;
+    const forgedProps = {
+      preflightEvidence: {
+        consensusDatasetAvailable: true,
+        consensusProvenanceVerified: true,
+        reviewedHmmRegistryAvailable: true,
+        approvedP4PreregistrationAvailable: true,
+        sourceBoundP4RegistryAvailable: true,
+        completeFiveRoleAdapterManifestAvailable: true,
+        productionExecutionCompositionAvailable: true,
+      },
       onRunProduction,
     };
-    const { getAllByText, getByRole, getByText, unmount } = render(
-      createElement(MysticNumberLabResearchWorkbench, props),
+    const { getByRole, getByText, queryByText, unmount } = render(
+      createElement(ForgedWorkbench, forgedProps),
     );
 
     fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
-    expect(getByText("READY")).toBeTruthy();
-    const productionRun = getByRole("button", { name: "Run production" });
-    await waitFor(() =>
-      expect((productionRun as HTMLButtonElement).disabled).toBe(false),
-    );
-    fireEvent.click(productionRun);
+    expect(
+      getByRole("status", { name: "Production preflight incomplete" }),
+    ).toBeTruthy();
+    expect(getByText("INCOMPLETE · 7 item(s)")).toBeTruthy();
+    expect(queryByText("READY")).toBeNull();
 
-    await waitFor(() => expect(onRunProduction).toHaveBeenCalledOnce());
-    expect(getAllByText("regional-consensus-study").length).toBeGreaterThan(0);
+    const productionRun = getByRole("button", {
+      name: "Run production",
+    }) as HTMLButtonElement;
+    expect(productionRun.disabled).toBe(true);
+    fireEvent.click(productionRun);
+    expect(onRunProduction).not.toHaveBeenCalled();
+    expect(mocks.execute).not.toHaveBeenCalled();
 
     unmount();
     await waitFor(() => expect(mocks.close).toHaveBeenCalledOnce());
