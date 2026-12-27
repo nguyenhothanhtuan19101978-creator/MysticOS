@@ -64,8 +64,8 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
-            stage = "read-only-lsa-native-abi-probe";
-            if (TryConsumeLsaNativeProbeSignal())
+            stage = "dpapi-localmachine-probe";
+            if (TryConsumeDpapiLocalMachineProbeSignal())
             {
                 if (!Directory.Exists(journalDirectory))
                     throw new DirectoryNotFoundException(
@@ -80,10 +80,10 @@ public static class WindowsSupervisorServiceHost
                 {
                     Console.SetOut(standardOutput);
                     Console.SetError(standardError);
-                    Console.WriteLine(lsaNativeProbeSignalAccessDenied
-                        ? "LSA_NATIVE_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
-                        : "LSA_NATIVE_PROBE_SIGNAL=EVENT_SIGNALED");
-                    probeExitCode = WindowsWorkerTokenProvider.RunDirectNativeCredentialSecretProbe();
+                    Console.WriteLine(dpapiProbeSignalAccessDenied
+                        ? "DPAPI_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "DPAPI_PROBE_SIGNAL=EVENT_SIGNALED");
+                    probeExitCode = WindowsLocalMachineDpapiProbe.RunAsSupervisor();
                 }
                 finally
                 {
@@ -91,12 +91,12 @@ public static class WindowsSupervisorServiceHost
                     Console.SetError(previousError);
                 }
 
-                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=read-only-lsa-native-abi-probe{Environment.NewLine}" +
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=dpapi-localmachine-probe{Environment.NewLine}" +
                     standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
                 File.AppendAllText(
                     Path.Combine(journalDirectory, "startup-diagnostics.log"),
                     probeLog, new System.Text.UTF8Encoding(false));
-                Console.WriteLine($"SUPERVISOR_LSA_NATIVE_ABI_PROBE_EXIT={probeExitCode}");
+                Console.WriteLine($"SUPERVISOR_DPAPI_LOCALMACHINE_PROBE_EXIT={probeExitCode}");
                 SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
                 return;
             }
@@ -354,16 +354,16 @@ public static class WindowsSupervisorServiceHost
         }
     }
 
-    private const string LsaNativeProbeEventName =
-        @"Global\MysticOSSupervisor.LsaNativeAbiProbe.20261227";
+    private const string DpapiLocalMachineProbeEventName =
+        @"Global\MysticOSSupervisor.DpapiLocalMachineProbe.20261227";
 
-    private static bool lsaNativeProbeSignalAccessDenied;
+    private static bool dpapiProbeSignalAccessDenied;
 
-    private static bool TryConsumeLsaNativeProbeSignal()
+    private static bool TryConsumeDpapiLocalMachineProbeSignal()
     {
         try
         {
-            using var signal = EventWaitHandle.OpenExisting(LsaNativeProbeEventName);
+            using var signal = EventWaitHandle.OpenExisting(DpapiLocalMachineProbeEventName);
             return signal.WaitOne(0);
         }
         catch (WaitHandleCannotBeOpenedException)
@@ -373,7 +373,7 @@ public static class WindowsSupervisorServiceHost
         catch (UnauthorizedAccessException)
         {
             // The event's existence is the one-shot signal; no event DACL change is needed.
-            lsaNativeProbeSignalAccessDenied = true;
+            dpapiProbeSignalAccessDenied = true;
             return true;
         }
     }
