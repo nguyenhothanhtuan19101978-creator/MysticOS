@@ -30,6 +30,36 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
+const XSMB_TIER_SHAPES: Readonly<Record<string, { count: number; width: number }>> = {
+  db: { count: 1, width: 5 },
+  g1: { count: 1, width: 5 },
+  g2: { count: 2, width: 5 },
+  g3: { count: 6, width: 5 },
+  g4: { count: 4, width: 4 },
+  g5: { count: 6, width: 4 },
+  g6: { count: 3, width: 3 },
+  g7: { count: 4, width: 2 },
+};
+
+export function isValidXSMBResults(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    Object.entries(XSMB_TIER_SHAPES).every(([tier, shape]) => {
+      const values = value[tier];
+      return (
+        Array.isArray(values) &&
+        values.length === shape.count &&
+        values.every(
+          (item) =>
+            typeof item === "string" &&
+            item.length === shape.width &&
+            /^\d+$/.test(item),
+        )
+      );
+    })
+  );
+}
+
 export function resolveXSMBSnapshotSourceMode(
   ageMs: number,
   latestAttemptFailed: boolean,
@@ -62,16 +92,6 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
           const parsed: unknown = JSON.parse(
             await readFile(snapshotPath(), "utf8"),
           );
-          const expected: Record<string, number> = {
-            db: 1,
-            g1: 1,
-            g2: 2,
-            g3: 6,
-            g4: 4,
-            g5: 6,
-            g6: 3,
-            g7: 4,
-          };
           let validSourceUrl = false;
           if (isRecord(parsed) && typeof parsed.sourceUrl === "string") {
             try {
@@ -83,19 +103,7 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
               validSourceUrl = false;
             }
           }
-          const validResults =
-            isRecord(parsed) &&
-            isRecord(parsed.results) &&
-            Object.entries(expected).every(([tier, count]) => {
-              const values = parsed.results[tier];
-              return (
-                Array.isArray(values) &&
-                values.length === count &&
-                values.every(
-                  (value) => typeof value === "string" && /^\d{5}$/.test(value),
-                )
-              );
-            });
+          const validResults = isRecord(parsed) && isValidXSMBResults(parsed.results);
           if (
             !isRecord(parsed) ||
             parsed.schemaVersion !== 1 ||
