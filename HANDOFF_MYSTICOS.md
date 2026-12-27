@@ -1292,3 +1292,27 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - Historical 2026-12-27 archive: independently Node-hash verified; unchanged.
 - Scheduled production snapshot and successful recurring collection: **NOT VERIFIED**.
 - M1 P1-A2: **OPEN — NOT PASS — PRODUCTION BLOCKED**; this M2 review grants no M1 provisioning or runtime authorization.
+
+
+## Mystic Number Lab — separate execution environment from XSMB source labels — 2026-12-28
+
+### Change published to main
+
+- `MysticNumberLabResearchWorkbench.tsx`: launcher identifies execution environment only as `LOCAL/DEV` or `PRODUCTION`. The 16-draw synthetic research fixture is described separately as a Local/Dev research fixture, explicitly not as the XSMB source.
+- `XSMB27ForecastPanel.tsx`: renamed the environment prop to `environmentMode` and restricted it to `LOCAL/DEV | PRODUCTION`; it no longer accepts `DEMO` or `LOCAL` as environment labels. XSMB source data remains carried by the `XSMBLiveResponse`.
+- `MysticNumberLabLiveResultsPanel.tsx`: made the displayed label explicit as `xsmbSourceMode`; it is read from the endpoint response and is `DEMO` only when there is no snapshot.
+- `xsmb-live-data-vite-plugin.ts`: extracted `resolveXSMBSnapshotSourceMode`. It returns `LIVE` only for a valid snapshot already passing the existing schema/provenance checks, non-negative age within 26 hours, and no later failed collector attempt. A valid but stale/failed snapshot is `LOCAL`; invalid or absent snapshot remains `DEMO`.
+- Updated Workbench and forecast tests for the environment/source distinction. Added focused plugin classification tests for fresh, stale, future-dated, invalid-age and later-failure cases.
+
+### Safety and data boundary
+
+- No 16-draw fixture is substituted into the XSMB live-results panel.
+- No code path forces `LIVE` to suppress warnings; LIVE remains gated by the snapshot checks.
+- Historical archive `archive/xsmb-2026-12-27.json` was not accessed or modified by this change.
+- No collector was manually launched. The Scheduled Task and its configuration were not changed.
+
+### Publication and verification state
+
+- Direct GitHub contents updates were committed to `main`; latest code commit: `adf701f32bfeb84ac177cc0ea3af027c0528240b`.
+- Source files and tests were fetched back from `main` after the updates. Local Prettier, ESLint, TypeScript and Vitest gates have not been run against this remote-only patch; do not represent them as PASS.
+- Runtime display still depends on the browser receiving the Vite endpoint response. This code change does not establish that a valid production snapshot currently exists or that the scheduled collector has succeeded.
