@@ -82,7 +82,7 @@ export function MysticNumberLabLiveResultsPanel({
   }, [data, onDataChange]);
 
   const snapshot = data.snapshot;
-  const sourceMode = snapshot ? data.sourceMode : "DEMO";
+  const xsmbSourceMode = snapshot ? data.sourceMode : "DEMO";
   return (
     <section
       aria-label="Kết quả XSMB thực tế từ bộ thu local"
@@ -94,23 +94,23 @@ export function MysticNumberLabLiveResultsPanel({
         </div>
         <div
           role="status"
-          aria-label={sourceMode}
+          aria-label={xsmbSourceMode}
           style={{
             marginTop: 7,
             fontSize: 12,
             fontWeight: 800,
             color:
-              sourceMode === "LIVE"
+              xsmbSourceMode === "LIVE"
                 ? "#86efac"
-                : sourceMode === "LOCAL"
+                : xsmbSourceMode === "LOCAL"
                   ? "#fcd34d"
                   : "#cbd5e1",
           }}
         >
-          {sourceMode}{" "}
-          {sourceMode === "LIVE"
+          {xsmbSourceMode}{" "}
+          {xsmbSourceMode === "LIVE"
             ? "· API mới nhất đã qua kiểm tra cấu trúc"
-            : sourceMode === "LOCAL"
+            : xsmbSourceMode === "LOCAL"
               ? "· Snapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
               : "· Chưa có snapshot local hợp lệ"}
         </div>
