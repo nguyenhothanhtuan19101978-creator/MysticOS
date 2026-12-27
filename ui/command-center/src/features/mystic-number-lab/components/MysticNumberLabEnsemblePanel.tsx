@@ -1,6 +1,13 @@
 import { useMemo, useState } from "react";
 import type { P3MeasurementAdapterBundle } from "../research/P3MeasurementAdapterContract";
 import type { XSMBLiveResponse } from "./XSMBLiveDataContract";
+import type { ConformalCandidate } from "../research/ConformalPrediction";
+import { createLiveConformalPredictionSet } from "../research/LiveConformalPrediction";
+import {
+  calculateCrossStationLagCorrelation,
+  type CrossStationLagResult,
+  type CrossStationProjectionSource,
+} from "../research/CrossStationLagCorrelation";
 import { deriveIChing64FromXSMBLive } from "./IChing64HexagramEngine";
 import {
   buildLayeredEnsembleScores,
@@ -14,6 +21,15 @@ import {
 export interface MysticNumberLabEnsemblePanelProps {
   readonly measurements: P3MeasurementAdapterBundle | null;
   readonly liveData: XSMBLiveResponse;
+  readonly conformalCalibrationScores?: readonly number[] | null;
+  readonly conformalCandidates?: readonly ConformalCandidate[] | null;
+  readonly crossStationSources?: {
+    readonly earlyStation: CrossStationProjectionSource;
+    readonly xsmb: CrossStationProjectionSource;
+    readonly symbol: string;
+    readonly lags?: readonly number[];
+    readonly minimumSampleSize?: number;
+  } | null;
 }
 
 interface SeriesOption {
@@ -67,12 +83,58 @@ function formatNumber(value: number, digits = 3): string {
 export function MysticNumberLabEnsemblePanel({
   measurements,
   liveData,
+  conformalCalibrationScores = null,
+  conformalCandidates = null,
+  crossStationSources = null,
 }: MysticNumberLabEnsemblePanelProps) {
   const [selectedSeriesKey, setSelectedSeriesKey] = useState("");
   const [weights, setWeights] = useState<LayeredEnsembleWeights>(() => ({
     ...DEFAULT_LAYERED_ENSEMBLE_WEIGHTS,
   }));
   const [ichingEnabled, setIChingEnabled] = useState(false);
+  const [conformalConfidence, setConformalConfidence] = useState<0.8 | 0.9>(
+    0.8,
+  );
+
+  const conformalDiagnostic = useMemo(
+    () =>
+      createLiveConformalPredictionSet({
+        source: liveData,
+        evaluationId: "mnl-ensemble-live-conformal",
+        version: "1.0.0",
+        confidenceLevel: conformalConfidence,
+        calibrationScores: conformalCalibrationScores,
+        candidates: conformalCandidates,
+      }),
+    [
+      liveData,
+      conformalConfidence,
+      conformalCalibrationScores,
+      conformalCandidates,
+    ],
+  );
+
+  const crossStationDiagnostic = useMemo(() => {
+    if (!crossStationSources) return null;
+
+    try {
+      return {
+        status: "ready" as const,
+        result: calculateCrossStationLagCorrelation({
+          ...crossStationSources,
+          lags: crossStationSources.lags ?? [0, 1, 2],
+        }),
+      };
+    } catch (cause) {
+      return {
+        status: "blocked" as const,
+        reason:
+          cause instanceof Error
+            ? cause.message
+            : "Cross-station source validation failed.",
+      };
+    }
+  }, [crossStationSources]);
 
   const seriesOptions = useMemo(() => {
     const options = new Map<string, SeriesOption>();
@@ -179,6 +241,20 @@ export function MysticNumberLabEnsemblePanel({
     (channel) => channel !== "iching",
   );
 
+  const crossStationRows: readonly CrossStationLagResult[] =
+    crossStationDiagnostic?.status === "ready"
+      ? crossStationDiagnostic.result.results
+      : crossStationDiagnostic?.status === "blocked"
+        ? []
+        : [0, 1, 2].map((lagWindows) => ({
+            lagWindows,
+            pairedWindowCount: 0,
+            correlation: null,
+            status: "insufficient_sample",
+            reason:
+              "No paired South/Central and XSMB source projections are bound.",
+          }));
+
   return (
     <section aria-label="Layered Ensemble Pipeline" style={panelStyle}>
       <header style={{ display: "grid", gap: 7 }}>
@@ -250,6 +326,178 @@ export function MysticNumberLabEnsemblePanel({
             )}
           </div>
         )}
+      </section>
+
+      <section
+        aria-label="Independent P3/P4 diagnostics"
+        style={{ display: "grid", gap: 9 }}
+      >
+        <div style={{ fontWeight: 750 }}>
+          Independent P3/P4 diagnostics � kh�ng tham gia Ensemble scoring
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+            gap: 9,
+          }}
+        >
+          <section aria-label="Conformal Prediction" style={cardStyle}>
+            <div style={{ fontWeight: 750 }}>
+              Conformal Prediction � t?p ?ng vi�n
+            </div>
+            <p style={mutedStyle}>
+              M?c tin c?y di?u ch?nh alpha c?a ph�p hi?u chu?n; kh�ng ph?i x�c
+              su?t tr�ng thu?ng.
+            </p>
+            <div
+              role="group"
+              aria-label="Conformal confidence level"
+              style={{ display: "flex", gap: 7 }}
+            >
+              {[0.8, 0.9].map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  aria-pressed={conformalConfidence === level}
+                  onClick={() => setConformalConfidence(level as 0.8 | 0.9)}
+                  style={{
+                    padding: "6px 11px",
+                    borderRadius: 7,
+                    border: "1px solid rgba(96, 165, 250, 0.5)",
+                    color: "#e5e7eb",
+                    background:
+                      conformalConfidence === level ? "#1d4ed8" : "#263449",
+                    cursor: "pointer",
+                  }}
+                >
+                  {Math.round(level * 100)}%
+                </button>
+              ))}
+            </div>
+            <div
+              role="status"
+              style={{
+                marginTop: 10,
+                color:
+                  conformalDiagnostic.status === "ready"
+                    ? "#86efac"
+                    : "#fbbf24",
+                fontWeight: 800,
+                fontSize: 12,
+              }}
+            >
+              {conformalDiagnostic.status === "ready" ? "READY" : "FAIL-CLOSED"}
+            </div>
+            {conformalDiagnostic.status === "ready" ? (
+              <div style={{ marginTop: 6 }}>
+                <div style={{ fontVariantNumeric: "tabular-nums" }}>
+                  T?p ?ng vi�n: {conformalDiagnostic.predictionSet.setSize} /{" "}
+                  {conformalDiagnostic.predictionSet.candidateCount}
+                </div>
+                <div style={mutedStyle}>
+                  Ngu?ng:{" "}
+                  {conformalDiagnostic.predictionSet.threshold === null
+                    ? "8 (b?o th?)"
+                    : formatNumber(conformalDiagnostic.predictionSet.threshold)}
+                </div>
+                {conformalDiagnostic.predictionSet.selectedCandidates.map(
+                  (candidate) => (
+                    <div key={candidate.candidateId} style={mutedStyle}>
+                      {candidate.label} � score{" "}
+                      {formatNumber(candidate.nonconformityScore)}
+                    </div>
+                  ),
+                )}
+                <div style={{ ...mutedStyle, marginTop: 6 }}>
+                  Coverage claim:{" "}
+                  {conformalDiagnostic.predictionSet.coverageClaim ===
+                  "no-formal-coverage-claim"
+                    ? "kh�ng c� formal coverage claim"
+                    : "marginal under exchangeability"}
+                </div>
+              </div>
+            ) : (
+              <p style={{ ...mutedStyle, overflowWrap: "anywhere" }}>
+                Chua th? t?o t?p ?ng vi�n: {conformalDiagnostic.reason}
+              </p>
+            )}
+            <p style={{ ...mutedStyle, marginBottom: 0 }}>
+              Exchangeability = not-assumed m?c d?nh. Kh�ng c� formal coverage
+              khi chua c� gi? d?nh exchangeability. Kh�ng t? t?o calibration
+              scores ho?c candidate scores khi ngu?n chua cung c?p.
+            </p>
+          </section>
+
+          <section aria-label="Cross-Station Lag Correlation" style={cardStyle}>
+            <div style={{ fontWeight: 750 }}>Cross-Station Lag Correlation</div>
+            <p style={mutedStyle}>
+              South/Central ? XSMB � c?a s? gh�p theo ng�y quay.
+            </p>
+            {crossStationDiagnostic?.status === "blocked" && (
+              <p role="alert" style={{ ...mutedStyle, color: "#fbbf24" }}>
+                Source b? ch?n: {crossStationDiagnostic.reason}
+              </p>
+            )}
+            <div style={{ overflowX: "auto" }}>
+              <table
+                aria-label="Cross-station lag diagnostics"
+                style={{
+                  width: "100%",
+                  borderCollapse: "collapse",
+                  fontSize: 12,
+                  fontVariantNumeric: "tabular-nums",
+                }}
+              >
+                <thead>
+                  <tr style={{ color: "#cbd5e1", textAlign: "left" }}>
+                    <th style={{ padding: 6 }}>Lag</th>
+                    <th style={{ padding: 6 }}>C?p m?u</th>
+                    <th style={{ padding: 6 }}>Correlation</th>
+                    <th style={{ padding: 6 }}>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {crossStationRows.map((row) => (
+                    <tr key={row.lagWindows}>
+                      <td
+                        style={{ padding: 6, borderTop: "1px solid #334155" }}
+                      >
+                        {row.lagWindows}
+                      </td>
+                      <td
+                        style={{ padding: 6, borderTop: "1px solid #334155" }}
+                      >
+                        {row.pairedWindowCount}
+                      </td>
+                      <td
+                        style={{ padding: 6, borderTop: "1px solid #334155" }}
+                      >
+                        {row.correlation === null
+                          ? "�"
+                          : formatNumber(row.correlation)}
+                      </td>
+                      <td
+                        style={{
+                          padding: 6,
+                          borderTop: "1px solid #334155",
+                          color: row.status === "ready" ? "#86efac" : "#fbbf24",
+                        }}
+                      >
+                        {row.status}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p style={{ ...mutedStyle, marginBottom: 0 }}>
+              {crossStationDiagnostic?.status === "ready"
+                ? crossStationDiagnostic.result.limitations.join(" ")
+                : "Chua c� c?p P4 source projection South/Central v� XSMB du?c bind; kh�ng c� h? s? d? hi?n th?. Khi thi?u m?u, gi? insufficient_sample. Tuong quan kh�ng ch?ng minh nh�n qu? v� kh�ng tham gia b? ph�t h�nh d? b�o."}
+            </p>
+          </section>
+        </div>
       </section>
 
       <section
