@@ -1069,3 +1069,36 @@ Map the task's Principal UserId SID to:
 3. `Win32_UserProfile` for SID-to-LocalPath and Loaded state.
 
 Also inspect the CalendarTrigger's nested recurrence node (`ScheduleByDay`, `ScheduleByWeek`, or repetition) without altering the task. Do not run, stop, re-register, or modify the scheduled task; do not enable Task Scheduler Operational history.
+
+
+## Mystic Number Lab — M2 task identity/profile and daily recurrence confirmed — 2026-12-28
+
+### Operator read-only evidence
+
+The operator completed the follow-up audit of the registered task `\\MysticOS-XSMB-Live-Collector` at approximately `2026-12-28T04:47+07:00`.
+
+- Current interactive identity: `BUSADMIN\\PC`.
+- Current interactive SID: `S-1-5-21-3057113196-2164262938-3280137893-1001`.
+- Task Principal UserId SID: the exact same SID.
+- SID resolved by `Win32_UserAccount` to local account `BUSADMIN\\PC`; `Disabled=False`.
+- SID resolved by `Win32_UserProfile` to `C:\\Users\\PC`; `Loaded=True`, `Special=False`.
+- Snapshot and status files were both absent in that profile:
+  - `C:\\Users\\PC\\AppData\\Local\\MysticOS\\mystic-number-lab\\xsmb-latest.json`
+  - `C:\\Users\\PC\\AppData\\Local\\MysticOS\\mystic-number-lab\\xsmb-collector-status.json`
+- Calendar trigger contains `ScheduleByDay` with `DaysInterval=1`; the task is configured for a daily schedule.
+- Trigger StartBoundary: `2026-12-27T18:35:00+07:00`.
+
+### Updated interpretation
+
+- The earlier hypothesis that the scheduled task may use a different account/profile is now **ruled out for the inspected task**: the configured principal SID matches the current interactive account and its loaded Windows profile.
+- The expected LocalAppData snapshot and status are absent from that exact profile. The absence is not explained by a different task identity.
+- The task is configured for daily execution at its 18:35 calendar schedule (StartBoundary plus ScheduleByDay interval 1).
+- The previous LastTaskResult remains `267014 / 0x41306` (terminated); Task Scheduler Operational history remains disabled or unavailable. No evidence establishes why it was terminated or how far collector execution progressed.
+- Next scheduled execution remains `2026-12-28T18:35:00+07:00` from the earlier task-info query. This is future to the 04:47 audit; it is not a completed run.
+- No task was started/stopped/modified, no logging was enabled, and no snapshot/status file was created or changed during these read-only audits.
+
+### Next controlled step
+
+Before the next scheduled run, inspect the collector's exact CLI/runtime requirements and the Node v24.18.0 invocation compatibility, then capture the task's result and resulting snapshot/status after the scheduled window has passed. Keep the task unchanged until the cause is established. Do not manually run the collector or modify the schedule as part of this diagnostic.
+
+This checkpoint supersedes the previous open question about mapping the task SID to a profile and resolving the daily recurrence. It does not establish successful real-data ingestion; Mystic Number Lab production ingestion remains **NOT VERIFIED**.
