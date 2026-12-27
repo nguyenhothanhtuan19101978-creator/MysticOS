@@ -192,8 +192,8 @@ internal static class WindowsSupervisorControlPipeProtocol
         var expectedOperations = new[] { "health", "lottery.capture", "xosomb.capture" };
         if (operations.ValueKind != JsonValueKind.Array ||
             operations.GetArrayLength() != expectedOperations.Length ||
-            !operations.EnumerateArray().Select(item =>
-                item.ValueKind == JsonValueKind.String ? item.GetString() : null)
+            operations.EnumerateArray().Any(item => item.ValueKind != JsonValueKind.String) ||
+            !operations.EnumerateArray().Select(item => item.GetString()!)
                 .SequenceEqual(expectedOperations, StringComparer.Ordinal))
             throw new ProtocolException("BROKER_READY_OPERATIONS_REJECTED");
 
@@ -210,7 +210,7 @@ internal static class WindowsSupervisorControlPipeProtocol
             throw new ProtocolException("BROKER_READY_COORDINATOR_REJECTED");
     }
 
-    internal static ControlResponseKind ValidateResponseFrame(
+    private static ControlResponseKind ValidateResponseFrame(
         ReadOnlyMemory<byte> frame,
         string expectedRequestId)
     {
@@ -255,7 +255,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         CancellationToken cancellationToken)
     {
         if (frame.Length > MaximumResponseFrameBytes ||
-            frame.Span.IndexOf((byte)'\n') >= 0)
+            frame.ToArray().Contains((byte)'\n'))
             throw new ProtocolException("BROKER_FRAME_INVALID");
         await stream.WriteAsync(frame, cancellationToken).ConfigureAwait(false);
         await stream.WriteAsync(LineFeed, cancellationToken).ConfigureAwait(false);
