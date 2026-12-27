@@ -1028,3 +1028,44 @@ Do not change the scheduled task based only on the interactive user's missing sn
 Source paths:
 - `ui/command-center/tools/mystic-number-lab/xsmb-live-collector.ts`
 - `ui/command-center/tools/mystic-number-lab/xsmb-live-data-vite-plugin.ts`
+
+
+## Mystic Number Lab — M2 task principal and execution settings checkpoint — 2026-12-28
+
+### Operator read-only evidence
+
+At local time approximately `2026-12-28T04:43+07:00`, the operator exported the registered task XML for `\\MysticOS-XSMB-Live-Collector`.
+
+Observed XML values:
+- Principal UserId SID: `S-1-5-21-3057113196-2164262938-3280137893-1001`.
+- LogonType: `InteractiveToken` (task is configured to run using an interactive logon token).
+- RunLevel and GroupId were empty in the extracted XML fields.
+- ExecutionTimeLimit: `PT30M`.
+- MultipleInstancesPolicy: `IgnoreNew`.
+- `StartWhenAvailable=true`.
+- `DisallowStartIfOnBatteries=true`; `StopIfGoingOnBatteries=true`.
+- CalendarTrigger StartBoundary: `2026-12-27T18:35:00+07:00`.
+- Registered action: `C:\\Program Files\\nodejs\\node.exe`.
+- Arguments: `"T:\\MysticOs Máy 2\\ui\\command-center\\tools\\mystic-number-lab\\xsmb-live-collector.ts"`.
+- WorkingDirectory: `T:\\MysticOs Máy 2\\ui\\command-center`.
+- The interactive user's LocalAppData was `C:\\Users\\PC\\AppData\\Local`; neither `xsmb-latest.json` nor `xsmb-collector-status.json` existed there during this audit.
+
+The previous task query showed State `Ready`, LastRun `2026-12-27T06:47:38+07:00`, LastTaskResult `267014 / 0x00041306`, and NextRun `2026-12-28T18:35:00+07:00`. Microsoft defines this code as `SCHED_S_TASK_TERMINATED`: the last run was terminated by the user. This status does not identify the actor or the reason. It is not evidence of successful collection.
+
+### Interpretation and unresolved points
+
+- The task has an interactive-token principal, not a proven service/batch identity. Its configured user SID must be mapped to the Windows account and profile before deciding which LocalAppData path the task uses.
+- Do not assume that the task principal and the operator's current interactive account are the same merely because both are on M2.
+- Task XML output did not include the nested calendar recurrence details, so the recurrence pattern is not established by this output alone. The next-run value is explicitly 2026-12-28 18:35 +07:00.
+- A 30-minute execution limit, battery start/stop conditions, and IgnoreNew multiple-instance policy are recorded as configuration facts, not asserted as the cause of the terminated prior run.
+- The Task Scheduler Operational log remains disabled or unavailable; no logging configuration was changed.
+- Collector status and snapshot were absent from the operator's current LocalAppData. The task may run under another profile; verify SID/profile mapping before checking any alternate path.
+
+### Next read-only check
+
+Map the task's Principal UserId SID to:
+1. `whoami /user` for the current interactive session;
+2. `Win32_UserAccount` for the local/domain account name;
+3. `Win32_UserProfile` for SID-to-LocalPath and Loaded state.
+
+Also inspect the CalendarTrigger's nested recurrence node (`ScheduleByDay`, `ScheduleByWeek`, or repetition) without altering the task. Do not run, stop, re-register, or modify the scheduled task; do not enable Task Scheduler Operational history.
