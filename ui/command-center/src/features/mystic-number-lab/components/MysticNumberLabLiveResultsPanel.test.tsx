@@ -59,7 +59,7 @@ describe("MysticNumberLabLiveResultsPanel", () => {
       }),
     );
 
-    const { getByRole, queryByRole, unmount } = render(
+    const { getByRole, unmount } = render(
       createElement(MysticNumberLabLiveResultsPanel, { onDataChange }),
     );
 
