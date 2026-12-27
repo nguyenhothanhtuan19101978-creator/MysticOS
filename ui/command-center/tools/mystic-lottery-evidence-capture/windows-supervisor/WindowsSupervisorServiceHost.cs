@@ -64,12 +64,12 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
-            stage = "worker-credential-store-probe";
-            if (TryConsumeWorkerCredentialStoreProbeSignal())
+            stage = "worker-token-acquisition-probe";
+            if (TryConsumeWorkerTokenAcquisitionProbeSignal())
             {
                 if (!Directory.Exists(journalDirectory))
                     throw new DirectoryNotFoundException(
-                        "The supervisor diagnostic directory must exist before the Worker credential store probe.");
+                        "The supervisor diagnostic directory must exist before the Worker token acquisition probe.");
 
                 using var standardOutput = new StringWriter();
                 using var standardError = new StringWriter();
@@ -80,10 +80,10 @@ public static class WindowsSupervisorServiceHost
                 {
                     Console.SetOut(standardOutput);
                     Console.SetError(standardError);
-                    Console.WriteLine(workerCredentialProbeSignalAccessDenied
-                        ? "WORKER_CREDENTIAL_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
-                        : "WORKER_CREDENTIAL_PROBE_SIGNAL=EVENT_SIGNALED");
-                    probeExitCode = WindowsWorkerCredentialStore.RunReadProbeAsSupervisor();
+                    Console.WriteLine(workerTokenProbeSignalAccessDenied
+                        ? "WORKER_TOKEN_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "WORKER_TOKEN_PROBE_SIGNAL=EVENT_SIGNALED");
+                    probeExitCode = WindowsWorkerTokenProvider.RunTokenAcquisitionProbe();
                 }
                 finally
                 {
@@ -91,12 +91,12 @@ public static class WindowsSupervisorServiceHost
                     Console.SetError(previousError);
                 }
 
-                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=worker-credential-store-probe{Environment.NewLine}" +
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=worker-token-acquisition-probe{Environment.NewLine}" +
                     standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
                 File.AppendAllText(
                     Path.Combine(journalDirectory, "startup-diagnostics.log"),
                     probeLog, new System.Text.UTF8Encoding(false));
-                Console.WriteLine($"SUPERVISOR_WORKER_CREDENTIAL_PROBE_EXIT={probeExitCode}");
+                Console.WriteLine($"SUPERVISOR_WORKER_TOKEN_PROBE_EXIT={probeExitCode}");
                 SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
                 return;
             }
@@ -354,16 +354,16 @@ public static class WindowsSupervisorServiceHost
         }
     }
 
-    private const string WorkerCredentialStoreProbeEventName =
-        @"Global\MysticOSSupervisor.WorkerCredentialStoreProbe.20261227";
+    private const string WorkerTokenAcquisitionProbeEventName =
+        @"Global\MysticOSSupervisor.WorkerTokenAcquisitionProbe.20261227";
 
-    private static bool workerCredentialProbeSignalAccessDenied;
+    private static bool workerTokenProbeSignalAccessDenied;
 
-    private static bool TryConsumeWorkerCredentialStoreProbeSignal()
+    private static bool TryConsumeWorkerTokenAcquisitionProbeSignal()
     {
         try
         {
-            using var signal = EventWaitHandle.OpenExisting(WorkerCredentialStoreProbeEventName);
+            using var signal = EventWaitHandle.OpenExisting(WorkerTokenAcquisitionProbeEventName);
             return true;
         }
         catch (WaitHandleCannotBeOpenedException)
@@ -373,7 +373,7 @@ public static class WindowsSupervisorServiceHost
         catch (UnauthorizedAccessException)
         {
             // The event's existence is the one-shot signal; no event DACL change is needed.
-            workerCredentialProbeSignalAccessDenied = true;
+            workerTokenProbeSignalAccessDenied = true;
             return true;
         }
     }
