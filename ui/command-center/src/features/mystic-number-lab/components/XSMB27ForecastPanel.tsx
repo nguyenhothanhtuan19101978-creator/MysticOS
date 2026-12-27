@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { XSMBLiveResponse } from "./MysticNumberLabLiveResultsPanel";
+import type { XSMBLiveResponse } from "./XSMBLiveDataContract";
 import {
   generateXSMB27ReferenceProposals,
   type XSMB27ProposalGeneration,
