@@ -36,7 +36,7 @@ export interface XSMB27ForecastPanelProps {
   readonly liveData: XSMBLiveResponse;
   readonly now?: Date;
   readonly selectedRun: XSMB27SelectedRun | null;
-  readonly sourceMode: "DEMO" | "LOCAL" | "PRODUCTION";
+  readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
 }
 
@@ -267,7 +267,7 @@ function formatProposal(
 function ResultTable({
   target,
   selectedRun,
-  sourceMode,
+  environmentMode,
   researchRows,
   proposalGeneration,
 }: {
@@ -342,10 +342,10 @@ function ResultTable({
                 : !selectedRun
                   ? "CHƯA ĐỦ DỮ LIỆU"
                   : !scopeIsXSMB
-                    ? sourceMode + " · scope không phải XSMB"
+                    ? environmentMode + " · scope không phải XSMB"
                     : canDisplayP3Metric
-                      ? sourceMode + " · P3 mô tả, không sinh số"
-                      : sourceMode + " · CHƯA ĐỦ DỮ LIỆU";
+                      ? environmentMode + " · P3 mô tả, không sinh số"
+                      : environmentMode + " · CHƯA ĐỦ DỮ LIỆU";
 
               return (
                 <tr key={method.id} data-method-id={method.id}>
@@ -425,7 +425,7 @@ export function XSMB27ForecastPanel({
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
             Run: {selectedRun.experimentId} · Scope: {selectedRun.lotteryTypeId}{" "}
-            · {selectedRun.regionId} · {selectedRun.drawCount} kỳ · {sourceMode}
+            · {selectedRun.regionId} · {selectedRun.drawCount} kỳ · {environmentMode}
           </div>
         ) : (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
@@ -444,7 +444,7 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={SPECIAL_TWO_DIGIT_TARGET}
         selectedRun={selectedRun}
-        sourceMode={sourceMode}
+        environmentMode={environmentMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -474,7 +474,7 @@ export function XSMB27ForecastPanel({
             <ResultTable
               target={FIRST_TWO_DIGIT_TARGET}
               selectedRun={selectedRun}
-              sourceMode={sourceMode}
+              environmentMode={environmentMode}
               researchRows={researchRows}
               proposalGeneration={proposalGeneration}
             />
@@ -485,7 +485,7 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={THREE_DIGIT_TARGET}
         selectedRun={selectedRun}
-        sourceMode={sourceMode}
+        environmentMode={environmentMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -493,7 +493,7 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={SINGLE_LO_TARGET}
         selectedRun={selectedRun}
-        sourceMode={sourceMode}
+        environmentMode={environmentMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -501,7 +501,7 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={DOUBLE_LO_TARGET}
         selectedRun={selectedRun}
-        sourceMode={sourceMode}
+        environmentMode={environmentMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
