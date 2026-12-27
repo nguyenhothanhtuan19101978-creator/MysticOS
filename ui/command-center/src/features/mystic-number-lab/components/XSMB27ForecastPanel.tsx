@@ -37,6 +37,7 @@ export interface XSMB27ForecastPanelProps {
   readonly now?: Date;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
+  readonly sourceModeChecked?: boolean;
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
 }
 
@@ -275,7 +276,7 @@ function ResultTable({
   readonly target: ForecastTarget;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
-  readonly sourceMode: XSMBLiveResponse["sourceMode"];
+  readonly sourceMode: XSMBLiveResponse["sourceMode"] | null;
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
   readonly proposalGeneration: XSMB27ProposalGeneration;
 }) {
@@ -344,10 +345,10 @@ function ResultTable({
                 : !selectedRun
                   ? "CHƯA ĐỦ DỮ LIỆU"
                   : !scopeIsXSMB
-                    ? sourceMode + " · scope không phải XSMB"
+                    ? (sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT") + " · scope không phải XSMB"
                     : canDisplayP3Metric
-                      ? sourceMode + " · P3 mô tả, không sinh số"
-                      : sourceMode + " · CHƯA ĐỦ DỮ LIỆU";
+                      ? (sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT") + " · P3 mô tả, không sinh số"
+                      : (sourceMode ?? "ĐANG KIỂM TRA SNAPSHOT") + " · CHƯA ĐỦ DỮ LIỆU";
 
               return (
                 <tr key={method.id} data-method-id={method.id}>
@@ -396,6 +397,7 @@ export function XSMB27ForecastPanel({
   now = new Date(),
   selectedRun,
   environmentMode,
+  sourceModeChecked = true,
   researchRows,
 }: XSMB27ForecastPanelProps) {
   const [includeFirstPrize, setIncludeFirstPrize] = useState(false);
@@ -429,10 +431,16 @@ export function XSMB27ForecastPanel({
         </div>
         <div
           role="status"
-          aria-label="Nguồn dữ liệu XSMB"
+          aria-label={
+            sourceModeChecked
+              ? "Nguồn dữ liệu XSMB"
+              : "Kiểm tra nguồn dữ liệu XSMB"
+          }
           style={{ ...mutedStyle, marginTop: 3 }}
         >
-          Nguồn dữ liệu XSMB: {liveData.sourceMode}
+          {sourceModeChecked
+            ? "Nguồn dữ liệu XSMB: " + liveData.sourceMode
+            : "Nguồn dữ liệu XSMB: Đang kiểm tra snapshot…"}
         </div>
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
@@ -457,7 +465,7 @@ export function XSMB27ForecastPanel({
         target={SPECIAL_TWO_DIGIT_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
-        sourceMode={liveData.sourceMode}
+        sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -488,7 +496,7 @@ export function XSMB27ForecastPanel({
               target={FIRST_TWO_DIGIT_TARGET}
               selectedRun={selectedRun}
               environmentMode={environmentMode}
-              sourceMode={liveData.sourceMode}
+              sourceMode={sourceModeChecked ? liveData.sourceMode : null}
               researchRows={researchRows}
               proposalGeneration={proposalGeneration}
             />
@@ -500,7 +508,7 @@ export function XSMB27ForecastPanel({
         target={THREE_DIGIT_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
-        sourceMode={liveData.sourceMode}
+        sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -509,7 +517,7 @@ export function XSMB27ForecastPanel({
         target={SINGLE_LO_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
-        sourceMode={liveData.sourceMode}
+        sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -518,7 +526,7 @@ export function XSMB27ForecastPanel({
         target={DOUBLE_LO_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
-        sourceMode={liveData.sourceMode}
+        sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
