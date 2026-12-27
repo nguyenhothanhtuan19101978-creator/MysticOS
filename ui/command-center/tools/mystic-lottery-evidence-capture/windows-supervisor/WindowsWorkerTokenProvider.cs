@@ -1115,7 +1115,7 @@ internal static class WindowsWorkerTokenProvider
             ReadTokenInt32(token, TokenType) == 2
                 ? ReadTokenInt32(token, TokenImpersonationLevel).ToString()
                 : "NOT_APPLICABLE");
-        Capture("IS_RESTRICTED", () =>
+        Capture("HAS_EVER_BEEN_FILTERED", () =>
             (ReadTokenInt32(token, TokenHasRestrictions) != 0).ToString());
 
         return string.Join("; ", details);
