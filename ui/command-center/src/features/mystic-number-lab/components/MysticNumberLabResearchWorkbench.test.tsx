@@ -399,13 +399,20 @@ describe("MysticNumberLabResearchWorkbench", () => {
     fireEvent.click(getByRole("button", { name: /Mystic Number Lab/ }));
     fireEvent.click(getByRole("button", { name: "Tiến trình" }));
 
+    const collectorProgress = getByRole("region", {
+      name: "Trạng thái collector XSMB",
+    });
     await waitFor(() =>
-      expect(getByText("Nguồn hiện tại: LOCAL")).toBeTruthy(),
+      expect(collectorProgress.textContent).toContain("Nguồn hiện tại: LOCAL"),
     );
-    expect(getByText(/Ngày dữ liệu: 2026-12-27 · 27\/27 kết quả/)).toBeTruthy();
-    expect(getByText(/Lần 2\/5/)).toBeTruthy();
-    expect(getByText("Trạng thái collector: Đang retry")).toBeTruthy();
-    expect(getByText(/Chờ dữ liệu XSMB ngày/)).toBeTruthy();
+    expect(collectorProgress.textContent).toContain(
+      "Ngày dữ liệu: 2026-12-27 · 27/27 kết quả",
+    );
+    expect(collectorProgress.textContent).toContain("Lần 2/5");
+    expect(collectorProgress.textContent).toContain(
+      "Trạng thái collector: Đang retry",
+    );
+    expect(collectorProgress.textContent).toMatch(/Chờ dữ liệu XSMB ngày/);
     expect(getByText("Đang chạy")).toBeTruthy();
 
     unmount();
