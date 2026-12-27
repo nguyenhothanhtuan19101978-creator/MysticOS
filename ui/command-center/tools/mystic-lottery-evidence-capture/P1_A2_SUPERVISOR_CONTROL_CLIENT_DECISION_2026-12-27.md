@@ -61,14 +61,22 @@ The lifecycle integration is now present on `main`:
 - Runtime monitoring observes the retained Node process handle. STOP closes control admission, drains the active exchange, closes WorkerCommand to deliver EOF, waits for Node exit, and stops Publication after Node exit. Timeout paths fence the Job Object and report an incomplete drain.
 - `--windows-supervisor-control-client-smoke` exercises active-request drain and rejection after admission closes.
 
-**Verification state:** source committed to `main`; .NET Release build and native smoke execution have not yet been run in this session. No service was installed or started. This is source integration, not production acceptance.
+**Verification evidence from M1:**
+
+- Fast-forward synchronization to `381888bc`: PASS.
+- .NET 8 Release build: PASS.
+- `--windows-supervisor-control-pipe-smoke`: PASS.
+- `--windows-supervisor-control-protocol-smoke`: PASS.
+- `--windows-supervisor-control-client-smoke`: PASS, including active-request drain and admission-close rejection.
+- The smoke batch stopped at the Control Client failure before running Object Publication, Worker Environment and Job Object smokes. Those three are not claimed as passed by this evidence.
+- No service was installed or started. These results establish compilation and targeted control-channel behavior, not live service acceptance.
 
 ## Acceptance evidence still required
 
-- Run `--windows-supervisor-control-client-smoke` on M1 for active-request drain and rejection after admission closes; add further one-in-flight and STOP-race evidence as the runtime harness evolves.
-- Tests proving graceful EOF is delivered only after the active relay completes, plus bounded timeout/fence behavior.
+- Additional tests for one-in-flight semantics, STOP races during startup/readiness/publication, graceful EOF ordering, and bounded timeout/Job Object fencing.
+- Run the not-yet-executed `--windows-object-publication-smoke`, `--windows-worker-environment-smoke`, and `--windows-job-smoke` regression smokes.
 - Live M1 service-token verification of the same-process control handshake and live WorkerCommand/Publication authentication.
 - End-to-end Ready validation against the verified manifest, health request, capture request, publication and service STOP/drain.
-- Targeted Prettier/ESLint/TypeScript/Vitest or .NET Release build/smokes as applicable, followed by commit and push to `main`.
+- Production prerequisites: signed Trust files, LSA credential, pre-provisioned object shard tree, and verified effective access for the actual service and Worker tokens.
 
-This record locks the trust boundary and request ownership decision and records the source integration. It does not claim that build, smoke, live M1, or production acceptance evidence has passed.
+The source integration and the targeted build/control-channel gates are complete. The service is not production-accepted and has not been installed or started.
