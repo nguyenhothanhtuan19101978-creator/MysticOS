@@ -640,6 +640,17 @@ The owner explicitly authorized baseline DACL remediation limited to the five ex
 
 The applied baseline is intentionally incomplete: `Data` has SYSTEM/Administrators authority only; `audit`, `control`, and `state` await Worker Modify ACEs; `objects` has its restricted Supervisor directory-access ACE and awaits the Worker Read & Execute ACE. The publisher's 4-ACE directory validator cannot pass until the Worker SID ACE is added to `objects`, `objects\\sha256`, and all shards. Trust provisioning is independent and still absent.
 
-Verification limitation: the execution script checked DACL protection, owner, canonical order, rule count, explicit/non-inherited status and allowed principal identities. It did not independently compare every final access mask to an exact numeric expected mask, nor run Windows AccessCheck/effective-access tests under the actual Worker and Supervisor tokens. Those remain mandatory before provisioning Worker credentials or starting publication/control pipes.
+The initial remediation gate did not compare every final access mask to an exact numeric expected mask. A separate M1 read-only exact-readback gate subsequently verified all five directories: `EXACT_DACL_VERIFIED=Data/audit/control/state/objects` and `P1_A2_BASELINE_DACL_EXACT_READBACK=PASS`. It checked protected DACL, canonical order, Administrators owner, exact ACE count, explicit Allow type, no inheritance, exact inheritance/propagation flags, exact expected access masks, and exact allowed SID set. This closes exact baseline DACL descriptor readback, but does not replace Windows AccessCheck/effective-access tests under the eventual actual Worker and Supervisor tokens.
 
 No change was made to `C:\\ProgramData`, the outer `LotteryEvidenceCapture` directory, existing directory contents, account database, user rights or LSA secrets. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## 5.8 Exact baseline DACL readback — M1 — 2026-12-27
+
+Owner supplied successful output for a separate read-only verifier:
+
+- `EXACT_DACL_VERIFIED=Data`, `audit`, `control`, `state`, `objects`.
+- `P1_A2_BASELINE_DACL_EXACT_READBACK=PASS`.
+- `POWERSHELL_SESSION_RETAINED`.
+
+The verifier checked protected DACL, canonical order, Administrators owner, exact rule count (two ACEs on Data/audit/control/state; three on objects), Allow-only explicit ACEs, no inheritance, exact inheritance and propagation flags, exact expected access masks, and the allowed SID set. The expected principal set is SYSTEM and BUILTIN\\Administrators on Data and SQLite zones; objects additionally has only the exact Supervisor service SID with Traverse, Read Attributes, Read Permissions and Synchronize.
+
+This is exact descriptor readback, not a Windows AccessCheck/effective-access test under the future Worker token. Worker ACEs remain pending the actual local Worker SID. The publisher's directory validator still requires the four-principal DACL on objects, sha256 and each shard; those entries are not yet provisioned. No Worker account, user right, LSA secret, Trust material or pipe was created by this step.
