@@ -12,10 +12,10 @@ const tiers: Record<XSMBTier, string[]> = {
   g1: ["00002"],
   g2: ["00003", "00004"],
   g3: ["00005", "00006", "00007", "00008", "00009", "00010"],
-  g4: ["00011", "00012", "00013", "00014"],
-  g5: ["00015", "00016", "00017", "00018", "00019", "00020"],
-  g6: ["00021", "00022", "00023"],
-  g7: ["00024", "00025", "00026", "00027"],
+  g4: ["0011", "0012", "0013", "0014"],
+  g5: ["0015", "0016", "0017", "0018", "0019", "0020"],
+  g6: ["021", "022", "023"],
+  g7: ["24", "25", "26", "27"],
 };
 const today = "2026-12-27";
 const record = (data: unknown = tiers) => ({ date: today, data });
@@ -33,7 +33,10 @@ describe("XSMB live collector", () => {
     const results = validateXSMBRecord(record(), today);
     expect(Object.values(results).flat()).toHaveLength(27);
     expect(results.db[0]).toBe("00001");
-    expect(results.g7[3]).toBe("00027");
+    expect(results.g4[0]).toBe("0011");
+    expect(results.g5[0]).toBe("0015");
+    expect(results.g6[0]).toBe("021");
+    expect(results.g7[3]).toBe("27");
   });
 
   it("normalizes integer API results and restores leading zeroes", () => {
@@ -41,12 +44,16 @@ describe("XSMB live collector", () => {
       ...tiers,
       db: 1,
       g4: [6034, 12, 13, 14],
-      g7: [0, 25, 26, 27],
+      g5: [7262, 3025, 4215, 331, 2308, 3957],
+      g6: [629, 753, 998],
+      g7: [7, 25, 26, 27],
     };
     const results = validateXSMBRecord(record(numeric), today);
     expect(results.db).toEqual(["00001"]);
-    expect(results.g4).toEqual(["06034", "00012", "00013", "00014"]);
-    expect(results.g7).toEqual(["00000", "00025", "00026", "00027"]);
+    expect(results.g4).toEqual(["6034", "0012", "0013", "0014"]);
+    expect(results.g5).toEqual(["7262", "3025", "4215", "0331", "2308", "3957"]);
+    expect(results.g6).toEqual(["629", "753", "998"]);
+    expect(results.g7).toEqual(["07", "25", "26", "27"]);
     expect(Object.values(results).flat()).toHaveLength(27);
   });
 
@@ -54,7 +61,7 @@ describe("XSMB live collector", () => {
     for (const value of [-1, 100000, 1.5, NaN, null, true]) {
       expect(() =>
         validateXSMBRecord(record({ ...tiers, db: value }), today),
-      ).toThrow(/invalid five-digit result/);
+      ).toThrow(/invalid \\d-digit result/);
     }
   });
 
