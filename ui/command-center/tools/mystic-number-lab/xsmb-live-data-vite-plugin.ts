@@ -29,7 +29,7 @@ export function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | 
   if (value.attempt === undefined && value.maxAttempts === undefined) {
     if (value.status !== "success" && value.status !== "failed") return null;
     return {
-      status: value.status,
+      status: value.status as XSMBCollectorStatus["status"],
       attempt: null,
       maxAttempts: null,
       lastAttemptAt: value.lastAttemptAt,
