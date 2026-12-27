@@ -1,6 +1,8 @@
 import { createElement } from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import type { XSMBLiveResponse } from "./MysticNumberLabLiveResultsPanel";
+import { generateXSMB27ReferenceProposals } from "./XSMB27ReferenceProposalGenerator";
 import {
   XSMB27ForecastPanel,
   type XSMB27ResearchEvidenceRow,
@@ -13,6 +15,42 @@ const selectedXSMBRun: XSMB27SelectedRun = {
   regionId: "north",
   drawCount: 120,
 };
+
+const noLiveData: XSMBLiveResponse = {
+  sourceMode: "DEMO",
+  snapshot: null,
+};
+
+function liveDataForToday(): XSMBLiveResponse {
+  const values = (count: number, offset: number) =>
+    Array.from({ length: count }, (_, index) =>
+      String(offset + index).padStart(5, "0"),
+    );
+  return {
+    sourceMode: "LIVE",
+    snapshot: {
+      schemaVersion: 1,
+      source: "LIVE",
+      sourceUrl:
+        "https://api.xosovnm.net/api/live/today?region=mien-bac",
+      resultCount: 27,
+      drawDate: "2026-12-27",
+      fetchedAt: "2026-12-27T11:00:00.000Z",
+      contentHash: "sha256:" + "a".repeat(64),
+      provider: "XoSoVN",
+      results: {
+        db: values(1, 12345),
+        g1: values(1, 23456),
+        g2: values(2, 34567),
+        g3: values(6, 45670),
+        g4: values(4, 56780),
+        g5: values(6, 67890),
+        g6: values(3, 78900),
+        g7: values(4, 89000),
+      },
+    },
+  };
+}
 
 const researchRows: readonly XSMB27ResearchEvidenceRow[] = [
   {
@@ -56,13 +94,14 @@ describe("XSMB27ForecastPanel", () => {
   it("renders four separate XSMB targets and keeps metrics out of proposed numbers", () => {
     const { getByText, getAllByRole, container } = render(
       createElement(XSMB27ForecastPanel, {
+        liveData: noLiveData,
         selectedRun: selectedXSMBRun,
         sourceMode: "LOCAL",
         researchRows,
       }),
     );
 
-    expect(getByText("Kết quả dự đoán XSMB · 27 lô")).toBeTruthy();
+    expect(getByText("XSMB · 4 hạng mục số tham chiếu")).toBeTruthy();
     expect(getByText("1. Đề")).toBeTruthy();
     expect(getByText("2. 3 càng")).toBeTruthy();
     expect(getByText("3. Bạch thủ lô")).toBeTruthy();
@@ -101,15 +140,13 @@ describe("XSMB27ForecastPanel", () => {
     const proposedCells = Array.from(
       container.querySelectorAll('[data-field="proposed-number"]'),
     );
-    expect(proposedCells.length).toBe(36);
+    expect(proposedCells.length).toBe(40);
     expect(
-      proposedCells.filter(
-        (cell) => cell.textContent === "Chưa phát hành dự báo",
-      ),
-    ).toHaveLength(9);
+      proposedCells.filter((cell) => cell.textContent === "CHỜ XSMB LIVE"),
+    ).toHaveLength(4);
     expect(
-      proposedCells.filter((cell) => cell.textContent === "CHƯA ĐỦ DỮ LIỆU"),
-    ).toHaveLength(27);
+      proposedCells.filter((cell) => cell.textContent === "—"),
+    ).toHaveLength(36);
     expect(
       proposedCells.every((cell) => !/\d+\.\d{3}/.test(cell.textContent ?? "")),
     ).toBe(true);
@@ -124,6 +161,7 @@ describe("XSMB27ForecastPanel", () => {
   it("shows the first-prize two-digit target only when the option is enabled", () => {
     const { getByRole, getByText, getAllByRole, queryByText } = render(
       createElement(XSMB27ForecastPanel, {
+        liveData: noLiveData,
         selectedRun: selectedXSMBRun,
         sourceMode: "DEMO",
         researchRows,
@@ -141,7 +179,7 @@ describe("XSMB27ForecastPanel", () => {
     expect(getByText("3,100 bit")).toBeTruthy();
     expect(
       getAllByRole("cell").filter((cell) =>
-        cell.textContent?.includes("DEMO · Chưa phát hành dự báo"),
+        cell.textContent?.includes("DEMO · P3 mô tả, không sinh số"),
       ).length,
     ).toBeGreaterThan(0);
   });
@@ -149,6 +187,7 @@ describe("XSMB27ForecastPanel", () => {
   it("rejects analysis evidence from a run outside the XSMB scope", () => {
     const { getByText, container, queryByText } = render(
       createElement(XSMB27ForecastPanel, {
+        liveData: noLiveData,
         selectedRun: {
           ...selectedXSMBRun,
           lotteryTypeId: "mnl-local-dev-lottery",
@@ -168,13 +207,17 @@ describe("XSMB27ForecastPanel", () => {
       container.querySelectorAll('[data-field="proposed-number"]'),
     );
     expect(
-      proposedCells.every((cell) => cell.textContent === "CHƯA ĐỦ DỮ LIỆU"),
-    ).toBe(true);
+      proposedCells.filter((cell) => cell.textContent === "CHỜ XSMB LIVE"),
+    ).toHaveLength(1);
+    expect(
+      proposedCells.filter((cell) => cell.textContent === "—"),
+    ).toHaveLength(proposedCells.length - 1);
   });
 
   it("rejects a non-northern region even when the lottery type is XSMB", () => {
     const { getByText, queryByText } = render(
       createElement(XSMB27ForecastPanel, {
+        liveData: noLiveData,
         selectedRun: {
           ...selectedXSMBRun,
           regionId: "south",
@@ -195,6 +238,7 @@ describe("XSMB27ForecastPanel", () => {
   it("reports insufficient data when no run is selected", () => {
     const { getByText, container } = render(
       createElement(XSMB27ForecastPanel, {
+        liveData: noLiveData,
         selectedRun: null,
         sourceMode: "LOCAL",
         researchRows: [],
@@ -208,7 +252,48 @@ describe("XSMB27ForecastPanel", () => {
       container.querySelectorAll('[data-field="proposed-number"]'),
     );
     expect(
-      proposedCells.every((cell) => cell.textContent === "CHƯA ĐỦ DỮ LIỆU"),
-    ).toBe(true);
+      proposedCells.filter((cell) => cell.textContent === "CHỜ XSMB LIVE"),
+    ).toHaveLength(1);
+    expect(
+      proposedCells.filter((cell) => cell.textContent === "—"),
+    ).toHaveLength(proposedCells.length - 1);
+  });
+
+  it("renders all four generated numbers only from a current validated LIVE snapshot", () => {
+    const liveData = liveDataForToday();
+    const now = new Date("2026-12-27T12:00:00.000Z");
+    const generated = generateXSMB27ReferenceProposals(liveData, now);
+    expect(generated.status).toBe("ready");
+    if (generated.status !== "ready") return;
+
+    const { container } = render(
+      createElement(XSMB27ForecastPanel, {
+        liveData,
+        now,
+        selectedRun: selectedXSMBRun,
+        sourceMode: "PRODUCTION",
+        researchRows,
+      }),
+    );
+    const proposalCells = Array.from(
+      container.querySelectorAll(
+        'tr[data-method-id="uniform-reference"] [data-field="proposed-number"]',
+      ),
+      (cell) => cell.textContent,
+    );
+    expect(proposalCells).toEqual([
+      generated.proposals.values.de,
+      generated.proposals.values.threeCang,
+      generated.proposals.values.bachThu,
+      generated.proposals.values.songThu.join(" · "),
+    ]);
+    expect(proposalCells[0]).toMatch(/^\\d{2}$/);
+    expect(proposalCells[1]).toMatch(/^\\d{3}$/);
+    expect(proposalCells[2]).toMatch(/^\\d{2}$/);
+    expect(proposalCells[3]).toMatch(/^\\d{2} · \\d{2}$/);
+    expect(container.textContent).toContain(
+      "mẫu tham chiếu ngẫu nhiên, không phải dự báo",
+    );
+    expect(container.textContent).not.toContain("Chưa phát hành dự báo");
   });
 });
