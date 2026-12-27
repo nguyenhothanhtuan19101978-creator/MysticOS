@@ -268,12 +268,14 @@ function ResultTable({
   target,
   selectedRun,
   environmentMode,
+  sourceMode,
   researchRows,
   proposalGeneration,
 }: {
   readonly target: ForecastTarget;
   readonly selectedRun: XSMB27SelectedRun | null;
   readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
+  readonly sourceMode: XSMBLiveResponse["sourceMode"];
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
   readonly proposalGeneration: XSMB27ProposalGeneration;
 }) {
@@ -342,10 +344,10 @@ function ResultTable({
                 : !selectedRun
                   ? "CHƯA ĐỦ DỮ LIỆU"
                   : !scopeIsXSMB
-                    ? environmentMode + " · scope không phải XSMB"
+                    ? sourceMode + " · scope không phải XSMB"
                     : canDisplayP3Metric
-                      ? environmentMode + " · P3 mô tả, không sinh số"
-                      : environmentMode + " · CHƯA ĐỦ DỮ LIỆU";
+                      ? sourceMode + " · P3 mô tả, không sinh số"
+                      : sourceMode + " · CHƯA ĐỦ DỮ LIỆU";
 
               return (
                 <tr key={method.id} data-method-id={method.id}>
@@ -422,6 +424,16 @@ export function XSMB27ForecastPanel({
           snapshot LIVE hiện tại. Đây không phải dự báo, phân phối xác suất hay
           khuyến nghị đặt cược; các chỉ số P3 không tham gia sinh số.
         </p>
+        <div style={{ ...mutedStyle, marginTop: 5 }}>
+          Môi trường: {environmentMode}
+        </div>
+        <div
+          role="status"
+          aria-label="Nguồn dữ liệu XSMB"
+          style={{ ...mutedStyle, marginTop: 3 }}
+        >
+          Nguồn dữ liệu XSMB: {liveData.sourceMode}
+        </div>
         {selectedRun ? (
           <div style={{ ...mutedStyle, marginTop: 5 }}>
             Run: {selectedRun.experimentId} · Scope: {selectedRun.lotteryTypeId}{" "}
@@ -445,6 +457,7 @@ export function XSMB27ForecastPanel({
         target={SPECIAL_TWO_DIGIT_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
+        sourceMode={liveData.sourceMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -475,6 +488,7 @@ export function XSMB27ForecastPanel({
               target={FIRST_TWO_DIGIT_TARGET}
               selectedRun={selectedRun}
               environmentMode={environmentMode}
+              sourceMode={liveData.sourceMode}
               researchRows={researchRows}
               proposalGeneration={proposalGeneration}
             />
@@ -486,6 +500,7 @@ export function XSMB27ForecastPanel({
         target={THREE_DIGIT_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
+        sourceMode={liveData.sourceMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -494,6 +509,7 @@ export function XSMB27ForecastPanel({
         target={SINGLE_LO_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
+        sourceMode={liveData.sourceMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
@@ -502,6 +518,7 @@ export function XSMB27ForecastPanel({
         target={DOUBLE_LO_TARGET}
         selectedRun={selectedRun}
         environmentMode={environmentMode}
+        sourceMode={liveData.sourceMode}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
       />
