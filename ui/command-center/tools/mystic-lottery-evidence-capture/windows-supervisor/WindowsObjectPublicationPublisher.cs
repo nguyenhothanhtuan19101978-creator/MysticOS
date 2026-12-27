@@ -168,11 +168,17 @@ internal sealed class WindowsObjectPublicationPublisher
             {
             }
 
-            File.SetAttributes(target, FileAttributes.Normal);
-            File.WriteAllText(target, "conflicting bytes");
+            var collisionPayload = Encoding.UTF8.GetBytes("MysticOS collision fixture");
+            var collisionDigest = Convert.ToHexString(SHA256.HashData(collisionPayload)).ToLowerInvariant();
+            var collisionKey = "sha256/" + collisionDigest[..2] + "/" + collisionDigest;
+            var collisionShardDirectory = Path.Combine(root, "sha256", collisionDigest[..2]);
+            Directory.CreateDirectory(collisionShardDirectory);
+            var collisionTarget = Path.Combine(collisionShardDirectory, collisionDigest);
+            File.WriteAllBytes(collisionTarget,
+                Enumerable.Repeat((byte)0x58, collisionPayload.Length).ToArray());
             try
             {
-                publisher.Publish(key, contentHash, payload);
+                publisher.Publish(collisionKey, "sha256:" + collisionDigest, collisionPayload);
                 throw new InvalidOperationException("PUBLICATION_EXISTING_OBJECT_WAS_REPLACED");
             }
             catch (InvalidDataException error) when (
