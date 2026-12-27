@@ -272,9 +272,11 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
 
   let host: LotteryEvidenceCaptureProductionHost | undefined;
   let commandPipe: Socket | undefined;
+  let commandPipeRequested = false;
   try {
     const commandPipePath =
       options.workerCommandPipePath ?? process.env.MYSTICOS_WORKER_COMMAND_PIPE;
+    commandPipeRequested = Boolean(commandPipePath);
     if (commandPipePath) {
       commandPipe = await (options.connectWorkerCommandPipe ??
         connectWindowsWorkerCommandPipe)(commandPipePath);
@@ -347,14 +349,16 @@ export async function runLotteryEvidenceCaptureSupervisorEntryPoint(
     }
     return 0;
   } catch (error) {
-    try {
-      await writeJsonLine(output, {
-        protocolVersion: PROTOCOL_VERSION,
-        type: "fatal",
-        errorCode: publicFailureCode(error),
-      });
-    } catch {
-      // The parent pipe may already be closed; exit remains fail-closed.
+    if (commandPipe || !commandPipeRequested) {
+      try {
+        await writeJsonLine(output, {
+          protocolVersion: PROTOCOL_VERSION,
+          type: "fatal",
+          errorCode: publicFailureCode(error),
+        });
+      } catch {
+        // The parent pipe may already be closed; exit remains fail-closed.
+      }
     }
     input.destroy();
     return 1;
