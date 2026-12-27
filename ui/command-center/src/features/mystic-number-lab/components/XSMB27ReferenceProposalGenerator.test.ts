@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
   XSMBLiveResponse,
   XSMBLiveSnapshot,
-} from "./MysticNumberLabLiveResultsPanel";
+} from "./XSMBLiveDataContract";
 import { generateXSMB27ReferenceProposals } from "./XSMB27ReferenceProposalGenerator";
 
 const now = new Date("2026-12-27T12:00:00.000Z");
