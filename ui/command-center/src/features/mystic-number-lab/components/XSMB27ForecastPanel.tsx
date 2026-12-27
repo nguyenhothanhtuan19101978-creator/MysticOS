@@ -268,14 +268,12 @@ function formatProposal(
 function ResultTable({
   target,
   selectedRun,
-  environmentMode,
   sourceMode,
   researchRows,
   proposalGeneration,
 }: {
   readonly target: ForecastTarget;
   readonly selectedRun: XSMB27SelectedRun | null;
-  readonly environmentMode: "LOCAL/DEV" | "PRODUCTION";
   readonly sourceMode: XSMBLiveResponse["sourceMode"] | null;
   readonly researchRows: readonly XSMB27ResearchEvidenceRow[];
   readonly proposalGeneration: XSMB27ProposalGeneration;
@@ -464,7 +462,6 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={SPECIAL_TWO_DIGIT_TARGET}
         selectedRun={selectedRun}
-        environmentMode={environmentMode}
         sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
@@ -495,7 +492,6 @@ export function XSMB27ForecastPanel({
             <ResultTable
               target={FIRST_TWO_DIGIT_TARGET}
               selectedRun={selectedRun}
-              environmentMode={environmentMode}
               sourceMode={sourceModeChecked ? liveData.sourceMode : null}
               researchRows={researchRows}
               proposalGeneration={proposalGeneration}
@@ -507,7 +503,6 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={THREE_DIGIT_TARGET}
         selectedRun={selectedRun}
-        environmentMode={environmentMode}
         sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
@@ -516,7 +511,6 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={SINGLE_LO_TARGET}
         selectedRun={selectedRun}
-        environmentMode={environmentMode}
         sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
@@ -525,7 +519,6 @@ export function XSMB27ForecastPanel({
       <ResultTable
         target={DOUBLE_LO_TARGET}
         selectedRun={selectedRun}
-        environmentMode={environmentMode}
         sourceMode={sourceModeChecked ? liveData.sourceMode : null}
         researchRows={researchRows}
         proposalGeneration={proposalGeneration}
