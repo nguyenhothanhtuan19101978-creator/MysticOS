@@ -1,7 +1,7 @@
 import type {
   XSMBLiveResponse,
   XSMBLiveSnapshot,
-} from "./MysticNumberLabLiveResultsPanel";
+} from "./XSMBLiveDataContract";
 
 const GENERATOR_ID = "xsmb-uniform-reference-v1" as const;
 const GENERATOR_VERSION = "1.0.0" as const;
