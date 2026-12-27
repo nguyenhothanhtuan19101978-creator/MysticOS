@@ -182,10 +182,11 @@ internal sealed class WindowsObjectPublicationPublisher
             var collisionDigest = Convert.ToHexString(SHA256.HashData(collisionPayload)).ToLowerInvariant();
             var collisionKey = "sha256/" + collisionDigest[..2] + "/" + collisionDigest;
             var collisionShardDirectory = Path.Combine(root, "sha256", collisionDigest[..2]);
-            Directory.CreateDirectory(collisionShardDirectory);
             var collisionTarget = Path.Combine(collisionShardDirectory, collisionDigest);
             File.WriteAllBytes(collisionTarget,
                 Enumerable.Repeat((byte)0x58, collisionPayload.Length).ToArray());
+            FileSystemAclExtensions.SetAccessControl(
+                new FileInfo(collisionTarget), publisher.CreatePublishedObjectSecurity());
             try
             {
                 publisher.Publish(collisionKey, "sha256:" + collisionDigest, collisionPayload);
