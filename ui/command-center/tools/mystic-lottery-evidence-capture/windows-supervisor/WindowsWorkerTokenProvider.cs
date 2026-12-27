@@ -618,80 +618,13 @@ internal static class WindowsWorkerTokenProvider
 
     private static SafeKernelHandle LogonWorker()
     {
-        IntPtr policy = IntPtr.Zero;
-        IntPtr secretHandle = IntPtr.Zero;
-        IntPtr secretValue = IntPtr.Zero;
+        var passwordBytes = WindowsWorkerCredentialStore.ReadPasswordBytes();
         IntPtr password = IntPtr.Zero;
-        var passwordLength = 0;
         try
         {
-            var attributes = new LsaObjectAttributes
-            {
-                Length = Marshal.SizeOf<LsaObjectAttributes>()
-            };
-            // The policy handle is only an RPC context. LsaOpenSecret performs the
-            // access check against the secret object's DACL, so request no policy rights.
-            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes, 0, out policy);
-            ThrowLsaStatus(status, "LsaOpenPolicy");
-
-            var keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
-            try
-            {
-                var key = new LsaUnicodeString
-                {
-                    Buffer = keyPointer,
-                    Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
-                    MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
-                };
-                status = Native.LsaOpenSecret(policy, ref key, SecretQueryValue, out secretHandle);
-                ThrowLsaStatus(status, "LsaOpenSecret");
-                var secretOpenContext =
-                    $"LSA_OPEN_SECRET_STATUS=0x{unchecked((uint)status):X8}; " +
-                    $"LSA_SECRET_REQUESTED_ACCESS=0x{SecretQueryValue:X8}; " +
-                    $"LSA_SECRET_HANDLE_NONZERO={secretHandle != IntPtr.Zero}";
-                if (secretHandle == IntPtr.Zero)
-                    throw new UnauthorizedAccessException(
-                        "LSA_OPEN_SECRET_RETURNED_NULL_HANDLE; " + secretOpenContext);
-
-                status = Native.LsaQuerySecret(
-                    secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                var queryContext = secretOpenContext;
-                if (status != 0)
-                    queryContext += "; " + ProbeMaximumAllowedSecretQuery(policy, ref key) +
-                        "; " + ProbeSecretSetValueOpen(policy, ref key);
-                ThrowLsaStatus(status, "LsaQuerySecret", queryContext);
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(keyPointer);
-            }
-
-            if (secretValue == IntPtr.Zero)
-                throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_EMPTY");
-
-            var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
-            passwordLength = value.Length;
-            if (value.Buffer == IntPtr.Zero || passwordLength == 0 ||
-                (passwordLength & 1) != 0 || passwordLength > 4096)
-                throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
-            for (var index = 0; index < passwordLength; index += sizeof(char))
-            {
-                if (Marshal.ReadInt16(value.Buffer, index) == 0)
-                    throw new UnauthorizedAccessException("WORKER_CREDENTIAL_SECRET_INVALID");
-            }
-
-            password = Marshal.AllocHGlobal(passwordLength + sizeof(char));
-            var passwordBytes = new byte[passwordLength];
-            try
-            {
-                Marshal.Copy(value.Buffer, passwordBytes, 0, passwordLength);
-                Marshal.Copy(passwordBytes, 0, password, passwordLength);
-                Marshal.WriteInt16(password, passwordLength, 0);
-            }
-            finally
-            {
-                CryptographicOperations.ZeroMemory(passwordBytes);
-            }
+            password = Marshal.AllocHGlobal(passwordBytes.Length + sizeof(char));
+            Marshal.Copy(passwordBytes, 0, password, passwordBytes.Length);
+            Marshal.WriteInt16(password, passwordBytes.Length, 0);
 
             if (!Native.LogonUserW(WorkerAccount, ".", password,
                     Logon32LogonBatch, Logon32ProviderDefault, out var token))
@@ -704,23 +637,10 @@ internal static class WindowsWorkerTokenProvider
         {
             if (password != IntPtr.Zero)
             {
-                ZeroMemory(password, passwordLength + sizeof(char));
+                ZeroMemory(password, passwordBytes.Length + sizeof(char));
                 Marshal.FreeHGlobal(password);
             }
-
-            if (secretValue != IntPtr.Zero)
-            {
-                var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
-                if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
-                    value.Length <= 4096 && (value.Length & 1) == 0)
-                    ZeroMemory(value.Buffer, value.Length);
-                _ = Native.LsaFreeMemory(secretValue);
-            }
-
-            if (secretHandle != IntPtr.Zero)
-                _ = Native.LsaClose(secretHandle);
-            if (policy != IntPtr.Zero)
-                _ = Native.LsaClose(policy);
+            CryptographicOperations.ZeroMemory(passwordBytes);
         }
     }
 
