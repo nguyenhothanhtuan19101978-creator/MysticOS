@@ -763,3 +763,25 @@ The smoke initially rejected the descriptor because `PipeAccessRule` adds `Synch
 **Next engineering constraint:** before wiring the control channel into ServiceMain, close the protocol/lifecycle ownership detail: the contract requires a service-SID-only server and same-process client, while the Node worker runs under the distinct Worker SID and communicates via inherited stdio / its separate WorkerCommand pipe. Do not let Node connect to the service-only control endpoint, broaden its DACL, or merge control, WorkerCommand and publication protocols. Define the exact in-process role of the control stream and how existing health/capture JSONL requests enter and leave it, then implement the caller/dispatcher and tests.
 
 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No service, LSA secret, Trust material, object shards or live capture were provisioned by this smoke.
+
+
+
+## P1-A2 control protocol validator smoke — M1 — 2026-12-27
+
+Operator supplied the M1 result after fast-forward to source commit `03cb8a07ca95c2d65dfd1bbc2e4229b6e16a40cd`:
+
+- Release build: **PASS**, 0 warnings, 0 errors.
+- `SUPERVISOR_CONTROL_PROTOCOL_REQUEST_SHAPES=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_REJECTIONS=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_READY_VALIDATION=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_RESPONSE_CORRELATION=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_JSONL_BOUNDS=PASS`.
+- `SUPERVISOR_CONTROL_PROTOCOL_SESSION_LIMITS=PASS`.
+- Marker: `P1_A2_CONTROL_PROTOCOL_BUILD_AND_SMOKE=PASS`.
+- PowerShell session retained.
+
+This executes the native protocol's synthetic validator/framing/session smoke. It does **not** call `RunRelayAsync`, create a live control pipe pair, connect the WorkerCommand server, launch Node, consume a real Node ready frame, exercise request/response streaming across the two transports, or test EOF/STOP drain.
+
+The relay and protocol source are present on `main`, but the service lifecycle still does not invoke them. The ready-frame digest and schema expectations still need an independently trusted source: the current signed deployment manifest pins Node, bundle and config hashes but does not pin coordinator schema version or participant-manifest digest. The standard-handle/diagnostic disposition and pre-WorkerCommand startup failure path are also unresolved.
+
+Do not treat this smoke as live broker/relay acceptance. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No service install/start, LSA secret, Trust provisioning, object-shard provisioning or live capture occurred in this verification.
