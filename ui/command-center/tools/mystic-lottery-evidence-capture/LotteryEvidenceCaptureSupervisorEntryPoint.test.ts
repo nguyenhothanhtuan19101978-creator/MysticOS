@@ -220,6 +220,7 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     await expect(
       runLotteryEvidenceCaptureSupervisorEntryPoint({
         args: ["--config", "unused-config.json"],
+        workerCommandPipePath: "",
         input,
       }),
     ).resolves.toBe(1);
