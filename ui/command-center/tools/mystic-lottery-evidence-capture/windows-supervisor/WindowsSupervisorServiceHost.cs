@@ -58,7 +58,7 @@ public static class WindowsSupervisorServiceHost
         try
         {
             var identity = WindowsIdentity.GetCurrent().Name;
-            if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
+            if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
             stage = "deployment-trust-verification";
@@ -72,7 +72,6 @@ public static class WindowsSupervisorServiceHost
                 Console.Error.WriteLine($"WINDOWS_SUPERVISOR_TOKEN_PREFLIGHT=FAIL:{tokenPreflight.ErrorCode}");
                 throw new UnauthorizedAccessException(tokenPreflight.ErrorCode);
             }
-
             Console.WriteLine("WINDOWS_SUPERVISOR_TOKEN_PREFLIGHT=PASS");
 
             stage = "worker-token-acquisition";
@@ -99,15 +98,163 @@ public static class WindowsSupervisorServiceHost
             if (!session.VerifyContainmentPolicy())
                 throw new InvalidOperationException("The supervisor Job Object policy is not compliant.");
 
-            stage = "service-running";
-            SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
-            StopRequested.WaitOne();
+            var dataRoot = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                "MysticOS", "LotteryEvidenceCapture", "Data");
+            var objectRoot = Path.Combine(dataRoot, "objects");
+            var publicationPipeName = WindowsObjectPublicationPipeServer.CreatePipeName();
+            var commandPipeName = WindowsWorkerCommandPipeServer.CreatePipeName();
+            var publicationPipePath = WindowsObjectPublicationPipeServer.CreateClientPipePath(publicationPipeName);
+            var commandPipePath = WindowsWorkerCommandPipeServer.CreateClientPipePath(commandPipeName);
 
-            stage = "service-stop";
-            SetStatus(ServiceStopPending, 0, 30_000, 1);
-            session.CloseLaunchGate();
-            session.TerminateAndObserve(TimeSpan.FromSeconds(25));
-            SetStatus(ServiceStopped, 0, 0, 0);
+            stage = "publication-endpoint-preflight";
+            using var publicationServer = new WindowsObjectPublicationPipeServer(
+                publicationPipeName, objectRoot);
+            stage = "worker-command-endpoint-preflight";
+            using var commandPipeServer = new WindowsWorkerCommandPipeServer(commandPipeName);
+            using var environmentBlock = WindowsWorkerEnvironmentBlock.Create(
+                publicationPipePath, commandPipePath);
+
+            stage = "worker-launch";
+            var workerArguments = QuoteArgument(deploymentManifest.WorkerBundlePath) +
+                " --config " + QuoteArgument(deploymentManifest.ConfigPath);
+            var worker = session.LaunchSuspendedThenResume(
+                deploymentManifest.NodeExecutablePath,
+                workerArguments,
+                deploymentManifest.WorkingDirectory,
+                workerToken,
+                environmentBlock);
+            Console.WriteLine($"WINDOWS_WORKER_PROCESS_ADMITTED=PASS:{worker.ProcessId}");
+
+            using var startupStop = new CancellationTokenSource();
+            using var stopRegistration = ThreadPool.RegisterWaitForSingleObject(
+                StopRequested, (_, _) => startupStop.Cancel(), null, Timeout.Infinite, executeOnlyOnce: true);
+            using var publicationStop = new CancellationTokenSource();
+            var publicationTask = publicationServer.RunAsync(worker, publicationStop.Token);
+            System.IO.Pipes.NamedPipeServerStream? workerCommand = null;
+            WindowsSupervisorControlPipeServer? controlServer = null;
+            WindowsSupervisorControlPipeConnection? controlConnection = null;
+            WindowsSupervisorControlClient? controlClient = null;
+            Task? relayTask = null;
+            var workerFenced = false;
+
+            try
+            {
+                stage = "worker-command-authenticated-connect";
+                workerCommand = await commandPipeServer.WaitForWorkerConnectionAsync(
+                    worker, startupStop.Token).WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token)
+                    .ConfigureAwait(false);
+                Console.WriteLine("WINDOWS_WORKER_COMMAND_AUTHENTICATION=PASS");
+
+                stage = "supervisor-control-loopback";
+                controlServer = new WindowsSupervisorControlPipeServer();
+                controlConnection = await controlServer.ConnectLoopbackAsync(startupStop.Token)
+                    .ConfigureAwait(false);
+                var readyValidated = new TaskCompletionSource(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+
+                stage = "worker-ready-and-control-relay";
+                relayTask = WindowsSupervisorControlPipeProtocol.RunRelayAsync(
+                    controlConnection,
+                    workerCommand,
+                    worker.ProcessId,
+                    deploymentManifest,
+                    CancellationToken.None,
+                    () => readyValidated.TrySetResult());
+                var firstCompletion = await Task.WhenAny(readyValidated.Task, relayTask)
+                    .WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token).ConfigureAwait(false);
+                if (firstCompletion != readyValidated.Task)
+                    await relayTask.ConfigureAwait(false);
+                await readyValidated.Task.WaitAsync(TimeSpan.FromSeconds(30), startupStop.Token)
+                    .ConfigureAwait(false);
+                Console.WriteLine("WINDOWS_WORKER_READY_VALIDATION=PASS");
+
+                controlClient = new WindowsSupervisorControlClient(controlConnection);
+                ControlClient = controlClient;
+                stage = "service-running";
+                SetStatus(ServiceRunning, ServiceAcceptStop | ServiceAcceptShutdown, 0, 0);
+
+                var stopTask = Task.Run(() => StopRequested.WaitOne());
+                var runtimeCompletion = await Task.WhenAny(
+                    stopTask, relayTask, publicationTask).ConfigureAwait(false);
+                if (runtimeCompletion != stopTask)
+                {
+                    await runtimeCompletion.ConfigureAwait(false);
+                    throw new InvalidOperationException("A worker service channel ended before STOP.");
+                }
+
+                stage = "service-stop";
+                SetStatus(ServiceStopPending, 0, 30_000, 1);
+                session.CloseLaunchGate();
+
+                stage = "control-admission-drain";
+                var controlDrained = await controlClient.CloseAdmissionAndDrainAsync(
+                    TimeSpan.FromSeconds(25)).ConfigureAwait(false);
+                if (!controlDrained)
+                {
+                    workerFenced = true;
+                    Console.Error.WriteLine("WINDOWS_CONTROL_DRAIN=TIMEOUT");
+                }
+                else
+                {
+                    await relayTask.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                    Console.WriteLine("WINDOWS_CONTROL_RELAY_EOF=PASS");
+                    stage = "worker-command-eof";
+                    workerCommand.Dispose();
+                    workerCommand = null;
+                    stage = "worker-process-graceful-exit";
+                    if (!session.WaitForProcessExit(worker, TimeSpan.FromSeconds(25)))
+                    {
+                        workerFenced = true;
+                        Console.Error.WriteLine("WINDOWS_WORKER_GRACEFUL_EXIT=TIMEOUT");
+                    }
+                    else
+                    {
+                        Console.WriteLine("WINDOWS_WORKER_GRACEFUL_EXIT=PASS");
+                    }
+                }
+
+                if (workerFenced)
+                {
+                    stage = "worker-job-fence";
+                    workerCommand?.Dispose();
+                    workerCommand = null;
+                    session.TerminateAndObserve(TimeSpan.FromSeconds(25));
+                    Console.Error.WriteLine("WINDOWS_WORKER_DRAIN=FORCED_JOB_FENCE");
+                }
+
+                stage = "publication-drain";
+                publicationStop.Cancel();
+                await publicationTask.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                Console.WriteLine("WINDOWS_PUBLICATION_LOOP_STOPPED=PASS");
+                if (workerFenced)
+                    Console.Error.WriteLine("WINDOWS_SUPERVISOR_DRAIN=INCOMPLETE");
+                else
+                    Console.WriteLine("WINDOWS_SUPERVISOR_DRAIN=PASS");
+                SetStatus(ServiceStopped, 0, 0, workerFenced ? 1u : 0u);
+            }
+            finally
+            {
+                ControlClient = null;
+                if (controlClient is not null)
+                    await controlClient.CloseAdmissionAndDrainAsync(TimeSpan.FromSeconds(2))
+                        .ConfigureAwait(false);
+                controlClient?.Dispose();
+                controlConnection?.Dispose();
+                controlServer?.Dispose();
+                workerCommand?.Dispose();
+                publicationStop.Cancel();
+                try
+                {
+                    await publicationTask.WaitAsync(TimeSpan.FromSeconds(10)).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException) { }
+                if (!session.WaitForProcessExit(worker, TimeSpan.Zero))
+                {
+                    session.CloseLaunchGate();
+                    session.TerminateAndObserve(TimeSpan.FromSeconds(25));
+                }
+            }
         }
         catch (Exception error)
         {
@@ -124,6 +271,15 @@ public static class WindowsSupervisorServiceHost
                     statusError);
             }
         }
+    }
+
+    internal static WindowsSupervisorControlClient? ControlClient { get; private set; }
+
+    private static string QuoteArgument(string value)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        return "\"" + value.Replace("\\", "\\\\", StringComparison.Ordinal)
+            .Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
     }
 
     private static void TryWriteStartupDiagnostic(string directory, string stage, Exception error)
