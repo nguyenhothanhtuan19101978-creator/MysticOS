@@ -137,9 +137,9 @@ internal sealed class WindowsSupervisorControlClient : IDisposable
         await dispatchGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
             if (Volatile.Read(ref accepting) == 0)
                 throw new InvalidOperationException("SUPERVISOR_CONTROL_ADMISSION_CLOSED");
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 
             var frame = JsonSerializer.SerializeToUtf8Bytes(request);
             if (frame.Length == 0 || frame.Length > WindowsSupervisorControlPipeProtocol.MaximumFrameBytes ||
