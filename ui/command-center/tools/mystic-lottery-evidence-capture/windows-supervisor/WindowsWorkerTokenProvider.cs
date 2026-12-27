@@ -352,9 +352,16 @@ internal static class WindowsWorkerTokenProvider
                 };
                 status = Native.LsaOpenSecret(policy, ref key, SecretQueryValue, out secretHandle);
                 ThrowLsaStatus(status, "LsaOpenSecret");
+                var secretOpenContext =
+                    $"LSA_OPEN_SECRET_STATUS=0x{unchecked((uint)status):X8}; " +
+                    $"LSA_SECRET_REQUESTED_ACCESS=0x{SecretQueryValue:X8}; " +
+                    $"LSA_SECRET_HANDLE_NONZERO={secretHandle != IntPtr.Zero}";
+                if (secretHandle == IntPtr.Zero)
+                    throw new UnauthorizedAccessException(
+                        "LSA_OPEN_SECRET_RETURNED_NULL_HANDLE; " + secretOpenContext);
                 status = Native.LsaQuerySecret(
                     secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
-                ThrowLsaStatus(status, "LsaQuerySecret");
+                ThrowLsaStatus(status, "LsaQuerySecret", secretOpenContext);
             }
             finally
             {
@@ -673,7 +680,7 @@ internal static class WindowsWorkerTokenProvider
         return buffer;
     }
 
-    private static void ThrowLsaStatus(int status, string operation)
+    private static void ThrowLsaStatus(int status, string operation, string? operationContext = null)
     {
         if (status == 0) return;
         var error = Native.LsaNtStatusToWinError(status);
@@ -696,10 +703,13 @@ internal static class WindowsWorkerTokenProvider
                     }
                 }
             }
+            var userSidIsServiceSid =
+                StringComparer.Ordinal.Equals(identity.User?.Value, serviceSid.Value);
             tokenContext =
                 $"TOKEN_NAME={identity.Name}; TOKEN_USER_SID={identity.User?.Value ?? "none"}; " +
                 $"SUPERVISOR_SERVICE_SID={serviceSid.Value}; " +
-                $"SUPERVISOR_SERVICE_SID_PRESENT={serviceSidPresent}";
+                $"TOKEN_USER_IS_SUPERVISOR_SERVICE_SID={userSidIsServiceSid}; " +
+                $"SUPERVISOR_SERVICE_SID_GROUP_PRESENT={serviceSidPresent}";
         }
         catch (Exception diagnosticError)
         {
@@ -709,7 +719,7 @@ internal static class WindowsWorkerTokenProvider
         throw new Win32Exception(
             unchecked((int)error),
             $"{operation} failed. NTSTATUS=0x{unchecked((uint)status):X8}; " +
-            $"WIN32_ERROR={error}; {tokenContext}");
+            $"WIN32_ERROR={error}; {operationContext ?? "OPERATION_CONTEXT=NONE"}; {tokenContext}");
     }
 
     private static void ZeroMemory(IntPtr address, int length)
