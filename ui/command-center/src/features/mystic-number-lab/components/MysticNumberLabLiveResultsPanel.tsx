@@ -127,7 +127,7 @@ export function MysticNumberLabLiveResultsPanel({
           {sourceMode === "LIVE"
             ? "· API mới nhất đã qua kiểm tra cấu trúc"
             : sourceMode === "LOCAL"
-              ? "· XSMBLiveSnapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
+              ? "· Snapshot local gần nhất; collector có thể đã lỗi hoặc dữ liệu đã cũ"
               : "· Chưa có snapshot local hợp lệ"}
         </div>
         {snapshot && (
