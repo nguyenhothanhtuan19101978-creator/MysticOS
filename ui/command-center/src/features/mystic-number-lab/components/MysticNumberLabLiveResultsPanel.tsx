@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 
 export type XSMBLiveSourceMode = "LIVE" | "LOCAL" | "DEMO";
-export type XSMBXSMBTierId = "db" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7";
-export interface XSMBLiveXSMBLiveSnapshot {
+export type XSMBTierId = "db" | "g1" | "g2" | "g3" | "g4" | "g5" | "g6" | "g7";
+export interface XSMBLiveSnapshot {
   readonly schemaVersion: 1;
   readonly source: "LIVE";
   readonly sourceUrl: string;
@@ -11,14 +11,14 @@ export interface XSMBLiveXSMBLiveSnapshot {
   readonly fetchedAt: string;
   readonly contentHash: string;
   readonly provider: "XoSoVN";
-  readonly results: Readonly<Record<XSMBXSMBTierId, readonly string[]>>;
+  readonly results: Readonly<Record<XSMBTierId, readonly string[]>>;
 }
-export interface XSMBXSMBLiveResponse {
+export interface XSMBLiveResponse {
   readonly sourceMode: XSMBLiveSourceMode;
-  readonly snapshot: XSMBLiveXSMBLiveSnapshot | null;
+  readonly snapshot: XSMBLiveSnapshot | null;
 }
 export interface MysticNumberLabLiveResultsPanelProps {
-  readonly onDataChange?: (data: XSMBXSMBLiveResponse) => void;
+  readonly onDataChange?: (data: XSMBLiveResponse) => void;
 }
 const TIER_LABELS: readonly { id: XSMBTierId; label: string }[] = [
   { id: "db", label: "Đặc biệt" },
