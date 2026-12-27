@@ -120,6 +120,92 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+    internal static int RunCredentialSecretInteropProbe()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Console.Error.WriteLine("WORKER_LSA_SECRET_INTEROP_PROBE=UNSUPPORTED_PLATFORM");
+            return 3;
+        }
+
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr secretValue = IntPtr.Zero;
+        IntPtr keyPointer = IntPtr.Zero;
+        try
+        {
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var status = Native.LsaOpenPolicy(IntPtr.Zero, ref attributes, 0, out policy);
+            Console.WriteLine($"LSA_INTEROP_POLICY_OPEN_STATUS=0x{unchecked((uint)status):X8}");
+            if (status != 0 || policy == IntPtr.Zero)
+                return 1;
+
+            keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            var key = new LsaUnicodeString
+            {
+                Buffer = keyPointer,
+                Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+            };
+            status = Native.LsaOpenSecret(policy, ref key, SecretQueryValue, out secretHandle);
+            Console.WriteLine(
+                $"LSA_INTEROP_SECRET_OPEN_STATUS=0x{unchecked((uint)status):X8}; " +
+                $"HANDLE_NONZERO={secretHandle != IntPtr.Zero}");
+            if (status != 0 || secretHandle == IntPtr.Zero)
+                return 1;
+
+            status = Native.LsaQuerySecret(
+                secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            Console.WriteLine(
+                $"LSA_INTEROP_SECRET_QUERY_STATUS=0x{unchecked((uint)status):X8}; " +
+                $"VALUE_POINTER_NONZERO={secretValue != IntPtr.Zero}");
+            if (status != 0 || secretValue == IntPtr.Zero)
+                return 1;
+
+            var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
+            if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                value.Length <= 4096 && (value.Length & 1) == 0)
+                ZeroMemory(value.Buffer, value.Length);
+
+            Console.WriteLine("WORKER_LSA_SECRET_INTEROP_PROBE=PASS");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine(
+                $"WORKER_LSA_SECRET_INTEROP_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (secretValue != IntPtr.Zero)
+            {
+                try
+                {
+                    var value = Marshal.PtrToStructure<LsaUnicodeString>(secretValue);
+                    if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                        value.Length <= 4096 && (value.Length & 1) == 0)
+                        ZeroMemory(value.Buffer, value.Length);
+                }
+                catch
+                {
+                    // Cleanup must not replace the diagnostic result.
+                }
+
+                _ = Native.LsaFreeMemory(secretValue);
+            }
+            if (keyPointer != IntPtr.Zero)
+                Marshal.FreeHGlobal(keyPointer);
+            if (secretHandle != IntPtr.Zero)
+                _ = Native.LsaClose(secretHandle);
+            if (policy != IntPtr.Zero)
+                _ = Native.LsaClose(policy);
+        }
+    }
+
     internal static int RunWorkerTokenPolicySmoke()
     {
         if (!OperatingSystem.IsWindows())
