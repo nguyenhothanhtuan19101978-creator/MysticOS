@@ -17,7 +17,7 @@ const selectedXSMBRun: XSMB27SelectedRun = {
 };
 
 const noLiveData: XSMBLiveResponse = {
-  environmentMode: "LOCAL/DEV",
+  sourceMode: "DEMO",
   snapshot: null,
 };
 
