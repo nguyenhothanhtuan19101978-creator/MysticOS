@@ -8,13 +8,14 @@ const MAX_SNAPSHOT_AGE_MS = 26 * 60 * 60 * 1000;
 
 export interface XSMBCollectorStatus {
   readonly status: "running" | "retrying" | "success" | "failed";
-  readonly attempt: number;
-  readonly maxAttempts: 5;
+  readonly attempt: number | null;
+  readonly maxAttempts: 5 | null;
   readonly lastAttemptAt: string;
   readonly error: string | null;
 }
 
 export function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | null {
+  const error = isRecord(value) ? value.error : undefined;
   if (
     !isRecord(value) ||
     !["running", "retrying", "success", "failed"].includes(
@@ -22,7 +23,7 @@ export function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | 
     ) ||
     typeof value.lastAttemptAt !== "string" ||
     !Number.isFinite(Date.parse(value.lastAttemptAt)) ||
-    (value.error !== null && typeof value.error !== "string")
+    (error !== null && typeof error !== "string")
   ) {
     return null;
   }
@@ -33,7 +34,7 @@ export function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | 
       attempt: null,
       maxAttempts: null,
       lastAttemptAt: value.lastAttemptAt,
-      error: value.error,
+      error,
     };
   }
   if (
