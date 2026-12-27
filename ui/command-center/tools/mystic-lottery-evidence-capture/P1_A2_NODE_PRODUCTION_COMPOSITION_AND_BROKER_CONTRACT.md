@@ -3,7 +3,7 @@
 **Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
 **Date:** 2026-12-24  
 **Production:** **BLOCKED**  
-**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. The production Data Root and its four empty zones (`control`, `state`, `audit`, `objects`) were also created under explicit authorization. Its inherited `BUILTIN\\Users: Write` ACE remains unresolved; no worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
+**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. **Latest M1 read-only audit evidence supplied 2026-12-27 supersedes the earlier zone-provisioning observation:** only the Data Root exists; `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent; zero of 256 object shards are provisioned. The Data Root is owned by `BUILTIN\Administrators`, has an unprotected DACL with five ACEs, and still inherits `BUILTIN\Users: ReadAndExecute, Write` plus `CREATOR OWNER`; no worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
 
 ## 1. Decision
 
@@ -608,3 +608,15 @@ The worker-side immutable-store adapter sends one bounded UTF-8 JSON request per
 - **M1 blocked:** source now enforces the approved pre-provisioned 256-shard layout and exact publisher DACL policy, but this is not an M1 ACL remediation. The worker account and LSA secret remain separate prerequisites; inherited BUILTIN\Users: Write remains effective on Data Root until separately remediated and audited. Do not provision the worker or start either pipe until the full ACL boundary is separately remediated and audited.
 
 Worker account provisioning, batch-logon right, LSA secret, deployment signing trust and filesystem ACL changes remain separate prerequisites. This source work does not change any M1 account, right, secret or ACL. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
+## 5.5 M1 read-only Data Root audit — 2026-12-27
+
+Latest owner-supplied M1 output for the approved path `C:\ProgramData\MysticOS\LotteryEvidenceCapture` reports:
+
+- Data Root exists; owner `BUILTIN\Administrators`; DACL is not protected; no reparse point; five ACEs.
+- Inherited broad ACEs include `CREATOR OWNER` with mask `268435456`, `BUILTIN\Users: ReadAndExecute, Synchronize`, and `BUILTIN\Users: Write`.
+- `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are all absent.
+- Object shards: `0/256`; local account `MysticOSLotteryWorker`: absent.
+
+This evidence supersedes the prior top-level statement that four empty child zones had been created. It is a read-only inventory only; it does not establish ACL effective access for any prospective Worker token or Supervisor service token. The existing broad inherited write ACE is an explicit blocker because the approved Worker token includes `BUILTIN\Users`. Do not create zones, start the publication pipe, provision the Worker account or grant logon rights until the Data Root DACL has been remediated under separate authorization and verified with effective-access tests. Trust absence independently prevents service trust loading.
+
+No ACL, directory, account, user right or secret was changed by this audit.
