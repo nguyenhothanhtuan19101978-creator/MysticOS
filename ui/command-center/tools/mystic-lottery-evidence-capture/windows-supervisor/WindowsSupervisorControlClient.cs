@@ -1,3 +1,5 @@
+using System.IO.Pipes;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -42,6 +44,89 @@ internal sealed class WindowsSupervisorControlClient : IDisposable
         CancellationToken cancellationToken = default) =>
         SendAsync(new { protocolVersion = ProtocolVersion, requestId, type = "xosomb.capture",
             captureAttemptId, input }, requestId, cancellationToken);
+
+    internal static int RunSmoke()
+    {
+        RunSmokeAsync().GetAwaiter().GetResult();
+        Console.WriteLine("SUPERVISOR_CONTROL_CLIENT_ACTIVE_REQUEST_DRAIN=PASS");
+        Console.WriteLine("SUPERVISOR_CONTROL_CLIENT_ADMISSION_CLOSE=PASS");
+        return 0;
+    }
+
+    private static async Task RunSmokeAsync()
+    {
+        var pipeName = "MysticOS.ControlClient.Smoke." + Guid.NewGuid().ToString("N");
+        using var server = new NamedPipeServerStream(
+            pipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+        using var clientStream = new NamedPipeClientStream(
+            ".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+        var acceptTask = server.WaitForConnectionAsync();
+        await clientStream.ConnectAsync().ConfigureAwait(false);
+        await acceptTask.ConfigureAwait(false);
+        using var connection = new WindowsSupervisorControlPipeConnection(server, clientStream);
+        using var client = new WindowsSupervisorControlClient(connection);
+        using var reader = new StreamReader(server, Encoding.UTF8, false, 1024, leaveOpen: true);
+        using var writer = new StreamWriter(server, new UTF8Encoding(false), 1024, leaveOpen: true)
+        {
+            AutoFlush = true
+        };
+        var requestReceived = new TaskCompletionSource<string>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseResponse = new TaskCompletionSource<bool>(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+        var serverTask = Task.Run(async () =>
+        {
+            var line = await reader.ReadLineAsync().ConfigureAwait(false)
+                ?? throw new EndOfStreamException("CONTROL_CLIENT_SMOKE_REQUEST_MISSING");
+            using var request = JsonDocument.Parse(line);
+            var requestId = request.RootElement.GetProperty("requestId").GetString()
+                ?? throw new InvalidDataException("CONTROL_CLIENT_SMOKE_REQUEST_ID_MISSING");
+            requestReceived.TrySetResult(requestId);
+            await releaseResponse.Task.ConfigureAwait(false);
+            await writer.WriteLineAsync(JsonSerializer.Serialize(new
+            {
+                protocolVersion = ProtocolVersion,
+                requestId,
+                ok = true,
+                result = new { }
+            })).ConfigureAwait(false);
+        });
+
+        try
+        {
+            var requestTask = client.HealthAsync("drain-active-1");
+            var receivedId = await requestReceived.Task.WaitAsync(TimeSpan.FromSeconds(5))
+                .ConfigureAwait(false);
+            if (!StringComparer.Ordinal.Equals(receivedId, "drain-active-1"))
+                throw new InvalidOperationException("CONTROL_CLIENT_SMOKE_REQUEST_CORRELATION_INVALID");
+
+            var drainTask = client.CloseAdmissionAndDrainAsync(TimeSpan.FromSeconds(5));
+            await Task.Delay(25).ConfigureAwait(false);
+            if (drainTask.IsCompleted)
+                throw new InvalidOperationException("CONTROL_CLIENT_SMOKE_DRAIN_DID_NOT_WAIT_FOR_ACTIVE_REQUEST");
+
+            releaseResponse.TrySetResult(true);
+            using var response = await requestTask.WaitAsync(TimeSpan.FromSeconds(5))
+                .ConfigureAwait(false);
+            if (!await drainTask.ConfigureAwait(false))
+                throw new TimeoutException("CONTROL_CLIENT_SMOKE_DRAIN_TIMEOUT");
+            await serverTask.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
+
+            try
+            {
+                using var rejected = await client.HealthAsync("after-stop-1").ConfigureAwait(false);
+                throw new InvalidOperationException("CONTROL_CLIENT_SMOKE_ACCEPTED_AFTER_DRAIN");
+            }
+            catch (InvalidOperationException error) when (
+                StringComparer.Ordinal.Equals(error.Message, "SUPERVISOR_CONTROL_ADMISSION_CLOSED"))
+            {
+            }
+        }
+        finally
+        {
+            releaseResponse.TrySetResult(true);
+        }
+    }
 
     private async Task<JsonDocument> SendAsync<T>(
         T request, string requestId, CancellationToken cancellationToken)
