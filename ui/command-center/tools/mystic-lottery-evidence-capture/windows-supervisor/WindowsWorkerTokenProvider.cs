@@ -677,7 +677,39 @@ internal static class WindowsWorkerTokenProvider
     {
         if (status == 0) return;
         var error = Native.LsaNtStatusToWinError(status);
-        throw new Win32Exception(unchecked((int)error), operation + " failed.");
+        var tokenContext = "TOKEN_CONTEXT=UNAVAILABLE";
+        try
+        {
+            using var identity = WindowsIdentity.GetCurrent();
+            var serviceSid = (SecurityIdentifier)new NTAccount(
+                @"NT SERVICE\MysticOSSupervisor").Translate(typeof(SecurityIdentifier));
+            var serviceSidPresent = false;
+            var groups = identity.Groups;
+            if (groups != null)
+            {
+                foreach (IdentityReference group in groups)
+                {
+                    if (StringComparer.Ordinal.Equals(group.Value, serviceSid.Value))
+                    {
+                        serviceSidPresent = true;
+                        break;
+                    }
+                }
+            }
+            tokenContext =
+                $"TOKEN_NAME={identity.Name}; TOKEN_USER_SID={identity.User?.Value ?? "none"}; " +
+                $"SUPERVISOR_SERVICE_SID={serviceSid.Value}; " +
+                $"SUPERVISOR_SERVICE_SID_PRESENT={serviceSidPresent}";
+        }
+        catch (Exception diagnosticError)
+        {
+            tokenContext = $"TOKEN_CONTEXT=UNAVAILABLE:{diagnosticError.GetType().Name}";
+        }
+
+        throw new Win32Exception(
+            unchecked((int)error),
+            $"{operation} failed. NTSTATUS=0x{unchecked((uint)status):X8}; " +
+            $"WIN32_ERROR={error}; {tokenContext}");
     }
 
     private static void ZeroMemory(IntPtr address, int length)
