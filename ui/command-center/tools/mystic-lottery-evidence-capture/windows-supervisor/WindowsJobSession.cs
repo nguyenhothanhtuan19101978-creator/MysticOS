@@ -330,6 +330,8 @@ public sealed class WindowsJobSession : IDisposable
 
             var commandLine = new StringBuilder(Quote(applicationPath) +
                 (string.IsNullOrWhiteSpace(arguments) ? string.Empty : " " + arguments));
+            // Worker JSONL uses the authenticated WorkerCommand pipe; do not inherit or expose Supervisor standard handles.
+            // STARTF_USESTDHANDLES stays unset and all hStd* values remain zero.
             var startup = new StartupInfo { Size = Marshal.SizeOf<StartupInfo>() };
             var created = primaryToken is null
                 ? Native.CreateProcessW(applicationPath, commandLine, IntPtr.Zero, IntPtr.Zero,
