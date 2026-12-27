@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   isValidXSMBResults,
+  normalizeCollectorStatus,
   resolveXSMBSnapshotSourceMode,
 } from "./xsmb-live-data-vite-plugin.js";
 
@@ -23,6 +24,39 @@ describe("resolveXSMBSnapshotSourceMode", () => {
     );
     expect(resolveXSMBSnapshotSourceMode(-1, false, true)).toBe("LOCAL");
     expect(resolveXSMBSnapshotSourceMode(Number.NaN, false, true)).toBe("LOCAL");
+  });
+});
+
+describe("normalizeCollectorStatus", () => {
+  it("accepts persisted retry/failure status with attempt metadata", () => {
+    expect(
+      normalizeCollectorStatus({
+        status: "retrying",
+        attempt: 2,
+        maxAttempts: 5,
+        lastAttemptAt: "2026-12-28T06:05:00.000Z",
+        error: "source has not published the draw",
+      }),
+    ).toEqual({
+      status: "retrying",
+      attempt: 2,
+      maxAttempts: 5,
+      lastAttemptAt: "2026-12-28T06:05:00.000Z",
+      error: "source has not published the draw",
+    });
+  });
+
+  it("rejects malformed status instead of inferring a collector state", () => {
+    expect(normalizeCollectorStatus({ status: "retrying" })).toBeNull();
+    expect(
+      normalizeCollectorStatus({
+        status: "failed",
+        attempt: 6,
+        maxAttempts: 5,
+        lastAttemptAt: "invalid",
+        error: "failure",
+      }),
+    ).toBeNull();
   });
 });
 
