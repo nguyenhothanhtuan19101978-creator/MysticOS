@@ -105,6 +105,7 @@ internal sealed class WindowsObjectPublicationPublisher
         if (handle.IsInvalid)
             throw new IOException("PUBLICATION_STAGING_CREATE_FAILED", Marshal.GetExceptionForHR(
                 Marshal.GetHRForLastWin32Error()));
+        ValidateStagingObjectAcl(temporaryPath, supervisorSid);
 
         using (var stream = new FileStream(handle, FileAccess.Write, 64 * 1024, isAsync: false))
         {
@@ -195,6 +196,8 @@ internal sealed class WindowsObjectPublicationPublisher
             {
             }
 
+            Console.WriteLine("OBJECT_PUBLICATION_PREPROVISIONED_256_SHARDS=PASS");
+            Console.WriteLine("OBJECT_PUBLICATION_STAGING_DACL=PASS");
             Console.WriteLine("OBJECT_PUBLICATION_HASH_AND_KEY=PASS");
             Console.WriteLine("OBJECT_PUBLICATION_NO_OVERWRITE=PASS");
             Console.WriteLine("OBJECT_PUBLICATION_COLLISION_VERIFICATION=PASS");
@@ -249,15 +252,16 @@ internal sealed class WindowsObjectPublicationPublisher
         var security = new DirectorySecurity();
         security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
         security.AddAccessRule(new FileSystemAccessRule(
-            LocalSystem, FileSystemRights.FullControl, AccessControlType.Allow));
+            LocalSystem, FileSystemRights.FullControl | FileSystemRights.Synchronize, AccessControlType.Allow));
         security.AddAccessRule(new FileSystemAccessRule(
-            Administrators, FileSystemRights.FullControl, AccessControlType.Allow));
+            Administrators, FileSystemRights.FullControl | FileSystemRights.Synchronize, AccessControlType.Allow));
         security.AddAccessRule(new FileSystemAccessRule(
-            expectedWorkerSid, FileSystemRights.ReadAndExecute, AccessControlType.Allow));
+            expectedWorkerSid, FileSystemRights.ReadAndExecute | FileSystemRights.Synchronize, AccessControlType.Allow));
 
         var supervisorRights = FileSystemRights.Traverse |
             FileSystemRights.ReadAttributes |
-            FileSystemRights.ReadPermissions;
+            FileSystemRights.ReadPermissions |
+            FileSystemRights.Synchronize;
         if (isShard)
             supervisorRights |= FileSystemRights.CreateFiles;
 
@@ -405,7 +409,8 @@ internal sealed class WindowsObjectPublicationPublisher
             FileSystemRights.Write |
                 FileSystemRights.ReadPermissions |
                 FileSystemRights.Delete |
-                FileSystemRights.ChangePermissions,
+                FileSystemRights.ChangePermissions |
+                FileSystemRights.Synchronize,
             AccessControlType.Allow));
         security.AddAccessRule(new FileSystemAccessRule(
             OwnerRights, FileSystemRights.ReadPermissions, AccessControlType.Allow));
@@ -495,6 +500,58 @@ internal sealed class WindowsObjectPublicationPublisher
         security.AddAccessRule(new FileSystemAccessRule(
             OwnerRights, FileSystemRights.ReadPermissions, AccessControlType.Allow));
         return security;
+    }
+
+    private static void ValidateStagingObjectAcl(string path, SecurityIdentifier expectedSupervisorSid)
+    {
+        var security = FileSystemAclExtensions.GetAccessControl(
+            new FileInfo(path), AccessControlSections.Owner | AccessControlSections.Access);
+        if (!security.AreAccessRulesProtected)
+            throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_NOT_PROTECTED");
+
+        var rules = security.GetAccessRules(true, true, typeof(SecurityIdentifier));
+        if (rules.Count != 4)
+            throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_RULE_COUNT_INVALID");
+
+        var expectedSupervisorRights = FileSystemRights.Write |
+            FileSystemRights.ReadPermissions |
+            FileSystemRights.Delete |
+            FileSystemRights.ChangePermissions |
+            FileSystemRights.Synchronize;
+        var seenSystem = false;
+        var seenAdministrators = false;
+        var seenSupervisor = false;
+        var seenOwnerRights = false;
+        foreach (AuthorizationRule rule in rules)
+        {
+            if (rule is not FileSystemAccessRule access ||
+                access.AccessControlType != AccessControlType.Allow ||
+                access.IsInherited ||
+                access.InheritanceFlags != InheritanceFlags.None ||
+                access.PropagationFlags != PropagationFlags.None)
+                throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_RULE_INVALID");
+
+            var sid = access.IdentityReference as SecurityIdentifier
+                ?? throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_SID_INVALID");
+            var expectedRights = sid.Equals(LocalSystem) || sid.Equals(Administrators)
+                ? FileSystemRights.FullControl | FileSystemRights.Synchronize
+                : sid.Equals(expectedSupervisorSid)
+                    ? expectedSupervisorRights
+                    : sid.Equals(OwnerRights)
+                        ? FileSystemRights.ReadPermissions | FileSystemRights.Synchronize
+                        : (FileSystemRights)(-1);
+            if (access.FileSystemRights != expectedRights)
+                throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_RIGHTS_INVALID");
+
+            if (sid.Equals(LocalSystem) && !seenSystem) seenSystem = true;
+            else if (sid.Equals(Administrators) && !seenAdministrators) seenAdministrators = true;
+            else if (sid.Equals(expectedSupervisorSid) && !seenSupervisor) seenSupervisor = true;
+            else if (sid.Equals(OwnerRights) && !seenOwnerRights) seenOwnerRights = true;
+            else throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_PRINCIPAL_INVALID");
+        }
+
+        if (!seenSystem || !seenAdministrators || !seenSupervisor || !seenOwnerRights)
+            throw new UnauthorizedAccessException("PUBLICATION_STAGING_DACL_PRINCIPAL_MISSING");
     }
 
     private void ValidatePublishedObjectAcl(string path) =>
