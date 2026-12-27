@@ -119,8 +119,7 @@ public static class WindowsSupervisorServiceHost
                 publicationPipePath, commandPipePath);
 
             stage = "worker-launch";
-            if (StopRequested.WaitOne(0))
-                throw new OperationCanceledException("WINDOWS_SUPERVISOR_STARTUP_STOP_REQUESTED");
+            EnsureStartupNotStopped(StopRequested);
             var workerArguments = QuoteArgument(deploymentManifest.WorkerBundlePath) +
                 " --config " + QuoteArgument(deploymentManifest.ConfigPath);
             var worker = session.LaunchSuspendedThenResume(
@@ -319,6 +318,33 @@ public static class WindowsSupervisorServiceHost
     }
 
     internal static WindowsSupervisorControlClient? ControlClient { get; private set; }
+
+    private static void EnsureStartupNotStopped(WaitHandle stopSignal)
+    {
+        ArgumentNullException.ThrowIfNull(stopSignal);
+        if (stopSignal.WaitOne(0))
+            throw new OperationCanceledException("WINDOWS_SUPERVISOR_STARTUP_STOP_REQUESTED");
+    }
+
+    internal static int RunStartupStopSmoke()
+    {
+        using var running = new ManualResetEvent(false);
+        EnsureStartupNotStopped(running);
+        using var stopped = new ManualResetEvent(true);
+        try
+        {
+            EnsureStartupNotStopped(stopped);
+        }
+        catch (OperationCanceledException error) when (
+            StringComparer.Ordinal.Equals(
+                error.Message, "WINDOWS_SUPERVISOR_STARTUP_STOP_REQUESTED"))
+        {
+            Console.WriteLine("WINDOWS_SUPERVISOR_STARTUP_STOP_GUARD=PASS");
+            return 0;
+        }
+
+        throw new InvalidOperationException("WINDOWS_SUPERVISOR_STARTUP_STOP_GUARD_FAILED");
+    }
 
     private static string QuoteArgument(string value)
     {
