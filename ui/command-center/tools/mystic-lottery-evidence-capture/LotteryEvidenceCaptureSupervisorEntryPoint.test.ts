@@ -214,6 +214,30 @@ describe("LotteryEvidenceCaptureSupervisorEntryPoint", () => {
     expect(fake.executeXosombCapture).not.toHaveBeenCalled();
     expect(fake.close).toHaveBeenCalledTimes(1);
   });
+  it("does not fall back to stdio when the WorkerCommand connection fails", async () => {
+    const configPath = await createConfigFile();
+    const input = new PassThrough();
+    const output = new PassThrough();
+    const chunks: Buffer[] = [];
+    output.on("data", (chunk: Buffer | string) =>
+      chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)),
+    );
+
+    await expect(
+      runLotteryEvidenceCaptureSupervisorEntryPoint({
+        args: ["--config", configPath],
+        workerCommandPipePath: String.raw`\\.\pipe\MysticOS.LotteryEvidenceCapture.WorkerCommand.v1.0123456789abcdef`,
+        input,
+        output,
+        connectWorkerCommandPipe: async () => {
+          throw new Error("WORKER_COMMAND_PIPE_CONNECT_FAILED");
+        },
+      }),
+    ).resolves.toBe(1);
+
+    expect(chunks).toHaveLength(0);
+  });
+
   it("uses the authenticated command pipe as both protocol streams", async () => {
     const configPath = await createConfigFile();
     const chunks: Buffer[] = [];
