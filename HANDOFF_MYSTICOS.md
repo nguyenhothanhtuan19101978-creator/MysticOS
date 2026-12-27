@@ -1336,3 +1336,31 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - Historical `archive/xsmb-2026-12-27.json` was not accessed or changed. No collector launch and no Scheduled Task change were made.
 - Latest code commit on `main` at this checkpoint: `afcff618e9f7b98941a184e401b9e8a0da86b9e9`. Relevant source/test files were fetched back from `main` and checked for remaining environment-to-source label coupling.
 - Prettier, ESLint, TypeScript and Vitest were not executed against these remote commits. Do not mark local gates PASS until they are run in the project workspace.
+
+
+## Mystic Number Lab — source/environment separation local gates and main publication — 2026-12-28
+
+### M2 local verification evidence supplied by operator
+
+- Main synchronization before local checks: fast-forward from `2bca98463` to `bcd51dea5` (`origin/main`).
+- Prettier: PASS — all eight scoped Mystic Number Lab files matched formatting.
+- ESLint: PASS — zero errors; one pre-existing/non-blocking `react-hooks/exhaustive-deps` warning at `MysticNumberLabResearchWorkbench.tsx` was reported on the earlier lint run.
+- TypeScript: PASS — project build-mode typecheck completed after fixing missing Testing Library query destructuring and the NodeNext `.js` import extension in the plugin test.
+- Vitest: PASS — 5 targeted files, 23 tests passed. This includes Workbench, LiveResultsPanel, ForecastPanel, proposal generator, and Vite plugin source-classification tests.
+- The first Vitest attempt after the TypeScript repair had one stale assertion expecting `LOCAL/DEV` in a data-source status cell. The test was corrected to expect `DEMO` for the no-snapshot fixture; the rerun passed all 23 tests.
+
+### Commit and remote synchronization
+
+- Commit: `180b6f16cf68a6fb3f92003030c1a35849f0147d` — `fix: validate Mystic Number Lab source label separation`.
+- Commit contains six changed files (formatting plus test assertion/query/import and focus-ref cleanup); the other two scoped files were already unchanged after synchronization and therefore did not add new commit content.
+- `git push origin main` succeeded. Post-push fetch confirmed `LOCAL_HEAD=180b6f16cf68a6fb3f92003030c1a35849f0147d`, `REMOTE_HEAD=180b6f16cf68a6fb3f92003030c1a35849f0147d`, `REMOTE_SYNC=True`.
+- Git's LF-to-CRLF messages during `git add` were line-ending conversion warnings; they did not prevent staging, commit or push.
+
+### Current status and operational boundary
+
+- Mystic Number Lab source/environment label separation: targeted Prettier, ESLint, TypeScript and Vitest gates PASS; commit pushed and remote sync verified.
+- `LIVE` remains reserved for a snapshot passing existing schema/provenance checks, non-negative age within 26 hours, and no later failed collector attempt. Stale/failed valid snapshot is `LOCAL`; missing/invalid snapshot is `DEMO`.
+- The 16-draw Local/Dev research fixture is not an XSMB source and is not used as a fallback for live results.
+- No collector was manually launched; Scheduled Task was not modified; historical `archive/xsmb-2026-12-27.json` was not accessed or changed by these code/gate operations.
+- These code gates do not establish that a production XSMB snapshot currently exists or that the recurring scheduled collector has succeeded. Production scheduled collection remains **NOT VERIFIED**.
+- M1 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**; this M2 work does not authorize M1 account, credential, ACL, service or broker changes.
