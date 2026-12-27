@@ -43,8 +43,23 @@ describe("isValidXSMBResults", () => {
   });
 
   it("rejects five-digit values in Giải năm, sáu, and bảy", () => {
-    expect(isValidXSMBResults({ ...validResults, g5: ["01234", ...validResults.g5.slice(1)] })).toBe(false);
-    expect(isValidXSMBResults({ ...validResults, g6: ["00123", ...validResults.g6.slice(1)] })).toBe(false);
-    expect(isValidXSMBResults({ ...validResults, g7: ["00012", ...validResults.g7.slice(1)] })).toBe(false);
+    expect(
+      isValidXSMBResults({
+        ...validResults,
+        g5: ["01234", ...validResults.g5.slice(1)],
+      }),
+    ).toBe(false);
+    expect(
+      isValidXSMBResults({
+        ...validResults,
+        g6: ["00123", ...validResults.g6.slice(1)],
+      }),
+    ).toBe(false);
+    expect(
+      isValidXSMBResults({
+        ...validResults,
+        g7: ["00012", ...validResults.g7.slice(1)],
+      }),
+    ).toBe(false);
   });
 });
