@@ -120,6 +120,118 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
+
+    internal static unsafe int RunDirectNativeCredentialSecretProbe()
+    {
+        if (!OperatingSystem.IsWindows())
+            return 3;
+
+        IntPtr library = IntPtr.Zero;
+        IntPtr policy = IntPtr.Zero;
+        IntPtr secretHandle = IntPtr.Zero;
+        IntPtr secretValue = IntPtr.Zero;
+        IntPtr keyPointer = IntPtr.Zero;
+        try
+        {
+            library = NativeLibrary.Load("advapi32.dll");
+            var openPolicy = (delegate* unmanaged[Stdcall]<IntPtr, LsaObjectAttributes*, uint, IntPtr*, int>)
+                NativeLibrary.GetExport(library, "LsaOpenPolicy");
+            var openSecret = (delegate* unmanaged[Stdcall]<IntPtr, LsaUnicodeString*, uint, IntPtr*, int>)
+                NativeLibrary.GetExport(library, "LsaOpenSecret");
+            var querySecret = (delegate* unmanaged[Stdcall]<IntPtr, IntPtr*, IntPtr, IntPtr, IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaQuerySecret");
+            var close = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaClose");
+            var freeMemory = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                NativeLibrary.GetExport(library, "LsaFreeMemory");
+            var ntStatusToWinError = (delegate* unmanaged[Stdcall]<int, uint>)
+                NativeLibrary.GetExport(library, "LsaNtStatusToWinError");
+
+            var attributes = new LsaObjectAttributes
+            {
+                Length = Marshal.SizeOf<LsaObjectAttributes>()
+            };
+            var openPolicyStatus = openPolicy(IntPtr.Zero, &attributes, 0, &policy);
+            Console.WriteLine($"NATIVE_ABI_POLICY_OPEN=0x{unchecked((uint)openPolicyStatus):X8}");
+            if (openPolicyStatus != 0 || policy == IntPtr.Zero)
+                return ReportNativeLsaFailure("LsaOpenPolicy", openPolicyStatus, ntStatusToWinError);
+
+            keyPointer = Marshal.StringToHGlobalUni(CredentialSecretName);
+            var key = new LsaUnicodeString
+            {
+                Buffer = keyPointer,
+                Length = checked((ushort)(CredentialSecretName.Length * sizeof(char))),
+                MaximumLength = checked((ushort)((CredentialSecretName.Length + 1) * sizeof(char)))
+            };
+            var openSecretStatus = openSecret(policy, &key, SecretQueryValue, &secretHandle);
+            Console.WriteLine(
+                $"NATIVE_ABI_SECRET_OPEN=0x{unchecked((uint)openSecretStatus):X8}; HANDLE_NONZERO={secretHandle != IntPtr.Zero}");
+            if (openSecretStatus != 0 || secretHandle == IntPtr.Zero)
+                return ReportNativeLsaFailure("LsaOpenSecret", openSecretStatus, ntStatusToWinError);
+
+            var queryStatus = querySecret(secretHandle, &secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+            Console.WriteLine(
+                $"NATIVE_ABI_SECRET_QUERY=0x{unchecked((uint)queryStatus):X8}; VALUE_POINTER_NONZERO={secretValue != IntPtr.Zero}");
+            if (queryStatus != 0 || secretValue == IntPtr.Zero)
+                return ReportNativeLsaFailure("LsaQuerySecret", queryStatus, ntStatusToWinError);
+
+            var value = *(LsaUnicodeString*)secretValue;
+            if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                value.Length <= 4096 && (value.Length & 1) == 0)
+                ZeroMemory(value.Buffer, value.Length);
+
+            Console.WriteLine("NATIVE_ABI_SECRET_READ=PASS; VALUE_CONTENT=NOT_DISPLAYED");
+            return 0;
+        }
+        catch (Exception error)
+        {
+            Console.Error.WriteLine($"NATIVE_ABI_SECRET_PROBE=FAIL:{error.GetType().Name}:{error.Message}");
+            return 1;
+        }
+        finally
+        {
+            if (secretValue != IntPtr.Zero && library != IntPtr.Zero)
+            {
+                try
+                {
+                    var value = *(LsaUnicodeString*)secretValue;
+                    if (value.Buffer != IntPtr.Zero && value.Length > 0 &&
+                        value.Length <= 4096 && (value.Length & 1) == 0)
+                        ZeroMemory(value.Buffer, value.Length);
+                }
+                catch { }
+                var freeMemory = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                    NativeLibrary.GetExport(library, "LsaFreeMemory");
+                _ = freeMemory(secretValue);
+            }
+            if (keyPointer != IntPtr.Zero)
+                Marshal.FreeHGlobal(keyPointer);
+            if (secretHandle != IntPtr.Zero && library != IntPtr.Zero)
+            {
+                var close = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                    NativeLibrary.GetExport(library, "LsaClose");
+                _ = close(secretHandle);
+            }
+            if (policy != IntPtr.Zero && library != IntPtr.Zero)
+            {
+                var close = (delegate* unmanaged[Stdcall]<IntPtr, int>)
+                    NativeLibrary.GetExport(library, "LsaClose");
+                _ = close(policy);
+            }
+            if (library != IntPtr.Zero)
+                NativeLibrary.Free(library);
+        }
+    }
+
+    private static unsafe int ReportNativeLsaFailure(
+        string operation, int status, delegate* unmanaged[Stdcall]<int, uint> ntStatusToWinError)
+    {
+        var win32 = ntStatusToWinError(status);
+        Console.Error.WriteLine(
+            $"NATIVE_ABI_{operation.ToUpperInvariant()}_FAILED=NTSTATUS_0x{unchecked((uint)status):X8}; WIN32={win32}");
+        return 1;
+    }
+
     internal static int RunCredentialSecretInteropProbe()
     {
         if (!OperatingSystem.IsWindows())
