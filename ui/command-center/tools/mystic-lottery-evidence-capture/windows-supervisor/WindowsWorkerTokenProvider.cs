@@ -12,7 +12,8 @@ internal static class WindowsWorkerTokenProvider
     private const string WorkerAccount = "MysticLotteryWorker";
     private const string CredentialSecretName = "L$MysticOSLotteryCaptureWorkerCredential";
     private const string MediumIntegritySid = "S-1-16-8192";
-    private const uint SecretQueryValue = 0x0001;
+    private const uint SecretSetValue = 0x0001;
+    private const uint SecretQueryValue = 0x0002;
     private const uint Logon32LogonBatch = 4;
     private const uint Logon32ProviderDefault = 0;
     private const uint GroupEnabled = 0x00000004;
@@ -46,6 +47,10 @@ internal static class WindowsWorkerTokenProvider
         IntPtr unexpectedValue = IntPtr.Zero;
         try
         {
+            if (SecretSetValue != 0x0001 || SecretQueryValue != 0x0002)
+                throw new InvalidOperationException("WORKER_LSA_SECRET_ACCESS_MASKS_INVALID");
+            Console.WriteLine("WORKER_LSA_SECRET_ACCESS_MASKS=PASS");
+
             var attributes = new LsaObjectAttributes
             {
                 Length = Marshal.SizeOf<LsaObjectAttributes>()

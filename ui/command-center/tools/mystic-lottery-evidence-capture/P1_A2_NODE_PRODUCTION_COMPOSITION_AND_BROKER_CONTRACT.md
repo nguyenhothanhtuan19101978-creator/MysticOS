@@ -173,7 +173,7 @@ The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProce
 
 The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
 
-- `WindowsWorkerTokenProvider` reads the Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential` through `LsaOpenSecret` with only `SECRET_QUERY_VALUE` (`0x0001`), then `LsaQuerySecret`. It opens the policy RPC context with zero requested policy rights and does not call `LsaRetrievePrivateData` or request `POLICY_GET_PRIVATE_INFORMATION`. The secret object's DACL is the authorization boundary for the query. The credential is never copied to a managed string, command line, environment variable or log.
+- `WindowsWorkerTokenProvider` reads the Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential` through `LsaOpenSecret` with only `SECRET_QUERY_VALUE` (`0x0002`), then `LsaQuerySecret`. It opens the policy RPC context with zero requested policy rights and does not call `LsaRetrievePrivateData` or request `POLICY_GET_PRIVATE_INFORMATION`. The secret object's DACL is the authorization boundary for the query. The credential is never copied to a managed string, command line, environment variable or log.
 - Approved secret object DACL: SYSTEM and BUILTIN\\Administrators Full Control; the exact resolved NT SERVICE\\MysticOSSupervisor SID receives only SECRET_QUERY_VALUE; the worker SID receives no access.
 - The secret name contains no backslash and uses the L$ local-secret prefix. Secret creation, value storage and DACL provisioning remain a separately authorized administrative operation; source code only reads the already provisioned secret.
 - Non-mutating API surface smoke: --windows-worker-lsa-api-smoke opens the local Policy RPC context with zero requested rights, probes a GUID-suffixed nonexistent Local secret with SECRET_QUERY_VALUE, and verifies that LsaQuerySecret rejects a null handle. It neither creates, queries nor changes any existing secret. This verifies API binding and the zero-right policy open only; it does not prove the real secret DACL or Supervisor service-token access.
@@ -743,3 +743,14 @@ The first isolated control-pipe source primitive is now present as `windows-supe
 - `--windows-supervisor-control-pipe-smoke` checks the canonical service SID and exact protected DACL descriptor. This descriptor smoke is not a live pipe handshake test.
 
 **Not implemented by this source slice:** control request authorization semantics, service lifecycle ownership, Node process launch, ready-frame admission from a live Node process, WorkerCommand/publication pipe orchestration, graceful drain/stop and end-to-end tests. The new endpoint is not yet called by `WindowsSupervisorServiceHost`. Do not treat this source slice as a functioning broker or start/install the service. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## 9.7 LSA secret access-mask correction — 2026-12-27
+
+An audit against the Microsoft MS-LSAD protocol specification found that the original `WindowsWorkerTokenProvider.SecretQueryValue` constant was incorrectly set to `0x0001`. The protocol defines `SECRET_SET_VALUE = 0x0001` and `SECRET_QUERY_VALUE = 0x0002`. The earlier M1 API-surface smoke used a GUID-suffixed nonexistent secret and therefore did not establish the semantic correctness of this access mask.
+
+The source now declares both values explicitly and the API-surface smoke fails closed unless they remain `SecretSetValue = 0x0001` and `SecretQueryValue = 0x0002`. Production `LsaOpenSecret` requests only `SECRET_QUERY_VALUE (0x0002)`. The intended secret-object DACL grants SYSTEM and BUILTIN\\Administrators Full Control, the exact Supervisor service SID only `SECRET_QUERY_VALUE (0x0002)`, and no access to the Worker SID.
+
+The M1 LSA secret remains **MISSING**; no secret or secret DACL was created using the incorrect mask. Before provisioning, M1 must synchronize this source correction, rebuild the Supervisor, and pass the updated LSA API-surface smoke. Secret creation must use an administrative provisioning context with `POLICY_CREATE_SECRET`; setting the secret DACL is a separate, temporary administrative operation. The running Supervisor continues to request zero Policy-object rights and query-only access on the secret.
+
+Reference: [MS-LSAD ACCESS_MASK for all objects](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-lsad/5ee8db78-5f0e-47b2-aba7-8447ff454e3b).
