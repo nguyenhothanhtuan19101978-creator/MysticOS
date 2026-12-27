@@ -64,12 +64,12 @@ public static class WindowsSupervisorServiceHost
             if (!StringComparer.OrdinalIgnoreCase.Equals(identity, $@"NT SERVICE\{ServiceName}"))
                 throw new UnauthorizedAccessException("Supervisor must run as its dedicated virtual service account.");
 
-            stage = "dpapi-localmachine-probe";
-            if (TryConsumeDpapiLocalMachineProbeSignal())
+            stage = "worker-credential-store-probe";
+            if (TryConsumeWorkerCredentialStoreProbeSignal())
             {
                 if (!Directory.Exists(journalDirectory))
                     throw new DirectoryNotFoundException(
-                        "The supervisor diagnostic directory must exist before the DPAPI LocalMachine probe.");
+                        "The supervisor diagnostic directory must exist before the Worker credential store probe.");
 
                 using var standardOutput = new StringWriter();
                 using var standardError = new StringWriter();
@@ -80,10 +80,10 @@ public static class WindowsSupervisorServiceHost
                 {
                     Console.SetOut(standardOutput);
                     Console.SetError(standardError);
-                    Console.WriteLine(dpapiProbeSignalAccessDenied
-                        ? "DPAPI_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
-                        : "DPAPI_PROBE_SIGNAL=EVENT_SIGNALED");
-                    probeExitCode = WindowsLocalMachineDpapiProbe.RunAsSupervisor();
+                    Console.WriteLine(workerCredentialProbeSignalAccessDenied
+                        ? "WORKER_CREDENTIAL_PROBE_SIGNAL=EVENT_PRESENT_ACCESS_DENIED"
+                        : "WORKER_CREDENTIAL_PROBE_SIGNAL=EVENT_SIGNALED");
+                    probeExitCode = WindowsWorkerCredentialStore.RunReadProbeAsSupervisor();
                 }
                 finally
                 {
@@ -91,12 +91,12 @@ public static class WindowsSupervisorServiceHost
                     Console.SetError(previousError);
                 }
 
-                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=dpapi-localmachine-probe{Environment.NewLine}" +
+                var probeLog = $"[{DateTimeOffset.UtcNow:O}] stage=worker-credential-store-probe{Environment.NewLine}" +
                     standardOutput + standardError + Environment.NewLine + "---" + Environment.NewLine;
                 File.AppendAllText(
                     Path.Combine(journalDirectory, "startup-diagnostics.log"),
                     probeLog, new System.Text.UTF8Encoding(false));
-                Console.WriteLine($"SUPERVISOR_DPAPI_LOCALMACHINE_PROBE_EXIT={probeExitCode}");
+                Console.WriteLine($"SUPERVISOR_WORKER_CREDENTIAL_PROBE_EXIT={probeExitCode}");
                 SetStatus(ServiceStopped, 0, 0, checked((uint)probeExitCode));
                 return;
             }
@@ -354,16 +354,16 @@ public static class WindowsSupervisorServiceHost
         }
     }
 
-    private const string DpapiLocalMachineProbeEventName =
-        @"Global\MysticOSSupervisor.DpapiLocalMachineProbe.20261227";
+    private const string WorkerCredentialStoreProbeEventName =
+        @"Global\MysticOSSupervisor.WorkerCredentialStoreProbe.20261227";
 
-    private static bool dpapiProbeSignalAccessDenied;
+    private static bool workerCredentialProbeSignalAccessDenied;
 
-    private static bool TryConsumeDpapiLocalMachineProbeSignal()
+    private static bool TryConsumeWorkerCredentialStoreProbeSignal()
     {
         try
         {
-            using var signal = EventWaitHandle.OpenExisting(DpapiLocalMachineProbeEventName);
+            using var signal = EventWaitHandle.OpenExisting(WorkerCredentialStoreProbeEventName);
             return signal.WaitOne(0);
         }
         catch (WaitHandleCannotBeOpenedException)
@@ -373,7 +373,7 @@ public static class WindowsSupervisorServiceHost
         catch (UnauthorizedAccessException)
         {
             // The event's existence is the one-shot signal; no event DACL change is needed.
-            dpapiProbeSignalAccessDenied = true;
+            workerCredentialProbeSignalAccessDenied = true;
             return true;
         }
     }
