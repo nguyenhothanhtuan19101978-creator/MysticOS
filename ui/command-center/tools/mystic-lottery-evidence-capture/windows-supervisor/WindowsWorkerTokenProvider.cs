@@ -66,8 +66,12 @@ internal static class WindowsWorkerTokenProvider
                     MaximumLength = checked((ushort)((probeName.Length + 1) * sizeof(char)))
                 };
                 status = Native.LsaOpenSecret(policy, ref name, SecretQueryValue, out secretHandle);
+                if (status == 0)
+                    throw new InvalidOperationException("WORKER_LSA_API_PROBE_NAME_COLLISION");
                 if (status != unchecked((int)0xC0000034))
                     ThrowLsaStatus(status, "LsaOpenSecretMissingProbe");
+                if (secretHandle != IntPtr.Zero)
+                    throw new InvalidOperationException("WORKER_LSA_API_PROBE_UNEXPECTED_HANDLE");
             }
             finally
             {
@@ -81,6 +85,8 @@ internal static class WindowsWorkerTokenProvider
                 _ = Native.LsaFreeMemory(unexpectedValue);
                 unexpectedValue = IntPtr.Zero;
             }
+            if (status == 0)
+                throw new InvalidOperationException("WORKER_LSA_QUERY_ACCEPTED_INVALID_HANDLE");
             if (status != unchecked((int)0xC0000008))
                 ThrowLsaStatus(status, "LsaQuerySecretInvalidHandleProbe");
 
