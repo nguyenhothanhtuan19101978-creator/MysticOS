@@ -211,7 +211,7 @@ describe("XSMB27ForecastPanel", () => {
     ).toHaveLength(4);
     expect(
       proposedCells.filter((cell) => cell.textContent === "—"),
-    ).toHaveLength(proposedCells.length - 1);
+    ).toHaveLength(proposedCells.length - 4);
   });
 
   it("rejects a non-northern region even when the lottery type is XSMB", () => {
@@ -253,10 +253,10 @@ describe("XSMB27ForecastPanel", () => {
     );
     expect(
       proposedCells.filter((cell) => cell.textContent === "CHỜ XSMB LIVE"),
-    ).toHaveLength(1);
+    ).toHaveLength(4);
     expect(
       proposedCells.filter((cell) => cell.textContent === "—"),
-    ).toHaveLength(proposedCells.length - 1);
+    ).toHaveLength(proposedCells.length - 4);
   });
 
   it("renders all four generated numbers only from a current validated LIVE snapshot", () => {
@@ -287,10 +287,10 @@ describe("XSMB27ForecastPanel", () => {
       generated.proposals.values.bachThu,
       generated.proposals.values.songThu.join(" · "),
     ]);
-    expect(proposalCells[0]).toMatch(/^\\d{2}$/);
-    expect(proposalCells[1]).toMatch(/^\\d{3}$/);
-    expect(proposalCells[2]).toMatch(/^\\d{2}$/);
-    expect(proposalCells[3]).toMatch(/^\\d{2} · \\d{2}$/);
+    expect(proposalCells[0]).toMatch(/^\d{2}$/);
+    expect(proposalCells[1]).toMatch(/^\d{3}$/);
+    expect(proposalCells[2]).toMatch(/^\d{2}$/);
+    expect(proposalCells[3]).toMatch(/^\d{2} · \d{2}$/);
     expect(container.textContent).toContain(
       "mẫu tham chiếu ngẫu nhiên, không phải dự báo",
     );
