@@ -134,8 +134,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         var root = document.RootElement;
         if (root.ValueKind != JsonValueKind.Object)
             throw new ProtocolException("BROKER_REQUEST_ENVELOPE_INVALID");
-        if (root.ValueKind != JsonValueKind.Object ||
-            !TryInt32(root, "protocolVersion", out var version) ||
+        if (!TryInt32(root, "protocolVersion", out var version) ||
             version != ProtocolVersion ||
             !TryString(root, "requestId", out var requestId) ||
             !RequestIdPattern.IsMatch(requestId) ||
@@ -353,7 +352,7 @@ internal static class WindowsSupervisorControlPipeProtocol
 
         using (var source = new MemoryStream(new byte[MaximumFrameBytes + 1]))
         {
-            var reader = new JsonLineFrameReader(source);
+            var reader = new JsonLineFrameReader(source, MaximumFrameBytes, "BROKER_FRAME_TOO_LARGE");
             await ExpectProtocolErrorAsync("BROKER_FRAME_TOO_LARGE",
                 () => reader.ReadFrameAsync(CancellationToken.None)).ConfigureAwait(false);
         }
