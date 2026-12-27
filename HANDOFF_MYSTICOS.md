@@ -1135,3 +1135,26 @@ The archive is a historical recovery from the XoSoVN history endpoint, not proof
 **2026-12-27 historical XSMB data recovered to M2 as a separate archive: PASS (operator-reported). Production LIVE snapshot and scheduled collection success remain NOT VERIFIED.**
 
 Next: independently read back and validate the archive on M2, compare its content digest using Node's collector canonicalization, and separately decide whether to fix numeric API normalization in the collector. Preserve the recovered archive; do not overwrite the current LIVE snapshot.
+
+
+## Mystic Number Lab — M2 XSMB archive Node integrity verification — 2026-12-28
+
+### Operator verification evidence
+
+The operator independently read the recovered archive on M2 using Node.js and recomputed the digest using the collector's canonical serialization: `JSON.stringify({ drawDate, results })` followed by SHA-256.
+
+- `ARCHIVE_READ=PASS`
+- `DRAW_DATE=2026-12-27`
+- `RESULT_COUNT=27`
+- Stored digest: `sha256:17a3d5e5889e753eb2c2937ea63297c67c08b759dd0b0c1e97f771fb3f9c7e5d`
+- Node-recomputed digest: the exact same value.
+- `HASH_MATCH=true`
+- Source metadata: `LIVE/XoSoVN`; the artifact is a historical archive obtained from the XoSoVN history endpoint, not evidence of a successful scheduled live collection.
+
+### Updated assessment
+
+The 2026-12-27 historical archive's schema, 27 five-digit string results, draw date, and SHA-256 digest are independently validated with Node using the collector's canonical serialization. Archive integrity: **PASS**. The archive was not modified.
+
+The collector compatibility defect remains open: the current TypeScript normalizer accepts only string results, while the observed API history payload includes numeric prize values. The next bounded code change is to normalize valid integer results to five-digit strings (preserving leading zeroes), reject out-of-range/non-integer values, and add targeted regression tests. No code has yet been changed by this checkpoint.
+
+The expected production snapshot and scheduled task success remain **NOT VERIFIED**. No scheduled task was run or changed as part of archive verification.
