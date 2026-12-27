@@ -455,6 +455,8 @@ internal static class WindowsWorkerTokenProvider
 
         if (!usersEnabled)
             throw new UnauthorizedAccessException("WORKER_TOKEN_USERS_GROUP_MISSING");
+        if (!seenGroups.SetEquals(AllowedGroups))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_REQUIRED_GROUP_SET_MISMATCH");
         if (logonSidCount != 1)
             throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_COUNT_INVALID");
     }
