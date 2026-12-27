@@ -1076,33 +1076,49 @@ internal static class WindowsWorkerTokenProvider
 
     private static string DescribeToken(string prefix, SafeKernelHandle token)
     {
-        var userSid = ReadFirstSid(token, TokenUser).Value;
-        var groups = ReadSidAndAttributes(token, TokenGroups)
-            .Select(group =>
-                new SecurityIdentifier(group.Sid).Value + ":0x" + group.Attributes.ToString("X8"))
-            .ToArray();
-        var restrictedSids = ReadSidAndAttributes(token, TokenRestrictedSids)
-            .Select(group =>
-                new SecurityIdentifier(group.Sid).Value + ":0x" + group.Attributes.ToString("X8"))
-            .ToArray();
-        var tokenType = ReadTokenInt32(token, TokenType);
-        var tokenTypeName = tokenType switch
-        {
-            1 => "Primary",
-            2 => "Impersonation",
-            _ => "Unknown"
-        };
-        var impersonationLevel = tokenType == 2
-            ? ReadTokenInt32(token, TokenImpersonationLevel).ToString()
-            : "NOT_APPLICABLE";
-        var isRestricted = ReadTokenInt32(token, TokenHasRestrictions) != 0;
+        var details = new List<string>();
 
-        return $"{prefix}_USER_SID={userSid}; " +
-            $"{prefix}_TYPE={tokenType}:{tokenTypeName}; " +
-            $"{prefix}_IMPERSONATION_LEVEL={impersonationLevel}; " +
-            $"{prefix}_IS_RESTRICTED={isRestricted}; " +
-            $"{prefix}_GROUPS=[{string.Join(",", groups)}]; " +
-            $"{prefix}_RESTRICTING_SIDS=[{string.Join(",", restrictedSids)}]";
+        void Capture(string field, Func<string> read)
+        {
+            try
+            {
+                details.Add($"{prefix}_{field}={read()}");
+            }
+            catch (Exception error)
+            {
+                details.Add(
+                    $"{prefix}_{field}_ERROR={error.GetType().Name}:{error.Message}");
+            }
+        }
+
+        Capture("USER_SID", () => ReadFirstSid(token, TokenUser).Value);
+        Capture("GROUPS", () => "[" + string.Join(",",
+            ReadSidAndAttributes(token, TokenGroups).Select(group =>
+                new SecurityIdentifier(group.Sid).Value + ":0x" +
+                group.Attributes.ToString("X8"))) + "]");
+        Capture("RESTRICTING_SIDS", () => "[" + string.Join(",",
+            ReadSidAndAttributes(token, TokenRestrictedSids).Select(group =>
+                new SecurityIdentifier(group.Sid).Value + ":0x" +
+                group.Attributes.ToString("X8"))) + "]");
+        Capture("TYPE", () =>
+        {
+            var tokenType = ReadTokenInt32(token, TokenType);
+            var tokenTypeName = tokenType switch
+            {
+                1 => "Primary",
+                2 => "Impersonation",
+                _ => "Unknown"
+            };
+            return $"{tokenType}:{tokenTypeName}";
+        });
+        Capture("IMPERSONATION_LEVEL", () =>
+            ReadTokenInt32(token, TokenType) == 2
+                ? ReadTokenInt32(token, TokenImpersonationLevel).ToString()
+                : "NOT_APPLICABLE");
+        Capture("IS_RESTRICTED", () =>
+            (ReadTokenInt32(token, TokenHasRestrictions) != 0).ToString());
+
+        return string.Join("; ", details);
     }
 
     private static int ReadTokenInt32(SafeKernelHandle token, int informationClass)
