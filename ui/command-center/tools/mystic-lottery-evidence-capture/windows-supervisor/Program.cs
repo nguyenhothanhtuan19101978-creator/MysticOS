@@ -94,6 +94,9 @@ if (args.Length == 1 && args[0] == "--windows-trust-acl-smoke")
 if (args.Length == 1 && args[0] == "--windows-supervisor-control-pipe-smoke")
     return WindowsSupervisorControlPipeServer.RunSecurityDescriptorSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-supervisor-control-protocol-smoke")
+    return WindowsSupervisorControlPipeProtocol.RunSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-object-publication-smoke")
     return WindowsObjectPublicationPublisher.RunSmoke();
 
