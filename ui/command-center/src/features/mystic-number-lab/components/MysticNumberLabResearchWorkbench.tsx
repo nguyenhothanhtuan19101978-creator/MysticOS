@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MysticNumberLabLiveResultsPanel } from "./MysticNumberLabLiveResultsPanel";
 import { IChing64ReferencePanel } from "./IChing64ReferencePanel";
 import { MysticNumberLabEnsemblePanel } from "./MysticNumberLabEnsemblePanel";
@@ -542,6 +542,11 @@ export function MysticNumberLabResearchWorkbench() {
     sourceMode: "DEMO",
     snapshot: null,
   });
+  const [liveDataChecked, setLiveDataChecked] = useState(false);
+  const handleLiveDataChange = useCallback((data: XSMBLiveResponse) => {
+    setLiveData(data);
+    setLiveDataChecked(true);
+  }, []);
   const [runtimeInitialization, setRuntimeInitialization] = useState<{
     runtime: ReturnType<typeof createMysticNumberLabResearchRuntime> | null;
     error: string;
@@ -1252,7 +1257,7 @@ export function MysticNumberLabResearchWorkbench() {
                   )}
                 </section>
 
-                <MysticNumberLabLiveResultsPanel onDataChange={setLiveData} />
+                <MysticNumberLabLiveResultsPanel onDataChange={handleLiveDataChange} />
 
                 <IChing64ReferencePanel liveData={liveData} />
 
@@ -1262,6 +1267,7 @@ export function MysticNumberLabResearchWorkbench() {
                   environmentMode={
                     runtimeInitialization.localDev ? "LOCAL/DEV" : "PRODUCTION"
                   }
+                  sourceModeChecked={liveDataChecked}
                   researchRows={xsmbResearchRows}
                 />
 
