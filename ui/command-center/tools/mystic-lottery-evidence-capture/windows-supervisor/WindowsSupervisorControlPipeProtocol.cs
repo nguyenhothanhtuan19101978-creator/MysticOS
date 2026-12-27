@@ -13,6 +13,7 @@ internal static class WindowsSupervisorControlPipeProtocol
 {
     internal const int ProtocolVersion = 1;
     internal const int MaximumFrameBytes = 8 * 1024 * 1024;
+    internal const int MaximumResponseFrameBytes = 65 * 1024 * 1024;
     internal const int MaximumSessionRequests = 65_536;
 
     private static readonly byte[] LineFeed = [(byte)'\n'];
@@ -43,8 +44,10 @@ internal static class WindowsSupervisorControlPipeProtocol
             !DigestPattern.IsMatch(expectedParticipantManifestDigest ?? string.Empty))
             throw new ArgumentException("BROKER_READY_EXPECTATION_INVALID");
 
-        var controlReader = new JsonLineFrameReader(control.Server);
-        var workerReader = new JsonLineFrameReader(workerCommand);
+        var controlReader = new JsonLineFrameReader(
+            control.Server, MaximumFrameBytes, "BROKER_REQUEST_FRAME_TOO_LARGE");
+        var workerReader = new JsonLineFrameReader(
+            workerCommand, MaximumResponseFrameBytes, "BROKER_RESPONSE_FRAME_TOO_LARGE");
 
         var readyFrame = await workerReader.ReadFrameAsync(cancellationToken).ConfigureAwait(false);
         if (readyFrame is null)
@@ -61,7 +64,17 @@ internal static class WindowsSupervisorControlPipeProtocol
         var seenRequestIds = new HashSet<string>(StringComparer.Ordinal);
         while (!cancellationToken.IsCancellationRequested)
         {
-            var requestFrame = await controlReader.ReadFrameAsync(cancellationToken).ConfigureAwait(false);
+            byte[]? requestFrame;
+            try
+            {
+                requestFrame = await controlReader.ReadFrameAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (ProtocolException error)
+            {
+                await WriteFatalFrameAsync(control.Server, error.Code, cancellationToken)
+                    .ConfigureAwait(false);
+                return;
+            }
             if (requestFrame is null)
                 return;
 
@@ -78,7 +91,17 @@ internal static class WindowsSupervisorControlPipeProtocol
             }
 
             await WriteFrameAsync(workerCommand, requestFrame, cancellationToken).ConfigureAwait(false);
-            var responseFrame = await workerReader.ReadFrameAsync(cancellationToken).ConfigureAwait(false);
+            byte[]? responseFrame;
+            try
+            {
+                responseFrame = await workerReader.ReadFrameAsync(cancellationToken).ConfigureAwait(false);
+            }
+            catch (ProtocolException error)
+            {
+                await WriteFatalFrameAsync(control.Server, error.Code, cancellationToken)
+                    .ConfigureAwait(false);
+                return;
+            }
             if (responseFrame is null)
             {
                 await WriteFatalFrameAsync(control.Server, "BROKER_WORKER_RESPONSE_MISSING", cancellationToken)
@@ -109,8 +132,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         ArgumentNullException.ThrowIfNull(seenRequestIds);
         using var document = ParseJson(frame, "BROKER_REQUEST_JSON_INVALID");
         var root = document.RootElement;
-        if (!HasExactKeys(root, "protocolVersion", "requestId", "type") &&
-            root.ValueKind != JsonValueKind.Object)
+        if (root.ValueKind != JsonValueKind.Object)
             throw new ProtocolException("BROKER_REQUEST_ENVELOPE_INVALID");
         if (root.ValueKind != JsonValueKind.Object ||
             !TryInt32(root, "protocolVersion", out var version) ||
@@ -197,6 +219,8 @@ internal static class WindowsSupervisorControlPipeProtocol
         var root = document.RootElement;
         if (TryValidateFatalFrame(root, out _))
             return ControlResponseKind.Fatal;
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new ProtocolException("BROKER_RESPONSE_CORRELATION_REJECTED");
 
         if (!TryInt32(root, "protocolVersion", out var version) ||
             version != ProtocolVersion ||
@@ -231,7 +255,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         ReadOnlyMemory<byte> frame,
         CancellationToken cancellationToken)
     {
-        if (frame.Length > MaximumFrameBytes ||
+        if (frame.Length > MaximumResponseFrameBytes ||
             frame.Span.IndexOf((byte)'\n') >= 0)
             throw new ProtocolException("BROKER_FRAME_INVALID");
         await stream.WriteAsync(frame, cancellationToken).ConfigureAwait(false);
@@ -285,7 +309,7 @@ internal static class WindowsSupervisorControlPipeProtocol
             () => ValidateRequestFrame(Encoding.UTF8.GetBytes(
                 "{\"protocolVersion\":1,\"requestId\":\"bad-1\",\"type\":\"health\",\"extra\":true}"),
                 seen));
-        ExpectProtocolError("BROKER_REQUEST_ENVELOPE_INVALID",
+        ExpectProtocolError("BROKER_REQUEST_JSON_INVALID",
             () => ValidateRequestFrame([0xff], seen));
 
         var digest = new string('a', 64);
@@ -318,7 +342,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         var lines = Encoding.UTF8.GetBytes("{\"one\":1}\n{\"two\":2}\n");
         using (var source = new MemoryStream(lines))
         {
-            var reader = new JsonLineFrameReader(source);
+            var reader = new JsonLineFrameReader(source, MaximumFrameBytes, "BROKER_FRAME_TOO_LARGE");
             var first = await reader.ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
             var second = await reader.ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
             var eof = await reader.ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
@@ -335,7 +359,7 @@ internal static class WindowsSupervisorControlPipeProtocol
         }
         using (var source = new MemoryStream(Encoding.UTF8.GetBytes("{\"truncated\":true}")))
         {
-            var reader = new JsonLineFrameReader(source);
+            var reader = new JsonLineFrameReader(source, MaximumFrameBytes, "BROKER_FRAME_TOO_LARGE");
             await ExpectProtocolErrorAsync("BROKER_TRUNCATED_FINAL_FRAME",
                 () => reader.ReadFrameAsync(CancellationToken.None)).ConfigureAwait(false);
         }
@@ -469,7 +493,8 @@ internal static class WindowsSupervisorControlPipeProtocol
         internal string Code { get; } = code;
     }
 
-    private sealed class JsonLineFrameReader(Stream stream)
+    private sealed class JsonLineFrameReader(
+        Stream stream, int maximumFrameBytes, string tooLargeErrorCode)
     {
         private readonly byte[] buffer = new byte[8192];
         private int offset;
@@ -496,16 +521,16 @@ internal static class WindowsSupervisorControlPipeProtocol
                 if (newline < 0)
                 {
                     var remaining = count - offset;
-                    if (frame.Length + remaining > MaximumFrameBytes)
-                        throw new ProtocolException("BROKER_FRAME_TOO_LARGE");
+                    if (frame.Length + remaining > maximumFrameBytes)
+                        throw new ProtocolException(tooLargeErrorCode);
                     frame.Write(buffer, offset, remaining);
                     offset = count;
                     continue;
                 }
 
                 var length = newline - offset;
-                if (frame.Length + length > MaximumFrameBytes)
-                    throw new ProtocolException("BROKER_FRAME_TOO_LARGE");
+                if (frame.Length + length > maximumFrameBytes)
+                    throw new ProtocolException(tooLargeErrorCode);
                 frame.Write(buffer, offset, length);
                 offset = newline + 1;
                 return frame.ToArray();
