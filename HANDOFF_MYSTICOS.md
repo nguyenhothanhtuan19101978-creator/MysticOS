@@ -1316,3 +1316,5 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - Direct GitHub contents updates were committed to `main`; latest code commit: `adf701f32bfeb84ac177cc0ea3af027c0528240b`.
 - Source files and tests were fetched back from `main` after the updates. Local Prettier, ESLint, TypeScript and Vitest gates have not been run against this remote-only patch; do not represent them as PASS.
 - Runtime display still depends on the browser receiving the Vite endpoint response. This code change does not establish that a valid production snapshot currently exists or that the scheduled collector has succeeded.
+
+- Follow-up hardening: a browser fetch/transport error now preserves the last endpoint-derived XSMB source classification; the UI no longer invents `LOCAL` merely because a refresh request failed. The latest code commit is `485ceb5b74598b6ab6ddeafdc3799990ab3bfb75`.
