@@ -12,8 +12,7 @@ function createLiveData(
     snapshot: {
       schemaVersion: 1,
       source: "LIVE",
-      sourceUrl:
-        "https://api.xosovnm.net/api/live/today?region=mien-bac",
+      sourceUrl: "https://api.xosovnm.net/api/live/today?region=mien-bac",
       resultCount: 27,
       drawDate: "2026-12-27",
       fetchedAt: "2026-12-27T11:00:00.000Z",
@@ -53,7 +52,9 @@ describe("IChing64ReferencePanel", () => {
     expect(container.textContent).toContain("G1: 67890");
     expect(container.textContent).toContain("101110");
     expect(container.textContent).toContain("101010");
-    expect(container.textContent).toContain("Tham chiếu theo hệ quy chiếu Kinh Dịch");
+    expect(container.textContent).toContain(
+      "Tham chiếu theo hệ quy chiếu Kinh Dịch",
+    );
     expect(container.textContent).not.toContain("dự báo xác suất");
   });
 

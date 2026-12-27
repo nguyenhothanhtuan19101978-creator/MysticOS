@@ -115,10 +115,7 @@ const TRIGRAM_BY_NUMBER = new Map(
   I_CHING_TRIGRAMS.map((trigram) => [trigram.number, trigram]),
 );
 const TRIGRAM_BY_BITS = new Map(
-  I_CHING_TRIGRAMS.map((trigram) => [
-    trigram.lineBitsBottomToTop,
-    trigram,
-  ]),
+  I_CHING_TRIGRAMS.map((trigram) => [trigram.lineBitsBottomToTop, trigram]),
 );
 
 /**
@@ -138,9 +135,11 @@ export function oneBasedModulo(value: number, modulus: number): number {
   return remainder === 0 ? modulus : remainder;
 }
 
-function parseGregorianDate(
-  value: string,
-): { readonly year: number; readonly month: number; readonly day: number } | null {
+function parseGregorianDate(value: string): {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+} | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return null;
 
@@ -214,13 +213,19 @@ export function deriveIChing64Hexagram(
       reason: "Ngày quay phải là ngày Gregorian hợp lệ theo YYYY-MM-DD.",
     };
   }
-  if (typeof input.specialPrize !== "string" || !/^\d{5}$/.test(input.specialPrize)) {
+  if (
+    typeof input.specialPrize !== "string" ||
+    !/^\d{5}$/.test(input.specialPrize)
+  ) {
     return {
       status: "blocked",
       reason: "Giải Đặc Biệt phải là chuỗi đủ năm chữ số.",
     };
   }
-  if (typeof input.firstPrize !== "string" || !/^\d{5}$/.test(input.firstPrize)) {
+  if (
+    typeof input.firstPrize !== "string" ||
+    !/^\d{5}$/.test(input.firstPrize)
+  ) {
     return {
       status: "blocked",
       reason: "Giải Nhất phải là chuỗi đủ năm chữ số.",
@@ -229,8 +234,7 @@ export function deriveIChing64Hexagram(
 
   const specialPrizeNumber = Number(input.specialPrize);
   const firstPrizeNumber = Number(input.firstPrize);
-  const dateComponentSum =
-    dateParts.year + dateParts.month + dateParts.day;
+  const dateComponentSum = dateParts.year + dateParts.month + dateParts.day;
   const upperTrigramNumber = oneBasedModulo(
     dateComponentSum + specialPrizeNumber,
     8,
@@ -259,8 +263,7 @@ export function deriveIChing64Hexagram(
   const primary = hexagramFromBits(primaryBits);
   const changedBits = primaryBits.split("");
   const movingBitIndex = movingLine - 1;
-  changedBits[movingBitIndex] =
-    changedBits[movingBitIndex] === "1" ? "0" : "1";
+  changedBits[movingBitIndex] = changedBits[movingBitIndex] === "1" ? "0" : "1";
   const changed = hexagramFromBits(changedBits.join(""));
 
   return {

@@ -91,7 +91,9 @@ export function IChing64ReferencePanel({
           </div>
 
           <div style={cardStyle}>
-            <strong>Hào động: {derivation.movingLine}/6 · đếm từ dưới lên</strong>
+            <strong>
+              Hào động: {derivation.movingLine}/6 · đếm từ dưới lên
+            </strong>
             <div>
               Quy ước: mod1(n, 8) ánh xạ 0 về 8; mod1(n, 6) ánh xạ 0 về 6.
             </div>
