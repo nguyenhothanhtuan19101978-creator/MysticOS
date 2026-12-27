@@ -59,12 +59,19 @@ internal static class WindowsWorkerCredentialStore
                 throw new InvalidDataException("WORKER_CREDENTIAL_CIPHERTEXT_SIZE_INVALID");
 
             temporaryPath = CredentialPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-            using (var stream = new FileStream(
+            using (new FileStream(
                 temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None,
                 4096, FileOptions.WriteThrough))
             {
-                new FileInfo(temporaryPath).SetAccessControl(CreateCredentialFileSecurity());
-                ValidateCredentialFile(temporaryPath);
+                // The empty file is protected by the parent directory during creation.
+            }
+
+            new FileInfo(temporaryPath).SetAccessControl(CreateCredentialFileSecurity());
+            ValidateCredentialFile(temporaryPath);
+            using (var stream = new FileStream(
+                temporaryPath, FileMode.Open, FileAccess.Write, FileShare.None,
+                4096, FileOptions.WriteThrough))
+            {
                 stream.Write(ciphertext);
                 stream.Flush(flushToDisk: true);
             }
