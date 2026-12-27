@@ -150,7 +150,7 @@ The original LSA Secret is retained and was not deleted or rewritten. Treat it a
 
 ## 6. Source files and source blob SHAs at the migration checkpoint
 
-- `WindowsWorkerCredentialStore.cs`: `b0974cd6e811c632ded01b6e4bf81aab41faa6fc`
+- `WindowsWorkerCredentialStore.cs`: `9c455c46771f68ae2a2cf49f693e66c506fb6629`
 - `WindowsWorkerTokenProvider.cs`: `23e41429a1eaab8b1713c961375f50f4eb5b818c`
 - `WindowsSupervisorServiceHost.cs`: `1c59bf7423beeb8be5231ee12538d9e332cebb1f`
 - `Program.cs`: `45b59fcb783c35382da05945eb506944dfa71f8d`
