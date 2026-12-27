@@ -368,7 +368,8 @@ internal static class WindowsWorkerTokenProvider
                     secretHandle, out secretValue, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
                 var queryContext = secretOpenContext;
                 if (status != 0)
-                    queryContext += "; " + ProbeMaximumAllowedSecretQuery(policy, ref key);
+                    queryContext += "; " + ProbeMaximumAllowedSecretQuery(policy, ref key) +
+                        "; " + ProbeSecretSetValueOpen(policy, ref key);
                 ThrowLsaStatus(status, "LsaQuerySecret", queryContext);
             }
             finally
@@ -482,6 +483,31 @@ internal static class WindowsWorkerTokenProvider
                 _ = Native.LsaFreeMemory(probeValue);
             }
 
+            if (probeHandle != IntPtr.Zero)
+                _ = Native.LsaClose(probeHandle);
+        }
+    }
+
+    private static string ProbeSecretSetValueOpen(
+        IntPtr policy, ref LsaUnicodeString secretName)
+    {
+        IntPtr probeHandle = IntPtr.Zero;
+        var openStatus = unchecked((int)0xFFFFFFFF);
+        try
+        {
+            // This probe only requests a write-capable handle; it never calls
+            // LsaSetSecret and closes any unexpectedly returned handle immediately.
+            openStatus = Native.LsaOpenSecret(
+                policy, ref secretName, SecretSetValue, out probeHandle);
+            return $"LSA_SET_VALUE_OPEN_STATUS=0x{unchecked((uint)openStatus):X8}; " +
+                $"LSA_SET_VALUE_HANDLE_NONZERO={probeHandle != IntPtr.Zero}";
+        }
+        catch (Exception error)
+        {
+            return $"LSA_SET_VALUE_OPEN_PROBE=UNAVAILABLE:{error.GetType().Name}";
+        }
+        finally
+        {
             if (probeHandle != IntPtr.Zero)
                 _ = Native.LsaClose(probeHandle);
         }
