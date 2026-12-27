@@ -903,3 +903,32 @@ Do not reset the Worker password; change its account, groups or user rights; cha
 - [Worker credential DPAPI migration evidence record](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md)
 - [Feature README — P1-A2 credential status](ui/command-center/tools/mystic-lottery-evidence-capture/README.md)
 - [Node production composition and broker contract — §9.8](ui/command-center/tools/mystic-lottery-evidence-capture/P1_A2_NODE_PRODUCTION_COMPOSITION_AND_BROKER_CONTRACT.md)
+
+<!-- P1-A2-M1-TOKEN-DIAGNOSTIC-2026-12-27 -->
+## P1-A2 token-only acquisition diagnostic — M1 — 2026-12-27
+
+This checkpoint records diagnostic evidence only; no policy or authorization boundary is relaxed.
+
+### Source and build
+- Worker primary-group validation now explicitly reads TokenPrimaryGroup and requires the local account-domain SID plus RID 513. The .NET SecurityIdentifier constructor was corrected to use the string SID representation.
+- A diagnostic-only source path records TokenUser, TokenPrimaryGroup, TokenSessionId, TokenStatistics.AuthenticationId, and each TokenGroups SID with Attributes. It does not change the allowlist or restricted-token policy.
+- M1 synchronized the exact Git blob, built Release successfully with 0 warnings / 0 errors, and passed synthetic token policy smoke: group allowlist, exact restricting SIDs, privilege allowlist and Medium integrity.
+
+### Actual M1 token-only probe — FAIL, fail-closed
+- Worker SID: S-1-5-21-3186558592-541748550-4220945294-1008.
+- Primary group: same account-domain SID plus RID 513.
+- Token SessionId: 0. AuthenticationId: 0x000000000234959E. TokenGroups count: 12.
+- Notable enabled entries (Attributes 0x00000007): S-1-2-1 Console Logon; S-1-2-0 Local; S-1-5-15 This Organization; S-1-5-64-10 NTLM Authentication.
+- Logon SID S-1-5-5-0-37000605 has Attributes 0xC0000007. Medium integrity SID S-1-16-8192 has Attributes 0x00000060.
+- Security Event 4624 correlation PASS: AuthenticationId matched TargetLogonId 0x234959E; Logon Type 4, Logon Process Advapi, Authentication Package Negotiate, LmPackageName '-'.
+- Seven-day audit found five Worker 4624 events, all Logon Type 4. M1 reports PartOfDomain=False, Domain=WORKGROUP.
+- Acquisition still fails closed with WORKER_TOKEN_UNAPPROVED_GROUP:S-1-2-1. No Worker process, Node launch or capture occurred. Service returned to Stopped.
+
+### Interpretation and next investigation
+- Batch logon is confirmed. The NTLM Authentication SID is consistent with NTLM; the 4624 Negotiate label and empty LmPackageName do not independently identify the negotiated package.
+- Microsoft documents S-1-2-0 as Local and S-1-2-1 as Console Logon. Both are enabled and must not be silently discarded.
+- Microsoft documents S-1-5-15 as This Organization, included only with Active Directory accounts and added by a domain controller. Its presence conflicts with the observed WORKGROUP machine and remains unexplained.
+- Do not add S-1-2-0, S-1-2-1, S-1-5-15 or S-1-5-64-10 to the authorization allowlist merely to make acquisition pass. Classify authorization groups, logon SID, authentication identity and integrity separately. Keep unknown enabled groups fail-closed.
+- Next: investigate why a local WORKGROUP batch logon token contains Console Logon and This Organization, then propose a narrowly justified policy contract. No account, credential, ACL, user-right or service configuration changes are authorized by this checkpoint.
+
+P1-A2 remains OPEN — NOT PASS — PRODUCTION BLOCKED. Worker launch and live capture require separate explicit authorization.
