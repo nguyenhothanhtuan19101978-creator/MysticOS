@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { XSMBLiveResponse } from "./MysticNumberLabLiveResultsPanel";
+import type { XSMBLiveResponse } from "./XSMBLiveDataContract";
 import { generateXSMB27ReferenceProposals } from "./XSMB27ReferenceProposalGenerator";
 import {
   XSMB27ForecastPanel,
