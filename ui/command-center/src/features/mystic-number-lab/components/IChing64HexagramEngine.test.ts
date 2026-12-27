@@ -70,6 +70,18 @@ describe("IChing64HexagramEngine", () => {
     expect(oneBasedModulo(-1, 8)).toBe(7);
   });
 
+  it("covers all 64 unique upper/lower trigram combinations", () => {
+    const codes = I_CHING_TRIGRAMS.flatMap((lower) =>
+      I_CHING_TRIGRAMS.map(
+        (upper) => lower.lineBitsBottomToTop + upper.lineBitsBottomToTop,
+      ),
+    );
+
+    expect(codes).toHaveLength(64);
+    expect(new Set(codes).size).toBe(64);
+    expect(codes.every((code) => /^[01]{6}$/.test(code))).toBe(true);
+  });
+
   it("flips exactly the selected line and keeps the result inside 64 hexagrams", () => {
     const result = deriveIChing64Hexagram(input);
     expect(result.status).toBe("ready");
