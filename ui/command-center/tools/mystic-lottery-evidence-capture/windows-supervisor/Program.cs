@@ -100,6 +100,9 @@ if (args.Length == 1 && args[0] == "--windows-supervisor-control-protocol-smoke"
 if (args.Length == 1 && args[0] == "--windows-supervisor-control-client-smoke")
     return WindowsSupervisorControlClient.RunSmoke();
 
+if (args.Length == 1 && args[0] == "--windows-supervisor-startup-stop-smoke")
+    return WindowsSupervisorServiceHost.RunStartupStopSmoke();
+
 if (args.Length == 1 && args[0] == "--windows-object-publication-smoke")
     return WindowsObjectPublicationPublisher.RunSmoke();
 
