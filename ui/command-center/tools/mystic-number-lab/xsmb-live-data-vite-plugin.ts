@@ -20,13 +20,27 @@ export function normalizeCollectorStatus(value: unknown): XSMBCollectorStatus | 
     !["running", "retrying", "success", "failed"].includes(
       String(value.status),
     ) ||
-    !Number.isInteger(value.attempt) ||
-    (value.attempt as number) < 1 ||
-    (value.attempt as number) > 5 ||
-    value.maxAttempts !== 5 ||
     typeof value.lastAttemptAt !== "string" ||
     !Number.isFinite(Date.parse(value.lastAttemptAt)) ||
     (value.error !== null && typeof value.error !== "string")
+  ) {
+    return null;
+  }
+  if (value.attempt === undefined && value.maxAttempts === undefined) {
+    if (value.status !== "success" && value.status !== "failed") return null;
+    return {
+      status: value.status,
+      attempt: null,
+      maxAttempts: null,
+      lastAttemptAt: value.lastAttemptAt,
+      error: value.error,
+    };
+  }
+  if (
+    !Number.isInteger(value.attempt) ||
+    (value.attempt as number) < 1 ||
+    (value.attempt as number) > 5 ||
+    value.maxAttempts !== 5
   ) {
     return null;
   }
