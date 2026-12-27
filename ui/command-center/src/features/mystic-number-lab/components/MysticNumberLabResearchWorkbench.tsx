@@ -1,8 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  MysticNumberLabLiveResultsPanel,
-  type XSMBLiveResponse,
-} from "./MysticNumberLabLiveResultsPanel";
+import { MysticNumberLabLiveResultsPanel } from "./MysticNumberLabLiveResultsPanel";
+import type { XSMBLiveResponse } from "./XSMBLiveDataContract";
 import {
   XSMB27ForecastPanel,
   type XSMB27MethodId,
