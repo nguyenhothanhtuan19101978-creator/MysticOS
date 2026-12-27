@@ -613,3 +613,29 @@ Latest main HEAD at checkpoint: `cc7ca6d8e42dec759a9fea22da01b8e7d8a52e8f`.
 - GitHub main source was refetched and confirms the fix. No M1 rerun has yet been reported; do not mark ID-06 smoke PASS.
 - Next M1 action: pull latest main, Release build, rerun only `--windows-worker-token-policy-smoke`. Preserve the exact output.
 - No policy widening, account creation, logon-right assignment, LSA secret operation or ACL mutation was performed. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+
+## P1-A2 continuation — 2026-12-27 — Worker smoke gates and M1 Data Root audit
+
+### M1 evidence received
+
+- Worker token policy smoke rerun after Unicode LUID lookup correction: Release build succeeded with 0 warnings and 0 errors; group allowlist, exact restricting SIDs, privilege allowlist and Medium integrity all PASS.
+- Worker environment smoke: allowlist, publication-pipe variable, command-pipe variable, no inherited environment values and Unicode double-null block all PASS.
+- Worker launch preflight smoke: `SeImpersonatePrivilege` enabled, missing and disabled cases all correctly classified; all PASS.
+- These are source/policy/environment smokes. They do not prove a provisioned Worker account, actual Local LSA secret access or a production child process launch.
+
+### Latest read-only M1 Data Root audit
+
+Owner-supplied output reports:
+- `C:\ProgramData\MysticOS\LotteryEvidenceCapture` exists, owner `BUILTIN\Administrators`, unprotected DACL, no reparse point, five ACEs.
+- Inherited ACEs include `CREATOR OWNER` (mask `268435456`), `BUILTIN\Users: ReadAndExecute, Synchronize`, and `BUILTIN\Users: Write`.
+- `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent.
+- Object shards are `0/256`; local Worker account `MysticOSLotteryWorker` is absent.
+
+This latest observation supersedes earlier contract/handoff text that stated the four child zones existed. The audit is read-only and did not mutate ACLs or create resources. The inherited Users Write ACE remains a hard blocker because the approved Worker token includes BUILTIN\Users; do not create the zones, provision the account, assign batch-logon rights, create the Local LSA secret, or start either pipe until the root DACL is remediated under separate explicit authorization and effective access is verified. Trust absence separately blocks service startup because trust loading fails closed.
+
+### Current disposition
+
+- Completed source/build/smoke slices: publication pipeline smoke, ID-07 LSA API surface, ID-06 synthetic token-policy validation, Worker environment allowlist and Worker launch preflight.
+- Native broker service lifecycle remains unintegrated: the service host still does not reserve/start the publication pipe, launch the approved Node bundle under the restricted token, connect the JSON-lines command pipe, or relay commands.
+- P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**. No ACL, directory, account, logon right, LSA secret, signing key or live capture was changed/provisioned by this checkpoint.
