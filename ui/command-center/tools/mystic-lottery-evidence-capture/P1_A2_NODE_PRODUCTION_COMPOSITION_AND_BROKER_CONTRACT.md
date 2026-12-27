@@ -167,7 +167,177 @@ The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProce
 
 The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
 
-- `WindowsWorkerTokenProvider` retrieves `MysticOS\\LotteryCaptureWorkerCredential` through LSA Private Data; the credential is never copied to a managed string, command line, environment variable or log.
+- `WindowsWorkerTokenProvider` reads the Local LSA secret `L$MysticOSLotteryCaptureWorkerCredential` through `LsaOpenSecret` with only `SECRET_QUERY_VALUE` (`0x0001`), then `LsaQuerySecret`. It opens the policy RPC context with zero requested policy rights and does not call `LsaRetrievePrivateData` or request `POLICY_GET_PRIVATE_INFORMATION`. The secret object's DACL is the authorization boundary for the query. The credential is never copied to a managed string, command line, environment variable or log.
+- Approved secret object DACL: SYSTEM and BUILTIN\\Administrators Full Control; the exact resolved `NT SERVICE\\MysticOSSupervisor` SID receives only `SECRET_QUERY_VALUE`; the worker SID receives no access. The secret name contains no backslash and uses the `L# P1-A2 — Node production composition and Windows broker contract
+
+**Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
+**Date:** 2026-12-24  
+**Production:** **BLOCKED**  
+**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. The production Data Root and its four empty zones (`control`, `state`, `audit`, `objects`) were also created under explicit authorization. Its inherited `BUILTIN\\Users: Write` ACE remains unresolved; no worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
+
+## 1. Decision
+
+Use one supervisor-owned Node process for the minimum Lottery Evidence Capture profile. That process composes both existing execution paths:
+
+- \`LotteryEvidenceCaptureWorker\` for the general authorized Lottery Evidence Capture flow;
+- \`XosombCaptureExecutionWorker\` plus its nested-only \`XosombCaptureExecutionAdapter\` for the XOSOMB flow.
+
+Both paths share exactly one canonical quiescence coordinator, SQLite attempt ledger, append-only SQLite audit sink and Supervisor-side content-addressed publisher accessed through the dedicated worker-only publication pipe. The two HTTPS transports remain distinct and use the existing pinned-IP transport/network policy implementations.
+
+The Node process is headless. It exposes no HTTP server, route, scheduler or background loop. It accepts a fixed JSON-lines command protocol on inherited stdin/stdout. Only the native supervisor is intended to create those handles and own the process in its Job Object.
+
+This is a composition boundary, not authorization to enable live capture or deploy a Windows service.
+
+## 2. Source implementation
+
+The following source files are now on \`main\`:
+
+- \`LotteryEvidenceCaptureProductionHost.ts\`: strict configuration parsing, Data Root/path checks, canonical coordinator bootstrap, shared adapter construction, both Worker instances and graceful in-process drain/close.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.ts\`: \`--config <absolute-path>\` entrypoint, startup readiness frame and fixed JSON-lines protocol.
+- \`LotteryEvidenceCaptureProductionHost.test.ts\`: synthetic composition, startup, close, configuration and fail-closed path tests.
+- \`LotteryEvidenceCaptureSupervisorEntryPoint.test.ts\`: protocol dispatch, command allowlist, unknown-field rejection and host-close tests.
+- \`lottery-capture-worker.vite.config.mjs\`: Node 24 ESM bundle profile.
+- \`package.json\`: \`build:lottery-capture-worker\` script.
+
+- WindowsObjectPublicationPipeClient.ts: fail-closed worker-side publication RPC adapter; production host requires MYSTICOS_OBJECT_PUBLICATION_PIPE and has no filesystem-write fallback.
+
+The intended build output is:
+
+\`\`\`text
+ui/command-center/dist/lottery-capture-worker/worker.mjs
+\`\`\`
+
+The native runtime must use the installed x64 Node 24.18.x executable and this fixed bundle. The bundle path, Node executable path, release SHA-256 values and protected config path must come from a separately approved deployment manifest; none are inferred or embedded as M1 absolute paths in the source.
+
+## 2.1 Signed deployment manifest v1
+
+The approved deployment manifest is a strict JSON object with exactly these fields; unknown, missing or duplicate fields are rejected:
+
+```json
+{
+  "schemaVersion": 1,
+  "deploymentId": "capture-release-2026-12-26",
+  "nodeExecutablePath": "C:\\Program Files\\nodejs\\node.exe",
+  "nodeExecutableSha256": "<64 lowercase hexadecimal characters>",
+  "workerBundlePath": "D:\\MysticOS\\dist\\lottery-capture-worker\\worker.mjs",
+  "workerBundleSha256": "<64 lowercase hexadecimal characters>",
+  "configPath": "D:\\MysticOS\\config\\lottery-capture.json",
+  "configSha256": "<64 lowercase hexadecimal characters>",
+  "workingDirectory": "D:\\MysticOS"
+}
+```
+
+All four paths must be canonical absolute paths. The three artifact paths must be distinct. The three SHA-256 values are mandatory lowercase 64-character hexadecimal digests over the exact file bytes. Before launch, the native verifier must reject missing files, reparse-point artifact files/directories, and digest mismatches. The workingDirectory must already exist and must not be a reparse point. These example paths are illustrative only; M1 values must come from its separately signed and approved manifest. No path or digest is inferred or hardcoded into the service.
+
+The manifest bytes are authenticated by the existing Ed25519 attestation and trusted keyring contract. Signature verification includes strict schema validation; artifact-file digest verification is a separate mandatory pre-launch step. A valid signature alone does not prove that the referenced files still match their signed digests.
+## 3. Minimal host configuration
+
+Schema version 1 requires exactly these fields; unknown keys are rejected:
+
+\`\`\`json
+{
+  "schemaVersion": 1,
+  "dataRoot": "<pre-provisioned absolute Data Root>",
+  "paths": {
+    "coordinatorDatabase": "control/quiescence.sqlite",
+    "attemptLedgerDatabase": "state/attempts.sqlite",
+    "auditDatabase": "audit/events.sqlite",
+    "objectStoreDirectory": "objects"
+  },
+  "limits": {
+    "maxResponseBytes": 67108864,
+    "timeoutMs": 30000,
+    "leaseDurationMs": 60000
+  },
+  "identity": {
+    "workerVersion": "capture-worker-v1",
+    "policyVersion": "capture-policy-v1"
+  }
+}
+\`\`\`
+
+Values above are an example of the schema only, not an approved M1 configuration. Deployment must select and review actual limits and directories.
+
+The host:
+- requires the Data Root, object-store root and database parent directories to exist already;
+- rejects relative-path traversal, absolute child paths and observed reparse points in the configured directory chains;
+- requires the coordinator, attempt and audit database paths to be distinct;
+- requires the coordinator to be in \`OPEN\` mode before the host is returned;
+- does not create Data Root directories or mutate ACLs;
+- does not include checkpoint signing or independent recovery anchoring without their separately provisioned trusted keys/providers;
+- does not start the pointer-based \`LotteryEvidenceCaptureWorkerRuntime\`, whose verified live-pointer/recovery-pair prerequisites are not part of this minimal profile.
+
+The object-store durability API must continue to report \`directoryEntrySync: not-provided\` and \`hostPowerLossDurability: not-proven\`. Process-crash tests do not upgrade those claims.
+
+## 4. Node command protocol v1
+
+Transport: one request per UTF-8 JSON line, one response per UTF-8 JSON line. The parent owns the pipes. The Node process processes requests sequentially and never accepts executable names, paths, shell commands, environment overrides, participant IDs or operation kinds from a request.
+
+Startup frame:
+
+\`\`\`json
+{
+  "protocolVersion": 1,
+  "type": "ready",
+  "processId": 1234,
+  "supportedOperations": ["health", "lottery.capture", "xosomb.capture"],
+  "coordinator": {
+    "mode": "OPEN",
+    "epoch": 1,
+    "schemaVersion": 3,
+    "participantManifestDigest": "<64-lowercase-hex>"
+  }
+}
+\`\`\`
+
+Allowed request envelopes (exact keys only):
+
+\`\`\`json
+{"protocolVersion":1,"requestId":"health-001","type":"health"}
+{"protocolVersion":1,"requestId":"lottery-001","type":"lottery.capture","captureAttemptId":"attempt-001","request":{}}
+{"protocolVersion":1,"requestId":"xosomb-001","type":"xosomb.capture","captureAttemptId":"attempt-002","input":{}}
+\`\`\`
+
+- \`requestId\`: ASCII identifier, at most 64 characters.
+- \`captureAttemptId\`: ASCII identifier, at most 100 characters; durable idempotency remains owned by the existing Worker/ledger.
+- `requestId` must be unique for the lifetime of one Node pipe session. Reuse is fatal before the duplicate command is dispatched; a session is capped at 65,536 requests.
+- Maximum request frame: 8 MiB.
+- UTF-8 decoding is fatal on malformed sequences.
+- Unknown operation, extra envelope keys, bad identifiers or malformed JSON produce a fatal protocol response and no Worker dispatch.
+- Capture errors return a sanitized code/message; stack traces, local paths and raw credential/config values are not sent over stdout.
+- EOF is the graceful-stop signal. The host rejects new calls once closing starts, waits for all admitted capture promises to settle, then closes the ledger, audit database and coordinator.
+- The Node process does not open a named pipe. Native Windows code owns pipe creation, client authentication, request framing and child-handle lifetime.
+
+## 5. Native broker contract
+
+The native service broker is the only supported launcher and transport owner.
+
+### 5.1 Immutable launch profile
+
+The broker may start only this profile:
+
+\`\`\`text
+Image:       <approved Node 24.18.x x64 node.exe>
+Arguments:   "<approved worker.mjs>" --config "<approved config.json>"
+Working dir: <approved command-center deployment directory>
+Environment: minimal, source-controlled allowlist; no caller-supplied variables
+Job:         current supervisor-owned Job Object, kill-on-close, no breakaway
+I/O:         inherited stdin/stdout/stderr handles only; no arbitrary handle inheritance
+\`\`\`
+
+The broker must verify the executable, bundle and config against a signed deployment manifest and SHA-256 values before launch. No \`cmd.exe\`, PowerShell, npm, shell expansion or caller-provided executable/argument string is permitted. The Node executable, bundle and config are immutable launch-profile inputs, never fields in a request message.
+
+### 5.2 Caller and worker security principals
+
+The broker client principal decision is approved: **\`NT SERVICE\\MysticOSSupervisor\` is the sole broker client**, and the same Windows service process both hosts the named-pipe server and opens the client connection. This is an explicit same-process loopback over the real named-pipe transport, not a direct in-process dispatcher call or a synthetic ACL test. The pipe DACL and connection-time token checks must admit only the exact resolved Supervisor service SID for this client role; do not add another service, account or broad group.
+
+The **worker principal** remains a separate least-privilege token for the Node process, distinct from the Supervisor authority identity and unable to read the Supervisor journal or signing-key material. The worker SID is still unresolved and must not be inferred, created or silently granted. The current M1 Data Root ACL does not grant the Supervisor SID a writer ACE.
+
+The current \`WindowsJobSession.LaunchSuspendedThenResume()\` uses \`CreateProcessW\` with the supervisor process token and does not establish a separate worker security principal. Running Node under that same supervisor token is **not accepted as the default broker design**, because it would collapse the supervisor authority and worker trust boundary.
+
+The initial token-provider design is now implemented in source, but is not yet accepted by M1 runtime evidence:
+
+ local-secret prefix. Secret creation, value storage and DACL provisioning remain a separately authorized administrative operation; source code only reads the already provisioned secret.
 - It calls `LogonUserW` with `LOGON32_LOGON_BATCH` and no profile load, resolves the local `MysticOSLotteryWorker` SID, and verifies the returned `TokenUser`.
 - It rejects unexpected token groups; the approved ordinary membership is `BUILTIN\\Users` only, with the expected built-in batch/logon groups.
 - It creates a restricted primary token with the worker SID and `BUILTIN\\Users` as restricting SIDs, removes every privilege except `SeChangeNotifyPrivilege`, sets Medium integrity (`S-1-16-8192`), then verifies the resulting token.
@@ -202,7 +372,7 @@ The current Windows service host still creates an empty Job Object and waits for
 
 Still outstanding:
 
-- worker account, batch-logon right and LSA Private Data secret provisioning and M1 runtime acceptance;
+- worker account, batch-logon right, Local LSA secret provisioning and exact secret-DACL/runtime acceptance on M1;
 - exact Data Root ACL repair and effective-access proof; the current inherited BUILTIN\Users: Write ACE from C:\ProgramData still reaches the production Data Root, and the worker token includes BUILTIN\Users. The worker can therefore bypass the publication pipe through that inherited write permission. Do not start the pipe or provision the worker until this is separately remediated and verified;
 - Supervisor has no approved writer ACE on the object tree, so the native publisher cannot yet be assumed to have filesystem write access;
 - immutable signed deployment-manifest verification for Node, bundle and config;
@@ -345,7 +515,7 @@ Not yet established or authorized:
 - Generating/importing/provisioning the P1-A2 private/public key or production keyring entry.
 - Signing or provisioning production manifest and attestation files.
 - Provisioning the manifest, attestation and independent public keyring at the approved fixed locations.
-- Provisioning or changing trust-file ACLs, service configuration, worker account/credential/logon rights, Data Root ACLs or live-capture authorization.
+- Provisioning or changing trust-file ACLs, service configuration, worker account/credential/logon rights, Local LSA secret value or secret-object DACL, Data Root ACLs or live-capture authorization.
 
 The verifier and fixed-path ServiceMain gate are implemented and build/smoke-verified. Protected ACL validation and trust-material provisioning remain outstanding. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
 
