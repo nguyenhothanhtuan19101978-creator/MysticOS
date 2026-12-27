@@ -51,7 +51,14 @@ describe("XSMB live collector", () => {
     const results = validateXSMBRecord(record(numeric), today);
     expect(results.db).toEqual(["00001"]);
     expect(results.g4).toEqual(["6034", "0012", "0013", "0014"]);
-    expect(results.g5).toEqual(["7262", "3025", "4215", "0331", "2308", "3957"]);
+    expect(results.g5).toEqual([
+      "7262",
+      "3025",
+      "4215",
+      "0331",
+      "2308",
+      "3957",
+    ]);
     expect(results.g6).toEqual(["629", "753", "998"]);
     expect(results.g7).toEqual(["07", "25", "26", "27"]);
     expect(Object.values(results).flat()).toHaveLength(27);
