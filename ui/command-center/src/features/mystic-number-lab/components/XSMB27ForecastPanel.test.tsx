@@ -292,7 +292,7 @@ describe("XSMB27ForecastPanel", () => {
     expect(proposalCells[2]).toMatch(/^\d{2}$/);
     expect(proposalCells[3]).toMatch(/^\d{2} · \d{2}$/);
     expect(container.textContent).toContain(
-      "mẫu tham chiếu ngẫu nhiên, không phải dự báo",
+      "mẫu tham chiếu giả ngẫu nhiên, không phải dự báo",
     );
     expect(container.textContent).not.toContain("Chưa phát hành dự báo");
   });
