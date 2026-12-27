@@ -51,12 +51,24 @@ This decision does not grant permission to:
 
 Service startup remains fail-closed on signed deployment Trust, artifact verification, Worker token acquisition, pre-provisioned publication tree and exact effective-access requirements. The source decision alone does not make M1 production-ready.
 
+## Source integration status — 2026-12-27
+
+The lifecycle integration is now present on `main`:
+
+- `WindowsSupervisorControlClient` exposes only in-process `health`, `lottery.capture`, and `xosomb.capture` calls. It serializes dispatch, stops admission atomically, and does not cancel an admitted request midway through its request/response exchange.
+- `RunRelayAsync` signals readiness only after validating the Node Ready frame against the signed deployment manifest.
+- `ServiceMain` now creates the Worker-only Publication and WorkerCommand endpoints before launch, launches the verified Node executable and bundle with the restricted Worker token and allowlisted environment, authenticates WorkerCommand, creates the same-process Control loopback, and marks RUNNING only after Ready validation.
+- Runtime monitoring observes the retained Node process handle. STOP closes control admission, drains the active exchange, closes WorkerCommand to deliver EOF, waits for Node exit, and stops Publication after Node exit. Timeout paths fence the Job Object and report an incomplete drain.
+- `--windows-supervisor-control-client-smoke` exercises active-request drain and rejection after admission closes.
+
+**Verification state:** source committed to `main`; .NET Release build and native smoke execution have not yet been run in this session. No service was installed or started. This is source integration, not production acceptance.
+
 ## Acceptance evidence still required
 
-- Unit tests for internal API request serialization, rejection after admission closes, one-in-flight semantics and STOP races.
+- Run `--windows-supervisor-control-client-smoke` on M1 for active-request drain and rejection after admission closes; add further one-in-flight and STOP-race evidence as the runtime harness evolves.
 - Tests proving graceful EOF is delivered only after the active relay completes, plus bounded timeout/fence behavior.
 - Live M1 service-token verification of the same-process control handshake and live WorkerCommand/Publication authentication.
 - End-to-end Ready validation against the verified manifest, health request, capture request, publication and service STOP/drain.
 - Targeted Prettier/ESLint/TypeScript/Vitest or .NET Release build/smokes as applicable, followed by commit and push to `main`.
 
-This record locks the trust boundary and request ownership decision. It does not claim that the lifecycle integration or its acceptance evidence is implemented.
+This record locks the trust boundary and request ownership decision and records the source integration. It does not claim that build, smoke, live M1, or production acceptance evidence has passed.
