@@ -657,3 +657,13 @@ New owner-supplied M1 audit supersedes the prior statement that all four child z
 The owner explicitly confirmed `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Data` as the official absolute Data Root for P1-A2. Existing child zones `audit`, `control`, `objects`, and `state` are retained in place. No rename, move, delete or repurposing is permitted.
 
 The fixed Trust directory remains `C:\ProgramData\MysticOS\LotteryEvidenceCapture\Trust`, outside Data Root, and is absent. Data Root and all four zones still inherit the unprotected five-ACE DACL including `BUILTIN\Users: Write`. This path confirmation does not authorize ACL remediation. No DACL, account, user right, secret, directory or pipe was changed/created. Effective-access verification remains mandatory before Worker provisioning or pipe startup.
+
+## P1-A2 baseline DACL remediation — M1 executed — 2026-12-27
+
+Owner authorized and executed baseline DACL remediation on exactly five existing directories under the approved Data Root: `Data`, `Data\\audit`, `Data\\control`, `Data\\objects`, and `Data\\state`.
+
+Owner-supplied output confirms `DACL_PROTECTED_VERIFIED` for all five targets; `PARENT_DACL_UNCHANGED=PASS`; `DATA_FILES_PRESERVED=PASS`; `BROAD_USERS_ACE_REMOVED_FROM_TARGETS=PASS`; `WORKER_ACES=PENDING_WORKER_SID`; `P1_A2_DACL_BASELINE_REMEDIATION=PASS`; PowerShell session retained.
+
+No Data Root files existed or were removed. No directories were created/moved/renamed/deleted. No DACL at `C:\\ProgramData` or the outer `LotteryEvidenceCapture` parent was changed.
+
+Scope/limitations: Worker ACEs remain absent pending provisioning/resolution of the local Worker SID. Exact access-mask readback and effective-access/AccessCheck tests under actual Worker and Supervisor tokens remain mandatory. Do not provision Worker credentials, LSA secret, batch logon right or start publication/control pipes yet. Trust directory and deployment trust files remain absent. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
