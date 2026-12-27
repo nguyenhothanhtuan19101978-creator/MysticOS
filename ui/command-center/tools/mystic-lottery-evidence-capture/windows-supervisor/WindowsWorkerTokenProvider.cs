@@ -23,6 +23,8 @@ internal static class WindowsWorkerTokenProvider
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
     private const int TokenPrimaryGroup = 5;
+    private const int TokenStatistics = 10;
+    private const int TokenSessionId = 12;
     private const int LocalAccountPrimaryGroupRid = 513;
     private const int TokenType = 8;
     private const int TokenImpersonationLevel = 9;
@@ -536,7 +538,7 @@ internal static class WindowsWorkerTokenProvider
     {
         try
         {
-            using (var token = AcquireRestrictedPrimaryToken())
+            using (var token = AcquireRestrictedPrimaryToken(emitDiagnostics: true))
             {
                 if (token.IsInvalid || token.IsClosed)
                     throw new UnauthorizedAccessException("WORKER_PRIMARY_TOKEN_INVALID");
@@ -560,12 +562,12 @@ internal static class WindowsWorkerTokenProvider
         }
     }
 
-    internal static SafeKernelHandle AcquireRestrictedPrimaryToken()
+    internal static SafeKernelHandle AcquireRestrictedPrimaryToken(bool emitDiagnostics = false)
     {
         EnsureWindows();
         var expectedSid = ResolveWorkerSid();
         using var sourceToken = LogonWorker();
-        VerifyWorkerIdentityAndGroups(sourceToken, expectedSid);
+        VerifyWorkerIdentityAndGroups(sourceToken, expectedSid, emitDiagnostics);
 
         if (!Native.ConvertStringSidToSidW(expectedSid.Value, out var workerRestrictingSid))
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Could not allocate the worker restricting SID.");
@@ -766,7 +768,7 @@ internal static class WindowsWorkerTokenProvider
     }
 
     private static void VerifyWorkerIdentityAndGroups(
-        SafeKernelHandle token, SecurityIdentifier expectedSid)
+        SafeKernelHandle token, SecurityIdentifier expectedSid, bool emitDiagnostics = false)
     {
         var userSid = ReadFirstSid(token, TokenUser);
         if (!userSid.Equals(expectedSid))
@@ -774,6 +776,8 @@ internal static class WindowsWorkerTokenProvider
 
         var primaryGroupSid = ReadPrimaryGroupSid(token);
         var groups = ReadSidAndAttributes(token, TokenGroups);
+        if (emitDiagnostics)
+            WriteWorkerTokenDiagnostics(token, userSid, primaryGroupSid, groups);
         VerifyWorkerGroupPolicy(expectedSid, primaryGroupSid, groups);
     }
 
@@ -856,6 +860,49 @@ internal static class WindowsWorkerTokenProvider
             Marshal.FreeHGlobal(buffer);
         }
     }
+
+    private static void WriteWorkerTokenDiagnostics(
+        SafeKernelHandle token,
+        SecurityIdentifier userSid,
+        SecurityIdentifier primaryGroupSid,
+        IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups)
+    {
+        var sessionIdBuffer = ReadTokenInformation(token, TokenSessionId);
+        int sessionId;
+        try
+        {
+            sessionId = Marshal.ReadInt32(sessionIdBuffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(sessionIdBuffer);
+        }
+
+        var statisticsBuffer = ReadTokenInformation(token, TokenStatistics);
+        TokenStatistics statistics;
+        try
+        {
+            statistics = Marshal.PtrToStructure<TokenStatistics>(statisticsBuffer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(statisticsBuffer);
+        }
+
+        var groupSummary = string.Join(";",
+            groups.Select((group, index) =>
+                $"{index}:{group.Sid.Value}:0x{group.Attributes:X8}"));
+
+        Console.WriteLine($"WORKER_TOKEN_DIAGNOSTIC_USER_SID={userSid.Value}");
+        Console.WriteLine($"WORKER_TOKEN_DIAGNOSTIC_PRIMARY_GROUP_SID={primaryGroupSid.Value}");
+        Console.WriteLine($"WORKER_TOKEN_SESSION_ID={sessionId}");
+        Console.WriteLine($"WORKER_TOKEN_AUTHENTICATION_ID={FormatLuid(statistics.AuthenticationId)}");
+        Console.WriteLine($"WORKER_TOKEN_GROUP_COUNT={groups.Count}");
+        Console.WriteLine($"WORKER_TOKEN_GROUPS={groupSummary}");
+    }
+
+    private static string FormatLuid(Luid value) =>
+        $"0x{unchecked((uint)value.HighPart):X8}{value.LowPart:X8}";
 
     private static void SetMediumIntegrity(SafeKernelHandle token)
     {
@@ -1337,6 +1384,21 @@ internal static class WindowsWorkerTokenProvider
         public uint LowPart;
         public int HighPart;
         public bool Equals(Luid other) => LowPart == other.LowPart && HighPart == other.HighPart;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct TokenStatistics
+    {
+        public Luid TokenId;
+        public Luid AuthenticationId;
+        public long ExpirationTime;
+        public int TokenType;
+        public int ImpersonationLevel;
+        public uint DynamicCharged;
+        public uint DynamicAvailable;
+        public uint GroupCount;
+        public uint PrivilegeCount;
+        public Luid ModifiedId;
     }
 
     [StructLayout(LayoutKind.Sequential)]
