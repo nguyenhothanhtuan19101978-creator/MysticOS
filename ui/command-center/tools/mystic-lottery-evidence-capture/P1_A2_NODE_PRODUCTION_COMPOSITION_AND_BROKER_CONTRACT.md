@@ -3,7 +3,7 @@
 **Status:** Node composition and JSON-lines worker protocol implemented on \`main\`; native Windows broker implementation and M1 acceptance remain OPEN.  
 **Date:** 2026-12-24  
 **Production:** **BLOCKED**  
-**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. **Latest M1 read-only audit evidence supplied 2026-12-27 supersedes the earlier zone-provisioning observation:** only the Data Root exists; `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent; zero of 256 object shards are provisioned. The Data Root is owned by `BUILTIN\Administrators`, has an unprotected DACL with five ACEs, and still inherits `BUILTIN\Users: ReadAndExecute, Write` plus `CREATOR OWNER`; no worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
+**Host changes:** the Supervisor service and its journal-directory ACL were provisioned under separate explicit authorization. **Latest M1 read-only audit evidence supplied 2026-12-27:** `C:\ProgramData\MysticOS\LotteryEvidenceCapture` contains one directory `Data`; the four approved zone names (`control`, `state`, `audit`, `objects`) exist beneath `Data`, not directly beneath the outer path. Their DACLs are still unprotected and inherit the broad `BUILTIN\\Users: Write` ACE; no Trust directory, `objects\\sha256`, 256 shards, Worker account, batch logon right, LSA secret, worker ACL, or signing-key material has been provisioned.
 
 ## 1. Decision
 
@@ -610,14 +610,13 @@ The worker-side immutable-store adapter sends one bounded UTF-8 JSON request per
 Worker account provisioning, batch-logon right, LSA secret, deployment signing trust and filesystem ACL changes remain separate prerequisites. This source work does not change any M1 account, right, secret or ACL. P1-A2 remains OPEN / NOT PASS / PRODUCTION BLOCKED.
 ## 5.5 M1 read-only Data Root audit — 2026-12-27
 
-Latest owner-supplied M1 output for the approved path `C:\ProgramData\MysticOS\LotteryEvidenceCapture` reports:
+Latest owner-supplied M1 outputs establish this observed topology:
 
-- Data Root exists; owner `BUILTIN\Administrators`; DACL is not protected; no reparse point; five ACEs.
-- Inherited broad ACEs include `CREATOR OWNER` with mask `268435456`, `BUILTIN\Users: ReadAndExecute, Synchronize`, and `BUILTIN\Users: Write`.
-- The Data Root has exactly one top-level entry: directory `Data` (not a configured broker zone). Its subtree contains 5 directories and 0 files; all five directory names and their individual DACL/reparse states remain to be inventoried.
-- `control`, `state`, `audit`, `objects`, `objects\sha256`, and `Trust` are absent.
-- Object shards: `0/256`; local account `MysticOSLotteryWorker`: absent.
+- Outer path `C:\ProgramData\MysticOS\LotteryEvidenceCapture`: owner `BUILTIN\Administrators`, unprotected DACL, no reparse point, five inherited ACEs; its sole top-level entry is directory `Data`.
+- `Data` contains exactly four immediate child directories: `audit`, `control`, `objects`, and `state`. Its recursive inventory contains 4 directories and 0 files.
+- `Data` and all four child directories have the same unprotected, canonical five-ACE DACL: inherited SYSTEM FullControl; inherited BUILTIN\Administrators FullControl; inherited CREATOR OWNER mask `268435456` with InheritOnly; inherited BUILTIN\Users ReadAndExecute; inherited BUILTIN\Users Write. All five directories are owned by BUILTIN\Administrators and are not reparse points.
+- Since the complete `Data` subtree contains only those four child directories, `Data\\objects\\sha256` and the 256 object shards are absent (`0/256`). The outer fixed Trust directory is also absent. The local account `MysticOSLotteryWorker` is absent.
 
-This evidence supersedes the prior top-level statement that four empty child zones had been created. The discovered `Data` subtree is retained existing structure and must not be deleted, renamed, moved, or repurposed as part of P1-A2 remediation. It is a read-only inventory only; it does not establish ACL effective access for any prospective Worker token or Supervisor service token. The existing broad inherited write ACE is an explicit blocker because the approved Worker token includes `BUILTIN\Users`. Do not create zones, start the publication pipe, provision the Worker account or grant logon rights until the Data Root DACL has been remediated under separate authorization and verified with effective-access tests. Trust absence independently prevents service trust loading.
+The four zone names are therefore present under `...\\LotteryEvidenceCapture\\Data`; previous checks made only against the outer path were path-level false negatives. The source contract uses a configurable `dataRoot` with `control`, `state`, `audit`, and `objects` as relative children, so `...\\LotteryEvidenceCapture\\Data` is structurally consistent with that layout, but no production config or signed manifest currently establishes it as the approved absolute Data Root. Preserve the outer directory and the `Data` tree; do not delete, rename, move, or repurpose existing directories.
 
-No ACL, directory, account, user right or secret was changed by this audit.
+The inherited Users Write ACE reaches the four zones and is a hard blocker because the approved Worker token includes BUILTIN\\Users. No zone may be used, no Worker account/logon rights/LSA secret may be provisioned, and no publication pipe may be started until the exact Data Root is explicitly selected, its DACL is remediated under separate authorization, and effective access is verified for Worker and Supervisor identities. Trust absence independently prevents service startup. No ACL, directory, account, user right or secret was changed by these audits.
