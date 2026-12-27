@@ -754,3 +754,56 @@ The source now declares both values explicitly and the API-surface smoke fails c
 The M1 LSA secret remains **MISSING**; no secret or secret DACL was created using the incorrect mask. Before provisioning, M1 must synchronize this source correction, rebuild the Supervisor, and pass the updated LSA API-surface smoke. Secret creation must use an administrative provisioning context with `POLICY_CREATE_SECRET`; setting the secret DACL is a separate, temporary administrative operation. The running Supervisor continues to request zero Policy-object rights and query-only access on the secret.
 
 Reference: [MS-LSAD ACCESS_MASK for all objects](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-lsad/5ee8db78-5f0e-47b2-aba7-8447ff454e3b).
+
+
+## 9.8 Worker credential store — DPAPI LocalMachine migration — M1 — 2026-12-27
+
+**CREDENTIAL MIGRATION AND SUPERVISOR READ-PROBE PASS. P1-A2 REMAINS OPEN / NOT PASS / PRODUCTION BLOCKED.**
+
+This subsection supersedes the stale credential provisioning/read-path statements in §9.5 and §9.7 where they conflict with the M1 evidence below. Earlier LSA diagnostics remain historical evidence; the production Worker credential provider now uses the DPAPI file store.
+
+### Production credential path
+
+- Credential file: `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi`.
+- Migration command (elevated local Administrator): `--windows-worker-credential-migrate-lsa-to-dpapi`.
+- `WindowsWorkerCredentialStore.MigrateExistingLsaSecretToDpapi()` reads the existing `L$MysticOSLotteryCaptureWorkerCredential`, protects it with DPAPI `CRYPTPROTECT_LOCAL_MACHINE | CRYPTPROTECT_UI_FORBIDDEN`, writes ciphertext, checks the file ACL, unprotects it and compares the resulting password bytes against the source in constant time.
+- `WindowsWorkerTokenProvider.LogonWorker()` now reads the file through `WindowsWorkerCredentialStore.ReadPasswordBytes()`, then preserves `LogonUserW(LOGON32_LOGON_BATCH)`. The existing Worker SID/group/restricted-SID/privilege/integrity policy remains in `AcquireRestrictedPrimaryToken()`.
+- Password bytes are never printed or logged and temporary buffers are zeroed.
+- The original LSA Secret remains present and unchanged. The old Supervisor-context LSA query denial was not fixed; LSA is no longer the production read path.
+
+### ACL boundary
+
+The parent directory `C:\\ProgramData\\MysticOS\\Supervisor` was read back on M1 as owner `BUILTIN\\Administrators`, protected DACL, no reparse point, exactly three ACEs: SYSTEM FullControl, Administrators FullControl and the Supervisor service SID FullControl. No Worker/Users ACE was present.
+
+The credential file is separately protected with exactly three explicit Allow ACEs: SYSTEM FullControl, Administrators FullControl, Supervisor Read (+ Synchronize). Its DACL is protected, non-inherited, owner is SYSTEM or Administrators, and unknown/broad principals are rejected. The DPAPI LocalMachine ciphertext must remain protected by this ACL because any local principal who obtains machine-scoped ciphertext may be able to unprotect it.
+
+### M1 evidence supplied by operator
+
+Release build: **PASS**, 0 warnings, 0 errors.
+
+Migration output:
+
+- `WORKER_CREDENTIAL_LSA_READ=PASS`
+- `WORKER_CREDENTIAL_DPAPI_LOCALMACHINE_PROTECT=PASS`
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `WORKER_CREDENTIAL_DPAPI_ROUNDTRIP=PASS`
+- `WORKER_CREDENTIAL_LSA_SECRET_PRESERVED=True`
+- `WORKER_CREDENTIAL_PLAINTEXT_LOGGED=False`
+
+Actual Supervisor service-context read probe:
+
+- `WORKER_CREDENTIAL_FILE_ACL=PASS`
+- `DPAPI_LOCALMACHINE_UNPROTECT=PASS`
+- `WORKER_CREDENTIAL_PAYLOAD_VALID=PASS`
+- `WORKER_CREDENTIAL_VALUE_LOGGED=False`
+- Final markers: `WORKER_CREDENTIAL_MIGRATION_AND_PROBE=PASS`, `LSA_SECRET_PRESERVED=True`, `SERVICE_STATE=Stopped`.
+
+The one-shot diagnostic deliberately exits before the service enters Running; therefore PowerShell may report `Start-Service` as `ServiceCommandException` while the diagnostic log records PASS and the service returns to Stopped. This is not evidence that the DPAPI read failed.
+
+### Acceptance boundary / next step
+
+This evidence proves migration round-trip and Supervisor service-context file read/unprotect only. It does **not** yet prove `LogonUserW(LOGON32_LOGON_BATCH)` using the new file, `AcquireRestrictedPrimaryToken()` end-to-end, Node Worker launch, Worker READY/control/publication relay, graceful shutdown or live capture.
+
+Next controlled test: execute credential-to-Worker-token acquisition under the actual Supervisor identity, validate the existing Worker token policy, close the token and return to Stopped. Do not launch Node or capture during that test; obtain separate authorization before crossing the token-only boundary.
+
+Detailed evidence and source references: [P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md](./P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md).
