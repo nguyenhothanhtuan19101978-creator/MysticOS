@@ -103,7 +103,8 @@ export function mysticNumberLabLiveDataVitePlugin(): Plugin {
               validSourceUrl = false;
             }
           }
-          const validResults = isRecord(parsed) && isValidXSMBResults(parsed.results);
+          const validResults =
+            isRecord(parsed) && isValidXSMBResults(parsed.results);
           if (
             !isRecord(parsed) ||
             parsed.schemaVersion !== 1 ||
