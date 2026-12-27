@@ -119,6 +119,8 @@ public static class WindowsSupervisorServiceHost
                 publicationPipePath, commandPipePath);
 
             stage = "worker-launch";
+            if (StopRequested.WaitOne(0))
+                throw new OperationCanceledException("WINDOWS_SUPERVISOR_STARTUP_STOP_REQUESTED");
             var workerArguments = QuoteArgument(deploymentManifest.WorkerBundlePath) +
                 " --config " + QuoteArgument(deploymentManifest.ConfigPath);
             var worker = session.LaunchSuspendedThenResume(
@@ -293,6 +295,11 @@ public static class WindowsSupervisorServiceHost
                     }
                 }
             }
+        }
+        catch (OperationCanceledException) when (StopRequested.WaitOne(0))
+        {
+            Console.WriteLine("WINDOWS_SUPERVISOR_STARTUP_CANCELLED=PASS");
+            SetStatus(ServiceStopped, 0, 0, 0);
         }
         catch (Exception error)
         {
