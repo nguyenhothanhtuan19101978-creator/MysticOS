@@ -364,7 +364,7 @@ public static class WindowsSupervisorServiceHost
         try
         {
             using var signal = EventWaitHandle.OpenExisting(WorkerCredentialStoreProbeEventName);
-            return signal.WaitOne(0);
+            return true;
         }
         catch (WaitHandleCannotBeOpenedException)
         {
