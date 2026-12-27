@@ -398,6 +398,50 @@ Still outstanding:
 
 Therefore the publication components are partially source-implemented, while the **native broker remains unintegrated and unaccepted**. This is an explicit blocker, not a PASS.
 
+
+### 5.5 Control loopback, WorkerCommand transport and request direction — 2026-12-27
+
+This subsection makes the existing ID-04 same-process decision explicit and reconciles it with the already implemented Node WorkerCommand client. It does not change any SID allowlist or authorize an external control endpoint.
+
+**Control loopback roles**
+
+- `WindowsSupervisorControlPipeServer` owns the server endpoint. `ConnectLoopbackAsync` creates the paired client endpoint in the same Supervisor service process and authenticates the server-observed client PID plus the impersonated client SID.
+- The `NamedPipeClientStream` is the service-owned internal control-producer side. The `NamedPipeServerStream` is the service-owned broker-dispatch side. Both streams remain in the Supervisor process; neither handle is inherited by Node or passed to the Worker.
+- The service-owned producer writes the existing JSON-lines v1 health/capture requests to the client stream. The native dispatcher reads them from the server stream. Responses travel in the reverse direction. This is an internal same-process transport/identity check, not an externally callable named-pipe API.
+- No desktop app, CLI, user process, Worker process, remote process or other service is currently approved as a control-pipe client. The DACL must not be widened to admit one. SCM STOP/SHUTDOWN remains the service-lifecycle control path; it is not a health/capture request transport.
+- The actual service-internal request producer/call sites are not yet implemented or identified in the reviewed source. Until such a service-owned producer exists, there is no external source for health/capture requests. Do not invent one or add an HTTP/another named-pipe ingress as part of this slice.
+
+**Command/data channel topology**
+
+The approved request/response route is:
+
+```text
+service-owned control producer
+  -> SupervisorControl NamedPipeClientStream
+  -> SupervisorControl NamedPipeServerStream
+  -> native bounded dispatcher
+  -> WorkerCommand NamedPipeServerStream
+  -> Node WorkerCommand socket client
+  -> Node JSONL v1 entrypoint / production host
+  -> response over the same WorkerCommand connection
+  -> native dispatcher
+  -> SupervisorControl server stream
+  -> SupervisorControl client stream
+  -> service-owned control producer
+```
+
+- The Supervisor creates the WorkerCommand server before launching Node and includes its generated path as `MYSTICOS_WORKER_COMMAND_PIPE` in the minimal Worker environment. The Node entrypoint connects to that path and uses the resulting socket for both input and output. The native server authenticates the connected PID, retained process incarnation, restricted Worker process token and impersonated Worker SID.
+- The service consumes the Node `ready` frame from WorkerCommand before opening control-request admission. It must verify protocol version 1, the exact admitted Node process ID, the fixed supported-operation set (`health`, `lottery.capture`, `xosomb.capture`), coordinator mode OPEN, expected schema version and the expected participant-manifest digest from trusted deployment policy. These values are not supplied by the control producer.
+- Only after readiness is accepted may the dispatcher forward requests. It serializes dispatch (at most one in-flight request), validates strict UTF-8 JSON-lines v1 framing, the 8 MiB frame bound, exact command key sets, request/attempt ID patterns, per-session request-ID uniqueness and the 65,536-request session cap. The Node entrypoint independently repeats its own envelope, size and request-ID checks. A fatal, malformed, oversized, mismatched-response or disconnected frame closes admission and fails the broker session closed.
+- The response returned for a request must have protocol version 1 and the exact matching request ID. The dispatcher does not convert publication requests into control requests; object publication continues over the separate Publication pipe and its `object.publish`-only schema.
+
+**Stdio and orderly stop**
+
+- With `MYSTICOS_WORKER_COMMAND_PIPE` present, Node replaces its JSONL input/output streams with the WorkerCommand socket. Therefore production JSONL must not also be relayed over child stdin/stdout. The inherited standard handles remain private to the child launch profile and may carry startup diagnostics only; they are not a second command channel. The Supervisor must capture/contain any such diagnostic output and must never treat it as an authenticated control request.
+- On STOP/SHUTDOWN, first close control-producer admission and stop accepting new requests. Finish and return the response for the one active dispatch, if any. Then dispose the WorkerCommand server connection to deliver EOF to Node. The Node JSONL loop ends, its `finally` closes the production host, and the process exits. The Supervisor waits on the retained exact process handle/incarnation.
+- If EOF drain or process exit exceeds the bounded timeout, the Supervisor terminates/fences the Job Object, records an incomplete/failed drain outcome and never reports application drain success. Finally dispose both control-loopback endpoints and all remaining pipe/session resources.
+- A live control handshake, native frame parser/dispatcher, service-internal producer, ready-frame admission, Node launch/stdio disposition, WorkerCommand relay, graceful EOF drain and stop-race tests are still implementation/acceptance work. This subsection is the routing contract only; it does not claim those behaviors are implemented.
+
 ## 6. Acceptance gates
 
 Source-level acceptance:
