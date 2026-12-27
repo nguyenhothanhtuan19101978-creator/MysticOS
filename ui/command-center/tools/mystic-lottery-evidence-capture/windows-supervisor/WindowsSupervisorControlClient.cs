@@ -62,7 +62,7 @@ internal sealed class WindowsSupervisorControlClient : IDisposable
                 throw new InvalidDataException("SUPERVISOR_CONTROL_REQUEST_FRAME_INVALID");
 
             await stream.WriteAsync(frame, CancellationToken.None).ConfigureAwait(false);
-            await stream.WriteAsync(new byte[] { (byte)'\n' }, cancellationToken).ConfigureAwait(false);
+            await stream.WriteAsync(new byte[] { (byte)'\n' }, CancellationToken.None).ConfigureAwait(false);
             await stream.FlushAsync(CancellationToken.None).ConfigureAwait(false);
 
             var response = await ReadFrameAsync(CancellationToken.None).ConfigureAwait(false);
