@@ -413,3 +413,33 @@ The Node production entrypoint now requires WorkerCommand outside explicit test-
 M1 Worker provisioning and its bounded filesystem boundary are verified: `MysticLotteryWorker` SID `S-1-5-21-3186558592-541748550-4220945294-1008`; batch logon assigned; interactive/RDP logon denied; no `SeServiceLogonRight`; Worker Modify on `Data\\audit`, `Data\\control`, `Data\\state`; Worker Read & Execute on `Data\\objects`; no Worker ACE on Data Root. Real batch-token effective-access checks passed for the tested create/write/rename/delete, objects listing, and Data Root denials. No existing object-file read was tested. The LSA secret, Trust artifacts, `objects\\sha256` and 256 shards remain absent. Supervisor effective access has not been tested under an actual service token, and the Supervisor has no shard Create Files grant.
 
 ServiceMain still does not create/use the control pipe, launch Node, connect the WorkerCommand server, start the publication accept loop, invoke the relay with the verified manifest, validate a live ready frame, or perform graceful drain. The service remains uninstalled/unstarted on M1. Do not start any pipe or service until Trust, object-tree provisioning/DACLs, actual Supervisor access tests and broker lifecycle integration are complete. P1-A2 remains OPEN / NOT PASS; production remains BLOCKED.
+
+
+## P1-A2 — Worker credential DPAPI migration — M1 — 2026-12-27
+
+**Credential migration and Supervisor service-context read probe: PASS. P1-A2 production acceptance: OPEN / BLOCKED.**
+
+The production credential provider now reads `C:\\ProgramData\\MysticOS\\Supervisor\\worker-credential.dpapi` via `WindowsWorkerCredentialStore.ReadPasswordBytes()`. The credential was migrated from the existing LSA Secret using DPAPI LocalMachine. The original LSA Secret remains present and unchanged.
+
+The migration command `--windows-worker-credential-migrate-lsa-to-dpapi` requires elevated local Administrator context. It reads the existing LSA Secret, encrypts the password with `CRYPTPROTECT_LOCAL_MACHINE | CRYPTPROTECT_UI_FORBIDDEN`, writes a ciphertext-only file under a dedicated protected DACL, then unprotects and constant-time compares the bytes. No plaintext is logged. The production provider preserves `LogonUserW(LOGON32_LOGON_BATCH)` and the existing Worker-token policy checks.
+
+The credential file DACL is protected and contains exactly three explicit Allow ACEs: SYSTEM FullControl, BUILTIN\\Administrators FullControl and `NT SERVICE\\MysticOSSupervisor` Read (+ Synchronize). No Worker/Users ACE is accepted. Parent directory ACL on M1 was separately read back as protected, owner Administrators, SYSTEM/Admin/Supervisor FullControl, with no Worker/Users ACE.
+
+Operator-supplied M1 evidence:
+- Release build: **PASS**, 0 warnings / 0 errors.
+- LSA source read: **PASS**.
+- DPAPI LocalMachine protect: **PASS**.
+- Credential-file ACL verification: **PASS**.
+- DPAPI round-trip equality: **PASS**.
+- Original LSA Secret preserved: **True**.
+- Supervisor service-context file read, DPAPI unprotect and payload validation: **PASS**.
+- Plaintext value logged: **False**.
+- Service final state: **Stopped**.
+
+The one-shot credential read diagnostic stops the service before it reaches Running. Therefore `Start-Service` may return `ServiceCommandException` even though the diagnostic log records PASS and service returns to Stopped. This is the intentional diagnostic branch, not a normal production startup acceptance.
+
+**Not yet verified:** `LogonUserW(LOGON32_LOGON_BATCH)` with the migrated credential under the actual Supervisor token; `AcquireRestrictedPrimaryToken()` end-to-end; Node Worker launch; Worker READY/control/publication relay; graceful STOP; or any capture command. P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
+
+Do not reset the Worker password, change Worker account/group/user-right policy, change credential or parent ACLs, or remove the retained LSA Secret. Do not launch Node or capture until a separate token-only validation and subsequent service lifecycle acceptance have been authorized.
+
+See [P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md](./P1_A2_WORKER_CREDENTIAL_DPAPI_MIGRATION_RECORD.md) for the complete evidence, implementation details, source blob SHAs and resume instructions.
