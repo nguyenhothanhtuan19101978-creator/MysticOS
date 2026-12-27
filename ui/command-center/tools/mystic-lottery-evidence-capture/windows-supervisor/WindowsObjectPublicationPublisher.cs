@@ -35,11 +35,13 @@ internal sealed class WindowsObjectPublicationPublisher
     private readonly string objectRoot;
     private readonly int maximumObjectBytes;
     private readonly SecurityIdentifier workerSid;
+    private readonly SecurityIdentifier supervisorSid;
 
     internal WindowsObjectPublicationPublisher(
         string objectRoot,
         int maximumObjectBytes = DefaultMaximumObjectBytes,
-        SecurityIdentifier? workerSid = null)
+        SecurityIdentifier? workerSid = null,
+        SecurityIdentifier? supervisorSid = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(objectRoot);
         if (maximumObjectBytes < 1 || maximumObjectBytes > DefaultMaximumObjectBytes)
@@ -48,6 +50,7 @@ internal sealed class WindowsObjectPublicationPublisher
         this.objectRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(objectRoot));
         this.maximumObjectBytes = maximumObjectBytes;
         this.workerSid = workerSid ?? WindowsWorkerTokenProvider.ResolveWorkerSidForPublication();
+        this.supervisorSid = supervisorSid ?? new SecurityIdentifier(SupervisorServiceSid);
         EnsureExistingDirectoryChain(this.objectRoot);
     }
 
@@ -139,11 +142,13 @@ internal sealed class WindowsObjectPublicationPublisher
         try
         {
             var testWorkerSid = new SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-1001");
+            var testSupervisorSid = WindowsIdentity.GetCurrent().User
+                ?? throw new UnauthorizedAccessException("PUBLICATION_SMOKE_CURRENT_SID_UNAVAILABLE");
             var payload = Encoding.UTF8.GetBytes("MysticOS immutable publication smoke");
             var digest = Convert.ToHexString(SHA256.HashData(payload)).ToLowerInvariant();
             var key = "sha256/" + digest[..2] + "/" + digest;
             var contentHash = "sha256:" + digest;
-            var publisher = new WindowsObjectPublicationPublisher(root, 1024, testWorkerSid);
+            var publisher = new WindowsObjectPublicationPublisher(root, 1024, testWorkerSid, testSupervisorSid);
 
             if (!StringComparer.Ordinal.Equals(publisher.Publish(key, contentHash, payload), key) ||
                 !StringComparer.Ordinal.Equals(publisher.Publish(key, contentHash, payload), key))
@@ -152,7 +157,7 @@ internal sealed class WindowsObjectPublicationPublisher
             var target = Path.Combine(root, "sha256", digest[..2], digest);
             if (!File.ReadAllBytes(target).AsSpan().SequenceEqual(payload))
                 throw new InvalidOperationException("PUBLICATION_BYTE_PRESERVATION_SMOKE_FAILED");
-            ValidatePublishedObjectAcl(target, testWorkerSid);
+            ValidatePublishedObjectAcl(target, testWorkerSid, testSupervisorSid);
 
             try
             {
@@ -204,7 +209,7 @@ internal sealed class WindowsObjectPublicationPublisher
         security.AddAccessRule(new FileSystemAccessRule(
             workerSid, FileSystemRights.ReadAndExecute, AccessControlType.Allow));
         security.AddAccessRule(new FileSystemAccessRule(
-            new SecurityIdentifier(SupervisorServiceSid), FileSystemRights.Read, AccessControlType.Allow));
+            supervisorSid, FileSystemRights.Read, AccessControlType.Allow));
         // OWNER RIGHTS suppresses the owner's implicit WRITE_DAC/READ_CONTROL grant.
         security.AddAccessRule(new FileSystemAccessRule(
             OwnerRights, FileSystemRights.ReadPermissions, AccessControlType.Allow));
@@ -212,9 +217,12 @@ internal sealed class WindowsObjectPublicationPublisher
     }
 
     private void ValidatePublishedObjectAcl(string path) =>
-        ValidatePublishedObjectAcl(path, workerSid);
+        ValidatePublishedObjectAcl(path, workerSid, supervisorSid);
 
-    private static void ValidatePublishedObjectAcl(string path, SecurityIdentifier expectedWorkerSid)
+    private static void ValidatePublishedObjectAcl(
+        string path,
+        SecurityIdentifier expectedWorkerSid,
+        SecurityIdentifier expectedSupervisorSid)
     {
         var security = FileSystemAclExtensions.GetAccessControl(
             new FileInfo(path), AccessControlSections.Owner | AccessControlSections.Access);
@@ -249,7 +257,7 @@ internal sealed class WindowsObjectPublicationPublisher
                 ? FileSystemRights.FullControl | FileSystemRights.Synchronize
                 : sid.Equals(expectedWorkerSid)
                     ? FileSystemRights.ReadAndExecute | FileSystemRights.Synchronize
-                    : sid.Equals(new SecurityIdentifier(SupervisorServiceSid))
+                    : sid.Equals(expectedSupervisorSid)
                         ? FileSystemRights.Read | FileSystemRights.Synchronize
                         : sid.Equals(OwnerRights)
                             ? FileSystemRights.ReadPermissions | FileSystemRights.Synchronize
@@ -260,7 +268,7 @@ internal sealed class WindowsObjectPublicationPublisher
             if (sid.Equals(LocalSystem) && !seenSystem) seenSystem = true;
             else if (sid.Equals(Administrators) && !seenAdministrators) seenAdministrators = true;
             else if (sid.Equals(expectedWorkerSid) && !seenWorker) seenWorker = true;
-            else if (sid.Equals(new SecurityIdentifier(SupervisorServiceSid)) && !seenSupervisor) seenSupervisor = true;
+            else if (sid.Equals(expectedSupervisorSid) && !seenSupervisor) seenSupervisor = true;
             else if (sid.Equals(OwnerRights) && !seenOwnerRights) seenOwnerRights = true;
             else throw new UnauthorizedAccessException("PUBLICATION_FINAL_DACL_PRINCIPAL_INVALID");
         }
