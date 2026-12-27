@@ -1364,3 +1364,25 @@ Keep the task and its configuration unchanged. Do not launch the collector manua
 - No collector was manually launched; Scheduled Task was not modified; historical `archive/xsmb-2026-12-27.json` was not accessed or changed by these code/gate operations.
 - These code gates do not establish that a production XSMB snapshot currently exists or that the recurring scheduled collector has succeeded. Production scheduled collection remains **NOT VERIFIED**.
 - M1 P1-A2 remains **OPEN — NOT PASS — PRODUCTION BLOCKED**; this M2 work does not authorize M1 account, credential, ACL, service or broker changes.
+
+
+## M2 XSMB — latest real draw snapshot before today's draw — 2026-12-28
+
+### Source-mode correction published on main
+
+- `xsmb-live-data-vite-plugin.ts` now validates the snapshot `sourceUrl` is HTTPS on `api.xosovnm.net`, requires an ISO `drawDate`, and returns `LIVE` only when the snapshot draw date equals the current Vietnam date in addition to the existing 0–26h freshness and no-later-failed-attempt conditions.
+- A structurally valid XoSoVN snapshot for an earlier draw is `LOCAL`, even if it was fetched moments ago. This prevents downloading 27/12 history before the 28/12 draw and incorrectly presenting it as today's LIVE draw.
+- Added resolver regression coverage for previous-date snapshots. Latest source code commit: `87b60e5dc10a2519dcf8890fd790c5fd3b29b96d`; plugin test was updated on main immediately before it.
+- Existing collector source and retry policy remain unchanged.
+
+### Operational method for M2
+
+- Before 28/12/2026 XSMB results are available, request the XoSoVN current endpoint first; if it does not contain a complete current-date record, fall back to the XoSoVN history endpoint and choose the latest complete valid real draw.
+- Build `xsmb-latest.json` with `source=LIVE`, provider/source URL provenance, draw date, fetchedAt and canonical SHA-256 using the existing `validateXSMBRecord` normalizer. The plugin then classifies the previous draw as `LOCAL`; once a complete 28/12 record is returned, the same path can classify it as `LIVE`.
+- Write only `LOCALAPPDATA\MysticOS\mystic-number-lab\xsmb-latest.json` atomically. Do not modify `archive\xsmb-2026-12-27.json` or manufacture collector status. Do not manually invoke the collector as part of this one-off latest-snapshot hydration. Do not change the Scheduled Task.
+
+### Current verification boundary
+
+- Public XSMB listings checked at 05:38 (+07:00) on 28/12/2026 showed today's draw scheduled for 18:15 and no 28/12 result yet; the latest complete listed draw was 27/12/2026. This makes `LOCAL` the truthful expected label for the current pre-draw hydration.
+- Newer-draw-date plugin change and regression test are committed on `main`; M2 still needs to fast-forward, run targeted Prettier/ESLint/TypeScript/Vitest, hydrate the snapshot from XoSoVN and verify the Vite endpoint hash/mode.
+- M1 P1-A2 is independent and remains **OPEN — NOT PASS — PRODUCTION BLOCKED**.
