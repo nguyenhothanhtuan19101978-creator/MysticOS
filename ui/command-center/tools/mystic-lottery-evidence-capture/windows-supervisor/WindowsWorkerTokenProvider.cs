@@ -22,6 +22,8 @@ internal static class WindowsWorkerTokenProvider
     private const uint GroupLogonId = 0xC0000000;
     private const int TokenUser = 1;
     private const int TokenGroups = 2;
+    private const int TokenPrimaryGroup = 5;
+    private const int LocalAccountPrimaryGroupRid = 513;
     private const int TokenType = 8;
     private const int TokenImpersonationLevel = 9;
     private const int TokenRestrictedSids = 11;
@@ -420,6 +422,8 @@ internal static class WindowsWorkerTokenProvider
         try
         {
             var workerSid = new SecurityIdentifier("S-1-5-21-111111111-222222222-333333333-1001");
+            var workerPrimaryGroupSid = new SecurityIdentifier(
+                workerSid.AccountDomainSid!, LocalAccountPrimaryGroupRid);
             var usersSid = new SecurityIdentifier("S-1-5-32-545");
             var validGroups = new (SecurityIdentifier Sid, uint Attributes)[]
             {
@@ -428,23 +432,34 @@ internal static class WindowsWorkerTokenProvider
                 (new SecurityIdentifier("S-1-5-11"), GroupEnabled),
                 (new SecurityIdentifier("S-1-5-113"), GroupEnabled),
                 (usersSid, GroupEnabled),
+                (workerPrimaryGroupSid, GroupEnabled),
                 (new SecurityIdentifier("S-1-5-5-0-1001"), GroupEnabled | GroupLogonId)
             };
-            VerifyWorkerGroupPolicy(workerSid, validGroups);
+            VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups);
             ExpectPolicyRejection(
-                () => VerifyWorkerGroupPolicy(workerSid, validGroups.Append((
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
                     new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null),
                     GroupEnabled)).ToArray()),
                 "WORKER_TOKEN_POLICY_ADMIN_GROUP_ACCEPTED");
             ExpectPolicyRejection(
-                () => VerifyWorkerGroupPolicy(workerSid,
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
                     validGroups.Where(group => !group.Sid.Equals(usersSid)).ToArray()),
                 "WORKER_TOKEN_POLICY_MISSING_USERS_ACCEPTED");
             ExpectPolicyRejection(
-                () => VerifyWorkerGroupPolicy(workerSid, validGroups.Append((
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid, validGroups.Append((
                     new SecurityIdentifier("S-1-5-5-0-1002"),
                     GroupEnabled | GroupLogonId)).ToArray()),
                 "WORKER_TOKEN_POLICY_MULTIPLE_LOGON_SIDS_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid,
+                    new SecurityIdentifier(workerSid.AccountDomainSid!, 514), validGroups),
+                "WORKER_TOKEN_POLICY_UNEXPECTED_PRIMARY_GROUP_ACCEPTED");
+            ExpectPolicyRejection(
+                () => VerifyWorkerGroupPolicy(workerSid, workerPrimaryGroupSid,
+                    validGroups.Append((
+                        new SecurityIdentifier(workerSid.AccountDomainSid!, 515),
+                        GroupEnabled)).ToArray()),
+                "WORKER_TOKEN_POLICY_EXTRA_PRIMARY_DOMAIN_GROUP_ACCEPTED");
 
             VerifyRestrictedSidPolicy([workerSid, usersSid], workerSid);
             ExpectPolicyRejection(
@@ -757,15 +772,26 @@ internal static class WindowsWorkerTokenProvider
         if (!userSid.Equals(expectedSid))
             throw new UnauthorizedAccessException("WORKER_TOKEN_USER_SID_MISMATCH");
 
+        var primaryGroupSid = ReadPrimaryGroupSid(token);
         var groups = ReadSidAndAttributes(token, TokenGroups);
-        VerifyWorkerGroupPolicy(expectedSid, groups);
+        VerifyWorkerGroupPolicy(expectedSid, primaryGroupSid, groups);
     }
 
     private static void VerifyWorkerGroupPolicy(
         SecurityIdentifier expectedSid,
+        SecurityIdentifier primaryGroupSid,
         IReadOnlyList<(SecurityIdentifier Sid, uint Attributes)> groups)
     {
+        var accountDomainSid = expectedSid.AccountDomainSid
+            ?? throw new UnauthorizedAccessException("WORKER_TOKEN_ACCOUNT_DOMAIN_SID_MISSING");
+        var expectedPrimaryGroupSid = new SecurityIdentifier(
+            accountDomainSid, LocalAccountPrimaryGroupRid);
+        if (!primaryGroupSid.Equals(expectedPrimaryGroupSid) ||
+            AllowedGroups.Contains(primaryGroupSid.Value))
+            throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISMATCH");
+
         var usersEnabled = false;
+        var primaryGroupEnabled = false;
         var logonSidCount = 0;
         var seenGroups = new HashSet<string>(StringComparer.Ordinal);
         foreach (var group in groups)
@@ -782,8 +808,17 @@ internal static class WindowsWorkerTokenProvider
                 continue;
             }
 
-            if (!AllowedGroups.Contains(sid.Value))
+            if (sid.Equals(primaryGroupSid))
+            {
+                if ((group.Attributes & GroupEnabled) == 0)
+                    throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_DISABLED");
+                primaryGroupEnabled = true;
+            }
+            else if (!AllowedGroups.Contains(sid.Value))
+            {
                 throw new UnauthorizedAccessException("WORKER_TOKEN_UNAPPROVED_GROUP:" + sid.Value);
+            }
+
             if (!seenGroups.Add(sid.Value))
                 throw new UnauthorizedAccessException("WORKER_TOKEN_DUPLICATE_GROUP:" + sid.Value);
 
@@ -794,10 +829,32 @@ internal static class WindowsWorkerTokenProvider
 
         if (!usersEnabled)
             throw new UnauthorizedAccessException("WORKER_TOKEN_USERS_GROUP_MISSING");
-        if (!seenGroups.SetEquals(AllowedGroups))
+        if (!primaryGroupEnabled)
+            throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_MISSING");
+        var requiredGroups = new HashSet<string>(AllowedGroups, StringComparer.Ordinal)
+        {
+            primaryGroupSid.Value
+        };
+        if (!seenGroups.SetEquals(requiredGroups))
             throw new UnauthorizedAccessException("WORKER_TOKEN_REQUIRED_GROUP_SET_MISMATCH");
         if (logonSidCount != 1)
             throw new UnauthorizedAccessException("WORKER_TOKEN_LOGON_SID_COUNT_INVALID");
+    }
+
+    private static SecurityIdentifier ReadPrimaryGroupSid(SafeKernelHandle token)
+    {
+        var buffer = ReadTokenInformation(token, TokenPrimaryGroup);
+        try
+        {
+            var sidPointer = Marshal.ReadIntPtr(buffer);
+            if (sidPointer == IntPtr.Zero)
+                throw new UnauthorizedAccessException("WORKER_TOKEN_PRIMARY_GROUP_POINTER_EMPTY");
+            return new SecurityIdentifier(sidPointer);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
     }
 
     private static void SetMediumIntegrity(SafeKernelHandle token)
