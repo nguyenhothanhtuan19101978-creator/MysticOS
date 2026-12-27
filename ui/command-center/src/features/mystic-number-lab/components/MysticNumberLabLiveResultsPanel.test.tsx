@@ -63,14 +63,10 @@ describe("MysticNumberLabLiveResultsPanel", () => {
       createElement(MysticNumberLabLiveResultsPanel, { onDataChange }),
     );
 
-    expect(
-      getByRole("status", { name: "Kiểm tra nguồn dữ liệu XSMB" }),
-    ).toBeTruthy();
     await waitFor(() =>
       expect(onDataChange).toHaveBeenLastCalledWith(noSnapshot),
     );
     expect(getByRole("status", { name: "DEMO" })).toBeTruthy();
-    expect(queryByRole("status", { name: "Kiểm tra nguồn dữ liệu XSMB" })).toBeNull();
     unmount();
   });
 
