@@ -67,7 +67,7 @@ Schema version 1 requires exactly these fields; unknown keys are rejected:
 \`\`\`json
 {
   "schemaVersion": 1,
-  "dataRoot": "<pre-provisioned absolute Data Root>",
+  "dataRoot": "C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data",
   "paths": {
     "coordinatorDatabase": "control/quiescence.sqlite",
     "attemptLedgerDatabase": "state/attempts.sqlite",
@@ -86,7 +86,7 @@ Schema version 1 requires exactly these fields; unknown keys are rejected:
 }
 \`\`\`
 
-Values above are an example of the schema only, not an approved M1 configuration. Deployment must select and review actual limits and directories.
+The absolute Data Root path shown above is the owner-confirmed P1-A2 selection. The numeric limits and identity version strings remain illustrative and require deployment review; the actual config file and signed deployment manifest have not yet been provisioned.
 
 The host:
 - requires the Data Root, object-store root and database parent directories to exist already;
@@ -617,6 +617,14 @@ Latest owner-supplied M1 outputs establish this observed topology:
 - `Data` and all four child directories have the same unprotected, canonical five-ACE DACL: inherited SYSTEM FullControl; inherited BUILTIN\Administrators FullControl; inherited CREATOR OWNER mask `268435456` with InheritOnly; inherited BUILTIN\Users ReadAndExecute; inherited BUILTIN\Users Write. All five directories are owned by BUILTIN\Administrators and are not reparse points.
 - Since the complete `Data` subtree contains only those four child directories, `Data\\objects\\sha256` and the 256 object shards are absent (`0/256`). The outer fixed Trust directory is also absent. The local account `MysticOSLotteryWorker` is absent.
 
-The four zone names are therefore present under `...\\LotteryEvidenceCapture\\Data`; previous checks made only against the outer path were path-level false negatives. The source contract uses a configurable `dataRoot` with `control`, `state`, `audit`, and `objects` as relative children, so `...\\LotteryEvidenceCapture\\Data` is structurally consistent with that layout, but no production config or signed manifest currently establishes it as the approved absolute Data Root. Preserve the outer directory and the `Data` tree; do not delete, rename, move, or repurpose existing directories.
+The four zone names are therefore present under `...\\LotteryEvidenceCapture\\Data`; previous checks made only against the outer path were path-level false negatives. The source contract uses a configurable `dataRoot` with `control`, `state`, `audit`, and `objects` as relative children, so `...\\LotteryEvidenceCapture\\Data` is structurally consistent with that layout, and the owner explicitly confirmed `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` as the approved absolute P1-A2 Data Root on 2026-12-27. This selection is a design/configuration decision only; the production config and signed manifest are not yet provisioned. Preserve the outer directory and the `Data` tree; do not delete, rename, move, or repurpose existing directories.
 
 The inherited Users Write ACE reaches the four zones and is a hard blocker because the approved Worker token includes BUILTIN\\Users. No zone may be used, no Worker account/logon rights/LSA secret may be provisioned, and no publication pipe may be started until the exact Data Root is explicitly selected, its DACL is remediated under separate authorization, and effective access is verified for Worker and Supervisor identities. Trust absence independently prevents service startup. No ACL, directory, account, user right or secret was changed by these audits.
+
+## 5.6 Owner-confirmed production Data Root — 2026-12-27
+
+The owner explicitly confirms `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Data` as the official absolute Data Root for P1-A2. The existing `audit`, `control`, `objects`, and `state` directories are its retained child zones and are not to be renamed, moved, deleted, or repurposed.
+
+This confirmation locks the path in the contract and config schema example. It does **not** authorize DACL changes or establish that the current inherited permissions are safe. The Data Root and all four zones remain unprotected and inherit `BUILTIN\\Users: Write`; the Worker token is a member of BUILTIN\\Users. Remediation and effective-access verification must precede creation of `objects\\sha256` shards, Worker account provisioning, user-right assignment, LSA secret provisioning, or pipe startup.
+
+The fixed Trust path remains `C:\\ProgramData\\MysticOS\\LotteryEvidenceCapture\\Trust`, outside the Data Root, and is still absent. Deployment config, signed manifest, attestation and public keyring remain unprovisioned.
